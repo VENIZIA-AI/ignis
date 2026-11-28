@@ -154,17 +154,25 @@ describe('ExecutionTestHarness.mount', () => {
   });
 
   test('mounting twice answers as mounting once', async () => {
-    const app = ExecutionTestHarness.mount({
-      app: ExecutionTestHarness.mount({ app: new Hono() }),
+    const frames: Array<IExecutionFrame | undefined> = [];
+    const app = ExecutionTestHarness.mount({ app: new Hono() });
+    app.use((_context, next) => {
+      frames.push(Execution.current());
+
+      return next();
     });
-    app.get('/frame', (context) => context.json(readFrame()));
+    ExecutionTestHarness.mount({ app });
+    app.get('/frame', (context) => {
+      frames.push(Execution.current());
+
+      return context.json(readFrame());
+    });
 
     const response = await app.request('/frame');
-
-    expect(response.status).toBe(200);
     const body = await response.json();
 
     expect(body).toEqual({ mode: ExecutionModes.SCOPED, hasRequest: true });
+    expect(frames[1]).toBe(frames[0]);
   });
 
   test('keeps the type of an app with its own variables', async () => {

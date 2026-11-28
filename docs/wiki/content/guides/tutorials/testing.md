@@ -105,7 +105,7 @@ import { Application, appConfigs } from '../../src/application';
 export const testApp = new Application({ scope: 'TestApp', config: appConfigs });
 
 // getRootRouter() carries the bound controllers - request() exercises them in-process,
-// with no network socket involved.
+// with no network socket involved. Each request runs in its own execution frame.
 export const testServer = () => testApp.getRootRouter();
 ```
 

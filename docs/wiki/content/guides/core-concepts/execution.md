@@ -94,6 +94,8 @@ const request = useRequestContext(); // the request of the current frame
 
 The user is not copied into the frame. It is read from the request when needed, so authentication that runs after the frame opens is still seen.
 
+A request sent straight to `getRootRouter()`, as a test does, gets its frame too. It skips the server's middleware, such as what `setupMiddlewares()` adds. A request through the server opens one frame: a middleware that runs the rest of the request in `Execution.run` keeps its `values`. An `isRoot` run drops the request, so the root router opens a new request frame there, without those `values`.
+
 ## Jobs, consumers and ticks
 
 A queue job, a cron tick and a Kafka or MQTT message start a root frame: scoped, with no user and no values. They never run with the rights of the code that registered them. Name who the work is for:
@@ -379,7 +381,7 @@ test('a request has a frame', async () => {
 
 - Both methods are safe to call again.
 - The frame names no tenant, and authentication is your own middleware: a scoped model reads nothing until a user or `values` give `resolve` a scope.
-- A `BaseApplication` installs the runner when it is constructed, and its server frames each request. A request sent straight to `getRootRouter()` skips the server, so it has no frame, also after a boot, and `mount` cannot add one to routes already registered.
+- A test that boots a `BaseApplication` needs neither call: it installs the runner and frames [its requests](#web-requests).
 
 ## Lint rules
 

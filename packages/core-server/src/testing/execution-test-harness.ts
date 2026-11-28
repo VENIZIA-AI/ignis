@@ -3,7 +3,7 @@ import type { Env, Hono, Schema } from 'hono';
 
 /**
  * Execution frames for a test that boots no `BaseApplication`: a repository test, a test preload or a bare Hono app.
- * A `BaseApplication` installs the runner itself and frames the requests of its server, not those of `getRootRouter()`.
+ * A booted `BaseApplication` needs neither: it installs the runner and frames its requests.
  *
  * @example
  * ```typescript

@@ -631,7 +631,8 @@ Without a frame user:
 | a context, no `AUDIT_USER_ID` | a request with no authenticated user | stamps `null` | throws `No AUDIT_USER_ID found in request context` |
 | a context with one | a request with an authenticated user | stamps the id | stamps the id |
 
-core-server opens a frame for every request (`RequestFrameMiddleware`, in `registerDefaultMiddlewares()`) and installs
+core-server opens a frame for every request (`RequestFrameMiddleware`, in `registerDefaultMiddlewares()`, on the server
+and on the root router; a request already in its own frame keeps it) and installs
 `ExecutionRunner` when an application is constructed; the registry reads the frame. A test that boots none uses
 `ExecutionTestHarness` from `@venizia/ignis/testing`.
 Both tiers reach `LoggerFactory` nowhere either: `drivers/libsql.ts`, `repositories/executor.ts` and
