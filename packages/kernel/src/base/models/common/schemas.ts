@@ -1,7 +1,6 @@
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import type { TIdSchemaType } from './constants';
 
 /**
  * The error RESPONSE for OpenAPI docs - here, beside the REST layer that already needs `@hono/zod-openapi`.
@@ -41,42 +40,37 @@ export const ErrorSchema = z
 /** The error response body type inferred from `ErrorSchema`. */
 export type TErrorOutput = z.infer<typeof ErrorSchema>;
 
+/** The `id` path param of each id type. */
+const ID_SCHEMAS = {
+  string: z.string().openapi({
+    param: {
+      name: 'id',
+      in: 'path',
+      description: 'The unique id of the resource',
+    },
+    examples: ['4651e634-a530-4484-9b09-9616a28f35e3', 'some_unique_id'],
+  }),
+  number: z.number().openapi({
+    param: {
+      name: 'id',
+      in: 'path',
+      description: 'The unique id of the resource',
+    },
+    examples: [1, 2, 3],
+  }),
+} as const;
+
 /** OpenAPI schema builders for the parts of a route that every controller repeats. */
 export class OpenApiSchemas {
-  static idParams(opts?: { idType: TIdSchemaType }) {
-    const { idType = 'number' } = opts ?? {};
-
-    switch (idType) {
-      case 'number': {
-        return z.object({
-          id: z.number().openapi({
-            param: {
-              name: 'id',
-              in: 'path',
-              description: 'The unique id of the resource',
-            },
-            examples: [1, 2, 3],
-          }),
-        });
-      }
-      case 'string': {
-        return z.object({
-          id: z.string().openapi({
-            param: {
-              name: 'id',
-              in: 'path',
-              description: 'The unique id of the resource',
-            },
-            examples: ['4651e634-a530-4484-9b09-9616a28f35e3', 'some_unique_id'],
-          }),
-        });
-      }
-      default: {
-        throw getError({
-          message: `[OpenApiSchemas.idParams] Invalid input idType | valid: [string | number] | idType: ${idType}`,
-        });
-      }
+  /** The path params `{ id }` of a route; `idType` types `id`. */
+  static idParams<T extends keyof typeof ID_SCHEMAS>(opts: { idType: T }) {
+    if (!Object.hasOwn(ID_SCHEMAS, opts?.idType)) {
+      throw getError({
+        message: `[OpenApiSchemas.idParams] Invalid input idType | valid: [string | number] | idType: ${opts?.idType}`,
+      });
     }
+
+    return z.object({ id: ID_SCHEMAS[opts.idType] });
   }
 
   static requiredString(opts?: { min?: number; max?: number; fixed?: number }) {

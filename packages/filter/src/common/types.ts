@@ -1,7 +1,11 @@
 /** The filter shape, free of any runtime import. The zod schemas that validate this shape over HTTP stay in `@venizia/ignis-core` - they parse query strings and pull in the OpenAPI layer, which is a server concern. Do not import a value here; the purity guard fails if this file resolves to anything. */
 
 import type { TConstValue } from '@venizia/ignis-inversion';
+import type { z } from 'zod';
 import type { Sorts } from './operators';
+
+/** The array `fields` of a parsed filter: names a request sent, which no model type checked. Only a filter schema makes one. */
+export type TParsedFieldNames = string[] & z.$brand<'ParsedFieldNames'>;
 
 /**
  * Fields selection - an array of field names to include, or an object keyed by field name; only a `true` entry selects (a `false` is ignored by the query layer). `any` for an untyped model.
@@ -10,7 +14,7 @@ import type { Sorts } from './operators';
  */
 export type TFields<T = any> = 0 extends 1 & T
   ? any
-  : Partial<{ [K in keyof T]: boolean }> | ReadonlyArray<keyof T>;
+  : Partial<{ [K in keyof T]: boolean }> | ReadonlyArray<keyof T> | TParsedFieldNames;
 
 /**
  * The keys a `fields` selection keeps, which is what the query layer reads: an array names them, an

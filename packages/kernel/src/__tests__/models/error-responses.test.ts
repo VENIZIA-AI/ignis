@@ -100,9 +100,9 @@ describe('ErrorSchema is one named component', () => {
 });
 
 describe('OpenApiSchemas.idParams', () => {
-  test('a number id by default, a string id on request, both under the single key id', () => {
+  test('a number id or a string id, as asked, both under the single key id', () => {
     expect(Object.keys(OpenApiSchemas.idParams({ idType: 'string' }).shape)).toEqual(['id']);
-    expect(OpenApiSchemas.idParams().safeParse({ id: 7 }).success).toBe(true);
+    expect(OpenApiSchemas.idParams({ idType: 'number' }).safeParse({ id: 7 }).success).toBe(true);
     expect(OpenApiSchemas.idParams({ idType: 'string' }).safeParse({ id: 7 }).success).toBe(false);
     expect(OpenApiSchemas.idParams({ idType: 'string' }).safeParse({ id: 'a' }).success).toBe(true);
   });

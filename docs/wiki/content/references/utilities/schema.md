@@ -39,14 +39,14 @@ this.defineRoute({
 | `jsonResponse` | `jsonResponse(opts: { schema; description?; required?; headers? }): Record<number \| string, ...>` | Builds a full response map: a `200` success plus the `4XX` and `5XX` entries of `errorResponses()`. |
 | `errorResponses` | `errorResponses(): { '4XX': ...; '5XX': ... }` | The JSON error body under `4XX` and `5XX`. |
 | `requiredString` | `requiredString(opts?: { min?: number; max?: number; fixed?: number }): ZodString` | A non-empty (`.nonempty()`) Zod string, optionally constrained by `min`, `max`, or an exact `fixed` length. |
-| `idParamsSchema` | `idParamsSchema(opts?: { idType: TIdSchemaType }): ZodObject` | Builds a path-param schema for `{ id }`, as `number` or `string`. |
+| `idParams` | `idParams<T extends TIdSchemaType>(opts: { idType: T }): ZodObject` | Builds a path-param schema for `{ id }`; `idType` types `id` as `number` or `string`. |
 | `snakeToCamel` | `snakeToCamel<T extends ZodRawShape>(shape: T): ZodPipe` | Wraps a Zod object `shape` so it accepts `snake_case` input keys and produces `camelCase` output. |
 
 Details:
 
 - `jsonResponse`: `schema` is a `ZodType` and `headers` is a `Record<string, THeaderObject>`. The `200` success goes through `jsonContent`, and the description defaults to `'Success Response'`.
 - `errorResponses`: both keys are `jsonContent({ description: 'Error Response', schema: ErrorSchema })`. Spread it into a route whose success body is not JSON.
-- `idParamsSchema`: `TIdSchemaType` is `'number' \| 'string'`, and any other value throws. The whole `opts` object is optional and defaults to `number`, but once you pass it, `idType` is required.
+- `idParams`: `TIdSchemaType` is `'number' \| 'string'`. `idType` is required and any other value throws. An `idType` known only as `TIdSchemaType` types `id` as `string | number`.
 - `snakeToCamel`: it builds `z.object(shape).transform(keysToCamel).pipe(z.object(camelShape))`.
 
 ## Predefined schemas and types
@@ -59,7 +59,7 @@ Details:
 
 ## Notes
 
-- **Three source files, one page.** `requiredString`, `AnyObjectSchema`, `TAnyObjectSchema`, and `TInferSchema` live in `base/controllers/common/schema-builders.ts` (they call `z.object()` at module load, so they sit with the REST surface rather than in the zod-free `utilities/` barrel); `jsonContent`, `jsonResponse`, and `idParamsSchema` live in `base/models/common/schemas.ts`; `snakeToCamel` lives in `base/models/common/utilities.ts`. All three are re-exported from the `@venizia/ignis` root barrel, so the import path is the same either way.
+- **Three source files, one page.** `requiredString`, `AnyObjectSchema`, `TAnyObjectSchema`, and `TInferSchema` live in `base/controllers/common/schema-builders.ts` (they call `z.object()` at module load, so they sit with the REST surface rather than in the zod-free `utilities/` barrel); `jsonContent`, `jsonResponse`, and `idParams` live in `base/models/common/schemas.ts`; `snakeToCamel` lives in `base/models/common/utilities.ts`. All three are re-exported from the `@venizia/ignis` root barrel, so the import path is the same either way.
 - **`jsonResponse`'s error branch is fixed** - it always uses `ErrorSchema` under the `4XX` and `5XX` keys (the only range keys OpenAPI accepts, so client generators type the error body); only the success schema, description, and headers are customizable per call.
 - **`ErrorSchema` is the named component `ErrorResponse`.** Every route's `4XX` and `5XX` reference `#/components/schemas/ErrorResponse`, so a generated client types the error as `components['schemas']['ErrorResponse']`. A schema that extends `ErrorSchema` is documented as `allOf` that reference plus its own fields. Only one schema can own the name, so rename a component of your own called `ErrorResponse`.
 - **A route with a non-JSON success body** (a file stream, an image) spreads `errorResponses()` beside its own `200`:

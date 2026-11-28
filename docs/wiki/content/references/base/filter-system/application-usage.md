@@ -84,8 +84,6 @@ import {
   FilterQuerySchema,
   inject,
   OpenApiResponses,
-  type TInferSchema,
-  type TRouteContext,
   type TValueOrPromise, BindingKeys,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
@@ -107,8 +105,8 @@ export class ProductController extends BaseRestController {
         request: { query: FilterQuerySchema },
         responses: OpenApiResponses.jsonResponse({ schema: z.array(z.object({ id: z.string() })) }),
       },
-      handler: async (context: TRouteContext) => {
-        const { filter = {} } = context.req.valid<TInferSchema<typeof FilterQuerySchema>>('query');
+      handler: async context => {
+        const { filter = {} } = context.req.valid('query');
         const results = await this._productRepository.find({ filter });
         return context.json(results, HTTP.ResultCodes.RS_2.Ok);
       },
@@ -116,6 +114,8 @@ export class ProductController extends BaseRestController {
   }
 }
 ```
+
+The parsed `filter` fits `TFilter<Model>` and `TByIdFilter<Model>`, so it goes to a repository with no cast. The request's field names are not checked against the model: an array of them is typed `TParsedFieldNames`, which `TFields<Model>` accepts. Only a filter schema makes that type, so a field list you write in code is checked against the model.
 
 ### The two query shapes
 

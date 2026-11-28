@@ -495,7 +495,7 @@ import {
 export const users = pgTable('users', {
   ...PostgresIdEnricher.generateColumnDefs(),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser(),
+  ...AuthModelColumns.buildUser({ idType: 'number' }),
   username: text('username').unique().notNull(),
   passwordHash: text('password_hash').notNull(),
 });
@@ -507,7 +507,7 @@ export const policyDefinitions = pgTable('policy_definitions', { ...PostgresIdEn
 
 The old function names of these methods are removed. `bun run devz codemod namespace-functions` moves a call written with one to the class form.
 
-**`AuthModelColumns.buildUser(opts?: { idType })`**
+**`AuthModelColumns.buildUser(opts: { idType })`** - `idType` is required: `'number'` or `'string'`, the type of the user id.
 
 | Column | DB column | Type | Default | Description |
 |--------|-----------|------|---------|-------------|
@@ -516,7 +516,7 @@ The old function names of these methods are removed. `bun run devz codemod names
 | `type` | `type` | `text` | `UserTypes.SYSTEM` | `SYSTEM` or `LINKED` |
 | `activatedAt` | `activated_at` | `timestamp (tz)` | `null` | Activation timestamp |
 | `lastLoginAt` | `last_login_at` | `timestamp (tz)` | `null` | Last login timestamp |
-| `parentId` | `parent_id` | `text` or `integer` | `null` | Depends on `idType` |
+| `parentId` | `parent_id` | `integer` or `text` | `null` | `integer` for `idType: 'number'`, `text` for `'string'` |
 
 **`AuthModelColumns.buildRole()`** - no options.
 

@@ -441,12 +441,13 @@ Source: `packages/core-server/src/components/auth/authenticate/component.ts`
 
 *class*
 
-The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildUser()`).
+The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildRole()`).
 
 ```ts
 export declare class AuthModelColumns {
-    static buildUser(opts?: {
-        idType: TIdSchemaType;
+    /** `idType` is the type of the user id, which `parentId` holds. */
+    static buildUser<T extends TIdSchemaType>(opts: {
+        idType: T;
     }): {
         realm: import("drizzle-orm").HasDefault<PgTextBuilderInitial<"realm", [string, ...string[]]>>;
         status: import("drizzle-orm").HasDefault<import("drizzle-orm").NotNull<import("drizzle-orm").$Type<PgTextBuilderInitial<"status", [string, ...string[]]>, TConstValue<typeof UserStatuses>>>>;
@@ -467,7 +468,7 @@ export declare class AuthModelColumns {
             driverParam: string;
             enumValues: undefined;
         }>;
-        parentId: PgTextBuilderInitial<"parent_id", [string, ...string[]]> | PgIntegerBuilderInitial<"parent_id">;
+        parentId: TParentIdColumns[T];
     };
     static buildRole(): {
         identifier: import("drizzle-orm").NotNull<PgTextBuilderInitial<"identifier", [string, ...string[]]>>;
@@ -498,6 +499,11 @@ export declare class AuthModelColumns {
         domainIdColumn?: string;
     }): string;
 }
+
+type TParentIdColumns = {
+    string: PgTextBuilderInitial<'parent_id', [string, ...string[]]>;
+    number: PgIntegerBuilderInitial<'parent_id'>;
+};
 
 type TPermissionColumnDef<Opts extends TPermissionOptions | undefined = undefined> = Opts extends {
     idType: infer IdType;

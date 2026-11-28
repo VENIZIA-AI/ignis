@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-filter, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-19 exports, 19 with TSDoc.
+20 exports, 20 with TSDoc.
 
 ## `FilterKeys`
 
@@ -147,7 +147,7 @@ Fields selection - an array of field names to include, or an object keyed by fie
 ```ts
 export type TFields<T = any> = 0 extends 1 & T ? any : Partial<{
     [K in keyof T]: boolean;
-}> | ReadonlyArray<keyof T>;
+}> | ReadonlyArray<keyof T> | TParsedFieldNames;
 ```
 
 Source: `packages/filter/src/common/types.ts`
@@ -250,6 +250,18 @@ type TOrderKey<T> = (keyof T & string) | TJsonPathKey<T>;
 
 /** An order direction in either case. */
 type TOrderDirection = TSortDirection | Uppercase<TSortDirection>;
+```
+
+Source: `packages/filter/src/common/types.ts`
+
+## `TParsedFieldNames`
+
+*type*
+
+The array `fields` of a parsed filter: names a request sent, which no model type checked. Only a filter schema makes one.
+
+```ts
+export type TParsedFieldNames = string[] & z.$brand<'ParsedFieldNames'>;
 ```
 
 Source: `packages/filter/src/common/types.ts`

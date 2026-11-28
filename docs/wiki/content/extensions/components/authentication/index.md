@@ -160,7 +160,7 @@ import { AuthModelColumns, PostgresIdEnricher, PostgresTzEnricher } from '@veniz
 export const users = pgTable('users', {
   ...PostgresIdEnricher.generateColumnDefs(),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser(),
+  ...AuthModelColumns.buildUser({ idType: 'number' }),
   username: text('username').unique().notNull(),
 });
 ```

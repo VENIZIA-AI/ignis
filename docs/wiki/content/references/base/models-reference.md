@@ -972,15 +972,15 @@ These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `ModelUtili
 Generates a Zod schema for path parameters containing an `id` field, suitable for OpenAPI route definitions.
 
 ```typescript
-OpenApiSchemas.idParams(opts?: { idType: TIdSchemaType }): z.ZodObject<{ id: z.ZodNumber | z.ZodString }>
+OpenApiSchemas.idParams<T extends TIdSchemaType>(opts: { idType: T })
 ```
 
-| `idType` | Default | Zod type | Examples |
-|----------|---------|----------|----------|
-| `'number'` | Yes | `z.number()` | `[1, 2, 3]` |
-| `'string'` | | `z.string()` | `['4651e634-...', 'some_unique_id']` |
+| `idType` | Zod type | `id` of `context.req.valid('param')` | Examples |
+|----------|----------|--------------------------------------|----------|
+| `'number'` | `z.number()` | `number` | `[1, 2, 3]` |
+| `'string'` | `z.string()` | `string` | `['4651e634-...', 'some_unique_id']` |
 
-Throws for invalid `idType` values.
+`idType` is required. An `idType` known only as `TIdSchemaType` types `id` as `string | number`. Any other value throws.
 
 ### `OpenApiResponses.jsonContent`
 

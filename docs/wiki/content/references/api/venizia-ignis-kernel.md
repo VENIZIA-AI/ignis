@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-362 exports, 362 with TSDoc. 87 more are re-exported from other entries (listed at the end).
+362 exports, 362 with TSDoc. 88 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -365,7 +365,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IAuthorizationEnforcer`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationenforcer)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationenforcer)
 
 ## `IAuthorizationRequest`
 
@@ -581,11 +581,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessWriteSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccesswritesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccesswritesettings)
 
 ## `IModelAuthorizeSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelauthorizesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelauthorizesettings)
 
 ## `IModelMetadata`
 
@@ -817,15 +817,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PostgresErrorCodes`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#postgreserrorcodes)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#postgreserrorcodes)
 
 ## `PostgresErrors`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#postgreserrors)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#postgreserrors)
 
 ## `put`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#put)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#put)
 
 ## `ReadableCrudController`
 
@@ -1535,6 +1535,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `TJsonColumnKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TJsonPathKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `TParsedFieldNames` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TRepositoryType` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TRequestFilterClause` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
