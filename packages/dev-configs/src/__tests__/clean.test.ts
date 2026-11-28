@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CleanCommand } from '../cli/clean';
@@ -20,6 +20,7 @@ describe('devz clean', () => {
   });
 
   afterEach(() => {
+    mock.restore();
     rmSync(root, { recursive: true, force: true });
   });
 

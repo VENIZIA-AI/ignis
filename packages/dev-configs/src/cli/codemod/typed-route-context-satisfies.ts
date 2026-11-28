@@ -66,6 +66,21 @@ export interface ISatisfiesCandidate {
   edits: ITextEdit[];
 }
 
+/** One round of the proof, as it starts. */
+export interface IProofRound {
+  round: number;
+  limit: number;
+  /** The configs neither proved nor left yet. */
+  inDoubt: number;
+}
+
+export interface IProof {
+  accepted: ISatisfiesCandidate[];
+  left: ILeftConfig[];
+  /** The configs the round limit left unchecked: they are not written. */
+  untried: ISatisfiesCandidate[];
+}
+
 export interface IScannedFile {
   candidates: ISatisfiesCandidate[];
   left: ILeftConfig[];
@@ -554,6 +569,8 @@ interface IFoundError {
   position: number;
   line: number;
   code: number;
+  /** The file and the position, whatever the code. */
+  place: string;
   key: string;
 }
 
@@ -563,7 +580,8 @@ interface IFoundError {
  */
 class SatisfiesProof {
   private readonly accepted: Set<ISatisfiesCandidate>;
-  private readonly left: ILeftConfig[] = [];
+  private readonly left = new Map<ISatisfiesCandidate, ILeftConfig>();
+  private readonly untried: ISatisfiesCandidate[] = [];
   /** How many times the projects were typechecked with candidates written. */
   private rounds = 0;
 
@@ -576,14 +594,15 @@ class SatisfiesProof {
       /** The program of each project of the run, with `contents` read in place of the files. */
       programs: (contents: ReadonlyMap<string, string>) => TypeScript.Program[];
       roundLimit?: number;
+      onRound?: (round: IProofRound) => void;
     },
   ) {
     this.accepted = new Set(options.candidates);
   }
 
-  run(): { accepted: ISatisfiesCandidate[]; left: ILeftConfig[] } {
+  run(): IProof {
     if (this.accepted.size === 0) {
-      return { accepted: [], left: [] };
+      return { accepted: [], left: [], untried: [] };
     }
 
     const programs = this.holding(this.options.programs(new Map()));
@@ -593,7 +612,7 @@ class SatisfiesProof {
       this.dropBreaking(new Set(this.errorsOf(programs, new Map()).map((error) => error.key)));
     }
 
-    return { accepted: [...this.accepted], left: this.left };
+    return { accepted: [...this.accepted], left: [...this.left.values()], untried: this.untried };
   }
 
   /** The programs that read a file with a candidate: no other can be broken by a rewrite. */
@@ -608,8 +627,14 @@ class SatisfiesProof {
 
     if (this.accepted.delete(candidate)) {
       const { file, line, name } = candidate;
-      this.left.push({ file, line, name, reason });
+      this.left.set(candidate, { file, line, name, reason });
     }
+  }
+
+  /** Takes a rejection back, so that the candidate is proved again. */
+  private restore(candidate: ISatisfiesCandidate) {
+    this.left.delete(candidate);
+    this.accepted.add(candidate);
   }
 
   private shown(file: string): string {
@@ -908,6 +933,7 @@ class SatisfiesProof {
               position,
               line,
               code: item.code,
+              place: `${file.fileName}|${before}`,
               key: `${file.fileName}|${before}|${item.code}`,
             };
           });
@@ -1019,6 +1045,11 @@ class SatisfiesProof {
         if (ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration)) {
           found.push(declaration);
         }
+
+        if (ts.isFunctionDeclaration(declaration)) {
+          const { type, body } = declaration;
+          found.push(...(type ? [type] : []), ...(body ? this.returnsOf(body) : []));
+        }
       }
     };
 
@@ -1027,10 +1058,75 @@ class SatisfiesProof {
     return found;
   }
 
+  /** What a function body returns; the returns of a function inside it are not its own. */
+  private returnsOf(node: TypeScript.Node): TypeScript.Expression[] {
+    const { typescript: ts } = this.options;
+    const found: TypeScript.Expression[] = [];
+
+    const visit = (current: TypeScript.Node): void => {
+      if (ts.isReturnStatement(current) && current.expression) {
+        found.push(current.expression);
+      }
+
+      if (!ts.isFunctionLike(current)) {
+        ts.forEachChild(current, visit);
+      }
+    };
+
+    visit(node);
+
+    return found;
+  }
+
+  /** The files of `errors` and those they import, through any number of `export ... from`. */
+  private filesAround(opts: {
+    programs: TypeScript.Program[];
+    errors: IFoundError[];
+  }): Set<string> {
+    const { typescript: ts } = this.options;
+    const { programs, errors } = opts;
+    const found = new Set<string>();
+
+    for (const { file } of errors) {
+      const program = programs.find((item) => item.getSourceFile(file));
+      const source = program?.getSourceFile(file);
+
+      if (!program || !source) {
+        continue;
+      }
+
+      const checker = program.getTypeChecker();
+      const queue = [source];
+      found.add(file);
+
+      for (const current of queue) {
+        for (const statement of current.statements) {
+          const isRead =
+            ts.isExportDeclaration(statement) ||
+            (current === source && ts.isImportDeclaration(statement));
+          const specifier = isRead ? statement.moduleSpecifier : undefined;
+          const target = specifier && checker.getSymbolAtLocation(specifier)?.valueDeclaration;
+
+          if (target && ts.isSourceFile(target) && !found.has(target.fileName)) {
+            found.add(target.fileName);
+            queue.push(target);
+          }
+        }
+      }
+    }
+
+    return found;
+  }
+
   /** Typechecks the projects with `candidates` written, and answers the errors that adds. */
-  private check(opts: { candidates: ISatisfiesCandidate[]; baseline: ReadonlySet<string> }) {
-    const { candidates, baseline } = opts;
+  private check(opts: {
+    candidates: ISatisfiesCandidate[];
+    baseline: ReadonlySet<string>;
+    inDoubt: number;
+  }) {
+    const { candidates, baseline, inDoubt } = opts;
     this.rounds += 1;
+    this.options.onRound?.({ round: this.rounds, limit: this.roundLimit, inDoubt });
     const { edits, contents } = TextEdits.writeAll({ sources: this.options.sources, candidates });
     const programs = this.holding(this.options.programs(contents));
     const added = this.errorsOf(programs, edits).filter((error) => !baseline.has(error.key));
@@ -1048,10 +1144,10 @@ class SatisfiesProof {
   }
 
   private rejectUntried(candidates: ISatisfiesCandidate[]) {
-    const reason = `not tried: the codemod stops after ${this.roundLimit} typecheck rounds; run it again after writing the others`;
-
     for (const candidate of candidates) {
-      this.reject({ candidate, reason });
+      if (this.accepted.delete(candidate)) {
+        this.untried.push(candidate);
+      }
     }
   }
 
@@ -1061,6 +1157,9 @@ class SatisfiesProof {
 
   /** Leaves candidates out until the rest add no error to what the projects already had. */
   private dropBreaking(baseline: ReadonlySet<string>) {
+    /** The candidates the last round left on an error that led to one alone, with the place of that error. */
+    let alone: Array<{ place: string; candidate: ISatisfiesCandidate }> = [];
+
     while (this.accepted.size > 0) {
       if (this.rounds >= this.roundLimit) {
         this.rejectUntried([...this.accepted]);
@@ -1068,7 +1167,11 @@ class SatisfiesProof {
         return;
       }
 
-      const { edits, programs, added } = this.check({ candidates: [...this.accepted], baseline });
+      const { edits, programs, added } = this.check({
+        candidates: [...this.accepted],
+        baseline,
+        inDoubt: this.accepted.size,
+      });
 
       if (added.length === 0) {
         return;
@@ -1078,27 +1181,53 @@ class SatisfiesProof {
         error,
         candidates: this.blamed({ programs, error, edits }),
       }));
+      // An error still there without the candidate left for it was not that candidate's alone.
+      const unsettled = alone.filter(({ place }) => added.some((error) => error.place === place));
       const certain = blames.filter((blame) => blame.candidates.length === 1);
 
-      if (certain.length > 0) {
+      if (unsettled.length === 0 && certain.length > 0) {
+        alone = [];
+
         for (const { error, candidates } of certain) {
           for (const candidate of candidates) {
             this.rejectBroken({ candidate, error });
+            alone.push({ place: error.place, candidate });
           }
         }
 
         continue;
       }
 
+      for (const { candidate } of unsettled) {
+        this.restore(candidate);
+      }
+
       // Several suspects, or none: which of them it takes is for the typecheck to say.
-      const suspects = new Set(blames.flatMap((blame) => blame.candidates));
-      const others = [...this.accepted].filter((candidate) => !suspects.has(candidate));
-      const first =
-        suspects.size === 0 ? this.halves(others) : [others, ...this.halves([...suspects])];
-      this.bisect({ baseline, groups: first.filter((group) => group.length > 0) });
+      const suspects = new Set([
+        ...unsettled.map(({ candidate }) => candidate),
+        ...blames.flatMap((blame) => blame.candidates),
+      ]);
+      const around = this.filesAround({ programs, errors: added });
+      const [first, rest] = this.split({
+        isFirst: (candidate) =>
+          suspects.size === 0 ? around.has(candidate.file) : !suspects.has(candidate),
+      });
+      // Without a suspect, halving starts near the errors; with suspects, the others are proved at once.
+      const groups =
+        suspects.size === 0 ? [...this.halves(first), rest] : [first, ...this.halves(rest)];
+      this.bisect({ baseline, groups: groups.filter((group) => group.length > 0) });
 
       return;
     }
+  }
+
+  /** The accepted candidates `isFirst` holds for, then the others. */
+  private split(opts: {
+    isFirst: (candidate: ISatisfiesCandidate) => boolean;
+  }): [ISatisfiesCandidate[], ISatisfiesCandidate[]] {
+    const all = [...this.accepted];
+
+    return [all.filter(opts.isFirst), all.filter((candidate) => !opts.isFirst(candidate))];
   }
 
   private halves(group: ISatisfiesCandidate[]): ISatisfiesCandidate[][] {
@@ -1131,7 +1260,11 @@ class SatisfiesProof {
       }
 
       const [only, ...others] = group;
-      const { added } = this.check({ candidates: [...proved, ...group], baseline });
+      const { added } = this.check({
+        candidates: [...proved, ...group],
+        baseline,
+        inDoubt: this.accepted.size - proved.length,
+      });
       const [error] = added;
 
       if (!error) {
@@ -1162,7 +1295,8 @@ export class SatisfiesRewrite {
     candidates: ISatisfiesCandidate[];
     programs: (contents: ReadonlyMap<string, string>) => TypeScript.Program[];
     roundLimit?: number;
-  }): { accepted: ISatisfiesCandidate[]; left: ILeftConfig[] } {
+    onRound?: (round: IProofRound) => void;
+  }): IProof {
     return new SatisfiesProof(opts).run();
   }
 }

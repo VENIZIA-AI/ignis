@@ -593,13 +593,13 @@ describe('devz codemod typed-route-context: an error away from the config that c
     expect(roots.filter((root) => root.endsWith('lib')).length).toBeGreaterThan(2);
   });
 
-  /** The array comes out of a function declaration, so no binding leads from the failing statement to a config. */
+  /** The array comes out of a method, which the codemod does not follow, so nothing leads from the failing statement to a config. */
   const HIDDEN = [
     IMPORT,
     ...EIGHT,
     MAKE,
-    'function collect() { return [c3, c6]; }',
-    'collect().push(make());',
+    'class Hidden { static all() { return [c3, c6]; } }',
+    'Hidden.all().push(make());',
   ];
 
   test('an error that leads to no config is narrowed down by halves', async () => {
@@ -646,10 +646,128 @@ describe('devz codemod typed-route-context: an error away from the config that c
     // The text as it was, then the three rounds.
     expect(rounds).toBe(4);
     expect(proof.accepted.length).toBeGreaterThan(0);
-    expect(proof.accepted.length + proof.left.length).toBe(8);
-    expect(proof.left.map((item) => item.reason)).toContain(
-      'not tried: the codemod stops after 3 typecheck rounds; run it again after writing the others',
+    expect(proof.accepted.length + proof.left.length + proof.untried.length).toBe(8);
+    expect(proof.untried.length).toBeGreaterThan(0);
+  });
+
+  test('a config blamed alone whose removal leaves the error is tried again', async () => {
+    using project = Project.create({
+      files: {
+        'routes.ts': [
+          IMPORT,
+          ...EIGHT,
+          "export const HA: IAuthRouteConfig = { method: 'get', path: '/a' };",
+          "export const HB: IAuthRouteConfig = { method: 'post', path: '/b' };",
+          'export const GROUP = { HA, HB };',
+          'export const list = [GROUP.HA];',
+          'list.push(GROUP.HB);',
+        ],
+      },
+    });
+
+    const result = await project.run(['--write']);
+
+    expect(wideIn(project.read('routes.ts'))).toEqual(['HA']);
+    expect(result.warn).toContain('HA: the typecheck fails with it: routes.ts:14 TS2345');
+    expect(result.warn).not.toContain('HB:');
+    expect(project.errors()).toEqual([]);
+  });
+
+  test('configs returned by function declarations are traced, with no halving', async () => {
+    const sites = [1, 3, 4, 6, 8];
+    using project = Project.create({
+      files: {
+        'routes.ts': [
+          IMPORT,
+          ...EIGHT,
+          MAKE,
+          ...sites.flatMap((site) => [
+            `function pick${site}() { if (Math.random()) { return c${site}; } return c${site}; }`,
+            `export let held${site} = pick${site}();`,
+            `held${site} = make();`,
+          ]),
+        ],
+      },
+    });
+    using programs = spyOn(TypedRouteContext, 'programs');
+
+    await project.run(['--write']);
+
+    expect(wideIn(project.read('routes.ts'))).toEqual(sites.map((site) => `c${site}`));
+    expect(project.errors()).toEqual([]);
+    // The text as it was, every candidate, the rest, and the handler step's two asks.
+    expect(programs.mock.calls.length).toBeLessThanOrEqual(5);
+  });
+
+  test('halving starts with the configs of the file that fails and the files it imports', async () => {
+    const far = Array.from(
+      { length: 40 },
+      (_, index) => `export const f${index}: IAuthRouteConfig = ${LITERAL};`,
     );
+    using project = Project.create({
+      files: {
+        'far.ts': [IMPORT, ...far],
+        'near.ts': [
+          IMPORT,
+          `export const n1: IAuthRouteConfig = ${LITERAL};`,
+          `export const n2: IAuthRouteConfig = ${LITERAL};`,
+        ],
+        'use.ts': [
+          IMPORT,
+          "import { n1, n2 } from './barrel';",
+          MAKE,
+          'class Hidden { static all() { return [n1, n2]; } }',
+          'Hidden.all().push(make());',
+        ],
+        'barrel.ts': ["export * from './near';"],
+      },
+    });
+    using programs = spyOn(TypedRouteContext, 'programs');
+
+    const result = await project.run(['--write']);
+
+    expect(result.warn).toContain('n2: the typecheck fails with it: use.ts:5 TS2345');
+    expect(project.read('far.ts')).not.toContain('const f0:');
+    expect(project.errors()).toEqual([]);
+    // The text as it was, every candidate, n1, n2, the others, and the handler step's two asks.
+    expect(programs.mock.calls.length).toBeLessThanOrEqual(7);
+  });
+
+  test('at the cap, what was not tried is one line, and each round is reported', async () => {
+    using project = Project.create({ files: { 'routes.ts': HIDDEN } });
+    const prove = SatisfiesRewrite.prove;
+    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) =>
+      prove({ ...opts, roundLimit: 3 }),
+    );
+
+    const result = await project.run(['--write']);
+
+    expect(result.log).toContain('proving  round 1/3, 8 config(s) in doubt');
+    expect(result.log).toContain('proving  round 3/3, 4 config(s) in doubt');
+    expect(result.warn.split('\n').filter((line) => line.includes('not tried'))).toEqual([
+      'not tried  4 config(s) in routes.ts: the codemod stops after 3 typecheck rounds. "git add" or commit what it wrote, then run it again',
+    ]);
+    expect(result.warn).not.toContain('left     ');
+    expect(result.log).toContain('4 place(s) rewritten, 4 config(s) not tried');
+  });
+
+  test('a dry run says to write first, and --check fails while a config is not tried', async () => {
+    using project = Project.create({ files: { 'routes.ts': HIDDEN } });
+    const prove = SatisfiesRewrite.prove;
+    // One round proves nothing here, so no file would change.
+    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) =>
+      prove({ ...opts, roundLimit: 1 }),
+    );
+
+    const dry = await project.run([]);
+    const check = await project.run(['--check']);
+
+    expect(dry.code).toBe(0);
+    expect(dry.warn).toContain(
+      'after 1 typecheck rounds. Run with --write, "git add" or commit what it writes, then run it again',
+    );
+    expect(check.log).toContain('0 file(s) would change');
+    expect(check.code).toBe(1);
   });
 });
 

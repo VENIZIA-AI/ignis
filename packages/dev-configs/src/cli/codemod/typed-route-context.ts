@@ -3,7 +3,12 @@ import { dirname, relative, resolve } from 'node:path';
 import type TypeScript from 'typescript';
 import { BindingKeysCommand } from './binding-keys';
 import { CodemodFiles } from './files';
-import { SatisfiesRewrite, TextEdits, type ILeftConfig } from './typed-route-context-satisfies';
+import {
+  SatisfiesRewrite,
+  TextEdits,
+  type ILeftConfig,
+  type ISatisfiesCandidate,
+} from './typed-route-context-satisfies';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod typed-route-context [paths...] [--write [--all] | --check]
@@ -20,8 +25,10 @@ Listed as "left", with the reason, and kept: let, var, a property that is not re
 is no object literal, a config typed through import(), a declaration the lint rule is turned off on, a binding that is written to later, a Record
 indexed with a key that is not a literal (without noImplicitAny, also with one it does not hold), and a declaration
 whose rewrite adds a type error to a project of the run. The error is traced to a declaration through what its statement
-reads; where that leads to several or to none, they are written by halves. After 40 typecheck rounds the ones not tried
-are listed.
+reads, the returns of the functions it names included; where that leads to several or to none, they are written by
+halves, those of the failing file and its imports first. Each round prints a "proving" line. After 40 typecheck rounds
+the rest are counted on one "not tried" line: write the others, "git add" or commit them (a file with local changes is
+refused), then run it again.
 An empty object filled later is not listed, as the lint rule does not report it. Only the projects (tsconfig.json) of
 the files the codemod reads are checked, and a package that imports a rewritten config through its build output is
 read as it was last built: rebuild, then typecheck the packages that import it. The summary counts the exported configs
@@ -50,7 +57,8 @@ file is left as it is; one imported from another file keeps the valid<T>() argum
 
   --write    write the changed files (without it, nothing is written); it needs a path, or --all
   --all      with --write and no path: rewrite every source file under the working directory
-  --check    dry run that exits 1 while a file would change (for CI); a config left as it is does not fail it
+  --check    dry run that exits 1 while a file would change or a config is not tried (for CI); a config left as it is
+             does not fail it
   --help     print this text and exit
 
 With no flag it lists what would change and writes nothing. Inside a git repository it reads the files git
@@ -1119,6 +1127,9 @@ export class TypedRouteContextCommand {
     files: Map<string, { output: string; rewritten: number }>;
     left: ILeftConfig[];
     exported: number;
+    untried: ISatisfiesCandidate[];
+    /** The round limit of the proof, once a round ran. */
+    roundLimit: number;
   } {
     const { typescript, root, sources, dirtyFiles, refused } = opts;
     const scanned = [...sources].map(([fileName, source]) =>
@@ -1136,6 +1147,7 @@ export class TypedRouteContextCommand {
         return !isDirty;
       });
     let proving = [...sources.keys()];
+    let roundLimit = 0;
     const proof = SatisfiesRewrite.prove({
       typescript,
       root,
@@ -1152,6 +1164,10 @@ export class TypedRouteContextCommand {
         proving = holding.flatMap(({ owned }) => owned);
 
         return holding.map(({ program }) => program);
+      },
+      onRound: ({ round, limit, inDoubt }) => {
+        CliOutput.log(`proving  round ${round}/${limit}, ${inDoubt} config(s) in doubt`);
+        roundLimit = limit;
       },
     });
     const { contents } = TextEdits.writeAll({ sources, candidates: proof.accepted });
@@ -1173,7 +1189,7 @@ export class TypedRouteContextCommand {
         .map(({ file, binding, start }) => `${file}:${binding ?? start}`),
     ).size;
 
-    return { files, left, exported };
+    return { files, left, exported, untried: proof.untried, roundLimit };
   }
 
   static async run(opts: { root: string; args: string[] }): Promise<number> {
@@ -1351,12 +1367,23 @@ export class TypedRouteContextCommand {
       CliOutput.warn(`left     ${show(file)}:${line}  ${name}: ${reason}`);
     }
 
+    if (satisfied.untried.length > 0) {
+      const files = [...new Set(satisfied.untried.map(({ file }) => show(file)))];
+      const next = isWrite
+        ? '"git add" or commit what it wrote'
+        : 'Run with --write, "git add" or commit what it writes';
+      CliOutput.warn(
+        `not tried  ${satisfied.untried.length} config(s) in ${files.join(', ')}: the codemod stops after ${satisfied.roundLimit} typecheck rounds. ${next}, then run it again`,
+      );
+    }
+
     const refusedCount = refused.size;
     const leftCount = satisfied.left.length;
 
     CliOutput.log(
       `devz codemod typed-route-context: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${rewrittenCount} place(s) ${isWrite ? 'rewritten' : 'would be rewritten'}` +
         (leftCount > 0 ? `, ${leftCount} config(s) left as declared` : '') +
+        (satisfied.untried.length > 0 ? `, ${satisfied.untried.length} config(s) not tried` : '') +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
@@ -1376,6 +1403,7 @@ export class TypedRouteContextCommand {
       return 1;
     }
 
-    return isCheck && changedCount > 0 ? 1 : 0;
+    // A config not tried is settled by another run, so the work is not finished.
+    return isCheck && (changedCount > 0 || satisfied.untried.length > 0) ? 1 : 0;
   }
 }
