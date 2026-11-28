@@ -45,6 +45,8 @@ protected async registerDefaultMiddlewares() {
 
   // First of all, from BaseApplication: the request frame. Everything that follows runs inside it.
   server.use(RequestFrameMiddleware.create());
+  // The root router too, for a request sent straight to it. Through the server it keeps the frame above.
+  this.getRootRouter().use(RequestFrameMiddleware.create());
 
   // The kernel's five, from RestApplication.registerDefaultMiddlewares():
   // 0. CORS - first of all, so a 413 or a 400 the framework answers itself still carries the

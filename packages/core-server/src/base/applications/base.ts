@@ -406,6 +406,8 @@ export abstract class BaseApplication extends ServerApplication implements IRest
         // First of all: every request starts in its own frame. Without it, what runs ahead would keep the frame the
         // server was started in, which `Bun.serve` carries into each request.
         server.use(RequestFrameMiddleware.create());
+        // A request sent straight to the root router, as a test does, skips the server's middleware.
+        this.getRootRouter().use(RequestFrameMiddleware.create());
 
         await super.registerDefaultMiddlewares();
 
