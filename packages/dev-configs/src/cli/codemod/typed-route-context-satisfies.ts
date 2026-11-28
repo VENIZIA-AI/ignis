@@ -1212,9 +1212,10 @@ class SatisfiesProof {
         isFirst: (candidate) =>
           suspects.size === 0 ? around.has(candidate.file) : !suspects.has(candidate),
       });
-      // Without a suspect, halving starts near the errors; with suspects, the others are proved at once.
+      // The configs no error points near are proved at once, so the rounds are not spent before they are tried;
+      // what is left is halved.
       const groups =
-        suspects.size === 0 ? [...this.halves(first), rest] : [first, ...this.halves(rest)];
+        suspects.size === 0 ? [rest, ...this.halves(first)] : [first, ...this.halves(rest)];
       this.bisect({ baseline, groups: groups.filter((group) => group.length > 0) });
 
       return;

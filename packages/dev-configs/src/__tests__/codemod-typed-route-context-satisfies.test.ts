@@ -751,6 +751,30 @@ describe('devz codemod typed-route-context: an error away from the config that c
     expect(result.log).toContain('4 place(s) rewritten, 4 config(s) not tried');
   });
 
+  test('the configs away from an error without a suspect are tried before the cap is spent near it', async () => {
+    using project = Project.create({
+      files: {
+        'far.ts': [
+          IMPORT,
+          ...Array.from(
+            { length: 12 },
+            (_, index) => `export const f${index}: IAuthRouteConfig = ${LITERAL};`,
+          ),
+        ],
+        'routes.ts': HIDDEN,
+      },
+    });
+    const prove = SatisfiesRewrite.prove;
+    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) =>
+      prove({ ...opts, roundLimit: 3 }),
+    );
+
+    await project.run(['--write']);
+
+    expect(project.read('far.ts')).not.toContain(': IAuthRouteConfig');
+    expect(project.errors()).toEqual([]);
+  });
+
   test('a dry run says to write first, and --check fails while a config is not tried', async () => {
     using project = Project.create({ files: { 'routes.ts': HIDDEN } });
     const prove = SatisfiesRewrite.prove;
