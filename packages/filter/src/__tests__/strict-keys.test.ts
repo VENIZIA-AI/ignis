@@ -45,8 +45,8 @@ describe('a filter refuses a key it does not have', () => {
       skip: 1,
     };
 
-    expect(FilterSchema.safeParse(filter).data).toEqual(filter);
-    expect(FilterSchema.safeParse(JSON.stringify(filter)).data).toEqual(filter);
+    expect<unknown>(FilterSchema.safeParse(filter).data).toEqual(filter);
+    expect<unknown>(FilterSchema.safeParse(JSON.stringify(filter)).data).toEqual(filter);
     expect(FilterSchema.safeParse('').data).toEqual({});
     expect(InclusionSchema.safeParse([{ relation: 'a' }]).success).toBe(true);
   });

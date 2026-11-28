@@ -180,10 +180,13 @@ That file's `import { z } from '@hono/zod-openapi'` is load-bearing for its SIDE
 the builder runs. Do not narrow it to `import type`.
 
 The parsed filter is assignable to `TFilter<Model>` and `TByIdFilter<Model>`: `where` and
-`include[].scope` are typed model-free (`TWhere`, `TFilter`), and `builder.ts` annotates the fields
-union as `z.ZodType<TFields, Record<string, boolean> | string[]>`, so the parsed `fields` is `any`
-while the input type stays. Without it `string[]` does not fit `ReadonlyArray<keyof Model>`. Pinned
-by `kernel/src/__tests__/repositories/filter-query-types.test.ts`.
+`include[].scope` are typed model-free (`TWhere`, `TFilter`), and the `fields` entry of
+`FilterSchema` brands its array branch (`z.array(z.string()).brand<'ParsedFieldNames'>()`), which
+`TFields<T>` accepts as `TParsedFieldNames` (`common/types.ts`, a type-only import of zod). A plain
+`string[]` still does not fit a model, and no `any` is added. The exported `FieldsSchema`, which the
+search filter reuses, is not branded. Pinned by
+`kernel/src/__tests__/repositories/filter-query-types.test.ts` and
+`connectors/src/__tests__/search/search-filter-types.test.ts`.
 
 The same file also composes the two **query wrapper schemas** every route reuses:
 `FilterQuerySchema` (`{ filter?: TFilter }`) and `WhereQuerySchema` (`{ where?: TWhere }`). They exist

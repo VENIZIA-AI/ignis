@@ -1,11 +1,10 @@
 // The parsed filter of `FilterQuerySchema` goes to a repository as it is. The typecheck is the test of the types.
 import type { IAuthRouteConfig, TContextOf } from '@/base/controllers';
 import { OpenApiResponses } from '@/base/models';
-import { FilterQuerySchema } from '@/base/repositories/query-schemas';
-import type { FieldsSchema, FilterSchema } from '@/base/repositories/query-schemas';
+import { FieldsSchema, FilterQuerySchema, FilterSchema } from '@/base/repositories/query-schemas';
 import type { IReadableRepository } from '@/repository';
-import { z } from '@hono/zod-openapi';
-import type { TByIdFilter, TFilter } from '@venizia/ignis-filter';
+import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { TByIdFilter, TFilter, TParsedFieldNames } from '@venizia/ignis-filter';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
@@ -58,6 +57,21 @@ const extended = (context: TContextOf<typeof FIND_WITH_SEARCH>) => {
   return products.find({ filter });
 };
 
+/** The parsed `fields` keeps a type: a record, or the names the schema parsed. */
+const parsedFields = (context: TContextOf<typeof FIND>) => {
+  const { filter = {} } = context.req.valid('query');
+
+  check<TSame<typeof filter.fields, Record<string, boolean> | TParsedFieldNames | undefined>>();
+  check<TSame<z.output<typeof FieldsSchema>, Record<string, boolean> | string[] | undefined>>();
+
+  // @ts-expect-error the parsed `fields` is not a number
+  const leak: number = filter.fields;
+  // @ts-expect-error a string array built by hand is not a parsed one
+  const handBuilt: z.output<typeof FilterSchema> = { fields: ['id'] };
+
+  return [leak, handBuilt];
+};
+
 /** What a request may send is unchanged, and `filter` and `fields` stay optional. */
 const shapes = () => {
   check<TSame<z.input<typeof FieldsSchema>, Record<string, boolean> | string[] | undefined>>();
@@ -95,6 +109,30 @@ const handWritten = async () => {
 
 describe('FilterQuerySchema types', () => {
   test('are checked by the typecheck', () => {
-    expect([filtered, extended, shapes, handWritten]).toHaveLength(4);
+    expect([filtered, extended, parsedFields, shapes, handWritten]).toHaveLength(5);
+  });
+});
+
+describe('the `fields` entry of a filter', () => {
+  const documentOf = (fields: z.ZodType) => {
+    const app = new OpenAPIHono();
+    const route = createRoute({
+      method: 'post',
+      path: '/',
+      request: { body: { content: { 'application/json': { schema: z.object({ fields }) } } } },
+      responses: { 200: { description: 'ok' } },
+    });
+
+    app.openapi(route, (context) => context.body(null));
+
+    return app.getOpenAPI31Document({ openapi: '3.1.0', info: { title: 't', version: '1' } });
+  };
+
+  test('is documented as FieldsSchema is', () => {
+    const [objectForm] = FilterSchema.unwrap().options;
+    const document = documentOf(objectForm.shape.fields);
+
+    expect(document).toEqual(documentOf(FieldsSchema));
+    expect(JSON.stringify(document)).toContain('Fields selection');
   });
 });

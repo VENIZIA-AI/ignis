@@ -78,9 +78,29 @@ type TPolicyDefinitionColumnDef<
       domainId: ReturnType<typeof integer>;
     };
 
-/** The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildUser()`). */
+type TParentIdColumns = {
+  string: PgTextBuilderInitial<'parent_id', [string, ...string[]]>;
+  number: PgIntegerBuilderInitial<'parent_id'>;
+};
+
+/** A builder per call: a column builder belongs to the table that takes it. */
+const PARENT_ID_BUILDERS: { [K in keyof TParentIdColumns]: () => TParentIdColumns[K] } = {
+  string: () => text('parent_id'),
+  number: () => integer('parent_id'),
+};
+
+/** The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildRole()`). */
 export class AuthModelColumns {
-  static buildUser(opts?: { idType: TIdSchemaType }) {
+  /** `idType` is the type of the user id, which `parentId` holds. */
+  static buildUser<T extends TIdSchemaType>(opts: { idType: T }) {
+    if (!Object.hasOwn(PARENT_ID_BUILDERS, opts?.idType)) {
+      throw getError({
+        message: `[AuthModelColumns.buildUser] Invalid idType | idType: ${opts?.idType}`,
+      });
+    }
+
+    const parentId: TParentIdColumns[T] = PARENT_ID_BUILDERS[opts.idType]();
+
     return {
       realm: text('realm').default(''),
       status: text('status')
@@ -90,7 +110,7 @@ export class AuthModelColumns {
       type: text('type').$type<TConstValue<typeof UserTypes>>().notNull().default(UserTypes.SYSTEM),
       activatedAt: isoTimestamp('activated_at', { withTimezone: true }),
       lastLoginAt: isoTimestamp('last_login_at', { withTimezone: true }),
-      parentId: opts?.idType === 'string' ? text('parent_id') : integer('parent_id'),
+      parentId,
     };
   }
 

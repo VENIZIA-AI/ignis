@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1019 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1020 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -1358,6 +1358,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TOptions` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TOrigin` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `TParsedFieldNames` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TPGliteDataSource` from [`@venizia/ignis-connectors/postgres/pglite`](/references/api/venizia-ignis-connectors-postgres-pglite)
 - `TPlannedGrantRow` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

@@ -1826,25 +1826,42 @@ toggle-boolean-use:
       - "Pin the @venizia packages to the release before this one."
   data: Nothing stored changes.
 
-filter-fields-model-free:
-  symbols: [FieldsSchema, FilterSchema, FilterQuerySchema, QuerySchemaFactory.build, SearchInputSchema]
+parsed-filter-fits-model:
+  symbols: [TFields, FilterSchema, FilterQuerySchema, QuerySchemaFactory.build]
   upgrade:
     before: |-
-      const fields = FieldsSchema.parse(raw);
-      if (fields && !Array.isArray(fields) && typeof fields !== 'object') {
-        const rest: never = fields;
-      }
+      const wanted: z.output<typeof FilterSchema> = { fields: ['id'] };
+
+      const keys: ReadonlyArray<keyof TProduct> = Array.isArray(selected) ? selected : [];
     after: |-
-      const fields: Record<string, boolean> | string[] | undefined = FieldsSchema.parse(raw);
-      if (fields && !Array.isArray(fields) && typeof fields !== 'object') {
-        const rest: never = fields;
-      }
+      const wanted: TFilter<TProduct> = { fields: ['id'] };
+
+      const names: ReadonlyArray<string> = Array.isArray(selected) ? selected : [];
     steps:
-      - "Where you read the parsed fields, annotate the value as Record<string, boolean> | string[] | undefined to keep it checked."
-      - "Do not read zod internals off FieldsSchema or the fields entry of FilterSchema, such as unwrap().options: build the schema you need with zod."
+      - "Type a filter you build by hand as TFilter<Model>, or make it with FilterSchema.parse; the parsed filter type takes array fields only from the schema."
+      - "Where you narrow a TFields<Model> to its array, treat each element as a string and check it against the model before you use it as a key."
       - "A cast you wrote to pass a parsed filter to a repository can be removed."
   downgrade:
     steps:
       - "Pin @venizia/ignis-filter, @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one."
-      - "Put the cast back where a parsed filter is passed to a repository."
+      - "Put the cast back where a parsed filter is passed to a repository, and remove any use of TParsedFieldNames."
   data: Nothing stored changes.
+
+id-type-required:
+  symbols: [OpenApiSchemas.idParams, AuthModelColumns.buildUser]
+  upgrade:
+    before: |-
+      request: { params: OpenApiSchemas.idParams() }
+
+      export const users = pgTable('User', { ...AuthModelColumns.buildUser() });
+    after: |-
+      request: { params: OpenApiSchemas.idParams({ idType: 'number' }) }
+
+      export const users = pgTable('User', { ...AuthModelColumns.buildUser({ idType: 'number' }) });
+    steps:
+      - "Add { idType: 'number' } to every idParams and buildUser call that passes no option; pass { idType: 'string' } where the id is a string."
+      - "Where devz codemod namespace-functions rewrote idParamsSchema() or extraUserColumns(), add the option to the new call."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one. Calls that pass idType need no change there."
+  data: Nothing stored changes. The columns and the SQL they generate are the same.

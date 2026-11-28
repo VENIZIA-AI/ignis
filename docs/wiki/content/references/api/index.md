@@ -39,7 +39,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-connectors/testing`](/references/api/venizia-ignis-connectors-testing) | 13 | 13 |
 | [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense) | 86 | 86 |
 | [`@venizia/ignis-connectors/typesense/controllers`](/references/api/venizia-ignis-connectors-typesense-controllers) | 33 | 33 |
-| [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter) | 19 | 19 |
+| [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter) | 20 | 20 |
 | [`@venizia/ignis-filter/schemas`](/references/api/venizia-ignis-filter-schemas) | 11 | 11 |
 | [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers) | 225 | 225 |
 | [`@venizia/ignis-helpers/axios`](/references/api/venizia-ignis-helpers-axios) | 4 | 4 |

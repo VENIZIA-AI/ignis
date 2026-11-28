@@ -115,7 +115,7 @@ export class ProductController extends BaseRestController {
 }
 ```
 
-The parsed `filter` fits `TFilter<Model>` and `TByIdFilter<Model>`, so it goes to a repository with no cast. The request's field names are strings until the repository reads them, so the parsed `fields` has no model type: it is `TFields`, which is `any`. A filter you write in code is still checked against its model.
+The parsed `filter` fits `TFilter<Model>` and `TByIdFilter<Model>`, so it goes to a repository with no cast. The request's field names are not checked against the model: an array of them is typed `TParsedFieldNames`, which `TFields<Model>` accepts. Only a filter schema makes that type, so a field list you write in code is checked against the model.
 
 ### The two query shapes
 

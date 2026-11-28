@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import type { TFields, TFilter, TWhere } from '../common/types';
+import type { TFilter, TWhere } from '../common/types';
 import type { TSchemaDecorator } from './common';
 import { DEFAULT_MAX_WHERE_DEPTH, WhereDepthGuard } from './where-depth';
 
@@ -50,12 +50,9 @@ export class QuerySchemaFactory {
       ],
     });
 
-    /** Parsed `fields` are typed as the model-free `TFields`, like `where`: a schema knows no model, so only that type fits every `TFilter<Model>`. */
-    const FieldsValueSchema: z.ZodType<TFields, Record<string, boolean> | string[]> = z
-      .record(z.string(), z.boolean())
-      .or(z.array(z.string()));
-
-    const FieldsSchema = decorate(FieldsValueSchema.optional(), {
+    const FieldsRecordSchema = z.record(z.string(), z.boolean());
+    const FieldNamesSchema = z.array(z.string());
+    const fieldsMetadata = {
       description:
         'Fields selection - either an array of field names to include, or an object with field names as keys and boolean values (true to include, false to exclude)',
       examples: [
@@ -63,7 +60,18 @@ export class QuerySchemaFactory {
         JSON.stringify({ id: true, name: true }),
         JSON.stringify({ id: true, name: true, email: true, fullName: false }),
       ],
-    });
+    };
+
+    const FieldsSchema = decorate(
+      FieldsRecordSchema.or(FieldNamesSchema).optional(),
+      fieldsMetadata,
+    );
+
+    /** @internal `fields` of a filter: the brand is what lets parsed names fit `TFields<Model>`. */
+    const FilterFieldsSchema = decorate(
+      FieldsRecordSchema.or(FieldNamesSchema.brand<'ParsedFieldNames'>()).optional(),
+      fieldsMetadata,
+    );
 
     /** @internal Recursive schema for where clause validation with nested AND/OR. */
     const RecursiveWhereSchema: z.ZodType<TWhere> = z.lazy(() =>
@@ -150,7 +158,7 @@ export class QuerySchemaFactory {
     /** @internal Filter schema object definition. */
     const InternalFilterSchema = z.strictObject({
       where: WhereSchema.optional(),
-      fields: FieldsSchema,
+      fields: FilterFieldsSchema,
       include: InclusionSchema,
       order: OrderBySchema,
       limit: LimitSchema,

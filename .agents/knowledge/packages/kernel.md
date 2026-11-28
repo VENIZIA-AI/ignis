@@ -291,6 +291,12 @@ body is empty - `{}`, a `where` alone, or only keys the body schema strips - wit
 `RequestErrors.NOTHING_TO_UPDATE` (400, `core.request.nothing_to_update`), before the repository runs.
 `updateById` and `updateBy` call it; it applies to custom bodies too.
 
+`OpenApiSchemas.idParams<T>(opts: { idType: T })` and `AuthModelColumns.buildUser<T>` (core-server)
+require `idType` and index a constant map by it, so the type follows the option with no cast. An
+optional option with a default cannot be typed that way: `T | 'number'` does not index to the `T`
+entry. Pinned by `kernel/src/__tests__/models/id-params-types.test.ts` and
+`core-server/src/__tests__/models/auth-user-columns.test.ts`.
+
 The public helper functions of the kernel are static methods of classes: `OpenApiResponses`
 (`jsonContent`, `jsonResponse`, `errorResponses`, `htmlContent`, `htmlResponse`), `OpenApiSchemas`
 (`requiredString`, `idParams`), `ContextUtility.asTypedContext`, `DataRangeUtility`
