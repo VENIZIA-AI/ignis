@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test, setDefaultTimeout } from 'bun:test';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  mock,
+  spyOn,
+  test,
+  setDefaultTimeout,
+} from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -314,6 +323,7 @@ describe('devz codemod const-classes - the command', () => {
   });
 
   afterEach(() => {
+    mock.restore();
     rmSync(root, { recursive: true, force: true });
   });
 

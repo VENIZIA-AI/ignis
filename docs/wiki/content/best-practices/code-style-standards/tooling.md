@@ -383,6 +383,19 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - It does not read `.js` files or `import('pkg').Name`, and does not follow a name through a barrel of your own. Run your typecheck afterwards.
 - `--write` needs a path, or `--all`, and refuses a file with local changes. `--check` exits 1 while a file would change or a line is left to you. There is no `--reverse`.
 
+**`devz codemod typed-route-context [paths...] [--write [--all] \| --check]`**
+
+- Writes a route config declared as `IAuthRouteConfig` with `satisfies`, so it keeps its schemas: `const A: IAuthRouteConfig = {...}` becomes `const A = {...} satisfies IAuthRouteConfig`. It covers `Record`, `Omit` and `Readonly` of it, a type alias of those in the same file, a `readonly` class property and `as IAuthRouteConfig` on an object literal.
+- Then, in the same run, types the route handlers from those configs with `TContextOf`. See [typed route handlers](/references/base/controllers).
+- Lists as `left`, with the reason, and keeps: `let`, `var`, a property that is not `readonly`, no initializer, a value that is no object literal, a destructuring pattern, an optional property, an assertion to another type, a type written as `import('...').IAuthRouteConfig`, a declaration the lint rule is turned off on, a binding that is written to later, a `Record` indexed with a key that is not a literal (without `noImplicitAny`, also with one it does not hold), and a config whose rewrite adds a type error. An empty `{}` filled later is not listed.
+- A type error the rewrite adds is traced to its config through what the failing statement reads, a member such as `ALL.A` and what a function declaration returns included. Where that leads to several configs, the codemod writes the others at once, then those by halves. Where it leads to none, it writes the configs away from the failing file and its imports at once, then those near it by halves. It keeps what passes. Of two configs that only fail together, one is left.
+- Each typecheck round prints a `proving` line. After 40 rounds the configs not tried are counted on one `not tried` line with their files. To try them, run with `--write`, then `git add` or commit the files (a file with local changes is refused), then run the codemod again.
+- It typechecks only the projects (`tsconfig.json`) of the files it reads, and a package that imports a rewritten config through its build output is read as it was last built. Rebuild, then typecheck the packages that import it. A `Readonly<...>` type is checked by `satisfies` but no longer makes the value read-only.
+- The summary counts the exported configs it rewrites: typecheck their importers outside the run.
+- The run takes a few times as long as your typecheck, and each extra round adds about one typecheck of the projects that read a config. Nothing is remembered between runs, so every run, `--check` too, proves the left configs again.
+- `--write` needs a path, or `--all`, and refuses a file with local changes. `--check` exits 1 while a file would change or a config is not tried; a config left as it is does not fail it. There is no `--reverse`.
+- Unlike `public-names` above, a left config does not fail `--check`: some are kept on purpose, such as one built at run time or one whose reader depends on the annotation, so such a check could never pass. The lint rule `@venizia/typed-route-context` reports the left configs it can see.
+
 **`devz codemod env-get [paths...] [--write [--all] \| --check]`**
 
 - Rewrites the type arguments of `applicationEnvironment.get()` and `AppEnvs.get()` for the release where `get()` reads strings: `get<string>(key)` becomes `get(key)`, and `get<R, B>(key, { transform })` becomes `get<R>(key, { transform })`.

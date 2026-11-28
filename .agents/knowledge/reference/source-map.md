@@ -54,12 +54,12 @@ generated:
 | `envelope/` | 5 |
 | `applications/` | 4 |
 
-## dev-configs  (113 source files)
+## dev-configs  (114 source files)
 
 | Subsystem | Files |
 |---|---|
 | `linters/` | 56 |
-| `cli/` | 37 |
+| `cli/` | 38 |
 | `checks/` | 11 |
 | `testing/` | 5 |
 | `compilers/` | 2 |
