@@ -1839,7 +1839,7 @@ parsed-filter-fits-model:
       const names: ReadonlyArray<string> = Array.isArray(selected) ? selected : [];
     steps:
       - "Type a filter you build by hand as TFilter<Model>, or make it with FilterSchema.parse; the parsed filter type takes array fields only from the schema."
-      - "Where you narrow a TFields<Model> to its array, treat each element as a string and check it against the model before you use it as a key."
+      - "Where you pass an array narrowed out of a TFields<Model> where keys of the model are wanted (an assignment or return typed keyof, new Set<keyof Model>, pick(row, fields)), or index a row with an element of Extract<TFields<Model>, ReadonlyArray<unknown>>, check each element against the model first."
       - "A cast you wrote to pass a parsed filter to a repository can be removed."
   downgrade:
     steps:
@@ -1861,6 +1861,7 @@ id-type-required:
     steps:
       - "Add { idType: 'number' } to every idParams and buildUser call that passes no option; pass { idType: 'string' } where the id is a string."
       - "Where devz codemod namespace-functions rewrote idParamsSchema() or extraUserColumns(), add the option to the new call."
+      - "Typecheck: a comparison such as id === 1 on a string id, and a number written to parentId of a user table with string ids, are now errors. Compare and write the type the id has."
   downgrade:
     steps:
       - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one. Calls that pass idType need no change there."
