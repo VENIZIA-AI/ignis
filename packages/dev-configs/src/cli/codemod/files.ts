@@ -12,15 +12,15 @@ const SOURCE_PATTERN = /\.(?:ts|tsx|mts|cts)$/;
  * `build` and `.git`.
  */
 export class CodemodFiles {
-  /** Every `.ts`, `.tsx`, `.mts` or `.cts` file (declaration files excluded) the codemod may touch under `target`; a file target is returned as it is. */
-  static collect(opts: { target: string }): string[] {
-    const { target } = opts;
+  /** Every `.ts`, `.tsx`, `.mts` or `.cts` file (declaration files excluded) the codemod may touch under `target`, or every file `pattern` matches; a file target is returned as it is. */
+  static collect(opts: { target: string; pattern?: RegExp }): string[] {
+    const { target, pattern } = opts;
 
     if (statSync(target).isFile()) {
       return [target];
     }
 
-    return CodemodFiles.fromGit({ target }) ?? CodemodFiles.fromWalk({ target });
+    return CodemodFiles.fromGit({ target, pattern }) ?? CodemodFiles.fromWalk({ target, pattern });
   }
 
   /**
@@ -49,8 +49,8 @@ export class CodemodFiles {
   }
 
   /** Tracked files plus untracked files git does not ignore; `undefined` outside a repository or without git. */
-  static fromGit(opts: { target: string }): string[] | undefined {
-    const { target } = opts;
+  static fromGit(opts: { target: string; pattern?: RegExp }): string[] | undefined {
+    const { target, pattern } = opts;
     let output: string;
 
     try {
@@ -71,7 +71,7 @@ export class CodemodFiles {
 
     return output
       .split('\0')
-      .filter((path) => path !== '' && CodemodFiles.isSource({ name: path }))
+      .filter((path) => path !== '' && CodemodFiles.isSource({ name: path, pattern }))
       .filter((path) => !path.split('/').some((segment) => SKIPPED_DIRECTORIES.has(segment)))
       .map((path) => join(target, path))
       .filter((path) => existsSync(path) && statSync(path).isFile());
@@ -115,20 +115,20 @@ export class CodemodFiles {
   }
 
   /** The directory walk used outside git: skips dot-directories and the build folders. */
-  static fromWalk(opts: { target: string }): string[] {
-    const { target } = opts;
+  static fromWalk(opts: { target: string; pattern?: RegExp }): string[] {
+    const { target, pattern } = opts;
     const files: string[] = [];
 
     for (const entry of readdirSync(target, { withFileTypes: true })) {
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRECTORIES.has(entry.name) && !entry.name.startsWith('.')) {
-          files.push(...CodemodFiles.fromWalk({ target: join(target, entry.name) }));
+          files.push(...CodemodFiles.fromWalk({ target: join(target, entry.name), pattern }));
         }
 
         continue;
       }
 
-      if (CodemodFiles.isSource({ name: entry.name })) {
+      if (CodemodFiles.isSource({ name: entry.name, pattern })) {
         files.push(join(target, entry.name));
       }
     }
@@ -136,7 +136,10 @@ export class CodemodFiles {
     return files;
   }
 
-  private static isSource(opts: { name: string }): boolean {
-    return SOURCE_PATTERN.test(opts.name) && !opts.name.endsWith('.d.ts');
+  /** A TypeScript source, or a name `pattern` matches when a codemod asks for other files. */
+  private static isSource(opts: { name: string; pattern?: RegExp }): boolean {
+    const { name, pattern = SOURCE_PATTERN } = opts;
+
+    return pattern.test(name) && !name.endsWith('.d.ts');
   }
 }

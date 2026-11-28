@@ -305,6 +305,7 @@ describe('devz codemod --list and --reverse', () => {
         'function-to-arrow',
         'typed-route-context',
         'public-names',
+        'zod-schema-names',
       ].join('\n'),
     ]);
     expect(errors).toEqual([]);

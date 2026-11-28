@@ -316,6 +316,27 @@ export class ZodSchemaConventionRule {
       .join('');
   }
 
+  /** `saleOrderSchema` holds `SaleOrderSchema`; `<What>Schema` when the name gives nothing. @internal */
+  static schemaNameOf(opts: { name: string }): string {
+    const base = ZodSchemaConventionRule.toPascalCase({
+      name: opts.name.replace(/_?(?:schema|Schema|SCHEMA)$/, ''),
+    });
+
+    return `${base || '<What>'}Schema`;
+  }
+
+  /** The part `TX` and `XType` share for the types inferred from `schema`. @internal */
+  static typeBaseOf(opts: { schema: string }): string {
+    return ZodSchemaConventionRule.toPascalCase({
+      name: opts.schema.replace(ZodSchemaConventionRule.SUFFIX, ''),
+    });
+  }
+
+  /** Whether `name` is how a schema const is named. @internal */
+  static isSchemaName(opts: { name: string }): boolean {
+    return ZodSchemaConventionRule.SCHEMA_NAME.test(opts.name);
+  }
+
   /** The name of the schema a type alias infers from, and by which inference; `undefined` for any other type. */
   private static inferenceOf(opts: { context: Rule.RuleContext; node: Rule.Node }) {
     const { context, node } = opts;
@@ -433,14 +454,10 @@ export class ZodSchemaConventionRule {
           return;
         }
 
-        const base = ZodSchemaConventionRule.toPascalCase({
-          name: name.replace(/_?(?:schema|Schema|SCHEMA)$/, ''),
-        });
-
         context.report({
           node: AstNode.isNode(id) ? id : node,
           messageId: 'schemaName',
-          data: { name, expected: `${base || '<What>'}Schema` },
+          data: { name, expected: ZodSchemaConventionRule.schemaNameOf({ name }) },
         });
       };
 
@@ -452,9 +469,7 @@ export class ZodSchemaConventionRule {
           return;
         }
 
-        const base = ZodSchemaConventionRule.toPascalCase({
-          name: inference.schema.replace(ZodSchemaConventionRule.SUFFIX, ''),
-        });
+        const base = ZodSchemaConventionRule.typeBaseOf({ schema: inference.schema });
         // A schema with two types names each by the side it describes.
         const side = inference.kind === 'input' ? 'Input' : 'Output';
         const allowed = [`T${base}`, `${base}Type`, `T${base}${side}`, `${base}${side}Type`];
