@@ -13,6 +13,7 @@ import { DropRedundantCastsCommand } from './drop-redundant-casts';
 import { NamespaceFunctionsCommand } from './namespace-functions';
 import { PublicNamesCommand } from './public-names';
 import { TypedRouteContextCommand } from './typed-route-context';
+import { ZodSchemaNamesCommand } from './zod-schema-names';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = [
@@ -31,6 +32,7 @@ const USAGE = [
   TypedRouteContextCommand.USAGE,
   AsyncContextCommand.USAGE,
   PublicNamesCommand.USAGE,
+  ZodSchemaNamesCommand.USAGE,
 ].join('\n\n');
 
 /** The codemods `devz codemod <name>` runs. */
@@ -50,6 +52,7 @@ const NAME_LIST = [
   'function-to-arrow',
   'typed-route-context',
   'public-names',
+  'zod-schema-names',
 ];
 const NAMES = NAME_LIST.join(', ');
 
@@ -67,6 +70,7 @@ const NOT_REVERSIBLE = new Set([
   'function-to-arrow',
   'typed-route-context',
   'public-names',
+  'zod-schema-names',
 ]);
 
 /** `devz codemod <name> [args]`: hands the arguments to the codemod called `name`. */
@@ -141,6 +145,10 @@ export class CodemodCommand {
 
     if (name === 'public-names') {
       return PublicNamesCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'zod-schema-names') {
+      return ZodSchemaNamesCommand.run({ root: opts.root, args: rest });
     }
 
     if (name === 'class-renames') {

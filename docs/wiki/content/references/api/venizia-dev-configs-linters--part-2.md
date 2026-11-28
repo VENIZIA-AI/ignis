@@ -373,6 +373,18 @@ export declare class ZodSchemaConventionRule {
     private static isSchemaConst;
     /** `saleOrder`, `SALE_ORDER` and `SaleOrder` are all `SaleOrder`. */
     private static toPascalCase;
+    /** `saleOrderSchema` holds `SaleOrderSchema`; `<What>Schema` when the name gives nothing. @internal */
+    static schemaNameOf(opts: {
+        name: string;
+    }): string;
+    /** The part `TX` and `XType` share for the types inferred from `schema`. @internal */
+    static typeBaseOf(opts: {
+        schema: string;
+    }): string;
+    /** Whether `name` is how a schema const is named. @internal */
+    static isSchemaName(opts: {
+        name: string;
+    }): boolean;
     /** The name of the schema a type alias infers from, and by which inference; `undefined` for any other type. */
     private static inferenceOf;
     private static matches;

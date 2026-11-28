@@ -402,6 +402,23 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - Any other type argument (`get<number>(key)`) was a cast the new `get()` refuses: it is listed as `manual` with its file and line and left alone. Use a `transform`.
 - `--write` needs a path, or `--all` for the whole tree, and refuses a file with local changes. `--check` exits 1 while a call would change or is manual. There is no `--reverse`: a downgrade restores the files from git.
 
+**`devz codemod zod-schema-names [paths...] [--write [--all] \| --check] [--ignore <name>]`**
+
+- Fixes the two naming checks of `@venizia/zod-schema-convention`: a schema const becomes PascalCase ending in `Schema` (`userSchema` to `UserSchema`), and a type inferred from `XSchema` becomes `TX`, or `TXInput` for an input type next to an output type. It runs the rule itself to find them. Pass the rule's `ignore` names with `--ignore`.
+- Renames every reference with TypeScript's language service, in the whole git repository, whatever paths you give; the paths choose the declarations. Test files are rewritten too, although they declare nothing it renames.
+- A shorthand property keeps its key (`{ user }` becomes `{ user: UserSchema }`), an export alias keeps its public name, and comments and strings are not edited (a `{@link}` follows the name). A const and a type that share one name become two: each use takes its side, and an import or export takes what it needs.
+- Lists with a reason, and leaves alone:
+  - a name nothing can be derived from (`schema`);
+  - a new name that is already visible where the old one is used;
+  - a place that reads the name by a string;
+  - an exported name whose module is read as a value (`Object.keys(namespace)`, `export * as`, a passed-on `import()`, `require`), since export names are keys there;
+  - an exported name that a JavaScript or template file imports, or that is imported through a specifier that resolves to no source file, such as a sibling package read from its `dist`;
+  - an exported name of a package others can install (not `"private": true`, with `exports`, `main`, `module`, `types` or `typings`);
+  - a rename after which the project would have a new type error.
+- It cannot see a name built at run time, such as `import.meta.glob`, or code outside the repository. It leaves the rule's other checks (strict objects, `z.any`, `z.coerce`, `.passthrough`) and deprecated zod APIs to you.
+- `--write` needs a path, or `--all`, and refuses a whole rename that reaches a file with local changes. `--check` exits 1 while a file would change or a name is listed. There is no `--reverse`.
+- It does not read your ESLint config: pass the rule's `ignore` names with `--ignore`. A schema declared in a test file is neither renamed nor listed, also with `ignoreTests: false`.
+
 ### Checking browser purity
 
 `devz check purity` is the gate behind `make purity` in IGNIS and ARDOR. The engine ships in `@venizia/dev-configs`; a repository supplies only its claims, in a module that exports `PURITY_CLAIMS`:
