@@ -9,6 +9,22 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 4 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `ServiceCertsController`
+
+*class*
+
+Publishes this service's assertion-signing public key. Mounted only when signing keys are configured.
+
+```ts
+export declare class ServiceCertsController extends BaseRestController {
+    private readonly signer;
+    constructor(signer: ServiceAssertionSignerService, path: string);
+    binding(): TValueOrPromise<void>;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/controller.ts`
+
 ## `ServiceCertsRouteConfigs`
 
 *const*

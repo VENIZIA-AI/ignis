@@ -363,15 +363,16 @@ It calls `stop()` once: a second signal while it runs is ignored. The process ex
 
 ### Start after stop
 
-A server application starts once. After `stop()` was called, `start()` throws `[<App>] cannot start again after stop() | create a new application` and does nothing else: no boot, no datasource, no port, no hook. This also holds while `stop()` runs, after it failed, and when the application was never started.
+A server application starts once. After `stop()` was called, `start()` throws `[<App>] cannot start again after stop() | create a new application` and does nothing else: no boot, no datasource, no port, no hook. This also holds while `stop()` runs, after it failed, and when the application was never started. A new application in the same process works as usual.
 
-| `stop()` is called | `start()` |
-|---|---|
-| before `start()`, or after it | throws |
-| while `start()` boots | rejects with the same error; no port opens, and the datasources are closed |
-| while the post-start hooks run | resolves; the HTTP server and the native gRPC port are closed, and the remaining post-start hooks of yours still run |
+### Stop during start
 
-The check is in `ServerApplication.start()`: what your override does before `super.start()` still runs. A new application in the same process works as usual.
+When `stop()` is called before `start()` has resolved, `start()` rejects with `[<App>] stopped before start() completed`, once everything it opened that registered a way to close is closed: no start hook that had not begun runs, no port stays open, and the datasources close. When a stop failed, its error is the `cause`.
+
+- Register the closer of what you open as a post-stop hook. Each post-stop hook runs once; one registered after a `stop()` runs at the next one.
+- A post-stop hook must not await `stop()`: that call waits for the stop the hook is part of. With `installShutdownSignals()` the forced exit ends the process with code `1`; without it the process stays up while anything keeps it alive.
+- On a signal, the process exits when the interrupted `start()` has settled, with code `0`. A caller that catches the rejection and calls `process.exit(1)` makes it exit `1`.
+- The check is in `ServerApplication.start()`: what your override does before `super.start()` still runs.
 
 A post-stop hook runs before the server stops. Register one with `registerPostStopHook({ identifier, hook })`, the same shape as `registerPostStartHook`.
 

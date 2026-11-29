@@ -567,24 +567,38 @@ describe('native gRPC port - an application that stopped', () => {
     expect(onApplication).toStartWith('hello ann');
   });
 
-  test('stop() during a post-start hook leaves no native port open', async () => {
-    const stopped = new NativeApplication({ port: 0 });
-    stopped.registerPostStartHook({
-      identifier: 'probe.slow',
-      hook: () => Execution.sleep({ ms: 150 }),
+  for (const moment of ['in a post-start hook before it', 'inside listener.start()']) {
+    test(`stop() ${moment}: no native port stays open, and start() rejects`, async () => {
+      const stopped = new NativeApplication({ port: 0 });
+      stopped.registerPostStartHook({
+        identifier: 'probe.stop',
+        hook: async () => {
+          const listener = stopped.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+
+          if (moment === 'in a post-start hook before it') {
+            await stopped.stop();
+
+            return;
+          }
+
+          const listen = listener.start.bind(listener);
+          spyOn(listener, 'start').mockImplementationOnce(async () => {
+            await stopped.stop();
+            await listen();
+          });
+        },
+      });
+      stopped.init();
+
+      const [outcome] = await Promise.allSettled([stopped.start()]);
+      const listener = stopped.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+      const address = listener.getAddress();
+      await listener.stop();
+
+      expect(address).toBeUndefined();
+      expect(outcome.status).toBe('rejected');
     });
-    stopped.init();
-    const starting = stopped.start();
-    await Execution.sleep({ ms: 50 });
-    await stopped.stop();
-    await starting;
-
-    const listener = stopped.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
-    const address = listener.getAddress();
-    await listener.stop();
-
-    expect(address).toBeUndefined();
-  });
+  }
 });
 
 describe('native gRPC port - calls', () => {

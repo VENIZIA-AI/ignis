@@ -1942,3 +1942,25 @@ server-start-once:
     steps:
       - "Pin @venizia/ignis to the release before this one."
   data: Nothing stored changes.
+
+server-stop-during-start:
+  symbols: [ServerApplication]
+  upgrade:
+    before: |-
+      await application.start();
+    after: |-
+      try {
+        await application.start();
+      } catch (error) {
+        // A signal or a stop() during the start lands here too, with everything already closed.
+        logger.error('Application did not start | error: %s', error);
+        process.exitCode = 1;
+      }
+    steps:
+      - "Handle the rejection of start() where a stop can arrive while it runs. Exiting 1 there also turns a SIGTERM during the start into exit 1."
+      - "Check that no post-stop hook relies on running at every stop(), and that none awaits stop()."
+      - "Register a post-stop hook for everything a boot step or a start hook opens."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
