@@ -68,7 +68,7 @@ The `IGNIS` application has a well-defined lifecycle, managed primarily by the `
 | **`constructor(opts)`** | Initializes the application, sets up the Hono server (`OpenAPIHono`), and reads the runtime (Bun) |
 | **`init()`** | Registers the core bindings, including `CoreBindings.APPLICATION_INSTANCE`. Call it before `start()`. |
 | **`start()`** | The main entry point. It calls `initialize()`, sets up middlewares, mounts the root router, and starts the HTTP server. |
-| **`stop()`** | Runs the post-stop hooks, stops the server (requests still running after the [shutdown limit](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port), 11 seconds by default, are cut), then closes every datasource the boot configured |
+| **`stop()`** | Runs the post-stop hooks, stops the server (it takes no new request from the start; requests still running after the [shutdown limit](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port), `server.shutdownTimeout` plus 1 s, are cut), then closes every datasource the boot configured |
 | **`initialize()`** | Orchestrates the entire setup process, calling the various configuration and registration methods in the correct order. |
 
 The `Application` extends `Container` (the IoC container). `stop()` calls `Bun.serve().stop()`, and closing every datasource means no pool, socket or PGlite instance outlives the application. Each datasource gets `dataSourceCloseTimeoutMs` (default 10 s) to close.
@@ -162,6 +162,7 @@ Application configuration is passed to the `BaseApplication` constructor via an 
 | `middlewares.cors` | `object` | `undefined` | CORS options. Installed first, so early framework responses such as the body-limit 413 carry the headers. |
 | `middlewares.bodyLimit` | `object` | 5 MiB on every route | Request body limit, installed right after the request id |
 | `server.idleTimeout` | `number` | Bun's default | Seconds a connection may sit idle before Bun closes it. Bun caps it at 255. Passed to `Bun.serve`. |
+| `server.shutdownTimeout` | `number` | `15_000` | Milliseconds requests in flight get once `stop()` starts; a second later their connections close. Keep it below your deployment's grace period |
 | `server.maxRequestBodySize` | `number` | Bun's default | Largest request body, in bytes. Passed to `Bun.serve`. |
 | `discoverArtifacts` | `boolean` | `false` | Registers every decorated class the application imports, with no index. With `artifacts` too, the union registers. |
 | `bootChecks` | `object` | `undefined` | Boot-time checks (`binding`, `allowDerivedKeyCollision`) |
@@ -273,7 +274,7 @@ const uninstall = application.installShutdownSignals({ timeoutMs: 20_000 });
 | Option | Default | Meaning |
 |---|---|---|
 | `signals` | `['SIGTERM', 'SIGINT']` | The signals that start a shutdown |
-| `timeoutMs` | `15_000` | A shutdown that takes longer is force-exited with code `1` |
+| `timeoutMs` | `26_000`: the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, + 1 s, + `dataSourceCloseTimeoutMs` | A shutdown that takes longer is force-exited with code `1` |
 | `exit` | `process.exit` | What ends the process; replace it in a test or a host that exits differently |
 
 It calls `stop()` once: a second signal while it runs is ignored. The process exits `0` when `stop()` finishes, and `1` when it throws or hits the timeout. Calling `installShutdownSignals()` again returns the same uninstall function and adds no listener. It is not installed unless you call it, and it exists on `ServerApplication` only, so a browser Worker host never gets process signal handlers.

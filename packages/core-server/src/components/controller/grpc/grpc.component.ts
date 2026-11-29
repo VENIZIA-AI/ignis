@@ -9,7 +9,7 @@ import { ExecutionFrames, getError } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import type { IGrpcComponentConfig, IGrpcNativeOptions } from './common/types';
 import { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
-import { DEFAULT_SHUTDOWN_TIMEOUT_MS } from '@/base/controllers/grpc/native/constants';
+import { ServerShutdown } from '@/base/applications/common/shutdown';
 import { ToggleUtility } from '@venizia/ignis-kernel';
 import { GrpcBindingKeys } from './common/types';
 
@@ -127,10 +127,11 @@ export class GrpcComponent extends BaseComponent {
       });
     }
 
-    // Registered before the native port's hook, which waits: both ports count their timeout from the same moment.
     this.registerApplicationPortShutdown({
       shutdown: httpShutdown,
-      timeoutMs: native?.shutdownTimeout ?? DEFAULT_SHUTDOWN_TIMEOUT_MS,
+      timeoutMs:
+        this.application.getProjectConfigs().server?.shutdownTimeout ??
+        ServerShutdown.DEFAULT_TIMEOUT_MS,
     });
 
     if (native) {
@@ -140,18 +141,26 @@ export class GrpcComponent extends BaseComponent {
 
   /**
    * `stop()` waits for the requests in flight on the application port, so an RPC still running after `timeoutMs` is
-   * aborted. The hook only starts the clock; the timer alone keeps no process running.
+   * aborted. The time counts from the start of the stop, as the cut of its connection does, whatever hooks run
+   * meanwhile; the timer alone keeps no process running.
    */
   private registerApplicationPortShutdown(opts: { shutdown: AbortController; timeoutMs: number }) {
     const { shutdown, timeoutMs } = opts;
+    const stopping = this.application.get({ key: ServerShutdown.STOPPING_KEY, isOptional: true });
 
-    this.application.registerPostStopHook({
-      identifier: 'grpc.http.stop',
-      hook: () => {
-        // A root frame: the `abort` listeners of a handler run inside this call.
-        setTimeout(() => ExecutionFrames.root({ task: () => shutdown.abort() }), timeoutMs).unref();
-      },
-    });
+    stopping?.addEventListener(
+      'abort',
+      ExecutionFrames.listener({
+        handler: () => {
+          // A root frame: the `abort` listeners of a handler run inside this call.
+          setTimeout(
+            () => ExecutionFrames.root({ task: () => shutdown.abort() }),
+            timeoutMs,
+          ).unref();
+        },
+      }),
+      { once: true },
+    );
   }
 
   /** gRPC clients call `/package.Service/Method` with no prefix, so each such path has one owner. */

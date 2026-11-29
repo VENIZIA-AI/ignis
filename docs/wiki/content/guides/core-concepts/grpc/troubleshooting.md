@@ -62,4 +62,4 @@ Set `middlewares.cors` for your origin. See [browser clients](/guides/core-conce
 
 ## A request is cut at shutdown, or the process exits with code 1
 
-`stop()` closes what still runs a second after `shutdownTimeout`. [Pass `rpc.signal` to everything a handler waits on](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port), and keep the signal `timeoutMs` above `shutdownTimeout` plus the time your own hooks and datasources need.
+`stop()` closes what still runs a second after `server.shutdownTimeout` (16 s by default). [Pass `rpc.signal` to everything a handler waits on](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port), and leave the signal `timeoutMs` unset, or above that limit plus the time your own hooks and datasources need (the default counts one datasource and no hook of yours).

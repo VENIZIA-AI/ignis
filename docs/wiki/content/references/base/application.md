@@ -142,7 +142,7 @@ These must be implemented by subclasses:
 | `registerPostStartHook(opts)` | `void` | Register a hook to run after server start |
 | `init()` | `void` | Calls `registerCoreBindings()` |
 | `start()` | `Promise<void>` | Runs `initialize()`, `setupMiddlewares()`, mounts root router, starts the server, then runs post-start hooks |
-| `stop()` | `Promise<void>` | Runs the post-stop hooks, stops the server, then closes every datasource. A request still running 11 seconds into the stop (`native.shutdownTimeout` of the gRPC component plus 1 second, when its native port is on) has its connection closed |
+| `stop()` | `Promise<void>` | Stops taking requests, runs the post-stop hooks, waits for the requests in flight, then closes every datasource. A request still running `server.shutdownTimeout` plus 1 second into the stop (16 seconds by default) has its connection closed |
 
 `getProjectRoot()` also hands the root to `ModuleUtility` so optional peers resolve under it.
 
@@ -435,7 +435,7 @@ interface IServerApplicationConfigs extends IApplicationConfigs {
   host?: string;                          // Default: process.env.HOST, then APP_ENV_SERVER_HOST, then 'localhost'
   port?: number;                          // Default: process.env.PORT, then APP_ENV_SERVER_PORT, then 3000
   projectRoot?: string;                   // Bound as APPLICATION_PROJECT_ROOT (default: process.cwd())
-  server?: { idleTimeout?: number; maxRequestBodySize?: number }; // Bun.serve options, Bun runtime only; idleTimeout in seconds (Bun caps it at 255), maxRequestBodySize in bytes
+  server?: { idleTimeout?: number; maxRequestBodySize?: number; shutdownTimeout?: number }; // Bun runtime only; idleTimeout in seconds (Bun caps it at 255), maxRequestBodySize in bytes, shutdownTimeout in ms (default 15_000)
 }
 ```
 

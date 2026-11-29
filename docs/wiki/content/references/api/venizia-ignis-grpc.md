@@ -38,7 +38,8 @@ export declare class GrpcComponent extends BaseComponent {
     binding(): Promise<void>;
     /**
      * `stop()` waits for the requests in flight on the application port, so an RPC still running after `timeoutMs` is
-     * aborted. The hook only starts the clock; the timer alone keeps no process running.
+     * aborted. The time counts from the start of the stop, as the cut of its connection does, whatever hooks run
+     * meanwhile; the timer alone keeps no process running.
      */
     private registerApplicationPortShutdown;
     /** gRPC clients call `/package.Service/Method` with no prefix, so each such path has one owner. */
