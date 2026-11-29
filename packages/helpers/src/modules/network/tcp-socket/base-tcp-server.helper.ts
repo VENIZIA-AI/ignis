@@ -2,7 +2,7 @@ import type { TConstValue } from '@/common/types';
 import { type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
-import { ParseUtility } from '@/utilities/parse.utility';
+import { UuidHelper } from '@/modules/uid/uuid';
 import { Execution, ExecutionFrames } from '@/modules/execution';
 import {
   type ListenOptions,
@@ -197,7 +197,7 @@ export class BaseNetworkTcpServer<
   onNewConnection(opts: { socket: SocketClientType }) {
     const { socket } = opts;
 
-    const id = ParseUtility.getUID();
+    const id = UuidHelper.getInstance().v4();
 
     socket.on(
       'data',

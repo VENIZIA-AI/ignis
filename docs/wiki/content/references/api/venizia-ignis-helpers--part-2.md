@@ -164,23 +164,6 @@ export declare class ErrorPrettier {
 
 Source: `packages/helpers/src/modules/logger/formatting/error-prettier.ts`
 
-## `ErrorUtility`
-
-*class*
-
-Helpers for values caught in `catch` blocks.
-
-```ts
-export declare class ErrorUtility {
-    /** Normalize an unknown thrown value into an Error instance - an ApplicationError when it was not one. */
-    static toError(opts: {
-        error: unknown;
-    }): Error;
-}
-```
-
-Source: `packages/helpers/src/utilities/error.utility.ts`
-
 ## `FC`
 
 *type*
@@ -417,24 +400,6 @@ export declare class HookUtility {
 ```
 
 Source: `packages/helpers/src/modules/queue/common/hook.ts`
-
-## `HrTimeUtility`
-
-*class*
-
-Elapsed-time measurement from the Node high-resolution clock.
-
-```ts
-export declare class HrTimeUtility {
-    /**
-     * Seconds from the process's high-resolution clock, to nine decimals - for measuring, not for dates.
-     * A file of its own: `process.hrtime` is Node-only, and `performance.utility` ships on `/core`.
-     */
-    static getSeconds(): number;
-}
-```
-
-Source: `packages/helpers/src/utilities/hr-time.utility.ts`
 
 ## `IAESKeyringEntry`
 
@@ -1504,3 +1469,16 @@ export interface IRedisPubSub {
 ```
 
 Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
+
+## `IRedisSentinelHelperOptions`
+
+*interface*
+
+Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an optional `ioredis` module.
+
+```ts
+export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
+}
+```
+
+Source: `packages/helpers/src/modules/redis/sentinel/types.ts`

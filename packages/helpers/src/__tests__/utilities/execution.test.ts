@@ -1,7 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { getError } from '@/modules/error';
-import { ErrorUtility } from '@/utilities/error.utility';
-import { ParseUtility } from '@/utilities/parse.utility';
 import { Execution } from '@/modules/execution';
 
 const defer = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -182,35 +180,6 @@ describe('Execution.isPromiseLike', () => {
     expect(Execution.isPromiseLike('then')).toBe(false);
     expect(Execution.isPromiseLike({ then: 'not-a-function' })).toBe(false);
     expect(Execution.isPromiseLike({})).toBe(false);
-  });
-});
-
-describe('toError', () => {
-  test('passes an Error through and stringifies anything else', () => {
-    const error = new TypeError('boom');
-    expect(ErrorUtility.toError({ error })).toBe(error);
-
-    expect(ErrorUtility.toError({ error: 'plain string' }).message).toBe('plain string');
-    expect(ErrorUtility.toError({ error: undefined }).message).toBe('undefined');
-    expect(ErrorUtility.toError({ error: { code: 1 } }).message).toBe('[object Object]');
-    expect(ErrorUtility.toError({ error: getError({ message: 'app' }) }).message).toBe('app');
-  });
-});
-
-describe('getDeepProperty', () => {
-  test('traverses a dotted path', () => {
-    const source = { a: { b: { c: 42 } }, list: [{ id: 1 }] };
-
-    expect(ParseUtility.getDeepProperty({ source, path: 'a.b.c' })).toBe(42);
-    expect(ParseUtility.getDeepProperty({ source, path: 'list.0.id' })).toBe(1);
-    expect(ParseUtility.getDeepProperty({ source, path: 'a.missing' })).toBeUndefined();
-  });
-
-  test('throws when the path runs through a nullish value', () => {
-    const source = { a: null };
-    expect(() => ParseUtility.getDeepProperty({ source, path: 'a.b' })).toThrow(
-      /Cannot read property 'b' of null/,
-    );
   });
 });
 

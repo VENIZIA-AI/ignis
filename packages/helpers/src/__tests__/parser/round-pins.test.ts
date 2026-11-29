@@ -1,8 +1,7 @@
 import { Parser } from '@/modules/parser';
-import { ParseUtility } from '@/utilities/parse.utility';
 import { describe, expect, test } from 'bun:test';
 
-/** The rounding `toFloat` does today: the functions that replace it keep these answers. */
+/** The rounding `ParseUtility.toFloat` did, pinned before it moved to `Parser`. */
 const PINNED: ReadonlyArray<{ input: number | string; digit: number; answer: number }> = [
   { input: 2.5, digit: 0, answer: 3 },
   { input: -2.5, digit: 0, answer: -2 },
@@ -24,7 +23,6 @@ describe('toFloat, pinned rounding', () => {
   for (const { input, digit, answer } of PINNED) {
     test(`${JSON.stringify(input)} at ${digit}`, () => {
       // `Object.is` underneath: a negative zero would fail.
-      expect(ParseUtility.toFloat({ input, digit })).toBe(answer);
       expect(Parser.toFloat({ input, digits: digit })).toBe(answer);
     });
   }

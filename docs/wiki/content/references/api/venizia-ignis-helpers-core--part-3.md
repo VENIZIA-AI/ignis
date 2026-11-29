@@ -191,147 +191,6 @@ export declare namespace Parser {
 
 Source: `packages/helpers/src/modules/parser/members.ts`
 
-## `ParseUtility`
-
-*class*
-
-Number, string and key conversions that tolerate bad input; no node import, so it ships on `/core`.
-
-````ts
-export declare class ParseUtility {
-    /**
-     * Rounds at a decimal precision, shifting the exponent rather than multiplying: `1.005` at 2 is
-     * `1.01` here, where `Math.round(1.005 * 100) / 100` gives `1`.
-     *
-     * Hand-written to keep lodash out of a browser bundle. One deliberate difference from `lodash/round`:
-     * a result of negative zero is normalised to `0`. They compare equal, stringify the same and
-     * serialise the same, so nothing downstream can tell - checked across 114 value/precision pairs, and
-     * the sign of zero was the only disagreement.
-     */
-    private static round;
-    /**
-     * A rejected value for an error message: a number as `String` writes it (`NaN`, `Infinity`; JSON would write
-     * `null`), a string quoted and escaped, anything else as `EchoUtility.toSafeEcho` writes it. Longer than
-     * `ECHO_LIMIT` characters, it is cut and ends with an ellipsis, so a long value cannot flood a log line.
-     */
-    private static echoRejected;
-    /** Arrays stay arrays - mapping one through the object branch would turn it into an index-keyed object - but their object elements still need their keys camelized. Dates are opaque values. */
-    private static camelizeValue;
-    /**
-     * Ten uppercase base36 characters (`0-9A-Z`) from the platform CSPRNG, about 51 bits. Two draws of
-     * five characters, because one draw covers at most `2 ** 48` and ten base36 characters need more.
-     * A throwaway key for a test or a label, not a secret: use `TokenUidHelper` for a secret.
-     */
-    static getUID(): string;
-    static toCamel(opts: {
-        input: string;
-    }): string;
-    static keysToCamel(opts: {
-        source: object;
-    }): Record<string, unknown>;
-    static isInt(opts: {
-        input: unknown;
-    }): boolean;
-    static isFloat(opts: {
-        input: unknown;
-    }): boolean;
-    /**
-     * Parses an integer, TOTAL by design: it always answers a number, and answers `0` for anything it
-     * cannot parse - `undefined`, `''`, `'abc'`.
-     *
-     * That makes `ParseUtility.toInt({ input }) ?? fallback` dead code, because the left side is never
-     * nullish: a missing port reads `0` and a missing retry budget reads `0`, which through
-     * `AbstractRedisHelper.buildRetryStrategy` means "give up after the first failure". Read an environment
-     * number with `toNumber`, which answers `undefined` when nothing is set and refuses what is not a number:
-     *
-     * ```ts
-     * AppEnvs.get(KEY, {
-     *   transform: (raw) => ParseUtility.toNumber({ input: raw }),
-     *   defaultValue: 6379,
-     * });
-     * ```
-     */
-    static toInt(opts: {
-        input: unknown;
-    }): number;
-    static toFloat(opts: {
-        input: unknown;
-        digit?: number;
-    }): number;
-    /**
-     * Reads a number from a value that should hold one, and refuses anything else: the read of an environment
-     * variable, where `ParseUtility.toInt` answers `0` for garbage and `Number` answers `NaN`.
-     *
-     * - `undefined`, `null` and a blank string answer `undefined`: nothing was set, so a `defaultValue` applies.
-     * - A decimal number as text answers its value. Surrounding whitespace is allowed (`' 12 '` is `12`), so is
-     *   an exponent (`'1e3'` is `1000`), a sign (`'-5'`) and a fraction (`'.5'`, `'5.'`).
-     * - Anything else throws: `'abc'`, `'12px'`, `'0x10'`, `'1,000'`, `'Infinity'`, `'NaN'`, a boolean or an object.
-     *   A number that is not finite throws too; a finite number answers itself.
-     *
-     * @throws ApplicationError `[toNumber] <the value> is not a number`; the value is echoed escaped and cut at 40 characters.
-     * @example
-     * ```ts
-     * AppEnvs.get(KEY, {
-     *   transform: (raw) => ParseUtility.toNumber({ input: raw }),
-     *   defaultValue: 6379,
-     * });
-     * ```
-     */
-    static toNumber(opts: {
-        input: unknown;
-    }): number | undefined;
-    /**
-     * Reads a boolean setting with the words of `z.stringbool()`, trimmed and in any case: `true`, `1`, `yes`, `on`,
-     * `y`, `enabled` are `true`; `false`, `0`, `no`, `off`, `n`, `disabled` are `false`. A boolean is itself, the numbers
-     * `1` and `0` read like their text, and `null`, `undefined` and a blank string are `false`.
-     *
-     * @param opts.name - The setting or field the value is read from; only the error message uses it.
-     * @throws A 400 error for anything else, another number and `NaN` included.
-     */
-    static toBoolean(opts: {
-        input: unknown;
-        name?: string;
-    }): boolean;
-    /** Converts an array to a Map keyed by `key`. Last element wins on duplicate keys. */
-    static parseArrayToMapWithKey<T extends Record<K, PropertyKey>, K extends keyof T>(opts: {
-        items: T[];
-        key: K;
-    }): Map<T[K], T>;
-    /** Splits a delimited string into trimmed, non-empty entries - the transform for list-shaped env values (e.g. `AppEnvs.get(KEY, { transform: (input) => ParseUtility.toDelimitedArray({ input }) })`). */
-    static toDelimitedArray(opts: {
-        input: unknown;
-        separator?: string;
-    }): string[];
-    /**
-     * A trimmed value, or `undefined` when the input is absent or carries nothing but whitespace.
-     *
-     * Written for environment reads. `KEY=` in a deployment file is a pipeline that forgot to export the
-     * value, but `process.env.KEY` answers `''` for it, and `''` walks straight past `??`:
-     *
-     * ```ts
-     * process.env.APP_ENV_LOGGER_FORMAT ?? 'text'                                           // '' when the line is blank
-     * ParseUtility.blankToUndefined({ input: process.env.APP_ENV_LOGGER_FORMAT }) ?? 'text' // 'text'
-     * ```
-     *
-     * Reach for this rather than `||`, which reads `'0'` as blank as well.
-     */
-    static blankToUndefined(opts: {
-        input: string | undefined;
-    }): string | undefined;
-    /** Trims a possibly-undefined env value to a clean string ('' when absent). */
-    static toTrimmed(opts: {
-        input: unknown;
-    }): string;
-    /** Traverse a dotted property path on an object. */
-    static getDeepProperty(opts: {
-        source: unknown;
-        path: string;
-    }): unknown;
-}
-````
-
-Source: `packages/helpers/src/utilities/parse.utility.ts`
-
 ## `PerformanceUtility`
 
 *class*
@@ -345,6 +204,8 @@ export declare class PerformanceUtility {
         from: number;
         digit?: number;
     }): number;
+    /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
+    static getSeconds(): number;
     static executeWithMeasure<R>(opts: {
         logger?: ILogger;
         level?: string;
@@ -461,44 +322,6 @@ export declare class QueryStringUtility {
 ```
 
 Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
-
-## `RecordUtility`
-
-*class*
-
-Narrowing of an `unknown` value, such as a wire payload, to an object whose string keys can be read, and a safe deep read of one; no node import, so it ships on `/core`.
-
-```ts
-export declare class RecordUtility {
-    /** A non-null object or a function: a value that can carry a member. A type guard, so it keeps its positional `value`. */
-    static isObjectLike(value: unknown): value is object;
-    /** A non-null object, arrays included: the narrowest check before reading string keys off an `unknown`. A type guard, so it keeps its positional `value`. */
-    static isRecord(value: unknown): value is Record<string, unknown>;
-    /** A non-null object that is not an array: `isRecord` without the arrays. A class instance (an `Error`, a `Date`) passes; there is no prototype check; use `isPlainObject` for that. */
-    static isPlainRecord(value: unknown): value is Record<string, unknown>;
-    /**
-     * A non-null object whose prototype is exactly `Object.prototype` or `null`: an object literal, `JSON.parse` output,
-     * `Object.create(null)`. Where `isRecord` and `isPlainRecord` look only at the type of the value, this one reads the
-     * prototype, so an array, a class instance (an `Error`, a `Date`, a `Map`), a function and an object from another
-     * realm (its `Object.prototype` is not this realm's) answer `false`. `Object.create(Object.create(null))` also
-     * answers `false`: its prototype is an object, not `null`. Use it for input that must be literal-shaped (a JSON
-     * body, a config). It never throws: a Proxy whose `getPrototypeOf` trap throws answers `false`.
-     */
-    static isPlainObject(value: unknown): value is Record<string, unknown>;
-    /**
-     * Reads `value` along `path` (an array of keys; a number reads an array index) and answers `undefined` when any step
-     * is missing, null or not an object, where `ParseUtility.getDeepProperty` throws. Only own properties are read: a
-     * name such as `__proto__`, `constructor` or `toString` is never found through the prototype, so a path taken from
-     * input cannot reach the prototype chain. An empty `path` answers `value` itself. The answer is `unknown`: narrow it.
-     */
-    static read(opts: {
-        value: unknown;
-        path: ReadonlyArray<string | number>;
-    }): unknown;
-}
-```
-
-Source: `packages/helpers/src/utilities/record.utility.ts`
 
 ## `RequestBodyErrors`
 
@@ -670,21 +493,21 @@ export declare class RetryUtility {
 
 Source: `packages/helpers/src/utilities/retry.utility.ts`
 
-## `SlugUtility`
+## `SlugHelper`
 
 *class*
 
 Vietnamese-aware slugging. See `D_STROKE_REPLACEMENTS` for why `đ` maps to `d` and not `dj`.
 
 ```ts
-export declare class SlugUtility {
+export declare class SlugHelper {
     static slugify(opts: {
         value: string;
     }): string;
 }
 ```
 
-Source: `packages/helpers/src/utilities/slug.utility.ts`
+Source: `packages/helpers/src/modules/slug/helper.ts`
 
 ## `SnowflakeConfig`
 
@@ -1161,3 +984,144 @@ export declare class UidAlphabets {
 ```
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
+
+## `UidCaseForms`
+
+*class*
+
+Whether an id mixes letter cases. Applied to the ALPHABET before sampling, never to the finished
+string: folding the output would silently halve the entropy the caller thinks they asked for, and
+would fold an excluded character back in - uppercasing a lowercase alphabet reintroduces `I` and
+`O` that {@link UidAlphabets} took out.
+
+```ts
+export declare class UidCaseForms extends ConstClass {
+    static readonly UPPER = "upper";
+    static readonly LOWER = "lower";
+    static readonly MIXED = "mixed";
+}
+```
+
+Source: `packages/helpers/src/modules/uid/common/constants.ts`
+
+## `UidTokenEncodings`
+
+*class*
+
+How a token is written as text.
+
+```ts
+export declare class UidTokenEncodings extends ConstClass {
+    /**
+     * `0-9 A-Z a-z`, each character equally likely ({@link UidAlphabets.BASE62}). 32 bytes of entropy is
+     * 43 characters. The default: its alphabet holds no `_` or `-`, so a prefix delimiter and a URL both take it cleanly.
+     */
+    static readonly BASE62 = "base62";
+    /** Lowercase `0-9 a-f`. 32 bytes is 64 characters. Safe anywhere text is, including a case-insensitive column. */
+    static readonly HEX = "hex";
+    /**
+     * URL-safe base64 without padding: `A-Z a-z 0-9 - _`. 32 bytes is 43 characters. Kept for a token
+     * whose format already is base64url (the mail verification token). It holds `-` and `_`, the
+     * characters a delimiter is made of, so a prefix delimiter is refused unless it avoids both.
+     */
+    static readonly BASE64URL = "base64url";
+}
+```
+
+Source: `packages/helpers/src/modules/uid/common/constants.ts`
+
+## `UrlBuilder`
+
+*class*
+
+Building the url of a request from a base and path segments, so a segment cannot leave the base.
+
+```ts
+export declare class UrlBuilder {
+    /** The origin of the page or Web Worker that runs this, or `undefined` on a server: the browser global `location` is not declared for a server build, so it is probed. */
+    static readLocationOrigin(): string | undefined;
+    /** The base is an absolute url or a path from the origin (`/api`), and carries no query or fragment. */
+    static assertBase(opts: {
+        baseUrl: string;
+        scope: string;
+    }): void;
+    /** The request paths name a place under the base path, so none may be a dot segment, hide one, or carry a separator the URL parser would read differently from a server. */
+    static assertPaths(opts: {
+        paths: ReadonlyArray<string>;
+        scope: string;
+    }): void;
+    /** `baseUrl` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
+    static toText(opts: {
+        baseUrl: string;
+        paths: ReadonlyArray<string>;
+    }): string;
+    /**
+     * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseUrl` by `join`, with its refusals.
+     * Only the path part is checked, as `join` checks a path: the query and the fragment pass as they were written. An empty
+     * path is the base itself, and a `//host/x` is a path under the base, never another host.
+     */
+    static resolve(opts: {
+        baseUrl: string;
+        url: string;
+        scope: string;
+    }): string;
+    /**
+     * The url of a request: the base and the paths, checked. A path may not be a dot segment, hide one, or carry a backslash
+     * or a control character; a relative base (`/api`) is resolved against `origin` (the page's, by default); and the result
+     * must be on the base's origin and under its path.
+     */
+    static join(opts: {
+        baseUrl: string;
+        paths: ReadonlyArray<string>;
+        scope: string;
+        origin?: string;
+    }): URL;
+    /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
+    static assertUnderBase(opts: {
+        url: URL;
+        baseUrl: string;
+        origin?: string;
+        scope: string;
+    }): void;
+}
+```
+
+Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`
+
+## `UrlFetchError`
+
+*class*
+
+The upstream answered, and the answer is not one a fetcher returns: a status `acceptStatus` refuses (a 4xx or 5xx
+by default), or a redirect it was not allowed to follow (`maxRedirects: 0`, or a `Location` that is not a url).
+`status` is the upstream's; `statusCode` (inherited) is the one this server answers with, and stays 400. `response` carries the first 64 KiB
+of the body, still readable, and the socket is free.
+
+```ts
+export declare class UrlFetchError<R = Response> extends ApplicationError {
+    /** How much of a refused answer's body stays readable on `response`. */
+    static readonly MAX_BODY_BYTES: number;
+    /** The status the upstream answered with. */
+    readonly status: number;
+    /** The url the caller asked for (the first hop, not a redirect's target). */
+    readonly url: string;
+    /** The upstream's headers. */
+    readonly headers: Headers;
+    /** The upstream's answer as the fetcher's client has it, with up to `MAX_BODY_BYTES` of its body readable. */
+    readonly response?: R;
+    /** The raw `Location` header of a redirect, as sent; unset for a non-redirect or when the header was missing. */
+    readonly location?: string;
+    constructor(opts: {
+        message: string;
+        status: number;
+        url: string;
+        headers?: Headers;
+        response?: R;
+        location?: string;
+    });
+    /** Whether `error` is a `UrlFetchError`: the shape a caller narrows on before it reads `status`. */
+    static is(error: unknown): error is UrlFetchError<unknown>;
+}
+```
+
+Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`

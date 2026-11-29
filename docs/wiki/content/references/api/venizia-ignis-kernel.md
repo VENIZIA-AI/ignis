@@ -821,7 +821,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PostgresErrorCodes`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#postgreserrorcodes)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#postgreserrorcodes)
 
 ## `PostgresErrors`
 

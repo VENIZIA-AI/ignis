@@ -1,4 +1,4 @@
-import { SlugUtility } from '@/modules/slug';
+import { SlugHelper } from '@/modules/slug';
 import { describe, expect, test } from 'bun:test';
 
 /** Written before the move of the class: every output must stay byte for byte. */
@@ -25,12 +25,12 @@ const PINNED: ReadonlyArray<{ title: string; value: string; slug: string }> = [
 describe('slugify, pinned output', () => {
   for (const { title, value, slug } of PINNED) {
     test(title, () => {
-      expect(SlugUtility.slugify({ value })).toBe(slug);
+      expect(SlugHelper.slugify({ value })).toBe(slug);
     });
   }
 
   test('has no length limit', () => {
-    const slug = SlugUtility.slugify({ value: 'x '.repeat(5_000) });
+    const slug = SlugHelper.slugify({ value: 'x '.repeat(5_000) });
 
     expect(slug).toBe(`${'x-'.repeat(4_999)}x`);
   });

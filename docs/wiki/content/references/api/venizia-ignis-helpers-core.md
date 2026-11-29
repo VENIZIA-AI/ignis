@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-147 exports, 147 with TSDoc. 58 more are re-exported from other entries (listed at the end).
+145 exports, 145 with TSDoc. 58 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -383,10 +383,6 @@ The declarations are on 4 pages; each export below links to its own.
 
 *namespace* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#parser)
 
-## `ParseUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#parseutility)
-
 ## `PerformanceUtility`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#performanceutility)
@@ -411,10 +407,6 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#querystringutility)
 
-## `RecordUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#recordutility)
-
 ## `RequestBodyErrors`
 
 *const* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#requestbodyerrors)
@@ -435,9 +427,9 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#retryutility)
 
-## `SlugUtility`
+## `SlugHelper`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#slugutility)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#slughelper)
 
 ## `SnowflakeConfig`
 
@@ -545,19 +537,19 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `UidCaseForms`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uidcaseforms)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#uidcaseforms)
 
 ## `UidTokenEncodings`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uidtokenencodings)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#uidtokenencodings)
 
 ## `UrlBuilder`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlbuilder)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlbuilder)
 
 ## `UrlFetchError`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlfetcherror)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlfetcherror)
 
 ## `UrlPolicy`
 

@@ -1,7 +1,5 @@
-import { describe, expect, test } from 'bun:test';
 import type { IRedisHelper } from '@/modules/redis';
 import type { ISecretsHelper } from '@/modules/secrets';
-import { ParseUtility } from '@/utilities/parse.utility';
 
 /** Type checks only: `bun check` fails when a caller can name a type nothing verifies. The function is never called. */
 export const callerCannotName = async (opts: { redis: IRedisHelper; secrets: ISecretsHelper }) => {
@@ -56,10 +54,6 @@ export const callerCannotName = async (opts: { redis: IRedisHelper; secrets: ISe
   await redis.jGet<{ id: string }>({ key: 'k' });
   // @ts-expect-error jPop takes no type argument
   await redis.jPop<{ id: string }>({ key: 'k', path: '$' });
-  // @ts-expect-error getDeepProperty takes no type arguments
-  ParseUtility.getDeepProperty<object, number>({ source: {}, path: 'a' });
-  // @ts-expect-error a property read by path is unknown
-  const value: number = ParseUtility.getDeepProperty({ source: {}, path: 'a' });
 
   return {
     length,
@@ -76,12 +70,5 @@ export const callerCannotName = async (opts: { redis: IRedisHelper; secrets: ISe
     bundle,
     appended,
     present,
-    value,
   };
 };
-
-describe('values a caller used to name', () => {
-  test('getDeepProperty answers what is at the path', () => {
-    expect(ParseUtility.getDeepProperty({ source: { a: { b: 1 } }, path: 'a.b' })).toBe(1);
-  });
-});

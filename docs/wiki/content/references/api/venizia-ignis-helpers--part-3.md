@@ -9,19 +9,6 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 3 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
-## `IRedisSentinelHelperOptions`
-
-*interface*
-
-Options for `RedisSentinelHelper`: connection props, lifecycle callbacks and an optional `ioredis` module.
-
-```ts
-export interface IRedisSentinelHelperOptions extends IRedisSentinelHelperProps, IRedisHelperCallbacks, IRedisModuleOption {
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/types.ts`
-
 ## `IRedisSentinelHelperProps`
 
 *interface*
@@ -1454,3 +1441,19 @@ export declare class RedisDefaults {
 ```
 
 Source: `packages/helpers/src/modules/redis/common/constants.ts`
+
+## `RedisHelperFactory`
+
+*class*
+
+Creates the Redis helper of one topology: `single`, `cluster` or `sentinel`. Each returns its concrete helper type.
+
+```ts
+export declare class RedisHelperFactory {
+    static single(opts: IRedisSingleHelperOptions): RedisSingleHelper;
+    static cluster(opts: IRedisClusterHelperOptions): RedisClusterHelper;
+    static sentinel(opts: IRedisSentinelHelperOptions): RedisSentinelHelper;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/factory.ts`
