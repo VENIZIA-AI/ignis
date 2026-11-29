@@ -127,7 +127,6 @@ export class GrpcComponent extends BaseComponent {
       });
     }
 
-    // Registered before the native port's hook, which waits: the application port counts from before that wait.
     this.registerApplicationPortShutdown({
       shutdown: httpShutdown,
       timeoutMs:
@@ -142,18 +141,26 @@ export class GrpcComponent extends BaseComponent {
 
   /**
    * `stop()` waits for the requests in flight on the application port, so an RPC still running after `timeoutMs` is
-   * aborted. The hook only starts the clock; the timer alone keeps no process running.
+   * aborted. The time counts from the start of the stop, as the cut of its connection does, whatever hooks run
+   * meanwhile; the timer alone keeps no process running.
    */
   private registerApplicationPortShutdown(opts: { shutdown: AbortController; timeoutMs: number }) {
     const { shutdown, timeoutMs } = opts;
+    const stopping = this.application.get({ key: ServerShutdown.STOPPING_KEY, isOptional: true });
 
-    this.application.registerPostStopHook({
-      identifier: 'grpc.http.stop',
-      hook: () => {
-        // A root frame: the `abort` listeners of a handler run inside this call.
-        setTimeout(() => ExecutionFrames.root({ task: () => shutdown.abort() }), timeoutMs).unref();
-      },
-    });
+    stopping?.addEventListener(
+      'abort',
+      ExecutionFrames.listener({
+        handler: () => {
+          // A root frame: the `abort` listeners of a handler run inside this call.
+          setTimeout(
+            () => ExecutionFrames.root({ task: () => shutdown.abort() }),
+            timeoutMs,
+          ).unref();
+        },
+      }),
+      { once: true },
+    );
   }
 
   /** gRPC clients call `/package.Service/Method` with no prefix, so each such path has one owner. */

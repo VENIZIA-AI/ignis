@@ -274,7 +274,7 @@ const uninstall = application.installShutdownSignals({ timeoutMs: 20_000 });
 | Option | Default | Meaning |
 |---|---|---|
 | `signals` | `['SIGTERM', 'SIGINT']` | The signals that start a shutdown |
-| `timeoutMs` | `server.shutdownTimeout` + 5 s (`20_000`) | A shutdown that takes longer is force-exited with code `1` |
+| `timeoutMs` | `26_000`: the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, + 1 s, + `dataSourceCloseTimeoutMs` | A shutdown that takes longer is force-exited with code `1` |
 | `exit` | `process.exit` | What ends the process; replace it in a test or a host that exits differently |
 
 It calls `stop()` once: a second signal while it runs is ignored. The process exits `0` when `stop()` finishes, and `1` when it throws or hits the timeout. Calling `installShutdownSignals()` again returns the same uninstall function and adds no listener. It is not installed unless you call it, and it exists on `ServerApplication` only, so a browser Worker host never gets process signal handlers.

@@ -1,5 +1,5 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { CoreBindings, RestApplication } from '@venizia/ignis-kernel';
+import { CoreBindings, RestApplication, ToggleUtility } from '@venizia/ignis-kernel';
 import { ModuleUtility } from '@venizia/ignis-helpers';
 import {
   Execution,
@@ -18,6 +18,8 @@ import type {
   IShutdownSignalsOptions,
 } from './common';
 import { ExecutionRunner } from '../execution';
+import { DEFAULT_SHUTDOWN_TIMEOUT_MS as DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS } from '@/base/controllers/grpc/native/constants';
+import { GrpcBindingKeys } from '@/components/controller/grpc/common/types';
 import { ServerShutdown } from './common/shutdown';
 
 /** Lives here, not in the kernel: `Bun.serve` resolves only through `@types/bun`, and emitting `Bun` into the kernel's published `.d.ts` would force that dependency on every browser consumer of `@venizia/ignis-kernel`. This package legitimately has Bun types - it is the layer that calls `Bun.serve`. */
@@ -128,6 +130,8 @@ export abstract class ServerApplication<
   /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
   protected runtime = RuntimeModules.detect();
   protected serverInstance?: TBunServerInstance;
+  /** Aborted as the server begins to stop; bound as `ServerShutdown.STOPPING_KEY`. */
+  private readonly stopping = new AbortController();
   /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
   private closing?: { startedAt: number; done: Promise<void> };
 
@@ -151,6 +155,7 @@ export abstract class ServerApplication<
       candidates: [opts.config.port, process.env.PORT, process.env.APP_ENV_SERVER_PORT],
     });
     this.assertShutdownTimeout();
+    this.bind<AbortSignal>({ key: ServerShutdown.STOPPING_KEY }).toValue(this.stopping.signal);
   }
 
   private assertShutdownTimeout() {
@@ -170,6 +175,15 @@ export abstract class ServerApplication<
 
   private readShutdownTimeout(): number {
     return this.configs.server?.shutdownTimeout ?? ServerShutdown.DEFAULT_TIMEOUT_MS;
+  }
+
+  /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
+  private readCutAfterMs(): number {
+    const options = this.get({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS, isOptional: true });
+    const native = ToggleUtility.pick(options?.native);
+    const nativeMs = native ? (native.shutdownTimeout ?? DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS) : 0;
+
+    return Math.max(this.readShutdownTimeout(), nativeMs) + ServerShutdown.GRACE_MS;
   }
 
   /** Both routers are `OpenAPIHono` (see `createRouter`). */
@@ -327,15 +341,15 @@ export abstract class ServerApplication<
       return this.shutdownSignals.uninstall;
     }
 
-    const {
-      signals = DEFAULT_SHUTDOWN_SIGNALS,
-      // After the connections are cut, so the datasources close before the exit.
-      timeoutMs = Math.min(
-        this.readShutdownTimeout() + ServerShutdown.GRACE_MS + ServerShutdown.SIGNAL_MARGIN_MS,
-        ServerShutdown.MAX_TIMER_MS,
-      ),
-      exit = (code: number) => process.exit(code),
-    } = opts;
+    const { signals = DEFAULT_SHUTDOWN_SIGNALS, exit = (code: number) => process.exit(code) } =
+      opts;
+    const cutAfterMs = this.readCutAfterMs();
+    // `0` waits for a datasource without limit, which no default can count.
+    const { dataSourceCloseTimeoutMs = 0 } = this.configs;
+    const closeMs =
+      dataSourceCloseTimeoutMs > 0 ? dataSourceCloseTimeoutMs : ServerShutdown.DATASOURCE_CLOSE_MS;
+    // After the connections are cut, with the time one datasource gets to close. Post-stop hooks are not counted.
+    const timeoutMs = opts.timeoutMs ?? Math.min(cutAfterMs + closeMs, ServerShutdown.MAX_TIMER_MS);
 
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
       throw getError({
@@ -344,6 +358,15 @@ export abstract class ServerApplication<
     }
 
     const log = this.logger.for(this.installShutdownSignals.name);
+
+    if (timeoutMs <= cutAfterMs) {
+      log.warn(
+        'timeoutMs %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
+        timeoutMs,
+        cutAfterMs,
+      );
+    }
+
     let isShuttingDown = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -428,11 +451,14 @@ export abstract class ServerApplication<
     }
 
     this.closing = { startedAt: performance.now(), done: instance.stop() };
+    // A root frame: the listeners of the signal run inside this call.
+    ExecutionFrames.root({ task: () => this.stopping.abort() });
   }
 
   /**
    * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the server began to
-   * stop, then closes their connections: a handler that never ends would hold `stop()` for ever.
+   * stop, or until the post-stop hooks end if that is later, then closes their connections: a handler that never ends
+   * would hold `stop()` for ever.
    */
   private async closeServer() {
     this.beginClosing();
@@ -462,12 +488,13 @@ export abstract class ServerApplication<
         .for(this.stop.name)
         .warn(
           'Requests still running %s ms after shutdown started | closing their connections',
-          limitMs,
+          Math.round(performance.now() - closing.startedAt),
         );
       // A root frame: the `abort` listeners of a request run inside this call.
       await ExecutionFrames.root({ task: () => instance.stop(true) });
+    } finally {
+      // A server that failed to stop is asked again by the next call.
+      this.closing = undefined;
     }
-
-    this.closing = undefined;
   }
 }

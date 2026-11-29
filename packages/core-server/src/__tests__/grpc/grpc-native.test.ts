@@ -1002,6 +1002,34 @@ describe('native gRPC port - lifecycle', () => {
     expect(seen.abortFrames).toEqual([root, root]);
   }, 10_000);
 
+  test('rpc.signal of the application port aborts on time while a post-stop hook is still running', async () => {
+    class SlowHookApplication extends NativeApplication {
+      override preConfigure() {
+        this.registerPostStopHook({
+          identifier: 'probe.slow',
+          hook: () => Execution.sleep({ ms: 2_000 }),
+        });
+        super.preConfigure();
+      }
+    }
+
+    const slow = new SlowHookApplication(undefined, GreeterController, 60, 800);
+    slow.init();
+    await slow.start();
+    const failure = failureOf(
+      httpMethod({ application: slow, name: 'sayHello' })(
+        { name: 'sleep:30000' },
+        { headers: SIGNED_IN },
+      ),
+    );
+    await Execution.sleep({ ms: 100 });
+    await slow.stop();
+
+    const result = await failure;
+    expect(result.code).toBe(Code.Unavailable);
+    expect(result.message).toContain('The server is shutting down');
+  }, 10_000);
+
   test('both ports wait for their calls at the same time, not one after the other', async () => {
     const both = await start({ port: 0, shutdownTimeout: 1_000 });
     seen.aborted = 0;
