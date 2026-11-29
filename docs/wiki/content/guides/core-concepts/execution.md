@@ -379,6 +379,39 @@ test('a request has a frame', async () => {
 });
 ```
 
+### Run one function inside a request
+
+Pick the smaller of the two:
+
+- The function reads only the frame (`userId`, `values`): call `ExecutionTestHarness.install()` and wrap it in `Execution.run` with `ExecutionModes.SCOPED`, as above. That frame has no request.
+- It reads the request (`useRequestContext()`): run it in the handler of a small app.
+
+```typescript
+// test/helpers/in-request.ts
+import { ExecutionTestHarness } from '@venizia/ignis/testing';
+import { Hono } from 'hono';
+
+export const inRequest = async <Result>(opts: { task: () => Promise<Result> }): Promise<Result> => {
+  const app = ExecutionTestHarness.mount({ app: new Hono() });
+  const results: Result[] = [];
+
+  app.onError((error) => {
+    throw error;
+  });
+  app.get('/', async (context) => {
+    const result = await opts.task();
+    results.push(result);
+
+    return context.body(null, 204);
+  });
+  await app.request('/');
+
+  return results[0];
+};
+```
+
+The task's own error reaches the caller, and no frame is left once it returns.
+
 - Both methods are safe to call again.
 - The frame names no tenant, and authentication is your own middleware: a scoped model reads nothing until a user or `values` give `resolve` a scope.
 - A test that boots a `BaseApplication` needs neither call: it installs the runner and frames [its requests](#web-requests).

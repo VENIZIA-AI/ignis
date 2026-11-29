@@ -43,11 +43,10 @@ export class Application extends BaseApplication {
         // This server signs and verifies its own tokens: both claims name it.
         claims: { issuer: 'rpc-api-server', audience: 'rpc-api-server' },
         getTokenExpiresFn: () =>
-          Number(
-            ParseUtility.blankToUndefined({
-              input: AppEnvs.get('APP_ENV_JWT_EXPIRES_IN'),
-            }) ?? ONE_DAY_IN_SECONDS,
-          ),
+          AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
+            transform: (raw) => ParseUtility.toNumber({ input: raw }),
+            defaultValue: ONE_DAY_IN_SECONDS,
+          }),
       },
     });
 

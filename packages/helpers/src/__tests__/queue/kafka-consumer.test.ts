@@ -1,7 +1,7 @@
 import { KafkaConsumerHelper } from '@/modules/queue/kafka/consumer';
 import type { IKafkaConsumerOptions } from '@/modules/queue/kafka/common/types';
 import { EventEmitter } from 'node:events';
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 type TCloseCallback = (error?: Error | null) => void;
 
@@ -189,9 +189,71 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
     expect(client.consumeCalls.length).toBe(1);
 
     await helper.close();
-    expect(client.closeCalls.length).toBe(1);
+    expect(client.closeCalls).toEqual([{ isForce: true }]);
     expect(helper.getStream()).toBeNull();
     expect(helper.isHealthy()).toBe(false);
+  });
+
+  test('closeOldClient() force-closes, and passes the error of the driver through', async () => {
+    const helper = buildHelper({ client: new FakeConsumerClient() });
+    const old = new FakeConsumerClient();
+
+    await Reflect.apply(helper['closeOldClient'], helper, [{ client: old }]);
+    const refusing = new FakeConsumerClient();
+    refusing.close = () => Promise.reject(new Error('old client refused')); // raw driver error
+    const [outcome] = await Promise.allSettled([
+      Reflect.apply(helper['closeOldClient'], helper, [{ client: refusing }]),
+    ]);
+
+    expect(old.closeCalls).toEqual([{ isForce: true }]);
+    expect(String(outcome.status === 'rejected' && outcome.reason)).toContain('old client refused');
+  });
+
+  test('closeOldClient() rejects when the old client never closes', async () => {
+    const helper = buildHelper({
+      client: new FakeConsumerClient(),
+      hooks: { shutdownTimeout: 20 },
+    });
+    const hanging = new FakeConsumerClient();
+    hanging.close = () => new Promise<void>(() => {});
+
+    const [outcome] = await Promise.allSettled([
+      Reflect.apply(helper['closeOldClient'], helper, [{ client: hanging }]),
+    ]);
+
+    expect(String(outcome.status === 'rejected' && outcome.reason)).toContain(
+      '[closeOldClient] Timed out',
+    );
+  });
+
+  test('a rebuild force-closes the client it replaced, and not the new one', async () => {
+    const old = new FakeConsumerClient();
+    const next = new FakeConsumerClient();
+    const helper = buildHelper({ client: old });
+    Reflect.set(helper, 'buildClient', () => next);
+
+    await helper['rebuildClient']();
+    await flush();
+
+    expect(old.closeCalls).toEqual([{ isForce: true }]);
+    expect(next.closeCalls).toEqual([]);
+  });
+
+  test('a rebuild warns when the client it replaced does not close', async () => {
+    const old = new FakeConsumerClient();
+    old.close = () => Promise.reject(new Error('old client refused')); // raw driver error
+    const helper = buildHelper({ client: old });
+    Reflect.set(helper, 'buildClient', () => new FakeConsumerClient());
+    const warn = spyOn(helper['logger'], 'warn');
+
+    await helper['rebuildClient']();
+    await flush();
+    const warnings = warn.mock.calls.filter(([message]) =>
+      String(message).includes('close of old client failed'),
+    );
+    warn.mockRestore();
+
+    expect(warnings).toHaveLength(1);
   });
 
   test('a throwing message handler is reported through onMessageError and the loop keeps consuming', async () => {

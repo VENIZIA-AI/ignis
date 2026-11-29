@@ -181,7 +181,7 @@ import {
 } from '@venizia/ignis';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -206,7 +206,10 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
       name: PostgresDataSource.name,
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
-        port: +(AppEnvs.get('APP_ENV_POSTGRES_PORT') ?? 5432),
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => ParseUtility.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'todo_db',
         user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
@@ -409,7 +412,7 @@ Create `src/migration.ts`:
 ```typescript
 // src/migration.ts
 import { defineConfig } from 'drizzle-kit';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 
 export default defineConfig({
   schema: './src/models/todo.model.ts',  // Where your model definitions are
@@ -418,7 +421,10 @@ export default defineConfig({
   dbCredentials: {
     // Use the same .env values as your datasource
     host: AppEnvs.getRequired('APP_ENV_POSTGRES_HOST'),
-    port: +(AppEnvs.get('APP_ENV_POSTGRES_PORT') ?? 5432),
+    port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+      transform: raw => ParseUtility.toNumber({ input: raw }),
+      defaultValue: 5432,
+    }),
     user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME'),
     password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD'),
     database: AppEnvs.getRequired('APP_ENV_POSTGRES_DATABASE'),

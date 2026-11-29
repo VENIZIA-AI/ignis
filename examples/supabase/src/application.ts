@@ -39,8 +39,9 @@ export class Application extends BaseApplication {
         jwtSecret: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET),
         claims: getJwtClaims(),
         getTokenExpiresFn: () =>
-          ParseUtility.toInt({
-            input: AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN),
+          AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => ParseUtility.toNumber({ input: raw }),
+            defaultValue: 3600,
           }),
       },
     });

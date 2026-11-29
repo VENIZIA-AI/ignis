@@ -80,8 +80,10 @@ export class Application extends BaseApplication {
         jwtSecret: AppEnvs.getRequired(EnvKeys.APP_ENV_JWT_SECRET),
         claims: { issuer: appInfo.name, audience: appInfo.name },
         getTokenExpiresFn: () =>
-          ParseUtility.toNumber({ input: AppEnvs.get(EnvKeys.APP_ENV_JWT_EXPIRES_IN) }) ??
-          ONE_HOUR_IN_SECONDS,
+          AppEnvs.get(EnvKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => ParseUtility.toNumber({ input: raw }),
+            defaultValue: ONE_HOUR_IN_SECONDS,
+          }),
       },
     });
     this.component(AuthenticateComponent);

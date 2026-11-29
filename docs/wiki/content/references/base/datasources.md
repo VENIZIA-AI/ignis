@@ -66,7 +66,9 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       name: PostgresDataSource.name,
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST'),
-        port: ParseUtility.toInt({ input: AppEnvs.get('APP_ENV_POSTGRES_PORT') }),
+        port: AppEnvs.getRequired('APP_ENV_POSTGRES_PORT', {
+          transform: raw => ParseUtility.toNumber({ input: raw }),
+        }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE'),
         user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME'),
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD'),

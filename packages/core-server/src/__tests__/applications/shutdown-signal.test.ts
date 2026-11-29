@@ -2,11 +2,12 @@ import 'reflect-metadata';
 
 import { BaseApplication } from '@/base/applications';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
+import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
 import { CoreBindings, inject, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { timed } from '../helpers/timed';
 import { heapStats } from 'bun:jsc';
 import { describe, expect, test } from 'bun:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import { streamSSE } from 'hono/streaming';
 
 /** A handler's dependency: it reads the signal by injection, with no reference to the application. */
@@ -16,34 +17,6 @@ class DrainService {
     readonly shutdownSignal: AbortSignal,
   ) {}
 }
-
-/** The wait the guide shows: its listener goes when the wait ends, either way. */
-const waitFor = (opts: { ms: number; signal: AbortSignal }) => {
-  return new Promise<void>((resolve) => {
-    if (opts.signal.aborted) {
-      resolve();
-
-      return;
-    }
-
-    const ended = new AbortController();
-
-    const finish = () => {
-      ended.abort();
-      resolve();
-    };
-
-    const timer = setTimeout(finish, opts.ms);
-    opts.signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        finish();
-      },
-      { signal: ended.signal },
-    );
-  });
-};
 
 class DrainApplication extends BaseApplication {
   abortedInHook?: boolean;
@@ -99,7 +72,7 @@ class DrainApplication extends BaseApplication {
 
         for (let tick = 0; tick < 3; tick += 1) {
           await stream.writeSSE({ data: String(tick) });
-          await waitFor({ ms: 1, signal: done });
+          await delay(1, undefined, { signal: done });
         }
       });
     });
@@ -172,6 +145,30 @@ describe('the application shutdown signal', () => {
 
     expect(after - before).toBeLessThan(100);
   }, 20_000);
+
+  for (const path of ['stop', 'stopServer'] as const) {
+    test(`${path}() aborts the signal before the port begins to close`, async () => {
+      const application = await start();
+      const instance = application.getServerInstance();
+
+      if (!instance) {
+        throw getError({ message: 'no server' });
+      }
+
+      const order: string[] = [];
+      const close = instance.stop.bind(instance);
+      Reflect.set(instance, 'stop', (isForced?: boolean) => {
+        order.push('port');
+
+        return close(isForced);
+      });
+      signalOf(application).addEventListener('abort', () => order.push('signal'));
+
+      await application[path]();
+
+      expect(order).toEqual(['signal', 'port']);
+    });
+  }
 
   test('a request that ends in time answers, and reads the signal aborted', async () => {
     const application = await start();

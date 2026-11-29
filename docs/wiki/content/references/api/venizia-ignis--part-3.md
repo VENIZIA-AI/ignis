@@ -792,8 +792,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
      * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
      * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
      *
-     * A `stop()` called before this resolves makes it reject, once everything opened that registered a way to close
-     * is closed.
+     * A `stop()` called before this resolves makes it reject, after the post-stop hooks registered meanwhile ran and
+     * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
      */
     start(): Promise<void>;
     private runStart;
@@ -809,6 +809,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
      * while a stop runs waits for that one.
      */
     stop(): Promise<void>;
+    /** The stop that runs, else a new one. */
+    private stopOnce;
     private runStop;
     /** Set once `installShutdownSignals` ran; holds the way back, so a second call is a no-op. */
     protected shutdownSignals?: {
@@ -1116,25 +1118,3 @@ export declare class ServiceAssertionVerifierService extends BaseService {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`
-
-## `ServiceAuthenticationStrategy`
-
-*class*
-
-Proves the CALLING SERVICE, from a per-request Ed25519 assertion verified against that caller's
-own JWKS. No identity round trip and no shared password.
-
-It proves which service called, never which user. `resolvePrincipal` is where the application
-turns a caller name into one of its own principals.
-
-```ts
-export declare class ServiceAuthenticationStrategy<E extends Env = Env> extends BaseHelper implements IAuthenticationStrategy<E> {
-    private readonly verifier;
-    private readonly options;
-    name: string;
-    constructor(verifier: ServiceAssertionVerifierService, options: IServiceAuthOptions<E>);
-    authenticate(context: TContext<E, string>): Promise<IAuthUser>;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/strategies/service.strategy.ts`

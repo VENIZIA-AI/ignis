@@ -70,10 +70,6 @@ class TestKafkaHelper extends BaseKafkaHelper<Base<BaseOptions>> {
     this.swapClient(toBaseClient(opts.client));
   }
 
-  closeWithCallback(): Promise<void> {
-    return this.closeClientWithCallback();
-  }
-
   closeGracefully(): Promise<void> {
     return this.gracefulCloseClient();
   }
@@ -201,20 +197,38 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
     expect(helper.getConnectedBrokerCount()).toBe(1);
   });
 
-  test('closeClientWithCallback() resolves on success and REJECTS when the driver reports an error', async () => {
-    const okClient = new FakeKafkaClient();
-    const okHelper = new TestKafkaHelper({ client: okClient });
+  test('gracefulCloseClient() passes the error of the driver through', async () => {
+    const client = new FakeKafkaClient();
+    client.closeError = new Error('driver refused to close'); // raw driver error
+    const helper = new TestKafkaHelper({ client });
 
-    await okHelper.closeWithCallback();
-    expect(okClient.closeCalls).toEqual([{ isForce: true }]);
+    const rejection = await captureRejection({ promise: helper.closeGracefully() });
 
-    const failingClient = new FakeKafkaClient();
-    failingClient.closeError = new Error('driver refused to close'); // raw driver error
-    const failingHelper = new TestKafkaHelper({ client: failingClient });
-
-    const rejection = await captureRejection({ promise: failingHelper.closeWithCallback() });
     expect(rejection.message).toBe('driver refused to close');
   });
+
+  /** What an untyped caller, such as a value read from the environment, can pass; typed `any` by `Reflect.get`. */
+  const untyped = (value: unknown): number => {
+    const holder: object = { value };
+
+    return Reflect.get(holder, 'value');
+  };
+
+  for (const shutdownTimeout of [
+    0,
+    -1,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    2_147_483_648,
+    untyped('50'),
+    untyped(true),
+  ]) {
+    test(`shutdownTimeout ${JSON.stringify(shutdownTimeout)} is refused as the helper is built`, () => {
+      expect(() => new TestKafkaHelper({ client: new FakeKafkaClient(), shutdownTimeout })).toThrow(
+        'shutdownTimeout',
+      );
+    });
+  }
 
   test('BUG: gracefulCloseClient() must clear its timeout when close() wins the race', async () => {
     const shutdownTimeout = 987_654; // unique delay so only THIS helper timer is tracked

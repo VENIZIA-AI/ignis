@@ -361,7 +361,9 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       name: PostgresDataSource.name,
       config: {
         host: AppEnvs.getRequired('APP_ENV_POSTGRES_HOST'),
-        port: ParseUtility.toInt({ input: AppEnvs.get('APP_ENV_POSTGRES_PORT') }),
+        port: AppEnvs.getRequired('APP_ENV_POSTGRES_PORT', {
+          transform: raw => ParseUtility.toNumber({ input: raw }),
+        }),
         database: AppEnvs.getRequired('APP_ENV_POSTGRES_DATABASE'),
         user: AppEnvs.getRequired('APP_ENV_POSTGRES_USERNAME'),
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
@@ -409,7 +411,7 @@ import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-post
 import { Pool } from 'pg';
 import { User, userTable, userRelations } from '@/models/user.model';
 import { Configuration, configurationTable, configurationRelations } from '@/models/configuration.model';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 
 @datasource({ driver: NodePostgresDriver })
 export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
@@ -418,7 +420,10 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       name: PostgresDataSource.name,
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
-        port: +(AppEnvs.get('APP_ENV_POSTGRES_PORT') ?? 5432),
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => ParseUtility.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
         user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),

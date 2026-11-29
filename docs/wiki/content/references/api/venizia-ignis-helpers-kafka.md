@@ -19,6 +19,8 @@ Every member below is `protected`, not `private`, so a producer, consumer, or ad
 
 ```ts
 export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends BaseHelper {
+    /** The longest delay a timer takes; a larger one fires at once. */
+    private static readonly MAX_SHUTDOWN_TIMEOUT_MS;
     protected client: TClient;
     protected readonly shutdownTimeout: number;
     protected healthStatus: TKafkaHealthStatus;
@@ -51,8 +53,7 @@ export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>>
     protected swapClient(newClient: TClient): void;
     protected resetHealthState(): void;
     protected closeClient(): Promise<void>;
-    /** Force-close through the callback overload: only Producer and Consumer expose `close(force, cb)`, and the `Base` type this class is generic over declares no such overload - hence the guard. */
-    protected closeClientWithCallback(): Promise<void>;
+    /** Closes through `closeClient()`, and rejects when that takes longer than `shutdownTimeout`. */
     protected gracefulCloseClient(): Promise<void>;
 }
 ```
@@ -464,7 +465,10 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): Promise<void>;
     protected rebuildClient(): Promise<void>;
-    protected closeOldClient(oldClient: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>): Promise<void>;
+    /** Force-closes the client a rebuild replaced, and rejects when that takes longer than `shutdownTimeout`. */
+    protected closeOldClient(opts: {
+        client: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+    }): Promise<void>;
     protected handleAllBrokersDown(reason: TKafkaBrokersDownReason): void;
     protected destroyDeadStream(): void;
     protected closeStream(): Promise<void>;

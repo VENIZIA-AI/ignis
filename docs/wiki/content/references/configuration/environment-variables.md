@@ -171,7 +171,7 @@ import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BaseDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -188,7 +188,10 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
       name: PostgresDataSource.name,
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
-        port: +(AppEnvs.get('APP_ENV_POSTGRES_PORT') ?? 5432),
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => ParseUtility.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
         user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),

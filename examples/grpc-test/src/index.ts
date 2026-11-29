@@ -6,7 +6,10 @@ import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
 import { AppEnvs, LoggerFactory, ParseUtility } from '@venizia/ignis-helpers';
 
 // `AppEnvs` holds the `APP_ENV_` variables only.
-const port = ParseUtility.toNumber({ input: AppEnvs.get(EnvKeys.APP_ENV_SERVER_PORT) }) ?? 3000;
+const port = AppEnvs.get(EnvKeys.APP_ENV_SERVER_PORT, {
+  transform: (raw) => ParseUtility.toNumber({ input: raw }),
+  defaultValue: 3000,
+});
 
 const application = new Application({
   scope: 'Application',

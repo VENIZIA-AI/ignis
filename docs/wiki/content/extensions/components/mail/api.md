@@ -290,8 +290,17 @@ See [Attachments](./usage#attachments) for how both apply.
   fromName: AppEnvs.get('APP_ENV_MAIL_FROM_NAME', { defaultValue: 'Example App' }),
   config: {
     host: AppEnvs.get('APP_ENV_MAIL_HOST', { defaultValue: 'smtp.gmail.com' }),
-    port: Number(AppEnvs.get('APP_ENV_MAIL_PORT', { defaultValue: '465' })),
-    secure: ParseUtility.toBoolean({ input: AppEnvs.get('APP_ENV_MAIL_SECURE', { defaultValue: 'true' }) }),
+    port: AppEnvs.get('APP_ENV_MAIL_PORT', {
+      transform: raw => ParseUtility.toNumber({ input: raw }),
+      defaultValue: 465,
+    }),
+    secure: AppEnvs.get('APP_ENV_MAIL_SECURE', {
+      transform: raw =>
+        raw === undefined
+          ? undefined
+          : ParseUtility.toBoolean({ input: raw, name: 'APP_ENV_MAIL_SECURE' }),
+      defaultValue: true,
+    }),
     auth: {
       type: 'oauth2',
       user: AppEnvs.get('APP_ENV_MAIL_USER'),

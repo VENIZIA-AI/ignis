@@ -17,13 +17,16 @@ import {
   TValueOrPromise,
 } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 import packageJson from './../package.json';
 
 // Application configurations
 export const appConfigs: IApplicationConfigs = {
   host: AppEnvs.get('APP_ENV_SERVER_HOST'),
-  port: +(AppEnvs.get('APP_ENV_SERVER_PORT') ?? 3000),
+  port: AppEnvs.get('APP_ENV_SERVER_PORT', {
+    transform: raw => ParseUtility.toNumber({ input: raw }),
+    defaultValue: 3000,
+  }),
   path: {
     base: AppEnvs.get('APP_ENV_SERVER_BASE_PATH') ?? '/',
     isStrict: true,
@@ -285,38 +288,21 @@ The order of a stop:
 An event stream sends a last event and ends, so its client reconnects to another instance:
 
 ```typescript
-/** Waits `ms`, or until `signal` aborts; the listener goes when the wait ends, either way. */
-const waitFor = (opts: { ms: number; signal: AbortSignal }) => {
-  return new Promise<void>((resolve) => {
-    if (opts.signal.aborted) {
-      resolve();
-
-      return;
-    }
-
-    const ended = new AbortController();
-    const finish = () => {
-      ended.abort();
-      resolve();
-    };
-    const timer = setTimeout(finish, opts.ms);
-    opts.signal.addEventListener(
-      'abort',
-      () => {
-        clearTimeout(timer);
-        finish();
-      },
-      { signal: ended.signal },
-    );
-  });
-};
+import { setTimeout as delay } from 'node:timers/promises';
 
 return streamSSE(context, async (stream) => {
   const done = AbortSignal.any([this.feedService.stopping, context.req.raw.signal]);
 
   while (!done.aborted) {
     // send events
-    await waitFor({ ms: 15_000, signal: done });
+    // Rejects when `done` aborts, and removes its listener either way.
+    try {
+      await delay(15_000, undefined, { signal: done });
+    } catch (error) {
+      if (!done.aborted) {
+        throw error;
+      }
+    }
   }
 
   if (this.feedService.stopping.aborted) {
@@ -338,7 +324,7 @@ const connect = () => {
 
 - The signal aborts no request. A request that ends in time is unaffected, and a gRPC `rpc.signal` still aborts only at the timeout.
 - A WebSocket handler can send a message when the signal aborts; a socket still open at the limit closes with `1001`.
-- Remove every listener a request adds, also one on `AbortSignal.any([...])`, when its wait ends, as `waitFor` does: a listener left there keeps the request in memory until the application stops.
+- Remove every listener a request adds, also one on `AbortSignal.any([...])`, when its wait ends, as `setTimeout` of `node:timers/promises` does: a listener left there keeps the request in memory until the application stops.
 - A listener must not throw: IGNIS cannot catch it, and Bun raises an `uncaughtException`.
 - A stopped application keeps the aborted signal and [cannot start again](#start-after-stop). A worker or browser application does not bind it.
 
@@ -360,6 +346,15 @@ const uninstall = application.installShutdownSignals();
 | `exit` | `process.exit` | What ends the process; replace it in a test or a host that exits differently |
 
 It calls `stop()` once: a second signal while it runs is ignored. The process exits `0` when `stop()` finishes, and `1` when it throws or hits the timeout. Calling `installShutdownSignals()` again returns the same uninstall function and adds no listener. It is not installed unless you call it, and it exists on `ServerApplication` only, so a browser Worker host never gets process signal handlers.
+
+### The grace period of a container
+
+Give the container a grace period longer than the forced exit:
+
+- more than `server.shutdownTimeout` (or `native.shutdownTimeout` of the [native gRPC port](/guides/core-concepts/grpc/shutdown), when that is longer), plus 1 s, plus `dataSourceCloseTimeoutMs`: 26 s unless you set them, more than 71 s with a 60 s timeout
+- plus the time of your post-stop hooks when they outlast the cut
+
+With a 20 s grace and the defaults, a request that does not end is cut at 16 s. The datasources then have 4 s to close before the process is killed: the rest of the close, the last log lines and your exit code are lost (the container reports 137).
 
 ### Start after stop
 

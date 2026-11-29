@@ -13,11 +13,9 @@ export default defineConfig({
       ParseUtility.blankToUndefined({
         input: AppEnvs.get('APP_ENV_POSTGRES_HOST'),
       }) ?? '127.0.0.1',
-    port: ParseUtility.toInt({
-      input:
-        ParseUtility.blankToUndefined({
-          input: AppEnvs.get('APP_ENV_POSTGRES_PORT'),
-        }) ?? '5432',
+    port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+      transform: (raw) => ParseUtility.toNumber({ input: raw }),
+      defaultValue: 5432,
     }),
     database:
       ParseUtility.blankToUndefined({

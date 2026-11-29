@@ -9,6 +9,28 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 4 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `ServiceAuthenticationStrategy`
+
+*class*
+
+Proves the CALLING SERVICE, from a per-request Ed25519 assertion verified against that caller's
+own JWKS. No identity round trip and no shared password.
+
+It proves which service called, never which user. `resolvePrincipal` is where the application
+turns a caller name into one of its own principals.
+
+```ts
+export declare class ServiceAuthenticationStrategy<E extends Env = Env> extends BaseHelper implements IAuthenticationStrategy<E> {
+    private readonly verifier;
+    private readonly options;
+    name: string;
+    constructor(verifier: ServiceAssertionVerifierService, options: IServiceAuthOptions<E>);
+    authenticate(context: TContext<E, string>): Promise<IAuthUser>;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/strategies/service.strategy.ts`
+
 ## `ServiceCertsController`
 
 *class*
