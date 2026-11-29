@@ -408,7 +408,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - Renames every reference with TypeScript's language service, in the whole git repository, whatever paths you give; the paths choose the declarations. Test files are rewritten too, although they declare nothing it renames.
 - A shorthand property keeps its key (`{ user }` becomes `{ user: UserSchema }`), an export alias keeps its public name, and comments and strings are not edited (a `{@link}` follows the name). A const and a type that share one name become two: each use takes its side, and an import or export takes what it needs.
 - Lists with a reason, and leaves alone:
-  - a name nothing can be derived from (`schema`);
+  - a name nothing can be derived from (`schema`), and a type of a schema whose name holds no word (`schema2`): name the schema first;
   - a new name that is already visible where the old one is used;
   - a place that reads the name by a string;
   - an exported value whose module is read as a value (`Object.keys(namespace)`, `export * as`, a passed-on `import()`, `require`), since export names are keys there. A type is no key, so it is renamed;

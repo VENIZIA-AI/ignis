@@ -479,6 +479,35 @@ describe('devz codemod zod-schema-names: type names', () => {
     expect(typeErrors()).toEqual([]);
   });
 
+  for (const schema of ['schema', 'schema2', 'schema_2']) {
+    test(`lists a type of "${schema}", which names nothing, and renames the rest of its file`, async () => {
+      project({
+        'src/a.ts': lines(
+          Z,
+          `export const ${schema} = z.string();`,
+          `export type Odd = z.infer<typeof ${schema}>;`,
+          'export const lateOrderSchema2 = z.string();',
+          'export type LateOrder = z.infer<typeof lateOrderSchema2>;',
+        ),
+      });
+
+      const result = await run('--write', '--all');
+
+      expect(result).toBe(0);
+      expect(read('src/a.ts')).toBe(
+        lines(
+          Z,
+          `export const ${schema} = z.string();`,
+          `export type Odd = z.infer<typeof ${schema}>;`,
+          'export const LateOrder2Schema = z.string();',
+          'export type TLateOrder2 = z.infer<typeof LateOrder2Schema>;',
+        ),
+      );
+      expect(printed()).toContain(`Odd: name the schema "${schema}" first`);
+      expect(typeErrors()).toEqual([]);
+    });
+  }
+
   test('keeps the digits of a numbered schema with its name', async () => {
     project({
       'src/a.ts': lines(

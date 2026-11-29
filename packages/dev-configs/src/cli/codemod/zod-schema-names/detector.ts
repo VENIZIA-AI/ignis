@@ -61,6 +61,11 @@ export class ZodNameDetector {
           ? ZodNameDetector.typeAt({ typescript: ts, source, position })
           : ZodNameDetector.constAt({ typescript: ts, source, position });
 
+        if (found && 'reason' in found) {
+          listed.push({ file, line: message.line, name: found.oldName, reason: found.reason });
+          continue;
+        }
+
         if (found === undefined) {
           listed.push({
             file,
@@ -116,7 +121,7 @@ export class ZodNameDetector {
     typescript: TTypeScript;
     source: TypeScript.SourceFile;
     position: number;
-  }): Omit<IZodNameFinding, 'file' | 'isType'> | undefined {
+  }): Omit<IZodNameFinding, 'file' | 'isType'> | { oldName: string; reason: string } | undefined {
     const { typescript: ts, source, position } = opts;
     const inferred: Array<{
       alias: TypeScript.TypeAliasDeclaration;
@@ -148,6 +153,15 @@ export class ZodNameDetector {
     const schema = ZodSchemaConventionRule.isSchemaName({ name: found.schema })
       ? found.schema
       : ZodSchemaConventionRule.schemaNameOf({ name: found.schema });
+
+    // A const with no word, such as `schema2`, gives its type no name that parses.
+    if (!ZodSchemaConventionRule.isSchemaName({ name: schema })) {
+      return {
+        oldName: found.alias.name.text,
+        reason: `name the schema "${found.schema}" first: its type is named after it`,
+      };
+    }
+
     const hasOutput = inferred.some(
       (other) => other.schema === found.schema && other.side !== 'input',
     );
