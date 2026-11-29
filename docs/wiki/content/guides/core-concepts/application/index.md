@@ -260,6 +260,88 @@ this.registerPostStartHook({
 
 ## Graceful Shutdown
 
+### The shutdown signal: end long requests before they are cut
+
+A server application binds an `AbortSignal` as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. It aborts as `stop()` starts, before anything is cut. Inject it where long work lives: a controller, a service, a WebSocket handler.
+
+```typescript
+@service()
+export class FeedService extends BaseService {
+  constructor(
+    @inject({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL })
+    readonly stopping: AbortSignal,
+  ) {
+    super({ scope: FeedService.name });
+  }
+}
+```
+
+The order of a stop:
+
+1. The signal aborts.
+2. The server stops taking new requests, and the post-stop hooks run.
+3. `server.shutdownTimeout` passes; a second later the connections still open are closed.
+
+An event stream sends a last event and ends, so its client reconnects to another instance:
+
+```typescript
+/** Waits `ms`, or until `signal` aborts; the listener goes when the wait ends, either way. */
+const waitFor = (opts: { ms: number; signal: AbortSignal }) => {
+  return new Promise<void>((resolve) => {
+    if (opts.signal.aborted) {
+      resolve();
+
+      return;
+    }
+
+    const ended = new AbortController();
+    const finish = () => {
+      ended.abort();
+      resolve();
+    };
+    const timer = setTimeout(finish, opts.ms);
+    opts.signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        finish();
+      },
+      { signal: ended.signal },
+    );
+  });
+};
+
+return streamSSE(context, async (stream) => {
+  const done = AbortSignal.any([this.feedService.stopping, context.req.raw.signal]);
+
+  while (!done.aborted) {
+    // send events
+    await waitFor({ ms: 15_000, signal: done });
+  }
+
+  if (this.feedService.stopping.aborted) {
+    await stream.writeSSE({ event: 'reconnect', data: '' });
+  }
+});
+```
+
+```typescript
+// browser
+const connect = () => {
+  const source = new EventSource('/api/feed');
+  source.addEventListener('reconnect', () => {
+    source.close();
+    setTimeout(connect, 1_000); // a load balancer sends the new request to an instance that is up
+  });
+};
+```
+
+- The signal aborts no request. A request that ends in time is unaffected, and a gRPC `rpc.signal` still aborts only at the timeout.
+- A WebSocket handler can send a message when the signal aborts; a socket still open at the limit closes with `1001`.
+- Remove every listener a request adds, also one on `AbortSignal.any([...])`, when its wait ends, as `waitFor` does: a listener left there keeps the request in memory until the application stops.
+- A listener must not throw: IGNIS cannot catch it, and Bun raises an `uncaughtException`.
+- A stopped application keeps the aborted signal; do not start it again. A worker or browser application does not bind it.
+
 Nothing stops the application on `SIGTERM` or `SIGINT` by itself. Call `installShutdownSignals()` after `start()` to stop it, then exit, when the process is asked to end (a container stop, Ctrl-C):
 
 ```typescript
@@ -267,14 +349,14 @@ const application = new Application({ scope: 'MyApp', config: appConfigs });
 application.init();
 await application.start();
 
-const uninstall = application.installShutdownSignals({ timeoutMs: 20_000 });
+const uninstall = application.installShutdownSignals();
 // later, if you need to take the handlers off again: uninstall();
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `signals` | `['SIGTERM', 'SIGINT']` | The signals that start a shutdown |
-| `timeoutMs` | `26_000`: the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, + 1 s, + `dataSourceCloseTimeoutMs` | A shutdown that takes longer is force-exited with code `1` |
+| `timeoutMs` | `26_000`: the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, + 1 s, + `dataSourceCloseTimeoutMs`, read when the signal arrives | A shutdown that takes longer is force-exited with code `1` |
 | `exit` | `process.exit` | What ends the process; replace it in a test or a host that exits differently |
 
 It calls `stop()` once: a second signal while it runs is ignored. The process exits `0` when `stop()` finishes, and `1` when it throws or hits the timeout. Calling `installShutdownSignals()` again returns the same uninstall function and adds no listener. It is not installed unless you call it, and it exists on `ServerApplication` only, so a browser Worker host never gets process signal handlers.

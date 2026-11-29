@@ -9,6 +9,53 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 2 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `CustomGrantExpander`
+
+*class*
+
+Expands "custom" operation-subset grants (`metadata.ops`) into one casbin line per catalogued
+operation. Isolated from the filtered-policy loader on purpose: it owns its own SQL
+(`queryOperationCatalog`) and error vocabulary, and never reaches back into ScopedCasbinAdapter.
+
+```ts
+export declare class CustomGrantExpander extends BaseHelper {
+    protected readonly dataSource: ICasbinPolicySource;
+    protected readonly permission: IScopedCasbinEntities['permission'];
+    protected readonly softDelete: IScopedCasbinEntities['softDelete'];
+    constructor(opts: {
+        dataSource: ICasbinPolicySource;
+        entities: Pick<IScopedCasbinEntities, 'permission' | 'softDelete'>;
+    });
+    /** Why a custom-looking grant row cannot be honoured, or null when it is well formed. */
+    rejectCustomRow(opts: {
+        row: {
+            subjectId: IdType;
+            objectCode: string;
+            objectMethod: string;
+        };
+        parsed: TCustomGrantMetadata | null;
+        isCustomAction: boolean;
+        metadataColumnName?: string;
+    }): string | null;
+    /** Resolve every custom row's ops in one catalog query, then emit one line per resolved operation. Unresolvable ops come back as `rejections` rather than being logged here - the caller owns the logger the tests swap. */
+    expandCustomGrants(opts: {
+        subjectType: string;
+        customRows: TCustomGrantRow[];
+    }): Promise<{
+        lines: string[];
+        rejections: string[];
+    }>;
+    /** Schema-qualified table reference (`"<schema>"."<table>"`) for use after FROM/JOIN with an alias. */
+    private qualifiedTable;
+    /** `AND <alias>.<col> IS NULL` when soft-delete is on, else empty. The alias is emitted raw to match the unquoted FROM alias - quoting folds it to a different case and breaks the join. */
+    private softDeleteClause;
+    /** Resolve `(subject, method)` pairs to catalogued operations. One query for the whole extraction. */
+    private queryOperationCatalog;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authorize/adapters/custom-grant-expander.ts`
+
 ## `DocumentUITypes`
 
 *class*
@@ -392,7 +439,7 @@ interface IAdapterOptions<RouteEnv extends Env, RouteSchema extends Schema, Base
     /** Set when the native gRPC port is on: handlers of the gRPC protocol are built too. */
     native?: IGrpcNativeAdapterOptions;
     /** Aborted when `stop()` runs out of time on the application port: every handler's `rpc.signal` follows it. */
-    shutdownSignal?: AbortSignal;
+    shutdownTimeoutSignal?: AbortSignal;
     /** The server's `idleTimeout` in seconds, given back to a connection when a call ends. */
     idleTimeout?: number;
 }
@@ -1153,89 +1200,6 @@ export interface IServerApplication<AppEnv extends Env = Env, AppSchema extends 
     getServerAddress(): string;
     start(): Promise<void> | void;
     stop(): Promise<void> | void;
-}
-```
-
-Source: `packages/core-server/src/base/applications/common/types.ts`
-
-## `IServerApplicationConfigs`
-
-*interface*
-
-What a host with a real socket configures on top of the kernel's shape. `host` and `port` are
-meaningless to a browser Worker, which is why they are not on the kernel's own interface - see
-{@link IServerApplication}.
-
-```ts
-export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
-    host?: string;
-    port?: number;
-    /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
-     *
-     * @default process.cwd()
-     */
-    projectRoot?: string;
-    /** Bun-only socket options passed straight to `Bun.serve`. Unset keys keep Bun's own defaults. */
-    server?: IServerRuntimeConfigs;
-}
-```
-
-Source: `packages/core-server/src/base/applications/common/types.ts`
-
-## `IServerInfoOptions`
-
-*interface*
-
-Options of `ServerInfoComponent`, bound at `ServerInfoBindingKeys.SERVER_INFO_OPTIONS`.
-
-**Example**
-```typescript
-import { ServerInfoBindingKeys, type BaseApplication, type IServerInfoOptions } from '@venizia/ignis';
-
-export const bindServerInfo = (application: BaseApplication) => {
-  application
-    .bind({ key: ServerInfoBindingKeys.SERVER_INFO_OPTIONS })
-    .toValue({ restOptions: { path: '/clock' } });
-};
-```
-
-```ts
-export interface IServerInfoOptions {
-    /** Partially-filled bindings are accepted; every missing field falls back to its default. */
-    restOptions?: {
-        /**
-         * Base path the server info routes mount under. The routes are public by design.
-         *
-         * @default '/server/info'
-         */
-        path?: string;
-    };
-}
-```
-
-Source: `packages/core-server/src/components/server-info/common/types.ts`
-
-## `IServerRuntimeConfigs`
-
-*interface*
-
-The settings of the listening server an application has a reason to change without re-implementing `startBunModule`.
-
-```ts
-export interface IServerRuntimeConfigs {
-    /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
-    idleTimeout?: number;
-    /** Largest request body in bytes. */
-    maxRequestBodySize?: number;
-    /**
-     * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
-     * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
-     * positive whole number, at most 2147482647.
-     *
-     * @default 15_000
-     */
-    shutdownTimeout?: number;
 }
 ```
 

@@ -1,5 +1,10 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { CoreBindings, RestApplication, ToggleUtility } from '@venizia/ignis-kernel';
+import {
+  CoreBindings,
+  DataSourceCloseDefaults,
+  RestApplication,
+  ToggleUtility,
+} from '@venizia/ignis-kernel';
 import { ModuleUtility } from '@venizia/ignis-helpers';
 import {
   Execution,
@@ -130,7 +135,7 @@ export abstract class ServerApplication<
   /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
   protected runtime = RuntimeModules.detect();
   protected serverInstance?: TBunServerInstance;
-  /** Aborted as the server begins to stop; bound as `ServerShutdown.STOPPING_KEY`. */
+  /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
   private readonly stopping = new AbortController();
   /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
   private closing?: { startedAt: number; done: Promise<void> };
@@ -155,7 +160,7 @@ export abstract class ServerApplication<
       candidates: [opts.config.port, process.env.PORT, process.env.APP_ENV_SERVER_PORT],
     });
     this.assertShutdownTimeout();
-    this.bind<AbortSignal>({ key: ServerShutdown.STOPPING_KEY }).toValue(this.stopping.signal);
+    this.bind({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).toValue(this.stopping.signal);
   }
 
   private assertShutdownTimeout() {
@@ -310,10 +315,12 @@ export abstract class ServerApplication<
   }
 
   /**
-   * The server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
+   * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
    * the datasources close - even when the server fails to, so a stopped application holds no connection.
    */
   async stop() {
+    // First of all: what listens ends its work while its connection is still open.
+    this.abortShutdownSignal();
     this.beginClosing();
     await this.executePostStopHooks();
 
@@ -343,29 +350,15 @@ export abstract class ServerApplication<
 
     const { signals = DEFAULT_SHUTDOWN_SIGNALS, exit = (code: number) => process.exit(code) } =
       opts;
-    const cutAfterMs = this.readCutAfterMs();
-    // `0` waits for a datasource without limit, which no default can count.
-    const { dataSourceCloseTimeoutMs = 0 } = this.configs;
-    const closeMs =
-      dataSourceCloseTimeoutMs > 0 ? dataSourceCloseTimeoutMs : ServerShutdown.DATASOURCE_CLOSE_MS;
-    // After the connections are cut, with the time one datasource gets to close. Post-stop hooks are not counted.
-    const timeoutMs = opts.timeoutMs ?? Math.min(cutAfterMs + closeMs, ServerShutdown.MAX_TIMER_MS);
+    const asked = opts.timeoutMs;
 
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    if (asked !== undefined && (!Number.isFinite(asked) || asked <= 0)) {
       throw getError({
-        message: `[installShutdownSignals] timeoutMs must be a positive number of milliseconds | value: ${String(timeoutMs)}`,
+        message: `[installShutdownSignals] timeoutMs must be a positive number of milliseconds | value: ${String(asked)}`,
       });
     }
 
     const log = this.logger.for(this.installShutdownSignals.name);
-
-    if (timeoutMs <= cutAfterMs) {
-      log.warn(
-        'timeoutMs %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
-        timeoutMs,
-        cutAfterMs,
-      );
-    }
 
     let isShuttingDown = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -383,6 +376,18 @@ export abstract class ServerApplication<
       }
 
       isShuttingDown = true;
+      // Read now: this can be installed before the boot binds what bounds a stop.
+      const timeoutMs = asked ?? this.readForcedExitMs();
+      const cutAfterMs = this.readCutAfterMs();
+
+      if (timeoutMs <= cutAfterMs) {
+        log.warn(
+          'timeoutMs %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
+          timeoutMs,
+          cutAfterMs,
+        );
+      }
+
       log.info('Signal %s received | stopping the application | timeout: %s ms', signal, timeoutMs);
 
       timer = setTimeout(() => {
@@ -450,8 +455,26 @@ export abstract class ServerApplication<
       return;
     }
 
+    // A subclass can reach `stopServer()` without `stop()`.
+    this.abortShutdownSignal();
     this.closing = { startedAt: performance.now(), done: instance.stop() };
-    // A root frame: the listeners of the signal run inside this call.
+  }
+
+  /**
+   * When a signal forces the exit without a `timeoutMs`: after the connections are cut, with the time one datasource
+   * gets to close. Post-stop hooks are not counted.
+   */
+  private readForcedExitMs(): number {
+    // `0` waits for a datasource without limit, which no default can count.
+    const { dataSourceCloseTimeoutMs = 0 } = this.configs;
+    const closeMs =
+      dataSourceCloseTimeoutMs > 0 ? dataSourceCloseTimeoutMs : DataSourceCloseDefaults.TIMEOUT_MS;
+
+    return Math.min(this.readCutAfterMs() + closeMs, ServerShutdown.MAX_TIMER_MS);
+  }
+
+  /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
+  private abortShutdownSignal() {
     ExecutionFrames.root({ task: () => this.stopping.abort() });
   }
 

@@ -6,6 +6,7 @@ import { Execution, getError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { GrpcBindingKeys } from '@/components/controller/grpc';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
+import { timed } from '../helpers/timed';
 import { describe, expect, spyOn, test } from 'bun:test';
 
 /** A REST application with a request that never ends. */
@@ -62,13 +63,6 @@ const start = async (shutdownTimeout?: number) => {
 
 const urlOf = (opts: { application: RestApplicationProbe; path: string }) =>
   `http://127.0.0.1:${opts.application.getServerPort()}${opts.path}`;
-
-const timed = async (task: () => Promise<unknown>) => {
-  const startedAt = performance.now();
-  await task();
-
-  return performance.now() - startedAt;
-};
 
 describe('server.shutdownTimeout', () => {
   test('a REST application sets it: a stuck request is cut a second after it', async () => {
@@ -202,17 +196,46 @@ describe('server.shutdownTimeout', () => {
     });
   }
 
+  test('installed before init(), the forced exit still counts the native timeout bound later', async () => {
+    const application = new RestApplicationProbe(400);
+    const exited = Promise.withResolvers<void>();
+    const uninstall = application.installShutdownSignals({
+      signals: ['SIGUSR2'],
+      exit: () => exited.resolve(),
+    });
+    application.init();
+    application
+      .bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS })
+      .toValue({ native: { use: true, port: 0, shutdownTimeout: 30_000 } });
+    const armed = spyOn(globalThis, 'setTimeout');
+
+    process.emit('SIGUSR2');
+    const delays = armed.mock.calls.map(([, delay]) => delay);
+    armed.mockRestore();
+    await exited.promise;
+    uninstall();
+
+    expect(delays).toContain(41_000);
+  });
+
   for (const { timeoutMs, warns } of [
     { timeoutMs: 15_000, warns: true },
     { timeoutMs: 16_000, warns: true },
     { timeoutMs: 16_001, warns: false },
   ]) {
-    test(`installing with timeoutMs ${timeoutMs} ${warns ? 'warns' : 'does not warn'}`, () => {
+    test(`a signal with timeoutMs ${timeoutMs} ${warns ? 'warns' : 'does not warn'}`, async () => {
       const application = new RestApplicationProbe();
+      const exited = Promise.withResolvers<void>();
+      const uninstall = application.installShutdownSignals({
+        signals: ['SIGUSR2'],
+        timeoutMs,
+        exit: () => exited.resolve(),
+      });
       application.init();
       const warn = spyOn(Logger.prototype, 'warn');
 
-      const uninstall = application.installShutdownSignals({ signals: ['SIGUSR2'], timeoutMs });
+      process.emit('SIGUSR2');
+      await exited.promise;
       const warnings = warn.mock.calls.filter(([message]) => String(message).includes('timeoutMs'));
       warn.mockRestore();
       uninstall();

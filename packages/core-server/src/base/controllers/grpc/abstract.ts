@@ -55,7 +55,7 @@ export abstract class AbstractGrpcController<
   /** Assigned by GrpcComponent when the native gRPC port is on, before configure(). */
   native?: IGrpcNativeAdapterOptions;
   /** Assigned by GrpcComponent before configure(): aborted when `stop()` runs out of time on the application port. */
-  shutdownSignal?: AbortSignal;
+  shutdownTimeoutSignal?: AbortSignal;
   /** The `/package.Service/Method` paths this controller serves; empty until configure(). */
   rpcPaths: string[] = [];
   /** The server's `idleTimeout` in seconds, assigned by GrpcComponent before configure(). */
@@ -201,7 +201,7 @@ export abstract class AbstractGrpcController<
       interceptors: this.interceptors,
       limits: this.limits,
       native: this.native,
-      shutdownSignal: this.shutdownSignal,
+      shutdownTimeoutSignal: this.shutdownTimeoutSignal,
       idleTimeout: this.idleTimeout,
     });
     this.rpcPaths = adapter.paths;

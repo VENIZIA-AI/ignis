@@ -149,7 +149,7 @@ export declare abstract class AbstractGrpcController<RouteEnv extends Env = Env,
     /** Assigned by GrpcComponent when the native gRPC port is on, before configure(). */
     native?: IGrpcNativeAdapterOptions;
     /** Assigned by GrpcComponent before configure(): aborted when `stop()` runs out of time on the application port. */
-    shutdownSignal?: AbortSignal;
+    shutdownTimeoutSignal?: AbortSignal;
     /** The `/package.Service/Method` paths this controller serves; empty until configure(). */
     rpcPaths: string[];
     /** The server's `idleTimeout` in seconds, assigned by GrpcComponent before configure(). */
@@ -908,50 +908,3 @@ type TNormalizePayloadFn<E extends Env, TAction, TResource> = (opts: {
 ```
 
 Source: `packages/core-server/src/components/auth/authorize/enforcers/casbin.enforcer.ts`
-
-## `CustomGrantExpander`
-
-*class*
-
-Expands "custom" operation-subset grants (`metadata.ops`) into one casbin line per catalogued
-operation. Isolated from the filtered-policy loader on purpose: it owns its own SQL
-(`queryOperationCatalog`) and error vocabulary, and never reaches back into ScopedCasbinAdapter.
-
-```ts
-export declare class CustomGrantExpander extends BaseHelper {
-    protected readonly dataSource: ICasbinPolicySource;
-    protected readonly permission: IScopedCasbinEntities['permission'];
-    protected readonly softDelete: IScopedCasbinEntities['softDelete'];
-    constructor(opts: {
-        dataSource: ICasbinPolicySource;
-        entities: Pick<IScopedCasbinEntities, 'permission' | 'softDelete'>;
-    });
-    /** Why a custom-looking grant row cannot be honoured, or null when it is well formed. */
-    rejectCustomRow(opts: {
-        row: {
-            subjectId: IdType;
-            objectCode: string;
-            objectMethod: string;
-        };
-        parsed: TCustomGrantMetadata | null;
-        isCustomAction: boolean;
-        metadataColumnName?: string;
-    }): string | null;
-    /** Resolve every custom row's ops in one catalog query, then emit one line per resolved operation. Unresolvable ops come back as `rejections` rather than being logged here - the caller owns the logger the tests swap. */
-    expandCustomGrants(opts: {
-        subjectType: string;
-        customRows: TCustomGrantRow[];
-    }): Promise<{
-        lines: string[];
-        rejections: string[];
-    }>;
-    /** Schema-qualified table reference (`"<schema>"."<table>"`) for use after FROM/JOIN with an alias. */
-    private qualifiedTable;
-    /** `AND <alias>.<col> IS NULL` when soft-delete is on, else empty. The alias is emitted raw to match the unquoted FROM alias - quoting folds it to a different case and breaks the join. */
-    private softDeleteClause;
-    /** Resolve `(subject, method)` pairs to catalogued operations. One query for the whole extraction. */
-    private queryOperationCatalog;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authorize/adapters/custom-grant-expander.ts`
