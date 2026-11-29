@@ -1,3 +1,4 @@
+import { Parser } from '@/modules/parser';
 import { ParseUtility } from '@/utilities/parse.utility';
 import { describe, expect, test } from 'bun:test';
 
@@ -24,6 +25,7 @@ describe('toFloat, pinned rounding', () => {
     test(`${JSON.stringify(input)} at ${digit}`, () => {
       // `Object.is` underneath: a negative zero would fail.
       expect(ParseUtility.toFloat({ input, digit })).toBe(answer);
+      expect(Parser.toFloat({ input, digits: digit })).toBe(answer);
     });
   }
 });

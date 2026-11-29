@@ -16,6 +16,7 @@ export * from './modules/network/http-request/fetcher/common';
 // re-implement one.
 export * from './modules/network/http-request/fetcher/native-fetcher';
 export * from './modules/network/http-request/base-network-request.helper';
+export { Parser } from './modules/parser';
 export * from './modules/pool';
 export * from './modules/queue/internal/hf';
 export * from './modules/temporal';
