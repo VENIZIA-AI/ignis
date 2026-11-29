@@ -339,7 +339,10 @@ export declare class ZodSchemaConventionRule {
     /** Re-exports `z` next to its own functions (`createRoute`), so only its `z` is zod. */
     private static readonly HONO_SOURCE;
     private static readonly SCHEMA_NAME;
+    /** The suffix of a schema name, with the number that may follow it: the number belongs to the base name. */
     private static readonly SUFFIX;
+    /** `SUFFIX`, and the lower-case spelling a const may use. */
+    private static readonly NAMED_SUFFIX;
     /** An import that names a schema: something before the suffix, so a bare `Schema` of another library is not one. */
     private static readonly IMPORTED_SCHEMA;
     /** zod's classes: `ZodError.create([])` answers a value, not a schema. */
@@ -373,11 +376,13 @@ export declare class ZodSchemaConventionRule {
     private static isSchemaConst;
     /** `saleOrder`, `SALE_ORDER` and `SaleOrder` are all `SaleOrder`. */
     private static toPascalCase;
-    /** `saleOrderSchema` holds `SaleOrderSchema`; `<What>Schema` when the name gives nothing. @internal */
+    /** `name` in PascalCase without its schema suffix: `lateOrderSchema2` is `LateOrder2`. */
+    private static baseOf;
+    /** `saleOrderSchema2` holds `SaleOrder2Schema`; `<What>Schema` when the name gives no word. @internal */
     static schemaNameOf(opts: {
         name: string;
     }): string;
-    /** The part `TX` and `XType` share for the types inferred from `schema`. @internal */
+    /** The part `TX` and `XType` share for the types inferred from `schema`; `''` when it has no word. @internal */
     static typeBaseOf(opts: {
         schema: string;
     }): string;

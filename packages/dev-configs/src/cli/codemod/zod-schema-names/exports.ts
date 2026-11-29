@@ -125,7 +125,10 @@ export class ZodNameExports {
     const shown = this.opts.shown(file);
 
     if (target !== undefined && this.opts.files.has(target)) {
-      if (!(isNamed || isWhole) || !this.isExporting({ file: target, unit })) {
+      // A type is no key of its module at run time: reading the whole module cannot see its name.
+      const isUnseen = isWhole && unit.isTypeOnly;
+
+      if (!(isNamed || isWhole) || isUnseen || !this.isExporting({ file: target, unit })) {
         return undefined;
       }
 
