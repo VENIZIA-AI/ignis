@@ -1901,7 +1901,7 @@ server-shutdown-timeout:
       this.installShutdownSignals();
     steps:
       - "Where you set native.shutdownTimeout for requests of the application port, set server.shutdownTimeout in the application configs; keep the native one for the native port."
-      - "Remove a timeoutMs of installShutdownSignals that is not above the longer shutdown timeout plus 1 s, or raise it: the application warns at install."
+      - "Remove a timeoutMs of installShutdownSignals that is not above the longer shutdown timeout plus 1 s, or raise it: the application warns when the signal arrives."
       - "Give your deployment a grace period longer than the forced exit (26 s unless you set a value)."
       - "Check that health and readiness checks may fail from the moment stop() starts."
   downgrade:

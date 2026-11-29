@@ -359,15 +359,6 @@ export abstract class ServerApplication<
     }
 
     const log = this.logger.for(this.installShutdownSignals.name);
-    const cutAfterMs = this.readCutAfterMs();
-
-    if (asked !== undefined && asked <= cutAfterMs) {
-      log.warn(
-        'timeoutMs %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
-        asked,
-        cutAfterMs,
-      );
-    }
 
     let isShuttingDown = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -387,6 +378,16 @@ export abstract class ServerApplication<
       isShuttingDown = true;
       // Read now: this can be installed before the boot binds what bounds a stop.
       const timeoutMs = asked ?? this.readForcedExitMs();
+      const cutAfterMs = this.readCutAfterMs();
+
+      if (timeoutMs <= cutAfterMs) {
+        log.warn(
+          'timeoutMs %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
+          timeoutMs,
+          cutAfterMs,
+        );
+      }
+
       log.info('Signal %s received | stopping the application | timeout: %s ms', signal, timeoutMs);
 
       timer = setTimeout(() => {

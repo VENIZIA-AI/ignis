@@ -223,12 +223,19 @@ describe('server.shutdownTimeout', () => {
     { timeoutMs: 16_000, warns: true },
     { timeoutMs: 16_001, warns: false },
   ]) {
-    test(`installing with timeoutMs ${timeoutMs} ${warns ? 'warns' : 'does not warn'}`, () => {
+    test(`a signal with timeoutMs ${timeoutMs} ${warns ? 'warns' : 'does not warn'}`, async () => {
       const application = new RestApplicationProbe();
+      const exited = Promise.withResolvers<void>();
+      const uninstall = application.installShutdownSignals({
+        signals: ['SIGUSR2'],
+        timeoutMs,
+        exit: () => exited.resolve(),
+      });
       application.init();
       const warn = spyOn(Logger.prototype, 'warn');
 
-      const uninstall = application.installShutdownSignals({ signals: ['SIGUSR2'], timeoutMs });
+      process.emit('SIGUSR2');
+      await exited.promise;
       const warnings = warn.mock.calls.filter(([message]) => String(message).includes('timeoutMs'));
       warn.mockRestore();
       uninstall();

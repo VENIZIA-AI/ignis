@@ -23,7 +23,8 @@ tags: [architecture, grpc]
   `server.shutdownTimeout` plus 1 s, counted from the start of `stop()`. Past it, `instance.stop(true)` runs in a root
   frame. It cuts REST requests and WebSocket connections (close code 1001) too, with or without the gRPC component.
   `installShutdownSignals` forces the exit, unless given `timeoutMs`, at max(server, native timeout) + 1 s +
-  `dataSourceCloseTimeoutMs` (10 s when unset or 0), and warns when a given value is not above max + 1 s.
+  `dataSourceCloseTimeoutMs` (10 s when unset or 0), and warns when a given value is not above max + 1 s. Both are
+  read when the signal arrives, so an install before `init()` sees what the boot binds.
   `native.shutdownTimeout` bounds the native port only.
 - An `abort` listener on `rpc.signal` that throws is an `uncaughtException` in Bun: `abort()` does not throw, so there
   is no place to catch it. It ends the process unless handled; winston registers an exception handler only for an
