@@ -1908,3 +1908,26 @@ server-shutdown-timeout:
     steps:
       - "Pin @venizia/ignis to the release before this one and remove server.shutdownTimeout from the configs."
   data: Nothing stored changes.
+
+kafka-shutdown-timeout:
+  symbols: [KafkaProducerHelper, KafkaConsumerHelper, KafkaAdminHelper]
+  upgrade:
+    before: |-
+      class OrdersConsumer extends KafkaConsumerHelper {
+        protected override closeClient() {
+          return this.closeClientWithCallback();
+        }
+      }
+    after: |-
+      class OrdersConsumer extends KafkaConsumerHelper {
+        protected override closeClient() {
+          return this.client.close(true);
+        }
+      }
+    steps:
+      - "Check every shutdownTimeout you pass, values read from the environment included: 0, a negative number, NaN or Infinity now stop the construction."
+      - "In a subclass, replace closeClientWithCallback() with this.client.close(true), and pass { client } to closeOldClient."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.

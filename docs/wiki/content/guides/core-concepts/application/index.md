@@ -17,13 +17,16 @@ import {
   TValueOrPromise,
 } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 import packageJson from './../package.json';
 
 // Application configurations
 export const appConfigs: IApplicationConfigs = {
   host: AppEnvs.get('APP_ENV_SERVER_HOST'),
-  port: +(AppEnvs.get('APP_ENV_SERVER_PORT') ?? 3000),
+  port: AppEnvs.get('APP_ENV_SERVER_PORT', {
+    transform: raw => ParseUtility.toNumber({ input: raw }),
+    defaultValue: 3000,
+  }),
   path: {
     base: AppEnvs.get('APP_ENV_SERVER_BASE_PATH') ?? '/',
     isStrict: true,

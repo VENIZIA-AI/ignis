@@ -127,7 +127,7 @@ export class KafkaProducerHelper<
   }
 
   protected override closeClient(): Promise<void> {
-    return this.closeClientWithCallback();
+    return this.client.close(true);
   }
 
   async close(opts?: { isForce?: boolean }): Promise<void> {

@@ -1,5 +1,6 @@
 import { getError } from '@/modules/error';
 import { BaseHelper } from '@/modules/base';
+import { Execution } from '@/modules/execution';
 import type { Base, BaseOptions, ConnectionPoolEventPayload } from '@platformatic/kafka';
 import { HookUtility } from '../common';
 import {
@@ -9,20 +10,6 @@ import {
   type TKafkaHealthStatus,
 } from './common/constants';
 import type { IKafkaConnectionOptions, TKafkaBrokerEventCallback } from './common/types';
-
-/** A client that closes through `close(force, callback)`, which only Producer and Consumer expose. */
-interface ICallbackCloseClient {
-  close(force: boolean, callback: (error?: Error | null) => void): void;
-}
-
-const hasCallbackClose = (client: unknown): client is ICallbackCloseClient => {
-  return (
-    typeof client === 'object' &&
-    client !== null &&
-    'close' in client &&
-    typeof client.close === 'function'
-  );
-};
 
 /** Options shared by the Kafka helpers. */
 export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
@@ -44,6 +31,9 @@ export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
  * Every member below is `protected`, not `private`, so a producer, consumer, or admin helper can extend this class instead of forking it. That visibility is not a stable contract between minor versions.
  */
 export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends BaseHelper {
+  /** The longest delay a timer takes; a larger one fires at once. */
+  private static readonly MAX_SHUTDOWN_TIMEOUT_MS = 2_147_483_647;
+
   protected client: TClient;
   protected readonly shutdownTimeout: number;
 
@@ -59,6 +49,14 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
     super({ scope: opts.scope, identifier: opts.identifier });
     this.client = opts.client;
     this.shutdownTimeout = opts.shutdownTimeout ?? KafkaDefaults.SHUTDOWN_TIMEOUT;
+    const largest = BaseKafkaHelper.MAX_SHUTDOWN_TIMEOUT_MS;
+
+    if (!(this.shutdownTimeout > 0 && this.shutdownTimeout <= largest)) {
+      throw getError({
+        message: `[${opts.scope}] shutdownTimeout must be a positive number of milliseconds, at most ${largest} | value: ${String(this.shutdownTimeout)}`,
+      });
+    }
+
     this.onBrokerConnect = opts.onBrokerConnect;
     this.onBrokerDisconnect = opts.onBrokerDisconnect;
   }
@@ -185,50 +183,12 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
     return this.client.close();
   }
 
-  /** Force-close through the callback overload: only Producer and Consumer expose `close(force, cb)`, and the `Base` type this class is generic over declares no such overload - hence the guard. */
-  protected closeClientWithCallback(): Promise<void> {
-    const client = this.client;
-
-    if (!hasCallbackClose(client)) {
-      return Promise.reject(
-        getError({ message: '[closeClientWithCallback] The client has no close(force, callback)' }),
-      );
-    }
-
-    const closable: ICallbackCloseClient = client;
-
-    return new Promise<void>((resolve, reject) => {
-      // Through `ICallbackCloseClient`, not `client`: on the narrowed type the overload of `Base.close` wins and takes no `force`.
-      closable.close(true, (error?: Error | null) => {
-        if (error) {
-          reject(error);
-
-          return;
-        }
-
-        resolve();
-      });
+  /** Closes through `closeClient()`, and rejects when that takes longer than `shutdownTimeout`. */
+  protected gracefulCloseClient(): Promise<void> {
+    return Execution.withTimeout({
+      call: () => this.closeClient(),
+      timeoutMs: this.shutdownTimeout,
+      message: '[gracefulCloseClient] Shutdown timed out',
     });
-  }
-
-  protected async gracefulCloseClient(): Promise<void> {
-    let timeoutHandle: NodeJS.Timeout | null = null;
-
-    try {
-      // The timer MUST be cleared once close() wins: an armed shutdownTimeout timer keeps the event loop alive long after a successful shutdown, so the process refuses to exit.
-      await Promise.race([
-        this.closeClient(),
-        new Promise<void>((_, reject) => {
-          timeoutHandle = setTimeout(
-            () => reject(getError({ message: '[gracefulCloseClient] Shutdown timed out' })),
-            this.shutdownTimeout,
-          );
-        }),
-      ]);
-    } finally {
-      if (timeoutHandle !== null) {
-        clearTimeout(timeoutHandle);
-      }
-    }
   }
 }

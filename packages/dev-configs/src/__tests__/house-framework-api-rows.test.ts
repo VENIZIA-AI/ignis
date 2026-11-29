@@ -73,7 +73,7 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
 
   test('an env value compared with a boolean word names ParseUtility.toBoolean', () => {
     const message =
-      "Read a boolean setting with `ParseUtility.toBoolean({ input: AppEnvs.get(key) })`, not a comparison with `'true'` or `'false'`: `import { ParseUtility } from '@venizia/ignis-helpers/core';`";
+      "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => ParseUtility.toBoolean({ input: raw, name: key }) })`, not a comparison with `'true'` or `'false'`: `import { ParseUtility } from '@venizia/ignis-helpers/core';`";
 
     for (const code of [
       "const a = AppEnvs.get('APP_ENV_A') === 'true';",

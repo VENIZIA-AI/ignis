@@ -289,10 +289,6 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/base.ts | setTimeout()': {
-    count: 1,
-    reason: 'shutdown timeout the caller awaits',
-  },
   'helpers/modules/queue/kafka/consumer.ts | on(BROKER_DISCONNECT)': {
     count: 1,
     reason: 'client events: not framed',
@@ -328,10 +324,6 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
   'helpers/modules/queue/kafka/consumer.ts | on(STREAM_ERROR)': {
     count: 2,
     reason: 'reported through reportStreamError, which frames the hook',
-  },
-  'helpers/modules/queue/kafka/consumer.ts | setTimeout()': {
-    count: 1,
-    reason: 'shutdown timeout the caller awaits',
   },
   'helpers/modules/queue/mqtt/helper.ts | on(close)': {
     count: 1,

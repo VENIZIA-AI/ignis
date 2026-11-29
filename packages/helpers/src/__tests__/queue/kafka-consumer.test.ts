@@ -194,6 +194,38 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
     expect(helper.isHealthy()).toBe(false);
   });
 
+  test('closeOldClient() force-closes, and passes the error of the driver through', async () => {
+    const helper = buildHelper({ client: new FakeConsumerClient() });
+    const old = new FakeConsumerClient();
+
+    await Reflect.apply(helper['closeOldClient'], helper, [{ client: old }]);
+    const refusing = new FakeConsumerClient();
+    refusing.close = () => Promise.reject(new Error('old client refused')); // raw driver error
+    const [outcome] = await Promise.allSettled([
+      Reflect.apply(helper['closeOldClient'], helper, [{ client: refusing }]),
+    ]);
+
+    expect(old.closeCalls).toEqual([{ isForce: true }]);
+    expect(String(outcome.status === 'rejected' && outcome.reason)).toContain('old client refused');
+  });
+
+  test('closeOldClient() rejects when the old client never closes', async () => {
+    const helper = buildHelper({
+      client: new FakeConsumerClient(),
+      hooks: { shutdownTimeout: 20 },
+    });
+    const hanging = new FakeConsumerClient();
+    hanging.close = () => new Promise<void>(() => {});
+
+    const [outcome] = await Promise.allSettled([
+      Reflect.apply(helper['closeOldClient'], helper, [{ client: hanging }]),
+    ]);
+
+    expect(String(outcome.status === 'rejected' && outcome.reason)).toContain(
+      '[closeOldClient] Timed out',
+    );
+  });
+
   test('a throwing message handler is reported through onMessageError and the loop keeps consuming', async () => {
     const client = new FakeConsumerClient();
     const received: Array<{ key: string }> = [];
