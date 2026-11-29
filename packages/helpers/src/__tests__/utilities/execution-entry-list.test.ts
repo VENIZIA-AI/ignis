@@ -234,6 +234,10 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'resets a refused stream',
   },
+  'core-server/components/controller/grpc/grpc.component.ts | addEventListener(abort)': {
+    count: 1,
+    reason: 'internal: the server aborts the shutdown signal in a root frame',
+  },
   'core-server/base/controllers/grpc/timeout.guard.ts | setTimeout()': {
     count: 1,
     reason: 'sets a timeout on the connection',

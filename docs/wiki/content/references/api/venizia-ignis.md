@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1020 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1021 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -85,7 +85,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `CustomGrantExpander`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-1#customgrantexpander)
+*class* - [Declaration](/references/api/venizia-ignis--part-2#customgrantexpander)
 
 ## `DocumentUITypes`
 
@@ -253,15 +253,15 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IServerApplicationConfigs`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iserverapplicationconfigs)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iserverapplicationconfigs)
 
 ## `IServerInfoOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iserverinfooptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iserverinfooptions)
 
 ## `IServerRuntimeConfigs`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iserverruntimeconfigs)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iserverruntimeconfigs)
 
 ## `IServerTime`
 
@@ -632,6 +632,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `DatabaseErrorCodes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DataRangeUtility` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `datasource` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `DataSourceCloseDefaults` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DataSourceDrivers` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DataSourceOpenDefaults` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DataSourceOpenModes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

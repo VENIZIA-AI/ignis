@@ -9,6 +9,89 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 3 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `IServerApplicationConfigs`
+
+*interface*
+
+What a host with a real socket configures on top of the kernel's shape. `host` and `port` are
+meaningless to a browser Worker, which is why they are not on the kernel's own interface - see
+{@link IServerApplication}.
+
+```ts
+export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
+    host?: string;
+    port?: number;
+    /**
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     *
+     * @default process.cwd()
+     */
+    projectRoot?: string;
+    /** Bun-only socket options passed straight to `Bun.serve`. Unset keys keep Bun's own defaults. */
+    server?: IServerRuntimeConfigs;
+}
+```
+
+Source: `packages/core-server/src/base/applications/common/types.ts`
+
+## `IServerInfoOptions`
+
+*interface*
+
+Options of `ServerInfoComponent`, bound at `ServerInfoBindingKeys.SERVER_INFO_OPTIONS`.
+
+**Example**
+```typescript
+import { ServerInfoBindingKeys, type BaseApplication, type IServerInfoOptions } from '@venizia/ignis';
+
+export const bindServerInfo = (application: BaseApplication) => {
+  application
+    .bind({ key: ServerInfoBindingKeys.SERVER_INFO_OPTIONS })
+    .toValue({ restOptions: { path: '/clock' } });
+};
+```
+
+```ts
+export interface IServerInfoOptions {
+    /** Partially-filled bindings are accepted; every missing field falls back to its default. */
+    restOptions?: {
+        /**
+         * Base path the server info routes mount under. The routes are public by design.
+         *
+         * @default '/server/info'
+         */
+        path?: string;
+    };
+}
+```
+
+Source: `packages/core-server/src/components/server-info/common/types.ts`
+
+## `IServerRuntimeConfigs`
+
+*interface*
+
+The settings of the listening server an application has a reason to change without re-implementing `startBunModule`.
+
+```ts
+export interface IServerRuntimeConfigs {
+    /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
+    idleTimeout?: number;
+    /** Largest request body in bytes. */
+    maxRequestBodySize?: number;
+    /**
+     * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
+     * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
+     * positive whole number, at most 2147482647.
+     *
+     * @default 15_000
+     */
+    shutdownTimeout?: number;
+}
+```
+
+Source: `packages/core-server/src/base/applications/common/types.ts`
+
 ## `IServerTime`
 
 *interface*
@@ -646,7 +729,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
     protected runtime: "bun" | undefined;
     protected serverInstance?: TBunServerInstance;
-    /** Aborted as the server begins to stop; bound as `ServerShutdown.STOPPING_KEY`. */
+    /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
     private readonly stopping;
     /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
     private closing?;
@@ -690,7 +773,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected startBunModule(): Promise<unknown>;
     start(): Promise<void>;
     /**
-     * The server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
+     * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
      * the datasources close - even when the server fails to, so a stopped application holds no connection.
      */
     stop(): Promise<void>;
@@ -711,6 +794,13 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected stopServer(): Promise<void>;
     /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
     private beginClosing;
+    /**
+     * When a signal forces the exit without a `timeoutMs`: after the connections are cut, with the time one datasource
+     * gets to close. Post-stop hooks are not counted.
+     */
+    private readForcedExitMs;
+    /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
+    private abortShutdownSignal;
     /**
      * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the server began to
      * stop, or until the post-stop hooks end if that is later, then closes their connections: a handler that never ends

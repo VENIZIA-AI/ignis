@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { timed } from '../helpers/timed';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { Code, ConnectError, createClient } from '@connectrpc/connect';
@@ -21,6 +22,8 @@ import {
   type TRouteContext,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
+  CoreBindings,
+  inject,
   type IAuthorizeOptions,
 } from '@venizia/ignis-kernel';
 import { connect as connectHttp2 } from 'node:http2';
@@ -237,6 +240,29 @@ class StuckController extends BaseGrpcController {
   @serverStream({ configs: { name: 'listHellos' } })
   async listHellos() {
     return NEVER;
+  }
+}
+
+/** A handler that waits for the application to start stopping, which it reads by injection. */
+@controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
+class DrainController extends BaseGrpcController {
+  constructor(
+    @inject({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL })
+    // The name a controller's author would pick: the framework's own signal is `shutdownTimeoutSignal`.
+    private readonly shutdownSignal: AbortSignal,
+  ) {
+    super({ scope: 'DrainController' });
+  }
+
+  override binding() {}
+
+  @unary({ configs: { name: 'sayHello' } })
+  async sayHello() {
+    await new Promise<void>((resolve) =>
+      this.shutdownSignal.addEventListener('abort', () => resolve(), { once: true }),
+    );
+
+    return { message: 'drained' };
   }
 }
 
@@ -918,14 +944,6 @@ describe('native gRPC port - lifecycle', () => {
     return method;
   };
 
-  /** Stops the application and answers how long it took. */
-  const timedStop = async (opts: { application: NativeApplication }) => {
-    const startedAt = performance.now();
-    await opts.application.stop();
-
-    return performance.now() - startedAt;
-  };
-
   test('stop() with no call running does not wait on the application port', async () => {
     const idle = await start({ port: 0, shutdownTimeout: 5_000 });
     await httpMethod({ application: idle, name: 'sayHello' })(
@@ -933,7 +951,7 @@ describe('native gRPC port - lifecycle', () => {
       { headers: SIGNED_IN },
     );
 
-    const took = await timedStop({ application: idle });
+    const took = await timed(() => idle.stop());
     expect(took).toBeLessThan(1_000);
   });
 
@@ -945,7 +963,7 @@ describe('native gRPC port - lifecycle', () => {
       { headers: SIGNED_IN },
     );
     await Execution.sleep({ ms: 100 });
-    const took = await timedStop({ application: patient });
+    const took = await timed(() => patient.stop());
 
     const answer = await pending;
     expect(answer).toHaveProperty('message', 'hello sleep:300 context=true');
@@ -962,7 +980,7 @@ describe('native gRPC port - lifecycle', () => {
     );
     const failure = failureOf(pending);
     await Execution.sleep({ ms: 100 });
-    const took = await timedStop({ application: short });
+    const took = await timed(() => short.stop());
 
     const result = await failure;
     expect(result.code).toBe(Code.Unavailable);
@@ -1000,6 +1018,31 @@ describe('native gRPC port - lifecycle', () => {
 
     const root = { mode: ExecutionModes.SCOPED, values: {} };
     expect(seen.abortFrames).toEqual([root, root]);
+  }, 10_000);
+
+  test('a handler of either port reads the shutdown signal and ends before any abort', async () => {
+    const running = await start({ port: 0, shutdownTimeout: 3_000 }, DrainController, 60);
+    const native: unknown = Reflect.get(
+      client({ url: `http://${addressOf(running)}` }),
+      'sayHello',
+    );
+
+    if (typeof native !== 'function') {
+      throw getError({ message: 'no method' });
+    }
+
+    const answers: Array<Promise<unknown>> = [
+      native({ name: 'a' }),
+      httpMethod({ application: running, name: 'sayHello' })({ name: 'a' }),
+    ];
+    await Execution.sleep({ ms: 200 });
+    const took = await timed(() => running.stop());
+    const results = await Promise.all(answers);
+    expect(results).toEqual([
+      expect.objectContaining({ message: 'drained' }),
+      expect.objectContaining({ message: 'drained' }),
+    ]);
+    expect(took).toBeLessThan(1_500);
   }, 10_000);
 
   test('rpc.signal of the application port aborts on time while a post-stop hook is still running', async () => {
@@ -1047,7 +1090,7 @@ describe('native gRPC port - lifecycle', () => {
       ),
     );
     await Execution.sleep({ ms: 200 });
-    const took = await timedStop({ application: both });
+    const took = await timed(() => both.stop());
 
     const failures = await Promise.all([native, http]);
     expect(failures.map((failure) => failure.code)).toEqual([Code.Unavailable, Code.Unavailable]);
@@ -1104,7 +1147,7 @@ describe('native gRPC port - lifecycle', () => {
 
     const failure = failureOf(drain(method(opts.input(done.signal), { headers: SIGNED_IN })));
     await Execution.sleep({ ms: 200 });
-    const stopping = timedStop({ application: running });
+    const stopping = timed(() => running.stop());
     const took = await Promise.race([stopping, Execution.sleep({ ms: 3_000 }).then(() => -1)]);
     const result = await Promise.race([
       failure,
@@ -1185,7 +1228,7 @@ describe('native gRPC port - lifecycle', () => {
       const outcome = Promise.allSettled([opts.request(running)]);
       await Execution.sleep({ ms: 100 });
       const took = await Promise.race([
-        timedStop({ application: running }),
+        timed(() => running.stop()),
         Execution.sleep({ ms: 19_000 }).then(() => -1),
       ]);
       const [result] = await Promise.race([outcome, Execution.sleep({ ms: 1_000 }).then(() => [])]);
@@ -1294,7 +1337,7 @@ describe('native gRPC port - lifecycle', () => {
     const cleared = spyOn(globalThis, 'clearTimeout');
 
     try {
-      const took = await timedStop({ application: running });
+      const took = await timed(() => running.stop());
       const response = await pending;
       const limit = armed.mock.calls.findIndex(
         ([, ms]) => Number(ms) > 5_000 && Number(ms) <= 6_000,

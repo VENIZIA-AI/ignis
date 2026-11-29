@@ -129,4 +129,12 @@ export class CoreBindings extends BindingKeys {
   static readonly APPLICATION_MIDDLEWARE_OPTIONS = BindingKeys.build<unknown>({
     key: '@app/middleware_options',
   });
+
+  /**
+   * An `AbortSignal` that aborts as the application starts to stop, so a long request can send a last message and end.
+   * It aborts no request. A server application binds it; a worker or browser application does not.
+   */
+  static readonly APPLICATION_SHUTDOWN_SIGNAL = BindingKeys.build<AbortSignal>({
+    key: '@app/shutdown_signal',
+  });
 }

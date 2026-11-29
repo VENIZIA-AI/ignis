@@ -50,6 +50,12 @@ export class DataSourceOpenModes extends ConstClass {
   static readonly FIRST_USE = 'first-use';
 }
 
+/** Defaults of the close of a datasource when its application stops. */
+export class DataSourceCloseDefaults {
+  /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeoutMs` (ms). */
+  static readonly TIMEOUT_MS = 10_000;
+}
+
 /** Defaults of the `open` option. */
 export class DataSourceOpenDefaults {
   /** How long a first use waits for the open before it gives up (ms): a WASM boot on a slow link fits, a `configure()` that waits on itself does not hang for ever. */

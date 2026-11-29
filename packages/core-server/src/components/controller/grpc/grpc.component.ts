@@ -1,6 +1,6 @@
 import { GrpcTimeoutGuard } from '@/base/controllers/grpc/timeout.guard';
 import type { BaseApplication } from '@/base/applications';
-import { BaseComponent } from '@venizia/ignis-kernel';
+import { BaseComponent, CoreBindings } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import type { AbstractGrpcController } from '@/base/controllers/grpc';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
@@ -102,7 +102,7 @@ export class GrpcComponent extends BaseComponent {
         instance.interceptors = options?.interceptors;
         instance.limits = options?.limits;
         instance.native = native && { shutdownSignal: shutdown.signal };
-        instance.shutdownSignal = httpShutdown.signal;
+        instance.shutdownTimeoutSignal = httpShutdown.signal;
         instance.idleTimeout = this.application.getProjectConfigs().server?.idleTimeout;
         await instance.configure();
 
@@ -146,19 +146,15 @@ export class GrpcComponent extends BaseComponent {
    */
   private registerApplicationPortShutdown(opts: { shutdown: AbortController; timeoutMs: number }) {
     const { shutdown, timeoutMs } = opts;
-    const stopping = this.application.get({ key: ServerShutdown.STOPPING_KEY, isOptional: true });
+    const stopping = this.application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL });
 
-    stopping?.addEventListener(
+    // The server aborts the signal in a root frame, which this listener runs in.
+    stopping.addEventListener(
       'abort',
-      ExecutionFrames.listener({
-        handler: () => {
-          // A root frame: the `abort` listeners of a handler run inside this call.
-          setTimeout(
-            () => ExecutionFrames.root({ task: () => shutdown.abort() }),
-            timeoutMs,
-          ).unref();
-        },
-      }),
+      () => {
+        // A root frame: the `abort` listeners of a handler run inside this call.
+        setTimeout(() => ExecutionFrames.root({ task: () => shutdown.abort() }), timeoutMs).unref();
+      },
       { once: true },
     );
   }

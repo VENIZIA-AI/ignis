@@ -1901,7 +1901,7 @@ server-shutdown-timeout:
       this.installShutdownSignals();
     steps:
       - "Where you set native.shutdownTimeout for requests of the application port, set server.shutdownTimeout in the application configs; keep the native one for the native port."
-      - "Remove a timeoutMs of installShutdownSignals that is not above the longer shutdown timeout plus 1 s, or raise it: the application warns at install."
+      - "Remove a timeoutMs of installShutdownSignals that is not above the longer shutdown timeout plus 1 s, or raise it: the application warns when the signal arrives."
       - "Give your deployment a grace period longer than the forced exit (26 s unless you set a value)."
       - "Check that health and readiness checks may fail from the moment stop() starts."
   downgrade:
@@ -1930,4 +1930,19 @@ kafka-shutdown-timeout:
   downgrade:
     steps:
       - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.
+
+grpc-shutdown-timeout-signal:
+  symbols: [AbstractGrpcController, GrpcRequestAdapter]
+  upgrade:
+    before: |-
+      this.shutdownSignal?.addEventListener('abort', () => this.closeWatchers(), { once: true });
+    after: |-
+      this.shutdownTimeoutSignal?.addEventListener('abort', () => this.closeWatchers(), { once: true });
+    steps:
+      - "Rename every use of a gRPC controller's shutdownSignal, and the shutdownSignal option of GrpcRequestAdapter.build, to shutdownTimeoutSignal; run your typecheck."
+      - "To end work as stop() starts instead, inject CoreBindings.APPLICATION_SHUTDOWN_SIGNAL."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one and use shutdownSignal again."
   data: Nothing stored changes.

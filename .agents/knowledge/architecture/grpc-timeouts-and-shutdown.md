@@ -13,21 +13,26 @@ tags: [architecture, grpc]
 - Application port, issue #1522: `Bun.serve` behaves as if it checks idleness every few seconds (observed, not read in Bun). With `idleTimeout` 1 to 4 an actively
   sending public stream is cut at about 4 s; from 5 up, keep it more than 4 s above the longest quiet gap (a stream at
   exactly 4 s above was cut in some runs). `server.timeout(request, 0)` avoids it.
-- `stop()`: `Bun.serve` stop begins first (no new request), then post-stop hooks in registration order (the native
+- `stop()`: the application shutdown signal aborts first, then `Bun.serve` stop begins (no new request), then post-stop hooks in registration order (the native
   listener's among them), then the wait for requests in flight up to the hard limit below, then datasources.
 - Application port stop: the gRPC component listens to the server's internal stopping signal
-  (`ServerShutdown.STOPPING_KEY`, aborted in `beginClosing`) and starts an unref'd timer of
+  (`CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`, aborted as `stop()` starts) and starts an unref'd timer of
   `server.shutdownTimeout` (default 15 000 ms, `ServerShutdown`) that aborts the signal of the Connect
   router: reads of a streamed request and streamed answers reject, and clients read `unavailable`.
 - Hard limit (`ServerApplication.closeServer`): the `instance.stop()` promise of `beginClosing` is raced against
   `server.shutdownTimeout` plus 1 s, counted from the start of `stop()`. Past it, `instance.stop(true)` runs in a root
   frame. It cuts REST requests and WebSocket connections (close code 1001) too, with or without the gRPC component.
   `installShutdownSignals` forces the exit, unless given `timeoutMs`, at max(server, native timeout) + 1 s +
-  `dataSourceCloseTimeoutMs` (10 s when unset or 0), and warns when a given value is not above max + 1 s.
+  `dataSourceCloseTimeoutMs` (10 s when unset or 0), and warns when a given value is not above max + 1 s. Both are
+  read when the signal arrives, so an install before `init()` sees what the boot binds.
   `native.shutdownTimeout` bounds the native port only.
 - An `abort` listener on `rpc.signal` that throws is an `uncaughtException` in Bun: `abort()` does not throw, so there
   is no place to catch it. It ends the process unless handled; winston registers an exception handler only for an
   exception transport.
+- `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL` (bound in the `ServerApplication` constructor) aborts first thing in
+  `stop()`, in a root frame; it aborts no request. `AbstractGrpcController.shutdownTimeoutSignal` is another
+  signal: the per-port one that aborts at the timeout. A listener a request leaves on a composite of the application
+  signal retains the request until the stop.
 - Native stop: GOAWAY, wait `shutdownTimeout`, abort the shutdown signal (clients read `unavailable`), 1 s grace,
   destroy sessions and sockets.
 

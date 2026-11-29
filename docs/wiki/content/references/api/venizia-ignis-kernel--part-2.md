@@ -890,6 +890,11 @@ export declare class CoreBindings extends BindingKeys {
     static readonly APPLICATION_ROOT_ROUTER: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_ENVIRONMENTS: import("@venizia/ignis-inversion").TBindingKey<unknown>;
     static readonly APPLICATION_MIDDLEWARE_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<unknown>;
+    /**
+     * An `AbortSignal` that aborts as the application starts to stop, so a long request can send a last message and end.
+     * It aborts no request. A server application binds it; a worker or browser application does not.
+     */
+    static readonly APPLICATION_SHUTDOWN_SIGNAL: import("@venizia/ignis-inversion").TBindingKey<AbortSignal>;
 }
 ```
 
