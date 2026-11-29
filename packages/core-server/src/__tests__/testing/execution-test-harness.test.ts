@@ -38,26 +38,20 @@ const resolve = (context: { scope?: IExecutionFrame }) => {
 /** The helper the execution guide shows. */
 const inRequest = async <Result>(opts: { task: () => Promise<Result> }): Promise<Result> => {
   const app = ExecutionTestHarness.mount({ app: new Hono() });
-  const outcomes: Array<PromiseSettledResult<Result>> = [];
+  const results: Result[] = [];
 
+  app.onError((error) => {
+    throw error;
+  });
   app.get('/', async (context) => {
-    const settled = await Promise.allSettled([opts.task()]);
-    outcomes.push(...settled);
+    const result = await opts.task();
+    results.push(result);
 
     return context.body(null, 204);
   });
   await app.request('/');
-  const [outcome] = outcomes;
 
-  if (!outcome) {
-    throw getError({ message: '[inRequest] the task did not run' });
-  }
-
-  if (outcome.status === 'rejected') {
-    throw outcome.reason;
-  }
-
-  return outcome.value;
+  return results[0];
 };
 
 @model({
@@ -227,6 +221,20 @@ describe('one function run inside a request of a small app', () => {
 
     expect(hasRequest).toBe(true);
     expect(Execution.current()).toBeUndefined();
+  });
+
+  test('passes the error of a task that throws before it returns a promise', async () => {
+    const failure = getError({ message: 'thrown at once' });
+
+    const [outcome] = await Promise.allSettled([
+      inRequest({
+        task: () => {
+          throw failure;
+        },
+      }),
+    ]);
+
+    expect(outcome.status === 'rejected' && outcome.reason === failure).toBe(true);
   });
 
   test('passes its own error to the caller, with nothing left unhandled', async () => {

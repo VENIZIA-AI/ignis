@@ -18,17 +18,6 @@ class DrainService {
   ) {}
 }
 
-/** The wait the guide shows: `node:timers/promises` removes its listener when the wait ends, either way. */
-const waitFor = async (opts: { ms: number; signal: AbortSignal }) => {
-  try {
-    await delay(opts.ms, undefined, { signal: opts.signal });
-  } catch (error) {
-    if (!opts.signal.aborted) {
-      throw error;
-    }
-  }
-};
-
 class DrainApplication extends BaseApplication {
   abortedInHook?: boolean;
   constructor() {
@@ -83,7 +72,7 @@ class DrainApplication extends BaseApplication {
 
         for (let tick = 0; tick < 3; tick += 1) {
           await stream.writeSSE({ data: String(tick) });
-          await waitFor({ ms: 1, signal: done });
+          await delay(1, undefined, { signal: done });
         }
       });
     });

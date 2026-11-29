@@ -51,7 +51,12 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
     this.shutdownTimeout = opts.shutdownTimeout ?? KafkaDefaults.SHUTDOWN_TIMEOUT;
     const largest = BaseKafkaHelper.MAX_SHUTDOWN_TIMEOUT_MS;
 
-    if (!(this.shutdownTimeout > 0 && this.shutdownTimeout <= largest)) {
+    const isTakenByATimer =
+      Number.isFinite(this.shutdownTimeout) &&
+      this.shutdownTimeout > 0 &&
+      this.shutdownTimeout <= largest;
+
+    if (!isTakenByATimer) {
       throw getError({
         message: `[${opts.scope}] shutdownTimeout must be a positive number of milliseconds, at most ${largest} | value: ${String(this.shutdownTimeout)}`,
       });

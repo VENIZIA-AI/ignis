@@ -1910,7 +1910,7 @@ server-shutdown-timeout:
   data: Nothing stored changes.
 
 kafka-shutdown-timeout:
-  symbols: [KafkaProducerHelper, KafkaConsumerHelper, KafkaAdminHelper]
+  symbols: [BaseKafkaHelper, KafkaProducerHelper, KafkaConsumerHelper, KafkaAdminHelper]
   upgrade:
     before: |-
       class OrdersConsumer extends KafkaConsumerHelper {
@@ -1925,8 +1925,9 @@ kafka-shutdown-timeout:
         }
       }
     steps:
-      - "Check every shutdownTimeout you pass, values read from the environment included: 0, a negative number, NaN or Infinity now stop the construction."
-      - "In a subclass, replace closeClientWithCallback() with this.client.close(true), and pass { client } to closeOldClient."
+      - "Check every shutdownTimeout you pass, values read from the environment included: it must be a number above 0 and at most 2147483647. 0, a negative number, NaN, Infinity and a numeric string now stop the construction. Where you passed 0, pass 1."
+      - "In a subclass, replace closeClientWithCallback() with this.client.close(true), and pass { client } to closeOldClient, which now rejects when the client does not close in time."
+      - "A check of the status of a timed-out gracefulCloseClient() reads 504, not 400."
   downgrade:
     steps:
       - "Pin @venizia/ignis-helpers to the release before this one."

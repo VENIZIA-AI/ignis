@@ -294,8 +294,12 @@ See [Attachments](./usage#attachments) for how both apply.
       transform: raw => ParseUtility.toNumber({ input: raw }),
       defaultValue: 465,
     }),
-    secure: ParseUtility.toBoolean({
-      input: AppEnvs.get('APP_ENV_MAIL_SECURE', { defaultValue: 'true' }),
+    secure: AppEnvs.get('APP_ENV_MAIL_SECURE', {
+      transform: raw =>
+        raw === undefined
+          ? undefined
+          : ParseUtility.toBoolean({ input: raw, name: 'APP_ENV_MAIL_SECURE' }),
+      defaultValue: true,
     }),
     auth: {
       type: 'oauth2',

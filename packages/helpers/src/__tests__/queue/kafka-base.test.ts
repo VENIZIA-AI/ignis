@@ -207,8 +207,23 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
     expect(rejection.message).toBe('driver refused to close');
   });
 
-  for (const shutdownTimeout of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, 2_147_483_648]) {
-    test(`shutdownTimeout ${shutdownTimeout} is refused as the helper is built`, () => {
+  /** What an untyped caller, such as a value read from the environment, can pass; typed `any` by `Reflect.get`. */
+  const untyped = (value: unknown): number => {
+    const holder: object = { value };
+
+    return Reflect.get(holder, 'value');
+  };
+
+  for (const shutdownTimeout of [
+    0,
+    -1,
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    2_147_483_648,
+    untyped('50'),
+    untyped(true),
+  ]) {
+    test(`shutdownTimeout ${JSON.stringify(shutdownTimeout)} is refused as the helper is built`, () => {
       expect(() => new TestKafkaHelper({ client: new FakeKafkaClient(), shutdownTimeout })).toThrow(
         'shutdownTimeout',
       );

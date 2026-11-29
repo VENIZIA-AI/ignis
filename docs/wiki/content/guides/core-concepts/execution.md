@@ -388,32 +388,25 @@ Pick the smaller of the two:
 
 ```typescript
 // test/helpers/in-request.ts
-import { getError } from '@venizia/ignis-helpers/core';
 import { ExecutionTestHarness } from '@venizia/ignis/testing';
 import { Hono } from 'hono';
 
 export const inRequest = async <Result>(opts: { task: () => Promise<Result> }): Promise<Result> => {
   const app = ExecutionTestHarness.mount({ app: new Hono() });
-  const outcomes: Array<PromiseSettledResult<Result>> = [];
+  const results: Result[] = [];
 
+  app.onError((error) => {
+    throw error;
+  });
   app.get('/', async (context) => {
-    const settled = await Promise.allSettled([opts.task()]);
-    outcomes.push(...settled);
+    const result = await opts.task();
+    results.push(result);
 
     return context.body(null, 204);
   });
   await app.request('/');
-  const [outcome] = outcomes;
 
-  if (!outcome) {
-    throw getError({ message: '[inRequest] the task did not run' });
-  }
-
-  if (outcome.status === 'rejected') {
-    throw outcome.reason;
-  }
-
-  return outcome.value;
+  return results[0];
 };
 ```
 
