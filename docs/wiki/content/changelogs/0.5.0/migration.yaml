@@ -2018,6 +2018,38 @@ parser-namespace:
       - "Pin the packages to the release before this one."
   data: Nothing stored changes.
 
+parser-number-or-else:
+  symbols: [Parser.toNumber, Parser.toInteger, Parser.toFloat]
+  upgrade:
+    steps:
+      - "A call now throws for undefined, null and blank text, so ?? x, || x and === undefined after it never run, and the compiler does not report them: move the fallback into orElse, as orElse: ({ result }) => { if (result.isMissing) { return x; } throw result.error; }."
+      - "This entry replaces what parser-namespace, parser-to-int, parser-to-float, parser-is-int, parser-is-float and parser-integer-and-case say about a missing value: it throws and no longer answers undefined. Their published toInteger({ input: query.limit }) ?? 10 now throws for a missing limit, status 400, and an isInt or isFloat replacement written as they say throws for null and blank text: give an orElse first."
+      - "An AppEnvs.get read whose transform only calls the number function keeps working with a defaultValue that is never undefined (see app-envs-default-skips-transform). Decide each other read: AppEnvs.getRequired for a variable the app needs, or an orElse for an optional one."
+      - "An optional query, header or body value can now end in an error answered to the client (status 400) where the request used to go on: give each one an orElse."
+      - "A function passed as a callback, and a mock or wrapper of these functions, is typed to answer number, and a missing or bad input throws: change one that returns undefined, and tests that expect undefined. Annotate the parameter of a mock typed as typeof Parser.toNumber."
+      - "The types do not show an orElse carried by options of a function passed uncalled, by options declared with a narrower type, or by a spread of a Record<string, any>: the answer is typed number and can be what orElse returns. Wrap the call and give it the options' full type: (row) => Parser.toNumber(row)."
+      - "With strictNullChecks off and noImplicitAny on, write the return type of an orElse that returns undefined, also the one devz codemod env-get writes: orElse: ({ result }): undefined => { if (result.isMissing) { return undefined; } throw result.error; }."
+      - "A check for NaN on the result is not needed: the functions never answer NaN unless your orElse returns it."
+      - "orElse: () => 10 also hides a bad value. For money, do not answer 0 unless the owner of the amount decided it."
+      - "No codemod makes these changes to your own calls: only you know what each missing value should answer. Read every call, also those that devz codemod public-names moved from ParseUtility, and run your tests."
+      - "devz codemod env-get --numbers from this version writes an orElse that answers undefined for a missing value unless the read has a number literal as defaultValue. A transform an earlier version of the codemod wrote needs that orElse by hand when its read has no defaultValue, or one that can be undefined."
+  downgrade:
+    steps:
+      - "Remove every orElse by hand and write the fallback after the call (?? x) or in defaultValue again: an earlier version ignores orElse and answers undefined for a missing value."
+  data: Nothing stored changes.
+
+app-envs-default-skips-transform:
+  symbols: [AppEnvs.get, applicationEnvironment.get]
+  upgrade:
+    steps:
+      - "Two common reads change without an error, for an unset, empty or blank variable: with Parser.toBoolean and defaultValue: true the read answered false and now answers true; with Parser.toDelimitedArray and defaultValue: ['a'] it answered [] and now answers ['a']."
+      - "Find each transform on a read with a defaultValue whose own handling of undefined matters: it logs, throws an error, or answers a value other than the default. It is no longer called for an unset or blank variable. Use AppEnvs.getRequired when the value must be there. Otherwise a transform on a read without a defaultValue must call Parser.blankToUndefined itself, because it gets '' for KEY=, and must answer every fallback it still needs, also for a set value that it turns into null or undefined. Options held in a variable can hide such a read."
+      - "A transform that answers null or undefined for text it cannot read still gets the default: make it throw if that should stop the app."
+  downgrade:
+    steps:
+      - "A transform on a read with a defaultValue is called with undefined again for an unset or blank variable: make each one answer null or undefined for it, so the default applies."
+  data: Nothing stored changes.
+
 parser-to-int:
   symbols: [ParseUtility.toInt, int, Parser.toInteger]
   upgrade:

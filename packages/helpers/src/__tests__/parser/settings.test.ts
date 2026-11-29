@@ -66,11 +66,10 @@ describe('toDelimitedArray', () => {
 });
 
 describe('toNumber', () => {
-  test('unset and blank answer undefined, so a default applies', () => {
-    expect(Parser.toNumber({ input: undefined })).toBeUndefined();
-    expect(Parser.toNumber({ input: null })).toBeUndefined();
-    expect(Parser.toNumber({ input: '' })).toBeUndefined();
-    expect(Parser.toNumber({ input: '   ' })).toBeUndefined();
+  test('unset and blank throw', () => {
+    for (const input of [undefined, null, '', '   ']) {
+      expect(() => Parser.toNumber({ input })).toThrow('is not a number');
+    }
   });
 
   test('a decimal number as text answers its value: zero, negative, padded, fraction, exponent', () => {

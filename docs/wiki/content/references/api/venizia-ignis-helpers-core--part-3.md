@@ -16,6 +16,22 @@ Part 3 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-hel
 ````ts
 export declare namespace Parser {
     /**
+     * What a number function runs for a value that holds no number; its answer is the function's answer, as it is.
+     *
+     * - `raw` is the input as it was passed.
+     * - `result.isMissing` is true for `undefined`, `null` and a blank string; false for a value that is set and bad.
+     * - `result.error` is the `ApplicationError` the function throws without an `orElse`.
+     *
+     * Do not log `raw`, and do not answer a client with it or with `result.error`, whose message quotes part of it.
+     */
+    type TNumberOrElse<TFallback> = (opts: {
+        raw: unknown;
+        result: {
+            isMissing: boolean;
+            error: ApplicationError;
+        };
+    }) => TFallback;
+    /**
      * A trimmed value, or `undefined` when the input is absent or carries nothing but whitespace.
      *
      * Written for environment reads. `KEY=` in a deployment file is a pipeline that forgot to export the
@@ -97,25 +113,37 @@ export declare namespace Parser {
     }) => Error;
     /**
      * {@link toNumber} rounded to `digits` decimals, a half going up (`1.00005` at 4 is `1.0001`, `-1.00005` is `-1`).
-     * A number of 16 or 17 significant digits can differ in its last digit.
+     * A number of 16 or 17 significant digits can differ in its last digit. What `orElse` returns is not rounded.
      *
-     * @throws ApplicationError for what `toNumber` refuses, and for `digits` that is not a non-negative integer.
+     * @throws ApplicationError for `digits` that is not a non-negative integer, with or without `orElse`; and for
+     * what `toNumber` refuses, when no `orElse` is given.
      */
-    const toFloat: (opts: {
+    function toFloat<TFallback>(opts: {
         input: unknown;
         digits: number;
-    }) => number | undefined;
+        orElse: TNumberOrElse<TFallback>;
+    }): number | TFallback;
+    function toFloat(opts: {
+        input: unknown;
+        digits: number;
+        orElse?: undefined;
+    }): number;
     /**
      * {@link toNumber} rounded to a whole number, a half going up (`2.5` is `3`, `-2.5` is `-2`). PostgreSQL rounds a half
-     * away from zero, so the two differ on a negative half.
+     * away from zero, so the two differ on a negative half. What `orElse` returns is not rounded.
      *
      * A number of 16 or 17 significant digits can differ in its last digit.
      *
-     * @throws ApplicationError for what `toNumber` refuses.
+     * @throws ApplicationError for what `toNumber` refuses, when no `orElse` is given.
      */
-    const toInteger: (opts: {
+    function toInteger<TFallback>(opts: {
         input: unknown;
-    }) => number | undefined;
+        orElse: TNumberOrElse<TFallback>;
+    }): number | TFallback;
+    function toInteger(opts: {
+        input: unknown;
+        orElse?: undefined;
+    }): number;
     /**
      * A string rewritten (`orderItem` is `order-item`), or an array or plain object with its **keys** rewritten and its values kept by
      * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
@@ -137,15 +165,19 @@ export declare namespace Parser {
         nested?: boolean;
     }): Record<string, unknown>;
     /**
-     * Reads a number from a value that should hold one, and refuses anything else.
+     * Reads a number from a value that must hold one.
      *
-     * - `undefined`, `null` and a blank string answer `undefined`: nothing was set, so a `defaultValue` applies.
-     * - A decimal number as text answers its value. Surrounding whitespace is allowed (`' 12 '` is `12`), so is
-     *   an exponent (`'1e3'` is `1000`), a sign (`'-5'`) and a fraction (`'.5'`, `'5.'`).
-     * - Anything else throws: `'abc'`, `'12px'`, `'0x10'`, `'1,000'`, `'Infinity'`, `'NaN'`, a boolean or an object.
-     *   A number that is not finite throws too; a finite number answers itself.
+     * - A finite number answers itself. A decimal number as text answers its value. Surrounding whitespace is
+     *   allowed (`' 12 '` is `12`), so is an exponent (`'1e3'` is `1000`), a sign (`'-5'`) and a fraction
+     *   (`'.5'`, `'5.'`).
+     * - A missing value (`undefined`, `null`, a blank string) and a bad one (`'abc'`, `'12px'`, `'0x10'`,
+     *   `'1,000'`, `'Infinity'`, a number that is not finite, a boolean, an object) throw, unless `orElse` is
+     *   given: then the answer is what it returns (see {@link TNumberOrElse}).
+     * - An `orElse` that answers a default also hides a bad value: check `result.isMissing` and throw
+     *   `result.error` otherwise.
      *
-     * @throws ApplicationError `[toNumber] <the value> is not a number`; the value is echoed escaped and cut at 40 characters.
+     * @throws ApplicationError `[toNumber] <the value> is not a number`; the value is echoed escaped and cut at 40
+     * characters. Do not log that value or answer a client with the error.
      * @example
      * ```ts
      * AppEnvs.get(KEY, {
@@ -154,9 +186,14 @@ export declare namespace Parser {
      * });
      * ```
      */
-    const toNumber: (opts: {
+    function toNumber<TFallback>(opts: {
         input: unknown;
-    }) => number | undefined;
+        orElse: TNumberOrElse<TFallback>;
+    }): number | TFallback;
+    function toNumber(opts: {
+        input: unknown;
+        orElse?: undefined;
+    }): number;
     /**
      * A string rewritten (`order_item` is `OrderItem`), or an array or plain object with its **keys** rewritten and its values kept by
      * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.

@@ -172,17 +172,15 @@ export abstract class BaseCryptoAlgorithm<
       getError({
         message: `[getAlgorithmKeySize] The algorithm names no whole number of bytes | algorithm: ${this.algorithm}`,
       });
-    let bits: number | undefined;
+    const bytes =
+      Parser.toNumber({
+        input: size,
+        orElse: ({ result }) => {
+          throw result.isMissing ? refusal() : Object.assign(refusal(), { cause: result.error });
+        },
+      }) / 8;
 
-    try {
-      bits = Parser.toNumber({ input: size });
-    } catch (error) {
-      throw Object.assign(refusal(), { cause: error });
-    }
-
-    const bytes = bits === undefined ? undefined : bits / 8;
-
-    if (bytes === undefined || !Number.isInteger(bytes) || bytes <= 0) {
+    if (!Number.isInteger(bytes) || bytes <= 0) {
       throw refusal();
     }
 

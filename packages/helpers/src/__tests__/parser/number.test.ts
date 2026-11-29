@@ -28,10 +28,10 @@ const CALLS = [
 
 describe('Parser numbers', () => {
   for (const { name, call } of CALLS) {
-    test(`${name}: nothing set answers undefined`, () => {
-      const answers = [undefined, null, '', '   ', '\t\n'].map(call);
-
-      expect(answers).toEqual([undefined, undefined, undefined, undefined, undefined]);
+    test(`${name}: nothing set throws, naming itself`, () => {
+      for (const input of [undefined, null, '', '   ', '\t\n']) {
+        expect(() => call(input)).toThrow(`[${name}]`);
+      }
     });
 
     for (const { title, input } of REFUSED) {

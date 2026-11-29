@@ -305,9 +305,9 @@ describe('devz codemod env-get: the rewrite', () => {
     expect(result.output).toBe(
       [
         `import { AppEnvs, Parser } from '@venizia/ignis-helpers';`,
-        `export const a = AppEnvs.get(KEY, { transform: (raw) => Parser.toNumber({ input: raw }) });`,
+        `export const a = AppEnvs.get(KEY, { transform: (raw) => Parser.toNumber({ input: raw, orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; } }) });`,
         `export const b = AppEnvs.get(KEY, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 });`,
-        `export const c = AppEnvs.get(KEY, { transform: (raw) => Parser.toNumber({ input: raw }) });`,
+        `export const c = AppEnvs.get(KEY, { transform: (raw) => Parser.toNumber({ input: raw, orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; } }) });`,
         '',
       ].join('\n'),
     );
@@ -330,7 +330,7 @@ describe('devz codemod env-get: the rewrite', () => {
     expect(existing.output).toBe(
       [
         `import { AppEnvs, Parser as Parse } from '@venizia/ignis-helpers';`,
-        `export const a = AppEnvs.get(KEY, { transform: (raw) => Parse.toNumber({ input: raw }) });`,
+        `export const a = AppEnvs.get(KEY, { transform: (raw) => Parse.toNumber({ input: raw, orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; } }) });`,
         '',
       ].join('\n'),
     );
@@ -410,6 +410,30 @@ describe('devz codemod env-get: the rewrite', () => {
   });
 
   test.each([
+    ['a number', '{ defaultValue: 3 }', false],
+    ['a negative number', '{ defaultValue: -1 }', false],
+    ['a number after a spread', '{ ...base, defaultValue: 3 }', false],
+    ['a spread after the number', '{ defaultValue: 3, ...base }', true],
+    ['a name', '{ defaultValue: DEFAULT_PORT }', true],
+    ['a shorthand', '{ defaultValue }', true],
+    ['undefined', '{ defaultValue: undefined }', true],
+    ['a call', '{ defaultValue: readDefault() }', true],
+    ['no default', '{}', true],
+  ])(
+    '--numbers with %s as the default writes orElse only when it must',
+    (_label, options, needs) => {
+      const result = rewrite(
+        `export const a = AppEnvs.get<number>(KEY, ${options});\n`,
+        'file.ts',
+        true,
+      );
+
+      expect(result.output).toContain('toNumber({ input: raw');
+      expect(result.output.includes('orElse')).toBe(needs);
+    },
+  );
+
+  test.each([
     ['an import from another module', `import { Parser } from './my-parser';`],
     ['a type-only import', `import type { Parser } from '@venizia/ignis-helpers';`],
     ['a local declaration', `const Parser = {};`],
@@ -430,7 +454,7 @@ describe('devz codemod env-get: the rewrite', () => {
       [
         `import { AppEnvs, Parser as IgnisParser } from '@venizia/ignis-helpers';`,
         own,
-        `export const a = AppEnvs.get(KEY, { transform: (raw) => IgnisParser.toNumber({ input: raw }) });`,
+        `export const a = AppEnvs.get(KEY, { transform: (raw) => IgnisParser.toNumber({ input: raw, orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; } }) });`,
         '',
       ].join('\n'),
     );
@@ -475,7 +499,7 @@ describe('devz codemod env-get: the rewrite', () => {
     expect(result.output).toBe(
       [
         `import { AppEnvs, ParseUtility, Parser } from '@venizia/ignis-helpers';`,
-        `export const a = AppEnvs.get(KEY, { transform: (raw) => Parser.toNumber({ input: raw }) });`,
+        `export const a = AppEnvs.get(KEY, { transform: (raw) => Parser.toNumber({ input: raw, orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; } }) });`,
         `export const b = ParseUtility.toInt({ input: a });`,
         '',
       ].join('\n'),
@@ -516,16 +540,17 @@ describe('devz codemod env-get: the rewrite', () => {
       'file.ts',
       true,
     );
-    const transform = `transform: (raw) => Parser.toNumber({ input: raw })`;
+    const transform = `transform: (raw) => Parser.toNumber({ input: raw, orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; } })`;
+    const short = `transform: (raw) => Parser.toNumber({ input: raw })`;
 
     expect(result.output).toBe(
       [
         `import { AppEnvs, Parser } from '@venizia/ignis-helpers';`,
         `export const a = AppEnvs.get(KEY, { ${transform} });`,
         `export const b = AppEnvs.get(KEY, { ${transform} });`,
-        `export const c = AppEnvs.get(KEY, { ${transform}, defaultValue: 3});`,
+        `export const c = AppEnvs.get(KEY, { ${short}, defaultValue: 3});`,
         `export const d = AppEnvs.get(KEY, {`,
-        `  ${transform},`,
+        `  ${short},`,
         `  defaultValue: 3,`,
         `});`,
         `export const e = AppEnvs.get(KEY, { ${transform} });`,
@@ -793,7 +818,9 @@ describe('devz codemod env-get: the command', () => {
     expect(code).toBe(0);
     expect(logs.join('\n')).toContain('numbers  src/n.ts:2');
     expect(logs.join('\n')).toContain('1 number read(s) rewritten');
-    expect(read('src/n.ts')).toContain('Parser.toNumber({ input: raw })');
+    expect(read('src/n.ts')).toContain(
+      'Parser.toNumber({ input: raw, orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; } })',
+    );
   });
 
   test('--numbers prints the reason of a manual number read', async () => {

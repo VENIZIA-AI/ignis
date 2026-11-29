@@ -973,7 +973,7 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     for (const output of [envGet(rewrite(source).output), rewrite(envGet(source)).output]) {
       expect(output.match(/\bParser\b.* from /g)).toHaveLength(1);
       expect(output).toContain(specifier);
-      expect(output).toContain(`=> ${local}.toNumber({ input: raw })`);
+      expect(output).toContain(`=> ${local}.toNumber({ input: raw, orElse: ({ result }) =>`);
       expect(output).toContain(`= ${local}.toBoolean({ input });`);
       expect(output).not.toContain('ParseUtility');
     }

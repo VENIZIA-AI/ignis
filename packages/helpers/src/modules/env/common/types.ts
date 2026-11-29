@@ -1,6 +1,6 @@
 import type { TNullable } from '@/common/types';
 
-/** Options of `get` that run a `transform` over the raw value; `defaultValue` applies when the value is absent or the transform answers null or undefined. */
+/** Options of `get` that run a `transform` over the raw value; `defaultValue` applies when the value is unset or blank, without calling `transform`, or when `transform` answers null or undefined. */
 export interface IApplicationEnvironmentTransformOptions<R> {
   transform: (raw: string | undefined) => R;
   defaultValue?: R;

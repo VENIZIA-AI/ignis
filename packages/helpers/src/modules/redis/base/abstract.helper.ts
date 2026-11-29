@@ -74,13 +74,16 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
       getError({
         message: `[${scope}] ${option} must be a whole number from 1 to 65535 | value: ${String(port)}`,
       });
-    let value: number | undefined;
+    const value = Parser.toNumber({
+      input: port,
+      orElse: ({ result }) => {
+        if (result.isMissing) {
+          return undefined;
+        }
 
-    try {
-      value = Parser.toNumber({ input: port });
-    } catch (error) {
-      throw Object.assign(refusal(), { cause: error });
-    }
+        throw Object.assign(refusal(), { cause: result.error });
+      },
+    });
 
     if (value === undefined) {
       return fallback;

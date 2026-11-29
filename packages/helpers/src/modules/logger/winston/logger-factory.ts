@@ -127,13 +127,16 @@ export class WinstonLoggerFactory {
       getError({
         message: `[resolveDefaultTransportOptions] APP_ENV_LOGGER_DGRAM_PORT must be a whole number from 1 to 65535 | value: ${text}`,
       });
-    let port: number | undefined;
+    const port = Parser.toNumber({
+      input: text,
+      orElse: ({ result }) => {
+        if (result.isMissing) {
+          return undefined;
+        }
 
-    try {
-      port = Parser.toNumber({ input: text });
-    } catch (error) {
-      throw Object.assign(refusal(), { cause: error });
-    }
+        throw Object.assign(refusal(), { cause: result.error });
+      },
+    });
 
     if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535)) {
       throw refusal();

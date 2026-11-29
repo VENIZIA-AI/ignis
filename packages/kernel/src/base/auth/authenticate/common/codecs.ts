@@ -54,16 +54,15 @@ export class AuthenticationFieldCodecs {
         }
 
         const [id, identifier, text] = parts;
-        let priority: number | undefined;
+        // The refusal carries no cause: the error of the read quotes the value, which is token content.
+        const priority = Parser.toNumber({
+          input: text,
+          orElse: () => {
+            throw refuse();
+          },
+        });
 
-        try {
-          priority = Parser.toNumber({ input: text });
-        } catch {
-          // No cause: the error of the read quotes the value, which is token content.
-          throw refuse();
-        }
-
-        if (priority === undefined || !Number.isInteger(priority)) {
+        if (!Number.isInteger(priority)) {
           throw refuse();
         }
 
