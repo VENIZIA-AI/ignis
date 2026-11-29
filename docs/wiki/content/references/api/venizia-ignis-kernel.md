@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-362 exports, 362 with TSDoc. 88 more are re-exported from other entries (listed at the end).
+363 exports, 363 with TSDoc. 88 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -266,6 +266,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `DatabaseErrorCodes`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#databaseerrorcodes)
+
+## `DataSourceCloseDefaults`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#datasourceclosedefaults)
 
 ## `DataSourceDrivers`
 

@@ -794,6 +794,11 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected stopServer(): Promise<void>;
     /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
     private beginClosing;
+    /**
+     * When a signal forces the exit without a `timeoutMs`: after the connections are cut, with the time one datasource
+     * gets to close. Post-stop hooks are not counted.
+     */
+    private readForcedExitMs;
     /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
     private abortShutdownSignal;
     /**

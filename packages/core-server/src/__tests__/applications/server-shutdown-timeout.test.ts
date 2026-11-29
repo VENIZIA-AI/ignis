@@ -196,6 +196,28 @@ describe('server.shutdownTimeout', () => {
     });
   }
 
+  test('installed before init(), the forced exit still counts the native timeout bound later', async () => {
+    const application = new RestApplicationProbe(400);
+    const exited = Promise.withResolvers<void>();
+    const uninstall = application.installShutdownSignals({
+      signals: ['SIGUSR2'],
+      exit: () => exited.resolve(),
+    });
+    application.init();
+    application
+      .bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS })
+      .toValue({ native: { use: true, port: 0, shutdownTimeout: 30_000 } });
+    const armed = spyOn(globalThis, 'setTimeout');
+
+    process.emit('SIGUSR2');
+    const delays = armed.mock.calls.map(([, delay]) => delay);
+    armed.mockRestore();
+    await exited.promise;
+    uninstall();
+
+    expect(delays).toContain(41_000);
+  });
+
   for (const { timeoutMs, warns } of [
     { timeoutMs: 15_000, warns: true },
     { timeoutMs: 16_000, warns: true },

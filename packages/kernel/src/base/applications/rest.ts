@@ -19,7 +19,7 @@ import { RestComponent } from '../components/controller/rest/rest.component';
 import type { BaseConfiguration } from '../configurations';
 import { ControllerTransports } from '../controllers/common/constants';
 import type { IDataSource, IDataSourceOpening } from '../datasources';
-import { DataSourceOpenModes } from '../datasources';
+import { DataSourceCloseDefaults, DataSourceOpenModes } from '../datasources';
 import { OPENING_HANDLES } from '../datasources/opening-handles';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
 import { notFoundHandler } from '../middlewares/not-found/not-found.middleware';
@@ -918,7 +918,7 @@ export abstract class RestApplication<
    */
   protected async closeDataSources(): Promise<void> {
     const keys = this.registeredBindings[BindingNamespaces.DATASOURCE] ?? new Set<TBindingKey>();
-    const timeoutMs = this.configs.dataSourceCloseTimeoutMs ?? 10_000;
+    const timeoutMs = this.configs.dataSourceCloseTimeoutMs ?? DataSourceCloseDefaults.TIMEOUT_MS;
     const logger = this.logger.for(this.closeDataSources.name);
 
     for (const key of keys) {

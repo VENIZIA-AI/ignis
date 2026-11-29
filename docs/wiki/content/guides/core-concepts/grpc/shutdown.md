@@ -84,7 +84,9 @@ In the stream handler, answer `unavailable` when your service closes, so clients
 throw new ConnectError('The server is shutting down', Code.Unavailable);
 ```
 
-Left unset, the signal `timeoutMs` is the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, plus 1 s, plus `dataSourceCloseTimeoutMs` (10 s by default): 26 s unless you set them. It counts the close of one datasource and none of your own post-stop hooks: set `timeoutMs` higher when those need more. A `timeoutMs` that is not above the cut is warned about at install.
+Left unset, the signal `timeoutMs` is the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, plus 1 s, plus `dataSourceCloseTimeoutMs` (10 s by default): 26 s unless you set them. It counts the close of one datasource and none of your own post-stop hooks: set `timeoutMs` higher when those need more. A `timeoutMs` that is not above the cut is warned about at install. The default is read when the signal arrives, so you may install before the application has booted.
+
+Give the container a grace period longer than the forced exit: more than the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, plus 1 s, plus `dataSourceCloseTimeoutMs` (26 s unless set; more than 71 s with a 60 s timeout), plus the time of your post-stop hooks when they outlast the cut. With a 20 s grace and the defaults, connections are cut at 16 s, the datasources have 4 s to close, and the process is then killed: the rest of the close, the last log lines and your exit code are lost (the container reports 137).
 
 ## Start order of the native port
 

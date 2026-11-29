@@ -320,6 +320,21 @@ export declare class DatabaseErrorCodes {
 
 Source: `packages/kernel/src/base/middlewares/app-error/definition.ts`
 
+## `DataSourceCloseDefaults`
+
+*class*
+
+Defaults of the close of a datasource when its application stops.
+
+```ts
+export declare class DataSourceCloseDefaults {
+    /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeoutMs` (ms). */
+    static readonly TIMEOUT_MS = 10000;
+}
+```
+
+Source: `packages/kernel/src/base/datasources/common/types.ts`
+
 ## `DataSourceDrivers`
 
 *class*
