@@ -42,7 +42,16 @@ export class SupabaseDataSource extends BasePostgresDataSource<
         }),
         max: AppEnvs.get(EnvironmentKeys.APP_ENV_SUPABASE_POOL_MAX, {
           transform: (raw) => {
-            const size = Parser.toNumber({ input: raw });
+            const size = Parser.toNumber({
+              input: raw,
+              orElse: ({ result }) => {
+                if (result.isMissing) {
+                  return undefined;
+                }
+
+                throw result.error;
+              },
+            });
 
             if (size !== undefined && !Number.isInteger(size)) {
               throw getError({

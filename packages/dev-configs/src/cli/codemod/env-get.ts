@@ -36,7 +36,9 @@ is not read: edit it by hand.
   --write    write the changed files (without it, nothing is written); it needs a path, or --all
   --all      with --write and no path: rewrite every source file under the working directory
   --numbers  also rewrite the number reads: get<number>(key) and get<number>(key, { defaultValue }) become
-             get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue }) and
+             get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue }) when the default is a number
+             literal. Every other read gets an orElse too, which answers undefined for a missing value and throws
+             result.error for a bad one.
              Parser joins the import of the store (as IgnisParser when the file uses that name). Every rewrite is listed ("numbers"). The old call returned
              the environment STRING typed as a number: after the rewrite the read converts it to a number, an unset
              variable still answers undefined (or the default), and a non-numeric value throws at the read
@@ -49,6 +51,10 @@ is not read: edit it by hand.
 With no flag it lists what would change and writes nothing. Inside a git repository it reads the files
 git knows, and --write refuses a file with local changes: commit, stash or "git add" it first, so git can undo it.
 There is no --reverse: a downgrade restores the files from git.`;
+
+/** The `orElse` of a number read whose default is not known to be a number: an unset variable still answers nothing, so a `defaultValue` applies if there is one, and a bad one throws. */
+const MISSING_IS_UNDEFINED =
+  'orElse: ({ result }) => { if (result.isMissing) { return undefined; } throw result.error; }';
 
 /** A usage error: nothing was read or written. */
 const USAGE_ERROR_CODE = 2;
@@ -366,6 +372,33 @@ export class EnvGet {
           isNonNumericLiteral(property.initializer),
       );
 
+    /** Whether an options literal surely gives a number as `defaultValue`: an unset variable then never reaches the transform. A spread written after it could replace it. */
+    const hasNumberDefault = (node: import('typescript').Expression | undefined): boolean => {
+      if (node === undefined || !ts.isObjectLiteralExpression(node)) {
+        return false;
+      }
+
+      const last = node.properties
+        .filter(
+          (property) =>
+            ts.isSpreadAssignment(property) ||
+            property.name?.getText(file).replace(/['"]/g, '') === 'defaultValue',
+        )
+        .at(-1);
+
+      if (last === undefined || !ts.isPropertyAssignment(last)) {
+        return false;
+      }
+
+      const value = last.initializer;
+
+      return ts.isNumericLiteral(
+        ts.isPrefixUnaryExpression(value) && value.operator === ts.SyntaxKind.MinusToken
+          ? value.operand
+          : value,
+      );
+    };
+
     /** Adds `Parser` to the import of the store, once per file: on its own line inside a multi-line import, after the last name in a one-line one, in a new import beside one that cannot bring it in (type-only, or from a module that does not export it). */
     const addParserImport = (storeImport: import('typescript').ImportSpecifier): void => {
       if (isParserImported) {
@@ -499,8 +532,7 @@ export class EnvGet {
             manual.push({
               line: lineOf(node),
               type: first.getText(file),
-              reason:
-                'the options are not an object literal, so the codemod cannot see whether they hold a transform: put the number transform in them by hand, for example { ...options, transform: (raw) => Parser.toNumber({ input: raw }) }',
+              reason: `the options are not an object literal, so the codemod cannot see whether they hold a transform: put the number transform in them by hand, for example { ...options, transform: (raw) => Parser.toNumber({ input: raw, ${MISSING_IS_UNDEFINED} }) }`,
             });
           } else if (isNumberRead) {
             if (hasNonNumericDefault(options)) {
@@ -513,7 +545,8 @@ export class EnvGet {
             } else {
               addParserImport(storeImport);
 
-              const transform = `transform: (raw) => ${parser.local}.toNumber({ input: raw })`;
+              const reader = hasNumberDefault(options) ? '' : `, ${MISSING_IS_UNDEFINED}`;
+              const transform = `transform: (raw) => ${parser.local}.toNumber({ input: raw${reader} })`;
 
               edits.push({ start, end, text: '' });
 

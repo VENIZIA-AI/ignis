@@ -575,15 +575,12 @@ export declare class ApplicationEnvironment extends BaseHelper implements IAppli
         envs: Record<string, string | undefined>;
     });
     /**
-     * Reads one name. A line that is present but empty - `KEY=`, or padded to `KEY=   ` by a hand
-     * edit - is a pipeline that forgot to export the value, not a value: it is normalised to
-     * `undefined` so `defaultValue` applies, and `transform` is handed that `undefined` rather than
-     * the empty string.
+     * Reads one name. With a `defaultValue` that is not `undefined`, a name that is unset or blank (`KEY=`, `KEY=   `)
+     * answers it, and `transform` is not called. Without one, `transform` gets the value as it is, and a read without a
+     * `transform` answers `''` unchanged. `'0'` and `'false'` are values.
      *
-     * The normalisation runs ONLY when the caller supplied a `defaultValue`, because that call site
-     * has already declared what it wants when the name carries nothing. A caller without one still
-     * receives `''` unchanged, so no existing read changes shape. `'0'` and `'false'` are values and
-     * are never normalised.
+     * A `transform` that answers `null` or `undefined` for a set value also gets `defaultValue`: it must throw for
+     * text it cannot read.
      */
     get(key: string): string | undefined;
     get(key: string, opts: {

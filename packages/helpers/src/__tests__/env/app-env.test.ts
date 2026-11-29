@@ -58,7 +58,7 @@ describe('ApplicationEnvironment.get - a present-but-empty value', () => {
     expect(environment.get('APP_ENV_BLANK', { defaultValue: 'fallback' })).toBe('fallback');
   });
 
-  test('transform never sees the empty value, it sees undefined', () => {
+  test('transform is not called for the empty value: the default answers', () => {
     const environment = makeEnvironment({ APP_ENV_EMPTY_2: '' });
     const seen: Array<unknown> = [];
     const value = environment.get<string | undefined>('APP_ENV_EMPTY_2', {
@@ -69,7 +69,8 @@ describe('ApplicationEnvironment.get - a present-but-empty value', () => {
         return raw;
       },
     });
-    expect(seen).toEqual([undefined]);
+    // A length check: `toEqual` treats `[]` and `[undefined]` as equal.
+    expect(seen).toHaveLength(0);
     expect(value).toBe('fallback');
   });
 
@@ -154,5 +155,87 @@ describe('ApplicationEnvironment.getRequired', () => {
     expect(() => environment.getRequired('APP_ENV_MODE_REQ', { transform: () => null })).toThrow(
       'is not valid',
     );
+  });
+});
+
+describe('ApplicationEnvironment.get - a defaultValue answers for an unset or blank variable', () => {
+  const UNSET: Array<{ title: string; envs: Record<string, string> }> = [
+    { title: 'unset', envs: {} },
+    { title: 'empty', envs: { APP_ENV_N: '' } },
+    { title: 'spaces', envs: { APP_ENV_N: '   ' } },
+  ];
+
+  /** A transform that counts its calls and keeps what it was given. */
+  const counted = () => {
+    const seen: Array<string | undefined> = [];
+
+    return {
+      seen,
+      transform: (raw: string | undefined) => {
+        seen.push(raw);
+
+        return Parser.toNumber({ input: raw });
+      },
+    };
+  };
+
+  for (const { title, envs } of UNSET) {
+    test(`${title}: the transform is not called, whatever the default`, () => {
+      const environment = makeEnvironment(envs);
+      const { seen, transform } = counted();
+      const answers = [5, 0, -1].map((defaultValue) =>
+        environment.get('APP_ENV_N', { transform, defaultValue }),
+      );
+      const others = [
+        environment.get('APP_ENV_N', { transform: () => true, defaultValue: false }),
+        environment.get('APP_ENV_N', { transform: () => 'x', defaultValue: '' }),
+        environment.get<string | null>('APP_ENV_N', { transform: () => 'x', defaultValue: null }),
+      ];
+
+      expect(answers).toStrictEqual([5, 0, -1]);
+      expect(others).toStrictEqual([false, '', null]);
+      expect(seen).toHaveLength(0);
+    });
+  }
+
+  test('with no default, or an undefined one, the transform is called with the value as it is', () => {
+    for (const [envs, raw] of [
+      [{}, undefined],
+      [{ APP_ENV_N: '' }, ''],
+      [{ APP_ENV_N: '   ' }, '   '],
+    ] as const) {
+      const environment = makeEnvironment({ ...envs });
+      const seen: Array<string | undefined> = [];
+
+      const transform = (value: string | undefined) => {
+        seen.push(value);
+
+        return 1;
+      };
+
+      environment.get('APP_ENV_N', { transform });
+      environment.get('APP_ENV_N', { transform, defaultValue: undefined });
+
+      expect(seen).toStrictEqual([raw, raw]);
+    }
+  });
+
+  test('a set value that is bad still throws, with a default', () => {
+    const environment = makeEnvironment({ APP_ENV_N: 'abc' });
+    const { seen, transform } = counted();
+
+    expect(() => environment.get('APP_ENV_N', { transform, defaultValue: 5 })).toThrow(
+      'is not a number',
+    );
+    expect(seen).toStrictEqual(['abc']);
+  });
+
+  test('a set value the transform answers nothing for gets the default', () => {
+    const environment = makeEnvironment({ APP_ENV_N: 'abc' });
+    const answers = [undefined, null].map((nothing) =>
+      environment.get('APP_ENV_N', { transform: () => nothing, defaultValue: 5 }),
+    );
+
+    expect(answers).toEqual([5, 5]);
   });
 });

@@ -461,7 +461,7 @@ Source: `packages/helpers/src/modules/env/common/types.ts`
 
 *interface*
 
-Options of `get` that run a `transform` over the raw value; `defaultValue` applies when the value is absent or the transform answers null or undefined.
+Options of `get` that run a `transform` over the raw value; `defaultValue` applies when the value is unset or blank, without calling `transform`, or when `transform` answers null or undefined.
 
 ```ts
 export interface IApplicationEnvironmentTransformOptions<R> {

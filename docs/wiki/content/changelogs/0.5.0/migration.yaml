@@ -2018,6 +2018,34 @@ parser-namespace:
       - "Pin the packages to the release before this one."
   data: Nothing stored changes.
 
+parser-number-or-else:
+  symbols: [Parser.toNumber, Parser.toInteger, Parser.toFloat]
+  upgrade:
+    steps:
+      - "A call now throws for undefined, null and blank text, so ?? x, || x and === undefined after it never run, and the compiler does not report them: move the fallback into orElse, as orElse: ({ result }) => { if (result.isMissing) { return x; } throw result.error; }."
+      - "AppEnvs.get with a defaultValue needs no change when its transform only calls the number function (see app-envs-default-skips-transform). Decide each read without a defaultValue: AppEnvs.getRequired for a variable the app needs, or an orElse for an optional one."
+      - "An optional query, header or body value can now end in an error answered to the client (status 400) where the request used to go on: give each one an orElse."
+      - "A function passed as a callback, and a mock or wrapper of these functions, now answers number for every input: change one that returns undefined, and tests that expect undefined."
+      - "A check for NaN on the result is not needed: the functions never answer NaN unless your orElse returns it."
+      - "orElse: () => 10 also hides a bad value. For money, do not answer 0 unless the owner of the amount decided it."
+      - "No codemod makes these changes to your own calls: only you know what each missing value should answer. Read every call, also those that devz codemod public-names moved from ParseUtility, and run your tests."
+      - "devz codemod env-get --numbers from this version writes an orElse that answers undefined for a missing value unless the read has a number literal as defaultValue. A transform an earlier version of the codemod wrote needs that orElse by hand when its read has no defaultValue, or one that can be undefined."
+  downgrade:
+    steps:
+      - "Remove every orElse by hand and write the fallback after the call (?? x) or in defaultValue again: an earlier version ignores orElse and answers undefined for a missing value."
+  data: Nothing stored changes.
+
+app-envs-default-skips-transform:
+  symbols: [AppEnvs.get, applicationEnvironment.get]
+  upgrade:
+    steps:
+      - "Find each transform on a read with a defaultValue whose own handling of undefined matters: it logs, throws an error, or answers a value other than the default. It is no longer called for an unset or blank variable: remove the defaultValue so the transform runs, or move that work to the caller. Options held in a variable can hide such a read."
+      - "A transform that answers null or undefined for text it cannot read still gets the default: make it throw if that should stop the app."
+  downgrade:
+    steps:
+      - "A transform on a read with a defaultValue is called with undefined again for an unset or blank variable: make each one answer null or undefined for it, so the default applies."
+  data: Nothing stored changes.
+
 parser-to-int:
   symbols: [ParseUtility.toInt, int, Parser.toInteger]
   upgrade:

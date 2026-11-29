@@ -27,14 +27,46 @@ const body = Parser.toCamelCase({ input: { 'first-name': 'John', last_name: 'Doe
 
 | Function | Answers |
 |----------|---------|
-| `toNumber({ input })` | the number |
-| `toInteger({ input })` | the number rounded to a whole number |
-| `toFloat({ input, digits })` | the number rounded to `digits` decimals; `digits` is required, a non-negative integer |
+| `toNumber({ input, orElse? })` | the number |
+| `toInteger({ input, orElse? })` | the number rounded to a whole number |
+| `toFloat({ input, digits, orElse? })` | the number rounded to `digits` decimals; `digits` is required, a non-negative integer |
 
-- `undefined`, `null` and blank text answer `undefined`, so a default applies: `Parser.toInteger({ input }) ?? 10`. `'0'` is a value, so it answers `0`, not the default.
-- Anything that is not a decimal number throws, naming the function called: `'abc'`, `'1,000'`, `'0x10'`, `'Infinity'`, `NaN`, a boolean, an array, an object, a bigint.
+- A missing value (`undefined`, `null`, blank text) and a bad one (`'abc'`, `'1,000'`, `'0x10'`, `'Infinity'`, `NaN`, a boolean, an array, an object, a bigint) throw an `ApplicationError` that names the function called.
+- `'0'` is a value, so it answers `0`.
 - A number of 16 or 17 significant digits can differ in its last digit.
 - A half rounds up: `2.5` is `3`, `-2.5` is `-2`, `1.00005` at 4 digits is `1.0001` and `-1.00005` is `-1`. PostgreSQL `round` rounds a half away from zero, so the two differ on a negative half.
+
+### A value that holds no number: `orElse`
+
+With `orElse`, a missing or bad value runs it instead of throwing, and the function answers what it returns.
+
+```typescript
+const pageSize = Parser.toInteger({
+  input: query.limit,
+  orElse: ({ result }) => {
+    if (result.isMissing) {
+      return 20;
+    }
+
+    throw result.error;
+  },
+});
+```
+
+| `orElse` gets | Meaning |
+|---------------|---------|
+| `raw` | the input as it was passed |
+| `result.isMissing` | `true` for `undefined`, `null` and blank text; `false` for a value that is set and bad |
+| `result.error` | the error the function throws without `orElse` |
+
+- What it returns is handed back as it is: not rounded, not checked, a promise not awaited. What it throws goes out unchanged.
+- The answer's type is `number` or what `orElse` returns. Type a function of your own with `Parser.TNumberOrElse<T>`.
+- Pass a function or nothing. An `orElse` typed "a function or `undefined`" does not compile: choose between two calls.
+- `orElse: () => 10` also hides a bad value. Check `result.isMissing` unless that is what you want. For money, do not answer `0` unless the owner of the amount decided it.
+- Bad `digits` always throws and never reaches `orElse`.
+
+> [!WARNING]
+> Do not log `raw`, and do not answer a client with `raw` or `result.error`: the error's message quotes part of the value.
 
 ## Settings
 
@@ -56,7 +88,7 @@ const port = AppEnvs.get('APP_ENV_SERVER_PORT', {
     const value = Parser.toNumber({ input: raw });
 
     // toInteger would turn 3000.7 into 3001: a port that is not a whole number is a mistake.
-    if (value !== undefined && !Number.isInteger(value)) {
+    if (!Number.isInteger(value)) {
       throw getError({ message: 'APP_ENV_SERVER_PORT must be a whole number' });
     }
 
@@ -65,12 +97,12 @@ const port = AppEnvs.get('APP_ENV_SERVER_PORT', {
   defaultValue: 3000,
 });
 const isOn = AppEnvs.get('APP_ENV_FEATURE', {
-  transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw })),
+  transform: (raw) => Parser.toBoolean({ input: raw }),
   defaultValue: true,
 });
 ```
 
-`toBoolean` answers `false` for nothing set, so a `true` default needs the `undefined` test above.
+With a `defaultValue`, an unset or blank variable answers it and the `transform` is not called.
 
 `blankToUndefined` makes `??` work on a value read straight from `process.env`: `KEY=` answers `''`, which `??` keeps.
 
