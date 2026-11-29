@@ -32,7 +32,7 @@ class KafkaAdminHelper extends BaseKafkaHelper<Admin>
 ```typescript
 interface IKafkaAdminOptions extends IKafkaConnectionOptions {
   identifier?: string;       // Default: 'kafka-admin'
-  shutdownTimeout?: number;  // Default: 30000ms
+  shutdownTimeout?: number;  // Default: 30000ms. A positive number, at most 2147483647
   onBrokerConnect?: TKafkaBrokerEventCallback;
   onBrokerDisconnect?: TKafkaBrokerEventCallback;
 }

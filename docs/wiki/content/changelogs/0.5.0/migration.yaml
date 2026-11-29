@@ -1909,6 +1909,30 @@ server-shutdown-timeout:
       - "Pin @venizia/ignis to the release before this one and remove server.shutdownTimeout from the configs."
   data: Nothing stored changes.
 
+kafka-shutdown-timeout:
+  symbols: [BaseKafkaHelper, KafkaProducerHelper, KafkaConsumerHelper, KafkaAdminHelper]
+  upgrade:
+    before: |-
+      class OrdersConsumer extends KafkaConsumerHelper {
+        protected override closeClient() {
+          return this.closeClientWithCallback();
+        }
+      }
+    after: |-
+      class OrdersConsumer extends KafkaConsumerHelper {
+        protected override closeClient() {
+          return this.client.close(true);
+        }
+      }
+    steps:
+      - "Check every shutdownTimeout you pass, values read from the environment included: it must be a number above 0 and at most 2147483647. 0, a negative number, NaN, Infinity and a numeric string now stop the construction. Where you passed 0, pass 1."
+      - "In a subclass, replace closeClientWithCallback() with this.client.close(true), and pass { client } to closeOldClient, which now rejects when the client does not close in time."
+      - "A check of the status of a timed-out gracefulCloseClient() reads 504, not 400."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.
+
 grpc-shutdown-timeout-signal:
   symbols: [AbstractGrpcController, GrpcRequestAdapter]
   upgrade:

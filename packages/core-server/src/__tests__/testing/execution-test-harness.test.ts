@@ -8,7 +8,12 @@ import {
 } from '@venizia/ignis-connectors/sqlite';
 import { LibSqlDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { Execution, ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';
+import {
+  Execution,
+  ExecutionModes,
+  getError,
+  type IExecutionFrame,
+} from '@venizia/ignis-helpers/core';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
@@ -28,6 +33,25 @@ const resolve = (context: { scope?: IExecutionFrame }) => {
   const merchantId: unknown = Reflect.get(context.scope?.values ?? {}, 'harnessMerchant');
 
   return typeof merchantId === 'string' ? { merchantId } : null;
+};
+
+/** The helper the execution guide shows. */
+const inRequest = async <Result>(opts: { task: () => Promise<Result> }): Promise<Result> => {
+  const app = ExecutionTestHarness.mount({ app: new Hono() });
+  const results: Result[] = [];
+
+  app.onError((error) => {
+    throw error;
+  });
+  app.get('/', async (context) => {
+    const result = await opts.task();
+    results.push(result);
+
+    return context.body(null, 204);
+  });
+  await app.request('/');
+
+  return results[0];
 };
 
 @model({
@@ -188,5 +212,45 @@ describe('ExecutionTestHarness.mount', () => {
     const body = await response.text();
 
     expect(body).toBe('t-1');
+  });
+});
+
+describe('one function run inside a request of a small app', () => {
+  test('answers its value from a frame that has the request, and leaves no frame', async () => {
+    const hasRequest = await inRequest({ task: async () => useRequestContext() !== undefined });
+
+    expect(hasRequest).toBe(true);
+    expect(Execution.current()).toBeUndefined();
+  });
+
+  test('passes the error of a task that throws before it returns a promise', async () => {
+    const failure = getError({ message: 'thrown at once' });
+
+    const [outcome] = await Promise.allSettled([
+      inRequest({
+        task: () => {
+          throw failure;
+        },
+      }),
+    ]);
+
+    expect(outcome.status === 'rejected' && outcome.reason === failure).toBe(true);
+  });
+
+  test('passes its own error to the caller, with nothing left unhandled', async () => {
+    const unhandled: unknown[] = [];
+    const listener = (reason: unknown) => unhandled.push(reason);
+    const failure = getError({ message: 'the task failed' });
+    process.on('unhandledRejection', listener);
+
+    const [outcome] = await Promise.allSettled([
+      inRequest({ task: () => Promise.reject(failure) }),
+    ]);
+    await Execution.sleep({ ms: 20 });
+    process.off('unhandledRejection', listener);
+
+    expect(outcome.status === 'rejected' && outcome.reason === failure).toBe(true);
+    expect(unhandled).toEqual([]);
+    expect(Execution.current()).toBeUndefined();
   });
 });

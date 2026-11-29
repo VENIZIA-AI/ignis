@@ -7,7 +7,12 @@ import {
   type TValueOrPromise,
 } from '@venizia/ignis';
 import { WebSocketBindingKeys, WebSocketComponent } from '@venizia/ignis/websocket';
-import { AppEnvs, RedisSingleHelper, type TWebSocketAuthenticateFn } from '@venizia/ignis-helpers';
+import {
+  AppEnvs,
+  ParseUtility,
+  RedisSingleHelper,
+  type TWebSocketAuthenticateFn,
+} from '@venizia/ignis-helpers';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {
@@ -36,7 +41,10 @@ export class Application extends BaseApplication {
     this.redisHelper = new RedisSingleHelper({
       name: 'websocket-redis',
       host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
-      port: Number(AppEnvs.get('APP_ENV_REDIS_PORT') ?? 16381),
+      port: AppEnvs.get('APP_ENV_REDIS_PORT', {
+        transform: (raw) => ParseUtility.toNumber({ input: raw }),
+        defaultValue: 16381,
+      }),
       password: AppEnvs.get('APP_ENV_REDIS_PASSWORD') ?? '',
       autoConnect: false,
     });

@@ -200,15 +200,15 @@ export class EnvironmentKeys {
 
 **Usage:**
 ```typescript
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 import { EnvironmentKeys } from '@/common/environments';
 
 // Correct usage
 const stripeKey = AppEnvs.get(EnvironmentKeys.APP_ENV_STRIPE_KEY);
 
-// Numbers need an explicit transform - the stored value is a string
+// Numbers need an explicit transform - the stored value is a string. A value that is not a number throws.
 const retries = AppEnvs.get(EnvironmentKeys.APP_ENV_MAX_RETRIES, {
-  transform: (raw) => (raw === undefined ? undefined : Number(raw)),
+  transform: raw => ParseUtility.toNumber({ input: raw }),
   defaultValue: 3,
 });
 ```

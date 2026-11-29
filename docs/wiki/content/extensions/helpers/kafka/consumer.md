@@ -60,7 +60,7 @@ Plus the shared [Connection & Authentication](./producer#connection-authenticati
 | `metadataMaxAge` | `number` | `300000` | Metadata cache TTL (ms) |
 | `groupProtocol` | `'classic' \| 'consumer'` | `'classic'` | Consumer group protocol. `'consumer'` = KIP-848 (Kafka 3.7+) |
 | `groupInstanceId` | `string` | - | Static group membership ID - prevents rebalance on restart |
-| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms |
+| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms. A positive number, at most `2147483647` |
 | `registry` | `SchemaRegistry` | - | Schema registry for auto deser |
 
 ### Lifecycle Callbacks

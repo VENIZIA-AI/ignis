@@ -13,7 +13,7 @@ tags: [architecture, grpc]
 - Application port, issue #1522: `Bun.serve` behaves as if it checks idleness every few seconds (observed, not read in Bun). With `idleTimeout` 1 to 4 an actively
   sending public stream is cut at about 4 s; from 5 up, keep it more than 4 s above the longest quiet gap (a stream at
   exactly 4 s above was cut in some runs). `server.timeout(request, 0)` avoids it.
-- `stop()`: `Bun.serve` stop begins first (no new request), then post-stop hooks in registration order (the native
+- `stop()`: the application shutdown signal aborts first, then `Bun.serve` stop begins (no new request), then post-stop hooks in registration order (the native
   listener's among them), then the wait for requests in flight up to the hard limit below, then datasources.
 - Application port stop: the gRPC component listens to the server's internal stopping signal
   (`CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`, aborted as `stop()` starts) and starts an unref'd timer of

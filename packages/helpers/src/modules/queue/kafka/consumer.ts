@@ -263,7 +263,7 @@ export class KafkaConsumerHelper<
   }
 
   protected override closeClient(): Promise<void> {
-    return this.closeClientWithCallback();
+    return this.client.close(true);
   }
 
   async close(opts?: { isForce?: boolean }): Promise<void> {
@@ -572,7 +572,7 @@ export class KafkaConsumerHelper<
       }
     }
 
-    this.closeOldClient(oldClient).catch((error) => {
+    this.closeOldClient({ client: oldClient }).catch((error) => {
       this.logger.warn(
         '[rebuildClient] background close of old client failed (ignored) | Error: %s',
         ErrorUtility.toError({ error }).message,
@@ -580,31 +580,15 @@ export class KafkaConsumerHelper<
     });
   }
 
-  protected async closeOldClient(
-    oldClient: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>,
-  ): Promise<void> {
-    let timeoutHandle: NodeJS.Timeout | null = null;
-
-    try {
-      await Promise.race([
-        new Promise<void>((resolve, reject) => {
-          oldClient.close(true, (normalizedError?: Error | null) => {
-            if (normalizedError) {
-              reject(normalizedError);
-            } else {
-              resolve();
-            }
-          });
-        }),
-        new Promise<void>((resolve) => {
-          timeoutHandle = setTimeout(resolve, this.shutdownTimeout);
-        }),
-      ]);
-    } finally {
-      if (timeoutHandle !== null) {
-        clearTimeout(timeoutHandle);
-      }
-    }
+  /** Force-closes the client a rebuild replaced, and rejects when that takes longer than `shutdownTimeout`. */
+  protected closeOldClient(opts: {
+    client: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+  }): Promise<void> {
+    return Execution.withTimeout({
+      call: () => opts.client.close(true),
+      timeoutMs: this.shutdownTimeout,
+      message: '[closeOldClient] Timed out',
+    });
   }
 
   protected handleAllBrokersDown(reason: TKafkaBrokersDownReason): void {

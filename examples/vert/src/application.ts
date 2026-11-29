@@ -38,8 +38,9 @@ import { RepositoryTestService } from './services/repository-test.service';
 
 export const beConfigs: IApplicationConfigs = {
   host: AppEnvs.get('APP_ENV_SERVER_HOST'),
-  port: ParseUtility.toInt({
-    input: ParseUtility.blankToUndefined({ input: AppEnvs.get('APP_ENV_SERVER_PORT') }) ?? '3000',
+  port: AppEnvs.get('APP_ENV_SERVER_PORT', {
+    transform: (raw) => ParseUtility.toNumber({ input: raw }),
+    defaultValue: 3000,
   }),
   path: {
     base: AppEnvs.get('APP_ENV_SERVER_BASE_PATH') ?? '/v1/api',
@@ -157,10 +158,9 @@ export class Application extends BaseApplication {
       host: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_HOST),
       port: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PORT),
       password: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PASSWORD),
-      database: ParseUtility.toInt({
-        input: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_DB, {
-          defaultValue: '8',
-        }),
+      database: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_DB, {
+        transform: (raw) => ParseUtility.toNumber({ input: raw }),
+        defaultValue: 8,
       }),
     });
 

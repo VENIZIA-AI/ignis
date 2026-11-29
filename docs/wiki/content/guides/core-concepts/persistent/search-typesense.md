@@ -216,7 +216,9 @@ export class SearchDataSource extends TypesenseDataSource {
         nodes: [
           {
             host: AppEnvs.getRequired('APP_ENV_TYPESENSE_HOST'),
-            port: ParseUtility.toInt({ input: AppEnvs.get('APP_ENV_TYPESENSE_PORT') }),
+            port: AppEnvs.getRequired('APP_ENV_TYPESENSE_PORT', {
+              transform: raw => ParseUtility.toNumber({ input: raw }),
+            }),
             protocol: AppEnvs.get('APP_ENV_TYPESENSE_PROTOCOL'),
           },
         ],

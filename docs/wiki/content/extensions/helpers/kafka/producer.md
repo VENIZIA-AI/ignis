@@ -47,7 +47,7 @@ interface IKafkaProducerOptions<KeyType, ValueType, HeaderKeyType, HeaderValueTy
 | `transactionalId` | `string` | - | Transactional ID for exactly-once across partitions |
 | `strict` | `boolean` | `true` | Strict mode - fail on unknown topics |
 | `autocreateTopics` | `boolean` | `false` | Auto-create topics on first produce |
-| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms |
+| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms. A positive number, at most `2147483647` |
 | `registry` | `SchemaRegistry` | - | Schema registry for auto ser/deser |
 | `onBrokerConnect` | `TKafkaBrokerEventCallback` | - | Called when broker connects |
 | `onBrokerDisconnect` | `TKafkaBrokerEventCallback` | - | Called when broker disconnects |

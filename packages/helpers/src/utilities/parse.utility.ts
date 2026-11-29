@@ -154,16 +154,16 @@ export class ParseUtility {
    * cannot parse - `undefined`, `''`, `'abc'`.
    *
    * That makes `ParseUtility.toInt({ input }) ?? fallback` dead code, because the left side is never
-   * nullish. The fallback belongs INSIDE the call, and for an environment read it belongs in the read
-   * itself:
+   * nullish: a missing port reads `0` and a missing retry budget reads `0`, which through
+   * `AbstractRedisHelper.buildRetryStrategy` means "give up after the first failure". Read an environment
+   * number with `toNumber`, which answers `undefined` when nothing is set and refuses what is not a number:
    *
    * ```ts
-   * ParseUtility.toInt({ input: AppEnvs.get(KEY, { defaultValue: '6379' }) })  // correct
-   * ParseUtility.toInt({ input: AppEnvs.get(KEY) }) ?? 6379                    // always 0 when KEY is unset
+   * AppEnvs.get(KEY, {
+   *   transform: (raw) => ParseUtility.toNumber({ input: raw }),
+   *   defaultValue: 6379,
+   * });
    * ```
-   *
-   * The second form is silent: a missing port reads `0` and a missing retry budget reads `0`, which
-   * through `AbstractRedisHelper.buildRetryStrategy` means "give up after the first failure".
    */
   static toInt(opts: { input: unknown }) {
     const { input } = opts;

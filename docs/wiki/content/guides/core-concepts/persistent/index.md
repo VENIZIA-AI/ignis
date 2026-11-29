@@ -40,7 +40,7 @@ The persistent layer manages data using [Drizzle ORM](https://orm.drizzle.team/)
 ## Quick Example
 
 ```typescript
-import { AppEnvs } from '@venizia/ignis-helpers';
+import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
 
 // 1. Define a Model: a Drizzle table, then the model class built from it
 export const userTable = pgTable('User', {
@@ -60,7 +60,10 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       name: PostgresDataSource.name,
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
-        port: +(AppEnvs.get('APP_ENV_POSTGRES_PORT') ?? 5432),
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => ParseUtility.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
         user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
         password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
