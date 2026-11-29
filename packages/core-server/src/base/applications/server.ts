@@ -2,6 +2,7 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import {
   CoreBindings,
   DataSourceCloseDefaults,
+  type IBootSequenceStep,
   RestApplication,
   ToggleUtility,
 } from '@venizia/ignis-kernel';
@@ -140,6 +141,7 @@ export abstract class ServerApplication<
   /** The latest `start()`, and the `stop()` that runs or last ran. */
   private startRun?: Promise<void>;
   private stopRun?: Promise<void>;
+  private isStartRunning = false;
   private isStopRunning = false;
   /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
   private closing?: { startedAt: number; done: Promise<void> };
@@ -342,9 +344,22 @@ export abstract class ServerApplication<
    */
   async start() {
     this.assertNotStopped();
-    this.startRun = this.runStart();
+    this.isStartRunning = true;
+    this.startRun = this.runStart().finally(() => {
+      this.isStartRunning = false;
+    });
 
     return this.startRun;
+  }
+
+  /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
+  protected override runBootSequence(opts: { steps: IBootSequenceStep[] }): Promise<void> {
+    return super.runBootSequence({
+      steps: opts.steps.map((step) => ({
+        name: step.name,
+        run: () => (this.stopping.signal.aborted ? undefined : step.run()),
+      })),
+    });
   }
 
   private async runStart() {
@@ -354,10 +369,13 @@ export abstract class ServerApplication<
       BunRuntimeGuard.assert({ runtime: this.getRuntimeSnapshot() });
 
       await this.initialize();
-      await this.setupMiddlewares();
 
-      const server = this.getServer();
-      server.route(this.configs.path.base, this.rootRouter);
+      if (!this.stopping.signal.aborted) {
+        await this.setupMiddlewares();
+
+        const server = this.getServer();
+        server.route(this.configs.path.base, this.rootRouter);
+      }
 
       if (!this.stopping.signal.aborted) {
         await this.startBunModule();
@@ -430,6 +448,12 @@ export abstract class ServerApplication<
   }
 
   private async runStop() {
+    if (this.isStartRunning && !this.stopping.signal.aborted) {
+      this.logger
+        .for(this.stop.name)
+        .info('Stopped during start() | the remaining steps and hooks are skipped');
+    }
+
     // First of all: what listens ends its work while its connection is still open.
     this.abortShutdownSignal();
     this.beginClosing();

@@ -1985,6 +1985,7 @@ server-stop-during-start:
       - "Check that no post-stop hook relies on running at every stop(), and that none awaits stop()."
       - "In a start hook that awaits before it opens something, register the closer after opening, or check CoreBindings.APPLICATION_SHUTDOWN_SIGNAL after the await and close what you opened."
       - "Expect a SIGTERM during the start to wait for the running step or hook; check your container grace period against it."
+      - "Do not rely on a boot step or setupMiddlewares() running once stop() was called: the running step finishes, the later ones are skipped. An override of initialize() or runBootSequence() must call super."
       - "Where you call start() again after a failed start() and a stop(), create a new application."
       - "Register a post-stop hook for everything a boot step or a start hook opens."
   downgrade:

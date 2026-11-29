@@ -734,6 +734,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** The latest `start()`, and the `stop()` that runs or last ran. */
     private startRun?;
     private stopRun?;
+    private isStartRunning;
     private isStopRunning;
     /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
     private closing?;
@@ -796,6 +797,10 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
      * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
      */
     start(): Promise<void>;
+    /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
+    protected runBootSequence(opts: {
+        steps: IBootSequenceStep[];
+    }): Promise<void>;
     private runStart;
     /**
      * Ends a start that `stop()` interrupted: waits for that stop, stops again for what was opened and registered since,

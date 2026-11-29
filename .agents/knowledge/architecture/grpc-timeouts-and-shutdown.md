@@ -25,7 +25,8 @@ tags: [architecture, grpc]
   does not run once the signal is aborted, a post-stop hook runs once. `stop()` calls at the same time share one
   promise, so a post-stop hook must not await it. The signal handler exits after the interrupted `start()` settled.
   The native, WebSocket and Socket.IO start hooks close what they opened when a stop ran meanwhile. `stop()` assigns
-  its shared promise before its body runs; `abandonStart` calls that inner stop, not an override of `stop()`.
+  its shared promise before its body runs; `runBootSequence` is overridden to skip a step not begun once the signal
+  is aborted (`setupMiddlewares` too); `abandonStart` calls that inner stop, not an override of `stop()`.
   `WorkerApplication` is unchanged.
 - Hard limit (`ServerApplication.closeServer`): the `instance.stop()` promise of `beginClosing` is raced against
   `server.shutdownTimeout` plus 1 s, counted from the start of `stop()`. Past it, `instance.stop(true)` runs in a root
