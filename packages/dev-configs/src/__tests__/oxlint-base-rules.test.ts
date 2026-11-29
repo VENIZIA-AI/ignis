@@ -1,8 +1,11 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterAll, describe, expect, test } from 'bun:test';
+import { afterAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { oxlintConfigs } from '../linters/oxlint';
+
+// Each test starts a real process, which can take more than the 5 s default on a loaded machine.
+setDefaultTimeout(30_000);
 
 const OXLINT = join(__dirname, '../../node_modules/.bin/oxlint');
 const RULES = ['func-style', 'no-console', 'default-case'];
