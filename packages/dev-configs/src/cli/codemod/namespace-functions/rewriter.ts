@@ -419,7 +419,7 @@ export class NamespaceFunctions {
   }
 
   /** Every identifier of the file by its text; JSDoc is not walked, so a `{@link name}` never counts. */
-  private static collectIdentifiers(opts: {
+  static collectIdentifiers(opts: {
     typescript: TTypeScript;
     sourceFile: ts.SourceFile;
   }): Map<string, ts.Identifier[]> {
@@ -500,10 +500,7 @@ export class NamespaceFunctions {
   }
 
   /** The identifier names a declaration: a variable, a parameter, a function, a class, an import, a type. */
-  private static isDeclarationName(opts: {
-    typescript: TTypeScript;
-    identifier: ts.Identifier;
-  }): boolean {
+  static isDeclarationName(opts: { typescript: TTypeScript; identifier: ts.Identifier }): boolean {
     const { typescript, identifier } = opts;
     const parent = identifier.parent;
 
@@ -532,10 +529,7 @@ export class NamespaceFunctions {
   }
 
   /** The identifier reads a binding: not a property name, a label, a declaration or a lowercase JSX tag. */
-  private static isReference(opts: {
-    typescript: TTypeScript;
-    identifier: ts.Identifier;
-  }): boolean {
+  static isReference(opts: { typescript: TTypeScript; identifier: ts.Identifier }): boolean {
     const { typescript, identifier } = opts;
     const parent = identifier.parent;
 
@@ -827,7 +821,7 @@ export class NamespaceFunctions {
     return undefined;
   }
 
-  private static moduleOf(opts: { declaration: ts.ImportDeclaration }): string {
+  static moduleOf(opts: { declaration: Pick<ts.ImportDeclaration, 'moduleSpecifier'> }): string {
     const specifier = opts.declaration.moduleSpecifier;
 
     return 'text' in specifier && typeof specifier.text === 'string' ? specifier.text : '';
@@ -929,7 +923,7 @@ export class NamespaceFunctions {
     return [{ start, end: declaration.end + newline.length, text: '' }];
   }
 
-  /** The call the old one becomes, for a report: `ParseUtility.toFloat({ input, digit })`. */
+  /** The call the old one becomes, for a report: `Parser.toDelimitedArray({ input, separator })`. */
   private static describeTarget(opts: { mapping: INamespaceMapping }): string {
     const { className, method, params, restKey } = opts.mapping;
     const keys = [...params.map((parameter) => parameter.key), ...(restKey ? [restKey] : [])];

@@ -30,7 +30,8 @@ export const KERNEL_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
  * `keepsOptions` marks a function that already took ONE options object (or, for
  * `conditionalCountResponse`, one positional value the method still takes as it is): the class
  * method takes the same argument, so a call keeps its arguments and only the callee changes. Only
- * `asTypedContext` and `snakeToCamel` became an options object, and carry their key.
+ * `asTypedContext` became an options object, and carries its key. `snakeToCamel` was removed: its
+ * calls are changed by hand.
  *
  * Left as functions on purpose, so not listed: the decorators (`injectable`, `service`, `component`,
  * `configuration`, `provide`, `inject`, `model`, `datasource`, `repository`, `controller`, `api`,
@@ -134,13 +135,6 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     method: 'toEntityId',
     params: [],
     keepsOptions: true,
-  },
-  {
-    modules: ROOT,
-    oldName: 'snakeToCamel',
-    className: 'ModelUtility',
-    method: 'snakeToCamel',
-    params: [{ key: 'shape' }],
   },
   {
     modules: ROOT,

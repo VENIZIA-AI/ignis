@@ -72,7 +72,7 @@ export class FrameworkApiPatterns {
           .join(', '),
       },
       message:
-        "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => ParseUtility.toBoolean({ input: raw, name: key }) })`, not a comparison with `'true'` or `'false'`: `import { ParseUtility } from '@venizia/ignis-helpers/core';`",
+        "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`false` is an example default), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },

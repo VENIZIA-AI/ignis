@@ -1,6 +1,9 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { CodemodFiles } from './files';
+import { ImportNames } from './import-names';
+import { MemberMoveTable } from './member-moves';
+import { NamespaceFunctions } from './namespace-functions/rewriter';
 import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod env-get [paths...] [--write [--all] | --check]
@@ -33,14 +36,13 @@ is not read: edit it by hand.
   --write    write the changed files (without it, nothing is written); it needs a path, or --all
   --all      with --write and no path: rewrite every source file under the working directory
   --numbers  also rewrite the number reads: get<number>(key) and get<number>(key, { defaultValue }) become
-             get(key, { transform: (raw) => ParseUtility.toNumber({ input: raw }), defaultValue }) and
-             ParseUtility joins the import of the store. Every rewrite is listed ("numbers"). The old call returned
+             get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue }) and
+             Parser joins the import of the store (as IgnisParser when the file uses that name). Every rewrite is listed ("numbers"). The old call returned
              the environment STRING typed as a number: after the rewrite the read converts it to a number, an unset
              variable still answers undefined (or the default), and a non-numeric value throws at the read
              instead of flowing on as a string. A boolean (the "false" string is truthy) stays manual. So does a number
-             read the rewrite would not compile: a defaultValue that is a literal but not a number ('10'), options that
-             are a variable, a ParseUtility name the file already declares for something else (an import from another
-             module, a type-only import, a local), and a parameter or local named ParseUtility at the call.
+             read the rewrite would not compile: a defaultValue that is a literal but not a number ('10'), and options
+             that are a variable.
   --check    dry run that exits 1 while a file would change or a manual call remains (for CI)
   --help     print this text and exit
 
@@ -264,7 +266,7 @@ export class EnvGet {
     typescript: typeof import('typescript');
     fileName: string;
     source: string;
-    /** `--numbers`: rewrite `get<number>(key)` and `get<number>(key, { defaultValue })` to a `ParseUtility.toNumber` transform. */
+    /** `--numbers`: rewrite `get<number>(key)` and `get<number>(key, { defaultValue })` to a `Parser.toNumber` transform. */
     numbers?: boolean;
   }): IEnvGetResult {
     const { typescript: ts, fileName, source, numbers = false } = opts;
@@ -275,7 +277,13 @@ export class EnvGet {
     const skipped: Array<{ line: number; receiver: string }> = [];
     const numbered: number[] = [];
     let rewrittenCalls = 0;
-    let isParseUtilityImported = false;
+    const parser = ImportNames.resolve({
+      typescript: ts,
+      sourceFile: file,
+      name: 'Parser',
+      modules: MemberMoveTable.VALUE_MODULES,
+    });
+    let isParserImported = parser.isImported;
     const lineOf = (node: import('typescript').Node): number =>
       file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
 
@@ -358,84 +366,27 @@ export class EnvGet {
           isNonNumericLiteral(property.initializer),
       );
 
-    /** The import specifier the file already has for `ParseUtility`: a value import from the store module, under any local name. */
-    const findParseUtilityImport = (): import('typescript').ImportSpecifier | undefined => {
-      for (const statement of file.statements) {
-        if (
-          ts.isImportDeclaration(statement) &&
-          ts.isStringLiteral(statement.moduleSpecifier) &&
-          STORE_MODULE.test(statement.moduleSpecifier.text) &&
-          statement.importClause?.namedBindings !== undefined &&
-          ts.isNamedImports(statement.importClause.namedBindings)
-        ) {
-          const element = statement.importClause.namedBindings.elements.find(
-            (candidate) =>
-              (candidate.propertyName ?? candidate.name).text === 'ParseUtility' &&
-              !candidate.isTypeOnly &&
-              !statement.importClause?.isTypeOnly,
-          );
-
-          if (element !== undefined) {
-            return element;
-          }
-        }
-      }
-
-      return undefined;
-    };
-
-    /**
-     * The local name `call` can use for `ParseUtility`, or the reason it cannot. The name resolves from the
-     * scope of the call, the way the store receiver does: the file's own import of `ParseUtility` from the store
-     * module (under any local name) when it is the binding the call sees, a new `ParseUtility` import when
-     * nothing in the file or in a scope around the call declares that name. Another module's `ParseUtility`, a
-     * type-only import of it, a local declaration of it and a parameter that shadows it all leave the call manual,
-     * because the rewrite would not compile (TS2300, TS2339).
-     */
-    const resolveParseUtility = (
-      call: import('typescript').CallExpression,
-    ): { name: string } | { reason: string } => {
-      const existing = findParseUtilityImport();
-      const name = existing?.name.text ?? 'ParseUtility';
-      let found: import('typescript').Node | undefined;
-      let isFileLevel = false;
-
-      for (
-        let scope: import('typescript').Node | undefined = call.parent;
-        scope !== undefined && found === undefined;
-        scope = scope.parent
-      ) {
-        found = EnvGet.declarationIn({ typescript: ts, scope, name });
-        isFileLevel = ts.isSourceFile(scope);
-      }
-
-      if (found === existing) {
-        return { name };
-      }
-
-      return {
-        reason: isFileLevel
-          ? `${name} is already declared in this file by something other than a value import from @venizia/ignis-helpers (an import from another module, a type-only import or a local declaration): the rewrite would not compile, so import ParseUtility from @venizia/ignis-helpers under a free name and write the transform by hand`
-          : `a parameter or local declaration named ${name} hides the ParseUtility import at this call: the rewrite would not compile, so write the transform by hand or rename the local`,
-      };
-    };
-
-    /** Adds `ParseUtility` to the import of the store, once per file: on its own line inside a multi-line import, after the last name in a one-line one, in a new import beside a type-only one. */
-    const addParseUtilityImport = (storeImport: import('typescript').ImportSpecifier): void => {
-      if (isParseUtilityImported || findParseUtilityImport() !== undefined) {
+    /** Adds `Parser` to the import of the store, once per file: on its own line inside a multi-line import, after the last name in a one-line one, in a new import beside one that cannot bring it in (type-only, or from a module that does not export it). */
+    const addParserImport = (storeImport: import('typescript').ImportSpecifier): void => {
+      if (isParserImported) {
         return;
       }
 
-      isParseUtilityImported = true;
+      isParserImported = true;
 
       const declaration = storeImport.parent.parent.parent;
       const named = storeImport.parent;
+      const specifier = ImportNames.specifierOf({ name: 'Parser', local: parser.local });
+      const module = NamespaceFunctions.moduleOf({ declaration });
+      const isExported = MemberMoveTable.VALUE_MODULES.includes(module);
 
-      if (declaration.importClause?.isTypeOnly) {
+      if (declaration.importClause?.isTypeOnly || !isExported) {
+        const quote = declaration.moduleSpecifier.getText(file).charAt(0);
+
         edits.push({
           start: declaration.getEnd(),
           end: declaration.getEnd(),
-          text: `\nimport { ParseUtility } from ${declaration.moduleSpecifier.getText(file)};`,
+          text: `\nimport { ${specifier} } from ${quote}${isExported ? module : MemberMoveTable.VALUE_MODULES[0]}${quote};`,
         });
 
         return;
@@ -446,7 +397,7 @@ export class EnvGet {
       const isMultiLine = file.getLineAndCharacterOfPosition(named.getStart(file)).line < lastLine;
 
       if (!isMultiLine) {
-        edits.push({ start: last.getEnd(), end: last.getEnd(), text: ', ParseUtility' });
+        edits.push({ start: last.getEnd(), end: last.getEnd(), text: `, ${specifier}` });
 
         return;
       }
@@ -458,7 +409,7 @@ export class EnvGet {
       edits.push({
         start: last.getEnd(),
         end: last.getEnd(),
-        text: `,${lineBreak}${indent}ParseUtility`,
+        text: `,${lineBreak}${indent}${specifier}`,
       });
     };
 
@@ -549,18 +500,10 @@ export class EnvGet {
               line: lineOf(node),
               type: first.getText(file),
               reason:
-                'the options are not an object literal, so the codemod cannot see whether they hold a transform: put the number transform in them by hand, for example { ...options, transform: (raw) => ParseUtility.toNumber({ input: raw }) }',
+                'the options are not an object literal, so the codemod cannot see whether they hold a transform: put the number transform in them by hand, for example { ...options, transform: (raw) => Parser.toNumber({ input: raw }) }',
             });
           } else if (isNumberRead) {
-            const parseUtility = resolveParseUtility(node);
-
-            if ('reason' in parseUtility) {
-              manual.push({
-                line: lineOf(node),
-                type: first.getText(file),
-                reason: parseUtility.reason,
-              });
-            } else if (hasNonNumericDefault(options)) {
+            if (hasNonNumericDefault(options)) {
               manual.push({
                 line: lineOf(node),
                 type: first.getText(file),
@@ -568,9 +511,9 @@ export class EnvGet {
                   'the defaultValue is a literal that is not a number: the rewritten call matches no overload (and would return that value as it is), so give it a number or convert it where you use it',
               });
             } else {
-              addParseUtilityImport(storeImport);
+              addParserImport(storeImport);
 
-              const transform = `transform: (raw) => ${parseUtility.name}.toNumber({ input: raw })`;
+              const transform = `transform: (raw) => ${parser.local}.toNumber({ input: raw })`;
 
               edits.push({ start, end, text: '' });
 
