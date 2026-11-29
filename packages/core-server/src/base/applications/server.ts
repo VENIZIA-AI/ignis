@@ -128,6 +128,8 @@ export abstract class ServerApplication<
   /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
   protected runtime = RuntimeModules.detect();
   protected serverInstance?: TBunServerInstance;
+  /** Aborted as `stop()` starts; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
+  private readonly shutdown = new AbortController();
   /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
   private closing?: { startedAt: number; done: Promise<void> };
 
@@ -151,6 +153,9 @@ export abstract class ServerApplication<
       candidates: [opts.config.port, process.env.PORT, process.env.APP_ENV_SERVER_PORT],
     });
     this.assertShutdownTimeout();
+    this.bind<AbortSignal>({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).toValue(
+      this.shutdown.signal,
+    );
   }
 
   private assertShutdownTimeout() {
@@ -296,10 +301,12 @@ export abstract class ServerApplication<
   }
 
   /**
-   * The server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
+   * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
    * the datasources close - even when the server fails to, so a stopped application holds no connection.
    */
   async stop() {
+    // A root frame: the listeners of the signal run inside this call.
+    ExecutionFrames.root({ task: () => this.shutdown.abort() });
     this.beginClosing();
     await this.executePostStopHooks();
 

@@ -26,6 +26,9 @@ tags: [architecture, grpc]
 - An `abort` listener on `rpc.signal` that throws is an `uncaughtException` in Bun: `abort()` does not throw, so there
   is no place to catch it. It ends the process unless handled; winston registers an exception handler only for an
   exception transport.
+- `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL` (bound in the `ServerApplication` constructor) aborts first thing in
+  `stop()`, in a root frame; it aborts no request. `AbstractGrpcController.shutdownSignal` is another signal: the
+  per-port one that aborts at the timeout.
 - Native stop: GOAWAY, wait `shutdownTimeout`, abort the shutdown signal (clients read `unavailable`), 1 s grace,
   destroy sessions and sockets.
 

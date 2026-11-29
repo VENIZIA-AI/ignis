@@ -260,6 +260,62 @@ this.registerPostStartHook({
 
 ## Graceful Shutdown
 
+### The shutdown signal: end long requests before they are cut
+
+A server application binds an `AbortSignal` as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. It aborts as `stop()` starts, before anything is cut. Inject it where long work lives: a controller, a service, a WebSocket handler.
+
+```typescript
+@service()
+export class FeedService extends BaseService {
+  constructor(
+    @inject({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL })
+    readonly stopping: AbortSignal,
+  ) {
+    super({ scope: FeedService.name });
+  }
+}
+```
+
+The order of a stop:
+
+1. The signal aborts.
+2. The server stops taking new requests, and the post-stop hooks run.
+3. `server.shutdownTimeout` passes; a second later the connections still open are closed.
+
+An event stream sends a last event and ends, so its client reconnects to another instance:
+
+```typescript
+return streamSSE(context, async (stream) => {
+  const done = AbortSignal.any([this.feedService.stopping, context.req.raw.signal]);
+
+  while (!done.aborted) {
+    // send events, and wait on `done` between them
+  }
+
+  if (this.feedService.stopping.aborted) {
+    await stream.writeSSE({ event: 'reconnect', data: '' });
+  }
+});
+```
+
+```typescript
+// browser
+const connect = () => {
+  const source = new EventSource('/api/feed');
+  source.addEventListener('reconnect', () => {
+    source.close();
+    setTimeout(connect, 1_000); // a load balancer sends the new request to an instance that is up
+  });
+};
+```
+
+- The signal aborts no request. A request that ends in time is unaffected, and a gRPC `rpc.signal` still aborts only at the timeout.
+- In a gRPC controller, do not name your field `shutdownSignal`: the controller already has one, which aborts at the timeout.
+- A WebSocket handler can send a message when the signal aborts; a socket still open at the limit closes with `1001`.
+- The signal lives as long as the application: remove a listener you add per request when the request ends (`AbortSignal.any` cleans up by itself).
+- A listener must not throw: IGNIS cannot catch it, and Bun raises an `uncaughtException`.
+- A stopped application keeps the aborted signal; do not start it again. A worker or browser application does not bind it.
+
 Nothing stops the application on `SIGTERM` or `SIGINT` by itself. Call `installShutdownSignals()` after `start()` to stop it, then exit, when the process is asked to end (a container stop, Ctrl-C):
 
 ```typescript

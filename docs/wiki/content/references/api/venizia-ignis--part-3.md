@@ -646,6 +646,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
     protected runtime: "bun" | undefined;
     protected serverInstance?: TBunServerInstance;
+    /** Aborted as `stop()` starts; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
+    private readonly shutdown;
     /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
     private closing?;
     /** Widened by this layer, which is the only one that binds a socket. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
@@ -686,7 +688,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected startBunModule(): Promise<unknown>;
     start(): Promise<void>;
     /**
-     * The server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
+     * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
      * the datasources close - even when the server fails to, so a stopped application holds no connection.
      */
     stop(): Promise<void>;

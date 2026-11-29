@@ -65,6 +65,8 @@ An `abort` listener you add to `rpc.signal` must not throw: it also runs when a 
 
 ## End long-lived streams at shutdown
 
+To be told as `stop()` starts, inject the [application shutdown signal](/guides/core-concepts/application/#the-shutdown-signal-end-long-requests-before-they-are-cut). It aborts no call, and it is not the controller's `shutdownSignal`, which aborts at the timeout.
+
 A stream ends by itself after the timeout. To end it at once instead, register a post-stop hook in `preConfigure()`. Hooks run one after another in the order registered, so yours runs before the one that closes the native port.
 
 ```typescript

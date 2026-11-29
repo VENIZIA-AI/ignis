@@ -21,6 +21,8 @@ import {
   type TRouteContext,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
+  CoreBindings,
+  inject,
   type IAuthorizeOptions,
 } from '@venizia/ignis-kernel';
 import { connect as connectHttp2 } from 'node:http2';
@@ -237,6 +239,29 @@ class StuckController extends BaseGrpcController {
   @serverStream({ configs: { name: 'listHellos' } })
   async listHellos() {
     return NEVER;
+  }
+}
+
+/** A handler that waits for the application to start stopping, which it reads by injection. */
+@controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
+class DrainController extends BaseGrpcController {
+  constructor(
+    @inject({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL })
+    // Not `shutdownSignal`: a gRPC controller has one, which aborts at the timeout.
+    private readonly drainSignal: AbortSignal,
+  ) {
+    super({ scope: 'DrainController' });
+  }
+
+  override binding() {}
+
+  @unary({ configs: { name: 'sayHello' } })
+  async sayHello() {
+    await new Promise<void>((resolve) =>
+      this.drainSignal.addEventListener('abort', () => resolve(), { once: true }),
+    );
+
+    return { message: 'drained' };
   }
 }
 
@@ -1000,6 +1025,31 @@ describe('native gRPC port - lifecycle', () => {
 
     const root = { mode: ExecutionModes.SCOPED, values: {} };
     expect(seen.abortFrames).toEqual([root, root]);
+  }, 10_000);
+
+  test('a handler of either port reads the shutdown signal and ends before any abort', async () => {
+    const running = await start({ port: 0, shutdownTimeout: 3_000 }, DrainController, 60);
+    const native: unknown = Reflect.get(
+      client({ url: `http://${addressOf(running)}` }),
+      'sayHello',
+    );
+
+    if (typeof native !== 'function') {
+      throw getError({ message: 'no method' });
+    }
+
+    const answers: Array<Promise<unknown>> = [
+      native({ name: 'a' }),
+      httpMethod({ application: running, name: 'sayHello' })({ name: 'a' }),
+    ];
+    await Execution.sleep({ ms: 200 });
+    const took = await timedStop({ application: running });
+    const results = await Promise.all(answers);
+    expect(results).toEqual([
+      expect.objectContaining({ message: 'drained' }),
+      expect.objectContaining({ message: 'drained' }),
+    ]);
+    expect(took).toBeLessThan(1_500);
   }, 10_000);
 
   test('both ports wait for their calls at the same time, not one after the other', async () => {
