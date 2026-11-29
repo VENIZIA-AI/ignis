@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 
 /** Reads the `{ use }` switches of a search controller, for a caller whose types do not hold (plain JavaScript, a config file). */
 export class SearchToggles {
@@ -15,7 +15,7 @@ export class SearchToggles {
     }
 
     const use =
-      RecordUtility.isPlainObject(toggle) && Object.hasOwn(toggle, 'use') ? toggle.use : undefined;
+      Parser.isPlainObject(toggle) && Object.hasOwn(toggle, 'use') ? toggle.use : undefined;
 
     if (typeof use !== 'boolean') {
       const received = toggle === null ? 'null' : Array.isArray(toggle) ? 'array' : typeof toggle;

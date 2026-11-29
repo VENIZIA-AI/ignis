@@ -569,7 +569,7 @@ configure(): void
 
 Handles a new client connection:
 
-- Assigns a unique ID via `ParseUtility.getUID()`.
+- Assigns a unique ID, a UUID v4.
 - Registers `data`/`error`/`close`/`extraEvents` listeners on the socket.
 - Tracks the client in the `clients` registry.
 - Invokes `onClientConnected`.

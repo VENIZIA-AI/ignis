@@ -1,9 +1,4 @@
-import {
-  BaseHelper,
-  getError,
-  RequestIdGenerator,
-  RecordUtility,
-} from '@venizia/ignis-helpers/core';
+import { BaseHelper, getError, RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BffEnvelope } from '@/envelope/encode';
 import { BffEnvelopeGuard } from '@/envelope/guard';
@@ -402,7 +397,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
   private readonly handleChannelMessage = (event: MessageEvent): void => {
     const message: unknown = event.data;
 
-    if (!RecordUtility.isRecord(message)) {
+    if (!Parser.isRecord(message)) {
       return;
     }
 

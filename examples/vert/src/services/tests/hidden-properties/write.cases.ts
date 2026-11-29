@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { eq } from 'drizzle-orm';
 import { User } from '../../../models/entities';
 import { BaseTestCases } from '../base-test.cases';
@@ -17,7 +17,7 @@ export class WriteCases extends BaseTestCases {
     );
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testRealm = `HIDDEN_TEST_${uniqueId}`;
       const created = await repo.create({
         data: {
@@ -51,10 +51,7 @@ export class WriteCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 1] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 1] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -79,7 +76,7 @@ export class WriteCases extends BaseTestCases {
       const updated = await repo.updateById({
         id: anyUser.id,
         data: {
-          realm: `HIDDEN_TEST_UPDATED_${ParseUtility.getUID()}`,
+          realm: `HIDDEN_TEST_UPDATED_${UuidHelper.getInstance().v4()}`,
           password: 'new_password_789',
         },
       });
@@ -101,10 +98,7 @@ export class WriteCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 5] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -116,8 +110,8 @@ export class WriteCases extends BaseTestCases {
     this.context.logCase('[CASE 8] CreateAll should exclude hidden properties from response');
 
     try {
-      const uid1 = ParseUtility.getUID();
-      const uid2 = ParseUtility.getUID();
+      const uid1 = UuidHelper.getInstance().v4();
+      const uid2 = UuidHelper.getInstance().v4();
       const created = await repo.createAll({
         data: [
           {
@@ -170,10 +164,7 @@ export class WriteCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 8] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 8] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -228,10 +219,7 @@ export class WriteCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 9] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 9] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -243,7 +231,7 @@ export class WriteCases extends BaseTestCases {
     this.context.logCase('[CASE 10] DeleteById should exclude hidden properties from response');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const created = await repo.create({
         data: {
           realm: `HIDDEN_TEST_DELETE_${uniqueId}`,
@@ -281,10 +269,7 @@ export class WriteCases extends BaseTestCases {
         this.context.logger.info('[CASE 10] Response keys: %s', deletedKeys.join(', '));
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 10] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 10] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -298,7 +283,7 @@ export class WriteCases extends BaseTestCases {
     );
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const created = await repo.create({
         data: {
           realm: `HIDDEN_TEST_ONLYHIDDEN_${uniqueId}`,
@@ -367,10 +352,7 @@ export class WriteCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 19] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 19] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

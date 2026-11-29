@@ -1,5 +1,5 @@
 import { HTTP, type TNullable, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import {
   AuthenticateBindingKeys,
   type IJWKSIssuerOptions,
@@ -192,7 +192,7 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
   private parseJWK(opts: { json: string }): Record<string, unknown> {
     const key: unknown = JSON.parse(opts.json);
 
-    if (!RecordUtility.isPlainRecord(key)) {
+    if (!Parser.isPlainRecord(key)) {
       throw getError({ message: '[JWKSIssuerTokenService] A JWK must be a JSON object' });
     }
 

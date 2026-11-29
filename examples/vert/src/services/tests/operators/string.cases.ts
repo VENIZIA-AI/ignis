@@ -1,4 +1,4 @@
-import { ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -30,10 +30,7 @@ export class StringCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[LIKE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[LIKE] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -62,10 +59,7 @@ export class StringCases extends BaseTestCases {
         this.context.logger.error('[NLIKE] FAILED | Some records contain "alpha"');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[NLIKE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[NLIKE] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -92,10 +86,7 @@ export class StringCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[ILIKE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[ILIKE] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -126,10 +117,7 @@ export class StringCases extends BaseTestCases {
         this.context.logger.error('[NILIKE] FAILED | Some records contain "beta"');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[NILIKE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[NILIKE] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -156,10 +144,7 @@ export class StringCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[REGEXP] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[REGEXP] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -186,10 +171,7 @@ export class StringCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[IREGEXP] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[IREGEXP] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -220,7 +202,7 @@ export class StringCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[EMPTY-STR] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -249,7 +231,7 @@ export class StringCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[SPECIAL-LIKE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -274,7 +256,7 @@ export class StringCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[JSON-SPECIAL] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }

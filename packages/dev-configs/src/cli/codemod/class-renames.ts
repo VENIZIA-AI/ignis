@@ -6,8 +6,8 @@ import { CliOutput } from '../../common/cli-output';
 const USAGE = `Usage: devz codemod class-renames [paths...] [--write [--all] | --check] [--reverse]
 
 Renames the exports IGNIS renamed, at the import and at every use in the file: the zod schemas and types renamed
-with the naming rules (such as trackableHeaders to TrackableHeadersSchema), and the classes RetryHelper, SlugHelper
-and CredentialHelper (@venizia/ignis-helpers) become RetryUtility, SlugUtility and CredentialUtility,
+with the naming rules (such as trackableHeaders to TrackableHeadersSchema), and the classes RetryHelper
+and CredentialHelper (@venizia/ignis-helpers) become RetryUtility and CredentialUtility,
 RejectionHelper and SpawnHelper (@venizia/dev-configs/testing) become RejectionUtility and SpawnUtility. One
 table, in this file; a later rename adds a row.
 
@@ -69,7 +69,6 @@ const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
 export class ClassRenameTable {
   static readonly ROWS: ReadonlyArray<IClassRename> = [
     { oldName: 'RetryHelper', newName: 'RetryUtility', packages: HELPERS },
-    { oldName: 'SlugHelper', newName: 'SlugUtility', packages: HELPERS },
     { oldName: 'CredentialHelper', newName: 'CredentialUtility', packages: HELPERS },
     { oldName: 'RejectionHelper', newName: 'RejectionUtility', packages: TESTING },
     { oldName: 'SpawnHelper', newName: 'SpawnUtility', packages: TESTING },
@@ -132,7 +131,7 @@ export interface IFileCodemod {
 }
 
 /** The prefix of the alias a renamed import gets when the file already declares the new name. */
-const ALIAS_PREFIX = 'Ignis';
+export const ALIAS_PREFIX = 'Ignis';
 
 /** Renames the classes of `ClassRenameTable` where a file imports them. */
 export class ClassRenames {

@@ -3,11 +3,11 @@ import { ApplicationConfigs } from '@/common/application-configs';
 import { EnvKeys } from '@/common/env-keys';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
 import { BuildInfoStamp } from '@venizia/ignis-boot/build-info';
-import { AppEnvs, LoggerFactory, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, LoggerFactory, Parser } from '@venizia/ignis-helpers';
 
 // `AppEnvs` holds the `APP_ENV_` variables only.
 const port = AppEnvs.get(EnvKeys.APP_ENV_SERVER_PORT, {
-  transform: (raw) => ParseUtility.toNumber({ input: raw }),
+  transform: (raw) => Parser.toNumber({ input: raw }),
   defaultValue: 3000,
 });
 

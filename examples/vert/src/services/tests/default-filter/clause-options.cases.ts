@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class ClauseOptionsCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 12] User limit should override default limit');
 
-    const testCode = `DF_LIMIT_${ParseUtility.getUID()}`;
+    const testCode = `DF_LIMIT_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create 5 products
@@ -40,10 +40,7 @@ export class ClauseOptionsCases extends BaseTestCases {
         this.context.logger.error('[CASE 12] FAILED | Expected 2 | Got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 12] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 12] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -54,7 +51,7 @@ export class ClauseOptionsCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 13] User order should override default order');
 
-    const testCode = `DF_ORDER_${ParseUtility.getUID()}`;
+    const testCode = `DF_ORDER_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -87,10 +84,7 @@ export class ClauseOptionsCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 13] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 13] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -101,7 +95,7 @@ export class ClauseOptionsCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 24] Field selection should work with default filter');
 
-    const testCode = `DF_FIELDS_${ParseUtility.getUID()}`;
+    const testCode = `DF_FIELDS_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -130,10 +124,7 @@ export class ClauseOptionsCases extends BaseTestCases {
         this.context.logger.error('[CASE 24] FAILED | Expected 1 result | Got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 24] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 24] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -78,10 +78,7 @@ export class EdgeCases extends BaseTestCases {
         deletedChannelsCount,
       );
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 6] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 6] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -96,7 +93,7 @@ export class EdgeCases extends BaseTestCases {
       // Create product without any relations
       const product = await productRepo.create({
         data: {
-          code: `EMPTY_REL_PROD_${ParseUtility.getUID()}`,
+          code: `EMPTY_REL_PROD_${UuidHelper.getInstance().v4()}`,
           name: 'Lonely Product',
           price: 100,
         },
@@ -132,10 +129,7 @@ export class EdgeCases extends BaseTestCases {
         options: { force: true, shouldSkipDefaultFilter: true },
       });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 10] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 10] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -149,7 +143,7 @@ export class EdgeCases extends BaseTestCases {
 
     try {
       // Create a user for creator/modifier relations
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const user = await userRepo.create({
         data: {
           realm: `MULTI_REL_USER_${uniqueId}`,
@@ -163,7 +157,7 @@ export class EdgeCases extends BaseTestCases {
       // Create configuration with creator and modifier (same user for simplicity)
       const config = await configRepo.create({
         data: {
-          code: `MULTI_REL_CFG_${ParseUtility.getUID()}`,
+          code: `MULTI_REL_CFG_${UuidHelper.getInstance().v4()}`,
           group: 'MULTI_REL_TEST',
           createdBy: user.data.id,
           modifiedBy: user.data.id,
@@ -197,10 +191,7 @@ export class EdgeCases extends BaseTestCases {
       await configRepo.deleteBy({ where: { id: config.data.id } });
       await userRepo.deleteBy({ where: { id: user.data.id } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 11] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 11] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -213,7 +204,7 @@ export class EdgeCases extends BaseTestCases {
     const junctionRepo = this.context.saleChannelProductRepository;
     this.context.logCase('[CASE 14] Find Many With Inclusions');
 
-    const testGroup = `FIND_MANY_${ParseUtility.getUID()}`;
+    const testGroup = `FIND_MANY_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create multiple products with relations
@@ -277,10 +268,7 @@ export class EdgeCases extends BaseTestCases {
 
       await saleChannelRepo.deleteBy({ where: { id: channel.data.id }, options: { force: true } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 14] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 14] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

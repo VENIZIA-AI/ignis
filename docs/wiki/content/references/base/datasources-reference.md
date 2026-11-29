@@ -340,7 +340,7 @@ This means tables and relations never need to be manually merged in the datasour
 import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { Pool } from 'pg';
 
 interface IDataSourceConfigs {
@@ -362,7 +362,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       config: {
         host: AppEnvs.getRequired('APP_ENV_POSTGRES_HOST'),
         port: AppEnvs.getRequired('APP_ENV_POSTGRES_PORT', {
-          transform: raw => ParseUtility.toNumber({ input: raw }),
+          transform: raw => Parser.toNumber({ input: raw }),
         }),
         database: AppEnvs.getRequired('APP_ENV_POSTGRES_DATABASE'),
         user: AppEnvs.getRequired('APP_ENV_POSTGRES_USERNAME'),
@@ -411,7 +411,7 @@ import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-post
 import { Pool } from 'pg';
 import { User, userTable, userRelations } from '@/models/user.model';
 import { Configuration, configurationTable, configurationRelations } from '@/models/configuration.model';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 @datasource({ driver: NodePostgresDriver })
 export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
@@ -421,7 +421,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
         port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-          transform: raw => ParseUtility.toNumber({ input: raw }),
+          transform: raw => Parser.toNumber({ input: raw }),
           defaultValue: 5432,
         }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',

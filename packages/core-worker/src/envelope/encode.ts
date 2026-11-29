@@ -1,4 +1,4 @@
-import { fromError, getError, ApplicationError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { fromError, getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IBffErrorEnvelope, IBffRequestEnvelope, IBffResponseEnvelope } from './common';
 
@@ -142,7 +142,7 @@ export class BffEnvelope {
         normalized: {
           text: envelope.error.text,
           code: envelope.error.code,
-          args: RecordUtility.isPlainRecord(args) ? args : undefined,
+          args: Parser.isPlainRecord(args) ? args : undefined,
         },
       },
     });

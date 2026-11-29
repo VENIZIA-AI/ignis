@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class MultiPathCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 5] Multiple paths: jValue.theme, jValue.fontSize');
 
-    const code = `JSON_UPDATE_MULTI_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_MULTI_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -55,10 +55,7 @@ export class MultiPathCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 5] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -69,7 +66,7 @@ export class MultiPathCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 6] Multiple paths on different nested levels');
 
-    const code = `JSON_UPDATE_MULTICOL_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_MULTICOL_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -115,10 +112,7 @@ export class MultiPathCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 6] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 6] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -129,7 +123,7 @@ export class MultiPathCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 7] Mixed: description + jValue.theme');
 
-    const code = `JSON_UPDATE_MIXED_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_MIXED_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -181,10 +175,7 @@ export class MultiPathCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 7] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 7] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

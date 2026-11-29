@@ -1,4 +1,4 @@
-import { ErrorUtility } from '@/utilities/error.utility';
+import { Parser } from '@/modules/parser';
 import { Execution, ExecutionFrames } from '@/modules/execution';
 import { Worker, type WorkerOptions } from 'node:worker_threads';
 
@@ -134,7 +134,7 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
         handler: (error) => {
           this.invokeHook({
             scope: this.binding.name,
-            execution: () => this.onError({ error: ErrorUtility.toError({ error }) }),
+            execution: () => this.onError({ error: Parser.toError({ error }) }),
           });
         },
       }),

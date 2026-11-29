@@ -7,9 +7,9 @@ import {
   HttpResponseReader,
   NativeFetcher,
   QueryStringUtility,
-  RecordUtility,
   UrlBuilder,
   UrlFetchError,
+  Parser,
 } from '@venizia/ignis-helpers/core';
 import type {
   IAuthToken,
@@ -371,7 +371,7 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     const { extra } = HttpResponseReader.readExtra({ body: parsed, headers: response.headers });
     // `extra` is only read off an object body, which carries the rows under `data`.
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of a response body that nothing here checks
-    const data = (extra && RecordUtility.isPlainObject(parsed) ? parsed.data : parsed) as R;
+    const data = (extra && Parser.isPlainObject(parsed) ? parsed.data : parsed) as R;
 
     const countHeader = response.headers.get(HTTP.Headers.RESPONSE_COUNT_DATA);
     const counted = countHeader === null ? Number.NaN : Number(countHeader);

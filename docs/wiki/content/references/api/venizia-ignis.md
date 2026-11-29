@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1021 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1018 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -673,7 +673,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `ErrorPrettier` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ErrorSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ErrorScopes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
-- `ErrorUtility` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `EventBus` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `EventDispatchRetry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `EventHandlerTypes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -704,7 +703,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `HfLogger` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `HfQueueHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `HookUtility` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
-- `HrTimeUtility` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `HTTP` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `HttpBodies` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `HttpHeaders` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1053,7 +1051,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `OpenApiResponses` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `OpenApiSchemas` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `OrderBySchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `ParseUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `Parser` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `patch` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `PerformanceUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `PersistableCrudController` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -1083,7 +1081,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `QueueStatuses` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ReadableCrudController` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ReadableRepository` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
-- `RecordUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RecursiveTreeDirections` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RecursiveTreeSql` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `REDACTED` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
@@ -1154,7 +1151,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `SignInRequestSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `SignUpRequestSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `SkipSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `SlugUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `SlugHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SnowflakeConfig` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SnowflakeUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SoftDeletableRepository` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)

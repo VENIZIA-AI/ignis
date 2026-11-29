@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { Sorts } from '@venizia/ignis-filter';
 import { RequestFilterGuard } from '@venizia/ignis-kernel';
 import type { TInjected, TInjectMap, TRouteContext } from '@venizia/ignis-kernel';
@@ -132,7 +132,7 @@ export class SearchSettingsUtility {
   private static toKnob(opts: { value: unknown; names?: readonly string[] }): unknown {
     const { value, names } = opts;
 
-    return RecordUtility.isPlainRecord(value)
+    return Parser.isPlainRecord(value)
       ? SearchSettingsUtility.toList({ record: value, names })
       : value;
   }
@@ -153,7 +153,7 @@ export class SearchSettingsUtility {
     const { settings, scope, catalog, allowedTuning, isFixed, statusCode } = opts;
     const fail = (message: string) => SearchSettingsUtility.fail({ scope, message, statusCode });
 
-    if (!RecordUtility.isPlainRecord(settings)) {
+    if (!Parser.isPlainRecord(settings)) {
       throw fail(`the settings must be an object | got: ${typeof settings}`);
     }
 
@@ -197,7 +197,7 @@ export class SearchSettingsUtility {
     const checkKeyed = (keyed: { record: unknown; where: string }) => {
       const { record, where } = keyed;
 
-      if (!RecordUtility.isPlainRecord(record)) {
+      if (!Parser.isPlainRecord(record)) {
         throw fail(`${where} must be an object keyed by field name`);
       }
 
@@ -251,7 +251,7 @@ export class SearchSettingsUtility {
     if (queryByWeights !== undefined) {
       checkKeyed({ record: queryByWeights, where: 'queryByWeights' });
 
-      for (const [name, weight] of RecordUtility.isPlainRecord(queryByWeights)
+      for (const [name, weight] of Parser.isPlainRecord(queryByWeights)
         ? Object.entries(queryByWeights)
         : []) {
         if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0) {
@@ -284,7 +284,7 @@ export class SearchSettingsUtility {
     }
 
     if (tuning !== undefined) {
-      if (!RecordUtility.isPlainRecord(tuning)) {
+      if (!Parser.isPlainRecord(tuning)) {
         throw fail('tuning must be an object');
       }
 
@@ -315,7 +315,7 @@ export class SearchSettingsUtility {
 
         if (name === 'sortBy') {
           checkSortBy(value);
-        } else if (RecordUtility.isPlainRecord(value)) {
+        } else if (Parser.isPlainRecord(value)) {
           checkKeyed({ record: value, where: `tuning.${name}` });
         }
       }
@@ -558,10 +558,7 @@ export class SearchSettingsUtility {
         }
 
         // A semantic search has no `queryBy`, so a keyed knob has nothing to align to: it is left out, as a fixed `queryBy` is.
-        if (
-          input.mode === SearchModes.SEMANTIC &&
-          RecordUtility.isPlainRecord(fixed.tuning[name])
-        ) {
+        if (input.mode === SearchModes.SEMANTIC && Parser.isPlainRecord(fixed.tuning[name])) {
           continue;
         }
 
@@ -576,10 +573,7 @@ export class SearchSettingsUtility {
       } else if (name in clientTuning) {
         tuning[name] = clientTuning[name];
       } else {
-        if (
-          input.mode === SearchModes.SEMANTIC &&
-          RecordUtility.isPlainRecord(defaults.tuning?.[name])
-        ) {
+        if (input.mode === SearchModes.SEMANTIC && Parser.isPlainRecord(defaults.tuning?.[name])) {
           continue;
         }
 

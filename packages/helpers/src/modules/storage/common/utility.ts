@@ -1,4 +1,4 @@
-import { RecordUtility } from '@/utilities/record.utility';
+import { Parser } from '@/modules/parser';
 import { DurationMultipliers, type IDuration } from '@/common';
 import { HTTP } from '@/common/constants';
 import { getError } from '@/modules/error';
@@ -14,7 +14,7 @@ export class StorageUtility {
       return true;
     }
 
-    if (!RecordUtility.isRecord(error)) {
+    if (!Parser.isRecord(error)) {
       return false;
     }
 
@@ -41,9 +41,7 @@ export class StorageUtility {
   private static hasStatus(opts: { error: unknown; status: number }): boolean {
     const { error, status } = opts;
 
-    return (
-      RecordUtility.isRecord(error) && (error.statusCode === status || error.status === status)
-    );
+    return Parser.isRecord(error) && (error.statusCode === status || error.status === status);
   }
 
   /** S3 presigns in whole seconds. An unknown unit is refused; `null` would read as "no expiry". */

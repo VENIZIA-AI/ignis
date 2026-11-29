@@ -1,6 +1,6 @@
 import { SingletonRealm } from '@/helpers/singleton-realm';
 import type { IdType } from '@/base';
-import { BaseHelper, getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { type TNullable } from '@venizia/ignis-helpers/common';
 import {
   AuthorizationActions,
@@ -79,7 +79,7 @@ export class GrantBuilder extends BaseHelper {
   parseCustomGrantMetadata(opts: { metadata: unknown }): { ops: string[] } | null {
     const decoded = this.decodeMetadata(opts);
 
-    if (!RecordUtility.isPlainRecord(decoded)) {
+    if (!Parser.isPlainRecord(decoded)) {
       return null;
     }
 

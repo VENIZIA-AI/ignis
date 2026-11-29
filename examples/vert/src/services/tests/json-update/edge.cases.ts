@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 12] Error: Non-existent column path');
 
-    const code = `JSON_UPDATE_ERR_COL_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_ERR_COL_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -49,7 +49,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[CASE 12] FAILED | Setup error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -61,7 +61,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 13] Error: JSON path on non-JSON column');
 
-    const code = `JSON_UPDATE_ERR_TYPE_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_ERR_TYPE_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -99,7 +99,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[CASE 13] FAILED | Setup error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -111,7 +111,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 14] Error: Invalid characters in path');
 
-    const code = `JSON_UPDATE_ERR_PATH_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_ERR_PATH_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -145,10 +145,7 @@ export class EdgeCases extends BaseTestCases {
           allRejected = false;
         } catch (error) {
           // Expected to throw
-          this.context.logger.info(
-            '[CASE 14] Rejected: %s',
-            ErrorUtility.toError({ error }).message,
-          );
+          this.context.logger.info('[CASE 14] Rejected: %s', Parser.toError({ error }).message);
         }
       }
 
@@ -160,7 +157,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[CASE 14] FAILED | Setup error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -172,7 +169,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 15] Security: SQL injection in path rejected');
 
-    const code = `JSON_UPDATE_SEC_PATH_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_SEC_PATH_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -209,10 +206,7 @@ export class EdgeCases extends BaseTestCases {
           allRejected = false;
         } catch (error) {
           // Expected - SQL injection should be rejected
-          this.context.logger.info(
-            '[CASE 15] Rejected: %s',
-            ErrorUtility.toError({ error }).message,
-          );
+          this.context.logger.info('[CASE 15] Rejected: %s', Parser.toError({ error }).message);
         }
       }
 
@@ -224,7 +218,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[CASE 15] FAILED | Setup error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -236,7 +230,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 16] Security: SQL injection in value safely stored');
 
-    const code = `JSON_UPDATE_SEC_VAL_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_SEC_VAL_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -284,10 +278,7 @@ export class EdgeCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 16] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 16] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

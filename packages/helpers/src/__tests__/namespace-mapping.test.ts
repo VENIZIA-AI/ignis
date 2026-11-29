@@ -4,7 +4,7 @@ import { PACKAGE_ROOT } from './package-root';
 
 /**
  * The functions of `@venizia/ignis-helpers` that moved into classes, and the codemod table that is the only
- * upgrade path for their old names: every entry names a class method that exists, and the old name is no longer
+ * upgrade path for their old names: every entry names a method that exists, and the old name is no longer
  * exported from any entry the table lists.
  */
 const REPOSITORY_ROOT = path.resolve(PACKAGE_ROOT, '..', '..');
@@ -83,11 +83,11 @@ describe('the helpers entries of the namespace-functions table', () => {
         });
       }
 
-      test('the class has the static method', async () => {
+      test('the class, or the Parser namespace, has the method', async () => {
         const classModule = await loadModule(entry.newModules?.[0] ?? entry.modules[0]);
         const klass = classModule[entry.className] as Record<string, unknown> | undefined;
 
-        expect(typeof klass).toBe('function');
+        expect(typeof klass).toBe(entry.className === 'Parser' ? 'object' : 'function');
         expect(typeof klass?.[entry.method]).toBe('function');
       });
     });

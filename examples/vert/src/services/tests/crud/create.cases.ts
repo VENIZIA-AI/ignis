@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class CreateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case1CreateSingle] Create single record');
 
-    const code = `REPO_CREATE_${ParseUtility.getUID()}`;
+    const code = `REPO_CREATE_${UuidHelper.getInstance().v4()}`;
 
     try {
       const result = await repo.create({
@@ -43,9 +43,9 @@ export class CreateCases extends BaseTestCases {
     this.context.logCase('[case2CreateAll] CreateAll (batch create)');
 
     const codes = [
-      `REPO_BATCH_${ParseUtility.getUID()}`,
-      `REPO_BATCH_${ParseUtility.getUID()}`,
-      `REPO_BATCH_${ParseUtility.getUID()}`,
+      `REPO_BATCH_${UuidHelper.getInstance().v4()}`,
+      `REPO_BATCH_${UuidHelper.getInstance().v4()}`,
+      `REPO_BATCH_${UuidHelper.getInstance().v4()}`,
     ];
 
     try {
@@ -80,7 +80,7 @@ export class CreateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case9CreateWithNullValues] Create with null/undefined values');
 
-    const code = `REPO_NULL_${ParseUtility.getUID()}`;
+    const code = `REPO_NULL_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create with explicit null values
@@ -146,7 +146,7 @@ export class CreateCases extends BaseTestCases {
       // Empty batch might throw an error - that's also valid behavior
       this.context.logger.info(
         '[case10EmptyBatchCreate] PASSED | Empty batch handled (threw error): %s',
-        ErrorUtility.toError({ error }).message.substring(0, 50),
+        Parser.toError({ error }).message.substring(0, 50),
       );
     }
   }
@@ -158,7 +158,7 @@ export class CreateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case16ConcurrentCreates] Concurrent create operations');
 
-    const group = `REPO_CONCURRENT_${ParseUtility.getUID()}`;
+    const group = `REPO_CONCURRENT_${UuidHelper.getInstance().v4()}`;
     const concurrentCount = 10;
 
     try {
@@ -166,7 +166,7 @@ export class CreateCases extends BaseTestCases {
       const promises = Array.from({ length: concurrentCount }, (_, i) =>
         repo.create({
           data: {
-            code: `${group}_${i}_${ParseUtility.getUID()}`,
+            code: `${group}_${i}_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.NUMBER,
             nValue: i * 100,
@@ -209,7 +209,7 @@ export class CreateCases extends BaseTestCases {
       await repo.deleteBy({ where: { group } });
 
       // Test 2: Race condition with duplicate codes (tests unique constraint handling)
-      const duplicateCode = `RACE_DUP_${ParseUtility.getUID()}`;
+      const duplicateCode = `RACE_DUP_${UuidHelper.getInstance().v4()}`;
       const racePromises = Array.from({ length: 5 }, () =>
         repo
           .create({

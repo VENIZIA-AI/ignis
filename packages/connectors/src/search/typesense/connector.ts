@@ -12,7 +12,7 @@ import { BaseSearchConnector } from '@/search/core';
 import { SearchConnectorInternal } from '@/search/core/internal';
 import type { ISynonym } from '@/search/core/models';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, ApplicationError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { Client } from 'typesense';
 import {
   EntryOutcomes,
@@ -428,8 +428,7 @@ export class TypesenseConnector extends BaseSearchConnector {
       method: this.getSynonymSet.name,
       run: async () => {
         const result = await this.client.synonymSets(name).retrieve();
-        const items =
-          RecordUtility.isRecord(result) && Array.isArray(result.items) ? result.items : [];
+        const items = Parser.isRecord(result) && Array.isArray(result.items) ? result.items : [];
 
         return items
           .filter(TypesenseMapper.isSynonymResponse)
@@ -454,7 +453,7 @@ export class TypesenseConnector extends BaseSearchConnector {
         const sets = Array.isArray(result) ? result : [];
 
         return sets
-          .filter(RecordUtility.isRecord)
+          .filter(Parser.isRecord)
           .map((set) => set.name)
           .filter((setName): setName is string => typeof setName === 'string');
       },
@@ -872,7 +871,7 @@ export class TypesenseConnector extends BaseSearchConnector {
         const previous = error.extra?.['details'];
         error.extra = {
           ...error.extra,
-          details: { ...(RecordUtility.isRecord(previous) ? previous : {}), ...details },
+          details: { ...(Parser.isRecord(previous) ? previous : {}), ...details },
         };
         throw error;
       }
@@ -927,7 +926,7 @@ export class TypesenseConnector extends BaseSearchConnector {
     this.assertNonEmpty({ value: filterBy, name: 'filterBy', method: this.updateByFilter.name });
 
     // The engine answers an empty patch with a 400; refuse it here, before a round trip, as a caller's mistake.
-    if (!RecordUtility.isRecord(document) || Object.keys(document).length === 0) {
+    if (!Parser.isRecord(document) || Object.keys(document).length === 0) {
       throw getError({
         message: `[${this.updateByFilter.name}] Empty document | Pass at least one field to change`,
       });

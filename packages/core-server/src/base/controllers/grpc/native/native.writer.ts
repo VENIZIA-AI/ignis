@@ -1,5 +1,5 @@
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import type { Http2ServerResponse } from 'node:http2';
 import type { IGrpcNativeAnswer } from './common/types';
 import { GrpcHeaderUtility } from './header.utility';
@@ -108,14 +108,14 @@ export class GrpcNativeWriter {
       return opts.text || undefined;
     }
 
-    if (!RecordUtility.isRecord(body)) {
+    if (!Parser.isRecord(body)) {
       return undefined;
     }
 
     const holder = [body, ...Object.values(body)].find(
-      (entry) => RecordUtility.isRecord(entry) && typeof entry.message === 'string',
+      (entry) => Parser.isRecord(entry) && typeof entry.message === 'string',
     );
 
-    return RecordUtility.isRecord(holder) ? String(holder.message) : undefined;
+    return Parser.isRecord(holder) ? String(holder.message) : undefined;
   }
 }

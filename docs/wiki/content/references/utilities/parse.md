@@ -1,66 +1,118 @@
 ---
-title: Parse Utility
-description: Type checking, safe numeric and boolean conversion, camelCase transforms, and array-to-map helpers
+title: Parser
+description: Safe number and boolean reads, type guards, thrown values, and key case conversion
 difficulty: beginner
-lastUpdated: 2026-10-30
+lastUpdated: 2026-11-29
 ---
 
-# Parse Utility
+# Parser
 
-`ParseUtility` is a class of static methods for type checking, safe type conversion, and string/object/array transformation - the small helpers repositories and controllers reach for when normalizing loosely typed input. Every method takes one options object.
+`Parser` is a namespace of functions for values that arrive untyped: environment text, payloads, thrown values. Every function takes one options object, except the type guards, which take the value.
 
-The old function names (`int`, `float`, `toBoolean`, ...) are removed. `bun run devz codemod namespace-functions` moves your calls to the class form.
+It replaces `ParseUtility`, `RecordUtility` and `ErrorUtility`. `bun run devz codemod public-names` moves the calls of the members that stay and lists the rest.
 
 ## In one example
 
 ```typescript
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers';
 
-const myInt = ParseUtility.toInt({ input: '1,000' }); // => 1000
-const myFloat = ParseUtility.toFloat({ input: '1,234.567', digit: 2 }); // => 1234.57
-const myBool = ParseUtility.toBoolean({ input: 'true' }); // => true
-
-const camelObject = ParseUtility.keysToCamel({
-  source: { 'first-name': 'John', last_name: 'Doe' },
-});
+const pages = Parser.toInteger({ input: '3.7' }); // => 4
+const price = Parser.toFloat({ input: '12.345', digits: 2 }); // => 12.35
+const isOn = Parser.toBoolean({ input: 'yes' }); // => true
+const body = Parser.toCamelCase({ input: { 'first-name': 'John', last_name: 'Doe' } });
 // => { firstName: 'John', lastName: 'Doe' }
 ```
 
-## Methods
+## Numbers
 
-| Method | Signature | What it does |
-|--------|-----------|---------------|
-| `isInt` | `isInt({ input: unknown }): boolean` | `true` when `input` is (or coerces to) an integer. |
-| `isFloat` | `isFloat({ input: unknown }): boolean` | `true` when `input` is (or coerces to) a non-integer number. |
-| `toInt` | `toInt({ input: unknown }): number` | Parses `input` to an integer. Strips commas first; returns `0` for empty/invalid input. |
-| `toFloat` | `toFloat({ input: unknown, digit?: number }): number` | Parses `input` to a float, rounded to `digit` places (default `2`); `0` for invalid input |
-| `toBoolean` | `toBoolean({ input: unknown }): boolean` | `true` for `true`, `1`, `yes`, `on`, `y`, `enabled`; `false` for `false`, `0`, `no`, `off`, `n`, `disabled` (trimmed, any case: the words of `z.stringbool()`). A boolean is itself, the numbers `1` and `0` read like their text, and `null`, `undefined` and a blank string are `false`. Anything else, another number and `NaN` included, throws a 400. |
-| `toCamel` | `toCamel({ input: string }): string` | Converts a `snake_case` or `kebab-case` string to `camelCase`. |
-| `keysToCamel` | `keysToCamel({ source: object }): Record<string, unknown>` | Recursively camelizes every key in `source` and returns the new object |
-| `parseArrayToMapWithKey` | `parseArrayToMapWithKey<T, K>({ items: T[], key: K }): Map<T[K], T>` | Turns an array of objects into a `Map` keyed by `key` |
-| `toDelimitedArray` | `toDelimitedArray({ input: unknown, separator?: string }): string[]` | Splits `input` on `separator` (default `,`) into trimmed, non-empty entries. `null`/`undefined` input returns `[]`. |
-| `blankToUndefined` | `blankToUndefined({ input: string \| undefined }): string \| undefined` | Trims `input`; `undefined` when nothing is left |
-| `toTrimmed` | `toTrimmed({ input: unknown }): string` | Stringifies and trims `input`; `null`/`undefined` returns `''`. |
-| `getDeepProperty` | `getDeepProperty({ source: unknown, path: string }): unknown` | Reads a dotted path (`'a.b.c'`) off `source`; throws when a step is `null` or `undefined`. |
-| `getUID` | `getUID(): string` | Generates a short, uppercase, `Math.random()`-based ID - not cryptographically unique. |
+| Function | Answers |
+|----------|---------|
+| `toNumber({ input })` | the number |
+| `toInteger({ input })` | the number rounded to a whole number |
+| `toFloat({ input, digits })` | the number rounded to `digits` decimals; `digits` is required, a non-negative integer |
 
+- `undefined`, `null` and blank text answer `undefined`, so a default applies: `Parser.toInteger({ input }) ?? 10`. `'0'` is a value, so it answers `0`, not the default.
+- Anything that is not a decimal number throws, naming the function called: `'abc'`, `'1,000'`, `'0x10'`, `'Infinity'`, `NaN`, a boolean, an array, an object, a bigint.
+- A number of 16 or 17 significant digits can differ in its last digit.
+- A half rounds up: `2.5` is `3`, `-2.5` is `-2`, `1.00005` at 4 digits is `1.0001` and `-1.00005` is `-1`. PostgreSQL `round` rounds a half away from zero, so the two differ on a negative half.
 
-## Notes
+## Settings
 
-- **`keysToCamel` keeps arrays as arrays**, camelizes their object elements, and passes `Date` values through untouched.
-- **When to use `keysToCamel`:** for data of unknown shape that only needs its keys renamed (logs, a display of arbitrary metadata). It answers `Record<string, unknown>`, validates nothing, and renames every key at every depth, free-form maps included. For `snake_case` wire data you know the shape of (a response, a raw row), parse once with a schema that renames what it declares: `z.object({ user_id: z.string(), created_at: z.string() }).transform((value) => ({ userId: value.user_id, createdAt: value.created_at })).parse(raw)` validates, types and renames in one step, where `keysToCamel` followed by a second parse does it in two and renames keys that are data. See [Common Pitfalls](/best-practices/common-pitfalls#_14-renaming-wire-keys-before-parsing-them).
-- **`parseArrayToMapWithKey` throws** if `key` is missing from an element; the last element wins on duplicate keys.
-- **`toInt`/`toFloat` are comma-tolerant.** Both strip `,` before parsing, so `'1,000'` and `1000` behave the same - useful for user-typed numeric input.
-- **`toDelimitedArray` and `toTrimmed` are the transform functions for list-shaped and string env values** - typical use is `AppEnvs.get(KEY, { transform: (input) => ParseUtility.toDelimitedArray({ input }) })`.
-- **`blankToUndefined` is what makes `??` work on env values.** `KEY=` in a deployment file is a pipeline that forgot to export the value, but `process.env.KEY` answers `''`, and `''` walks straight past `??`. Write `ParseUtility.blankToUndefined({ input: process.env.KEY }) ?? 'text'`, not `process.env.KEY ?? 'text'`. Reach for it rather than `||`, which reads `'0'` as blank too.
-- **`getUID` is for short, human-glanceable identifiers**, not for anything that needs global uniqueness guarantees - use the [UID helper](/extensions/helpers/) (Snowflake-based) for that.
-- **`ParseUtility` ships on `/core`** (`@venizia/ignis-helpers/core`) as well as the root, so browser code can use it.
+| Function | Answers |
+|----------|---------|
+| `toBoolean({ input, name? })` | a boolean from the words listed below; anything else throws a 400 |
+| `toDelimitedArray({ input, separator? })` | the trimmed, non-empty entries of a list written as text; `[]` for `null` or `undefined` |
+| `blankToUndefined({ input })` | the trimmed text, or `undefined` when nothing is left |
+
+`toBoolean` answers `true` for `true`, `1`, `yes`, `on`, `y`, `enabled`, and `false` for `false`, `0`, `no`, `off`, `n`, `disabled` (trimmed, any case) and for nothing set.
+
+Read an environment variable through the `transform` of `AppEnvs`:
+
+```typescript
+import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';
+
+const port = AppEnvs.get('APP_ENV_SERVER_PORT', {
+  transform: (raw) => {
+    const value = Parser.toNumber({ input: raw });
+
+    // toInteger would turn 3000.7 into 3001: a port that is not a whole number is a mistake.
+    if (value !== undefined && !Number.isInteger(value)) {
+      throw getError({ message: 'APP_ENV_SERVER_PORT must be a whole number' });
+    }
+
+    return value;
+  },
+  defaultValue: 3000,
+});
+const isOn = AppEnvs.get('APP_ENV_FEATURE', {
+  transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw })),
+  defaultValue: true,
+});
+```
+
+`toBoolean` answers `false` for nothing set, so a `true` default needs the `undefined` test above.
+
+`blankToUndefined` makes `??` work on a value read straight from `process.env`: `KEY=` answers `''`, which `??` keeps.
+
+## Guards and thrown values
+
+| Function | True for, or answers |
+|----------|----------------------|
+| `isObjectLike(value)` | a non-null object or a function |
+| `isRecord(value)` | a non-null object, arrays included |
+| `isPlainRecord(value)` | a non-null object that is not an array; a class instance passes |
+| `isPlainObject(value)` | an object whose prototype is `Object.prototype` or `null` |
+| `read({ value, path })` | the own property at `path`, or `undefined` |
+| `toError({ error })` | the `Error` itself, else an `ApplicationError` with its text |
+
+A guard narrows through the namespace, also passed uncalled: `values.filter(Parser.isRecord)`.
+
+## Key case
+
+`toCamelCase`, `toPascalCase`, `toSnakeCase` and `toKebabCase` take `{ input, nested? }`. A string comes back rewritten. An array or a plain object comes back with its **keys** rewritten and its values kept by reference; the input is never changed.
+
+```typescript
+Parser.toSnakeCase({ input: 'HTTPServerURL' }); // => 'http_server_url'
+Parser.toCamelCase({ input: { user_id: 1, raw_data: { 'x-request-id': 'a' } } });
+// => { userId: 1, rawData: { 'x-request-id': 'a' } }
+```
+
+- An `any` input, such as `JSON.parse` returns, is typed `string`, and `unknown[]` with `nested`, whatever it holds. Narrow it first, for example with `Parser.isPlainObject`.
+- Without `nested`, only the keys of the object given change (for an array, those of each plain element). With `nested: true`, the keys of every plain object and array inside change too.
+- Leave `nested` off when inner keys are data: codes, enum values, ids.
+- Words end at `_`, `-`, a space, a change from lower to upper case, and the end of a run of capitals. Digits stay with the word before them.
+- Other characters stay where they are, and each run between them converts on its own: `order.item_id` is `order.itemId`. A leading `_` of a run stays (`user._id`).
+- `address_2` becomes `address2`, which does not read back. A one-letter word (`a_b_c` is `aBC`) is not stable under a second camel or Pascal call. A script without case has no case boundary. `toSnakeCase` and `toKebabCase` give the same result when applied twice.
+- Two keys that get one name throw. So does a cycle under `nested`, and a class instance, `Date` or `Map` as the input.
+- These functions do not sanitize: `Constructor` becomes `constructor`. Validate after converting.
+- To rename the keys of wire data whose shape you know, parse it with a schema instead. See [Common Pitfalls](/best-practices/common-pitfalls#_14-renaming-wire-keys-before-parsing-them).
+
+`Parser` is exported by `@venizia/ignis-helpers` and `@venizia/ignis-helpers/core`. A member of `Parser` is read-only: an assignment throws a `TypeError`, and TypeScript reports `TS2540`. To replace one in a test, use `spyOn`.
 
 ## See also
 
 - [Utilities Overview](/references/utilities/) - all utility functions
-- [Schema Utility](/references/utilities/schema) - `snakeToCamel` for Zod schemas built on `ParseUtility.toCamel`/`ParseUtility.keysToCamel`
 
 **Files:**
 
-- [`packages/helpers/src/utilities/parse.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/parse.utility.ts)
+- [`packages/helpers/src/modules/parser`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/helpers/src/modules/parser)

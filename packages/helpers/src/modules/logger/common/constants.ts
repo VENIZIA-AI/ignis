@@ -46,7 +46,7 @@ export class LoggerConfigUtility {
   /**
    * Whether log lines may carry ANSI color, resolved at CALL time. First match wins:
    *
-   * 1. `APP_ENV_LOGGER_COLOR` - an explicit yes or no from the operator, in the words `ParseUtility.toBoolean` reads.
+   * 1. `APP_ENV_LOGGER_COLOR` - an explicit yes or no from the operator, in the words `Parser.toBoolean` reads.
    * 2. `NO_COLOR`, set to anything non-empty - the no-color.org convention.
    * 3. `NODE_ENV` outside {@link Environment.DEVELOPMENT_ENVS} - production, staging, uat and any
    *    unrecognized name. Fail-closed, the same boundary the error sanitizer draws: colors are a

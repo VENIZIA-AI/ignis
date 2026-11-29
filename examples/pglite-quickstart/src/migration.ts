@@ -1,4 +1,4 @@
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { defineConfig } from 'drizzle-kit';
 
 // drizzle-kit bundles the model file with esbuild and reads the exported tables. `url` is PGlite's
@@ -10,7 +10,7 @@ export default defineConfig({
   schema: './src/models/note.model.ts',
   dbCredentials: {
     url:
-      ParseUtility.blankToUndefined({
+      Parser.blankToUndefined({
         input: AppEnvs.get('APP_ENV_PGLITE_DATA_DIR'),
       }) ?? './app_data/database/pgdata',
   },

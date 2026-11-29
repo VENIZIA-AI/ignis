@@ -10,23 +10,23 @@
  * {
  *   // Every module specifier the old name can be imported from: the root, a subpath, a re-export.
  *   modules: ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core'],
- *   oldName: 'float',
- *   className: 'ParseUtility',
- *   method: 'toFloat',
+ *   oldName: 'toDelimitedArray',
+ *   className: 'Parser',
+ *   method: 'toDelimitedArray',
  *   // Where the class is imported from, when that is not where the old name came from. Optional.
  *   newModules: ['@venizia/ignis-helpers'],
  *   // The old positional parameters in order; each becomes a key of the options object. A parameter
  *   // that has a default value in the old function is `optional`, and an optional one is never
  *   // followed by a required one.
- *   params: [{ key: 'input' }, { key: 'digit', optional: true }],
- *   // The old rest parameter, if any (`float` has none): its arguments go under this key as one
+ *   params: [{ key: 'input' }, { key: 'separator', optional: true }],
+ *   // The old rest parameter, if any (this one has none): its arguments go under this key as one
  *   // array, `[]` when the call passes none. Optional.
  *   // restKey: 'values',
  * }
  * ```
  *
- * So `float(value, 3)` becomes `ParseUtility.toFloat({ input: value, digit: 3 })`, and `float(input)`
- * becomes `ParseUtility.toFloat({ input })`. Add the entry in the pull request that adds the class
+ * So `toDelimitedArray(value, ';')` becomes `Parser.toDelimitedArray({ input: value, separator: ';' })`,
+ * and `toDelimitedArray(input)` becomes `Parser.toDelimitedArray({ input })`. Add the entry in the pull request that adds the class
  * and removes the old export, never before: the codemod would rewrite callers to a method that does not
  * exist yet. `NamespaceMappings.validate` checks every entry in the test suite.
  */

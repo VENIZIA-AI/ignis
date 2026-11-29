@@ -120,8 +120,31 @@ export class FunctionToArrow {
     return found;
   }
 
-  /** Every reference to each `function` declaration of the file, itself and its name excluded. */
-  private static references(opts: {
+  /** One file, no library: enough to tell which names refer to which declaration. */
+  static parse(opts: { typescript: TTypeScript; fileName: string; source: string }): {
+    sourceFile: ts.SourceFile;
+    checker: ts.TypeChecker;
+  } {
+    const { typescript, fileName, source } = opts;
+    const sourceFile = typescript.createSourceFile(
+      fileName,
+      source,
+      typescript.ScriptTarget.Latest,
+      true,
+    );
+    const host: ts.CompilerHost = {
+      ...typescript.createCompilerHost({}),
+      getSourceFile: (name) => (name === fileName ? sourceFile : undefined),
+    };
+    const checker = typescript
+      .createProgram([fileName], { noLib: true, noResolve: true, allowJs: false }, host)
+      .getTypeChecker();
+
+    return { sourceFile, checker };
+  }
+
+  /** Every reference to each declaration of the file; the name of a `function` declaration is not one. */
+  static references(opts: {
     typescript: TTypeScript;
     sourceFile: ts.SourceFile;
     checker: ts.TypeChecker;
@@ -284,20 +307,7 @@ export class FunctionToArrow {
     source: string;
   }): IArrowRewrite {
     const { typescript, fileName, source } = opts;
-    const sourceFile = typescript.createSourceFile(
-      fileName,
-      source,
-      typescript.ScriptTarget.Latest,
-      true,
-    );
-    // One file, no library: enough to tell which names refer to which declaration.
-    const host: ts.CompilerHost = {
-      ...typescript.createCompilerHost({}),
-      getSourceFile: (name) => (name === fileName ? sourceFile : undefined),
-    };
-    const checker = typescript
-      .createProgram([fileName], { noLib: true, noResolve: true, allowJs: false }, host)
-      .getTypeChecker();
+    const { sourceFile, checker } = FunctionToArrow.parse(opts);
     const references = FunctionToArrow.references({ typescript, sourceFile, checker });
     const isTsx = fileName.endsWith('.tsx');
     const edits: Array<{ start: number; end: number; text: string }> = [];

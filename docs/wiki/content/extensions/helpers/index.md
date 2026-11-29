@@ -53,7 +53,7 @@ this package that are already browser-safe.
 | `@venizia/ignis-helpers/temporal` | `TemporalHelper` and its adapters alone |
 | `@venizia/ignis-helpers/uuid` | `UuidV4Generator`, `UuidV5Generator`, `UuidV7Generator` and `UuidHelper` alone - see [UID](./uid/) |
 
-`/core` holds `BaseHelper`, the error module, `RetryUtility`, `TemporalHelper`, `TreeBuilder`, `TreeWalker`, `SlugUtility`, `UrlPolicy`, `BuildInfoRegistry`, `ProjectRootRegistry`, `ECDH` (with its base class `AbstractCryptoAlgorithm`), and the parse utilities.
+`/core` holds `BaseHelper`, the error module, `RetryUtility`, `TemporalHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `UrlPolicy`, `BuildInfoRegistry`, `ProjectRootRegistry`, `ECDH` (with its base class `AbstractCryptoAlgorithm`), and the parse utilities.
 
 Import one of them when your code has to bundle for a browser.
 

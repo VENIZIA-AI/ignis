@@ -1,6 +1,6 @@
 import type { ConnectRouter, ContextKey, HandlerContext, Interceptor } from '@connectrpc/connect';
 import type { UniversalHandler } from '@connectrpc/connect/protocol';
-import { BaseHelper, Execution, getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { BaseHelper, Execution, getError, Parser } from '@venizia/ignis-helpers/core';
 import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ModuleUtility } from '@venizia/ignis-helpers';
 import type { Context, Env, Schema } from 'hono';
@@ -305,17 +305,13 @@ export class GrpcRequestAdapter<
   private assertDeclaredRpcs() {
     const service: unknown = this.options.controller.service;
 
-    if (
-      !RecordUtility.isRecord(service) ||
-      !('methods' in service) ||
-      !Array.isArray(service.methods)
-    ) {
+    if (!Parser.isRecord(service) || !('methods' in service) || !Array.isArray(service.methods)) {
       return;
     }
 
     const kinds = new Map(
       service.methods.map((method: unknown) => {
-        const described = RecordUtility.isRecord(method) ? method : {};
+        const described = Parser.isRecord(method) ? method : {};
 
         return [String(described.localName ?? ''), described.methodKind];
       }),

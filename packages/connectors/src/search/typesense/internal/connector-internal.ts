@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IHttpLikeError } from './guards';
 import { EntryOutcomes, type TEntryClassification } from './outcomes';
@@ -150,7 +150,7 @@ export class TypesenseInternal {
   static classifyEntry(opts: { entry: unknown }): TEntryClassification {
     const { entry } = opts;
 
-    if (!RecordUtility.isRecord(entry)) {
+    if (!Parser.isRecord(entry)) {
       return { outcome: EntryOutcomes.FAILED, message: 'Malformed multi_search entry', code: 0 };
     }
 

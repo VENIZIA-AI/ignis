@@ -2,7 +2,7 @@ import type { AESAlgorithmType } from '@venizia/ignis-helpers';
 import { AES } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type {
   IJWTClaimsOptions,
   IJWTIssueClaims,
@@ -90,13 +90,13 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
       );
     }
 
-    if (options.verify !== undefined && !RecordUtility.isPlainRecord(options.verify)) {
+    if (options.verify !== undefined && !Parser.isPlainRecord(options.verify)) {
       throw fail(
         'verify must be an object | its checks (maxTokenAge, subject, ...) would be dropped silently',
       );
     }
 
-    const verify = RecordUtility.isPlainRecord(options.verify) ? options.verify : {};
+    const verify = Parser.isPlainRecord(options.verify) ? options.verify : {};
 
     for (const key of AbstractBearerTokenService.CLAIM_KEYS) {
       if (key in verify) {
@@ -108,7 +108,7 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
 
     const { claims } = options;
 
-    if (!RecordUtility.isPlainRecord(claims)) {
+    if (!Parser.isPlainRecord(claims)) {
       throw fail(
         'claims is required | pass claims: { issuer: string, audience: string | string[] }: a token signed with the same key for another purpose must not authenticate a request',
       );

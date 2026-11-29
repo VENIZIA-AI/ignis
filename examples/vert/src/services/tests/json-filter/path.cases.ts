@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,7 +18,7 @@ export class PathCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `JSON_FILTER_A_${ParseUtility.getUID()}`,
+            code: `JSON_FILTER_A_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -29,7 +29,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_B_${ParseUtility.getUID()}`,
+            code: `JSON_FILTER_B_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -40,7 +40,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_C_${ParseUtility.getUID()}`,
+            code: `JSON_FILTER_C_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -51,7 +51,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_D_${ParseUtility.getUID()}`,
+            code: `JSON_FILTER_D_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -62,7 +62,7 @@ export class PathCases extends BaseTestCases {
             },
           },
           {
-            code: `JSON_FILTER_E_${ParseUtility.getUID()}`,
+            code: `JSON_FILTER_E_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -79,10 +79,7 @@ export class PathCases extends BaseTestCases {
         '[CASE 1] PASSED | Created 5 records with nested JSON for filter tests',
       );
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 1] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 1] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -111,10 +108,7 @@ export class PathCases extends BaseTestCases {
         this.context.logger.error('[CASE 2] FAILED | Expected 1 record | got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 2] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 2] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -153,10 +147,7 @@ export class PathCases extends BaseTestCases {
         this.context.logger.error('[CASE 3] FAILED | Expected 2 records | got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 3] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 3] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -187,10 +178,7 @@ export class PathCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 15] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 15] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -209,13 +197,13 @@ export class PathCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `KEBAB_A_${ParseUtility.getUID()}`,
+            code: `KEBAB_A_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { 'user-id': 'usr-001', 'api-key': 'key-abc', 'created-at': '2025-01-01' },
           },
           {
-            code: `KEBAB_B_${ParseUtility.getUID()}`,
+            code: `KEBAB_B_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { 'user-id': 'usr-002', 'api-key': 'key-xyz', 'created-at': '2025-01-02' },
@@ -240,17 +228,14 @@ export class PathCases extends BaseTestCases {
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 17] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 17] FAILED | Error: %s', Parser.toError({ error }).message);
 
       try {
         await repo.deleteBy({ where: { group } });
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }

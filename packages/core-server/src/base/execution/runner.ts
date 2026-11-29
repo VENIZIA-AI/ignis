@@ -9,7 +9,7 @@ import {
   type IExecutionValues,
   type TExecutionRunOptions,
 } from '@venizia/ignis-helpers/core';
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { Authentication, RequestContextRegistry } from '@venizia/ignis-kernel';
 import { routePath } from 'hono/route';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -166,7 +166,7 @@ export class ExecutionRunner extends BaseHelper implements IExecutionRunner {
     const { value, seen } = opts;
     const isArray = Array.isArray(value);
 
-    if (!isArray && !RecordUtility.isPlainObject(value)) {
+    if (!isArray && !Parser.isPlainObject(value)) {
       return value;
     }
 

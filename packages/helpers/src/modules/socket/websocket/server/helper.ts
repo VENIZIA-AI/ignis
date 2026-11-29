@@ -1,4 +1,4 @@
-import { RecordUtility } from '@/utilities/record.utility';
+import { Parser } from '@/modules/parser';
 import { HTTP } from '@/common';
 import { type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
@@ -95,7 +95,7 @@ export class WebSocketServerHelper<
     MetadataType extends Record<string, unknown>,
   >(opts: TWebSocketAuthOptions<AuthDataType, MetadataType>) {
     return async (payload: unknown): Promise<IAuthSession<MetadataType> | undefined> => {
-      if (!RecordUtility.isPlainRecord(payload)) {
+      if (!Parser.isPlainRecord(payload)) {
         return undefined;
       }
 
@@ -307,7 +307,7 @@ export class WebSocketServerHelper<
   /** A peer's message off Redis. Type guard, so it keeps its positional `value`; `data` is the application's own. */
   private static isRedisMessage(value: unknown): value is IRedisSocketMessage {
     return (
-      RecordUtility.isRecord(value) &&
+      Parser.isRecord(value) &&
       typeof value.serverId === 'string' &&
       typeof value.event === 'string' &&
       WebSocketMessageTypes.isValid(value.type) &&

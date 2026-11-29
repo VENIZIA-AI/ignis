@@ -42,6 +42,10 @@ export const HELPERS_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
  * Not here: `createRedisHelper`. It has no one method to move to: `RedisHelperFactory.single`, `.cluster` and `.sentinel` each take
  * the options of one topology, so the call is rewritten by hand.
  *
+ * Not here, because the member each became is removed or gives another result: `int`, `float`, `isInt`, `isFloat`,
+ * `toCamel`, `keysToCamel`, `getUID`, `toTrimmed`, `getDeepProperty` and `parseArrayToMapWithKey`. Their calls are
+ * changed by hand.
+ *
  * Not here, and still a function or value: `applicationLogFormatter` (a value, not a function). `ApplicationLogger` is removed: `logger-scope.ts` moves
  * its calls to `LoggerFactory.getLogger([scope])`, a call on a class that no table entry can carry.
  */
@@ -72,11 +76,10 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     keepsOptions: true,
   },
 
-  // utilities/hr-time.utility.ts
   {
     modules: [ROOT],
     oldName: 'hrTime',
-    className: 'HrTimeUtility',
+    className: 'PerformanceUtility',
     method: 'getSeconds',
     params: [],
   },
@@ -131,97 +134,27 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     keepsOptions: true,
   },
 
-  // utilities/parse.utility.ts
-  {
-    modules: [ROOT],
-    oldName: 'getUID',
-    className: 'ParseUtility',
-    method: 'getUID',
-    params: [],
-  },
-  {
-    modules: [ROOT, CORE],
-    oldName: 'toCamel',
-    className: 'ParseUtility',
-    method: 'toCamel',
-    params: [{ key: 'input' }],
-  },
-  {
-    modules: [ROOT, CORE],
-    oldName: 'keysToCamel',
-    className: 'ParseUtility',
-    method: 'keysToCamel',
-    params: [{ key: 'source' }],
-  },
-  {
-    modules: [ROOT],
-    oldName: 'isInt',
-    className: 'ParseUtility',
-    method: 'isInt',
-    params: [{ key: 'input' }],
-  },
-  {
-    modules: [ROOT],
-    oldName: 'isFloat',
-    className: 'ParseUtility',
-    method: 'isFloat',
-    params: [{ key: 'input' }],
-  },
-  {
-    modules: [ROOT, CORE],
-    oldName: 'int',
-    className: 'ParseUtility',
-    method: 'toInt',
-    params: [{ key: 'input' }],
-  },
-  {
-    modules: [ROOT],
-    oldName: 'float',
-    className: 'ParseUtility',
-    method: 'toFloat',
-    params: [{ key: 'input' }, { key: 'digit', optional: true }],
-  },
+  // modules/parser
   {
     modules: [ROOT, CORE],
     oldName: 'toBoolean',
-    className: 'ParseUtility',
+    className: 'Parser',
     method: 'toBoolean',
     params: [{ key: 'input' }],
   },
   {
     modules: [ROOT],
-    oldName: 'parseArrayToMapWithKey',
-    className: 'ParseUtility',
-    method: 'parseArrayToMapWithKey',
-    params: [{ key: 'items' }, { key: 'key' }],
-  },
-  {
-    modules: [ROOT],
     oldName: 'toDelimitedArray',
-    className: 'ParseUtility',
+    className: 'Parser',
     method: 'toDelimitedArray',
     params: [{ key: 'input' }, { key: 'separator', optional: true }],
   },
   {
     modules: [ROOT, CORE],
     oldName: 'blankToUndefined',
-    className: 'ParseUtility',
+    className: 'Parser',
     method: 'blankToUndefined',
     params: [{ key: 'input' }],
-  },
-  {
-    modules: [ROOT],
-    oldName: 'toTrimmed',
-    className: 'ParseUtility',
-    method: 'toTrimmed',
-    params: [{ key: 'input' }],
-  },
-  {
-    modules: [ROOT],
-    oldName: 'getDeepProperty',
-    className: 'ParseUtility',
-    method: 'getDeepProperty',
-    params: [{ key: 'source' }, { key: 'path' }],
   },
 
   // utilities/sleep.utility.ts, modules/execution
@@ -249,11 +182,11 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     keepsOptions: true,
   },
 
-  // utilities/error.utility.ts
+  // modules/parser
   {
     modules: [ROOT],
     oldName: 'toError',
-    className: 'ErrorUtility',
+    className: 'Parser',
     method: 'toError',
     params: [{ key: 'error' }],
   },

@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ErrorUtility, ModuleUtility } from '@venizia/ignis-helpers';
+import { ModuleUtility, Parser } from '@venizia/ignis-helpers';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import {
   MailErrors,
@@ -82,7 +82,7 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
 
       return {
         success: false,
-        error: ErrorUtility.toError({ error }).message,
+        error: Parser.toError({ error }).message,
       };
     }
   }

@@ -9,7 +9,7 @@ import {
 import { WebSocketBindingKeys, WebSocketComponent } from '@venizia/ignis/websocket';
 import {
   AppEnvs,
-  ParseUtility,
+  Parser,
   RedisSingleHelper,
   type TWebSocketAuthenticateFn,
 } from '@venizia/ignis-helpers';
@@ -42,7 +42,7 @@ export class Application extends BaseApplication {
       name: 'websocket-redis',
       host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-        transform: (raw) => ParseUtility.toNumber({ input: raw }),
+        transform: (raw) => Parser.toNumber({ input: raw }),
         defaultValue: 16381,
       }),
       password: AppEnvs.get('APP_ENV_REDIS_PASSWORD') ?? '',

@@ -17,7 +17,7 @@ export class LoggerDebugGate {
 
   /**
    * A false word of a boolean setting, as `z.stringbool()` reads it, or a blank text; in any case, space around it
-   * allowed. `ParseUtility` reads it too: it lives here because this module is in the graph of `BaseHelper`, in a
+   * allowed. `Parser.toBoolean` reads it too: it lives here because this module is in the graph of `BaseHelper`, in a
    * browser bundle with a byte ceiling. No two `\s*` meet, so a long header costs linear time.
    */
   static readonly FALSE_WORDS = /^\s*(?:(?:false|0|no|off|n|disabled)\s*)?$/i;

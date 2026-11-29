@@ -1,4 +1,4 @@
-import { ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -37,7 +37,7 @@ export class CompositionCases extends BaseTestCases {
         );
       }
     } catch (e) {
-      this.context.logger.error('[LOGIC] FAILED | %s', ErrorUtility.toError({ error: e }).message);
+      this.context.logger.error('[LOGIC] FAILED | %s', Parser.toError({ error: e }).message);
     }
   }
 
@@ -66,7 +66,7 @@ export class CompositionCases extends BaseTestCases {
         );
       }
     } catch (e) {
-      this.context.logger.error('[LOGIC] FAILED | %s', ErrorUtility.toError({ error: e }).message);
+      this.context.logger.error('[LOGIC] FAILED | %s', Parser.toError({ error: e }).message);
     }
   }
 
@@ -103,7 +103,7 @@ export class CompositionCases extends BaseTestCases {
     } catch (e) {
       this.context.logger.error(
         '[LOGIC] FAILED | Stack overflow or parser error: %s',
-        ErrorUtility.toError({ error: e }).message,
+        Parser.toError({ error: e }).message,
       );
     }
   }
@@ -133,7 +133,7 @@ export class CompositionCases extends BaseTestCases {
         this.context.logger.error('[LOGIC] FAILED | Expected 1 record, got %d', results.length);
       }
     } catch (e) {
-      this.context.logger.error('[LOGIC] FAILED | %s', ErrorUtility.toError({ error: e }).message);
+      this.context.logger.error('[LOGIC] FAILED | %s', Parser.toError({ error: e }).message);
     }
   }
 }

@@ -1,6 +1,6 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { QueryOperators, Sorts } from '@venizia/ignis-filter';
 
 /** What a request filter holds that a query reads: `where`, `order`, the `include` scopes, and the `fields` that can decide the order it reads them in. */
@@ -163,7 +163,7 @@ export class RequestFilterGuard {
   }): void {
     const { filter, judge, tableName, walk } = opts;
 
-    if (!RecordUtility.isRecord(filter)) {
+    if (!Parser.isRecord(filter)) {
       return;
     }
 
@@ -198,7 +198,7 @@ export class RequestFilterGuard {
   }): void {
     const { where, judge, tableName, walk } = opts;
 
-    if (!RecordUtility.isRecord(where)) {
+    if (!Parser.isRecord(where)) {
       return;
     }
 
@@ -287,13 +287,13 @@ export class RequestFilterGuard {
         tableName,
       });
 
-      if (!RecordUtility.isRecord(entry)) {
+      if (!Parser.isRecord(entry)) {
         continue;
       }
 
       const { relation, scope } = entry;
 
-      if (typeof relation !== 'string' || !RecordUtility.isRecord(scope)) {
+      if (typeof relation !== 'string' || !Parser.isRecord(scope)) {
         continue;
       }
 

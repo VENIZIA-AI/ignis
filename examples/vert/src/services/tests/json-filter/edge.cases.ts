@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -16,10 +16,7 @@ export class EdgeCases extends BaseTestCases {
       const deleted = await repo.deleteBy({ where: { group: 'JSON_FILTER_TEST' } });
       this.context.logger.info('[CASE 16] PASSED | Deleted %d records', deleted.count);
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 16] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 16] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -38,19 +35,19 @@ export class EdgeCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `OBJ_A_${ParseUtility.getUID()}`,
+            code: `OBJ_A_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { role: 'admin', permissions: ['read', 'write'] },
           },
           {
-            code: `OBJ_B_${ParseUtility.getUID()}`,
+            code: `OBJ_B_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { role: 'user', permissions: ['read'] },
           },
           {
-            code: `OBJ_C_${ParseUtility.getUID()}`,
+            code: `OBJ_C_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { role: 'admin', permissions: ['read', 'write'] },
@@ -87,17 +84,14 @@ export class EdgeCases extends BaseTestCases {
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 18] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 18] FAILED | Error: %s', Parser.toError({ error }).message);
 
       try {
         await repo.deleteBy({ where: { group } });
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }
@@ -118,19 +112,19 @@ export class EdgeCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `EMPTY_A_${ParseUtility.getUID()}`,
+            code: `EMPTY_A_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { name: 'A', metadata: {} },
           },
           {
-            code: `EMPTY_B_${ParseUtility.getUID()}`,
+            code: `EMPTY_B_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { name: 'B', metadata: { key: 'value' } },
           },
           {
-            code: `EMPTY_C_${ParseUtility.getUID()}`,
+            code: `EMPTY_C_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { name: 'C', metadata: {} },
@@ -163,17 +157,14 @@ export class EdgeCases extends BaseTestCases {
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 19] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 19] FAILED | Error: %s', Parser.toError({ error }).message);
 
       try {
         await repo.deleteBy({ where: { group } });
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }
@@ -196,31 +187,31 @@ export class EdgeCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `MIXED_A_${ParseUtility.getUID()}`,
+            code: `MIXED_A_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: 5, status: 'active' }, // Number
           },
           {
-            code: `MIXED_B_${ParseUtility.getUID()}`,
+            code: `MIXED_B_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: 'high', status: 'active' }, // String! Previously would crash
           },
           {
-            code: `MIXED_C_${ParseUtility.getUID()}`,
+            code: `MIXED_C_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: 10, status: 'pending' }, // Number
           },
           {
-            code: `MIXED_D_${ParseUtility.getUID()}`,
+            code: `MIXED_D_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { priority: null, status: 'inactive' }, // Null! Previously would crash
           },
           {
-            code: `MIXED_E_${ParseUtility.getUID()}`,
+            code: `MIXED_E_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: { status: 'unknown' }, // Missing field! Previously would crash
@@ -266,10 +257,7 @@ export class EdgeCases extends BaseTestCases {
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 20] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 20] FAILED | Error: %s', Parser.toError({ error }).message);
       this.context.logger.error(
         '[CASE 20] This likely means numeric casting crashed on non-numeric values',
       );
@@ -279,7 +267,7 @@ export class EdgeCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }

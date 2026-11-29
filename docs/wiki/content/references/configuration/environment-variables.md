@@ -171,7 +171,7 @@ import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BaseDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -189,7 +189,7 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
         port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-          transform: raw => ParseUtility.toNumber({ input: raw }),
+          transform: raw => Parser.toNumber({ input: raw }),
           defaultValue: 5432,
         }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
@@ -367,7 +367,7 @@ APP_ENV_MAIL_REFRESH_TOKEN=your-oauth2-refresh-token
 |----------|----------|---------|-------------|
 | `APP_ENV_AUTO_PROVISION_COLLECTION` | No | `false` | Lets a search datasource create a missing collection on first use |
 
-`APP_ENV_AUTO_PROVISION_COLLECTION` is read with [`ParseUtility.toBoolean`](/references/utilities/parse): a value that is no boolean word stops the boot. The `autoProvision` constructor option overrides it.
+`APP_ENV_AUTO_PROVISION_COLLECTION` is read with [`Parser.toBoolean`](/references/utilities/parse): a value that is no boolean word stops the boot. The `autoProvision` constructor option overrides it.
 
 > [!CAUTION] Removed on 2026-09-11: the DS name variables
 > `APP_ENV_APPLICATION_DS_MIGRATION`, `APP_ENV_APPLICATION_DS_AUTHORIZE` and

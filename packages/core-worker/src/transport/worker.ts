@@ -1,5 +1,5 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { RecordUtility, RequestIdGenerator } from '@venizia/ignis-helpers/core';
+import { RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
 import { BffEnvelope } from '@/envelope/encode';
 import { BffEnvelopeGuard } from '@/envelope/guard';
 import type { IBffTransport } from './common/types';
@@ -71,7 +71,7 @@ export class WorkerBffTransport extends BaseHelper implements IBffTransport {
     // and none of those carry an `id` this transport is waiting on.
     const data: unknown = event.data;
 
-    if (!RecordUtility.isRecord(data)) {
+    if (!Parser.isRecord(data)) {
       return;
     }
 

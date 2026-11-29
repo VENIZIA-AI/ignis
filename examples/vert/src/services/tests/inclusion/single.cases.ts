@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,18 +18,18 @@ export class SingleCases extends BaseTestCases {
       // Create products
       const products = await productRepo.createAll({
         data: [
-          { name: 'Product A', code: `PROD_A_${ParseUtility.getUID()}`, price: 100 },
-          { name: 'Product B', code: `PROD_B_${ParseUtility.getUID()}`, price: 200 },
-          { name: 'Product C', code: `PROD_C_${ParseUtility.getUID()}`, price: 300 },
+          { name: 'Product A', code: `PROD_A_${UuidHelper.getInstance().v4()}`, price: 100 },
+          { name: 'Product B', code: `PROD_B_${UuidHelper.getInstance().v4()}`, price: 200 },
+          { name: 'Product C', code: `PROD_C_${UuidHelper.getInstance().v4()}`, price: 300 },
         ],
       });
 
       // Create sale channels
       const channels = await saleChannelRepo.createAll({
         data: [
-          { name: 'Online Store', code: `ONLINE_${ParseUtility.getUID()}` },
-          { name: 'Retail Store', code: `RETAIL_${ParseUtility.getUID()}` },
-          { name: 'Wholesale', code: `WHOLESALE_${ParseUtility.getUID()}` },
+          { name: 'Online Store', code: `ONLINE_${UuidHelper.getInstance().v4()}` },
+          { name: 'Retail Store', code: `RETAIL_${UuidHelper.getInstance().v4()}` },
+          { name: 'Wholesale', code: `WHOLESALE_${UuidHelper.getInstance().v4()}` },
         ],
       });
 
@@ -52,10 +52,7 @@ export class SingleCases extends BaseTestCases {
         '[CASE 1] PASSED | Created 3 products, 3 channels, 6 junction records',
       );
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 1] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 1] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -104,10 +101,7 @@ export class SingleCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 2] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 2] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -156,10 +150,7 @@ export class SingleCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 3] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 3] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -212,10 +203,7 @@ export class SingleCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 4] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 4] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

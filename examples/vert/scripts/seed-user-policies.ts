@@ -16,24 +16,24 @@ import {
   AuthorizationDecisions,
   AuthorizationPolicyBuilder,
 } from '@venizia/ignis';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
 
 const pool = new Pool({
-  host: ParseUtility.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',
+  host: Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',
   port: parseInt(
-    ParseUtility.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_PORT') }) ?? '5432',
+    Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_PORT') }) ?? '5432',
   ),
   database:
-    ParseUtility.blankToUndefined({
+    Parser.blankToUndefined({
       input: AppEnvs.get('APP_ENV_POSTGRES_DATABASE'),
     }) ?? 'db',
   user:
-    ParseUtility.blankToUndefined({
+    Parser.blankToUndefined({
       input: AppEnvs.get('APP_ENV_POSTGRES_USERNAME'),
     }) ?? 'postgres',
   password:
-    ParseUtility.blankToUndefined({
+    Parser.blankToUndefined({
       input: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD'),
     }) ?? 'password',
 });

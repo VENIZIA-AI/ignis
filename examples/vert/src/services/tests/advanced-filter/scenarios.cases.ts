@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -40,10 +40,7 @@ export class ScenariosCases extends BaseTestCases {
         );
       }
     } catch (e) {
-      this.context.logger.error(
-        '[SCENARIO] FAILED | %s',
-        ErrorUtility.toError({ error: e }).message,
-      );
+      this.context.logger.error('[SCENARIO] FAILED | %s', Parser.toError({ error: e }).message);
     }
   }
 
@@ -84,10 +81,7 @@ export class ScenariosCases extends BaseTestCases {
         results.map((r) => ({ code: r.code, created: (r.jValue as any)?.metadata?.created })),
       );
     } catch (e) {
-      this.context.logger.error(
-        '[SCENARIO] FAILED | %s',
-        ErrorUtility.toError({ error: e }).message,
-      );
+      this.context.logger.error('[SCENARIO] FAILED | %s', Parser.toError({ error: e }).message);
     }
   }
 
@@ -101,7 +95,7 @@ export class ScenariosCases extends BaseTestCases {
 
     try {
       const channel = await this.context.saleChannelRepository.create({
-        data: { name: 'AdvChannel', code: `CH_${ParseUtility.getUID()}` },
+        data: { name: 'AdvChannel', code: `CH_${UuidHelper.getInstance().v4()}` },
       });
       const products = await this.context.productRepository.find({
         filter: { where: { code: { like: 'P_ADV_1%' } } },
@@ -168,7 +162,7 @@ export class ScenariosCases extends BaseTestCases {
     } catch (e) {
       this.context.logger.warn(
         '[RELATION] SKIPPED/FAILED | Error: %s',
-        ErrorUtility.toError({ error: e }).message,
+        Parser.toError({ error: e }).message,
       );
     }
   }

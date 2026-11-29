@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class RollbackCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 2] Rollback on Error - Data should NOT persist after rollback');
 
-    const code1 = `TX_ROLLBACK_ERR_${ParseUtility.getUID()}`;
+    const code1 = `TX_ROLLBACK_ERR_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -32,7 +32,7 @@ export class RollbackCases extends BaseTestCases {
       await transaction.rollback();
       this.context.logger.info(
         '[CASE 2] Error caught, transaction rolled back: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
 
       const result = await repo.findOne({ filter: { where: { code: code1 } } });
@@ -53,7 +53,7 @@ export class RollbackCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 3] Explicit Rollback - Manual rollback discards changes');
 
-    const code = `TX_EXPLICIT_ROLLBACK_${ParseUtility.getUID()}`;
+    const code = `TX_EXPLICIT_ROLLBACK_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -85,7 +85,7 @@ export class RollbackCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 16] Rollback Verifies No Data Persisted');
 
-    const group = `TX_VERIFY_ROLLBACK_${ParseUtility.getUID()}`;
+    const group = `TX_VERIFY_ROLLBACK_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -136,7 +136,7 @@ export class RollbackCases extends BaseTestCases {
       } catch (rollbackError) {
         this.context.logger.error(
           'Rollback failed: %s',
-          ErrorUtility.toError({ error: rollbackError }).message,
+          Parser.toError({ error: rollbackError }).message,
         );
       }
 

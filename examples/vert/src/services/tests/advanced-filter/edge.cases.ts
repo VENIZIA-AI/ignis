@@ -1,4 +1,4 @@
-import { ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -33,7 +33,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (e) {
       this.context.logger.info(
         '[TYPE] PASSED | Strict type validation prevented invalid type: %s',
-        ErrorUtility.toError({ error: e }).message,
+        Parser.toError({ error: e }).message,
       );
     }
   }
@@ -56,7 +56,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (e) {
       this.context.logger.info(
         '[TYPE] PASSED | Query caught invalid null: %s',
-        ErrorUtility.toError({ error: e }).message,
+        Parser.toError({ error: e }).message,
       );
     }
   }
@@ -89,7 +89,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (e) {
       this.context.logger.error(
         '[STRESS] FAILED | Stack overflow or DB error: %s',
-        ErrorUtility.toError({ error: e }).message,
+        Parser.toError({ error: e }).message,
       );
     }
   }
@@ -119,7 +119,7 @@ export class EdgeCases extends BaseTestCases {
       // Expected error: Invalid JSON path or Column not found
       this.context.logger.info(
         '[SECURITY] PASSED | Caught malicious/invalid path: %s',
-        ErrorUtility.toError({ error: e }).message,
+        Parser.toError({ error: e }).message,
       );
     }
   }

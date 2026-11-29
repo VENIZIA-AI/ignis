@@ -71,9 +71,9 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     ]);
   });
 
-  test('an env value compared with a boolean word names ParseUtility.toBoolean', () => {
+  test('an env value compared with a boolean word names Parser.toBoolean', () => {
     const message =
-      "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => ParseUtility.toBoolean({ input: raw, name: key }) })`, not a comparison with `'true'` or `'false'`: `import { ParseUtility } from '@venizia/ignis-helpers/core';`";
+      "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`false` is an example default), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`";
 
     for (const code of [
       "const a = AppEnvs.get('APP_ENV_A') === 'true';",
@@ -88,7 +88,8 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       "const a = AppEnvs.get('APP_ENV_A') === 'yearly';",
       "const a = map.get('APP_ENV_A') === 'true';",
       "const a = AppEnvs.get('APP_ENV_A') === undefined;",
-      "const a = ParseUtility.toBoolean({ input: AppEnvs.get('APP_ENV_A') });",
+      "const a = Parser.toBoolean({ input: AppEnvs.get('APP_ENV_A') });",
+      "const a = AppEnvs.get('APP_ENV_A', { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: 'APP_ENV_A' })), defaultValue: false });",
     ]) {
       expect(lint(code)).toEqual([]);
     }

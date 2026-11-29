@@ -1,5 +1,5 @@
 import { defineConfig } from 'drizzle-kit';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 /**
  * drizzle-kit reads the model files directly: no compiled re-export step is needed, unlike an
@@ -12,7 +12,7 @@ export default defineConfig({
   schema: './src/models/*.model.ts',
   dbCredentials: {
     url:
-      ParseUtility.blankToUndefined({ input: AppEnvs.get('APP_ENV_SQLITE_URL') }) ??
+      Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_SQLITE_URL') }) ??
       'file:./app_data/database/local.db',
   },
 });

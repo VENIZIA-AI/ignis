@@ -1,5 +1,5 @@
 import { FilterKeys } from '@venizia/ignis-filter';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import {
   QueryOperators,
   RepositoryErrorCodes,
@@ -99,7 +99,7 @@ export class ScopeWriteGuard {
         }
 
         for (const part of value) {
-          if (!RecordUtility.isRecord(part)) {
+          if (!Parser.isRecord(part)) {
             return "an 'and' member is not an object";
           }
 
@@ -172,7 +172,7 @@ export class ScopeWriteGuard {
     const allowed: TAllowed = new Map();
 
     for (const branch of branches) {
-      const entries = RecordUtility.isRecord(branch) ? Object.entries(branch) : [];
+      const entries = Parser.isRecord(branch) ? Object.entries(branch) : [];
 
       if (entries.length !== 1) {
         return "an 'or' branch with several conditions cannot be checked on a write";
@@ -239,7 +239,7 @@ export class ScopeWriteGuard {
       return value.every(isScalar) ? allowing(value) : 'a list with a non-scalar entry';
     }
 
-    if (!RecordUtility.isRecord(value)) {
+    if (!Parser.isRecord(value)) {
       return 'an unsupported condition';
     }
 
@@ -328,7 +328,7 @@ export class ScopeWriteGuard {
 
         for (const part of value) {
           const narrowed = ScopeWriteGuard.withoutShared({
-            where: RecordUtility.isPlainRecord(part) ? part : {},
+            where: Parser.isPlainRecord(part) ? part : {},
           });
 
           if (narrowed.outcome === 'unverifiable') {
@@ -405,7 +405,7 @@ export class ScopeWriteGuard {
       return list(value);
     }
 
-    if (!RecordUtility.isPlainRecord(value)) {
+    if (!Parser.isPlainRecord(value)) {
       return { outcome: 'unverifiable', reason: 'an unsupported condition' };
     }
 
@@ -635,7 +635,7 @@ export class ScopeWriteGuard {
     }
 
     const current = row[json.column];
-    const base = RecordUtility.isPlainObject(current) ? current : {};
+    const base = Parser.isPlainObject(current) ? current : {};
 
     return { ...row, [json.column]: { ...base, [json.member]: value } };
   }

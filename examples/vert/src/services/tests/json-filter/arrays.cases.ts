@@ -1,4 +1,4 @@
-import { ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -30,10 +30,7 @@ export class ArraysCases extends BaseTestCases {
         this.context.logger.error('[CASE 4] FAILED | Expected 1 record | got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 4] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 4] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -74,10 +71,7 @@ export class ArraysCases extends BaseTestCases {
         this.context.logger.error('[CASE 9] FAILED | Expected 3 records | got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 9] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 9] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -123,10 +117,7 @@ export class ArraysCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 10] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 10] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -164,10 +155,7 @@ export class ArraysCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 11] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 11] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -221,10 +209,7 @@ export class ArraysCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 13] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 13] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -265,10 +250,7 @@ export class ArraysCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 14] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 14] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

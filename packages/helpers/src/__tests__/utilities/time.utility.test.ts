@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { Execution } from '@/modules/execution';
-import { HrTimeUtility } from '@/utilities';
+import { PerformanceUtility } from '@/utilities';
 
 describe('sleep', () => {
   test('resolves after at least the requested delay', async () => {
@@ -15,10 +15,10 @@ describe('sleep', () => {
   });
 });
 
-describe('hrTime', () => {
+describe('PerformanceUtility.getSeconds', () => {
   test('returns a monotonically non-decreasing second-resolution float', () => {
-    const first = HrTimeUtility.getSeconds();
-    const second = HrTimeUtility.getSeconds();
+    const first = PerformanceUtility.getSeconds();
+    const second = PerformanceUtility.getSeconds();
 
     expect(typeof first).toBe('number');
     expect(second).toBeGreaterThanOrEqual(first);

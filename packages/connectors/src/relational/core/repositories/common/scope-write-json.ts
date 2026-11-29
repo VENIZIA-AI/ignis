@@ -1,5 +1,5 @@
 import { FilterKeys } from '@venizia/ignis-filter';
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { ScopeOperations } from '@venizia/ignis-kernel';
 import type { TScopeOperation } from '@venizia/ignis-kernel';
 
@@ -83,7 +83,7 @@ export class ScopeJsonKey {
     }
 
     // A literal object only: an array, a string, a number, a Date or a raw `sql` value is not a JSON object the guard can read.
-    if (!RecordUtility.isPlainObject(value)) {
+    if (!Parser.isPlainObject(value)) {
       return { type: 'denied', detail: 'the JSON column is not an object' };
     }
 

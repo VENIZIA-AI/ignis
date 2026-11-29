@@ -2,7 +2,7 @@ import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 import { SearchErrors } from '@/search/core/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { ApplicationError } from '@venizia/ignis-helpers/core';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
 /** Engine-agnostic error plumbing shared by every search connector; backend-specific classification (what counts as 404/409) lives in each backend's own internal helper. */
@@ -18,7 +18,7 @@ export class SearchConnectorInternal {
   static readHttpStatus(opts: { error: unknown }): number | undefined {
     const { error } = opts;
 
-    if (!RecordUtility.isRecord(error)) {
+    if (!Parser.isRecord(error)) {
       return undefined;
     }
 
@@ -28,7 +28,7 @@ export class SearchConnectorInternal {
 
     const response = error['response'];
 
-    return RecordUtility.isRecord(response) && typeof response['status'] === 'number'
+    return Parser.isRecord(response) && typeof response['status'] === 'number'
       ? response['status']
       : undefined;
   }
@@ -37,7 +37,7 @@ export class SearchConnectorInternal {
   static readEngineMessage(opts: { error: unknown }): string | undefined {
     const { error } = opts;
 
-    if (!RecordUtility.isRecord(error)) {
+    if (!Parser.isRecord(error)) {
       return undefined;
     }
 
@@ -48,7 +48,7 @@ export class SearchConnectorInternal {
     }
 
     const cause = error['cause'];
-    const causeMessage = RecordUtility.isRecord(cause) ? cause['message'] : undefined;
+    const causeMessage = Parser.isRecord(cause) ? cause['message'] : undefined;
 
     return typeof causeMessage === 'string' && causeMessage.trim() !== ''
       ? causeMessage

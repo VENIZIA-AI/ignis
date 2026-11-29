@@ -77,8 +77,8 @@ Use consistent prefixes based on function purpose:
 |--------|---------|----------|
 | `generate*` | Create column definitions / schemas | `PostgresIdEnricher.generateColumnDefs()`, `PostgresTzEnricher.generateColumnDefs()` |
 | `build*` | Construct complex objects | `buildValueCondition()`, `buildJsonOrderBy()` |
-| `to*` | Convert/transform data | `ParseUtility.toCamel()`, `ParseUtility.toBoolean()` |
-| `is*` | Boolean validation/check | `ApplicationError.isApplicationError()`, `ParseUtility.isInt()`, `ParseUtility.isFloat()`, `Execution.isPromiseLike()` |
+| `to*` | Convert/transform data | `Parser.toCamelCase()`, `Parser.toBoolean()` |
+| `is*` | Boolean validation/check | `ApplicationError.isApplicationError()`, `Parser.isRecord()`, `Execution.isPromiseLike()` |
 | `has*` | Boolean ownership check | `hasBucket()`, `hasPermission()` |
 | `assert*` | Throws when the condition fails, returns nothing | `assertBucketExists()`, `assertOwner()` |
 | `extract*` | Pull out specific parts | `extractTimestamp()`, `extractWorkerId()`, `extractSequence()` |
@@ -107,12 +107,12 @@ const condition = buildValueCondition(column, value);
 const orderBy = buildJsonOrderBy(schema, path, direction);
 
 // Converters - transform data types
-const camelCase = ParseUtility.toCamel({ input: 'snake_case' });
-const bool = ParseUtility.toBoolean({ input: 'true' });
+const camelCase = Parser.toCamelCase({ input: 'snake_case' });
+const bool = Parser.toBoolean({ input: 'true' });
 
 // Validators - boolean checks
 if (ApplicationError.isApplicationError(error)) { /* ... */ }
-if (ParseUtility.isInt({ input: value })) { /* ... */ }
+if (Parser.isRecord(value)) { /* ... */ }
 if (Execution.isPromiseLike(result)) { /* ... */ }
 
 // Extractors - pull specific data

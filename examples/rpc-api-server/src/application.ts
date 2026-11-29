@@ -16,7 +16,7 @@ import {
   SignInRequestSchema,
   SignUpRequestSchema,
 } from '@venizia/ignis';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import appInfo from '../package.json';
 import {
   ChangePasswordResponseSchema,
@@ -44,7 +44,7 @@ export class Application extends BaseApplication {
         claims: { issuer: 'rpc-api-server', audience: 'rpc-api-server' },
         getTokenExpiresFn: () =>
           AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
-            transform: (raw) => ParseUtility.toNumber({ input: raw }),
+            transform: (raw) => Parser.toNumber({ input: raw }),
             defaultValue: ONE_DAY_IN_SECONDS,
           }),
       },

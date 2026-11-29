@@ -1,5 +1,5 @@
 import { service } from '@venizia/ignis';
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestService } from './base-test.service';
 
 // ----------------------------------------------------------------
@@ -35,7 +35,7 @@ export class JsonOrderByTestService extends BaseTestService {
       await repo.createAll({
         data: [
           {
-            code: `JSON_TEST_A_${ParseUtility.getUID()}`,
+            code: `JSON_TEST_A_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -46,7 +46,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_B_${ParseUtility.getUID()}`,
+            code: `JSON_TEST_B_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -57,7 +57,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_C_${ParseUtility.getUID()}`,
+            code: `JSON_TEST_C_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -68,7 +68,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_D_${ParseUtility.getUID()}`,
+            code: `JSON_TEST_D_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -79,7 +79,7 @@ export class JsonOrderByTestService extends BaseTestService {
             },
           },
           {
-            code: `JSON_TEST_E_${ParseUtility.getUID()}`,
+            code: `JSON_TEST_E_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.JSON,
             jValue: {
@@ -94,7 +94,7 @@ export class JsonOrderByTestService extends BaseTestService {
 
       this.logger.info('[CASE 1] PASSED | Created 5 records with nested JSON');
     } catch (error) {
-      this.logger.error('[CASE 1] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.logger.error('[CASE 1] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -160,7 +160,7 @@ export class JsonOrderByTestService extends BaseTestService {
         this.logger.error('[CASE 2] FAILED | DESC order incorrect');
       }
     } catch (error) {
-      this.logger.error('[CASE 2] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.logger.error('[CASE 2] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -225,7 +225,7 @@ export class JsonOrderByTestService extends BaseTestService {
         this.logger.error('[CASE 3] FAILED | Nested field DESC incorrect');
       }
     } catch (error) {
-      this.logger.error('[CASE 3] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.logger.error('[CASE 3] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -282,7 +282,7 @@ export class JsonOrderByTestService extends BaseTestService {
         this.logger.error('[CASE 4] FAILED | Expected: %j | Got: %j', sortedTagsDesc, descTags);
       }
     } catch (error) {
-      this.logger.error('[CASE 4] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.logger.error('[CASE 4] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -314,7 +314,7 @@ export class JsonOrderByTestService extends BaseTestService {
         this.logger.error('[CASE 5] FAILED | Expected 5 records | got: %d', result.length);
       }
     } catch (error) {
-      this.logger.error('[CASE 5] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -366,7 +366,7 @@ export class JsonOrderByTestService extends BaseTestService {
         );
       }
     } catch (error) {
-      this.logger.error('[CASE 6] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.logger.error('[CASE 6] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -381,7 +381,7 @@ export class JsonOrderByTestService extends BaseTestService {
       const deleted = await repo.deleteBy({ where: { group: 'JSON_ORDER_TEST' } });
       this.logger.info('[CASE 7] PASSED | Deleted %d records', deleted.count);
     } catch (error) {
-      this.logger.error('[CASE 7] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.logger.error('[CASE 7] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

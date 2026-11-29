@@ -16,6 +16,7 @@ export * from './modules/network/http-request/fetcher/common';
 // re-implement one.
 export * from './modules/network/http-request/fetcher/native-fetcher';
 export * from './modules/network/http-request/base-network-request.helper';
+export { Parser } from './modules/parser';
 export * from './modules/pool';
 export * from './modules/queue/internal/hf';
 export * from './modules/temporal';
@@ -40,7 +41,7 @@ export { RetryBackoffStrategies, RetryJitterModes } from './modules/retry/common
 export type { TRetryBackoffStrategy, TRetryJitterMode } from './modules/retry/common/constants';
 export type { IRetryBackoffOptions, IRetryContext } from './modules/retry/common/types';
 export { RetryUtility } from './utilities/retry.utility';
-export { SlugUtility } from './utilities/slug.utility';
+export { SlugHelper } from './modules/slug/helper';
 export { TreeBuilder } from './modules/tree/builder';
 export type {
   IBuildOptions,
@@ -64,7 +65,6 @@ export { TreeWalker } from './modules/tree/walk';
 export { BuildInfoRegistry } from './utilities/build-info.utility';
 export type { IBuildInfo, TBuildInfoRecord } from './utilities/build-info.utility';
 export { EchoUtility } from './utilities/echo.utility';
-export { ParseUtility } from './utilities/parse.utility';
 export { PerformanceUtility } from './utilities/performance.utility';
 export { Execution, ExecutionFrames, ExecutionModes } from './modules/execution';
 export type {
@@ -74,7 +74,6 @@ export type {
   TExecutionMode,
   TExecutionRunOptions,
 } from './modules/execution';
-export { RecordUtility } from './utilities/record.utility';
 export { FormBodyUtility, RequestBodyErrors } from './utilities/form-body.utility';
 export { ProjectRootRegistry } from './utilities/project-root.utility';
 

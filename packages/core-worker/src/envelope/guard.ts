@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import type {
   IBffErrorEnvelope,
   IBffRequestEnvelope,
@@ -10,14 +10,14 @@ import type {
 export class BffEnvelopeGuard {
   /** The `id` of a message that carries one. Without it, no caller can be answered. */
   static readId(data: unknown): string | undefined {
-    return RecordUtility.isRecord(data) && typeof data.id === 'string' && data.id.length > 0
+    return Parser.isRecord(data) && typeof data.id === 'string' && data.id.length > 0
       ? data.id
       : undefined;
   }
 
   static isRequest(data: unknown): data is IBffRequestEnvelope {
     return (
-      RecordUtility.isRecord(data) &&
+      Parser.isRecord(data) &&
       BffEnvelopeGuard.readId(data) !== undefined &&
       typeof data.method === 'string' &&
       typeof data.url === 'string' &&
@@ -28,7 +28,7 @@ export class BffEnvelopeGuard {
 
   static isResponse(data: unknown): data is IBffResponseEnvelope {
     return (
-      RecordUtility.isRecord(data) &&
+      Parser.isRecord(data) &&
       BffEnvelopeGuard.readId(data) !== undefined &&
       typeof data.status === 'number' &&
       (data.statusText === undefined || typeof data.statusText === 'string') &&
@@ -40,10 +40,10 @@ export class BffEnvelopeGuard {
   /** `args` is not checked: the type leaves it `unknown`. */
   static isError(data: unknown): data is IBffErrorEnvelope {
     return (
-      RecordUtility.isRecord(data) &&
+      Parser.isRecord(data) &&
       BffEnvelopeGuard.readId(data) !== undefined &&
       typeof data.statusCode === 'number' &&
-      RecordUtility.isRecord(data.error) &&
+      Parser.isRecord(data.error) &&
       typeof data.error.text === 'string' &&
       (data.error.code === undefined || typeof data.error.code === 'string')
     );

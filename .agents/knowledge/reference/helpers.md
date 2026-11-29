@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Package: [helpers](/packages/helpers.md).
 
-**45 helper classes across 19 modules, 13 utilities.**
+**46 helper classes across 20 modules, 8 utilities.**
 
 ## Modules
 
@@ -23,12 +23,13 @@ generated:
 | `execution/` | _(see source)_ |
 | `logger/` | _(see source)_ |
 | `network/` | `AbstractNetworkFetchableHelper` |
+| `parser/` | _(see source)_ |
 | `pool/` | `AbstractPoolHelper` · `BasePoolHelper` |
 | `queue/` | `BaseKafkaHelper` · `BullMQHelper` · `HfQueueHelper` · `KafkaAdminHelper` · `KafkaConsumerHelper` · `KafkaProducerHelper` · `KafkaSchemaRegistryHelper` · `MQTTClientHelper` · `SequentialQueueHelper` |
 | `redis/` | `AbstractRedisHelper` · `RedisClusterHelper` · `RedisSentinelHelper` · `RedisSingleHelper` |
 | `retry/` | _(see source)_ |
 | `secrets/` | `AbstractSecretsHelper` · `DotenvVaultHelper` · `HashiCorpVaultHelper` · `SystemEnvsHelper` |
-| `slug/` | _(see source)_ |
+| `slug/` | `SlugHelper` |
 | `socket/` | `SocketIOClientHelper` · `SocketIOServerHelper` · `WebSocketDeliveryHelper` · `WebSocketServerHelper` |
 | `storage/` | `BaseStorageHelper` · `BunS3Helper` · `DiskHelper` · `MemoryStorageHelper` |
 | `temporal/` | `AbstractTemporalHelper` · `TemporalHelper` |
@@ -38,4 +39,4 @@ generated:
 
 ## Utilities
 
-`build-info` · `echo` · `error` · `form-body` · `hr-time` · `module` · `parse` · `performance` · `project-root` · `record` · `request` · `retry` · `slug`
+`build-info` · `echo` · `form-body` · `module` · `performance` · `project-root` · `request` · `retry`

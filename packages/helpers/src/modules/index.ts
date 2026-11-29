@@ -6,6 +6,7 @@ export * from './error';
 export * from './execution';
 export * from './logger';
 export * from './network';
+export * from './parser';
 export * from './pool';
 export * from './queue';
 export * from './redis';

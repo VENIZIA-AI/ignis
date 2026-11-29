@@ -486,7 +486,7 @@ export interface ISearchDataSourceOptions<Settings extends object = {}> {
     /**
      * Auto-provision discovered collections on configure().
      *
-     * @default `APP_ENV_AUTO_PROVISION_COLLECTION` read by `ParseUtility.toBoolean`: `false` when unset
+     * @default `APP_ENV_AUTO_PROVISION_COLLECTION` read by `Parser.toBoolean`: `false` when unset
      */
     autoProvision?: boolean;
 }

@@ -7,7 +7,7 @@ import {
   type TValueOrPromise,
 } from '@venizia/ignis';
 import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
-import { AppEnvs, ParseUtility, RedisSingleHelper } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser, RedisSingleHelper } from '@venizia/ignis-helpers';
 import type { TSocketIOAuthenticateFn } from '@venizia/ignis-helpers/socket-io';
 import appInfo from '../package.json';
 
@@ -38,7 +38,7 @@ export class Application extends BaseApplication {
       name: 'socket-io-redis',
       host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-        transform: (raw) => ParseUtility.toNumber({ input: raw }),
+        transform: (raw) => Parser.toNumber({ input: raw }),
         defaultValue: 16380,
       }),
       password: AppEnvs.get('APP_ENV_REDIS_PASSWORD') ?? '',

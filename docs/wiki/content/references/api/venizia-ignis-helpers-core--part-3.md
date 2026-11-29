@@ -9,76 +9,135 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 3 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
-## `ParseUtility`
+## `Parser`
 
-*class*
-
-Number, string and key conversions that tolerate bad input; no node import, so it ships on `/core`.
+*namespace*
 
 ````ts
-export declare class ParseUtility {
+export declare namespace Parser {
     /**
-     * Rounds at a decimal precision, shifting the exponent rather than multiplying: `1.005` at 2 is
-     * `1.01` here, where `Math.round(1.005 * 100) / 100` gives `1`.
+     * A trimmed value, or `undefined` when the input is absent or carries nothing but whitespace.
      *
-     * Hand-written to keep lodash out of a browser bundle. One deliberate difference from `lodash/round`:
-     * a result of negative zero is normalised to `0`. They compare equal, stringify the same and
-     * serialise the same, so nothing downstream can tell - checked across 114 value/precision pairs, and
-     * the sign of zero was the only disagreement.
-     */
-    private static round;
-    /**
-     * A rejected value for an error message: a number as `String` writes it (`NaN`, `Infinity`; JSON would write
-     * `null`), a string quoted and escaped, anything else as `EchoUtility.toSafeEcho` writes it. Longer than
-     * `ECHO_LIMIT` characters, it is cut and ends with an ellipsis, so a long value cannot flood a log line.
-     */
-    private static echoRejected;
-    /** Arrays stay arrays - mapping one through the object branch would turn it into an index-keyed object - but their object elements still need their keys camelized. Dates are opaque values. */
-    private static camelizeValue;
-    /**
-     * Ten uppercase base36 characters (`0-9A-Z`) from the platform CSPRNG, about 51 bits. Two draws of
-     * five characters, because one draw covers at most `2 ** 48` and ten base36 characters need more.
-     * A throwaway key for a test or a label, not a secret: use `TokenUidHelper` for a secret.
-     */
-    static getUID(): string;
-    static toCamel(opts: {
-        input: string;
-    }): string;
-    static keysToCamel(opts: {
-        source: object;
-    }): Record<string, unknown>;
-    static isInt(opts: {
-        input: unknown;
-    }): boolean;
-    static isFloat(opts: {
-        input: unknown;
-    }): boolean;
-    /**
-     * Parses an integer, TOTAL by design: it always answers a number, and answers `0` for anything it
-     * cannot parse - `undefined`, `''`, `'abc'`.
-     *
-     * That makes `ParseUtility.toInt({ input }) ?? fallback` dead code, because the left side is never
-     * nullish: a missing port reads `0` and a missing retry budget reads `0`, which through
-     * `AbstractRedisHelper.buildRetryStrategy` means "give up after the first failure". Read an environment
-     * number with `toNumber`, which answers `undefined` when nothing is set and refuses what is not a number:
+     * Written for environment reads. `KEY=` in a deployment file is a pipeline that forgot to export the
+     * value, but `process.env.KEY` answers `''` for it, and `''` walks straight past `??`:
      *
      * ```ts
-     * AppEnvs.get(KEY, {
-     *   transform: (raw) => ParseUtility.toNumber({ input: raw }),
-     *   defaultValue: 6379,
-     * });
+     * process.env.APP_ENV_LOGGER_FORMAT ?? 'text'                                     // '' when the line is blank
+     * Parser.blankToUndefined({ input: process.env.APP_ENV_LOGGER_FORMAT }) ?? 'text' // 'text'
      * ```
+     *
+     * Reach for this rather than `||`, which reads `'0'` as blank as well.
      */
-    static toInt(opts: {
-        input: unknown;
-    }): number;
-    static toFloat(opts: {
-        input: unknown;
-        digit?: number;
-    }): number;
+    const blankToUndefined: (opts: {
+        input: string | undefined;
+    }) => string | undefined;
+    /** A non-null object or a function: a value that can carry a member. */
+    const isObjectLike: (value: unknown) => value is object;
     /**
-     * Reads a number from a value that should hold one, and refuses anything else: the read of an environment
-     * variable, where `ParseUtility.toInt` answers `0` for garbage and `Number` answers `NaN`.
+     * A non-null object whose prototype is exactly `Object.prototype` or `null`: an object literal, `JSON.parse` output,
+     * `Object.create(null)`. An array, a class instance (an `Error`, a `Date`, a `Map`), a function and an object from
+     * another realm answer `false`, and so does `Object.create(Object.create(null))`. It never throws: a Proxy whose
+     * `getPrototypeOf` trap throws answers `false`.
+     */
+    const isPlainObject: (value: unknown) => value is Record<string, unknown>;
+    /** A non-null object that is not an array. A class instance (an `Error`, a `Date`) passes: there is no prototype check, use {@link isPlainObject} for that. */
+    const isPlainRecord: (value: unknown) => value is Record<string, unknown>;
+    /** A non-null object, arrays included: the narrowest check before reading string keys off an `unknown`. */
+    const isRecord: (value: unknown) => value is Record<string, unknown>;
+    /**
+     * Reads `value` along `path` (an array of keys; a number reads an array index) and answers `undefined` when any step
+     * is missing, null or not an object. Only own properties are read: a name such as `__proto__`, `constructor` or
+     * `toString` is never found through the prototype, so a path taken from input cannot reach the prototype chain. An
+     * empty `path` answers `value` itself. The answer is `unknown`: narrow it.
+     */
+    const read: (opts: {
+        value: unknown;
+        path: ReadonlyArray<string | number>;
+    }) => unknown;
+    /**
+     * Reads a boolean setting with the words of `z.stringbool()`, trimmed and in any case: `true`, `1`, `yes`, `on`,
+     * `y`, `enabled` are `true`; `false`, `0`, `no`, `off`, `n`, `disabled` are `false`. A boolean is itself, the numbers
+     * `1` and `0` read like their text, and `null`, `undefined` and a blank string are `false`.
+     *
+     * @param opts.name - The setting or field the value is read from; only the error message uses it.
+     * @throws A 400 error for anything else, another number and `NaN` included.
+     */
+    const toBoolean: (opts: {
+        input: unknown;
+        name?: string;
+    }) => boolean;
+    /**
+     * A string rewritten (`order_item` is `orderItem`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
+     *
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
+     */
+    function toCamelCase(opts: {
+        input: string;
+    }): string;
+    function toCamelCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toCamelCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
+    /** Splits a delimited string into trimmed, non-empty entries - the transform for list-shaped env values (e.g. `AppEnvs.get(KEY, { transform: (input) => Parser.toDelimitedArray({ input }) })`). */
+    const toDelimitedArray: (opts: {
+        input: unknown;
+        separator?: string;
+    }) => string[];
+    /** A thrown value as an `Error`: itself when it is one, else an `ApplicationError` with its text. */
+    const toError: (opts: {
+        error: unknown;
+    }) => Error;
+    /**
+     * {@link toNumber} rounded to `digits` decimals, a half going up (`1.00005` at 4 is `1.0001`, `-1.00005` is `-1`).
+     * A number of 16 or 17 significant digits can differ in its last digit.
+     *
+     * @throws ApplicationError for what `toNumber` refuses, and for `digits` that is not a non-negative integer.
+     */
+    const toFloat: (opts: {
+        input: unknown;
+        digits: number;
+    }) => number | undefined;
+    /**
+     * {@link toNumber} rounded to a whole number, a half going up (`2.5` is `3`, `-2.5` is `-2`). PostgreSQL rounds a half
+     * away from zero, so the two differ on a negative half.
+     *
+     * A number of 16 or 17 significant digits can differ in its last digit.
+     *
+     * @throws ApplicationError for what `toNumber` refuses.
+     */
+    const toInteger: (opts: {
+        input: unknown;
+    }) => number | undefined;
+    /**
+     * A string rewritten (`orderItem` is `order-item`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
+     *
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
+     */
+    function toKebabCase(opts: {
+        input: string;
+    }): string;
+    function toKebabCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toKebabCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
+    /**
+     * Reads a number from a value that should hold one, and refuses anything else.
      *
      * - `undefined`, `null` and a blank string answer `undefined`: nothing was set, so a `defaultValue` applies.
      * - A decimal number as text answers its value. Surrounding whitespace is allowed (`' 12 '` is `12`), so is
@@ -90,65 +149,58 @@ export declare class ParseUtility {
      * @example
      * ```ts
      * AppEnvs.get(KEY, {
-     *   transform: (raw) => ParseUtility.toNumber({ input: raw }),
+     *   transform: (raw) => Parser.toNumber({ input: raw }),
      *   defaultValue: 6379,
      * });
      * ```
      */
-    static toNumber(opts: {
+    const toNumber: (opts: {
         input: unknown;
-    }): number | undefined;
+    }) => number | undefined;
     /**
-     * Reads a boolean setting with the words of `z.stringbool()`, trimmed and in any case: `true`, `1`, `yes`, `on`,
-     * `y`, `enabled` are `true`; `false`, `0`, `no`, `off`, `n`, `disabled` are `false`. A boolean is itself, the numbers
-     * `1` and `0` read like their text, and `null`, `undefined` and a blank string are `false`.
+     * A string rewritten (`order_item` is `OrderItem`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
      *
-     * @param opts.name - The setting or field the value is read from; only the error message uses it.
-     * @throws A 400 error for anything else, another number and `NaN` included.
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
      */
-    static toBoolean(opts: {
-        input: unknown;
-        name?: string;
-    }): boolean;
-    /** Converts an array to a Map keyed by `key`. Last element wins on duplicate keys. */
-    static parseArrayToMapWithKey<T extends Record<K, PropertyKey>, K extends keyof T>(opts: {
-        items: T[];
-        key: K;
-    }): Map<T[K], T>;
-    /** Splits a delimited string into trimmed, non-empty entries - the transform for list-shaped env values (e.g. `AppEnvs.get(KEY, { transform: (input) => ParseUtility.toDelimitedArray({ input }) })`). */
-    static toDelimitedArray(opts: {
-        input: unknown;
-        separator?: string;
-    }): string[];
-    /**
-     * A trimmed value, or `undefined` when the input is absent or carries nothing but whitespace.
-     *
-     * Written for environment reads. `KEY=` in a deployment file is a pipeline that forgot to export the
-     * value, but `process.env.KEY` answers `''` for it, and `''` walks straight past `??`:
-     *
-     * ```ts
-     * process.env.APP_ENV_LOGGER_FORMAT ?? 'text'                                           // '' when the line is blank
-     * ParseUtility.blankToUndefined({ input: process.env.APP_ENV_LOGGER_FORMAT }) ?? 'text' // 'text'
-     * ```
-     *
-     * Reach for this rather than `||`, which reads `'0'` as blank as well.
-     */
-    static blankToUndefined(opts: {
-        input: string | undefined;
-    }): string | undefined;
-    /** Trims a possibly-undefined env value to a clean string ('' when absent). */
-    static toTrimmed(opts: {
-        input: unknown;
+    function toPascalCase(opts: {
+        input: string;
     }): string;
-    /** Traverse a dotted property path on an object. */
-    static getDeepProperty(opts: {
-        source: unknown;
-        path: string;
-    }): unknown;
+    function toPascalCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toPascalCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
+    /**
+     * A string rewritten (`orderItem` is `order_item`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
+     *
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
+     */
+    function toSnakeCase(opts: {
+        input: string;
+    }): string;
+    function toSnakeCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toSnakeCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
 }
 ````
 
-Source: `packages/helpers/src/utilities/parse.utility.ts`
+Source: `packages/helpers/src/modules/parser/members.ts`
 
 ## `PerformanceUtility`
 
@@ -163,6 +215,8 @@ export declare class PerformanceUtility {
         from: number;
         digit?: number;
     }): number;
+    /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
+    static getSeconds(): number;
     static executeWithMeasure<R>(opts: {
         logger?: ILogger;
         level?: string;
@@ -279,44 +333,6 @@ export declare class QueryStringUtility {
 ```
 
 Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
-
-## `RecordUtility`
-
-*class*
-
-Narrowing of an `unknown` value, such as a wire payload, to an object whose string keys can be read, and a safe deep read of one; no node import, so it ships on `/core`.
-
-```ts
-export declare class RecordUtility {
-    /** A non-null object or a function: a value that can carry a member. A type guard, so it keeps its positional `value`. */
-    static isObjectLike(value: unknown): value is object;
-    /** A non-null object, arrays included: the narrowest check before reading string keys off an `unknown`. A type guard, so it keeps its positional `value`. */
-    static isRecord(value: unknown): value is Record<string, unknown>;
-    /** A non-null object that is not an array: `isRecord` without the arrays. A class instance (an `Error`, a `Date`) passes; there is no prototype check; use `isPlainObject` for that. */
-    static isPlainRecord(value: unknown): value is Record<string, unknown>;
-    /**
-     * A non-null object whose prototype is exactly `Object.prototype` or `null`: an object literal, `JSON.parse` output,
-     * `Object.create(null)`. Where `isRecord` and `isPlainRecord` look only at the type of the value, this one reads the
-     * prototype, so an array, a class instance (an `Error`, a `Date`, a `Map`), a function and an object from another
-     * realm (its `Object.prototype` is not this realm's) answer `false`. `Object.create(Object.create(null))` also
-     * answers `false`: its prototype is an object, not `null`. Use it for input that must be literal-shaped (a JSON
-     * body, a config). It never throws: a Proxy whose `getPrototypeOf` trap throws answers `false`.
-     */
-    static isPlainObject(value: unknown): value is Record<string, unknown>;
-    /**
-     * Reads `value` along `path` (an array of keys; a number reads an array index) and answers `undefined` when any step
-     * is missing, null or not an object, where `ParseUtility.getDeepProperty` throws. Only own properties are read: a
-     * name such as `__proto__`, `constructor` or `toString` is never found through the prototype, so a path taken from
-     * input cannot reach the prototype chain. An empty `path` answers `value` itself. The answer is `unknown`: narrow it.
-     */
-    static read(opts: {
-        value: unknown;
-        path: ReadonlyArray<string | number>;
-    }): unknown;
-}
-```
-
-Source: `packages/helpers/src/utilities/record.utility.ts`
 
 ## `RequestBodyErrors`
 
@@ -488,21 +504,21 @@ export declare class RetryUtility {
 
 Source: `packages/helpers/src/utilities/retry.utility.ts`
 
-## `SlugUtility`
+## `SlugHelper`
 
 *class*
 
 Vietnamese-aware slugging. See `D_STROKE_REPLACEMENTS` for why `đ` maps to `d` and not `dj`.
 
 ```ts
-export declare class SlugUtility {
+export declare class SlugHelper {
     static slugify(opts: {
         value: string;
     }): string;
 }
 ```
 
-Source: `packages/helpers/src/utilities/slug.utility.ts`
+Source: `packages/helpers/src/modules/slug/helper.ts`
 
 ## `SnowflakeConfig`
 

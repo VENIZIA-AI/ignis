@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-225 exports, 225 with TSDoc. 263 more are re-exported from other entries (listed at the end).
+223 exports, 223 with TSDoc. 262 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -155,10 +155,6 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-2#errorprettier)
 
-## `ErrorUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-2#errorutility)
-
 ## `FC`
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers--part-2#fc)
@@ -194,10 +190,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `HookUtility`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-2#hookutility)
-
-## `HrTimeUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-2#hrtimeutility)
 
 ## `IAESKeyringEntry`
 
@@ -385,7 +377,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IRedisSentinelHelperOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-3#iredissentinelhelperoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers--part-2#iredissentinelhelperoptions)
 
 ## `IRedisSentinelHelperProps`
 
@@ -621,7 +613,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `RedisHelperFactory`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redishelperfactory)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redishelperfactory)
 
 ## `RedisSentinelDefaults`
 
@@ -1053,13 +1045,12 @@ The declarations are on 4 pages; each export below links to its own.
 - `NumericUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ObjectUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `OpaqueUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `ParseUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `Parser` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `PerformanceUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNestedModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNullishModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringSeparators` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `RecordUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `REDACTED` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `RedactUtility` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `RequestIdGenerator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1068,7 +1059,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `RetryJitterModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RetryUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RuntimeModules` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `SlugUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `SlugHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SnowflakeConfig` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `SnowflakeUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TAbstractClass` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

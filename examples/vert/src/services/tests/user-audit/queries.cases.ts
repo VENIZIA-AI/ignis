@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { eq } from 'drizzle-orm';
 import { Configuration } from '../../../models/entities';
 import { UserAuditCases } from './support';
@@ -15,7 +15,7 @@ export class QueriesCases extends UserAuditCases {
     this.context.logCase('[CASE 9] Verify audit fields are correctly stored in database');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_DB_VERIFY_${uniqueId}`;
       // Create real User for FK constraint
       const testUser = await this.createTestUser(`CASE9_DB_${uniqueId}`);
@@ -66,10 +66,7 @@ export class QueriesCases extends UserAuditCases {
         this.context.logger.info('[CASE 9] PASSED | Other fields also stored correctly');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 9] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 9] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -81,7 +78,7 @@ export class QueriesCases extends UserAuditCases {
     this.context.logCase('[CASE 10] Filter records by createdBy and modifiedBy');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const group = `AUDIT_FILTER_${uniqueId}`;
       // Create real Users for FK constraint
       const userA = await this.createTestUser(`CASE10_A_${uniqueId}`);
@@ -176,10 +173,7 @@ export class QueriesCases extends UserAuditCases {
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 10] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 10] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -191,7 +185,7 @@ export class QueriesCases extends UserAuditCases {
     this.context.logCase('[CASE 14] Audit fields accessible when including relations');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_RELATION_${uniqueId}`;
 
       // Create a user first for the relation
@@ -266,10 +260,7 @@ export class QueriesCases extends UserAuditCases {
       // Cleanup
       await repo.deleteBy({ where: { group: 'AUDIT_RELATION_TEST' } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 14] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 14] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -281,7 +272,7 @@ export class QueriesCases extends UserAuditCases {
     this.context.logCase('[CASE 17] Count and ExistsWith operations using audit field filters');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const group = `AUDIT_COUNT_EXISTS_${uniqueId}`;
       // Create real Users for FK constraint
       const userA = await this.createTestUser(`CASE17_A_${uniqueId}`);
@@ -358,10 +349,7 @@ export class QueriesCases extends UserAuditCases {
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 17] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 17] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

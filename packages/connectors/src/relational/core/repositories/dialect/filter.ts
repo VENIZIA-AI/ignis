@@ -27,7 +27,7 @@ import {
 import type { TTableObject, TTableSchemaWithId } from '@/relational/core/models/common';
 import { type MetadataRegistry } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { ObjectUtility } from '@venizia/ignis-helpers/common';
 import {
   and,
@@ -995,7 +995,7 @@ export abstract class FilterBuilder extends BaseHelper {
   protected toOperatorObject(opts: { value: unknown }): Record<string, unknown> | undefined {
     const { value } = opts;
 
-    if (this.isPrimitiveValue({ value }) || !RecordUtility.isRecord(value)) {
+    if (this.isPrimitiveValue({ value }) || !Parser.isRecord(value)) {
       return undefined;
     }
 

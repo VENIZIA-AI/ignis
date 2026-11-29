@@ -1,6 +1,6 @@
 import { EnvKeys } from '@/common/env-keys';
 import { ControllerTransports, type IApplicationConfigs } from '@venizia/ignis';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 /** The configuration `src/index.ts` and the end-to-end test share. */
 export class ApplicationConfigs {
@@ -13,7 +13,7 @@ export class ApplicationConfigs {
       // The same wait on the application port as on the native one (`GrpcNativeSettings`).
       server: {
         shutdownTimeout: AppEnvs.get(EnvKeys.APP_ENV_GRPC_SHUTDOWN_TIMEOUT_MS, {
-          transform: (raw) => ParseUtility.toNumber({ input: raw }),
+          transform: (raw) => Parser.toNumber({ input: raw }),
           defaultValue: 5_000,
         }),
       },

@@ -492,6 +492,39 @@ describe('NamespaceMappings - the table', () => {
     expect(NamespaceMappings.validate({ mappings: ALL_MAPPINGS })).toEqual([]);
   });
 
+  test('no entry names a removed class or member', () => {
+    const removed = ['ParseUtility', 'RecordUtility', 'ErrorUtility', 'HrTimeUtility'];
+    const moved = ALL_MAPPINGS.filter((mapping) => mapping.className === 'Parser');
+
+    expect(ALL_MAPPINGS.filter((mapping) => removed.includes(mapping.className))).toEqual([]);
+    expect(ALL_MAPPINGS.filter((mapping) => mapping.method === 'snakeToCamel')).toEqual([]);
+    expect(moved.map((mapping) => mapping.method).sort()).toEqual([
+      'blankToUndefined',
+      'toBoolean',
+      'toDelimitedArray',
+      'toError',
+    ]);
+  });
+
+  test('a function of the parse utilities moves to Parser, and one that was removed is left', () => {
+    const result = NamespaceFunctions.rewrite({
+      typescript: ts,
+      fileName: 'a.ts',
+      source: lines(
+        "import { hrTime, int, toBoolean, toError } from '@venizia/ignis-helpers';",
+        'export const all = [toBoolean(a), toError(b), hrTime(), int(c)];',
+      ),
+      mappings: ALL_MAPPINGS,
+    });
+
+    expect(result.output).toBe(
+      lines(
+        "import { PerformanceUtility, Parser, int } from '@venizia/ignis-helpers';",
+        'export const all = [Parser.toBoolean({ input: a }), Parser.toError({ error: b }), PerformanceUtility.getSeconds(), int(c)];',
+      ),
+    );
+  });
+
   test('the fixtures are valid, and a broken entry is caught', () => {
     expect(NamespaceMappings.validate({ mappings: MAPPINGS })).toEqual([]);
 

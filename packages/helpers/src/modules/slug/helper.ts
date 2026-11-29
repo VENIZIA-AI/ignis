@@ -6,7 +6,7 @@ import {
 } from '@/modules/slug/common/constants';
 
 /** Vietnamese-aware slugging. See `D_STROKE_REPLACEMENTS` for why `đ` maps to `d` and not `dj`. */
-export class SlugUtility {
+export class SlugHelper {
   static slugify(opts: { value: string }): string {
     const { value } = opts;
 
