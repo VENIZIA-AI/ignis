@@ -771,7 +771,12 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected getRuntimeSnapshot(): IRuntimeSnapshot;
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
     protected startBunModule(): Promise<unknown>;
+    /**
+     * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
+     * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
+     */
     start(): Promise<void>;
+    private assertNotStopped;
     /**
      * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
      * the datasources close - even when the server fails to, so a stopped application holds no connection.

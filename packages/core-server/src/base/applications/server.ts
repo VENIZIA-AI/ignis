@@ -300,7 +300,12 @@ export abstract class ServerApplication<
     });
   }
 
+  /**
+   * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
+   * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
+   */
   async start() {
+    this.assertNotStopped();
     BunRuntimeGuard.assert({ runtime: this.getRuntimeSnapshot() });
 
     await this.initialize();
@@ -309,9 +314,23 @@ export abstract class ServerApplication<
     const server = this.getServer();
     server.route(this.configs.path.base, this.rootRouter);
 
+    // `stop()` may have run during the boot: no socket opens, and what the boot opened since is closed.
+    if (this.stopping.signal.aborted) {
+      await this.closeDataSources();
+      this.assertNotStopped();
+    }
+
     await this.startBunModule();
 
     await this.executePostStartHooks();
+  }
+
+  private assertNotStopped() {
+    if (this.stopping.signal.aborted) {
+      throw getError({
+        message: `[${this.constructor.name}] cannot start again after stop() | create a new application`,
+      });
+    }
   }
 
   /**

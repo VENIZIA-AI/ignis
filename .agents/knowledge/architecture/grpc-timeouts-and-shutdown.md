@@ -19,6 +19,9 @@ tags: [architecture, grpc]
   (`CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`, aborted as `stop()` starts) and starts an unref'd timer of
   `server.shutdownTimeout` (default 15 000 ms, `ServerShutdown`) that aborts the signal of the Connect
   router: reads of a streamed request and streamed answers reject, and clients read `unavailable`.
+- A server application starts once: `start()` throws when the shutdown signal is aborted (`assertNotStopped`), and
+  checks again after the boot, closing the datasources; the native start hook opens no port, or closes it, when a
+  stop ran meanwhile. `WorkerApplication.listen()`/`stop()` are unchanged.
 - Hard limit (`ServerApplication.closeServer`): the `instance.stop()` promise of `beginClosing` is raced against
   `server.shutdownTimeout` plus 1 s, counted from the start of `stop()`. Past it, `instance.stop(true)` runs in a root
   frame. It cuts REST requests and WebSocket connections (close code 1001) too, with or without the gRPC component.

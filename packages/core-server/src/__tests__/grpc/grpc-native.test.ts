@@ -538,6 +538,55 @@ const certificate = (folder: string) => {
   return { use: true as const, key: readFileSync(keyFile), cert: readFileSync(certFile) };
 };
 
+describe('native gRPC port - an application that stopped', () => {
+  test('a new application serves calls on both ports after the old one stopped', async () => {
+    const first = await start({ port: 0 });
+    await first.stop();
+    const second = await start({ port: 0 });
+
+    const message = async (baseUrl: string, isNative: boolean) => {
+      const transport = isNative
+        ? createGrpcTransport({ baseUrl })
+        : createConnectTransport({ baseUrl: `${baseUrl}/api/grpc`, httpVersion: '1.1' });
+      const method: unknown = Reflect.get(createClient(GreeterService, transport), 'sayHello');
+
+      if (typeof method !== 'function') {
+        throw getError({ message: 'no method' });
+      }
+
+      const answer: unknown = await method({ name: 'ann' }, { headers: SIGNED_IN });
+
+      return String(Reflect.get(Object(answer), 'message'));
+    };
+
+    const onNative = await message(`http://${addressOf(second)}`, true);
+    const onApplication = await message(`http://127.0.0.1:${second.getServerPort()}`, false);
+    await second.stop();
+
+    expect(onNative).toStartWith('hello ann');
+    expect(onApplication).toStartWith('hello ann');
+  });
+
+  test('stop() during a post-start hook leaves no native port open', async () => {
+    const stopped = new NativeApplication({ port: 0 });
+    stopped.registerPostStartHook({
+      identifier: 'probe.slow',
+      hook: () => Execution.sleep({ ms: 150 }),
+    });
+    stopped.init();
+    const starting = stopped.start();
+    await Execution.sleep({ ms: 50 });
+    await stopped.stop();
+    await starting;
+
+    const listener = stopped.get({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER });
+    const address = listener.getAddress();
+    await listener.stop();
+
+    expect(address).toBeUndefined();
+  });
+});
+
 describe('native gRPC port - calls', () => {
   test('a unary call answers with headers, trailers, middleware headers, context and the caller address', async () => {
     const received: Record<string, string | null> = {};

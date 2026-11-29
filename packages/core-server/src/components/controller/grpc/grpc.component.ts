@@ -201,7 +201,20 @@ export class GrpcComponent extends BaseComponent {
     this.application.bind({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER }).toValue(listener);
     this.application.registerPostStartHook({
       identifier: 'grpc.native.start',
-      hook: () => listener.start(),
+      hook: async () => {
+        const stopping = this.application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL });
+
+        // `stop()` may have run during the hooks before this one: its post-stop hooks are over, so no port opens.
+        if (stopping.aborted) {
+          return;
+        }
+
+        await listener.start();
+
+        if (stopping.aborted) {
+          await listener.stop();
+        }
+      },
     });
     // Post-stop hooks run before the server and the datasources close.
     this.application.registerPostStopHook({

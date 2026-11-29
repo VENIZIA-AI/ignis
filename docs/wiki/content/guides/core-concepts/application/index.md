@@ -340,7 +340,7 @@ const connect = () => {
 - A WebSocket handler can send a message when the signal aborts; a socket still open at the limit closes with `1001`.
 - Remove every listener a request adds, also one on `AbortSignal.any([...])`, when its wait ends, as `waitFor` does: a listener left there keeps the request in memory until the application stops.
 - A listener must not throw: IGNIS cannot catch it, and Bun raises an `uncaughtException`.
-- A stopped application keeps the aborted signal; do not start it again. A worker or browser application does not bind it.
+- A stopped application keeps the aborted signal and [cannot start again](#start-after-stop). A worker or browser application does not bind it.
 
 Nothing stops the application on `SIGTERM` or `SIGINT` by itself. Call `installShutdownSignals()` after `start()` to stop it, then exit, when the process is asked to end (a container stop, Ctrl-C):
 
@@ -360,6 +360,18 @@ const uninstall = application.installShutdownSignals();
 | `exit` | `process.exit` | What ends the process; replace it in a test or a host that exits differently |
 
 It calls `stop()` once: a second signal while it runs is ignored. The process exits `0` when `stop()` finishes, and `1` when it throws or hits the timeout. Calling `installShutdownSignals()` again returns the same uninstall function and adds no listener. It is not installed unless you call it, and it exists on `ServerApplication` only, so a browser Worker host never gets process signal handlers.
+
+### Start after stop
+
+A server application starts once. After `stop()` was called, `start()` throws `[<App>] cannot start again after stop() | create a new application` and does nothing else: no boot, no datasource, no port, no hook. This also holds while `stop()` runs, after it failed, and when the application was never started.
+
+| `stop()` is called | `start()` |
+|---|---|
+| before `start()`, or after it | throws |
+| while `start()` boots | rejects with the same error; no port opens, and the datasources are closed |
+| while the post-start hooks run | resolves; the HTTP server and the native gRPC port are closed, and the remaining post-start hooks of yours still run |
+
+The check is in `ServerApplication.start()`: what your override does before `super.start()` still runs. A new application in the same process works as usual.
 
 A post-stop hook runs before the server stops. Register one with `registerPostStopHook({ identifier, hook })`, the same shape as `registerPostStartHook`.
 

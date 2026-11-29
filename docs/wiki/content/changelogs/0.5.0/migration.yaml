@@ -1923,3 +1923,22 @@ grpc-shutdown-timeout-signal:
     steps:
       - "Pin @venizia/ignis to the release before this one and use shutdownSignal again."
   data: Nothing stored changes.
+
+server-start-once:
+  symbols: [ServerApplication]
+  upgrade:
+    before: |-
+      await application.stop();
+      await application.start();
+    after: |-
+      await application.stop();
+      const next = new Application({ scope: 'Application', config });
+      next.init();
+      await next.start();
+    steps:
+      - "Find every start() on an application that was stopped, tests included, and create a new application there."
+      - "In an override of start(), call super.start() before any work that must not run on a stopped application."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
