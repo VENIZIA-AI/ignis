@@ -86,6 +86,32 @@ export class ZodNameSyntax {
     return !(ts.isBindingElement(parent) && parent.propertyName === node);
   }
 
+  /** What `z.infer<typeof X>` and its kin read: the side (`infer`, `input`, `output`) and the schema's name. */
+  static inferenceOf(opts: {
+    typescript: TTypeScript;
+    node: TypeScript.Node;
+  }): { side: string; schema: string } | undefined {
+    const { typescript: ts, node } = opts;
+
+    if (!ts.isTypeAliasDeclaration(node) || !ts.isTypeReferenceNode(node.type)) {
+      return undefined;
+    }
+
+    const { typeName, typeArguments } = node.type;
+    const query = typeArguments?.[0];
+
+    if (!ts.isQualifiedName(typeName) || !query || !ts.isTypeQueryNode(query)) {
+      return undefined;
+    }
+
+    const target = query.exprName;
+
+    return {
+      side: typeName.right.text,
+      schema: ts.isIdentifier(target) ? target.text : target.right.text,
+    };
+  }
+
   /** `path:line` of a place, for a message. */
   static placeOf(opts: { source: TypeScript.SourceFile; position: number; shown: string }): string {
     const { line } = opts.source.getLineAndCharacterOfPosition(opts.position);

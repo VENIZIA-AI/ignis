@@ -61,7 +61,7 @@ interface IAdapterOptions<
   /** Set when the native gRPC port is on: handlers of the gRPC protocol are built too. */
   native?: IGrpcNativeAdapterOptions;
   /** Aborted when `stop()` runs out of time on the application port: every handler's `rpc.signal` follows it. */
-  shutdownSignal?: AbortSignal;
+  shutdownTimeoutSignal?: AbortSignal;
   /** The server's `idleTimeout` in seconds, given back to a connection when a call ends. */
   idleTimeout?: number;
 }
@@ -478,7 +478,8 @@ export class GrpcRequestAdapter<
     const connectRouter = peers.connect.createConnectRouter({
       ...routerOpts,
       shutdownSignal:
-        opts.shutdownSignal && adapter.toShutdownSignal({ signal: opts.shutdownSignal }),
+        opts.shutdownTimeoutSignal &&
+        adapter.toShutdownSignal({ signal: opts.shutdownTimeoutSignal }),
     });
     const nativeRouter =
       opts.native &&

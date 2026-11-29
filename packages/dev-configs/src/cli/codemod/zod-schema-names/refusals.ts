@@ -8,6 +8,10 @@ import type { IZodNameLocation, IZodPlannedUnit, TTypeScript } from './types';
 /** A name a unit cannot take, unless every unit in `unless` is renamed too, or while `while` is renamed. */
 export interface IZodNameCollision {
   reason: string;
+  /** The name that is held. */
+  name: string;
+  /** Whether it is held by a type inferred from the same schema, so no other spelling is tried. */
+  isSibling: boolean;
   unless: IZodPlannedUnit[];
   while?: IZodPlannedUnit;
 }
@@ -58,7 +62,7 @@ export class ZodNameRefusals {
       ),
     );
 
-    return new Map(
+    const found = new Map(
       units.map((unit) => [
         unit,
         unit.locations
@@ -77,6 +81,58 @@ export class ZodNameRefusals {
           ),
       ]),
     );
+    ZodNameRefusals.giveToLater({ found, shown: opts.shown });
+
+    return found;
+  }
+
+  /** Of two types that would take one name, the one declared later is the one that cannot. */
+  private static giveToLater(opts: {
+    found: Map<IZodPlannedUnit, IZodNameCollision[]>;
+    shown: (file: string) => string;
+  }): void {
+    const { found, shown } = opts;
+
+    for (const [unit, collisions] of found) {
+      const kept = collisions.filter((collision) => {
+        const rival = collision.while;
+
+        if (!rival || !unit.isTypeOnly || !rival.isTypeOnly) {
+          return true;
+        }
+
+        if (ZodNameRefusals.isBefore({ unit: rival, other: unit })) {
+          return true;
+        }
+
+        found.get(rival)?.push({
+          ...collision,
+          reason: ZodNameRefusals.wantedBy({ name: collision.name, winner: unit, shown }),
+          while: unit,
+        });
+
+        return false;
+      });
+      found.set(unit, kept);
+    }
+  }
+
+  /** Why a name another renamed declaration takes cannot be had. */
+  private static wantedBy(opts: {
+    name: string;
+    winner: IZodPlannedUnit;
+    shown: (file: string) => string;
+  }): string {
+    const { name, winner, shown } = opts;
+
+    return `"${name}" is wanted by ${winner.oldName} (${shown(winner.file)}:${winner.line}) too`;
+  }
+
+  /** Whether `unit` is declared before `other`, by file and then line. */
+  static isBefore(opts: { unit: IZodPlannedUnit; other: IZodPlannedUnit }): boolean {
+    const { unit, other } = opts;
+
+    return unit.file === other.file ? unit.line < other.line : unit.file < other.file;
   }
 
   private static at(opts: {
@@ -119,6 +175,15 @@ export class ZodNameRefusals {
       );
     const place = `${opts.shown(location.file)}:${location.line}`;
 
+    const isInferredAlike = (symbol: TypeScript.Symbol) => {
+      const target = symbol.flags & SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+
+      return (target.declarations ?? []).some(
+        (each) =>
+          ZodNameSyntax.inferenceOf({ typescript: ts, node: each })?.schema === unit.typeSchema,
+      );
+    };
+
     return names.flatMap((name) => {
       const reason = `"${name}" is already visible at ${place}`;
       const found: IZodNameCollision[] = [];
@@ -136,6 +201,8 @@ export class ZodNameRefusals {
 
         found.push({
           reason,
+          name,
+          isSibling: unit.typeSchema !== undefined && isInferredAlike(held),
           unless: isLeaving ? holders.flatMap((holder) => holder ?? []) : [],
         });
       }
@@ -154,7 +221,9 @@ export class ZodNameRefusals {
 
         if (isSeen) {
           found.push({
-            reason: `${reason} (${other.oldName} takes it too)`,
+            reason: ZodNameRefusals.wantedBy({ name, winner: other, shown: opts.shown }),
+            name,
+            isSibling: unit.typeSchema !== undefined && other.typeSchema === unit.typeSchema,
             unless: [],
             while: other,
           });

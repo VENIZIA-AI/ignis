@@ -1866,3 +1866,60 @@ id-type-required:
     steps:
       - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one. Calls that pass idType need no change there."
   data: Nothing stored changes. The columns and the SQL they generate are the same.
+
+zod-schema-numbered-names:
+  symbols: [ZodSchemaConventionRule]
+  upgrade:
+    before: |-
+      const LateOrderSchema2 = z.string();
+      type TLateOrderSchema2 = z.infer<typeof LateOrderSchema2>;
+    after: |-
+      const LateOrder2Schema = z.string();
+      type TLateOrder2 = z.infer<typeof LateOrder2Schema>;
+    steps:
+      - "Run bun node_modules/.bin/devz codemod zod-schema-names [paths...] --write on files git has saved, then your lint."
+      - "Rename by hand what the codemod lists, such as a name a package others install exports, or pass it to the rule's ignore."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one."
+  data: Nothing stored changes.
+
+server-shutdown-timeout:
+  symbols: [BaseApplication, ServerApplication, IServerRuntimeConfigs, IShutdownSignalsOptions, IGrpcNativeOptions]
+  upgrade:
+    before: |-
+      // the native timeout also gave application-port requests their time
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+        native: { use: true, port: 50051, shutdownTimeout: 40_000 },
+      });
+      this.installShutdownSignals({ timeoutMs: 15_000 });
+    after: |-
+      // configs: server: { shutdownTimeout: 40_000 }
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+        native: { use: true, port: 50051, shutdownTimeout: 40_000 },
+      });
+      this.installShutdownSignals();
+    steps:
+      - "Where you set native.shutdownTimeout for requests of the application port, set server.shutdownTimeout in the application configs; keep the native one for the native port."
+      - "Remove a timeoutMs of installShutdownSignals that is not above the longer shutdown timeout plus 1 s, or raise it: the application warns at install."
+      - "Give your deployment a grace period longer than the forced exit (26 s unless you set a value)."
+      - "Check that health and readiness checks may fail from the moment stop() starts."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one and remove server.shutdownTimeout from the configs."
+  data: Nothing stored changes.
+
+grpc-shutdown-timeout-signal:
+  symbols: [AbstractGrpcController, GrpcRequestAdapter]
+  upgrade:
+    before: |-
+      this.shutdownSignal?.addEventListener('abort', () => this.closeWatchers(), { once: true });
+    after: |-
+      this.shutdownTimeoutSignal?.addEventListener('abort', () => this.closeWatchers(), { once: true });
+    steps:
+      - "Rename every use of a gRPC controller's shutdownSignal, and the shutdownSignal option of GrpcRequestAdapter.build, to shutdownTimeoutSignal; run your typecheck."
+      - "To end work as stop() starts instead, inject CoreBindings.APPLICATION_SHUTDOWN_SIGNAL."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one and use shutdownSignal again."
+  data: Nothing stored changes.

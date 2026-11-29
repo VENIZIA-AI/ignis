@@ -9,6 +9,105 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 4 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `ServiceCertsRouteConfigs`
+
+*const*
+
+Unauthenticated by design: it serves the PUBLIC key a callee needs to verify this service's
+assertions. Whoever can reach it learns only which key signs, which is what verification requires.
+
+The schema names public members only. That is documentation, not a filter - a zod response schema
+does not strip anything - so the guard that private material never gets here lives in the signer.
+
+```ts
+export declare const ServiceCertsRouteConfigs: {
+    readonly GET_SERVICE_CERTS: {
+        readonly path: "/";
+        readonly method: "get";
+        readonly responses: {
+            '4XX': {
+                description: string;
+                content: {
+                    "application/json": {
+                        schema: z.ZodObject<{
+                            statusCode: z.ZodOptional<z.ZodNumber>;
+                            message: z.ZodString;
+                            normalized: z.ZodOptional<z.ZodObject<{
+                                text: z.ZodString;
+                                code: z.ZodString;
+                                args: z.ZodRecord<z.ZodString, z.ZodAny>;
+                            }, z.core.$strip>>;
+                            extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                            requestId: z.ZodOptional<z.ZodString>;
+                            details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                        }, z.core.$strip>;
+                    };
+                };
+                required: boolean | undefined;
+            };
+            '5XX': {
+                description: string;
+                content: {
+                    "application/json": {
+                        schema: z.ZodObject<{
+                            statusCode: z.ZodOptional<z.ZodNumber>;
+                            message: z.ZodString;
+                            normalized: z.ZodOptional<z.ZodObject<{
+                                text: z.ZodString;
+                                code: z.ZodString;
+                                args: z.ZodRecord<z.ZodString, z.ZodAny>;
+                            }, z.core.$strip>>;
+                            extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                            requestId: z.ZodOptional<z.ZodString>;
+                            details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
+                        }, z.core.$strip>;
+                    };
+                };
+                required: boolean | undefined;
+            };
+            200: {
+                description: string;
+                content: {
+                    "application/json": {
+                        schema: z.ZodObject<{
+                            keys: z.ZodArray<z.ZodObject<{
+                                kty: z.ZodString;
+                                kid: z.ZodOptional<z.ZodString>;
+                                use: z.ZodOptional<z.ZodString>;
+                                alg: z.ZodOptional<z.ZodString>;
+                                crv: z.ZodOptional<z.ZodString>;
+                                x: z.ZodOptional<z.ZodString>;
+                            }, z.core.$strip>>;
+                        }, z.core.$strip>;
+                    };
+                };
+                required: boolean | undefined;
+            } | {
+                headers: never;
+                description: string;
+                content: {
+                    "application/json": {
+                        schema: z.ZodObject<{
+                            keys: z.ZodArray<z.ZodObject<{
+                                kty: z.ZodString;
+                                kid: z.ZodOptional<z.ZodString>;
+                                use: z.ZodOptional<z.ZodString>;
+                                alg: z.ZodOptional<z.ZodString>;
+                                crv: z.ZodOptional<z.ZodString>;
+                                x: z.ZodOptional<z.ZodString>;
+                            }, z.core.$strip>>;
+                        }, z.core.$strip>;
+                    };
+                };
+                required: boolean | undefined;
+            };
+        };
+    };
+};
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/definitions.ts`
+
 ## `SwaggerUIProvider`
 
 *class*

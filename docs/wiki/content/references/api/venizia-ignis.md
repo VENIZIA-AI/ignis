@@ -85,7 +85,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `CustomGrantExpander`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-1#customgrantexpander)
+*class* - [Declaration](/references/api/venizia-ignis--part-2#customgrantexpander)
 
 ## `DocumentUITypes`
 
@@ -253,15 +253,15 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IServerApplicationConfigs`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iserverapplicationconfigs)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iserverapplicationconfigs)
 
 ## `IServerInfoOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iserverinfooptions)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iserverinfooptions)
 
 ## `IServerRuntimeConfigs`
 
-*interface* - [Declaration](/references/api/venizia-ignis--part-2#iserverruntimeconfigs)
+*interface* - [Declaration](/references/api/venizia-ignis--part-3#iserverruntimeconfigs)
 
 ## `IServerTime`
 
@@ -405,7 +405,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `ServiceCertsRouteConfigs`
 
-*const* - [Declaration](/references/api/venizia-ignis--part-3#servicecertsrouteconfigs)
+*const* - [Declaration](/references/api/venizia-ignis--part-4#servicecertsrouteconfigs)
 
 ## `SwaggerUIProvider`
 

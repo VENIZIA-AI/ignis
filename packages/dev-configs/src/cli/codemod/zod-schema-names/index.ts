@@ -9,14 +9,17 @@ import type { TTypeScript } from './types';
 const USAGE = `Usage: devz codemod zod-schema-names [paths...] [--write [--all] | --check] [--ignore <name>[,<name>]]
 
 Renames what the lint rule @venizia/zod-schema-convention reports by name: a const that holds a zod schema becomes
-PascalCase ending in Schema (userSchema to UserSchema, SALE_ORDER to SaleOrderSchema), and a type inferred from XSchema
-becomes TX (TXInput for an input type next to an output type). TypeScript's language service renames every reference in
+PascalCase ending in Schema (userSchema to UserSchema, SALE_ORDER to SaleOrderSchema, lateOrderSchema2 to
+LateOrder2Schema), and a type inferred from XSchema becomes TX (TXInput for an input type next to an output type), or
+XType (XInputType) when something else holds TX. Of two types of one schema that want one name, the one declared first
+takes it and the other is listed. TypeScript's language service renames every reference in
 the project: the git repository of the working directory, whatever paths are given. The paths choose which declarations
 are renamed. Comments and strings are left as they are, a shorthand property keeps its key, and a name that a const and
 its type share is split into both new names.
 
 A name is listed with its reason and left alone when nothing can be derived from it, the new name is already visible,
-a place reads it by a string, a module that exports it is read as a value, a JavaScript or template file imports it, an
+a place reads it by a string, a module that exports a value is read as one (its keys are the export names; a type is
+no key), a JavaScript or template file imports it, an
 import of it does not resolve to a source file, the package that exports it can be installed by others (not
 "private": true and with exports, main, module or types), or the project would not type-check after the rename. The
 other checks of the rule (strict objects, z.any, z.coerce, .passthrough) and deprecated zod APIs are not touched.

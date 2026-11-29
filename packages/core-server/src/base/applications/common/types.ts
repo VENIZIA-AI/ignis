@@ -55,7 +55,7 @@ export interface IShutdownSignalsOptions {
   /**
    * How long a shutdown may take before the process is force-exited with code 1, in milliseconds.
    *
-   * @default server.shutdownTimeout + 5_000 (20_000 unless you set it)
+   * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1_000 and dataSourceCloseTimeoutMs (26_000 unless you set them)
    */
   timeoutMs?: number;
 

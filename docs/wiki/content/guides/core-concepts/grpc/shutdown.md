@@ -16,12 +16,12 @@ application.installShutdownSignals();
 |---|---|---|
 | `server.shutdownTimeout` | `15_000` ms | time requests on the application port get to finish: REST, streams, Connect and gRPC-Web, WebSockets |
 | `native.shutdownTimeout` | `10_000` ms | time RPCs on the native gRPC port get to finish |
-| `installShutdownSignals` `timeoutMs` | `server.shutdownTimeout` + 5 s (`20_000`) | after it, the process exits with code 1 |
+| `installShutdownSignals` `timeoutMs` | see below (`26_000`) | after it, the process exits with code 1 |
 
 Set `server.shutdownTimeout` so that the forced exit comes before the grace period of your deployment ends:
 
 ```typescript
-// configs of the application: a request may take 60 s to finish; give the deployment more than 65 s
+// configs of the application: a request may take 60 s to finish; give the deployment more than 71 s
 server: { shutdownTimeout: 60_000 },
 ```
 
@@ -36,7 +36,7 @@ server: { shutdownTimeout: 60_000 },
 
 Connect and gRPC-Web calls are ordinary requests, and the server waits for the requests in flight, up to [the limit](#the-limit-of-the-application-port).
 
-1. The server stops taking requests as `stop()` starts. The signal's timeout starts after the post-stop hooks you registered in `preConfigure()`.
+1. The server stops taking requests as `stop()` starts, and the timeout counts from there, whatever your post-stop hooks do meanwhile.
 2. An RPC that ends in time answers as usual.
 3. After `server.shutdownTimeout`, `rpc.signal` of the RPCs still running aborts. A handler that stops on it answers `unavailable`.
 
@@ -55,7 +55,7 @@ Anything else the handler waits on is yours to stop, with `rpc.signal`.
 
 ## The limit of the application port
 
-A second after `server.shutdownTimeout`, counted from the start of `stop()`, every connection still open on the application port is closed, so a handler that never ends cannot hold it. This covers a unary handler that ignores `rpc.signal`, a server stream that has not returned its iterable, an authentication strategy that does not answer, and **REST requests**, which have no signal. Their clients see the connection fail, and the handler's code may keep running while the datasources close.
+A second after `server.shutdownTimeout`, counted from the start of `stop()`, or when the post-stop hooks end if that is later, every connection still open on the application port is closed, so a handler that never ends cannot hold it. This covers a unary handler that ignores `rpc.signal`, a server stream that has not returned its iterable, an authentication strategy that does not answer, and **REST requests**, which have no signal. Their clients see the connection fail, and the handler's code may keep running while the datasources close.
 
 The limit is `server.shutdownTimeout` plus one second: 16 seconds unless you set it. A WebSocket still open then is closed with code `1001` (going away).
 
@@ -65,7 +65,7 @@ An `abort` listener you add to `rpc.signal` must not throw: it also runs when a 
 
 ## End long-lived streams at shutdown
 
-To be told as `stop()` starts, inject the [application shutdown signal](/guides/core-concepts/application/#the-shutdown-signal-end-long-requests-before-they-are-cut). It aborts no call, and it is not the controller's `shutdownSignal`, which aborts at the timeout.
+To be told as `stop()` starts, inject the [application shutdown signal](/guides/core-concepts/application/#the-shutdown-signal-end-long-requests-before-they-are-cut). It aborts no call: the controller's `shutdownTimeoutSignal` is the one that aborts `rpc.signal`, at the timeout.
 
 A stream ends by itself after the timeout. To end it at once instead, register a post-stop hook in `preConfigure()`. Hooks run one after another in the order registered, so yours runs before the one that closes the native port.
 
@@ -84,7 +84,7 @@ In the stream handler, answer `unavailable` when your service closes, so clients
 throw new ConnectError('The server is shutting down', Code.Unavailable);
 ```
 
-Left unset, the signal `timeoutMs` leaves four seconds after the limit. Set it higher when your own hooks and datasources need more to close.
+Left unset, the signal `timeoutMs` is the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, plus 1 s, plus `dataSourceCloseTimeoutMs` (10 s by default): 26 s unless you set them. It counts the close of one datasource and none of your own post-stop hooks: set `timeoutMs` higher when those need more. A `timeoutMs` that is not above the cut is warned about at install.
 
 ## Start order of the native port
 

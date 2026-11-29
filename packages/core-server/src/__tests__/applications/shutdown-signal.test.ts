@@ -4,6 +4,8 @@ import { BaseApplication } from '@/base/applications';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import { CoreBindings, inject, type IApplicationInfo } from '@venizia/ignis-kernel';
+import { timed } from '../helpers/timed';
+import { heapStats } from 'bun:jsc';
 import { describe, expect, test } from 'bun:test';
 import { streamSSE } from 'hono/streaming';
 
@@ -15,7 +17,36 @@ class DrainService {
   ) {}
 }
 
+/** The wait the guide shows: its listener goes when the wait ends, either way. */
+const waitFor = (opts: { ms: number; signal: AbortSignal }) => {
+  return new Promise<void>((resolve) => {
+    if (opts.signal.aborted) {
+      resolve();
+
+      return;
+    }
+
+    const ended = new AbortController();
+
+    const finish = () => {
+      ended.abort();
+      resolve();
+    };
+
+    const timer = setTimeout(finish, opts.ms);
+    opts.signal.addEventListener(
+      'abort',
+      () => {
+        clearTimeout(timer);
+        finish();
+      },
+      { signal: ended.signal },
+    );
+  });
+};
+
 class DrainApplication extends BaseApplication {
+  abortedInHook?: boolean;
   constructor() {
     super({
       scope: 'DrainApplication',
@@ -36,6 +67,12 @@ class DrainApplication extends BaseApplication {
 
   override preConfigure() {
     this.service(DrainService);
+    this.registerPostStopHook({
+      identifier: 'probe.order',
+      hook: () => {
+        this.abortedInHook = this.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).aborted;
+      },
+    });
   }
 
   override postConfigure() {}
@@ -51,6 +88,18 @@ class DrainApplication extends BaseApplication {
 
         if (shutdownSignal.aborted) {
           await stream.writeSSE({ event: 'reconnect', data: '' });
+        }
+      });
+    });
+    this.getServer().get('/ticks', (context) => {
+      const { shutdownSignal } = this.get({ target: DrainService });
+
+      return streamSSE(context, async (stream) => {
+        const done = AbortSignal.any([shutdownSignal, context.req.raw.signal]);
+
+        for (let tick = 0; tick < 3; tick += 1) {
+          await stream.writeSSE({ data: String(tick) });
+          await waitFor({ ms: 1, signal: done });
         }
       });
     });
@@ -76,13 +125,6 @@ const urlOf = (opts: { application: DrainApplication; path: string }) =>
 const signalOf = (application: DrainApplication) =>
   application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL });
 
-const timed = async (task: () => Promise<unknown>) => {
-  const startedAt = performance.now();
-  await task();
-
-  return performance.now() - startedAt;
-};
-
 describe('the application shutdown signal', () => {
   test('an event stream sends a last event and ends, long before the limit', async () => {
     const application = await start();
@@ -96,6 +138,40 @@ describe('the application shutdown signal', () => {
     expect(text).toContain('event: reconnect');
     expect(took).toBeLessThan(2_000);
   }, 10_000);
+
+  test('the signal is aborted before the post-stop hooks run', async () => {
+    const application = await start();
+
+    await application.stop();
+
+    expect(application.abortedInHook).toBe(true);
+  });
+
+  test('a stream that ends by itself keeps no signal alive until the application stops', async () => {
+    const application = await start();
+
+    const readTicks = async (count: number) => {
+      for (let index = 0; index < count; index += 1) {
+        const response = await fetch(urlOf({ application, path: '/ticks' }));
+        await response.text();
+      }
+    };
+
+    const signalsAlive = async () => {
+      await Execution.sleep({ ms: 50 });
+      Bun.gc(true);
+
+      return heapStats().objectTypeCounts.AbortSignal ?? 0;
+    };
+
+    await readTicks(50);
+    const before = await signalsAlive();
+    await readTicks(400);
+    const after = await signalsAlive();
+    await application.stop();
+
+    expect(after - before).toBeLessThan(100);
+  }, 20_000);
 
   test('a request that ends in time answers, and reads the signal aborted', async () => {
     const application = await start();

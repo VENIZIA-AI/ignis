@@ -247,8 +247,8 @@ class StuckController extends BaseGrpcController {
 class DrainController extends BaseGrpcController {
   constructor(
     @inject({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL })
-    // Not `shutdownSignal`: a gRPC controller has one, which aborts at the timeout.
-    private readonly drainSignal: AbortSignal,
+    // The name a controller's author would pick: the framework's own signal is `shutdownTimeoutSignal`.
+    private readonly shutdownSignal: AbortSignal,
   ) {
     super({ scope: 'DrainController' });
   }
@@ -258,7 +258,7 @@ class DrainController extends BaseGrpcController {
   @unary({ configs: { name: 'sayHello' } })
   async sayHello() {
     await new Promise<void>((resolve) =>
-      this.drainSignal.addEventListener('abort', () => resolve(), { once: true }),
+      this.shutdownSignal.addEventListener('abort', () => resolve(), { once: true }),
     );
 
     return { message: 'drained' };
@@ -1050,6 +1050,34 @@ describe('native gRPC port - lifecycle', () => {
       expect.objectContaining({ message: 'drained' }),
     ]);
     expect(took).toBeLessThan(1_500);
+  }, 10_000);
+
+  test('rpc.signal of the application port aborts on time while a post-stop hook is still running', async () => {
+    class SlowHookApplication extends NativeApplication {
+      override preConfigure() {
+        this.registerPostStopHook({
+          identifier: 'probe.slow',
+          hook: () => Execution.sleep({ ms: 2_000 }),
+        });
+        super.preConfigure();
+      }
+    }
+
+    const slow = new SlowHookApplication(undefined, GreeterController, 60, 800);
+    slow.init();
+    await slow.start();
+    const failure = failureOf(
+      httpMethod({ application: slow, name: 'sayHello' })(
+        { name: 'sleep:30000' },
+        { headers: SIGNED_IN },
+      ),
+    );
+    await Execution.sleep({ ms: 100 });
+    await slow.stop();
+
+    const result = await failure;
+    expect(result.code).toBe(Code.Unavailable);
+    expect(result.message).toContain('The server is shutting down');
   }, 10_000);
 
   test('both ports wait for their calls at the same time, not one after the other', async () => {

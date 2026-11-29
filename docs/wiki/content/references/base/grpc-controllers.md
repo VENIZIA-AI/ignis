@@ -406,7 +406,7 @@ static async build(opts: {
   module?: IConnectRpcModule;
   limits?: IGrpcLimits;
   native?: IGrpcNativeAdapterOptions;   // set when the native port is on
-  shutdownSignal?: AbortSignal;         // aborts rpc.signal on the application port
+  shutdownTimeoutSignal?: AbortSignal;  // aborts rpc.signal on the application port
   idleTimeout?: number;                 // seconds, restored when a call ends
 }): Promise<IConnectAdapterResult<RouteEnv>>
 ```

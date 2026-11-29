@@ -9,6 +9,89 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 3 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `IServerApplicationConfigs`
+
+*interface*
+
+What a host with a real socket configures on top of the kernel's shape. `host` and `port` are
+meaningless to a browser Worker, which is why they are not on the kernel's own interface - see
+{@link IServerApplication}.
+
+```ts
+export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
+    host?: string;
+    port?: number;
+    /**
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     *
+     * @default process.cwd()
+     */
+    projectRoot?: string;
+    /** Bun-only socket options passed straight to `Bun.serve`. Unset keys keep Bun's own defaults. */
+    server?: IServerRuntimeConfigs;
+}
+```
+
+Source: `packages/core-server/src/base/applications/common/types.ts`
+
+## `IServerInfoOptions`
+
+*interface*
+
+Options of `ServerInfoComponent`, bound at `ServerInfoBindingKeys.SERVER_INFO_OPTIONS`.
+
+**Example**
+```typescript
+import { ServerInfoBindingKeys, type BaseApplication, type IServerInfoOptions } from '@venizia/ignis';
+
+export const bindServerInfo = (application: BaseApplication) => {
+  application
+    .bind({ key: ServerInfoBindingKeys.SERVER_INFO_OPTIONS })
+    .toValue({ restOptions: { path: '/clock' } });
+};
+```
+
+```ts
+export interface IServerInfoOptions {
+    /** Partially-filled bindings are accepted; every missing field falls back to its default. */
+    restOptions?: {
+        /**
+         * Base path the server info routes mount under. The routes are public by design.
+         *
+         * @default '/server/info'
+         */
+        path?: string;
+    };
+}
+```
+
+Source: `packages/core-server/src/components/server-info/common/types.ts`
+
+## `IServerRuntimeConfigs`
+
+*interface*
+
+The settings of the listening server an application has a reason to change without re-implementing `startBunModule`.
+
+```ts
+export interface IServerRuntimeConfigs {
+    /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
+    idleTimeout?: number;
+    /** Largest request body in bytes. */
+    maxRequestBodySize?: number;
+    /**
+     * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
+     * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
+     * positive whole number, at most 2147482647.
+     *
+     * @default 15_000
+     */
+    shutdownTimeout?: number;
+}
+```
+
+Source: `packages/core-server/src/base/applications/common/types.ts`
+
 ## `IServerTime`
 
 *interface*
@@ -76,7 +159,7 @@ export interface IShutdownSignalsOptions {
     /**
      * How long a shutdown may take before the process is force-exited with code 1, in milliseconds.
      *
-     * @default server.shutdownTimeout + 5_000 (20_000 unless you set it)
+     * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1_000 and dataSourceCloseTimeoutMs (26_000 unless you set them)
      */
     timeoutMs?: number;
     /**
@@ -646,8 +729,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
     protected runtime: "bun" | undefined;
     protected serverInstance?: TBunServerInstance;
-    /** Aborted as `stop()` starts; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
-    private readonly shutdown;
+    /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
+    private readonly stopping;
     /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
     private closing?;
     /** Widened by this layer, which is the only one that binds a socket. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
@@ -663,6 +746,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     });
     private assertShutdownTimeout;
     private readShutdownTimeout;
+    /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
+    private readCutAfterMs;
     /** Both routers are `OpenAPIHono` (see `createRouter`). */
     protected server: {
         hono: OpenAPIHono<AppEnv, AppSchema, BasePath>;
@@ -709,9 +794,12 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected stopServer(): Promise<void>;
     /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
     private beginClosing;
+    /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
+    private abortShutdownSignal;
     /**
      * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the server began to
-     * stop, then closes their connections: a handler that never ends would hold `stop()` for ever.
+     * stop, or until the post-stop hooks end if that is later, then closes their connections: a handler that never ends
+     * would hold `stop()` for ever.
      */
     private closeServer;
 }
@@ -1027,102 +1115,3 @@ export declare class ServiceCertsController extends BaseRestController {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/controller.ts`
-
-## `ServiceCertsRouteConfigs`
-
-*const*
-
-Unauthenticated by design: it serves the PUBLIC key a callee needs to verify this service's
-assertions. Whoever can reach it learns only which key signs, which is what verification requires.
-
-The schema names public members only. That is documentation, not a filter - a zod response schema
-does not strip anything - so the guard that private material never gets here lives in the signer.
-
-```ts
-export declare const ServiceCertsRouteConfigs: {
-    readonly GET_SERVICE_CERTS: {
-        readonly path: "/";
-        readonly method: "get";
-        readonly responses: {
-            '4XX': {
-                description: string;
-                content: {
-                    "application/json": {
-                        schema: z.ZodObject<{
-                            statusCode: z.ZodOptional<z.ZodNumber>;
-                            message: z.ZodString;
-                            normalized: z.ZodOptional<z.ZodObject<{
-                                text: z.ZodString;
-                                code: z.ZodString;
-                                args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                            }, z.core.$strip>>;
-                            extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                            requestId: z.ZodOptional<z.ZodString>;
-                            details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        }, z.core.$strip>;
-                    };
-                };
-                required: boolean | undefined;
-            };
-            '5XX': {
-                description: string;
-                content: {
-                    "application/json": {
-                        schema: z.ZodObject<{
-                            statusCode: z.ZodOptional<z.ZodNumber>;
-                            message: z.ZodString;
-                            normalized: z.ZodOptional<z.ZodObject<{
-                                text: z.ZodString;
-                                code: z.ZodString;
-                                args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                            }, z.core.$strip>>;
-                            extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                            requestId: z.ZodOptional<z.ZodString>;
-                            details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        }, z.core.$strip>;
-                    };
-                };
-                required: boolean | undefined;
-            };
-            200: {
-                description: string;
-                content: {
-                    "application/json": {
-                        schema: z.ZodObject<{
-                            keys: z.ZodArray<z.ZodObject<{
-                                kty: z.ZodString;
-                                kid: z.ZodOptional<z.ZodString>;
-                                use: z.ZodOptional<z.ZodString>;
-                                alg: z.ZodOptional<z.ZodString>;
-                                crv: z.ZodOptional<z.ZodString>;
-                                x: z.ZodOptional<z.ZodString>;
-                            }, z.core.$strip>>;
-                        }, z.core.$strip>;
-                    };
-                };
-                required: boolean | undefined;
-            } | {
-                headers: never;
-                description: string;
-                content: {
-                    "application/json": {
-                        schema: z.ZodObject<{
-                            keys: z.ZodArray<z.ZodObject<{
-                                kty: z.ZodString;
-                                kid: z.ZodOptional<z.ZodString>;
-                                use: z.ZodOptional<z.ZodString>;
-                                alg: z.ZodOptional<z.ZodString>;
-                                crv: z.ZodOptional<z.ZodString>;
-                                x: z.ZodOptional<z.ZodString>;
-                            }, z.core.$strip>>;
-                        }, z.core.$strip>;
-                    };
-                };
-                required: boolean | undefined;
-            };
-        };
-    };
-};
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/definitions.ts`

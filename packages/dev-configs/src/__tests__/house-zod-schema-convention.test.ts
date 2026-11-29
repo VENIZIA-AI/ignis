@@ -48,6 +48,19 @@ describe('@venizia/zod-schema-convention: schema names', () => {
       'UserSchema',
     ],
     ['a bare name', 'const schema = z.string();', 'schema', '<What>Schema'],
+    [
+      'a numbered name',
+      'const lateOrderSchema2 = z.string();',
+      'lateOrderSchema2',
+      'LateOrder2Schema',
+    ],
+    [
+      'a numbered upper-case name',
+      'const SALE_ORDER_SCHEMA_2 = z.string();',
+      'SALE_ORDER_SCHEMA_2',
+      'SaleOrder2Schema',
+    ],
+    ['a number alone', 'const schema2 = z.string();', 'schema2', '<What>2Schema'],
   ])('reports %s', (_, code, name, expected) => {
     expect(zod(Z + code).messages).toEqual([named(name, expected)]);
   });
@@ -163,6 +176,18 @@ describe('@venizia/zod-schema-convention: inferred types', () => {
     expect(typed(name, kind)).toEqual([
       `A type inferred from \`SaleOrderReplySchema\` is named \`TSaleOrderReply\` or \`SaleOrderReplyType\`, not \`${name}\`.`,
     ]);
+  });
+
+  test('keeps the digits of a numbered schema in the base name', () => {
+    expect(typed('TLateOrder2', 'infer', 'LateOrderSchema2')).toEqual([]);
+    expect(typed('TLateOrder2', 'infer', 'LateOrder2Schema')).toEqual([]);
+    expect(typed('TLateOrderSchema2', 'infer', 'LateOrderSchema2')).toHaveLength(1);
+    expect(typed('Late', 'infer', 'Schema2')).toEqual([]);
+  });
+
+  test('accepts a doubled suffix around a number, which already ends in Schema', () => {
+    expect(zod(`${Z}const LateOrderSchema2Schema = z.string();`).messages).toEqual([]);
+    expect(typed('TLateOrderSchema2', 'infer', 'LateOrderSchema2Schema')).toEqual([]);
   });
 
   test('reads an upper-case schema, and a type import of z', () => {
