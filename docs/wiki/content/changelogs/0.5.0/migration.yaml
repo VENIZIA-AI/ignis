@@ -1947,3 +1947,48 @@ grpc-shutdown-timeout-signal:
     steps:
       - "Pin @venizia/ignis to the release before this one and use shutdownSignal again."
   data: Nothing stored changes.
+
+server-start-once:
+  symbols: [ServerApplication]
+  upgrade:
+    before: |-
+      await application.stop();
+      await application.start();
+    after: |-
+      await application.stop();
+      const next = new Application({ scope: 'Application', config });
+      next.init();
+      await next.start();
+    steps:
+      - "Find every start() on an application that was stopped, tests included, and create a new application there."
+      - "In an override of start(), call super.start() before any work that must not run on a stopped application."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+server-stop-during-start:
+  symbols: [ServerApplication]
+  upgrade:
+    before: |-
+      await application.start();
+    after: |-
+      try {
+        await application.start();
+      } catch (error) {
+        // A signal or a stop() during the start lands here too, with everything already closed.
+        logger.error('Application did not start | error: %s', error);
+        process.exitCode = 1;
+      }
+    steps:
+      - "Handle the rejection of start() where a stop can arrive while it runs. Exiting 1 there also turns a SIGTERM during the start into exit 1."
+      - "Check that no post-stop hook relies on running at every stop(), and that none awaits stop()."
+      - "In a start hook that awaits before it opens something, register the closer after opening, or check CoreBindings.APPLICATION_SHUTDOWN_SIGNAL after the await and close what you opened."
+      - "Expect a SIGTERM during the start to wait for the running step or hook; check your container grace period against it."
+      - "Do not rely on a boot step or setupMiddlewares() running once stop() was called: the running step finishes, the later ones are skipped. An override of initialize() or runBootSequence() must call super."
+      - "Where you call start() again after a failed start() and a stop(), create a new application."
+      - "Register a post-stop hook for everything a boot step or a start hook opens."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.

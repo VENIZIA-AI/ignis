@@ -731,6 +731,11 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected serverInstance?: TBunServerInstance;
     /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
     private readonly stopping;
+    /** The latest `start()`, and the `stop()` that runs or last ran. */
+    private startRun?;
+    private stopRun?;
+    private isStartRunning;
+    private isStopRunning;
     /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
     private closing?;
     /** Widened by this layer, which is the only one that binds a socket. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
@@ -771,12 +776,47 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     protected getRuntimeSnapshot(): IRuntimeSnapshot;
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
     protected startBunModule(): Promise<unknown>;
+    /** A post-start hook that has not begun when `stop()` is called does not run. */
+    registerPostStartHook(opts: {
+        identifier: string;
+        hook: () => TValueOrPromise<void>;
+    }): void;
+    /**
+     * A post-stop hook runs once, at the first `stop()` after it is registered. It must not await `stop()`: that call
+     * waits for the stop the hook is part of.
+     */
+    registerPostStopHook(opts: {
+        identifier: string;
+        hook: () => TValueOrPromise<void>;
+    }): void;
+    /**
+     * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
+     * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
+     *
+     * A `stop()` called before this resolves makes it reject, after the post-stop hooks registered meanwhile ran and
+     * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
+     */
     start(): Promise<void>;
+    /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
+    protected runBootSequence(opts: {
+        steps: IBootSequenceStep[];
+    }): Promise<void>;
+    private runStart;
+    /**
+     * Ends a start that `stop()` interrupted: waits for that stop, stops again for what was opened and registered since,
+     * then rejects. The cause is what a stop failed with, else what the start failed with.
+     */
+    private abandonStart;
+    private assertNotStopped;
     /**
      * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
-     * the datasources close - even when the server fails to, so a stopped application holds no connection.
+     * the datasources close - even when the server fails to, so a stopped application holds no connection. A call made
+     * while a stop runs waits for that one.
      */
     stop(): Promise<void>;
+    /** The stop that runs, else a new one. */
+    private stopOnce;
+    private runStop;
     /** Set once `installShutdownSignals` ran; holds the way back, so a second call is a no-op. */
     protected shutdownSignals?: {
         uninstall: () => void;
@@ -786,7 +826,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
      * Opt-in: nothing is installed until you call it, usually right after `start()`.
      *
      * - Calls `stop()` once. A second signal while it runs is ignored.
-     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`.
+     * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`. A `start()` still
+     *   running is waited for first, so it closes what it opened.
      * - Idempotent: calling it again returns the same uninstall function and adds no listener.
      * - Returns an uninstall function that removes the listeners and the pending timeout.
      */
@@ -1082,41 +1123,3 @@ export declare class ServiceAssertionVerifierService extends BaseService {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`
-
-## `ServiceAuthenticationStrategy`
-
-*class*
-
-Proves the CALLING SERVICE, from a per-request Ed25519 assertion verified against that caller's
-own JWKS. No identity round trip and no shared password.
-
-It proves which service called, never which user. `resolvePrincipal` is where the application
-turns a caller name into one of its own principals.
-
-```ts
-export declare class ServiceAuthenticationStrategy<E extends Env = Env> extends BaseHelper implements IAuthenticationStrategy<E> {
-    private readonly verifier;
-    private readonly options;
-    name: string;
-    constructor(verifier: ServiceAssertionVerifierService, options: IServiceAuthOptions<E>);
-    authenticate(context: TContext<E, string>): Promise<IAuthUser>;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/strategies/service.strategy.ts`
-
-## `ServiceCertsController`
-
-*class*
-
-Publishes this service's assertion-signing public key. Mounted only when signing keys are configured.
-
-```ts
-export declare class ServiceCertsController extends BaseRestController {
-    private readonly signer;
-    constructor(signer: ServiceAssertionSignerService, path: string);
-    binding(): TValueOrPromise<void>;
-}
-```
-
-Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/controller.ts`

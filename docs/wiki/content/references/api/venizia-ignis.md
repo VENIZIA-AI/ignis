@@ -397,11 +397,11 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `ServiceAuthenticationStrategy`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#serviceauthenticationstrategy)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#serviceauthenticationstrategy)
 
 ## `ServiceCertsController`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#servicecertscontroller)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#servicecertscontroller)
 
 ## `ServiceCertsRouteConfigs`
 
