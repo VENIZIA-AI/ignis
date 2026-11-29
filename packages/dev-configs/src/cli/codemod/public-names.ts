@@ -24,8 +24,9 @@ A name your file declares itself, or imports from another package, is left alone
 typeof), a re-export or a type-only import of it, a type whose name is declared again further down the file, an
 "import x = require('...')" that reaches an old name through x, and, for the classes above, a member that did not
 move (ParseUtility.toInt, toFloat, toCamel...), a re-export, a subclass, any other use of the class itself and an
-import nothing uses (the file keeps its import of the class), and ModelUtility.snakeToCamel. It does not list, so
-run your typecheck and tests afterwards: .js files, import('pkg').Name, require() and mock.module(), a guard read
+import nothing uses (the file keeps its import of the class), and ModelUtility.snakeToCamel. It lists too a member
+assigned or deleted (a member of Parser is read-only) and a class or a removed member taken out by destructuring.
+It does not list, so run your typecheck and tests afterwards: .js files, import('pkg').Name, require() and mock.module(), a guard read
 from a namespace import of a package that does not export its class, and a name that reaches a file through a
 barrel of your own.
 

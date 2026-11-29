@@ -1048,3 +1048,101 @@ describe('devz codemod public-names: the command', () => {
     },
   );
 });
+
+describe('devz codemod public-names: members, further shapes', () => {
+  const helpers = '@venizia/ignis-helpers';
+
+  test.each([
+    ['assigned with ||=', `ParseUtility.toNumber ||= other;`],
+    ['deleted', `delete ParseUtility.toNumber;`],
+    ['assigned in parentheses', `(ParseUtility.toNumber) = other;`],
+  ])('a member %s is listed and not moved', (_title, use) => {
+    const source = lines(`import { ParseUtility } from '${helpers}';`, use);
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+  });
+
+  test.each([
+    [
+      'a class taken out of a namespace import',
+      `import * as ignis from '${helpers}';`,
+      `const { ParseUtility } = ignis;`,
+    ],
+    [
+      'snakeToCamel taken out of ModelUtility',
+      `import { ModelUtility } from '@venizia/ignis-kernel';`,
+      `const { snakeToCamel } = ModelUtility;`,
+    ],
+  ])('%s is listed', (_title, first, second) => {
+    const source = lines(first, second);
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+  });
+
+  test('export * as a name from a module that has the classes is left alone', () => {
+    const source = `export * as helpers from '${helpers}';`;
+    const result = rewrite(source);
+
+    expect([result.output, result.manual]).toEqual([source, []]);
+  });
+
+  test('an inline type Parser beside a value gains no second import', () => {
+    const result = rewrite(
+      lines(
+        `import { ParseUtility, type Parser } from '${helpers}';`,
+        `export const a: typeof Parser.toNumber = ParseUtility.toNumber;`,
+      ),
+    );
+
+    expect(result.output.match(/\bParser\b[^\n]* from /g)).toHaveLength(1);
+    expect(result.output).not.toContain('ParseUtility');
+  });
+
+  test('a name taken by an import of something else is aliased', () => {
+    const result = rewrite(
+      lines(
+        `import { X as Parser } from 'elsewhere';`,
+        `import { ParseUtility } from '${helpers}';`,
+        `export const a = [Parser, ParseUtility.toNumber({ input })];`,
+      ),
+    );
+
+    expect(result.output).toContain('Parser as IgnisParser');
+    expect(result.output).toContain('IgnisParser.toNumber({ input })');
+  });
+
+  test.each([
+    ['a namespace import', `import * as ignis from '@venizia/ignis';`, 'file.ts'],
+    ['an import = require', `import ignis = require('@venizia/ignis');`, 'file.cts'],
+  ])('ModelUtility.toEntityId through %s is not listed as removed', (_title, first, fileName) => {
+    const source = lines(first, `export const a = ignis.ModelUtility.toEntityId({ id });`);
+    const result = PublicNames.rewrite({ typescript: ts, fileName, source });
+
+    expect(result.output).toBe(source);
+    expect(result.manual.filter((entry) => entry.note.includes('removed'))).toEqual([]);
+  });
+
+  test('a ModelUtility import that nothing uses is left alone', () => {
+    const source = `import { ModelUtility } from '@venizia/ignis-kernel';`;
+    const result = rewrite(source);
+
+    expect([result.output, result.manual]).toEqual([source, []]);
+  });
+
+  test('a type-only Parser import already there serves a use in types', () => {
+    const result = rewrite(
+      lines(
+        `import type { Parser } from '@venizia/ignis';`,
+        `import type { ParseUtility } from '@venizia/ignis';`,
+        `export type TRead = typeof ParseUtility.toNumber;`,
+      ),
+    );
+
+    expect(result.output.match(/\bParser\b[^\n]* from /g)).toHaveLength(1);
+    expect(result.output).toContain('typeof Parser.toNumber');
+  });
+});

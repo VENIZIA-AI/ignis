@@ -89,7 +89,7 @@ Two small methods with no page of their own. Both ship from the root of `@venizi
 | Method | Signature | What it does |
 |---|---|---|
 | `Execution.sleep` | `sleep({ ms: number }): Promise<void>` | Resolves after `ms` milliseconds, through `setTimeout` |
-| `PerformanceUtility.getSeconds` | `getSeconds(): number` | Seconds from `process.hrtime()`, to nine decimals - for measuring, not for dates. Bun only |
+| `PerformanceUtility.getSeconds` | `getSeconds(): number` | Seconds from `performance.now()`, to nine decimals - for measuring, not for dates. Starts at zero in each worker thread |
 
 ```typescript
 import { Execution, PerformanceUtility } from '@venizia/ignis-helpers';

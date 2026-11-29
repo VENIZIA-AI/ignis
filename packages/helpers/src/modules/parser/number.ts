@@ -62,6 +62,8 @@ export const toNumber = (opts: { input: unknown }): number | undefined => {
  * {@link toNumber} rounded to a whole number, a half going up (`2.5` is `3`, `-2.5` is `-2`). PostgreSQL rounds a half
  * away from zero, so the two differ on a negative half.
  *
+ * A number of 16 or 17 significant digits can differ in its last digit.
+ *
  * @throws ApplicationError for what `toNumber` refuses.
  */
 export const toInteger = (opts: { input: unknown }): number | undefined => {
@@ -72,6 +74,7 @@ export const toInteger = (opts: { input: unknown }): number | undefined => {
 
 /**
  * {@link toNumber} rounded to `digits` decimals, a half going up (`1.00005` at 4 is `1.0001`, `-1.00005` is `-1`).
+ * A number of 16 or 17 significant digits can differ in its last digit.
  *
  * @throws ApplicationError for what `toNumber` refuses, and for `digits` that is not a non-negative integer.
  */

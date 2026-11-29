@@ -103,3 +103,17 @@ describe('Parser numbers', () => {
     ]);
   });
 });
+
+describe('Parser numbers, the limits', () => {
+  test('a value with no digit left to round is returned as it is', () => {
+    expect(Parser.toFloat({ input: 4_503_599_627_370_495.5, digits: 1 })).toBe(
+      4_503_599_627_370_495.5,
+    );
+  });
+
+  test('text too large for a number is refused', () => {
+    for (const { call } of CALLS) {
+      expect(() => call('1e400')).toThrow('is not a number');
+    }
+  });
+});

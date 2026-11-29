@@ -16,7 +16,7 @@ It replaces `ParseUtility`, `RecordUtility` and `ErrorUtility`. `bun run devz co
 ```typescript
 import { Parser } from '@venizia/ignis-helpers';
 
-const port = Parser.toInteger({ input: '3000' }); // => 3000
+const pages = Parser.toInteger({ input: '3.7' }); // => 4
 const price = Parser.toFloat({ input: '12.345', digits: 2 }); // => 12.35
 const isOn = Parser.toBoolean({ input: 'yes' }); // => true
 const body = Parser.toCamelCase({ input: { 'first-name': 'John', last_name: 'Doe' } });
@@ -31,8 +31,9 @@ const body = Parser.toCamelCase({ input: { 'first-name': 'John', last_name: 'Doe
 | `toInteger({ input })` | the number rounded to a whole number |
 | `toFloat({ input, digits })` | the number rounded to `digits` decimals; `digits` is required, a non-negative integer |
 
-- `undefined`, `null` and blank text answer `undefined`, so a default applies: `Parser.toInteger({ input }) ?? 10`.
+- `undefined`, `null` and blank text answer `undefined`, so a default applies: `Parser.toInteger({ input }) ?? 10`. `'0'` is a value, so it answers `0`, not the default.
 - Anything that is not a decimal number throws, naming the function called: `'abc'`, `'1,000'`, `'0x10'`, `'Infinity'`, `NaN`, a boolean, an array, an object, a bigint.
+- A number of 16 or 17 significant digits can differ in its last digit.
 - A half rounds up: `2.5` is `3`, `-2.5` is `-2`, `1.00005` at 4 digits is `1.0001` and `-1.00005` is `-1`. PostgreSQL `round` rounds a half away from zero, so the two differ on a negative half.
 
 ## Settings
@@ -48,8 +49,19 @@ const body = Parser.toCamelCase({ input: { 'first-name': 'John', last_name: 'Doe
 Read an environment variable through the `transform` of `AppEnvs`:
 
 ```typescript
+import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';
+
 const port = AppEnvs.get('APP_ENV_SERVER_PORT', {
-  transform: (raw) => Parser.toInteger({ input: raw }),
+  transform: (raw) => {
+    const value = Parser.toNumber({ input: raw });
+
+    // toInteger would turn 3000.7 into 3001: a port that is not a whole number is a mistake.
+    if (value !== undefined && !Number.isInteger(value)) {
+      throw getError({ message: 'APP_ENV_SERVER_PORT must be a whole number' });
+    }
+
+    return value;
+  },
   defaultValue: 3000,
 });
 const isOn = AppEnvs.get('APP_ENV_FEATURE', {
@@ -85,6 +97,7 @@ Parser.toCamelCase({ input: { user_id: 1, raw_data: { 'x-request-id': 'a' } } })
 // => { userId: 1, rawData: { 'x-request-id': 'a' } }
 ```
 
+- An `any` input, such as `JSON.parse` returns, is typed `string`, and `unknown[]` with `nested`, whatever it holds. Narrow it first, for example with `Parser.isPlainObject`.
 - Without `nested`, only the keys of the object given change (for an array, those of each plain element). With `nested: true`, the keys of every plain object and array inside change too.
 - Leave `nested` off when inner keys are data: codes, enum values, ids.
 - Words end at `_`, `-`, a space, a change from lower to upper case, and the end of a run of capitals. Digits stay with the word before them.
@@ -94,7 +107,7 @@ Parser.toCamelCase({ input: { user_id: 1, raw_data: { 'x-request-id': 'a' } } })
 - These functions do not sanitize: `Constructor` becomes `constructor`. Validate after converting.
 - To rename the keys of wire data whose shape you know, parse it with a schema instead. See [Common Pitfalls](/best-practices/common-pitfalls#_14-renaming-wire-keys-before-parsing-them).
 
-`Parser` is exported by `@venizia/ignis-helpers` and `@venizia/ignis-helpers/core`. Assigning a member of `Parser` is ignored; to replace one in a test, use `spyOn`.
+`Parser` is exported by `@venizia/ignis-helpers` and `@venizia/ignis-helpers/core`. A member of `Parser` is read-only: an assignment throws a `TypeError`, and TypeScript reports `TS2540`. To replace one in a test, use `spyOn`.
 
 ## See also
 

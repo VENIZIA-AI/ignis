@@ -91,6 +91,45 @@ export class MemberMoves {
     return undefined;
   }
 
+  /** The names `const { a, b: c } = node` takes out of `node`. */
+  private static destructuredFrom(opts: { typescript: TTypeScript; node: ts.Node }): string[] {
+    const { typescript, node } = opts;
+    const { parent } = node;
+
+    if (
+      !typescript.isVariableDeclaration(parent) ||
+      parent.initializer !== node ||
+      !typescript.isObjectBindingPattern(parent.name)
+    ) {
+      return [];
+    }
+
+    return parent.name.elements.map(({ propertyName, name }) => (propertyName ?? name).getText());
+  }
+
+  /** Whether the member is written to or deleted, parentheses around it or not. */
+  private static isWritten(opts: { typescript: TTypeScript; access: ts.Node }): boolean {
+    const { typescript } = opts;
+    let { access } = opts;
+
+    while (typescript.isParenthesizedExpression(access.parent)) {
+      access = access.parent;
+    }
+
+    const { parent } = access;
+
+    if (typescript.isDeleteExpression(parent)) {
+      return true;
+    }
+
+    return (
+      typescript.isBinaryExpression(parent) &&
+      parent.left === access &&
+      parent.operatorToken.kind >= typescript.SyntaxKind.FirstAssignment &&
+      parent.operatorToken.kind <= typescript.SyntaxKind.LastAssignment
+    );
+  }
+
   /** Why a use of the class stays, or `undefined` when it moves with its member. */
   private static findReason(opts: {
     typescript: TTypeScript;
@@ -108,12 +147,8 @@ export class MemberMoves {
       return `\`${row.className}.${member.text}\` was removed, or its result changed: change it by hand, as the changelog says`;
     }
 
-    const { parent } = member.access;
-
-    return typescript.isBinaryExpression(parent) &&
-      parent.left === member.access &&
-      parent.operatorToken.kind === typescript.SyntaxKind.EqualsToken
-      ? `\`${row.className}.${member.text}\` is assigned, and an assignment to a member of \`${row.target}\` can be ignored: use \`spyOn\``
+    return MemberMoves.isWritten({ typescript, access: member.access })
+      ? `\`${row.className}.${member.text}\` is assigned or deleted: change it by hand. A member of \`Parser\` is read-only; to replace one in a test, use \`spyOn\``
       : undefined;
   }
 
@@ -154,6 +189,17 @@ export class MemberMoves {
 
     const readNamespace = (readOpts: { name: ts.Identifier; owned: IMemberMove[] }) => {
       for (const use of usesOf({ name: readOpts.name })) {
+        const taken = MemberMoves.destructuredFrom({ typescript, node: use });
+        const moved = readOpts.owned.find((row) => row.target && taken.includes(row.className));
+
+        if (moved) {
+          list({
+            node: use,
+            reason: `\`${moved.className}\` is taken out of the namespace: write ${moved.target} by hand`,
+          });
+          continue;
+        }
+
         const scoped = MemberMoves.memberOf({ typescript, node: use });
         const row = readOpts.owned.find((candidate) => candidate.className === scoped?.text);
         const member = scoped && MemberMoves.memberOf({ typescript, node: scoped.access });
@@ -188,11 +234,18 @@ export class MemberMoves {
       for (const node of uses) {
         const member = MemberMoves.memberOf({ typescript, node });
 
-        if (!row.target && !row.members.includes(member?.text ?? '')) {
-          continue;
+        if (!row.target) {
+          const names = member ? [member.text] : MemberMoves.destructuredFrom({ typescript, node });
+
+          if (!names.some((name) => row.members.includes(name))) {
+            continue;
+          }
         }
 
-        const reason = MemberMoves.findReason({ typescript, node, row });
+        const reason =
+          !row.target && !member
+            ? `a removed member is taken out of \`${row.className}\`: change it by hand, as the changelog says`
+            : MemberMoves.findReason({ typescript, node, row });
 
         if (reason) {
           list({ node, reason });

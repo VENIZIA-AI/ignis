@@ -1,5 +1,5 @@
 import { Parser } from '@/modules/parser';
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, expectTypeOf, test } from 'bun:test';
 
 /** camel, pascal, snake, kebab of one name. */
 const ROWS: ReadonlyArray<[string, string, string, string, string]> = [
@@ -249,5 +249,55 @@ describe('Parser case functions on objects', () => {
     };
 
     expect([text, list, record, typeof refused]).toEqual(['aB', [1], { aB: 1 }, 'function']);
+  });
+});
+
+describe('Parser case functions, word boundaries and refusals', () => {
+  test('a capital word with digits and letters stays one word', () => {
+    expect(Parser.toSnakeCase({ input: 'A1a' })).toBe('a1a');
+  });
+
+  test('a capital keeps its combining mark inside a run of capitals', () => {
+    const marked = `A${'A'.normalize('NFD')}${String.fromCodePoint(0x301)}`;
+
+    expect(Parser.toSnakeCase({ input: marked })).toBe(marked.toLowerCase());
+  });
+
+  test('one list used twice under nested is not a cycle', () => {
+    const shared = [wire([['a_b', 1]])];
+    const output = Parser.toCamelCase({
+      input: wire([
+        ['first_list', shared],
+        ['second_list', shared],
+      ]),
+      nested: true,
+    });
+
+    expect(output).toEqual({ firstList: [{ aB: 1 }], secondList: [{ aB: 1 }] });
+  });
+
+  for (const { value, type } of [
+    { value: 4_111_111_111, type: 'number' },
+    { value: null, type: 'null' },
+    { value: new Map([['secret', 1]]), type: 'object' },
+  ]) {
+    test(`a refused input is named by its type alone: ${type}`, () => {
+      expect(() => Reflect.apply(Parser.toCamelCase, undefined, [{ input: value }])).toThrow(
+        `input must be a string, an array or a plain object | type: ${type}`,
+      );
+    });
+  }
+});
+
+describe('Parser case functions, an any input', () => {
+  test('is typed by the signature it fits first, so it is narrowed first', () => {
+    const parsed = () => JSON.parse('{"a_b":1}');
+
+    // Pinned as documented: the types lie for `any`, the answer is an object.
+    expectTypeOf(() => Parser.toCamelCase({ input: parsed() })).returns.toEqualTypeOf<string>();
+    expectTypeOf(() => Parser.toCamelCase({ input: parsed(), nested: true })).returns.toEqualTypeOf<
+      unknown[]
+    >();
+    expect<unknown>(Parser.toCamelCase({ input: parsed() })).toEqual({ aB: 1 });
   });
 });

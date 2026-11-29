@@ -2012,7 +2012,7 @@ parser-namespace:
       - "Run bun node_modules/.bin/devz codemod public-names [paths...] --write, then your typecheck and tests. Change by hand what it lists; it does not read .js files, require(), import() or mock.module()."
       - "Coming from 0.4.x: these functions have no codemod, and your typecheck reports their imports: int and float (see parser-to-int, parser-to-float), isInt, isFloat, toCamel, keysToCamel, snakeToCamel, getUID, toTrimmed, getDeepProperty, parseArrayToMapWithKey (see the entry of each)."
       - "A step or example of an older entry that names ParseUtility, RecordUtility or ErrorUtility was written before this rename: it means the Parser function of the same name (toBoolean, toNumber, toDelimitedArray, blankToUndefined, toError, read, isRecord, isPlainObject, isObjectLike), and HrTimeUtility means PerformanceUtility. toInt, toFloat, isInt, isFloat, toCamel, keysToCamel, getDeepProperty, getUID, toTrimmed and parseArrayToMapWithKey are not renames: see the entry of each."
-      - "Assigning a member of Parser is ignored: replace one in a test with spyOn."
+      - "A member of Parser is read-only: an assignment throws a TypeError and TypeScript reports TS2540. Replace one in a test with spyOn."
   downgrade:
     steps:
       - "Pin the packages to the release before this one."
@@ -2028,7 +2028,9 @@ parser-to-int:
     steps:
       - "Find every toInt call; the typecheck does not see a comparison with 0, String(x), ?? 0 or || 1 that relied on 0."
       - "Commas are no longer dropped: remove them yourself where users type them. Old to new: undefined, null and blank text: 0 to undefined. false, true, {}, [], [1.5], a boxed number, a Date, a bigint, 'abc', '12px', '0x10', '1_000', '1,000', 'Infinity', NaN: 0 (or the digits found) to a thrown error. '3.7': 3 to 4; ' 12.5 ': 12 to 13; '1e3': 1 to 1000."
-      - "A value that read 0 before now throws, which can roll back a transaction: check where your values come from before you change a call, and do not wrap calls in ?? 0."
+      - "A value that read 0 before now throws, which can roll back a transaction: check where your values come from before you change a call, and do not add ?? 0 by reflex."
+      - "To keep the cut where you need it, read with Parser.toNumber, test undefined at that place, and call Math.trunc: toInt(total / size) cut the fraction, toInteger rounds it, and -3.7 becomes -4. Choose the value for nothing set at each place; 0 fits only where nothing set means zero."
+      - "toInt(x) || 10 gave 10 for '0'; Parser.toInteger({ input: x }) ?? 10 gives 0. Keep || 10 where zero must still take the default."
   downgrade:
     steps:
       - "Pin the packages to the release before this one."
@@ -2127,12 +2129,17 @@ parser-case-functions:
     before: |-
       const body = ParseUtility.keysToCamel({ source: raw });
     after: |-
-      const body = Parser.toCamelCase({ input: raw, nested: true });
+      const parsed: unknown = JSON.parse(text);
+
+      if (Parser.isPlainObject(parsed)) {
+        const body = Parser.toCamelCase({ input: parsed, nested: true });
+      }
     steps:
       - "keysToCamel changed every depth: use nested: true to keep that, after you check that no inner key is data (a code, an enum value, an id)."
       - "Old to new: ORDER_ITEM_ID: ORDERITEMID to orderItemId; OrderItemId: unchanged to orderItemId; address_2: unchanged to address2; _id: Id to _id; userID: unchanged to userId; 000_BUYER: 000BUYER to 000Buyer."
       - "The old function kept the last of two keys that got one name and emptied a Map; the new one throws on the first and keeps the Map."
       - "For snakeToCamel, parse with your schema and rename in a .transform."
+      - "An any input, such as JSON.parse returns, is typed string, and unknown[] with nested, whatever it holds: narrow it first, as in the example."
   downgrade:
     steps:
       - "Pin the packages to the release before this one."
@@ -2167,7 +2174,7 @@ parser-hr-time:
   data: Nothing stored changes.
 
 slug-utility-is-helper:
-  symbols: [SlugUtility]
+  symbols: [SlugUtility, SlugHelper]
   upgrade:
     before: |-
       const slug = SlugUtility.slugify({ value: title });
@@ -2175,6 +2182,7 @@ slug-utility-is-helper:
       const slug = SlugHelper.slugify({ value: title });
     steps:
       - "An app coming from 0.4.x skips slug-helper-is-utility: SlugHelper keeps its name. An app that ran a 0.5.0 prerelease has SlugUtility: find it in your sources, tests and scripts (grep -rn --exclude-dir=node_modules --exclude-dir=dist SlugUtility .) and replace it with SlugHelper."
+      - "An app coming from 0.4.x: SlugHelper no longer extends BaseHelper. Call the static SlugHelper.slugify; remove a subclass that calls super({ scope }), new SlugHelper({ scope }), an instanceof BaseHelper test and any use of the logger or identifier of an instance. Your typecheck reports these, except the instanceof test, which now answers false."
   downgrade:
     steps:
       - "Pin the packages to the release before this one."
@@ -2200,9 +2208,11 @@ roles-priority-integer:
     before: |-
       const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: row.priority }));
     after: |-
-      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: row.priority ?? 0 }));
+      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: Number(row.priority) }));
     steps:
-      - "Before you upgrade, check that every role has an integer priority."
+      - "Before you upgrade, check that every role has a priority that is an integer of type number, and that no role id or identifier holds |, the separator."
+      - "A priority written as digits in a string or as a bigint read correctly before and now fails the sign-in: a numeric or bigint column, or JSON configuration, can answer one where the type says number. Convert it with Number() where you build the role."
+      - "A token written before with a | in a role id or identifier is refused with 401: its user signs in again."
       - "An old token with another priority is refused with 401: its user signs in again."
   downgrade:
     steps:

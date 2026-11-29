@@ -69,78 +69,79 @@ const enter = (opts: { value: object; path: string; walk: IWalk }) => {
   walk.ancestors.add(value);
 };
 
-/** One level of one object or list; under `nested` it calls itself, with no frame in between, so deep input fits the stack. */
-const convertContainer = (opts: {
-  value: Record<string, unknown>;
-  path: string;
-  walk: IWalk;
-}): Record<string, unknown> => {
-  const { value, path, walk } = opts;
-  enter({ value, path, walk });
-  const sources = new Map<string, string>();
-  const entries: Array<[string, unknown]> = [];
+/** One level of one object or list. Under `nested` the two walks call each other with no frame in between, so deep input fits the stack. */
+class CaseWalk {
+  static object(opts: {
+    value: Record<string, unknown>;
+    path: string;
+    walk: IWalk;
+  }): Record<string, unknown> {
+    const { value, path, walk } = opts;
+    enter({ value, path, walk });
+    const sources = new Map<string, string>();
+    const entries: Array<[string, unknown]> = [];
 
-  for (const [key, entry] of Object.entries(value)) {
-    const name = convertText({ text: key, join: walk.join });
-    const taken = sources.get(name);
+    for (const [key, entry] of Object.entries(value)) {
+      const name = convertText({ text: key, join: walk.join });
+      const taken = sources.get(name);
 
-    if (taken !== undefined) {
-      throw getError({
-        message: `[Parser.toCase] the keys ${toRejectedEcho({ value: taken })} and ${toRejectedEcho({ value: key })} both become ${toRejectedEcho({ value: name })}`,
-      });
+      if (taken !== undefined) {
+        throw getError({
+          message: `[Parser.toCase] the keys ${toRejectedEcho({ value: taken })} and ${toRejectedEcho({ value: key })} both become ${toRejectedEcho({ value: name })}`,
+        });
+      }
+
+      sources.set(name, key);
+
+      if (walk.isNested && isList(entry)) {
+        entries.push([name, CaseWalk.list({ value: entry, path: `${path}.${key}`, walk })]);
+        continue;
+      }
+
+      if (walk.isNested && isPlainObject(entry)) {
+        entries.push([name, CaseWalk.object({ value: entry, path: `${path}.${key}`, walk })]);
+        continue;
+      }
+
+      entries.push([name, entry]);
     }
 
-    sources.set(name, key);
+    walk.ancestors.delete(value);
 
-    if (walk.isNested && isList(entry)) {
-      // eslint-disable-next-line @typescript-eslint/no-use-before-define -- the walks of objects and of lists call each other
-      entries.push([name, convertList({ value: entry, path: `${path}.${key}`, walk })]);
-      continue;
-    }
-
-    if (walk.isNested && isPlainObject(entry)) {
-      entries.push([name, convertContainer({ value: entry, path: `${path}.${key}`, walk })]);
-      continue;
-    }
-
-    entries.push([name, entry]);
+    // `fromEntries` defines own properties: a key named `__proto__` never changes the prototype.
+    return Object.fromEntries(entries);
   }
 
-  walk.ancestors.delete(value);
+  /** Without `nested`, a list changes the keys of its plain elements only. */
+  static list(opts: { value: readonly unknown[]; path: string; walk: IWalk }): unknown[] {
+    const { value, path, walk } = opts;
+    enter({ value, path, walk });
+    // Of the same length, and the holes of a sparse list stay holes.
+    const converted = new Array<unknown>(value.length);
 
-  // `fromEntries` defines own properties: a key named `__proto__` never changes the prototype.
-  return Object.fromEntries(entries);
-};
+    for (let index = 0; index < value.length; index += 1) {
+      if (!(index in value)) {
+        continue;
+      }
 
-/** Without `nested`, a list changes the keys of its plain elements only. */
-const convertList = (opts: { value: readonly unknown[]; path: string; walk: IWalk }): unknown[] => {
-  const { value, path, walk } = opts;
-  enter({ value, path, walk });
-  // Of the same length, and the holes of a sparse list stay holes.
-  const converted = new Array<unknown>(value.length);
+      const element = value[index];
 
-  for (let index = 0; index < value.length; index += 1) {
-    if (!(index in value)) {
-      continue;
+      if (isPlainObject(element)) {
+        converted[index] = CaseWalk.object({ value: element, path: `${path}[${index}]`, walk });
+        continue;
+      }
+
+      converted[index] =
+        walk.isNested && isList(element)
+          ? CaseWalk.list({ value: element, path: `${path}[${index}]`, walk })
+          : element;
     }
 
-    const element = value[index];
+    walk.ancestors.delete(value);
 
-    if (isPlainObject(element)) {
-      converted[index] = convertContainer({ value: element, path: `${path}[${index}]`, walk });
-      continue;
-    }
-
-    converted[index] =
-      walk.isNested && isList(element)
-        ? convertList({ value: element, path: `${path}[${index}]`, walk })
-        : element;
+    return converted;
   }
-
-  walk.ancestors.delete(value);
-
-  return converted;
-};
+}
 
 const convert = (opts: {
   input: unknown;
@@ -156,15 +157,16 @@ const convert = (opts: {
   const walk: IWalk = { join, isNested, ancestors: new Set() };
 
   if (isList(input)) {
-    return convertList({ value: input, path: '', walk });
+    return CaseWalk.list({ value: input, path: '', walk });
   }
 
   if (isPlainObject(input)) {
-    return convertContainer({ value: input, path: '', walk });
+    return CaseWalk.object({ value: input, path: '', walk });
   }
 
   throw getError({
-    message: `[Parser.toCase] input must be a string, an array or a plain object | value: ${toRejectedEcho({ value: input })}`,
+    // The type alone: the value can be a client's data, and this error reaches the client.
+    message: `[Parser.toCase] input must be a string, an array or a plain object | type: ${input === null ? 'null' : typeof input}`,
   });
 };
 
@@ -172,8 +174,10 @@ const convert = (opts: {
  * A string rewritten (`order_item` is `orderItem`), or an array or plain object with its **keys** rewritten and its values kept by
  * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
  * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+ * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+ * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
  *
- * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+ * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
  */
 export function toCamelCase(opts: { input: string }): string;
 export function toCamelCase(opts: { input: readonly unknown[]; nested?: boolean }): unknown[];
@@ -187,8 +191,10 @@ export function toCamelCase(opts: { input: unknown; nested?: boolean }) {
  * A string rewritten (`order_item` is `OrderItem`), or an array or plain object with its **keys** rewritten and its values kept by
  * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
  * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+ * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+ * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
  *
- * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+ * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
  */
 export function toPascalCase(opts: { input: string }): string;
 export function toPascalCase(opts: { input: readonly unknown[]; nested?: boolean }): unknown[];
@@ -202,8 +208,10 @@ export function toPascalCase(opts: { input: unknown; nested?: boolean }) {
  * A string rewritten (`orderItem` is `order_item`), or an array or plain object with its **keys** rewritten and its values kept by
  * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
  * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+ * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+ * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
  *
- * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+ * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
  */
 export function toSnakeCase(opts: { input: string }): string;
 export function toSnakeCase(opts: { input: readonly unknown[]; nested?: boolean }): unknown[];
@@ -217,8 +225,10 @@ export function toSnakeCase(opts: { input: unknown; nested?: boolean }) {
  * A string rewritten (`orderItem` is `order-item`), or an array or plain object with its **keys** rewritten and its values kept by
  * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
  * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+ * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+ * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
  *
- * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+ * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
  */
 export function toKebabCase(opts: { input: string }): string;
 export function toKebabCase(opts: { input: readonly unknown[]; nested?: boolean }): unknown[];

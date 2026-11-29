@@ -63,7 +63,7 @@ describe('the port of a Redis helper', () => {
       expect(['1', ' 6380 ', 65_535].map(open)).toEqual([1, 6380, 65_535]);
     });
 
-    for (const port of ['abc', '6379.5', 6379.5, 0, '0', -1, 70_000, Number.NaN]) {
+    for (const port of ['abc', '6379.5', 6379.5, 0, '0', -1, 65_536, 70_000, Number.NaN]) {
       test(`${title}: ${JSON.stringify(port)} is refused, naming the option`, () => {
         expect(() => open(port)).toThrow(`${option} must be a whole number from 1 to 65535`);
       });

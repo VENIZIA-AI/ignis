@@ -1,3 +1,4 @@
+import { getError } from '@/modules/error';
 import { Parser } from '@/modules/parser';
 import { describe, expect, test } from 'bun:test';
 
@@ -15,6 +16,9 @@ describe('Parser guards', () => {
 
     expect(Parser.toError({ error })).toBe(error);
     expect(Parser.toError({ error: 'text' }).message).toBe('text');
+    expect(Parser.toError({ error: undefined }).message).toBe('undefined');
+    expect(Parser.toError({ error: { code: 1 } }).message).toBe('[object Object]');
+    expect(Parser.toError({ error: getError({ message: 'app' }) }).message).toBe('app');
   });
 
   test('settings: booleans, lists and blank text', () => {

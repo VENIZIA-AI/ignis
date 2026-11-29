@@ -70,8 +70,10 @@ export declare namespace Parser {
      * A string rewritten (`order_item` is `orderItem`), or an array or plain object with its **keys** rewritten and its values kept by
      * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
      * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
      *
-     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
      */
     function toCamelCase(opts: {
         input: string;
@@ -95,6 +97,7 @@ export declare namespace Parser {
     }) => Error;
     /**
      * {@link toNumber} rounded to `digits` decimals, a half going up (`1.00005` at 4 is `1.0001`, `-1.00005` is `-1`).
+     * A number of 16 or 17 significant digits can differ in its last digit.
      *
      * @throws ApplicationError for what `toNumber` refuses, and for `digits` that is not a non-negative integer.
      */
@@ -106,6 +109,8 @@ export declare namespace Parser {
      * {@link toNumber} rounded to a whole number, a half going up (`2.5` is `3`, `-2.5` is `-2`). PostgreSQL rounds a half
      * away from zero, so the two differ on a negative half.
      *
+     * A number of 16 or 17 significant digits can differ in its last digit.
+     *
      * @throws ApplicationError for what `toNumber` refuses.
      */
     const toInteger: (opts: {
@@ -115,8 +120,10 @@ export declare namespace Parser {
      * A string rewritten (`orderItem` is `order-item`), or an array or plain object with its **keys** rewritten and its values kept by
      * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
      * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
      *
-     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
      */
     function toKebabCase(opts: {
         input: string;
@@ -154,8 +161,10 @@ export declare namespace Parser {
      * A string rewritten (`order_item` is `OrderItem`), or an array or plain object with its **keys** rewritten and its values kept by
      * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
      * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
      *
-     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
      */
     function toPascalCase(opts: {
         input: string;
@@ -172,8 +181,10 @@ export declare namespace Parser {
      * A string rewritten (`orderItem` is `order_item`), or an array or plain object with its **keys** rewritten and its values kept by
      * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
      * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     * An `any` input, such as the result of `JSON.parse`, is typed `string`, and `unknown[]` when `nested` is given,
+     * whatever it holds: narrow it first, for example with `Parser.isPlainObject`.
      *
-     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     * @throws ApplicationError for another type of input, for two keys that get one name, and for a cycle under `nested`.
      */
     function toSnakeCase(opts: {
         input: string;
