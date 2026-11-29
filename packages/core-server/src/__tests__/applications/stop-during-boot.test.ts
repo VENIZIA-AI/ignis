@@ -10,7 +10,8 @@ import {
   inject,
   type IApplicationInfo,
 } from '@venizia/ignis-kernel';
-import { describe, expect, test } from 'bun:test';
+import { Logger } from '@venizia/ignis-helpers/winston';
+import { describe, expect, spyOn, test } from 'bun:test';
 
 const MOMENTS = [
   'staticConfigure',
@@ -140,6 +141,22 @@ describe('stop() during a boot step', () => {
       });
     }
   }
+
+  test('a stop() during a step logs that the rest is skipped', async () => {
+    const info = spyOn(Logger.prototype, 'info');
+    const application = create();
+    application.stopAt = 'preConfigure';
+
+    await Promise.allSettled([application.start()]);
+    const lines = info.mock.calls.filter(([message]) =>
+      String(message).includes(
+        'Stopped during start() | the remaining steps and hooks are skipped',
+      ),
+    );
+    info.mockRestore();
+
+    expect(lines).toHaveLength(1);
+  });
 
   test('initialize() without a stop() runs every step', async () => {
     const application = create();
