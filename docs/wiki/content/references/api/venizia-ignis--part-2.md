@@ -1220,7 +1220,7 @@ Source: `packages/core-server/src/components/server-info/common/types.ts`
 
 *interface*
 
-The `Bun.serve` options an application has a reason to change without re-implementing `startBunModule`.
+The settings of the listening server an application has a reason to change without re-implementing `startBunModule`.
 
 ```ts
 export interface IServerRuntimeConfigs {
@@ -1228,6 +1228,14 @@ export interface IServerRuntimeConfigs {
     idleTimeout?: number;
     /** Largest request body in bytes. */
     maxRequestBodySize?: number;
+    /**
+     * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
+     * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
+     * positive whole number, at most 2147482647.
+     *
+     * @default 15_000
+     */
+    shutdownTimeout?: number;
 }
 ```
 

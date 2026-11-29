@@ -409,7 +409,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `SwaggerUIProvider`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-3#swaggeruiprovider)
+*class* - [Declaration](/references/api/venizia-ignis--part-4#swaggeruiprovider)
 
 ## `TApiReferenceSecurityScheme`
 

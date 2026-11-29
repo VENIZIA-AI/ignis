@@ -22,12 +22,20 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
   server?: IServerRuntimeConfigs;
 }
 
-/** The `Bun.serve` options an application has a reason to change without re-implementing `startBunModule`. */
+/** The settings of the listening server an application has a reason to change without re-implementing `startBunModule`. */
 export interface IServerRuntimeConfigs {
   /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
   idleTimeout?: number;
   /** Largest request body in bytes. */
   maxRequestBodySize?: number;
+  /**
+   * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
+   * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
+   * positive whole number, at most 2147482647.
+   *
+   * @default 15_000
+   */
+  shutdownTimeout?: number;
 }
 
 /**
@@ -47,7 +55,7 @@ export interface IShutdownSignalsOptions {
   /**
    * How long a shutdown may take before the process is force-exited with code 1, in milliseconds.
    *
-   * @default 15_000
+   * @default server.shutdownTimeout + 5_000 (20_000 unless you set it)
    */
   timeoutMs?: number;
 

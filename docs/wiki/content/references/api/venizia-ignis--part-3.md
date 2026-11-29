@@ -76,7 +76,7 @@ export interface IShutdownSignalsOptions {
     /**
      * How long a shutdown may take before the process is force-exited with code 1, in milliseconds.
      *
-     * @default 15_000
+     * @default server.shutdownTimeout + 5_000 (20_000 unless you set it)
      */
     timeoutMs?: number;
     /**
@@ -646,8 +646,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
     protected runtime: "bun" | undefined;
     protected serverInstance?: TBunServerInstance;
-    /** When the running `stop()` started to count the time its requests get (`performance.now()`). */
-    private stopStartedAt?;
+    /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
+    private closing?;
     /** Widened by this layer, which is the only one that binds a socket. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
     protected configs: IServerApplicationConfigs;
     /**
@@ -659,6 +659,8 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
         scope: string;
         config: IServerApplicationConfigs;
     });
+    private assertShutdownTimeout;
+    private readShutdownTimeout;
     /** Both routers are `OpenAPIHono` (see `createRouter`). */
     protected server: {
         hono: OpenAPIHono<AppEnv, AppSchema, BasePath>;
@@ -683,8 +685,10 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
     protected startBunModule(): Promise<unknown>;
     start(): Promise<void>;
-    registerComponents(): Promise<void>;
-    /** Post-stop hooks, then the server, then the datasources - closed even when the server fails to, so a stopped application holds no connection. */
+    /**
+     * The server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
+     * the datasources close - even when the server fails to, so a stopped application holds no connection.
+     */
     stop(): Promise<void>;
     /** Set once `installShutdownSignals` ran; holds the way back, so a second call is a no-op. */
     protected shutdownSignals?: {
@@ -701,9 +705,11 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
      */
     installShutdownSignals(opts?: IShutdownSignalsOptions): () => void;
     protected stopServer(): Promise<void>;
+    /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
+    private beginClosing;
     /**
-     * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the post-stop hooks
-     * reached the server's, then closes their connections: a handler that never ends would hold `stop()` for ever.
+     * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the server began to
+     * stop, then closes their connections: a handler that never ends would hold `stop()` for ever.
      */
     private closeServer;
 }
@@ -1118,18 +1124,3 @@ export declare const ServiceCertsRouteConfigs: {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/definitions.ts`
-
-## `SwaggerUIProvider`
-
-*class*
-
-Renders the Swagger UI. Needs the optional `@hono/swagger-ui` package, and throws on render when it is not installed.
-
-```ts
-export declare class SwaggerUIProvider extends BaseHelper implements IUIProvider {
-    constructor();
-    render(context: Context, config: IUIConfig, next: Next): Promise<Response | void>;
-}
-```
-
-Source: `packages/core-server/src/components/api-reference/ui/swagger.ts`

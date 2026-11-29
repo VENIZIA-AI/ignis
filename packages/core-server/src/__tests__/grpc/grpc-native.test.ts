@@ -256,6 +256,7 @@ class NativeApplication extends BaseApplication {
     private native: IGrpcNativeOptions | undefined,
     private greeter: TClass<BaseGrpcController> = GreeterController,
     idleTimeout = IDLE_SECONDS,
+    shutdownTimeout?: number,
   ) {
     super({
       scope: 'NativeApplication',
@@ -264,7 +265,10 @@ class NativeApplication extends BaseApplication {
         port: 0,
         path: { base: '/api', isStrict: false },
         transports: [ControllerTransports.REST, ControllerTransports.GRPC],
-        server: { idleTimeout },
+        server: {
+          idleTimeout,
+          ...(shutdownTimeout === undefined ? {} : { shutdownTimeout }),
+        },
         error: { rootKey: 'error' },
       },
     });
@@ -322,8 +326,9 @@ const start = async (
   native: IGrpcNativeOptions | undefined,
   greeter?: TClass<BaseGrpcController>,
   idleTimeout?: number,
+  serverTimeout = native?.shutdownTimeout,
 ) => {
-  const application = new NativeApplication(native, greeter, idleTimeout);
+  const application = new NativeApplication(native, greeter, idleTimeout, serverTimeout);
   application.init();
   await application.start();
 
@@ -1138,11 +1143,12 @@ describe('native gRPC port - lifecycle', () => {
   /** Starts a request nothing ends, stops the application and answers how long that took and whether the client saw it fail. */
   const stopStuck = async (opts: {
     native: IGrpcNativeOptions | undefined;
+    serverTimeout?: number;
     greeter?: TClass<BaseGrpcController>;
     request: (application: NativeApplication) => Promise<unknown>;
   }) => {
     // An idle timeout far past the limit: Bun would otherwise cut a quiet request first.
-    const running = await start(opts.native, opts.greeter, 60);
+    const running = await start(opts.native, opts.greeter, 60, opts.serverTimeout);
     const unhandled: unknown[] = [];
     const onUnhandled = (reason: unknown) => unhandled.push(reason);
     process.on('unhandledRejection', onUnhandled);
@@ -1152,7 +1158,7 @@ describe('native gRPC port - lifecycle', () => {
       await Execution.sleep({ ms: 100 });
       const took = await Promise.race([
         timedStop({ application: running }),
-        Execution.sleep({ ms: 13_000 }).then(() => -1),
+        Execution.sleep({ ms: 19_000 }).then(() => -1),
       ]);
       const [result] = await Promise.race([outcome, Execution.sleep({ ms: 1_000 }).then(() => [])]);
       // A rejection nothing handles is reported after the microtasks of its turn.
@@ -1230,16 +1236,27 @@ describe('native gRPC port - lifecycle', () => {
     expect(took).toBeLessThan(2_000);
   }, 20_000);
 
-  test('without a native port the limit is the default: 11 seconds', async () => {
+  test('native.shutdownTimeout does not bound the application port', async () => {
+    const { took } = await stopStuck({
+      native: { port: 0, shutdownTimeout: 200 },
+      serverTimeout: 1_500,
+      request: (running) => fetchPath({ application: running, path: '/stuck' }),
+    });
+
+    expect(took).toBeGreaterThanOrEqual(2_300);
+    expect(took).toBeLessThan(3_000);
+  }, 20_000);
+
+  test('without a native port the limit is the default: 16 seconds', async () => {
     const { took, status } = await stopStuck({
       native: undefined,
       request: (running) => fetchPath({ application: running, path: '/stuck' }),
     });
 
-    expect(took).toBeGreaterThanOrEqual(10_700);
-    expect(took).toBeLessThan(12_000);
+    expect(took).toBeGreaterThanOrEqual(15_700);
+    expect(took).toBeLessThan(17_000);
     expect(status).toBe('rejected');
-  }, 20_000);
+  }, 30_000);
 
   test('a REST request that ends in time answers, and the limit leaves no timer behind', async () => {
     const running = await start({ port: 0, shutdownTimeout: 5_000 }, undefined, 60);

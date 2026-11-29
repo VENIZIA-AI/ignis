@@ -12,7 +12,7 @@ A deadline limits how long a client waits. An idle timeout closes a call that st
 | Deadline | the client, per call | the whole call, streams included |
 | Cancellation | the client leaving | the whole call |
 | Idle timeout | `server.idleTimeout` | a quiet public call |
-| Shutdown timeout | `native.shutdownTimeout` | calls running at [shutdown](/guides/core-concepts/grpc/shutdown) |
+| Shutdown timeout | `server.shutdownTimeout`, `native.shutdownTimeout` | calls running at [shutdown](/guides/core-concepts/grpc/shutdown), per port |
 
 ## gRPC streaming deadline
 

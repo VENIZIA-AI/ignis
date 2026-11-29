@@ -9,6 +9,21 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 4 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
+## `SwaggerUIProvider`
+
+*class*
+
+Renders the Swagger UI. Needs the optional `@hono/swagger-ui` package, and throws on render when it is not installed.
+
+```ts
+export declare class SwaggerUIProvider extends BaseHelper implements IUIProvider {
+    constructor();
+    render(context: Context, config: IUIConfig, next: Next): Promise<Response | void>;
+}
+```
+
+Source: `packages/core-server/src/components/api-reference/ui/swagger.ts`
+
 ## `TApiReferenceSecurityScheme`
 
 *type*
