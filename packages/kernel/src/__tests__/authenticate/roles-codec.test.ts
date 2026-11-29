@@ -77,3 +77,69 @@ describe('ROLES_CODEC - the priority of a role', () => {
     });
   }
 });
+
+/** A role as it can be stored: nothing here keeps a separator out of its names. */
+const named = (id: string | number, identifier: string) => ({ id, identifier, priority: 7 });
+
+describe('ROLES_CODEC - the separator', () => {
+  for (const { title, field, role } of [
+    { title: 'in an id', field: 'id', role: named('zq|7', 'zzz-name') },
+    { title: 'in an identifier', field: 'identifier', role: named('zzz-id', 'zq|name') },
+    { title: 'before digits', field: 'identifier', role: named('zzz-id', 'zq|999') },
+  ]) {
+    test(`serialize refuses it ${title}, naming the field and no value`, () => {
+      const failure = failureOf(() =>
+        AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [role] }),
+      );
+
+      expect(failure?.status).toBe(500);
+      expect(failure?.message).toContain(`The ${field} of a role cannot hold the separator`);
+      expect(failure?.message).not.toMatch(/zq|zzz|999/);
+    });
+  }
+
+  for (const raw of ['r1|admin|1|2', 'r1|zq|999|7', 'r1|admin|7|', 'r1|admin']) {
+    test(`deserialize refuses a role that is not three parts: "${raw}"`, () => {
+      const failure = failureOf(() =>
+        AuthenticationFieldCodecs.ROLES_CODEC.deserialize({ raw: JSON.stringify([raw]) }),
+      );
+
+      expect(failure?.status).toBe(401);
+    });
+  }
+
+  test('a role without the separator goes both ways, a number id read as text', () => {
+    const raw = AuthenticationFieldCodecs.ROLES_CODEC.serialize({
+      value: [named(12, 'org:admin'), named('r-2', 'viewer')],
+    });
+
+    expect(AuthenticationFieldCodecs.ROLES_CODEC.deserialize({ raw })).toEqual([
+      { id: '12', identifier: 'org:admin', priority: 7 },
+      { id: 'r-2', identifier: 'viewer', priority: 7 },
+    ]);
+  });
+
+  test('a refused token echoes nothing of itself, in the error or its cause', () => {
+    let caught: unknown;
+
+    try {
+      AuthenticationFieldCodecs.ROLES_CODEC.deserialize({ raw: '["zzz-id|zzz-name|zq999"]' });
+    } catch (error) {
+      caught = error;
+    }
+
+    const cause = caught instanceof Error ? caught.cause : undefined;
+
+    expect(String(caught)).not.toMatch(/zq|zzz|999/);
+    expect(String(cause)).not.toMatch(/zq|zzz|999/);
+  });
+
+  test('a refused priority names the role and not the priority', () => {
+    const failure = failureOf(() =>
+      AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [roleWith('zq999')] }),
+    );
+
+    expect(failure?.message).toContain('admin');
+    expect(failure?.message).not.toMatch(/zq|999|r1/);
+  });
+});

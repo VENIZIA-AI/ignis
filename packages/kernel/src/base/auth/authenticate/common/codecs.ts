@@ -9,6 +9,19 @@ export class AuthenticationFieldCodecs {
     serialize(opts) {
       const roles = opts.value.map((role) => {
         // The application's own role data is wrong, not the request of a client.
+        const names: Array<[string, unknown]> = [
+          ['id', role.id],
+          ['identifier', role.identifier],
+        ];
+        const split = names.find(([, value]) => String(value).includes('|'));
+
+        if (split) {
+          throw getError({
+            statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+            message: `[ROLES_CODEC] The ${split[0]} of a role cannot hold the separator "|"`,
+          });
+        }
+
         if (!Number.isInteger(role.priority)) {
           throw getError({
             statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -36,7 +49,7 @@ export class AuthenticationFieldCodecs {
       return roles.map((role) => {
         const parts = typeof role === 'string' ? role.split('|') : [];
 
-        if (parts.length < 3) {
+        if (parts.length !== 3) {
           throw refuse();
         }
 
@@ -45,8 +58,9 @@ export class AuthenticationFieldCodecs {
 
         try {
           priority = Parser.toNumber({ input: text });
-        } catch (error) {
-          throw Object.assign(refuse(), { cause: error });
+        } catch {
+          // No cause: the error of the read quotes the value, which is token content.
+          throw refuse();
         }
 
         if (priority === undefined || !Number.isInteger(priority)) {

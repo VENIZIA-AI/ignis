@@ -374,7 +374,7 @@ Other fields, in detail:
 - A `null` never reaches a field codec.
 - An `undefined` value is skipped, as JSON drops it, and the claim is absent.
 
-For `roles`, opt in to `AuthenticationFieldCodecs.ROLES_CODEC`. It serializes roles as pipe-separated `id|identifier|priority` strings instead of JSON.
+For `roles`, opt in to `AuthenticationFieldCodecs.ROLES_CODEC`. It serializes roles as pipe-separated `id|identifier|priority` strings instead of JSON. A role's id and identifier cannot hold the separator `|`, and its priority is a whole number: signing another role fails with status 500.
 
 ```typescript
 import { AppEnvs } from '@venizia/ignis-helpers';
