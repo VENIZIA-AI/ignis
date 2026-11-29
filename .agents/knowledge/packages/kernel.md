@@ -300,7 +300,7 @@ entry. Pinned by `kernel/src/__tests__/models/id-params-types.test.ts` and
 The public helper functions of the kernel are static methods of classes: `OpenApiResponses`
 (`jsonContent`, `jsonResponse`, `errorResponses`, `htmlContent`, `htmlResponse`), `OpenApiSchemas`
 (`requiredString`, `idParams`), `ContextUtility.asTypedContext`, `DataRangeUtility`
-(`buildDataRange`, `toContentRange`), `ModelUtility` (`toEntityId`, `snakeToCamel`),
+(`buildDataRange`, `toContentRange`), `ModelUtility` (`toEntityId`),
 `RequestDomainResolver` (`readDeclarative`, `resolveRequestDomain`),
 `InjectableUtility.pickRegistrationOptions`, `EmojiFaviconMiddleware.create`,
 `NotSupportedUtility.throwNotSupported`, `ToggleUtility` (`isUsed`, `pick`) and `CrudControllerFactory.registerRepositoryInjection`, and

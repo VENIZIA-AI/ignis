@@ -3,7 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { drizzle } from 'drizzle-orm/pglite';
 import { migrate } from 'drizzle-orm/pglite/migrator';
 import { mkdirSync } from 'node:fs';
@@ -27,7 +27,7 @@ export class PGliteDataSource extends BasePostgresDataSource<
     super({
       name: PGliteDataSource.name,
       config: {
-        dataDir: ParseUtility.blankToUndefined({
+        dataDir: Parser.blankToUndefined({
           input: AppEnvs.get(EnvKeys.APP_ENV_PGLITE_DATA_DIR),
         }),
       },

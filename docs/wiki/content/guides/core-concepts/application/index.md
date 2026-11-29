@@ -17,14 +17,14 @@ import {
   TValueOrPromise,
 } from '@venizia/ignis';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import packageJson from './../package.json';
 
 // Application configurations
 export const appConfigs: IApplicationConfigs = {
   host: AppEnvs.get('APP_ENV_SERVER_HOST'),
   port: AppEnvs.get('APP_ENV_SERVER_PORT', {
-    transform: raw => ParseUtility.toNumber({ input: raw }),
+    transform: raw => Parser.toNumber({ input: raw }),
     defaultValue: 3000,
   }),
   path: {
@@ -364,7 +364,7 @@ A server application starts once. After `stop()` was called, `start()` throws `[
 
 When `stop()` is called before `start()` has resolved, `start()` rejects with `[<App>] stopped before start() completed`: no boot step or start hook that had not begun runs (`setupMiddlewares()` included), the post-stop hooks registered meanwhile run, no server port stays open, and the datasources close. When a stop failed, its error is the `cause`.
 
-A start hook that is running when `stop()` arrives goes on. If it awaits before it opens something, a closer registered earlier has already run: register the closer after you open, or check the [shutdown signal](#the-shutdown-signal-end-long-requests-before-they-are-cut) after the await and close what you just opened. The gRPC, WebSocket and Socket.IO components do.
+A start hook that is running when `stop()` arrives goes on. If it awaits before it opens something, a closer registered earlier has already run: register the closer after you open, or check the [shutdown signal](#the-shutdown-signal-end-long-requests-before-they-are-cut) after the await and close what you just opened. The gRPC, WebSocket and Socket.IO components do. What a component opens in the step running when `stop()` arrives can be closed after the datasources are; what registered a closer is closed before `start()` rejects.
 
 - The boot step that is running finishes: `registerDataSources` still opens the rest of its datasources, which then close. The stop logs one line, `Stopped during start()`; the step lines logged after it are for skipped steps.
 - `initialize()` called after `stop()` runs no step. An application that overrides `initialize()` or `runBootSequence()` without calling `super` is not covered.

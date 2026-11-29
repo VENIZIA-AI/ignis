@@ -291,14 +291,14 @@ See [Attachments](./usage#attachments) for how both apply.
   config: {
     host: AppEnvs.get('APP_ENV_MAIL_HOST', { defaultValue: 'smtp.gmail.com' }),
     port: AppEnvs.get('APP_ENV_MAIL_PORT', {
-      transform: raw => ParseUtility.toNumber({ input: raw }),
+      transform: raw => Parser.toNumber({ input: raw }),
       defaultValue: 465,
     }),
     secure: AppEnvs.get('APP_ENV_MAIL_SECURE', {
       transform: raw =>
         raw === undefined
           ? undefined
-          : ParseUtility.toBoolean({ input: raw, name: 'APP_ENV_MAIL_SECURE' }),
+          : Parser.toBoolean({ input: raw, name: 'APP_ENV_MAIL_SECURE' }),
       defaultValue: true,
     }),
     auth: {

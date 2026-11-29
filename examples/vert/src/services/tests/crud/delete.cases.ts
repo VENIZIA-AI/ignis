@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class DeleteCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case8DeleteByIdAndDeleteBy] DeleteById and DeleteBy');
 
-    const group = `REPO_DELETE_${ParseUtility.getUID()}`;
+    const group = `REPO_DELETE_${UuidHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.createAll({
@@ -105,7 +105,7 @@ export class DeleteCases extends BaseTestCases {
       // Some implementations might throw an error - that's also valid
       this.context.logger.info(
         '[case12DeleteNonExistentRecord] PASSED | Non-existent ID handled (threw error): %s',
-        ErrorUtility.toError({ error }).message.substring(0, 50),
+        Parser.toError({ error }).message.substring(0, 50),
       );
     }
   }

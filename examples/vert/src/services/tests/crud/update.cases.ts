@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class UpdateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case6UpdateById] UpdateById');
 
-    const code = `REPO_UPDATE_${ParseUtility.getUID()}`;
+    const code = `REPO_UPDATE_${UuidHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
@@ -55,7 +55,7 @@ export class UpdateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case7UpdateBy] UpdateBy');
 
-    const group = `REPO_UPDATEBY_${ParseUtility.getUID()}`;
+    const group = `REPO_UPDATEBY_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -130,7 +130,7 @@ export class UpdateCases extends BaseTestCases {
       // Some implementations might throw an error - that's also valid
       this.context.logger.info(
         '[case11UpdateNonExistentRecord] PASSED | Non-existent ID handled (threw error): %s',
-        ErrorUtility.toError({ error }).message.substring(0, 50),
+        Parser.toError({ error }).message.substring(0, 50),
       );
     }
   }
@@ -142,7 +142,7 @@ export class UpdateCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case17UpdateWithPartialData] Update only specific fields');
 
-    const code = `REPO_PARTIAL_${ParseUtility.getUID()}`;
+    const code = `REPO_PARTIAL_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create with all fields

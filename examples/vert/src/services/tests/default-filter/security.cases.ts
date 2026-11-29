@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -35,7 +35,7 @@ export class SecurityCases extends BaseTestCases {
           }
         } catch (error) {
           // If error occurs, it should NOT be a SQL syntax error
-          const errMsg = ErrorUtility.toError({ error }).message;
+          const errMsg = Parser.toError({ error }).message;
 
           if (errMsg.includes('syntax') || errMsg.includes('SQL')) {
             this.context.logger.error('[CASE 14] FAILED | SQL error with payload: %s', payload);
@@ -48,10 +48,7 @@ export class SecurityCases extends BaseTestCases {
         this.context.logger.info('[CASE 14] PASSED | All SQL injection attempts safely handled');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 14] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 14] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -62,7 +59,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 15] XSS payloads should be stored and retrieved safely');
 
-    const testCode = `DF_XSS_${ParseUtility.getUID()}`;
+    const testCode = `DF_XSS_${UuidHelper.getInstance().v4()}`;
     const xssPayload = '<script>alert("xss")</script>';
 
     try {
@@ -89,10 +86,7 @@ export class SecurityCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 15] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 15] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -135,7 +129,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 17] Very long string values should be handled');
 
-    const testCode = `DF_LONG_${ParseUtility.getUID()}`;
+    const testCode = `DF_LONG_${UuidHelper.getInstance().v4()}`;
     const longString = 'A'.repeat(10000);
 
     try {
@@ -165,10 +159,7 @@ export class SecurityCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 17] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 17] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -179,7 +170,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 18] Special characters should be handled correctly');
 
-    const testCode = `DF_SPECIAL_${ParseUtility.getUID()}`;
+    const testCode = `DF_SPECIAL_${UuidHelper.getInstance().v4()}`;
     const specialChars = 'Test\n\t\r\'"\\`${}[]<>&|;';
 
     try {
@@ -201,10 +192,7 @@ export class SecurityCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 18] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 18] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -215,7 +203,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 29] SQL injection attempts in order clause');
 
-    const testCode = `DF_ORDER_SEC_${ParseUtility.getUID()}`;
+    const testCode = `DF_ORDER_SEC_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create test data
@@ -250,7 +238,7 @@ export class SecurityCases extends BaseTestCases {
           // Error is expected for invalid SQL - this is safe behavior
           this.context.logger.info(
             '[CASE 29] INFO | Order injection rejected: %s',
-            ErrorUtility.toError({ error: err }).message.slice(0, 50),
+            Parser.toError({ error: err }).message.slice(0, 50),
           );
         }
       }
@@ -278,7 +266,7 @@ export class SecurityCases extends BaseTestCases {
         options: { force: true, shouldSkipDefaultFilter: true },
       });
     } catch (error) {
-      this.context.logger.error('[CASE 29] ERROR | %s', ErrorUtility.toError({ error }).message);
+      this.context.logger.error('[CASE 29] ERROR | %s', Parser.toError({ error }).message);
     }
   }
 
@@ -289,7 +277,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 30] SQL injection attempts in fields selection');
 
-    const testCode = `DF_FIELDS_SEC_${ParseUtility.getUID()}`;
+    const testCode = `DF_FIELDS_SEC_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create test data
@@ -348,7 +336,7 @@ export class SecurityCases extends BaseTestCases {
         options: { force: true, shouldSkipDefaultFilter: true },
       });
     } catch (error) {
-      this.context.logger.error('[CASE 30] ERROR | %s', ErrorUtility.toError({ error }).message);
+      this.context.logger.error('[CASE 30] ERROR | %s', Parser.toError({ error }).message);
     }
   }
 
@@ -359,7 +347,7 @@ export class SecurityCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 31] SQL injection attempts in include/relation');
 
-    const testCode = `DF_INCLUDE_SEC_${ParseUtility.getUID()}`;
+    const testCode = `DF_INCLUDE_SEC_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create test data
@@ -391,7 +379,7 @@ export class SecurityCases extends BaseTestCases {
           // Error expected for invalid relation - safe behavior
           this.context.logger.info(
             '[CASE 31] INFO | Include injection rejected: %s',
-            ErrorUtility.toError({ error: err }).message.slice(0, 50),
+            Parser.toError({ error: err }).message.slice(0, 50),
           );
         }
       }
@@ -437,7 +425,7 @@ export class SecurityCases extends BaseTestCases {
         options: { force: true, shouldSkipDefaultFilter: true },
       });
     } catch (error) {
-      this.context.logger.error('[CASE 31] ERROR | %s', ErrorUtility.toError({ error }).message);
+      this.context.logger.error('[CASE 31] ERROR | %s', Parser.toError({ error }).message);
     }
   }
 }

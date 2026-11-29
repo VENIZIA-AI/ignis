@@ -206,7 +206,7 @@ describe('Parser.read', () => {
     expect(Parser.read({ value: payload, path: ['nobody', 'name'] })).toBeUndefined();
   });
 
-  test('a null step answers undefined, where getDeepProperty would throw', () => {
+  test('a null step answers undefined', () => {
     expect(Parser.read({ value: payload, path: ['empty', 'x'] })).toBeUndefined();
     expect(Parser.read({ value: payload, path: ['empty'] })).toBeNull();
   });

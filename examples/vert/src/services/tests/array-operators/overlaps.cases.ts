@@ -1,4 +1,4 @@
-import { ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -40,10 +40,7 @@ export class OverlapsCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 7] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 7] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -73,10 +70,7 @@ export class OverlapsCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 8] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 8] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -107,10 +101,7 @@ export class OverlapsCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 9] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 9] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

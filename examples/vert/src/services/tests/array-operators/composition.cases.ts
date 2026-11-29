@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -41,10 +41,7 @@ export class CompositionCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 10] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 10] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -79,10 +76,7 @@ export class CompositionCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 11] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 11] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -98,14 +92,14 @@ export class CompositionCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `ARRAY_COMBO_1_${ParseUtility.getUID()}`,
+            code: `ARRAY_COMBO_1_${UuidHelper.getInstance().v4()}`,
             name: 'Combo Product 1',
             description: 'ARRAY_OPERATOR_TEST',
             price: 100,
             tags: ['red', 'blue', 'green'],
           },
           {
-            code: `ARRAY_COMBO_2_${ParseUtility.getUID()}`,
+            code: `ARRAY_COMBO_2_${UuidHelper.getInstance().v4()}`,
             name: 'Combo Product 2',
             description: 'ARRAY_OPERATOR_TEST',
             price: 200,
@@ -135,10 +129,7 @@ export class CompositionCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 18] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 18] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -187,10 +178,7 @@ export class CompositionCases extends BaseTestCases {
         }
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 20] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 20] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

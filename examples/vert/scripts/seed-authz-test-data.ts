@@ -11,24 +11,24 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import Redis from 'ioredis';
 import path from 'node:path';
 import { Pool } from 'pg';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
 
 const pool = new Pool({
-  host: ParseUtility.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',
+  host: Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_HOST') }) ?? '0.0.0.0',
   port: parseInt(
-    ParseUtility.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_PORT') }) ?? '5432',
+    Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_POSTGRES_PORT') }) ?? '5432',
   ),
   database:
-    ParseUtility.blankToUndefined({
+    Parser.blankToUndefined({
       input: AppEnvs.get('APP_ENV_POSTGRES_DATABASE'),
     }) ?? 'db',
   user:
-    ParseUtility.blankToUndefined({
+    Parser.blankToUndefined({
       input: AppEnvs.get('APP_ENV_POSTGRES_USERNAME'),
     }) ?? 'postgres',
   password:
-    ParseUtility.blankToUndefined({
+    Parser.blankToUndefined({
       input: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD'),
     }) ?? 'password',
 });
@@ -128,17 +128,17 @@ const seed = async () => {
   // Flush Redis authorization cache to clear stale policies from previous runs
   try {
     const redisDb = parseInt(
-      ParseUtility.blankToUndefined({
+      Parser.blankToUndefined({
         input: AppEnvs.get('APP_ENV_AUTHORZ_REDIS_DB'),
       }) ?? '8',
     );
     const redis = new Redis({
       host:
-        ParseUtility.blankToUndefined({
+        Parser.blankToUndefined({
           input: AppEnvs.get('APP_ENV_AUTHORZ_REDIS_HOST'),
         }) ?? '0.0.0.0',
       port: parseInt(
-        ParseUtility.blankToUndefined({
+        Parser.blankToUndefined({
           input: AppEnvs.get('APP_ENV_AUTHORZ_REDIS_PORT'),
         }) ?? '6379',
       ),

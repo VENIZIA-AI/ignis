@@ -39,7 +39,7 @@ import type {
   TJWTTokenServiceOptions,
 } from '@venizia/ignis';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
-import { AppEnvs, DiskHelper, getError, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, DiskHelper, Parser } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 import { MetaLinkRepository } from '@/repositories/meta-link.repository';
 
@@ -157,15 +157,10 @@ export class PlatformComponent extends BaseComponent {
         kid: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_KID),
         // This server issues and verifies its own tokens: both claims name it.
         claims: { issuer: 'vert', audience: 'vert' },
-        getTokenExpiresFn: () => {
-          const expiresIn = AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN);
-
-          if (!expiresIn) {
-            throw getError({ message: '[getTokenExpiresFn] APP_ENV_JWT_EXPIRES_IN is not set' });
-          }
-
-          return ParseUtility.toInt({ input: expiresIn });
-        },
+        getTokenExpiresFn: () =>
+          AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => Parser.toInteger({ input: raw }),
+          }),
       },
     };
   }

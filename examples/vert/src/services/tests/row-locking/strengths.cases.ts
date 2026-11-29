@@ -1,5 +1,5 @@
 import { LockStrengths } from '@venizia/ignis';
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -14,7 +14,7 @@ export class StrengthsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 1] Basic FOR UPDATE - findOne with exclusive lock');
 
-    const code = `LOCK_BASIC_${ParseUtility.getUID()}`;
+    const code = `LOCK_BASIC_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -51,7 +51,7 @@ export class StrengthsCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }
@@ -64,7 +64,7 @@ export class StrengthsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 2] FOR UPDATE with find - Lock multiple rows');
 
-    const group = `LOCK_FIND_${ParseUtility.getUID()}`;
+    const group = `LOCK_FIND_${UuidHelper.getInstance().v4()}`;
 
     await repo.createAll({
       data: [
@@ -105,7 +105,7 @@ export class StrengthsCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }
@@ -118,7 +118,7 @@ export class StrengthsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 3] FOR UPDATE with findById');
 
-    const code = `LOCK_BYID_${ParseUtility.getUID()}`;
+    const code = `LOCK_BYID_${UuidHelper.getInstance().v4()}`;
 
     const { data: created } = await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 42 },
@@ -152,7 +152,7 @@ export class StrengthsCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }
@@ -165,7 +165,7 @@ export class StrengthsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 4] FOR SHARE - Shared read lock');
 
-    const code = `LOCK_SHARE_${ParseUtility.getUID()}`;
+    const code = `LOCK_SHARE_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -199,7 +199,7 @@ export class StrengthsCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }
@@ -212,7 +212,7 @@ export class StrengthsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 5] FOR NO KEY UPDATE - Exclusive lock allowing key share');
 
-    const code = `LOCK_NKU_${ParseUtility.getUID()}`;
+    const code = `LOCK_NKU_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -246,7 +246,7 @@ export class StrengthsCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }
@@ -259,7 +259,7 @@ export class StrengthsCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 6] FOR KEY SHARE - Weakest lock');
 
-    const code = `LOCK_KS_${ParseUtility.getUID()}`;
+    const code = `LOCK_KS_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -293,7 +293,7 @@ export class StrengthsCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }

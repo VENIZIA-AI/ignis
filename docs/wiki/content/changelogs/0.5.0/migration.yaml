@@ -1925,7 +1925,7 @@ kafka-shutdown-timeout:
         }
       }
     steps:
-      - "Check every shutdownTimeout you pass, values read from the environment included: it must be a number above 0 and at most 2147483647. 0, a negative number, NaN, Infinity and a numeric string now stop the construction. Where you passed 0, pass 1."
+      - "Check every shutdownTimeout you pass, values read from the environment included: it must be a number above 0 and at most 2147483647. 0, a negative number, NaN, Infinity and a numeric string now stop the construction. Where you passed 0, pass 1, which means no waiting: a rebuild whose old client takes longer than 1 ms to close then logs a warning."
       - "In a subclass, replace closeClientWithCallback() with this.client.close(true), and pass { client } to closeOldClient, which now rejects when the client does not close in time."
       - "A check of the status of a timed-out gracefulCloseClient() reads 504, not 400."
   downgrade:
@@ -1991,4 +1991,252 @@ server-stop-during-start:
   downgrade:
     steps:
       - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+parser-namespace:
+  symbols: [ParseUtility, RecordUtility, ErrorUtility, Parser]
+  upgrade:
+    before: |-
+      import { ParseUtility, RecordUtility } from '@venizia/ignis-helpers';
+      
+      if (RecordUtility.isRecord(body)) {
+        const limit = ParseUtility.toNumber({ input: body.limit });
+      }
+    after: |-
+      import { Parser } from '@venizia/ignis-helpers';
+      
+      if (Parser.isRecord(body)) {
+        const limit = Parser.toNumber({ input: body.limit });
+      }
+    steps:
+      - "Run bun node_modules/.bin/devz codemod public-names [paths...] --write, then your typecheck and tests. Change by hand what it lists; it does not read .js files, require(), import() or mock.module()."
+      - "Coming from 0.4.x: these functions have no codemod, and your typecheck reports their imports: int and float (see parser-to-int, parser-to-float), isInt, isFloat, toCamel, keysToCamel, snakeToCamel, getUID, toTrimmed, getDeepProperty, parseArrayToMapWithKey (see the entry of each)."
+      - "A step or example of an older entry that names ParseUtility, RecordUtility or ErrorUtility was written before this rename: it means the Parser function of the same name (toBoolean, toNumber, toDelimitedArray, blankToUndefined, toError, read, isRecord, isPlainObject, isObjectLike), and HrTimeUtility means PerformanceUtility. toInt, toFloat, isInt, isFloat, toCamel, keysToCamel, getDeepProperty, getUID, toTrimmed and parseArrayToMapWithKey are not renames: see the entry of each."
+      - "Assigning a member of Parser is ignored: replace one in a test with spyOn."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-to-int:
+  symbols: [ParseUtility.toInt, int, Parser.toInteger]
+  upgrade:
+    before: |-
+      const limit = ParseUtility.toInt({ input: query.limit }) || 10;
+    after: |-
+      const limit = Parser.toInteger({ input: query.limit }) ?? 10;
+    steps:
+      - "Find every toInt call; the typecheck does not see a comparison with 0, String(x), ?? 0 or || 1 that relied on 0."
+      - "Commas are no longer dropped: remove them yourself where users type them. Old to new: undefined, null and blank text: 0 to undefined. false, true, {}, [], [1.5], a boxed number, a Date, a bigint, 'abc', '12px', '0x10', '1_000', '1,000', 'Infinity', NaN: 0 (or the digits found) to a thrown error. '3.7': 3 to 4; ' 12.5 ': 12 to 13; '1e3': 1 to 1000."
+      - "A value that read 0 before now throws, which can roll back a transaction: check where your values come from before you change a call, and do not wrap calls in ?? 0."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-to-float:
+  symbols: [ParseUtility.toFloat, float]
+  upgrade:
+    before: |-
+      const price = ParseUtility.toFloat({ input: row.price });
+    after: |-
+      const price = Parser.toFloat({ input: row.price, digits: 2 });
+    steps:
+      - "Pass digits at every call: it was digit, optional, default 2."
+      - "Old to new: undefined, null and blank text: 0 to undefined. false, true, {}, a Date, a boxed number, 'abc', '0x10', '1_000', '1,000', 'Infinity', NaN, a bigint, [1.5]: 0 (or a number) to a thrown error. '1e3', '+5', ' 12.5 ', '5.' and the rounding of a number are unchanged."
+      - "The typecheck does not see ===, String(x), ?? 0 or || 1 that relied on 0; a value that now throws can roll back a transaction."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-is-int:
+  symbols: [ParseUtility.isInt]
+  upgrade:
+    before: |-
+      if (ParseUtility.isInt({ input })) {}
+    after: |-
+      if (Number.isInteger(Parser.toNumber({ input }))) {}
+    steps:
+      - "isInt answered true for null, blank text, a boolean, [], a Date and '0x10', and false for 'abc': now null and blank text give false, and all the others here throw."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-is-float:
+  symbols: [ParseUtility.isFloat]
+  upgrade:
+    before: |-
+      if (ParseUtility.isFloat({ input })) {}
+    after: |-
+      const value = Parser.toNumber({ input });
+      if (value !== undefined && !Number.isInteger(value)) {}
+    steps:
+      - "isFloat answered false for what is not a number, where toNumber throws; it answered true for Infinity."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-array-to-map:
+  symbols: [ParseUtility.parseArrayToMapWithKey]
+  upgrade:
+    before: |-
+      const byId = ParseUtility.parseArrayToMapWithKey({ items, key: 'id' });
+    after: |-
+      const byId = new Map(items.map((item) => [item.id, item]));
+    steps:
+      - "The old function threw when an element lacked the key: add that check where you need it."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-to-trimmed:
+  symbols: [ParseUtility.toTrimmed]
+  upgrade:
+    before: |-
+      const name = ParseUtility.toTrimmed({ input });
+    after: |-
+      const name = String(input ?? '').trim();
+    steps:
+      - "Replace each call."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-deep-property:
+  symbols: [ParseUtility.getDeepProperty, Parser.read]
+  upgrade:
+    before: |-
+      const id = ParseUtility.getDeepProperty({ source, path: 'user.id' });
+    after: |-
+      const id = Parser.read({ value: source, path: ['user', 'id'] });
+    steps:
+      - "Parser.read answers undefined for a missing step, where getDeepProperty threw, and reads own properties only."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-case-functions:
+  symbols: [ParseUtility.toCamel, ParseUtility.keysToCamel, ModelUtility.snakeToCamel]
+  upgrade:
+    before: |-
+      const body = ParseUtility.keysToCamel({ source: raw });
+    after: |-
+      const body = Parser.toCamelCase({ input: raw, nested: true });
+    steps:
+      - "keysToCamel changed every depth: use nested: true to keep that, after you check that no inner key is data (a code, an enum value, an id)."
+      - "Old to new: ORDER_ITEM_ID: ORDERITEMID to orderItemId; OrderItemId: unchanged to orderItemId; address_2: unchanged to address2; _id: Id to _id; userID: unchanged to userId; 000_BUYER: 000BUYER to 000Buyer."
+      - "The old function kept the last of two keys that got one name and emptied a Map; the new one throws on the first and keeps the Map."
+      - "For snakeToCamel, parse with your schema and rename in a .transform."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-get-uid:
+  symbols: [ParseUtility.getUID]
+  upgrade:
+    before: |-
+      const suffix = ParseUtility.getUID();
+    after: |-
+      const suffix = UuidHelper.getInstance().v4();
+    steps:
+      - "Check anything that relied on ten characters, a column length or a TCP connection id included."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-hr-time:
+  symbols: [HrTimeUtility]
+  upgrade:
+    before: |-
+      const at = HrTimeUtility.getSeconds();
+    after: |-
+      const at = PerformanceUtility.getSeconds();
+    steps:
+      - "Run bun node_modules/.bin/devz codemod public-names [paths...] --write."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+slug-utility-is-helper:
+  symbols: [SlugUtility]
+  upgrade:
+    before: |-
+      const slug = SlugUtility.slugify({ value: title });
+    after: |-
+      const slug = SlugHelper.slugify({ value: title });
+    steps:
+      - "An app coming from 0.4.x skips slug-helper-is-utility: SlugHelper keeps its name. An app that ran a 0.5.0 prerelease has SlugUtility: find it in your sources, tests and scripts (grep -rn --exclude-dir=node_modules --exclude-dir=dist SlugUtility .) and replace it with SlugHelper."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+redis-port-whole-number:
+  symbols: [RedisSingleHelper, RedisClusterHelper, RedisSentinelHelper]
+  upgrade:
+    before: |-
+      new RedisSingleHelper({ name, host, port: process.env.REDIS_PORT ?? '' });
+    after: |-
+      new RedisSingleHelper({ name, host, port: process.env.REDIS_PORT });
+    steps:
+      - "Check every configured port: it must be a whole number from 1 to 65535, or blank for the default."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+roles-priority-integer:
+  symbols: [AuthenticationFieldCodecs.ROLES_CODEC]
+  upgrade:
+    before: |-
+      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: row.priority }));
+    after: |-
+      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: row.priority ?? 0 }));
+    steps:
+      - "Before you upgrade, check that every role has an integer priority."
+      - "An old token with another priority is refused with 401: its user signs in again."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+dgram-port-whole-number:
+  symbols: [APP_ENV_LOGGER_DGRAM_PORT]
+  upgrade:
+    before: |-
+      APP_ENV_LOGGER_DGRAM_PORT=0
+    after: |-
+      APP_ENV_LOGGER_DGRAM_PORT=
+    steps:
+      - "Unset the variable to leave DGRAM off, or give a port from 1 to 65535."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+crypto-key-size:
+  symbols: [BaseCryptoAlgorithm]
+  upgrade:
+    before: |-
+      class ChaCha extends BaseCryptoAlgorithm<'chacha20-poly1305'> {}
+    after: |-
+      class ChaCha extends BaseCryptoAlgorithm<'chacha20-poly1305'> {
+        override getAlgorithmKeySize() {
+          return 32;
+        }
+      }
+    steps:
+      - "In a subclass whose algorithm name carries no key size in bits, override getAlgorithmKeySize()."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
   data: Nothing stored changes.

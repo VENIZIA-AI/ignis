@@ -11,11 +11,11 @@ difficulty: beginner
 ## In one example
 
 ```typescript
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 const jwtSecret = AppEnvs.get('APP_ENV_JWT_SECRET');
 const timeout = AppEnvs.get('APP_ENV_TIMEOUT', {
-  transform: raw => ParseUtility.toNumber({ input: raw }),
+  transform: raw => Parser.toNumber({ input: raw }),
   defaultValue: 5000,
 });
 ```
@@ -32,10 +32,10 @@ The singleton is created once at module load. It reads only keys that start with
 - **The default is an options object, not a positional argument.**
 - **A present-but-empty line counts as missing, but only when you pass `defaultValue`.** `APP_ENV_HOST=` and `APP_ENV_HOST=   ` both read as `undefined`, so `defaultValue` applies and `transform` receives `undefined` rather than `''`. Call `get()` without a `defaultValue` and you still get `''` back unchanged. `'0'` and `'false'` are values and are never treated as missing.
 
-> [!WARNING] Read a number with `ParseUtility.toNumber`, not `toInt`
-> `ParseUtility.toInt()` always answers a number, `0` for anything it cannot parse, so a fallback after it is never reached and a missing port or retry budget reads `0`. Write `get(KEY, { transform: raw => ParseUtility.toNumber({ input: raw }), defaultValue: 6379 })`: a value that is not set takes the default, and one that is not a number throws.
+> [!WARNING] Put the fallback in `get()`
+> Write `get(KEY, { transform: raw => Parser.toNumber({ input: raw }), defaultValue: 6379 })`: a value that is not set takes the default, and one that is not a number throws.
 - **`getRequired(key)` and `getRequired(key, { transform })` answer a value or throw.** It is for a variable the app cannot run without: unset, empty and whitespace-only all throw an error naming the key.
-- **Nothing is converted unless you pass `transform`.** Every `process.env` value is a `string`, and `get()` types it as one. For a number, pass `ParseUtility.toNumber` as the `transform`: a missing or blank value answers `undefined`, so `defaultValue` applies, and a value that is not a number throws. `Number(raw)` does neither: `Number(undefined)` is `NaN`, which a `defaultValue` never replaces. A required variable is read with `getRequired()`: see "Read a required variable" below.
+- **Nothing is converted unless you pass `transform`.** Every `process.env` value is a `string`, and `get()` types it as one. For a number, pass `Parser.toNumber` as the `transform`: a missing or blank value answers `undefined`, so `defaultValue` applies, and a value that is not a number throws. `Number(raw)` does neither: `Number(undefined)` is `NaN`, which a `defaultValue` never replaces. A required variable is read with `getRequired()`: see "Read a required variable" below.
 - **Stage detection is separate from the singleton.** `Environment.current` reads `process.env.NODE_ENV` directly. It falls back to `'development'` when `NODE_ENV` is unset.
 - **`Environment.is({ name })` compares a name against `Environment.current`.**
 - **`ApplicationEnvironment.isDevelopment()` is narrower.** It checks `NODE_ENV === 'development'` exactly. The `'dev'` alias fails that check, even though `dev` counts as a development stage everywhere else in IGNIS.
@@ -80,7 +80,7 @@ Pass a `transform` to convert it. The blank check runs first, so `transform` rec
 ```typescript
 const port = AppEnvs.getRequired('APP_ENV_PORT', {
   // a value that is not a number throws
-  transform: raw => ParseUtility.toNumber({ input: raw }),
+  transform: raw => Parser.toNumber({ input: raw }),
 });
 const mode = AppEnvs.getRequired('APP_ENV_MODE', {
   transform: (raw) => (raw === 'a' || raw === 'b' ? raw : undefined),
@@ -93,7 +93,7 @@ Pass `transform` to parse instead of casting.
 
 ```typescript
 const timeout = AppEnvs.get('APP_ENV_TIMEOUT', {
-  transform: raw => ParseUtility.toNumber({ input: raw }),
+  transform: raw => Parser.toNumber({ input: raw }),
   defaultValue: 5000,
 });
 ```

@@ -963,9 +963,9 @@ Used for `relations` on `BaseEntity` - store a function that returns the relatio
 
 ## Schema utilities
 
-`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts), [`packages/kernel/src/base/models/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/utilities.ts)
+`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
 
-These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `ModelUtility`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form. `ModelUtility.snakeToCamel` takes `{ shape }`.
+These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `ModelUtility`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form.
 
 ### `OpenApiSchemas.idParams`
 
@@ -1022,38 +1022,6 @@ OpenApiResponses.errorResponses(): {
 ```
 
 `ErrorSchema` is the named component `ErrorResponse`, so both keys reference one schema in the generated document.
-
-### `ModelUtility.snakeToCamel`
-
-Converts a Zod schema from snake_case to camelCase, transforming both the schema shape and runtime data. Useful when a database uses snake_case column names but you work in camelCase.
-
-```typescript
-ModelUtility.snakeToCamel<T extends z.ZodRawShape>(opts: { shape: T }): z.ZodEffects<...>
-```
-
-The resulting schema, in order:
-
-1. Accepts snake_case input, validated against the original schema.
-2. Transforms keys to camelCase at runtime.
-3. Validates the transformed data against a camelCase schema.
-
-```typescript
-import { z } from 'zod';
-import { ModelUtility } from '@venizia/ignis';
-
-const userCamelSchema = ModelUtility.snakeToCamel({
-  shape: {
-    user_id: z.number(),
-    first_name: z.string(),
-    created_at: z.date(),
-  },
-});
-
-const result = userCamelSchema.parse({ user_id: 123, first_name: 'John', created_at: new Date() });
-// { userId: 123, firstName: 'John', createdAt: Date }
-```
-
-Built on `ParseUtility.keysToCamel()` / `ParseUtility.toCamel()` from `@venizia/ignis-helpers`; recursively handles nested objects and preserves arrays.
 
 ### `getIdType`
 

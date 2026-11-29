@@ -484,7 +484,7 @@ The two ways to get it wrong are opposites, which is the whole trap:
   `warn` naming the route and the environment - because it cannot know whether the port is
   reachable, and on a cluster-internal one this is often the right call.
 - **A blank `secretKey`** fails CLOSED: `isStatsAuthorized` refuses every request. Routing that read
-  through `ParseUtility.blankToUndefined` would therefore turn a locked route into an open one, the opposite of
+  through `Parser.blankToUndefined` would therefore turn a locked route into an open one, the opposite of
   what that helper buys everywhere else.
 
 The closed-by-default shape is `stats: { enable: Boolean(secretKey), secretKey }` - a host with no

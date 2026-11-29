@@ -7,9 +7,9 @@ lastUpdated: 2026-10-30
 
 # Execution
 
-`Execution` and `ErrorUtility` are static-method classes for working with Promises - sleeping, bounding concurrency, firing-and-forgetting async work safely, and normalizing thrown values.
+`Execution` (and `Parser.toError`) are for working with Promises - sleeping, bounding concurrency, firing-and-forgetting async work safely, and normalizing thrown values.
 
-`Execution` was `PromiseUtility`: `executeWithLimit` is `withLimit` and `voidExecution` is `fireAndForget`. `bun run devz codemod execution-class` moves your calls. The older bare functions (`sleep`, `executePromiseWithLimit`, `voidExecution`, `toError`, `getDeepProperty`) are removed too; `bun run devz codemod namespace-functions` moves those.
+`Execution` was `PromiseUtility`: `executeWithLimit` is `withLimit` and `voidExecution` is `fireAndForget`. `bun run devz codemod execution-class` moves your calls. The older bare functions (`sleep`, `executePromiseWithLimit`, `voidExecution`, `toError`) are removed too; `bun run devz codemod namespace-functions` moves those.
 
 ## In one example
 
@@ -100,8 +100,7 @@ A script or a test with no application calls `ExecutionRunner.install()` first. 
 | `Execution.withTimeout` | Runs `call` and rejects with a `504` error when `timeoutMs` passes first; the call keeps running |
 | `Execution.withLimit` | Runs `tasks` with at most `limit` running concurrently |
 | `Execution.fireAndForget` | Fire-and-forget: routes a rejection to the logger |
-| `ErrorUtility.toError` | Normalizes a `catch`-block value into an `Error` |
-| `ParseUtility.getDeepProperty` | Reads a dot-separated `path` off `source` |
+| `Parser.toError` | Normalizes a `catch`-block value into an `Error` |
 | `Execution.isPromiseLike` | Type guard: `true` when `value` has a callable `.then` |
 
 ### Signatures
@@ -127,9 +126,7 @@ Execution.fireAndForget(opts: {
   execution: TValueOrPromise<unknown>;
 }): void;
 
-ErrorUtility.toError({ error }: { error: unknown }): Error;
-
-ParseUtility.getDeepProperty(opts: { source: unknown; path: string }): unknown;
+Parser.toError({ error }: { error: unknown }): Error;
 
 Execution.isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T>;
 ```
@@ -138,8 +135,7 @@ Execution.isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T>;
 
 - **`withLimit`** calls `onTaskDone` each time the limit is hit and a slot frees up. It throws if `limit` is not a positive integer.
 - **`fireAndForget`** routes a rejection of `execution` to `logger.for(scope).error(...)`, or to `console.error` without a logger, instead of an unhandled rejection. Synchronous values pass through untouched.
-- **`ErrorUtility.toError`** passes an existing `Error` through and wraps anything else in an `ApplicationError` carrying `String(error)`.
-- **`ParseUtility.getDeepProperty`** throws if any intermediate segment is `null` or `undefined`. See [Parse Utility](/references/utilities/parse).
+- **`Parser.toError`** passes an existing `Error` through and wraps anything else in an `ApplicationError` carrying `String(error)`.
 - **`Execution.isPromiseLike`** takes its value as a positional argument, because a type guard narrows its own parameter.
 
 ## Notes
@@ -147,7 +143,6 @@ Execution.isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T>;
 - **`withLimit` validates `limit` eagerly** - a non-integer or a value below `1` throws immediately, before any task runs.
 - **`onTaskDone` only fires under backpressure.** It runs when the number of in-flight tasks reaches `limit` and `Promise.race` resolves one of them - not after every task.
 - **`fireAndForget` is not a `BaseHelper` member** because `BaseHelper` cannot carry `protected` members on classes the container instantiates anonymously (TS4094). It is a static on its own class so factory-built controllers can still use it.
-- **`getDeepProperty` throws, it does not return `undefined`**, on a missing intermediate segment - wrap the call if you need optional-path semantics instead.
 
 ## See also
 
@@ -157,4 +152,4 @@ Execution.isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T>;
 **Files:**
 
 - [`packages/helpers/src/modules/execution/execution.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/execution.ts)
-- [`packages/helpers/src/utilities/error.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/error.utility.ts)
+- [`packages/helpers/src/modules/parser/error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/parser/error.ts)

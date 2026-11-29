@@ -1,4 +1,4 @@
-import { ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -32,7 +32,7 @@ export class ArrayCases extends BaseTestCases {
         this.context.logger.error('[IN] FAILED | Expected 3 records | Got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error('[IN] FAILED | Error: %s', ErrorUtility.toError({ error }).message);
+      this.context.logger.error('[IN] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -59,10 +59,7 @@ export class ArrayCases extends BaseTestCases {
         this.context.logger.error('[INQ] FAILED | Expected 2 records | Got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[INQ] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[INQ] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -109,10 +106,7 @@ export class ArrayCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[NIN] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[NIN] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -138,10 +132,7 @@ export class ArrayCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[IN-EMPTY] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[IN-EMPTY] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -173,7 +164,7 @@ export class ArrayCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[NIN-EMPTY] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -209,10 +200,7 @@ export class ArrayCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[BETWEEN] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[BETWEEN] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -255,7 +243,7 @@ export class ArrayCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[NOT-BETWEEN] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -286,7 +274,7 @@ export class ArrayCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[JSON-ARRAY] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -311,7 +299,7 @@ export class ArrayCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[JSON-EMPTY-ARR] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }

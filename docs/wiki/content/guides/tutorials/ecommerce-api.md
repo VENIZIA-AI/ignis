@@ -307,7 +307,7 @@ import {
 } from '@venizia/ignis';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -325,7 +325,7 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
         port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-          transform: raw => ParseUtility.toNumber({ input: raw }),
+          transform: raw => Parser.toNumber({ input: raw }),
           defaultValue: 5432,
         }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'ecommerce_db',

@@ -230,7 +230,7 @@ import {
 } from '@venizia/ignis';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -248,7 +248,7 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
       config: {
         host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
         port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-          transform: raw => ParseUtility.toNumber({ input: raw }),
+          transform: raw => Parser.toNumber({ input: raw }),
           defaultValue: 5432,
         }),
         database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'chat_db',
@@ -453,7 +453,7 @@ import {
   BindingNamespaces,
 } from '@venizia/ignis';
 import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
-import { ErrorUtility, getError } from '@venizia/ignis-helpers';
+import { getError, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TWhere } from '@venizia/ignis-filter';
 import type { TMessage } from '@/models/message.model';
@@ -554,7 +554,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'JOIN_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'JOIN_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -599,7 +599,7 @@ export class ChatService extends BaseService {
             destination: socketId,
             payload: {
               topic: 'error',
-              data: { code: 'SEND_FAILED', message: ErrorUtility.toError({ error }).message },
+              data: { code: 'SEND_FAILED', message: Parser.toError({ error }).message },
             },
           });
         }
@@ -623,7 +623,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'EDIT_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'EDIT_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -648,7 +648,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'DELETE_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'DELETE_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -679,7 +679,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'DM_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'DM_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -969,7 +969,7 @@ import {
 } from '@venizia/ignis';
 import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { AppEnvs, ParseUtility, RedisSingleHelper } from '@venizia/ignis-helpers';
+import { AppEnvs, RedisSingleHelper, Parser } from '@venizia/ignis-helpers';
 // Socket.IO symbols are sub-path only - the root barrel does not re-export them.
 import {
   type ISocketIOServerBaseOptions,
@@ -1019,7 +1019,7 @@ export class ChatApp extends BaseApplication {
       name: 'chat-redis',
       host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-        transform: raw => ParseUtility.toNumber({ input: raw }),
+        transform: raw => Parser.toNumber({ input: raw }),
         defaultValue: 6379,
       }),
       password: AppEnvs.get('APP_ENV_REDIS_PASSWORD'),
@@ -1533,13 +1533,13 @@ All calls to `socketIOHelper.send()` go through the Redis emitter, so messages r
 The only thing you need is a `RedisSingleHelper` bound to the correct key (already done in the application setup):
 
 ```typescript
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 this.redisHelper = new RedisSingleHelper({
   name: 'chat-redis',
   host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
   port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-    transform: raw => ParseUtility.toNumber({ input: raw }),
+    transform: raw => Parser.toNumber({ input: raw }),
     defaultValue: 6379,
   }),
   password: AppEnvs.get('APP_ENV_REDIS_PASSWORD'),

@@ -22,7 +22,7 @@ import {
 import { StaticAssetComponent } from '@venizia/ignis/static-asset';
 import {
   AppEnvs,
-  ParseUtility,
+  Parser,
   Environment,
   getError,
   HTTP,
@@ -39,7 +39,7 @@ import { RepositoryTestService } from './services/repository-test.service';
 export const beConfigs: IApplicationConfigs = {
   host: AppEnvs.get('APP_ENV_SERVER_HOST'),
   port: AppEnvs.get('APP_ENV_SERVER_PORT', {
-    transform: (raw) => ParseUtility.toNumber({ input: raw }),
+    transform: (raw) => Parser.toNumber({ input: raw }),
     defaultValue: 3000,
   }),
   path: {
@@ -159,7 +159,7 @@ export class Application extends BaseApplication {
       port: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PORT),
       password: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PASSWORD),
       database: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_DB, {
-        transform: (raw) => ParseUtility.toNumber({ input: raw }),
+        transform: (raw) => Parser.toNumber({ input: raw }),
         defaultValue: 8,
       }),
     });

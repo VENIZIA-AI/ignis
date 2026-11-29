@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -14,7 +14,7 @@ export class IntegrityCases extends BaseTestCases {
       '[CASE 8] Different value types: string, number, boolean, null, object, array',
     );
 
-    const code = `JSON_UPDATE_TYPES_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_TYPES_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -68,10 +68,7 @@ export class IntegrityCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 8] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 8] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -82,7 +79,7 @@ export class IntegrityCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 9] Verify sibling fields preserved');
 
-    const code = `JSON_UPDATE_SIBLING_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_SIBLING_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -140,10 +137,7 @@ export class IntegrityCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 9] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 9] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -154,7 +148,7 @@ export class IntegrityCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 10] Create missing intermediate keys');
 
-    const code = `JSON_UPDATE_CREATE_${ParseUtility.getUID()}`;
+    const code = `JSON_UPDATE_CREATE_${UuidHelper.getInstance().v4()}`;
     const group = 'JSON_UPDATE_TEST';
 
     try {
@@ -191,10 +185,7 @@ export class IntegrityCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 10] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 10] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -205,7 +196,7 @@ export class IntegrityCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 11] Bulk update with JSON paths');
 
-    const groupId = `JSON_BULK_${ParseUtility.getUID()}`;
+    const groupId = `JSON_BULK_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create multiple configs
@@ -265,10 +256,7 @@ export class IntegrityCases extends BaseTestCases {
 
       await repo.deleteBy({ where: { group: groupId } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 11] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 11] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

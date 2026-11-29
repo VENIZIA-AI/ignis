@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { like } from 'drizzle-orm';
 import { User } from '../../../models/entities';
 import { BaseTestCases } from '../base-test.cases';
@@ -68,10 +68,7 @@ export class ReadCases extends BaseTestCases {
         this.context.logger.info('[CASE 2] Sample keys: %s', findOneKeys.join(', '));
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 2] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 2] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -125,10 +122,7 @@ export class ReadCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 11] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 11] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -140,7 +134,7 @@ export class ReadCases extends BaseTestCases {
     this.context.logCase('[CASE 13] Where clause should be able to filter by hidden field');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const knownPassword = `unique_password_${uniqueId}`;
       const testRealm = `HIDDEN_TEST_WHERE_${uniqueId}`;
 
@@ -191,10 +185,7 @@ export class ReadCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 13] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 13] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -206,9 +197,9 @@ export class ReadCases extends BaseTestCases {
     this.context.logCase('[CASE 14] Count should work with hidden field in where clause');
 
     try {
-      const uid1 = ParseUtility.getUID();
-      const uid2 = ParseUtility.getUID();
-      const uid3 = ParseUtility.getUID();
+      const uid1 = UuidHelper.getInstance().v4();
+      const uid2 = UuidHelper.getInstance().v4();
+      const uid3 = UuidHelper.getInstance().v4();
       const password1 = `count_pw_${uid1}`;
       const password2 = `count_pw_${uid3}`;
 
@@ -251,10 +242,7 @@ export class ReadCases extends BaseTestCases {
         this.context.logger.error('[CASE 14] FAILED | Expected count 2 | got: %d', count.count);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 14] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 14] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -305,10 +293,7 @@ export class ReadCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 15] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 15] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

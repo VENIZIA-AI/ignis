@@ -2,7 +2,7 @@ import { EnvironmentKeys } from '@/common/environments';
 import { getJwtClaims } from '@/common/jwt-claims';
 import { JWSTokenService } from '@venizia/ignis';
 import type { IJWTTokenPayload } from '@venizia/ignis';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 /**
  * Mints a token with IGNIS's own `JWSTokenService` - the exact class `JWSAuthenticationStrategy`
@@ -20,7 +20,7 @@ export const mintToken = async (opts: { subject: string; role?: string }): Promi
 
   const jwtSecret = AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET);
   const expiresIn = AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-    transform: (raw) => ParseUtility.toNumber({ input: raw }),
+    transform: (raw) => Parser.toNumber({ input: raw }),
     defaultValue: 3600,
   });
 

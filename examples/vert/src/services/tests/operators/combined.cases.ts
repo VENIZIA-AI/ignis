@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -27,7 +27,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[LARGE-NUM] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -59,10 +59,7 @@ export class CombinedCases extends BaseTestCases {
         this.context.logger.error('[NEGATIVE] FAILED | Expected negative values');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[NEGATIVE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[NEGATIVE] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -89,10 +86,7 @@ export class CombinedCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[ZERO] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[ZERO] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -119,7 +113,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[SKIP-BEYOND] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -150,7 +144,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[LIMIT-ZERO] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -181,7 +175,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[JSON-DEEP] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -206,7 +200,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[JSON-EMPTY-OBJ] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -241,10 +235,7 @@ export class CombinedCases extends BaseTestCases {
         this.context.logger.info('[SEC-SQL-VALUE] VERIFIED | Table intact after injection attempt');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[SEC-SQL-VALUE] ERROR | %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[SEC-SQL-VALUE] ERROR | %s', Parser.toError({ error }).message);
     }
   }
 
@@ -275,10 +266,7 @@ export class CombinedCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[SEC-SQL-LIKE] ERROR | %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[SEC-SQL-LIKE] ERROR | %s', Parser.toError({ error }).message);
     }
   }
 
@@ -300,10 +288,7 @@ export class CombinedCases extends BaseTestCases {
         results.length,
       );
     } catch (error) {
-      this.context.logger.error(
-        '[SEC-SQL-ARRAY] ERROR | %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[SEC-SQL-ARRAY] ERROR | %s', Parser.toError({ error }).message);
     }
   }
 
@@ -332,10 +317,7 @@ export class CombinedCases extends BaseTestCases {
         this.context.logger.info('[SEC-XSS] INFO | No XSS payload found in test data');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[SEC-XSS] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[SEC-XSS] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -388,7 +370,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[COMBO-PAGINATE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -428,7 +410,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[COMBO-SEARCH] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -464,7 +446,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[COMBO-DATE] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -473,26 +455,26 @@ export class CombinedCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[COMBO-PRODUCT] Product search: price range + tags (using Product repo)');
 
-    const testTag = `COMBO_TEST_${ParseUtility.getUID()}`;
+    const testTag = `COMBO_TEST_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Setup test products
       await repo.createAll({
         data: [
           {
-            code: `COMBO_A_${ParseUtility.getUID()}`,
+            code: `COMBO_A_${UuidHelper.getInstance().v4()}`,
             name: 'Product A',
             price: 100,
             tags: [testTag, 'featured'],
           },
           {
-            code: `COMBO_B_${ParseUtility.getUID()}`,
+            code: `COMBO_B_${UuidHelper.getInstance().v4()}`,
             name: 'Product B',
             price: 200,
             tags: [testTag, 'sale'],
           },
           {
-            code: `COMBO_C_${ParseUtility.getUID()}`,
+            code: `COMBO_C_${UuidHelper.getInstance().v4()}`,
             name: 'Product C',
             price: 300,
             tags: [testTag],
@@ -523,7 +505,7 @@ export class CombinedCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error(
         '[COMBO-PRODUCT] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }

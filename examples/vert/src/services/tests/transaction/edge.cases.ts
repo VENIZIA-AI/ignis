@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,7 +18,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       await repo.create({
         data: {
-          code: `TX_INACTIVE_${ParseUtility.getUID()}`,
+          code: `TX_INACTIVE_${UuidHelper.getInstance().v4()}`,
           group: 'TX_TEST',
           dataType: DataTypes.NUMBER,
           nValue: 100,
@@ -32,7 +32,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.info(
         '[CASE 6] PASSED - Error thrown for inactive transaction: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -50,7 +50,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       await repo.create({
         data: {
-          code: `TX_INACTIVE_RB_${ParseUtility.getUID()}`,
+          code: `TX_INACTIVE_RB_${UuidHelper.getInstance().v4()}`,
           group: 'TX_TEST',
           dataType: DataTypes.NUMBER,
           nValue: 100,
@@ -64,7 +64,7 @@ export class EdgeCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.info(
         '[CASE 7] PASSED - Error thrown for inactive transaction: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     }
   }
@@ -136,7 +136,7 @@ export class EdgeCases extends BaseTestCases {
       } catch (error) {
         this.context.logger.info(
           '[CASE 14] PASSED | Double commit handled correctly: %s',
-          ErrorUtility.toError({ error }).message.substring(0, 50),
+          Parser.toError({ error }).message.substring(0, 50),
         );
       }
     } catch (error) {
@@ -163,7 +163,7 @@ export class EdgeCases extends BaseTestCases {
       } catch (error) {
         this.context.logger.info(
           '[CASE 15] PASSED | Double rollback handled correctly: %s',
-          ErrorUtility.toError({ error }).message.substring(0, 50),
+          Parser.toError({ error }).message.substring(0, 50),
         );
       }
     } catch (error) {
@@ -178,7 +178,7 @@ export class EdgeCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 20] Large Transaction With Many Operations');
 
-    const group = `TX_LARGE_${ParseUtility.getUID()}`;
+    const group = `TX_LARGE_${UuidHelper.getInstance().v4()}`;
     const operationCount = 50;
     const transaction = await repo.beginTransaction();
 
@@ -263,7 +263,7 @@ export class EdgeCases extends BaseTestCases {
       } catch (rollbackError) {
         this.context.logger.error(
           'Rollback failed: %s',
-          ErrorUtility.toError({ error: rollbackError }).message,
+          Parser.toError({ error: rollbackError }).message,
         );
       }
 
@@ -274,7 +274,7 @@ export class EdgeCases extends BaseTestCases {
       } catch (cleanupError) {
         this.context.logger.error(
           'Cleanup failed: %s',
-          ErrorUtility.toError({ error: cleanupError }).message,
+          Parser.toError({ error: cleanupError }).message,
         );
       }
     }

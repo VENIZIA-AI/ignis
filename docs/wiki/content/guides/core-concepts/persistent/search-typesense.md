@@ -205,7 +205,7 @@ await connector.linkSynonymSets({ collection: 'articles', synonymSets: ['article
 // src/datasources/search.datasource.ts
 import { datasource } from '@venizia/ignis';
 import { TypesenseDataSource } from '@venizia/ignis-connectors/typesense';
-import { AppEnvs, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 @datasource()
 export class SearchDataSource extends TypesenseDataSource {
@@ -217,7 +217,7 @@ export class SearchDataSource extends TypesenseDataSource {
           {
             host: AppEnvs.getRequired('APP_ENV_TYPESENSE_HOST'),
             port: AppEnvs.getRequired('APP_ENV_TYPESENSE_PORT', {
-              transform: raw => ParseUtility.toNumber({ input: raw }),
+              transform: raw => Parser.toNumber({ input: raw }),
             }),
             protocol: AppEnvs.get('APP_ENV_TYPESENSE_PROTOCOL'),
           },

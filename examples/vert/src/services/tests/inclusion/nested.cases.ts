@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -57,10 +57,7 @@ export class NestedCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 5] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -76,15 +73,26 @@ export class NestedCases extends BaseTestCases {
     try {
       // Create channel with multiple products at different prices
       const channel = await saleChannelRepo.create({
-        data: { code: `NESTED_SCOPE_CH_${ParseUtility.getUID()}`, name: 'Nested Scope Channel' },
+        data: {
+          code: `NESTED_SCOPE_CH_${UuidHelper.getInstance().v4()}`,
+          name: 'Nested Scope Channel',
+        },
       });
 
       const products = await productRepo.createAll({
         data: [
-          { code: `NESTED_SCOPE_P1_${ParseUtility.getUID()}`, name: 'Cheap Product', price: 10 },
-          { code: `NESTED_SCOPE_P2_${ParseUtility.getUID()}`, name: 'Medium Product', price: 50 },
           {
-            code: `NESTED_SCOPE_P3_${ParseUtility.getUID()}`,
+            code: `NESTED_SCOPE_P1_${UuidHelper.getInstance().v4()}`,
+            name: 'Cheap Product',
+            price: 10,
+          },
+          {
+            code: `NESTED_SCOPE_P2_${UuidHelper.getInstance().v4()}`,
+            name: 'Medium Product',
+            price: 50,
+          },
+          {
+            code: `NESTED_SCOPE_P3_${UuidHelper.getInstance().v4()}`,
             name: 'Expensive Product',
             price: 200,
           },
@@ -161,10 +169,7 @@ export class NestedCases extends BaseTestCases {
 
       await saleChannelRepo.deleteBy({ where: { id: channel.data.id }, options: { force: true } });
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 13] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 13] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

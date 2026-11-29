@@ -55,7 +55,7 @@ const port = AppEnvs.get(Keys.PORT, { defaultValue: '3000' });
 // New capability - transform raw env values in one read:
 const nodes = AppEnvs.get(Keys.NODES, {
   defaultValue: [],
-  transform: (raw) => ParseUtility.toDelimitedArray({ input: raw }),
+  transform: (raw) => Parser.toDelimitedArray({ input: raw }),
 });
 ```
 
@@ -65,7 +65,7 @@ Measured impact on a consumer: **5 call sites** use the positional form. They fa
 grep -rnE "AppEnvs.get(<[^>]*>)?\([^,)]+, [^{]" packages/*/src --include='*.ts'
 ```
 
-New helpers: `ParseUtility.toDelimitedArray({ input, separator? })` (split + trim + drop empties) and `ParseUtility.toTrimmed({ input })` from `@venizia/ignis-helpers`.
+New helper: `Parser.toDelimitedArray({ input, separator? })` (split + trim + drop empties) from `@venizia/ignis-helpers`.
 
 ### 3. Purge stale TypeScript build info
 

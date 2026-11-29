@@ -23,7 +23,7 @@ import {
   type IApplicationInfo,
 } from '@venizia/ignis';
 import { GrpcBindingKeys } from '@venizia/ignis/grpc';
-import { AppEnvs, Execution, ExecutionModes, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Execution, ExecutionModes, Parser } from '@venizia/ignis-helpers';
 import appInfo from '../package.json';
 
 const ONE_HOUR_IN_SECONDS = 3_600;
@@ -81,7 +81,7 @@ export class Application extends BaseApplication {
         claims: { issuer: appInfo.name, audience: appInfo.name },
         getTokenExpiresFn: () =>
           AppEnvs.get(EnvKeys.APP_ENV_JWT_EXPIRES_IN, {
-            transform: (raw) => ParseUtility.toNumber({ input: raw }),
+            transform: (raw) => Parser.toNumber({ input: raw }),
             defaultValue: ONE_HOUR_IN_SECONDS,
           }),
       },

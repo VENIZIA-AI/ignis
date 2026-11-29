@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { eq, like } from 'drizzle-orm';
 import { User } from '../../../models/entities';
 import { BaseTestCases } from '../base-test.cases';
@@ -35,10 +35,7 @@ export class EdgeCases extends BaseTestCases {
 
       this.context.logger.info('[CASE 6] PASSED | Deleted %d test users', deleted.count);
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 6] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 6] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -92,10 +89,7 @@ export class EdgeCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 7] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 7] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -107,7 +101,7 @@ export class EdgeCases extends BaseTestCases {
     this.context.logCase('[CASE 12] Verify hidden data is actually stored in DB');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testPassword = `testPw${uniqueId}`;
       const testSecret = `testSecret${uniqueId}`;
       const testRealm = `HIDDEN_TEST_VERIFY_${uniqueId}`;
@@ -153,10 +147,7 @@ export class EdgeCases extends BaseTestCases {
 
       await connector.delete(User.schema).where(like(User.schema.realm, 'HIDDEN_TEST_VERIFY_%'));
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 12] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 12] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -172,7 +163,7 @@ export class EdgeCases extends BaseTestCases {
     const transaction = await repo.beginTransaction();
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const created = await repo.create({
         data: {
           realm: `HIDDEN_TEST_TX_${uniqueId}`,
@@ -239,10 +230,7 @@ export class EdgeCases extends BaseTestCases {
       this.context.logger.info('[CASE 16] Create keys: %s', createKeys.join(', '));
     } catch (error) {
       await transaction.rollback();
-      this.context.logger.error(
-        '[CASE 16] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 16] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -258,10 +246,10 @@ export class EdgeCases extends BaseTestCases {
     );
 
     try {
-      const uid1 = ParseUtility.getUID();
-      const uid2 = ParseUtility.getUID();
-      const uid3 = ParseUtility.getUID();
-      const uid4 = ParseUtility.getUID();
+      const uid1 = UuidHelper.getInstance().v4();
+      const uid2 = UuidHelper.getInstance().v4();
+      const uid3 = UuidHelper.getInstance().v4();
+      const uid4 = UuidHelper.getInstance().v4();
       await repo.createAll({
         data: [
           {
@@ -340,10 +328,7 @@ export class EdgeCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 18] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 18] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -355,7 +340,7 @@ export class EdgeCases extends BaseTestCases {
     this.context.logCase('[CASE 20] Handle null hidden field values correctly');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const created = await repo.create({
         data: {
           realm: `HIDDEN_TEST_NULL_${uniqueId}`,
@@ -420,10 +405,7 @@ export class EdgeCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 20] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 20] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

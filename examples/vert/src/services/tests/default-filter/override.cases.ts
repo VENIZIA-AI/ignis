@@ -1,4 +1,4 @@
-import { ParseUtility, ErrorUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 2] shouldSkipDefaultFilter should bypass default filter');
 
-    const testCode = `DF_TEST_${ParseUtility.getUID()}`;
+    const testCode = `DF_TEST_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -43,10 +43,7 @@ export class OverrideCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 2] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 2] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -57,7 +54,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 4] User filter should override default for same key');
 
-    const testCode = `DF_OVERRIDE_${ParseUtility.getUID()}`;
+    const testCode = `DF_OVERRIDE_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -86,10 +83,7 @@ export class OverrideCases extends BaseTestCases {
         this.context.logger.error('[CASE 4] FAILED | Expected price=0 | Got: %j', results);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 4] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 4] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -100,7 +94,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 5] FindOne should apply default filter');
 
-    const testCode = `DF_FINDONE_${ParseUtility.getUID()}`;
+    const testCode = `DF_FINDONE_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -134,10 +128,7 @@ export class OverrideCases extends BaseTestCases {
         this.context.logger.error('[CASE 5] FAILED | Expected product | Got: %j', resultWithSkip);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 5] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -148,7 +139,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 6] FindById should apply default filter');
 
-    const testCode = `DF_FINDBYID_${ParseUtility.getUID()}`;
+    const testCode = `DF_FINDBYID_${UuidHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
@@ -184,10 +175,7 @@ export class OverrideCases extends BaseTestCases {
         this.context.logger.error('[CASE 6] FAILED | Expected product | Got: %j', resultWithSkip);
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 6] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 6] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -198,7 +186,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 7] Count should apply default filter');
 
-    const testCode = `DF_COUNT_${ParseUtility.getUID()}`;
+    const testCode = `DF_COUNT_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -243,10 +231,7 @@ export class OverrideCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 7] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 7] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -257,7 +242,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 8] ExistsWith should apply default filter');
 
-    const testCode = `DF_EXISTS_${ParseUtility.getUID()}`;
+    const testCode = `DF_EXISTS_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -297,10 +282,7 @@ export class OverrideCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 8] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 8] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -311,7 +293,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 21] UpdateBy should respect default filter');
 
-    const testCode = `DF_UPDATEBY_${ParseUtility.getUID()}`;
+    const testCode = `DF_UPDATEBY_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create products with different prices
@@ -357,10 +339,7 @@ export class OverrideCases extends BaseTestCases {
         this.context.logger.error('[CASE 21] FAILED | Free product should NOT have been updated');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 21] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 21] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -371,7 +350,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 22] DeleteBy should respect default filter');
 
-    const testCode = `DF_DELETEBY_${ParseUtility.getUID()}`;
+    const testCode = `DF_DELETEBY_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -420,10 +399,7 @@ export class OverrideCases extends BaseTestCases {
         this.context.logger.error('[CASE 22] FAILED | Free product should still exist');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 22] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 22] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -434,7 +410,7 @@ export class OverrideCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 27] UpdateById should respect default filter');
 
-    const testCode = `DF_UPDATEBYID_${ParseUtility.getUID()}`;
+    const testCode = `DF_UPDATEBYID_${UuidHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
@@ -472,10 +448,7 @@ export class OverrideCases extends BaseTestCases {
         this.context.logger.info('[CASE 27] PASSED | UpdateById with skip works | count: 1');
       }
     } catch (error) {
-      this.context.logger.error(
-        '[CASE 27] FAILED | Error: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.context.logger.error('[CASE 27] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }
