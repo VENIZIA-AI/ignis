@@ -364,6 +364,169 @@ describe('devz codemod zod-schema-names: what the rule reports', () => {
   });
 });
 
+describe('devz codemod zod-schema-names: type names', () => {
+  test('writes OrderType, and OrderInputType, when the T name is taken', async () => {
+    project({
+      'src/a.ts': lines(
+        Z,
+        'export interface TOrder { id: string }',
+        'export type TOrderInput = number;',
+        'export const OrderSchema = z.string();',
+        'export type Order = z.infer<typeof OrderSchema>;',
+        'export type OrderBody = z.input<typeof OrderSchema>;',
+      ),
+      'src/b.ts': lines("import type { Order } from './a';", 'export type TList = Order[];'),
+    });
+
+    const first = await run('--write', '--all');
+    expect(first).toBe(0);
+    expect(read('src/a.ts')).toContain('export type OrderType = z.infer<typeof OrderSchema>;');
+    expect(read('src/a.ts')).toContain('export type OrderInputType = z.input<typeof OrderSchema>;');
+    expect(read('src/b.ts')).toContain('export type TList = OrderType[];');
+    expect(typeErrors()).toEqual([]);
+    const check = await run('--check');
+    expect(check).toBe(0);
+  });
+
+  test('writes OrderType when a barrel already exports the T name', async () => {
+    project({
+      'src/a.ts': lines(
+        Z,
+        'export const OrderSchema = z.string();',
+        'export type Order = z.infer<typeof OrderSchema>;',
+      ),
+      'src/b.ts': lines('export type TOrder = number;'),
+      'src/index.ts': lines("export * from './a';", "export * from './b';"),
+    });
+
+    const result = await run('--write', '--all');
+    expect(result).toBe(0);
+    expect(read('src/a.ts')).toContain('export type OrderType = ');
+    expect(typeErrors()).toEqual([]);
+  });
+
+  test('gives the T name to the first of two types a barrel would clash', async () => {
+    project({
+      'src/a.ts': lines(
+        Z,
+        'export const OrderSchema = z.string();',
+        'export type Order = z.infer<typeof OrderSchema>;',
+      ),
+      'src/b.ts': lines(
+        Z,
+        'const OrderSchema = z.number();',
+        'export type OrderNumber = z.infer<typeof OrderSchema>;',
+      ),
+      'src/index.ts': lines("export * from './a';", "export * from './b';"),
+    });
+
+    const result = await run('--write', '--all');
+    expect(result).toBe(0);
+    expect(read('src/a.ts')).toContain('export type TOrder = ');
+    expect(read('src/b.ts')).toContain('export type OrderType = ');
+    expect(typeErrors()).toEqual([]);
+    const check = await run('--check');
+    expect(check).toBe(0);
+  });
+
+  test('renames one of two types that want one name and lists the other, on every run', async () => {
+    project({
+      'src/a.ts': lines(
+        Z,
+        'export const UserSchema = z.string();',
+        'export type User = z.infer<typeof UserSchema>;',
+        'export type UserOut = z.output<typeof UserSchema>;',
+      ),
+    });
+    const expected = lines(
+      Z,
+      'export const UserSchema = z.string();',
+      'export type TUser = z.infer<typeof UserSchema>;',
+      'export type UserOut = z.output<typeof UserSchema>;',
+    );
+
+    const first = await run('--write', '--all');
+    expect(first).toBe(0);
+    expect(read('src/a.ts')).toBe(expected);
+    expect(printed()).toContain('UserOut: "TUser" is wanted by User (src/a.ts:3) too');
+    execFileSync('git', ['add', '-A'], { cwd: root });
+    const second = await run('--write', '--all');
+    expect(second).toBe(0);
+    expect(read('src/a.ts')).toBe(expected);
+  });
+
+  test('lists a rival with one line that names who takes the name and where', async () => {
+    project({
+      'src/a.ts': lines(
+        Z,
+        "import { UserSchema, type UserOut } from './b';",
+        'export type User = z.infer<typeof UserSchema>;',
+        'export type TList = UserOut[];',
+      ),
+      'src/b.ts': lines(
+        Z,
+        'export const UserSchema = z.string();',
+        'export type UserOut = z.output<typeof UserSchema>;',
+      ),
+    });
+
+    const result = await run('--write', '--all');
+    expect(result).toBe(0);
+    expect(read('src/a.ts')).toContain('export type TUser = ');
+    expect(output.filter((line) => line.startsWith('listed'))).toEqual([
+      'listed  src/b.ts:3  UserOut: "TUser" is wanted by User (src/a.ts:3) too',
+    ]);
+    expect(typeErrors()).toEqual([]);
+  });
+
+  test('keeps the digits of a numbered schema with its name', async () => {
+    project({
+      'src/a.ts': lines(
+        Z,
+        'export const lateOrderSchema2 = z.string();',
+        'export const SALE_ORDER_SCHEMA_3 = z.string();',
+        'export type LateOrder = z.infer<typeof lateOrderSchema2>;',
+      ),
+    });
+
+    const result = await run('--write', '--all');
+    expect(result).toBe(0);
+    expect(read('src/a.ts')).toBe(
+      lines(
+        Z,
+        'export const LateOrder2Schema = z.string();',
+        'export const SaleOrder3Schema = z.string();',
+        'export type TLateOrder2 = z.infer<typeof LateOrder2Schema>;',
+      ),
+    );
+    const check = await run('--check');
+    expect(check).toBe(0);
+  });
+
+  test('renames a type of a module that is read as a value', async () => {
+    project({
+      'src/shared.ts': lines(
+        Z,
+        'export const CategorySchema = z.string();',
+        'export type Category = z.infer<typeof CategorySchema>;',
+      ),
+      'src/b.ts': lines(
+        "import * as shared from './shared';",
+        'export const { CategorySchema, ...rest } = shared;',
+        'export const keys = Object.keys(shared);',
+        "export type TUse = import('./shared').Category;",
+      ),
+      'src/c.cjs': lines("const all = require('./shared');", 'module.exports = all;'),
+    });
+
+    const result = await run('--write', '--all');
+    expect(result).toBe(0);
+    expect(read('src/shared.ts')).toContain('export type TCategory = ');
+    expect(read('src/b.ts')).toContain("export type TUse = import('./shared').TCategory;");
+    expect(typeErrors()).toEqual([]);
+  });
+});
+
 describe('devz codemod zod-schema-names: listed, never changed', () => {
   const unchanged = async (files: Record<string, string>, ...notes: string[]) => {
     project(files);
@@ -408,7 +571,8 @@ describe('devz codemod zod-schema-names: listed, never changed', () => {
       {
         'src/a.ts': lines(Z, 'export const user = z.string();', 'export const USER = z.string();'),
       },
-      '"UserSchema" is already visible',
+      'user: "UserSchema" is wanted by USER (src/a.ts:3) too',
+      'USER: "UserSchema" is wanted by user (src/a.ts:2) too',
     );
   });
 
@@ -500,20 +664,6 @@ describe('devz codemod zod-schema-names: listed, never changed', () => {
     );
   });
 
-  test('an infer type and an output type that want one name', async () => {
-    await unchanged(
-      {
-        'src/a.ts': lines(
-          Z,
-          'export const UserSchema = z.string();',
-          'export type User = z.infer<typeof UserSchema>;',
-          'export type UserOut = z.output<typeof UserSchema>;',
-        ),
-      },
-      '"TUser" is already visible',
-    );
-  });
-
   test('an export a require call reads', async () => {
     await unchanged(
       {
@@ -554,6 +704,25 @@ describe('devz codemod zod-schema-names: listed, never changed', () => {
     expect(printed()).toContain('src/b.ts has local changes');
     expect(read('src/a.ts')).toContain('const user ');
     expect(read('src/b.ts')).toContain('used = user;');
+  });
+
+  test('a second --write over its own changes lists what never changes, not local changes', async () => {
+    project({
+      'src/a.ts': lines(
+        Z,
+        'export const UserSchema = 1;',
+        'export const user = z.string();',
+        'export const role = z.string();',
+      ),
+    });
+
+    const first = await run('--write', '--all');
+    expect(first).toBe(0);
+    output = [];
+    const second = await run('--write', '--all');
+    expect(second).toBe(0);
+    expect(printed()).toContain('"UserSchema" is already visible');
+    expect(printed()).not.toContain('local changes');
   });
 
   test('--write needs a path or --all, and an unknown flag is refused', async () => {

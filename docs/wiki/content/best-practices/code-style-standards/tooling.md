@@ -404,19 +404,20 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 
 **`devz codemod zod-schema-names [paths...] [--write [--all] \| --check] [--ignore <name>]`**
 
-- Fixes the two naming checks of `@venizia/zod-schema-convention`: a schema const becomes PascalCase ending in `Schema` (`userSchema` to `UserSchema`), and a type inferred from `XSchema` becomes `TX`, or `TXInput` for an input type next to an output type. It runs the rule itself to find them. Pass the rule's `ignore` names with `--ignore`.
+- Fixes the two naming checks of `@venizia/zod-schema-convention`: a schema const becomes PascalCase ending in `Schema` (`userSchema` to `UserSchema`, `lateOrderSchema2` to `LateOrder2Schema`), and a type inferred from `XSchema` becomes `TX`, or `TXInput` for an input type next to an output type. When something else holds `TX`, it becomes `XType` (`XInputType`), which the rule accepts too. Of two types of one schema that want one name, the one declared first takes it and the other is listed. It runs the rule itself to find them. Pass the rule's `ignore` names with `--ignore`.
 - Renames every reference with TypeScript's language service, in the whole git repository, whatever paths you give; the paths choose the declarations. Test files are rewritten too, although they declare nothing it renames.
 - A shorthand property keeps its key (`{ user }` becomes `{ user: UserSchema }`), an export alias keeps its public name, and comments and strings are not edited (a `{@link}` follows the name). A const and a type that share one name become two: each use takes its side, and an import or export takes what it needs.
 - Lists with a reason, and leaves alone:
   - a name nothing can be derived from (`schema`);
   - a new name that is already visible where the old one is used;
   - a place that reads the name by a string;
-  - an exported name whose module is read as a value (`Object.keys(namespace)`, `export * as`, a passed-on `import()`, `require`), since export names are keys there;
+  - an exported value whose module is read as a value (`Object.keys(namespace)`, `export * as`, a passed-on `import()`, `require`), since export names are keys there. A type is no key, so it is renamed;
   - an exported name that a JavaScript or template file imports, or that is imported through a specifier that resolves to no source file, such as a sibling package read from its `dist`;
   - an exported name of a package others can install (not `"private": true`, with `exports`, `main`, `module`, `types` or `typings`);
   - a rename after which the project would have a new type error.
 - It cannot see a name built at run time, such as `import.meta.glob`, or code outside the repository. It leaves the rule's other checks (strict objects, `z.any`, `z.coerce`, `.passthrough`) and deprecated zod APIs to you.
-- `--write` needs a path, or `--all`, and refuses a whole rename that reaches a file with local changes. `--check` exits 1 while a file would change or a name is listed. There is no `--reverse`.
+- `--write` needs a path, or `--all`, and refuses a whole rename that reaches a file with local changes. A name it would never rename is listed with its own reason instead. There is no `--reverse`.
+- `--check` exits 1 while a file would change, and also while a name is listed: pass a listed name you keep to `--ignore` (and to the rule's `ignore`) to get exit 0.
 - It does not read your ESLint config: pass the rule's `ignore` names with `--ignore`. A schema declared in a test file is neither renamed nor listed, also with `ignoreTests: false`.
 
 ### Checking browser purity

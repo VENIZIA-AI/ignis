@@ -2,6 +2,7 @@ import { relative } from 'node:path';
 import type { Linter as ESLinter } from 'eslint';
 import type TypeScript from 'typescript';
 import { houseEslintPlugin, ZodSchemaConventionRule } from '../../../linters/house';
+import { ZodNameSyntax } from './syntax';
 import type { IZodListedName, IZodNameFinding, TTypeScript } from './types';
 
 /** The names `@venizia/zod-schema-convention` reports, found by the rule itself, with the name each one becomes. */
@@ -109,13 +110,13 @@ export class ZodNameDetector {
 
   /**
    * The type alias at `position`. It becomes `TX`; the input type of a schema that also has an output type in the file
-   * becomes `TXInput`.
+   * becomes `TXInput`. `XType` (`XInputType`) is the name left to it when that one is held.
    */
   private static typeAt(opts: {
     typescript: TTypeScript;
     source: TypeScript.SourceFile;
     position: number;
-  }): { position: number; oldName: string; newName: string } | undefined {
+  }): Omit<IZodNameFinding, 'file' | 'isType'> | undefined {
     const { typescript: ts, source, position } = opts;
     const inferred: Array<{
       alias: TypeScript.TypeAliasDeclaration;
@@ -124,18 +125,10 @@ export class ZodNameDetector {
     }> = [];
 
     const visit = (node: TypeScript.Node): void => {
-      if (ts.isTypeAliasDeclaration(node) && ts.isTypeReferenceNode(node.type)) {
-        const { typeName, typeArguments } = node.type;
-        const query = typeArguments?.[0];
+      const inference = ZodNameSyntax.inferenceOf({ typescript: ts, node });
 
-        if (ts.isQualifiedName(typeName) && query && ts.isTypeQueryNode(query)) {
-          const target = query.exprName;
-          inferred.push({
-            alias: node,
-            side: typeName.right.text,
-            schema: ts.isIdentifier(target) ? target.text : target.right.text,
-          });
-        }
+      if (inference && ts.isTypeAliasDeclaration(node)) {
+        inferred.push({ alias: node, ...inference });
       }
 
       ts.forEachChild(node, visit);
@@ -160,10 +153,14 @@ export class ZodNameDetector {
     );
     const side = found.side === 'input' && hasOutput ? 'Input' : '';
 
+    const base = `${ZodSchemaConventionRule.typeBaseOf({ schema })}${side}`;
+
     return {
       position: found.alias.name.getStart(source),
       oldName: found.alias.name.text,
-      newName: `T${ZodSchemaConventionRule.typeBaseOf({ schema })}${side}`,
+      newName: `T${base}`,
+      schema: found.schema,
+      fallbackName: `${base}Type`,
     };
   }
 }
