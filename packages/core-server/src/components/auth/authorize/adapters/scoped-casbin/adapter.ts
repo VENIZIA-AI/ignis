@@ -10,7 +10,7 @@ import {
 } from '@venizia/ignis-kernel';
 import { BaseFilteredAdapter } from '../base-filtered';
 import { CustomGrantExpander, type TCustomGrantRow } from '../custom-grant-expander';
-import { ScopedCasbinSoftDelete } from '../soft-delete.utility';
+import { ScopedCasbinSoftDelete } from '../scoped-casbin-soft-delete';
 import type { ICasbinPolicyFilter, ICasbinPolicySource, IScopedCasbinEntities } from '../common';
 import { PrincipalPolicyEdges, type TPrincipalPolicyRow } from './policy-edges';
 import {

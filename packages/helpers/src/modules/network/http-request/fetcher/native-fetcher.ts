@@ -7,7 +7,7 @@ import {
   QueryStringUtility,
 } from '../../utilities/query-string';
 
-import { BaseNetworkRequest } from '../base-network-request.helper';
+import { BaseNetworkRequest } from '../base-network-request';
 import {
   AbstractNetworkFetchableHelper,
   type IFetchExchange,

@@ -102,7 +102,7 @@ export declare class RelationBuilderRegistry {
 }
 ```
 
-Source: `packages/kernel/src/helpers/inversion/common/relation-builder.ts`
+Source: `packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`
 
 ## `RelationTypes`
 

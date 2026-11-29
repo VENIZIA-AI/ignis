@@ -426,7 +426,7 @@ export declare class StaticAssetPinnedFile {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/pinned-file.utility.ts`
+Source: `packages/core-server/src/components/static-asset/utilities/pinned-file.ts`
 
 ## `StaticAssetRouteKeys`
 

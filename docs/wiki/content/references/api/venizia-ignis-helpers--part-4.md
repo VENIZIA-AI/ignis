@@ -586,7 +586,7 @@ export declare class TcpClientStates {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
 ## `TCredentialAlgorithm`
 
@@ -834,7 +834,7 @@ Valid TCP client state values.
 export type TTcpClientState = TConstValue<typeof TcpClientStates>;
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
 ## `TTimerHandle`
 

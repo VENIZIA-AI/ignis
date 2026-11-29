@@ -456,7 +456,7 @@ export interface ITcpSocketClient<SocketClientType> {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
 ## `ITcpSocketServerOptions`
 
@@ -508,7 +508,7 @@ export interface ITcpSocketServerOptions<SocketServerOptions extends ServerOpts 
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
 ## `ITimerAdapter`
 
@@ -1199,7 +1199,7 @@ export declare class NetworkTcpClient extends BaseNetworkTcpClient<TcpSocketConn
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-client.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts`
 
 ## `NetworkTcpServer`
 
@@ -1214,7 +1214,7 @@ export declare class NetworkTcpServer extends BaseNetworkTcpServer<ServerOpts, S
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-server.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts`
 
 ## `NetworkTlsTcpClient`
 
@@ -1229,7 +1229,7 @@ export declare class NetworkTlsTcpClient extends BaseNetworkTcpClient<Connection
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts`
 
 ## `NetworkTlsTcpServer`
 
@@ -1246,7 +1246,7 @@ export declare class NetworkTlsTcpServer extends BaseNetworkTcpServer<TlsOptions
 type TTlsTcpServerOptions = Omit<ITcpSocketServerOptions<TlsOptions, Server, SocketClient>, 'createServerFn'>;
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts`
 
 ## `NetworkUdpClient`
 
@@ -1331,7 +1331,7 @@ interface INetworkUdpClientProps {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/udp-socket/network-udp-client.helper.ts`
+Source: `packages/helpers/src/modules/network/udp-socket/network-udp-client.ts`
 
 ## `NON_SLUG_CHARACTERS_PATTERN`
 

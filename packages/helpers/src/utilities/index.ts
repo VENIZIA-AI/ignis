@@ -1,4 +1,3 @@
-export * from './build-info.utility';
 // `RequestBodyErrors` stays on `/core`: consumers name it through the kernel's `RequestErrors`.
 export { FormBodyUtility } from './form-body.utility';
 export * from './echo.utility';

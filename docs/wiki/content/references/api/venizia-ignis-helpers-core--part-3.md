@@ -252,7 +252,7 @@ export declare class ProjectRootRegistry {
 }
 ```
 
-Source: `packages/helpers/src/utilities/project-root.utility.ts`
+Source: `packages/helpers/src/registries/project-root.registry.ts`
 
 ## `QueryStringNestedModes`
 
@@ -595,7 +595,7 @@ The stamp with every field resolved: what the generator writes and what the heal
 export type TBuildInfoRecord = Required<IBuildInfo>;
 ```
 
-Source: `packages/helpers/src/utilities/build-info.utility.ts`
+Source: `packages/helpers/src/registries/build-info.registry.ts`
 
 ## `TExecutionMode`
 

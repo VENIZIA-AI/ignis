@@ -742,7 +742,7 @@ export declare class BaseNetworkTcpClient<SocketClientOptions extends PlainConne
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-client.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`
 
 ## `BaseNetworkTcpServer`
 
@@ -818,7 +818,7 @@ export declare class BaseNetworkTcpServer<SocketServerOptions extends ServerOpts
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
 ## `BaseStorageHelper`
 
@@ -1201,7 +1201,7 @@ export declare class CredentialUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/crypto/algorithms/credential.algorithm.ts`
+Source: `packages/helpers/src/modules/crypto/algorithms/credential.utility.ts`
 
 ## `D_STROKE_REPLACEMENTS`
 

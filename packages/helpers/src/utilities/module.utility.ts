@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LoggerFactory } from '@/modules/logger';
 import { getError } from '@/modules/error';
-import { ProjectRootRegistry } from './project-root.utility';
+import { ProjectRootRegistry } from '@/registries/project-root.registry';
 
 const logger = LoggerFactory.getLogger(['ModuleUtility']);
 

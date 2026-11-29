@@ -15,7 +15,7 @@ export * from './modules/network/http-request/fetcher/common';
 // framework HTTP layer is reachable from a browser bundle, and a connector on HTTP need not
 // re-implement one.
 export * from './modules/network/http-request/fetcher/native-fetcher';
-export * from './modules/network/http-request/base-network-request.helper';
+export * from './modules/network/http-request/base-network-request';
 export { Parser } from './modules/parser';
 export * from './modules/pool';
 export * from './modules/queue/internal/hf';
@@ -62,8 +62,8 @@ export { TreeWalker } from './modules/tree/walk';
 // that barrel also carries node-only siblings (module.utility.ts, request.utility.ts), so it
 // cannot itself become a subpath. Named one at a time here instead of widening the barrel: every
 // symbol below is verified free of node builtins/globals.
-export { BuildInfoRegistry } from './utilities/build-info.utility';
-export type { IBuildInfo, TBuildInfoRecord } from './utilities/build-info.utility';
+export { BuildInfoRegistry } from './registries/build-info.registry';
+export type { IBuildInfo, TBuildInfoRecord } from './registries/build-info.registry';
 export { EchoUtility } from './utilities/echo.utility';
 export { PerformanceUtility } from './utilities/performance.utility';
 export { Execution, ExecutionFrames, ExecutionModes } from './modules/execution';
@@ -75,7 +75,7 @@ export type {
   TExecutionRunOptions,
 } from './modules/execution';
 export { FormBodyUtility, RequestBodyErrors } from './utilities/form-body.utility';
-export { ProjectRootRegistry } from './utilities/project-root.utility';
+export { ProjectRootRegistry } from './registries/project-root.registry';
 
 // `ECDH` is the one crypto algorithm that is browser-pure: it runs over `crypto.subtle`, `btoa` and `atob`. It and its
 // base class come by leaf path, never the algorithms barrel, which also carries `AES` and `RSA`

@@ -308,7 +308,7 @@ export declare class BaseNetworkRequest<T extends TFetcherVariant> extends BaseH
 }
 ```
 
-Source: `packages/helpers/src/modules/network/http-request/base-network-request.helper.ts`
+Source: `packages/helpers/src/modules/network/http-request/base-network-request.ts`
 
 ## `BasePoolHelper`
 
@@ -404,7 +404,7 @@ export declare class BuildInfoRegistry {
 }
 ```
 
-Source: `packages/helpers/src/utilities/build-info.utility.ts`
+Source: `packages/helpers/src/registries/build-info.registry.ts`
 
 ## `ConsoleLogger`
 
@@ -1127,7 +1127,7 @@ export interface IBuildInfo {
 }
 ```
 
-Source: `packages/helpers/src/utilities/build-info.utility.ts`
+Source: `packages/helpers/src/registries/build-info.registry.ts`
 
 ## `IBuildOptions`
 
