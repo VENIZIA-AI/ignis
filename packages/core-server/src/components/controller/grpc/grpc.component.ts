@@ -146,22 +146,15 @@ export class GrpcComponent extends BaseComponent {
    */
   private registerApplicationPortShutdown(opts: { shutdown: AbortController; timeoutMs: number }) {
     const { shutdown, timeoutMs } = opts;
-    const stopping = this.application.get({
-      key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL,
-      isOptional: true,
-    });
+    const stopping = this.application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL });
 
-    stopping?.addEventListener(
+    // The server aborts the signal in a root frame, which this listener runs in.
+    stopping.addEventListener(
       'abort',
-      ExecutionFrames.listener({
-        handler: () => {
-          // A root frame: the `abort` listeners of a handler run inside this call.
-          setTimeout(
-            () => ExecutionFrames.root({ task: () => shutdown.abort() }),
-            timeoutMs,
-          ).unref();
-        },
-      }),
+      () => {
+        // A root frame: the `abort` listeners of a handler run inside this call.
+        setTimeout(() => ExecutionFrames.root({ task: () => shutdown.abort() }), timeoutMs).unref();
+      },
       { once: true },
     );
   }
