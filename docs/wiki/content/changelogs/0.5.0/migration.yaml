@@ -2208,10 +2208,25 @@ roles-priority-integer:
     before: |-
       const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: row.priority }));
     after: |-
-      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: Number(row.priority) }));
+      import { getError } from '@venizia/ignis-helpers';
+
+      const toPriority = (row: { identifier: string; priority: number | string | bigint | null }) => {
+        // Test the text first: Number(null) and Number('') are 0.
+        const text = String(row.priority);
+        const priority = Number(text);
+
+        if (!/^-?\d+$/.test(text) || !Number.isSafeInteger(priority)) {
+          throw getError({ message: `Role ${row.identifier} has no whole-number priority` });
+        }
+
+        return priority;
+      };
+
+      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: toPriority(row) }));
     steps:
       - "Before you upgrade, check that every role has a priority that is an integer of type number, and that no role id or identifier holds |, the separator."
-      - "A priority written as digits in a string or as a bigint read correctly before and now fails the sign-in: a numeric or bigint column, or JSON configuration, can answer one where the type says number. Convert it with Number() where you build the role."
+      - "A priority written as digits in a string or as a bigint read correctly before and now fails the sign-in: a numeric or bigint column, or JSON configuration, can answer one where the type says number. Convert only a value that is there and written as digits, a bigint included, as in the example; Parser.toNumber refuses a bigint."
+      - "Where a priority is missing, blank or not digits, fix the data. Do not turn it into 0: Number(null) and Number('') are 0, and so are ?? 0 and || 0 on a missing value."
       - "A token written before with a | in a role id or identifier is refused with 401: its user signs in again."
       - "An old token with another priority is refused with 401: its user signs in again."
   downgrade:
