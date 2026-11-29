@@ -11,7 +11,7 @@ import type {
 import { MailDefaults, MailErrorCodes, MailErrors, MailKeys, MailTemplateFormats } from '../common';
 import { inject } from '@/base/metadata';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
-import { ErrorUtility, Execution } from '@venizia/ignis-helpers';
+import { Execution, Parser } from '@venizia/ignis-helpers';
 import { MailAttachmentUtility } from '../utilities/attachment.utility';
 import { MailBodyUtility } from '../utilities/body.utility';
 import { MailHeaderUtility } from '../utilities/header.utility';
@@ -101,7 +101,7 @@ export class MailService extends BaseService implements IMailService {
         } catch (error) {
           return {
             success: false,
-            error: ErrorUtility.toError({ error }).message,
+            error: Parser.toError({ error }).message,
           };
         }
       });

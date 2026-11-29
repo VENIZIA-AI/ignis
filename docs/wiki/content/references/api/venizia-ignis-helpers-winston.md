@@ -254,6 +254,8 @@ unbound aliases (`WinstonLoggerFactory.method`), so `this` would be `undefined` 
 export declare class WinstonLoggerFactory {
     private static _defaultLogger?;
     static defineCustomLogger(opts: ICustomLoggerOptions): winston.Logger;
+    /** `APP_ENV_LOGGER_DGRAM_PORT`: unset or blank leaves DGRAM off, else a whole number from 1 to 65535. */
+    private static readDgramPort;
     /** Default transports from `APP_ENV_LOGGER_*`, resolved at CALL time. File logging is opt-in - without `APP_ENV_LOGGER_FOLDER_PATH` no rotating file is created. */
     static resolveDefaultTransportOptions(): ICustomLoggerOptions['transports'];
     /**

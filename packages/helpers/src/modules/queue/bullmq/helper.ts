@@ -2,7 +2,7 @@ import type { TValueOrPromise } from '@/common';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { type IRedisHelper, RedisDefaults, type TRedisClient } from '@/modules/redis';
-import { ErrorUtility } from '@/utilities/error.utility';
+import { Parser } from '@/modules/parser';
 import { ModuleUtility } from '@/utilities/module.utility';
 import type {
   Job,
@@ -536,7 +536,7 @@ export class BullMQHelper<
       this.logger
         .for(this.close.name)
         .error('Error closing BullMQ worker: %s | ID: %s', error, this.identifier);
-      failures.push(ErrorUtility.toError({ error }).message);
+      failures.push(Parser.toError({ error }).message);
     }
 
     try {
@@ -545,7 +545,7 @@ export class BullMQHelper<
       this.logger
         .for(this.close.name)
         .error('Error closing BullMQ queue: %s | ID: %s', error, this.identifier);
-      failures.push(ErrorUtility.toError({ error }).message);
+      failures.push(Parser.toError({ error }).message);
     }
 
     for (const connection of this.duplicates.splice(0)) {
@@ -555,7 +555,7 @@ export class BullMQHelper<
         this.logger
           .for(this.close.name)
           .error('Error closing the BullMQ connection: %s | ID: %s', error, this.identifier);
-        failures.push(ErrorUtility.toError({ error }).message);
+        failures.push(Parser.toError({ error }).message);
       }
     }
 

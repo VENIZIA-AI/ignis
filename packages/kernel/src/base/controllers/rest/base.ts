@@ -3,7 +3,7 @@ import { DataRangeUtility } from '@/base/repositories/common/types';
 import type { TDataRange } from '@/base/repositories/common/types';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { LoggerFactory, PerformanceUtility, ParseUtility } from '@venizia/ignis-helpers/core';
+import { LoggerFactory, PerformanceUtility, Parser } from '@venizia/ignis-helpers/core';
 import type { Context, Env, Schema, TypedResponse } from 'hono';
 import { ResponseFormats } from '../common/constants';
 import type { TResponseFormat } from '../common/constants';
@@ -29,7 +29,7 @@ class RequestCountData {
     }
 
     try {
-      return ParseUtility.toBoolean({ input: header });
+      return Parser.toBoolean({ input: header });
     } catch (error) {
       LoggerFactory.getLogger([RequestCountData.name]).debug(
         'x-request-count is no boolean | Counted as true | Error: %s',

@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, ParseUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type { IPayloadFieldCodec, TJWTTokenRole } from './types';
 
 /** Ready-made payload field codecs, plus `build` to define one. A codec turns one JWT payload field into a string and back so it can ride through the encrypted payload envelope. */
@@ -7,7 +7,19 @@ export class AuthenticationFieldCodecs {
   static readonly ROLES_CODEC: IPayloadFieldCodec<TJWTTokenRole[]> = {
     key: 'roles',
     serialize(opts) {
-      return JSON.stringify(opts.value.map((el) => `${el.id}|${el.identifier}|${el.priority}`));
+      const roles = opts.value.map((role) => {
+        // The application's own role data is wrong, not the request of a client.
+        if (!Number.isInteger(role.priority)) {
+          throw getError({
+            statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+            message: `[ROLES_CODEC] The priority of a role must be a whole number | identifier: ${role.identifier}`,
+          });
+        }
+
+        return `${role.id}|${role.identifier}|${role.priority}`;
+      });
+
+      return JSON.stringify(roles);
     },
     deserialize(opts) {
       const roles: unknown = JSON.parse(opts.raw);
@@ -28,9 +40,20 @@ export class AuthenticationFieldCodecs {
           throw refuse();
         }
 
-        const [id, identifier, priority] = parts;
+        const [id, identifier, text] = parts;
+        let priority: number | undefined;
 
-        return { id, identifier, priority: ParseUtility.toInt({ input: priority }) };
+        try {
+          priority = Parser.toNumber({ input: text });
+        } catch (error) {
+          throw Object.assign(refuse(), { cause: error });
+        }
+
+        if (priority === undefined || !Number.isInteger(priority)) {
+          throw refuse();
+        }
+
+        return { id, identifier, priority };
       });
     },
   };

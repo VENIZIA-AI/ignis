@@ -1,5 +1,5 @@
 import { Hash, HashAlgorithms, HashOutputEncodings } from '@venizia/ignis-helpers';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { StaticAssetTokenStages } from '../common/constants';
 import { StaticAssetErrors } from '../common/errors';
 import type {
@@ -25,7 +25,7 @@ export class StaticAssetCommitTokenUtility {
 
   private static isStringRecord(value: unknown): value is TStaticAssetTokenMetadata {
     return (
-      RecordUtility.isPlainRecord(value) &&
+      Parser.isPlainRecord(value) &&
       Object.values(value).every((entry) => typeof entry === 'string')
     );
   }
@@ -40,16 +40,16 @@ export class StaticAssetCommitTokenUtility {
       throw getError(StaticAssetErrors.INVALID_COMMIT_TOKEN);
     }
 
-    if (!RecordUtility.isRecord(parsed)) {
+    if (!Parser.isRecord(parsed)) {
       throw getError(StaticAssetErrors.INVALID_COMMIT_TOKEN);
     }
 
     const { bucket, object, expiresAt, owner, metadata, stage, pin } = parsed;
 
     if (
-      !RecordUtility.isRecord(bucket) ||
+      !Parser.isRecord(bucket) ||
       typeof bucket.name !== 'string' ||
-      !RecordUtility.isRecord(object) ||
+      !Parser.isRecord(object) ||
       typeof object.key !== 'string' ||
       typeof expiresAt !== 'number' ||
       typeof owner !== 'string' ||
@@ -89,7 +89,7 @@ export class StaticAssetCommitTokenUtility {
     const { pin } = opts;
 
     if (
-      !RecordUtility.isRecord(pin) ||
+      !Parser.isRecord(pin) ||
       typeof pin.etag !== 'string' ||
       (pin.versionId !== undefined && typeof pin.versionId !== 'string')
     ) {

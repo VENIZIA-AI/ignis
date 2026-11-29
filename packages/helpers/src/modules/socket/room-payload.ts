@@ -1,4 +1,4 @@
-import { RecordUtility } from '@/utilities/record.utility';
+import { Parser } from '@/modules/parser';
 
 /** Reads the room list of a socket server's join and leave messages. */
 export class SocketRoomPayload {
@@ -10,7 +10,7 @@ export class SocketRoomPayload {
    * TypeError would take the process down.
    */
   static toRoomList(payload: unknown): string[] {
-    const rooms = RecordUtility.isRecord(payload) ? payload.rooms : undefined;
+    const rooms = Parser.isRecord(payload) ? payload.rooms : undefined;
 
     return Array.isArray(rooms)
       ? rooms.filter((room): room is string => typeof room === 'string')

@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 
 /**
  * A feature that is on or off. `{ use: false }` is the whole off state; `{ use: true, ... }` carries
@@ -28,7 +28,7 @@ export class ToggleUtility {
     }
 
     const use: unknown =
-      RecordUtility.isPlainObject(toggle) && Object.hasOwn(toggle, 'use') ? toggle.use : undefined;
+      Parser.isPlainObject(toggle) && Object.hasOwn(toggle, 'use') ? toggle.use : undefined;
 
     if (typeof use !== 'boolean') {
       const option = opts ? ` | option: ${opts.name}` : '';

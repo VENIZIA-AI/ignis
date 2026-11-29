@@ -48,6 +48,13 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
         identifier: string;
         client: ClientType;
     } & IRedisHelperCallbacks);
+    /** The port of a node: `fallback` when it is unset or blank, else a whole number from 1 to 65535; `option` names it in the error. */
+    protected static readPort(opts: {
+        scope: string;
+        option: string;
+        port: string | number | undefined;
+        fallback: number;
+    }): number;
     /** `maxRetry` is `0`, `RedisDefaults.RETRY_FOREVER` or a positive integer; anything else is a typo that would silently change how the client reconnects. */
     protected static assertMaxRetry(opts: {
         scope: string;

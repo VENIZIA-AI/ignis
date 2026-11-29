@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type { IModelMetadata, IModelMigrationSettings } from '@/helpers/inversion';
 import { ModelTypes } from '../models/common/constants';
 import { ToggleUtility } from '@/utilities/toggle.utility';
@@ -28,7 +28,7 @@ export class ModelMetadataUtility {
       return metadata;
     }
 
-    if (!RecordUtility.isPlainObject(migration)) {
+    if (!Parser.isPlainObject(migration)) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: `[model][${model}] migration must be a plain object, such as { use: false }`,

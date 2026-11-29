@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 
 /** Records the route/rpc decorators this runtime dropped, and warns about them once. Importing a module must stay side-effect free, so the drop is recorded at decoration time and reported later, at configure(). */
 export class DroppedRouteDecorators {
@@ -17,7 +17,7 @@ export class DroppedRouteDecorators {
     }
 
     // Under TC39 semantics the second argument is the decorator context, whose `name` may be a symbol.
-    const name = RecordUtility.isRecord(propertyKey) ? propertyKey.name : undefined;
+    const name = Parser.isRecord(propertyKey) ? propertyKey.name : undefined;
     const methodName = String(name ?? 'unknown');
     DroppedRouteDecorators.dropped.push(`@${decorator} ${methodName}`);
 

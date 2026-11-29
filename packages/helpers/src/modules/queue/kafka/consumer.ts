@@ -1,5 +1,5 @@
 import { getError } from '@/modules/error';
-import { ErrorUtility } from '@/utilities/error.utility';
+import { Parser } from '@/modules/parser';
 import { Execution, ExecutionFrames } from '@/modules/execution';
 import type {
   ConsumerGroupJoinPayload,
@@ -308,7 +308,7 @@ export class KafkaConsumerHelper<
         await messageHandler({ message });
         await doneHandler?.({ message });
       } catch (error) {
-        const normalizedError = ErrorUtility.toError({ error });
+        const normalizedError = Parser.toError({ error });
         this.logger.error(
           '[startConsumeLoop] Message processing error: %s',
           normalizedError.message,
@@ -410,7 +410,7 @@ export class KafkaConsumerHelper<
         this.consumeStartOptions?.topics,
       );
     } catch (error) {
-      const normalizedError = ErrorUtility.toError({ error });
+      const normalizedError = Parser.toError({ error });
       this.logger.error(
         '[drainStream] Stream error: %s | Topics: %j',
         normalizedError.message,
@@ -468,7 +468,7 @@ export class KafkaConsumerHelper<
         await this.rebuildClient();
         this.sessionLikelyStale = false;
       } catch (error) {
-        const normalizedError = ErrorUtility.toError({ error });
+        const normalizedError = Parser.toError({ error });
         this.logger.error(
           '[attemptReconnect] Client rebuild failed (%d/%d): %s | Topics: %j',
           attempt,
@@ -520,7 +520,7 @@ export class KafkaConsumerHelper<
         shouldRebuildClient,
       );
     } catch (error) {
-      const normalizedError = ErrorUtility.toError({ error });
+      const normalizedError = Parser.toError({ error });
       this.logger.error(
         '[attemptReconnect] Failed (%d/%d): %s | Topics: %j | ConnectedBrokers: %d',
         attempt,
@@ -567,7 +567,7 @@ export class KafkaConsumerHelper<
       } catch (error) {
         this.logger.warn(
           '[rebuildClient] Failed to restart lag monitoring on new client | Error: %s',
-          ErrorUtility.toError({ error }).message,
+          Parser.toError({ error }).message,
         );
       }
     }
@@ -575,7 +575,7 @@ export class KafkaConsumerHelper<
     this.closeOldClient({ client: oldClient }).catch((error) => {
       this.logger.warn(
         '[rebuildClient] background close of old client failed (ignored) | Error: %s',
-        ErrorUtility.toError({ error }).message,
+        Parser.toError({ error }).message,
       );
     });
   }
@@ -620,10 +620,7 @@ export class KafkaConsumerHelper<
     try {
       await stream?.close();
     } catch (error) {
-      this.logger.warn(
-        '[closeStream] Error closing stream: %s',
-        ErrorUtility.toError({ error }).message,
-      );
+      this.logger.warn('[closeStream] Error closing stream: %s', Parser.toError({ error }).message);
     }
 
     await this.consumeLoop;

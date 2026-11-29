@@ -1,5 +1,5 @@
 import { Defaults } from '@/common/constants';
-import { ParseUtility } from '@/utilities/parse.utility';
+import { Parser } from '@/modules/parser';
 import { ModuleUtility } from '@/utilities/module.utility';
 import path from 'node:path';
 import pino from 'pino';
@@ -121,8 +121,7 @@ export class PinoDestination {
           file: path.join(folderPath, Defaults.APPLICATION_NAME),
           frequency,
           size:
-            ParseUtility.blankToUndefined({ input: process.env.APP_ENV_LOGGER_FILE_MAX_SIZE }) ??
-            '100m',
+            Parser.blankToUndefined({ input: process.env.APP_ENV_LOGGER_FILE_MAX_SIZE }) ?? '100m',
           limit: { count },
           mkdir: true,
         },

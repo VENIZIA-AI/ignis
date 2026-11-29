@@ -7,7 +7,7 @@ import {
   LogLevels,
   MessageCode,
   MessageTemplate,
-  RecordUtility,
+  Parser,
 } from '@venizia/ignis-helpers/core';
 import { HTTP, RedactUtility } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
@@ -182,7 +182,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     const { error, messageCode, extra, includeStack = true, maxStackFrames } = opts;
     // Anything can be thrown, a function included.
     const thrown: { name?: unknown; message?: unknown; stack?: unknown; normalized?: unknown } =
-      RecordUtility.isRecord(error) || typeof error === 'function' ? error : {};
+      Parser.isRecord(error) || typeof error === 'function' ? error : {};
     const lines: Array<string> = [];
 
     if (typeof thrown.name === 'string') {
@@ -193,10 +193,10 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       `message: ${typeof thrown.message === 'string' ? thrown.message : renderValue({ value: error })}`,
     );
 
-    const args = RecordUtility.isRecord(thrown.normalized) ? thrown.normalized.args : undefined;
+    const args = Parser.isRecord(thrown.normalized) ? thrown.normalized.args : undefined;
 
     // The values of the message's placeholders: a production 5xx response carries none, so the log is where they stay.
-    if (RecordUtility.isRecord(args) && Object.keys(args).length > 0) {
+    if (Parser.isRecord(args) && Object.keys(args).length > 0) {
       lines.push(`args: ${renderValue({ value: args })}`);
     }
 
@@ -335,7 +335,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     // A foreign error's own `normalized` may be anything; its code is kept only when it is one.
     const authored: unknown = resolved.normalized;
     const code =
-      RecordUtility.isRecord(authored) && typeof authored.code === 'string'
+      Parser.isRecord(authored) && typeof authored.code === 'string'
         ? authored.code
         : this.readMessageCode({ error });
 
@@ -558,7 +558,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
   private pickCorrelationIds(opts: { extra: unknown }): Record<string, unknown> | undefined {
     const { extra } = opts;
 
-    if (!RecordUtility.isRecord(extra)) {
+    if (!Parser.isRecord(extra)) {
       return undefined;
     }
 
@@ -592,7 +592,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
 
     const args = RedactUtility.redactSecrets({ value: normalized.args, force: true });
 
-    return { ...normalized, args: RecordUtility.isRecord(args) ? args : {} };
+    return { ...normalized, args: Parser.isRecord(args) ? args : {} };
   }
 
   value(): ErrorHandler {

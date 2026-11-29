@@ -84,6 +84,27 @@ describe('Crypto Algorithms', () => {
         const aes = AES.withAlgorithm('aes-256-gcm');
         expect(aes['getAlgorithmKeySize']()).toBe(32);
       });
+
+      for (const { name, bytes } of [
+        { name: 'aes', bytes: 32 },
+        { name: 'aes-192-cbc', bytes: 24 },
+      ]) {
+        test(`${name} is ${bytes} bytes`, () => {
+          const aes = AES.withAlgorithm('aes-256-cbc');
+          Reflect.set(aes, 'algorithm', name);
+
+          expect(aes['getAlgorithmKeySize']()).toBe(bytes);
+        });
+      }
+
+      for (const name of ['chacha20-poly1305', 'aes-100-cbc', 'aes-0-cbc', 'aes--cbc']) {
+        test(`${name} names no whole number of bytes, and is refused`, () => {
+          const aes = AES.withAlgorithm('aes-256-cbc');
+          Reflect.set(aes, 'algorithm', name);
+
+          expect(() => aes['getAlgorithmKeySize']()).toThrow(name);
+        });
+      }
     });
   });
 

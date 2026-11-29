@@ -3,7 +3,7 @@ import type { TJsonValue } from '@/common/types';
 import { getError } from '@/modules/error';
 import type { ApplicationError, TResponsedError } from '@/modules/error';
 import type { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
-import { RecordUtility } from '@/utilities/record.utility';
+import { Parser } from '@/modules/parser';
 import { BodyLimit } from './body-limit';
 import type { TNullable } from '@/common/types';
 
@@ -61,15 +61,15 @@ export class HttpResponseReader {
   static readErrorEnvelope(opts: { body: unknown; rootKey?: string }): TResponsedError {
     const { body, rootKey } = opts;
 
-    const wrapped = rootKey && RecordUtility.isPlainObject(body) ? body[rootKey] : undefined;
-    const envelope = RecordUtility.isPlainObject(wrapped) ? wrapped : body;
+    const wrapped = rootKey && Parser.isPlainObject(body) ? body[rootKey] : undefined;
+    const envelope = Parser.isPlainObject(wrapped) ? wrapped : body;
 
-    if (!RecordUtility.isPlainObject(envelope)) {
+    if (!Parser.isPlainObject(envelope)) {
       return {};
     }
 
     const { message, statusCode, normalized, requestId, extra, details } = envelope;
-    const normalizedRecord = RecordUtility.isPlainObject(normalized) ? normalized : {};
+    const normalizedRecord = Parser.isPlainObject(normalized) ? normalized : {};
     const { text, code, args } = normalizedRecord;
 
     return {
@@ -78,11 +78,11 @@ export class HttpResponseReader {
       normalized: {
         text: HttpResponseReader.toText(text),
         code: HttpResponseReader.toText(code),
-        args: RecordUtility.isPlainObject(args) ? { ...args } : undefined,
+        args: Parser.isPlainObject(args) ? { ...args } : undefined,
       },
       requestId: HttpResponseReader.toText(requestId),
-      extra: RecordUtility.isPlainObject(extra) ? { ...extra } : undefined,
-      details: RecordUtility.isPlainObject(details) ? { ...details } : undefined,
+      extra: Parser.isPlainObject(extra) ? { ...extra } : undefined,
+      details: Parser.isPlainObject(details) ? { ...details } : undefined,
     };
   }
 
@@ -288,11 +288,7 @@ export class HttpResponseReader {
     const { body, headers } = opts;
     const isMarked = headers.has(HTTP.Headers.RESPONSE_EXTRA);
 
-    if (
-      !isMarked ||
-      !RecordUtility.isPlainObject(body) ||
-      !RecordUtility.isPlainObject(body.extra)
-    ) {
+    if (!isMarked || !Parser.isPlainObject(body) || !Parser.isPlainObject(body.extra)) {
       return { body };
     }
 

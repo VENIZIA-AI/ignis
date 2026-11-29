@@ -1,4 +1,4 @@
-import { RecordUtility } from '@/utilities/record.utility';
+import { Parser } from '@/modules/parser';
 import { RedactUtility } from '@/common/redact';
 import { MessageCode } from '@/modules/error';
 import util from 'node:util';
@@ -130,7 +130,7 @@ export class ErrorPrettier {
     }
 
     const lines = issues.slice(0, this.MAX_ZOD_ISSUES).map((issue) => {
-      const entry: Record<string, unknown> = RecordUtility.isRecord(issue) ? issue : {};
+      const entry: Record<string, unknown> = Parser.isRecord(issue) ? issue : {};
       const path =
         Array.isArray(entry.path) && entry.path.length > 0 ? entry.path.join('.') : '(root)';
 
@@ -153,7 +153,7 @@ export class ErrorPrettier {
     const { value, depthLeft, seen, isRoot, includeStack, maxStackFrames } = opts;
 
     // A primitive - a string thrown as `cause`, a numeric code - is its own message.
-    if (!RecordUtility.isRecord(value)) {
+    if (!Parser.isRecord(value)) {
       return { message: String(value) };
     }
 
@@ -181,7 +181,7 @@ export class ErrorPrettier {
       summary.code = source.code;
     }
 
-    const normalized = RecordUtility.isRecord(source.normalized) ? source.normalized : undefined;
+    const normalized = Parser.isRecord(source.normalized) ? source.normalized : undefined;
 
     // `MessageCode.resolve` stamps DEFAULT on every codeless error, so surfacing it blindly would put a meaningless line on every log.
     if (typeof normalized?.code === 'string' && normalized.code !== MessageCode.DEFAULT) {
@@ -206,7 +206,7 @@ export class ErrorPrettier {
     }
 
     // Root only: the args fill the ROOT's message; a cause's belong to a message this block does not print.
-    if (isRoot && RecordUtility.isRecord(normalized?.args)) {
+    if (isRoot && Parser.isRecord(normalized?.args)) {
       const { args } = normalized;
 
       if (Object.keys(args).length > 0) {
@@ -215,7 +215,7 @@ export class ErrorPrettier {
     }
 
     // Root only: `extra` is what a throw site deliberately attached, so a direct log call keeps it.
-    if (isRoot && RecordUtility.isRecord(source.extra)) {
+    if (isRoot && Parser.isRecord(source.extra)) {
       const { extra } = source;
 
       if (Object.keys(extra).length > 0) {

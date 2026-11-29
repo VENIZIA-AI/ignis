@@ -11,7 +11,7 @@ import { SearchFilterOutcomes, SearchModes } from '@/search/core/repositories/co
 import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
 import type { ITypesenseSearchQuery } from '@/search/typesense/repositories/common';
 import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
-import { BaseHelper, getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 
 /** Maximum number of `order` entries Typesense `sort_by` can express. */
 const MAX_SORT_FIELDS = 3;
@@ -710,7 +710,7 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
 
     const clauses = items.map((item) => {
       // Only an object is a where.
-      if (!RecordUtility.isPlainRecord(item)) {
+      if (!Parser.isPlainRecord(item)) {
         throw getError({
           message: `[TypesenseQueryDialect][toWhere] search() expected a logical group member to be an object | got: ${JSON.stringify(item)}`,
         });

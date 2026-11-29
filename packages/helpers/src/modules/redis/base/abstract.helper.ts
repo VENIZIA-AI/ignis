@@ -1,3 +1,4 @@
+import { Parser } from '@/modules/parser';
 import { ObjectUtility } from '@venizia/ignis-inversion';
 import { Execution } from '@/modules/execution';
 import { getError } from '@/modules/error';
@@ -59,6 +60,37 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     });
 
     onInitialized?.({ name: this.name, helper: this });
+  }
+
+  /** The port of a node: `fallback` when it is unset or blank, else a whole number from 1 to 65535; `option` names it in the error. */
+  protected static readPort(opts: {
+    scope: string;
+    option: string;
+    port: string | number | undefined;
+    fallback: number;
+  }): number {
+    const { scope, option, port, fallback } = opts;
+    const refusal = () =>
+      getError({
+        message: `[${scope}] ${option} must be a whole number from 1 to 65535 | value: ${String(port)}`,
+      });
+    let value: number | undefined;
+
+    try {
+      value = Parser.toNumber({ input: port });
+    } catch (error) {
+      throw Object.assign(refusal(), { cause: error });
+    }
+
+    if (value === undefined) {
+      return fallback;
+    }
+
+    if (!Number.isInteger(value) || value < 1 || value > 65_535) {
+      throw refusal();
+    }
+
+    return value;
   }
 
   /** `maxRetry` is `0`, `RedisDefaults.RETRY_FOREVER` or a positive integer; anything else is a typo that would silently change how the client reconnects. */

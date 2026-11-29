@@ -967,7 +967,7 @@ export declare class LoggerConfigUtility {
     /**
      * Whether log lines may carry ANSI color, resolved at CALL time. First match wins:
      *
-     * 1. `APP_ENV_LOGGER_COLOR` - an explicit yes or no from the operator, in the words `ParseUtility.toBoolean` reads.
+     * 1. `APP_ENV_LOGGER_COLOR` - an explicit yes or no from the operator, in the words `Parser.toBoolean` reads.
      * 2. `NO_COLOR`, set to anything non-empty - the no-color.org convention.
      * 3. `NODE_ENV` outside {@link Environment.DEVELOPMENT_ENVS} - production, staging, uat and any
      *    unrecognized name. Fail-closed, the same boundary the error sanitizer draws: colors are a
@@ -1004,7 +1004,7 @@ export declare class LoggerDebugGate {
     private static resolved?;
     /**
      * A false word of a boolean setting, as `z.stringbool()` reads it, or a blank text; in any case, space around it
-     * allowed. `ParseUtility` reads it too: it lives here because this module is in the graph of `BaseHelper`, in a
+     * allowed. `Parser.toBoolean` reads it too: it lives here because this module is in the graph of `BaseHelper`, in a
      * browser bundle with a byte ceiling. No two `\s*` meet, so a long header costs linear time.
      */
     static readonly FALSE_WORDS: RegExp;

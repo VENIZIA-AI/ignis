@@ -1,4 +1,4 @@
-import { ParseUtility } from '@/utilities/parse.utility';
+import { Parser } from '@/modules/parser';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { EnvironmentNames } from './names';
@@ -139,8 +139,7 @@ const resolveApplicationEnvironment = (): ApplicationEnvironment => {
   }
 
   const created = new ApplicationEnvironment({
-    prefix:
-      ParseUtility.blankToUndefined({ input: process.env.APPLICATION_ENV_PREFIX }) ?? 'APP_ENV',
+    prefix: Parser.blankToUndefined({ input: process.env.APPLICATION_ENV_PREFIX }) ?? 'APP_ENV',
     envs: process.env,
   });
   Reflect.set(globalThis, INSTANCE_SLOT, created);

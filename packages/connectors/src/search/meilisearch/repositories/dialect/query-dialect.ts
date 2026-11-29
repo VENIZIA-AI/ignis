@@ -10,7 +10,7 @@ import type {
 import { SearchFilterOutcomes, SearchModes } from '@/search/core/repositories/common';
 import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
 import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
-import { BaseHelper, getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import type { IMeilisearchSearchQuery } from '../common';
 
 /** Names the engine in every rejection, so a caller reading the error knows it is the ENGINE CHOICE that decided it, not the operator. */
@@ -507,7 +507,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
 
     const clauses = items.map((item) => {
       // Only an object is a where.
-      if (!RecordUtility.isPlainRecord(item)) {
+      if (!Parser.isPlainRecord(item)) {
         throw getError({
           message: `[MeilisearchQueryDialect][toWhere] search() expected a logical group member to be an object | got: ${JSON.stringify(item)}`,
         });

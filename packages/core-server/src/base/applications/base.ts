@@ -18,7 +18,7 @@ import type {
   ISecretsHelper,
   TSecretsRegistration,
 } from '@venizia/ignis-helpers';
-import { ParseUtility, getError } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import { DEFAULT_TEMPORAL_TZ } from '@venizia/ignis-helpers/temporal';
 import {
@@ -354,7 +354,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
   protected printStartUpInfo(opts: { scope: string }) {
     const { scope } = opts;
     const read = (key: string, fallback: string): string =>
-      ParseUtility.blankToUndefined({ input: process.env[key] }) ?? fallback;
+      Parser.blankToUndefined({ input: process.env[key] }) ?? fallback;
     const divider = '------------------------------------------------------------------------';
 
     this.logger.for(scope).info(divider);
@@ -428,12 +428,12 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     // Permissive by DEFAULT: a name a host leaves empty is the host's business, and an empty value
     // already falls back to `defaultValue` at read time, so refusing to boot over one fights the
     // reader rather than helping it. Set ALLOW_EMPTY_ENV_VALUE to a false word (see
-    // `ParseUtility.toBoolean`) to turn the check on; a value that is no boolean word stops the boot.
+    // `Parser.toBoolean`) to turn the check on; a value that is no boolean word stops the boot.
     // Read once rather than per key, and a blank value reads as unset, as every other env read does.
-    const configured = ParseUtility.blankToUndefined({ input: process.env.ALLOW_EMPTY_ENV_VALUE });
+    const configured = Parser.blankToUndefined({ input: process.env.ALLOW_EMPTY_ENV_VALUE });
     const allowsEmpty =
       configured === undefined ||
-      ParseUtility.toBoolean({ input: configured, name: 'ALLOW_EMPTY_ENV_VALUE' });
+      Parser.toBoolean({ input: configured, name: 'ALLOW_EMPTY_ENV_VALUE' });
 
     this.logger
       .for(this.initialize.name)

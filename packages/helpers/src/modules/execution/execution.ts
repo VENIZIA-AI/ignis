@@ -3,7 +3,7 @@ import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import type { ILogger } from '@/modules/logger';
 import { LoggerFactory } from '@/modules/logger/factory';
-import { RecordUtility } from '@/utilities/record.utility';
+import { Parser } from '@/modules/parser';
 import type { IExecutionFrame, IExecutionRunner, TExecutionRunOptions } from './common/types';
 
 /** An async task as `Execution.withLimit` takes it. */
@@ -16,7 +16,7 @@ export class Execution {
 
   /** True for a value with a callable `then`: a promise, or anything that is awaited like one. A type guard, so it keeps its positional `value`. */
   static isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
-    return RecordUtility.isObjectLike(value) && 'then' in value && typeof value.then === 'function';
+    return Parser.isObjectLike(value) && 'then' in value && typeof value.then === 'function';
   }
 
   /**

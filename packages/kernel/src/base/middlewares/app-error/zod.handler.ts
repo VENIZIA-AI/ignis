@@ -1,4 +1,4 @@
-import { MessageCode, RecordUtility } from '@venizia/ignis-helpers/core';
+import { MessageCode, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { HTTPResponseError } from 'hono/types';
 import type { IZodIssueLike } from './common';
@@ -8,17 +8,13 @@ export class ZodErrorHandler {
 
   /** Type guard, so it keeps its positional `value`. `code` and `params` are `unknown`, checked where they are read. */
   private static isIssue(value: unknown): value is IZodIssueLike {
-    return (
-      RecordUtility.isRecord(value) &&
-      Array.isArray(value.path) &&
-      typeof value.message === 'string'
-    );
+    return Parser.isRecord(value) && Array.isArray(value.path) && typeof value.message === 'string';
   }
 
   /** Returns a schema-author-supplied code (`issue.params.code`) when it is a non-empty string. */
   private static extractIssueCode(opts: { issue: IZodIssueLike }) {
     const { params } = opts.issue;
-    const paramsCode = RecordUtility.isRecord(params) ? params.code : undefined;
+    const paramsCode = Parser.isRecord(params) ? params.code : undefined;
 
     if (typeof paramsCode === 'string' && paramsCode.length > 0) {
       return paramsCode;

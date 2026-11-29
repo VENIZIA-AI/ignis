@@ -1,5 +1,5 @@
 import { GRPC, HTTP, type TGrpcResultCode } from '@venizia/ignis-helpers/common';
-import { getError, ApplicationError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import type { Context, Env, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { CoreErrorCodes, DatabaseErrorCodes } from '@venizia/ignis-kernel';
@@ -128,7 +128,7 @@ export class GrpcErrors {
       return error;
     }
 
-    const message = RecordUtility.isRecord(body) ? body.message : undefined;
+    const message = Parser.isRecord(body) ? body.message : undefined;
     const databaseCode =
       response.status === HTTP.ResultCodes.RS_4.BadRequest
         ? DATABASE_CODES.get(messageCode)
@@ -140,8 +140,8 @@ export class GrpcErrors {
 
   /** The `normalized.code` of an error response, or an empty string. */
   private static readMessageCode(opts: { body: unknown }): string {
-    const normalized = RecordUtility.isRecord(opts.body) ? opts.body.normalized : undefined;
-    const code = RecordUtility.isRecord(normalized) ? normalized.code : undefined;
+    const normalized = Parser.isRecord(opts.body) ? opts.body.normalized : undefined;
+    const code = Parser.isRecord(normalized) ? normalized.code : undefined;
 
     return typeof code === 'string' ? code : '';
   }

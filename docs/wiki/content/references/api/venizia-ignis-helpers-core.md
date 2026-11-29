@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-146 exports, 146 with TSDoc. 58 more are re-exported from other entries (listed at the end).
+147 exports, 147 with TSDoc. 58 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -379,6 +379,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#opaqueuidhelper)
 
+## `Parser`
+
+*namespace* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#parser)
+
 ## `ParseUtility`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#parseutility)
@@ -541,19 +545,19 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `UidCaseForms`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#uidcaseforms)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uidcaseforms)
 
 ## `UidTokenEncodings`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#uidtokenencodings)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#uidtokenencodings)
 
 ## `UrlBuilder`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlbuilder)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlbuilder)
 
 ## `UrlFetchError`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlfetcherror)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlfetcherror)
 
 ## `UrlPolicy`
 

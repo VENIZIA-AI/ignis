@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { ErrorUtility, ModuleUtility } from '@venizia/ignis-helpers';
+import { ModuleUtility, Parser } from '@venizia/ignis-helpers';
 import type {
   IMailAttachment,
   IMailgunMessagesClient,
@@ -120,7 +120,7 @@ export class MailgunTransportHelper extends BaseHelper implements IMailTransport
 
       return {
         success: false,
-        error: ErrorUtility.toError({ error }).message,
+        error: Parser.toError({ error }).message,
       };
     }
   }

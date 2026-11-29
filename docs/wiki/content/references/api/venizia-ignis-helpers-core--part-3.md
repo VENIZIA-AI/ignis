@@ -9,6 +9,188 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 3 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
+## `Parser`
+
+*namespace*
+
+````ts
+export declare namespace Parser {
+    /**
+     * A trimmed value, or `undefined` when the input is absent or carries nothing but whitespace.
+     *
+     * Written for environment reads. `KEY=` in a deployment file is a pipeline that forgot to export the
+     * value, but `process.env.KEY` answers `''` for it, and `''` walks straight past `??`:
+     *
+     * ```ts
+     * process.env.APP_ENV_LOGGER_FORMAT ?? 'text'                                     // '' when the line is blank
+     * Parser.blankToUndefined({ input: process.env.APP_ENV_LOGGER_FORMAT }) ?? 'text' // 'text'
+     * ```
+     *
+     * Reach for this rather than `||`, which reads `'0'` as blank as well.
+     */
+    const blankToUndefined: (opts: {
+        input: string | undefined;
+    }) => string | undefined;
+    /** A non-null object or a function: a value that can carry a member. */
+    const isObjectLike: (value: unknown) => value is object;
+    /**
+     * A non-null object whose prototype is exactly `Object.prototype` or `null`: an object literal, `JSON.parse` output,
+     * `Object.create(null)`. An array, a class instance (an `Error`, a `Date`, a `Map`), a function and an object from
+     * another realm answer `false`, and so does `Object.create(Object.create(null))`. It never throws: a Proxy whose
+     * `getPrototypeOf` trap throws answers `false`.
+     */
+    const isPlainObject: (value: unknown) => value is Record<string, unknown>;
+    /** A non-null object that is not an array. A class instance (an `Error`, a `Date`) passes: there is no prototype check, use {@link isPlainObject} for that. */
+    const isPlainRecord: (value: unknown) => value is Record<string, unknown>;
+    /** A non-null object, arrays included: the narrowest check before reading string keys off an `unknown`. */
+    const isRecord: (value: unknown) => value is Record<string, unknown>;
+    /**
+     * Reads `value` along `path` (an array of keys; a number reads an array index) and answers `undefined` when any step
+     * is missing, null or not an object. Only own properties are read: a name such as `__proto__`, `constructor` or
+     * `toString` is never found through the prototype, so a path taken from input cannot reach the prototype chain. An
+     * empty `path` answers `value` itself. The answer is `unknown`: narrow it.
+     */
+    const read: (opts: {
+        value: unknown;
+        path: ReadonlyArray<string | number>;
+    }) => unknown;
+    /**
+     * Reads a boolean setting with the words of `z.stringbool()`, trimmed and in any case: `true`, `1`, `yes`, `on`,
+     * `y`, `enabled` are `true`; `false`, `0`, `no`, `off`, `n`, `disabled` are `false`. A boolean is itself, the numbers
+     * `1` and `0` read like their text, and `null`, `undefined` and a blank string are `false`.
+     *
+     * @param opts.name - The setting or field the value is read from; only the error message uses it.
+     * @throws A 400 error for anything else, another number and `NaN` included.
+     */
+    const toBoolean: (opts: {
+        input: unknown;
+        name?: string;
+    }) => boolean;
+    /**
+     * A string rewritten (`order_item` is `orderItem`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     *
+     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     */
+    function toCamelCase(opts: {
+        input: string;
+    }): string;
+    function toCamelCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toCamelCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
+    /** Splits a delimited string into trimmed, non-empty entries - the transform for list-shaped env values (e.g. `AppEnvs.get(KEY, { transform: (input) => Parser.toDelimitedArray({ input }) })`). */
+    const toDelimitedArray: (opts: {
+        input: unknown;
+        separator?: string;
+    }) => string[];
+    /** A thrown value as an `Error`: itself when it is one, else an `ApplicationError` with its text. */
+    const toError: (opts: {
+        error: unknown;
+    }) => Error;
+    /**
+     * {@link toNumber} rounded to `digits` decimals, a half going up (`1.00005` at 4 is `1.0001`, `-1.00005` is `-1`).
+     *
+     * @throws ApplicationError for what `toNumber` refuses, and for `digits` that is not a non-negative integer.
+     */
+    const toFloat: (opts: {
+        input: unknown;
+        digits: number;
+    }) => number | undefined;
+    /**
+     * {@link toNumber} rounded to a whole number, a half going up (`2.5` is `3`, `-2.5` is `-2`). PostgreSQL rounds a half
+     * away from zero, so the two differ on a negative half.
+     *
+     * @throws ApplicationError for what `toNumber` refuses.
+     */
+    const toInteger: (opts: {
+        input: unknown;
+    }) => number | undefined;
+    /**
+     * A string rewritten (`orderItem` is `order-item`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     *
+     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     */
+    function toKebabCase(opts: {
+        input: string;
+    }): string;
+    function toKebabCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toKebabCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
+    /**
+     * Reads a number from a value that should hold one, and refuses anything else.
+     *
+     * - `undefined`, `null` and a blank string answer `undefined`: nothing was set, so a `defaultValue` applies.
+     * - A decimal number as text answers its value. Surrounding whitespace is allowed (`' 12 '` is `12`), so is
+     *   an exponent (`'1e3'` is `1000`), a sign (`'-5'`) and a fraction (`'.5'`, `'5.'`).
+     * - Anything else throws: `'abc'`, `'12px'`, `'0x10'`, `'1,000'`, `'Infinity'`, `'NaN'`, a boolean or an object.
+     *   A number that is not finite throws too; a finite number answers itself.
+     *
+     * @throws ApplicationError `[toNumber] <the value> is not a number`; the value is echoed escaped and cut at 40 characters.
+     * @example
+     * ```ts
+     * AppEnvs.get(KEY, {
+     *   transform: (raw) => Parser.toNumber({ input: raw }),
+     *   defaultValue: 6379,
+     * });
+     * ```
+     */
+    const toNumber: (opts: {
+        input: unknown;
+    }) => number | undefined;
+    /**
+     * A string rewritten (`order_item` is `OrderItem`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     *
+     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     */
+    function toPascalCase(opts: {
+        input: string;
+    }): string;
+    function toPascalCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toPascalCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
+    /**
+     * A string rewritten (`orderItem` is `order_item`), or an array or plain object with its **keys** rewritten and its values kept by
+     * reference; the input is never changed. With `nested`, the keys of every plain object and array inside too.
+     * Not a sanitizer: `constructor` and `prototype` can come out of other spellings.
+     *
+     * @throws ApplicationError for another kind of input, for two keys that get one name, and for a cycle under `nested`.
+     */
+    function toSnakeCase(opts: {
+        input: string;
+    }): string;
+    function toSnakeCase(opts: {
+        input: readonly unknown[];
+        nested?: boolean;
+    }): unknown[];
+    function toSnakeCase(opts: {
+        input: object;
+        nested?: boolean;
+    }): Record<string, unknown>;
+}
+````
+
+Source: `packages/helpers/src/modules/parser/members.ts`
+
 ## `ParseUtility`
 
 *class*
@@ -979,144 +1161,3 @@ export declare class UidAlphabets {
 ```
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
-
-## `UidCaseForms`
-
-*class*
-
-Whether an id mixes letter cases. Applied to the ALPHABET before sampling, never to the finished
-string: folding the output would silently halve the entropy the caller thinks they asked for, and
-would fold an excluded character back in - uppercasing a lowercase alphabet reintroduces `I` and
-`O` that {@link UidAlphabets} took out.
-
-```ts
-export declare class UidCaseForms extends ConstClass {
-    static readonly UPPER = "upper";
-    static readonly LOWER = "lower";
-    static readonly MIXED = "mixed";
-}
-```
-
-Source: `packages/helpers/src/modules/uid/common/constants.ts`
-
-## `UidTokenEncodings`
-
-*class*
-
-How a token is written as text.
-
-```ts
-export declare class UidTokenEncodings extends ConstClass {
-    /**
-     * `0-9 A-Z a-z`, each character equally likely ({@link UidAlphabets.BASE62}). 32 bytes of entropy is
-     * 43 characters. The default: its alphabet holds no `_` or `-`, so a prefix delimiter and a URL both take it cleanly.
-     */
-    static readonly BASE62 = "base62";
-    /** Lowercase `0-9 a-f`. 32 bytes is 64 characters. Safe anywhere text is, including a case-insensitive column. */
-    static readonly HEX = "hex";
-    /**
-     * URL-safe base64 without padding: `A-Z a-z 0-9 - _`. 32 bytes is 43 characters. Kept for a token
-     * whose format already is base64url (the mail verification token). It holds `-` and `_`, the
-     * characters a delimiter is made of, so a prefix delimiter is refused unless it avoids both.
-     */
-    static readonly BASE64URL = "base64url";
-}
-```
-
-Source: `packages/helpers/src/modules/uid/common/constants.ts`
-
-## `UrlBuilder`
-
-*class*
-
-Building the url of a request from a base and path segments, so a segment cannot leave the base.
-
-```ts
-export declare class UrlBuilder {
-    /** The origin of the page or Web Worker that runs this, or `undefined` on a server: the browser global `location` is not declared for a server build, so it is probed. */
-    static readLocationOrigin(): string | undefined;
-    /** The base is an absolute url or a path from the origin (`/api`), and carries no query or fragment. */
-    static assertBase(opts: {
-        baseUrl: string;
-        scope: string;
-    }): void;
-    /** The request paths name a place under the base path, so none may be a dot segment, hide one, or carry a separator the URL parser would read differently from a server. */
-    static assertPaths(opts: {
-        paths: ReadonlyArray<string>;
-        scope: string;
-    }): void;
-    /** `baseUrl` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
-    static toText(opts: {
-        baseUrl: string;
-        paths: ReadonlyArray<string>;
-    }): string;
-    /**
-     * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseUrl` by `join`, with its refusals.
-     * Only the path part is checked, as `join` checks a path: the query and the fragment pass as they were written. An empty
-     * path is the base itself, and a `//host/x` is a path under the base, never another host.
-     */
-    static resolve(opts: {
-        baseUrl: string;
-        url: string;
-        scope: string;
-    }): string;
-    /**
-     * The url of a request: the base and the paths, checked. A path may not be a dot segment, hide one, or carry a backslash
-     * or a control character; a relative base (`/api`) is resolved against `origin` (the page's, by default); and the result
-     * must be on the base's origin and under its path.
-     */
-    static join(opts: {
-        baseUrl: string;
-        paths: ReadonlyArray<string>;
-        scope: string;
-        origin?: string;
-    }): URL;
-    /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
-    static assertUnderBase(opts: {
-        url: URL;
-        baseUrl: string;
-        origin?: string;
-        scope: string;
-    }): void;
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`
-
-## `UrlFetchError`
-
-*class*
-
-The upstream answered, and the answer is not one a fetcher returns: a status `acceptStatus` refuses (a 4xx or 5xx
-by default), or a redirect it was not allowed to follow (`maxRedirects: 0`, or a `Location` that is not a url).
-`status` is the upstream's; `statusCode` (inherited) is the one this server answers with, and stays 400. `response` carries the first 64 KiB
-of the body, still readable, and the socket is free.
-
-```ts
-export declare class UrlFetchError<R = Response> extends ApplicationError {
-    /** How much of a refused answer's body stays readable on `response`. */
-    static readonly MAX_BODY_BYTES: number;
-    /** The status the upstream answered with. */
-    readonly status: number;
-    /** The url the caller asked for (the first hop, not a redirect's target). */
-    readonly url: string;
-    /** The upstream's headers. */
-    readonly headers: Headers;
-    /** The upstream's answer as the fetcher's client has it, with up to `MAX_BODY_BYTES` of its body readable. */
-    readonly response?: R;
-    /** The raw `Location` header of a redirect, as sent; unset for a non-redirect or when the header was missing. */
-    readonly location?: string;
-    constructor(opts: {
-        message: string;
-        status: number;
-        url: string;
-        headers?: Headers;
-        response?: R;
-        location?: string;
-    });
-    /** Whether `error` is a `UrlFetchError`: the shape a caller narrows on before it reads `status`. */
-    static is(error: unknown): error is UrlFetchError<unknown>;
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`

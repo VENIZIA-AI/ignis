@@ -5,7 +5,7 @@ import { SearchQueryParamsUtility } from '@/search/core/repositories/common';
 import type { ISearchDataSourceOptions } from '@/search/core/datasources/common';
 import type { TMultiSearchEntry } from '@/search/core/repositories/common';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import { getError, ParseUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { type TClass } from '@venizia/ignis-helpers/common';
 import { AbstractSearchDataSource } from './abstract';
 
@@ -37,7 +37,7 @@ export abstract class BaseSearchDataSource<
     // barrel, and a free `process` identifier throws a ReferenceError outside Node.
     this.autoProvision =
       opts.autoProvision ??
-      ParseUtility.toBoolean({
+      Parser.toBoolean({
         input: globalThis.process?.env?.APP_ENV_AUTO_PROVISION_COLLECTION,
         name: 'APP_ENV_AUTO_PROVISION_COLLECTION',
       });

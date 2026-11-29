@@ -11,7 +11,7 @@ import type {
 import { BaseSearchConnector } from '@/search/core';
 import { SearchConnectorInternal } from '@/search/core/internal';
 import type { ISynonym } from '@/search/core/models';
-import { getError, ApplicationError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { Meilisearch } from 'meilisearch';
 import type { IMeilisearchIndexPlan } from './compiler';
@@ -389,7 +389,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
         const settings = await this.client.index(collection).getSettings();
         const dictionary = settings['synonyms'];
 
-        if (!RecordUtility.isRecord(dictionary)) {
+        if (!Parser.isRecord(dictionary)) {
           return [];
         }
 
@@ -673,7 +673,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
     });
 
     for (const row of rows) {
-      if (RecordUtility.isRecord(row) && row[primaryKey] !== undefined) {
+      if (Parser.isRecord(row) && row[primaryKey] !== undefined) {
         ids.push(String(row[primaryKey]));
       }
     }
@@ -762,7 +762,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
       const previous = error.extra?.['details'];
       error.extra = {
         ...error.extra,
-        details: { ...(RecordUtility.isRecord(previous) ? previous : {}), ...details },
+        details: { ...(Parser.isRecord(previous) ? previous : {}), ...details },
       };
       throw error;
     }
@@ -855,7 +855,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
     const rs = await this.runEngineCall({
       method: this.search.name,
       run: async () => {
-        const wire = RecordUtility.isRecord(params) ? params : {};
+        const wire = Parser.isRecord(params) ? params : {};
         const { q, ...rest } = wire;
         const raw = await this.client
           .index(collection)
@@ -898,9 +898,9 @@ export class MeilisearchConnector extends BaseSearchConnector {
     const rs = await this.runEngineCall({
       method: this.multiSearch.name,
       run: () => {
-        const common = RecordUtility.isRecord(commonParams) ? commonParams : {};
+        const common = Parser.isRecord(commonParams) ? commonParams : {};
 
-        const queries = searches.filter(RecordUtility.isRecord).map((entry) => {
+        const queries = searches.filter(Parser.isRecord).map((entry) => {
           const { collection, ...rest } = entry;
 
           // `common` first: a per-query param overrides the shared default, never the reverse.
@@ -909,7 +909,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
 
         return this.client.multiSearch({
           queries,
-          ...(RecordUtility.isRecord(options) ? options : {}),
+          ...(Parser.isRecord(options) ? options : {}),
         });
       },
     });
@@ -931,7 +931,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
       method: this.resolvePrimaryKey.name,
       run: () => this.client.getIndex(collection),
     });
-    const primaryKey = RecordUtility.isRecord(index) ? index['primaryKey'] : undefined;
+    const primaryKey = Parser.isRecord(index) ? index['primaryKey'] : undefined;
 
     if (typeof primaryKey !== 'string' || primaryKey.length === 0) {
       throw getError({

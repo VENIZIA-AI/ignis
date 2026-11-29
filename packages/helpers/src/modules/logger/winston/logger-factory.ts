@@ -1,4 +1,5 @@
-import { ParseUtility } from '@/utilities/parse.utility';
+import { getError } from '@/modules/error';
+import { Parser } from '@/modules/parser';
 import path from 'node:path';
 import winston from 'winston';
 import 'winston-daily-rotate-file';
@@ -119,6 +120,28 @@ export class WinstonLoggerFactory {
     });
   }
 
+  /** `APP_ENV_LOGGER_DGRAM_PORT`: unset or blank leaves DGRAM off, else a whole number from 1 to 65535. */
+  private static readDgramPort(): number | undefined {
+    const text = process.env.APP_ENV_LOGGER_DGRAM_PORT;
+    const refusal = () =>
+      getError({
+        message: `[resolveDefaultTransportOptions] APP_ENV_LOGGER_DGRAM_PORT must be a whole number from 1 to 65535 | value: ${text}`,
+      });
+    let port: number | undefined;
+
+    try {
+      port = Parser.toNumber({ input: text });
+    } catch (error) {
+      throw Object.assign(refusal(), { cause: error });
+    }
+
+    if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535)) {
+      throw refusal();
+    }
+
+    return port;
+  }
+
   /** Default transports from `APP_ENV_LOGGER_*`, resolved at CALL time. File logging is opt-in - without `APP_ENV_LOGGER_FOLDER_PATH` no rotating file is created. */
   static resolveDefaultTransportOptions(): ICustomLoggerOptions['transports'] {
     const folderPath = process.env.APP_ENV_LOGGER_FOLDER_PATH;
@@ -130,7 +153,7 @@ export class WinstonLoggerFactory {
     const dgramOptions: Partial<IDgramTransportOptions> = {
       socketOptions: { type: 'udp4' },
       host: process.env.APP_ENV_LOGGER_DGRAM_HOST,
-      port: ParseUtility.toInt({ input: process.env.APP_ENV_LOGGER_DGRAM_PORT }),
+      port: WinstonLoggerFactory.readDgramPort(),
       label: process.env.APP_ENV_LOGGER_DGRAM_LABEL,
       levels: process.env.APP_ENV_LOGGER_DGRAM_LEVELS?.split(',').map((el) => el.trim()) ?? [],
     };
