@@ -4,9 +4,17 @@ import { ZodNameExports } from './exports';
 import { ZodNameLocator } from './locator';
 import { ZodNamesProject } from './project';
 import { ZodNameRefusals } from './refusals';
+import type { IZodNameCollision } from './refusals';
 import { ZodNameRewrites } from './rewrites';
 import type { IZodListedName, IZodPlannedUnit, TTypeScript } from './types';
 import { ZodNameVerifier } from './verifier';
+
+/** Why a unit cannot be written as it is. */
+interface IZodNameFailure {
+  reason: string;
+  /** Whether a type's other spelling could get past it. */
+  isRespellable: boolean;
+}
 
 export interface IZodNamesPlan {
   /** The renames that go ahead. */
@@ -95,7 +103,6 @@ export class ZodNamePlanner {
       const reason =
         ZodNameRefusals.ofPlaces({ unit: found, files, shown }) ??
         exports.refusalOf({ unit: found });
-      const dirty = found.locations.find(({ file }) => blocked.has(file));
 
       if (reason !== undefined) {
         refuse(unit, reason);
@@ -103,25 +110,12 @@ export class ZodNamePlanner {
         return [];
       }
 
-      if (dirty) {
-        isBlocked = true;
-        refuse(
-          unit,
-          `refused: ${shown(dirty.file)} has local changes (commit, stash or "git add" them, then run again)`,
-        );
-
-        return [];
-      }
-
       return [found];
     });
 
-    const collisions = ZodNameRefusals.collisions({
-      typescript,
-      project,
-      units: located,
-      shown,
-    });
+    const findCollisions = () =>
+      ZodNameRefusals.collisions({ typescript, project, units: located, shown });
+    let collisions = findCollisions();
     const verifier = new ZodNameVerifier({ typescript, project, files });
     let accepted = new Set(located);
     let changes = new Map<string, { text: string; places: number }>();
@@ -132,60 +126,149 @@ export class ZodNamePlanner {
       });
     }
 
+    // Each round refuses names, or gives a type its other spelling, until what is left can all be written. Local
+    // changes are looked at last: a name refused for good is not reported as waiting for a commit.
     while (accepted.size > 0) {
-      const refused = new Map<IZodPlannedUnit, string>();
+      let failed = ZodNamePlanner.collided({ accepted, collisions });
+      let next = new Map<string, { text: string; places: number }>();
 
-      for (const unit of accepted) {
-        const collision = collisions
-          .get(unit)
-          ?.find(
-            (each) =>
-              (each.while ? accepted.has(each.while) : false) ||
-              (!each.while &&
-                (each.unless.length === 0 || each.unless.some((other) => !accepted.has(other)))),
-          );
-
-        if (collision) {
-          refused.set(unit, collision.reason);
-        }
-      }
-
-      if (refused.size === 0) {
-        const next = ZodNameRewrites.apply({
+      if (failed.size === 0) {
+        next = ZodNameRewrites.apply({
           units: [...accepted],
           read: (file) => project.read(file) ?? '',
         });
+        failed = ZodNamePlanner.broken({
+          project,
+          verifier,
+          changes: next,
+          units: [...accepted],
+          shown,
+        });
+      }
 
-        for (const [file, { text }] of next) {
-          project.write({ file, text });
-        }
+      const respelled = [...failed].filter(
+        ([unit, failure]) => failure.isRespellable && ZodNamePlanner.respell({ unit }),
+      );
 
-        const errors = verifier.added();
+      if (respelled.length > 0) {
+        collisions = findCollisions();
+        continue;
+      }
 
-        for (const file of next.keys()) {
-          project.write({ file, text: undefined });
-        }
+      if (failed.size === 0) {
+        for (const unit of accepted) {
+          const dirty = unit.locations.find(({ file }) => blocked.has(file));
 
-        for (const [unit, error] of ZodNameVerifier.blame({ errors, units: [...accepted] })) {
-          refused.set(
-            unit,
-            `does not type-check after the rename: ${shown(error.file)}:${error.line} TS${error.code} ${error.message}`,
-          );
-        }
-
-        if (refused.size === 0) {
-          changes = next;
-          break;
+          if (dirty) {
+            isBlocked = true;
+            failed.set(unit, {
+              reason: `refused: ${shown(dirty.file)} has local changes (commit, stash or "git add" them, then run again)`,
+              isRespellable: false,
+            });
+          }
         }
       }
 
-      for (const [unit, reason] of refused) {
+      if (failed.size === 0) {
+        changes = next;
+        break;
+      }
+
+      for (const [unit, { reason }] of failed) {
         refuse(unit, reason);
       }
 
-      accepted = new Set([...accepted].filter((unit) => !refused.has(unit)));
+      accepted = new Set([...accepted].filter((unit) => !failed.has(unit)));
     }
 
     return { units: [...accepted], changes, listed, isBlocked };
+  }
+
+  /** The units whose new name something holds, as long as the units it depends on are the accepted ones. */
+  private static collided(opts: {
+    accepted: ReadonlySet<IZodPlannedUnit>;
+    collisions: ReadonlyMap<IZodPlannedUnit, IZodNameCollision[]>;
+  }): Map<IZodPlannedUnit, IZodNameFailure> {
+    const { accepted, collisions } = opts;
+    const failed = new Map<IZodPlannedUnit, IZodNameFailure>();
+
+    for (const unit of accepted) {
+      const held = (collisions.get(unit) ?? []).filter((each) =>
+        each.while
+          ? accepted.has(each.while)
+          : each.unless.length === 0 || each.unless.some((other) => !accepted.has(other)),
+      );
+      const [first] = held;
+
+      if (first) {
+        failed.set(unit, {
+          reason: first.reason,
+          isRespellable: held.every((each) => !each.isSibling && each.name === unit.typeName),
+        });
+      }
+    }
+
+    return failed;
+  }
+
+  /** The units the rewrite would leave with new type errors, tried over the text the services read. */
+  private static broken(opts: {
+    project: ZodNamesProject;
+    verifier: ZodNameVerifier;
+    changes: ReadonlyMap<string, { text: string }>;
+    units: ReadonlyArray<IZodPlannedUnit>;
+    shown: (file: string) => string;
+  }): Map<IZodPlannedUnit, IZodNameFailure> {
+    const { project, verifier, changes, units, shown } = opts;
+
+    for (const [file, { text }] of changes) {
+      project.write({ file, text });
+    }
+
+    const errors = verifier.added();
+
+    for (const file of changes.keys()) {
+      project.write({ file, text: undefined });
+    }
+
+    const blamed = ZodNameVerifier.blame({ errors, units });
+
+    // Of the types blamed for one name, the one declared first keeps it.
+    const types = [...blamed.keys()].filter(({ isTypeOnly }) => isTypeOnly);
+
+    for (const unit of types) {
+      const rivals = types.filter((other) => other !== unit && other.typeName === unit.typeName);
+      const isFirst = rivals.every((other) => ZodNameRefusals.isBefore({ unit, other }));
+
+      if (rivals.length > 0 && isFirst) {
+        blamed.delete(unit);
+      }
+    }
+
+    return new Map(
+      [...blamed].map(([unit, error]) => [
+        unit,
+        {
+          reason: `does not type-check after the rename: ${shown(error.file)}:${error.line} TS${error.code} ${error.message}`,
+          isRespellable: true,
+        },
+      ]),
+    );
+  }
+
+  /** Gives a type its other spelling, `XType` for `TX`, once; answers whether there was one. */
+  private static respell(opts: { unit: IZodPlannedUnit }): boolean {
+    const { unit } = opts;
+    const { typeFallback } = unit;
+
+    if (typeFallback === undefined) {
+      return false;
+    }
+
+    unit.typeName = typeFallback;
+    unit.valueName = unit.isShared ? unit.valueName : typeFallback;
+    delete unit.typeFallback;
+
+    return true;
   }
 }

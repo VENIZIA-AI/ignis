@@ -1866,3 +1866,20 @@ id-type-required:
     steps:
       - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one. Calls that pass idType need no change there."
   data: Nothing stored changes. The columns and the SQL they generate are the same.
+
+zod-schema-numbered-names:
+  symbols: [ZodSchemaConventionRule]
+  upgrade:
+    before: |-
+      const LateOrderSchema2 = z.string();
+      type TLateOrderSchema2 = z.infer<typeof LateOrderSchema2>;
+    after: |-
+      const LateOrder2Schema = z.string();
+      type TLateOrder2 = z.infer<typeof LateOrder2Schema>;
+    steps:
+      - "Run bun node_modules/.bin/devz codemod zod-schema-names [paths...] --write on files git has saved, then your lint."
+      - "Rename by hand what the codemod lists, such as a name a package others install exports, or pass it to the rule's ignore."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one."
+  data: Nothing stored changes.

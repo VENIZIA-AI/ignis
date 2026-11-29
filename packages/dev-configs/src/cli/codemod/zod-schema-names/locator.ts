@@ -72,6 +72,7 @@ export class ZodNameLocator {
         valueName: oldName,
         typeName: oldName,
         isShared,
+        isTypeOnly: (symbol.flags & ts.SymbolFlags.Value) === 0,
         isExposed: ZodNameLocator.isExposed({
           typescript: ts,
           checker,
@@ -88,6 +89,11 @@ export class ZodNameLocator {
 
       if (!isShared || isType) {
         unit.typeName = newName;
+      }
+
+      if (isType) {
+        unit.typeSchema = finding.schema;
+        unit.typeFallback = finding.fallbackName;
       }
 
       units.set(key, unit);

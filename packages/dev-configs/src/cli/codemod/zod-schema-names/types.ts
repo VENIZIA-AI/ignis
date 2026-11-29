@@ -9,6 +9,10 @@ export interface IZodNameFinding {
   /** Whether the name belongs to a type alias, not to a const. */
   isType: boolean;
   newName: string;
+  /** A type's: the name of the schema it infers from. */
+  schema?: string;
+  /** A type's: the name it takes when `newName` is held by something else, `XType` for `TX`. */
+  fallbackName?: string;
 }
 
 /** A symbol to rename: a const, a type, or both when they share one name. */
@@ -24,6 +28,12 @@ export interface IZodRenameUnit {
   isShared: boolean;
   /** The module exports the symbol under `oldName`, so the rename changes what importers see. */
   isExposed: boolean;
+  /** The symbol holds no value, so it is no key of its module at run time. */
+  isTypeOnly: boolean;
+  /** The schema the renamed type infers from. */
+  typeSchema?: string;
+  /** The type name still to try when `typeName` is held by something else. */
+  typeFallback?: string;
   /** Where the symbol's declarations name it, as `file:position`. */
   declarations: Set<string>;
 }

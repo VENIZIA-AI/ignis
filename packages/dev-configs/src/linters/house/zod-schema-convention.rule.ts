@@ -45,7 +45,11 @@ export class ZodSchemaConventionRule {
 
   private static readonly SCHEMA_NAME = /^[A-Z][A-Za-z0-9]*Schema$/;
 
-  private static readonly SUFFIX = /_?(?:Schema|SCHEMA)$/;
+  /** The suffix of a schema name, with the number that may follow it: the number belongs to the base name. */
+  private static readonly SUFFIX = /_?(?:Schema|SCHEMA)((?:_?\d+)?)$/;
+
+  /** `SUFFIX`, and the lower-case spelling a const may use. */
+  private static readonly NAMED_SUFFIX = /_?(?:schema|Schema|SCHEMA)((?:_?\d+)?)$/;
 
   /** An import that names a schema: something before the suffix, so a bare `Schema` of another library is not one. */
   private static readonly IMPORTED_SCHEMA = /^.+(?:Schema|_SCHEMA)$/;
@@ -316,20 +320,29 @@ export class ZodSchemaConventionRule {
       .join('');
   }
 
-  /** `saleOrderSchema` holds `SaleOrderSchema`; `<What>Schema` when the name gives nothing. @internal */
-  static schemaNameOf(opts: { name: string }): string {
-    const base = ZodSchemaConventionRule.toPascalCase({
-      name: opts.name.replace(/_?(?:schema|Schema|SCHEMA)$/, ''),
-    });
-
-    return `${base || '<What>'}Schema`;
+  /** `name` in PascalCase without its schema suffix: `lateOrderSchema2` is `LateOrder2`. */
+  private static baseOf(opts: { name: string; suffix: RegExp }): string {
+    return ZodSchemaConventionRule.toPascalCase({ name: opts.name.replace(opts.suffix, '$1') });
   }
 
-  /** The part `TX` and `XType` share for the types inferred from `schema`. @internal */
-  static typeBaseOf(opts: { schema: string }): string {
-    return ZodSchemaConventionRule.toPascalCase({
-      name: opts.schema.replace(ZodSchemaConventionRule.SUFFIX, ''),
+  /** `saleOrderSchema2` holds `SaleOrder2Schema`; `<What>Schema` when the name gives no word. @internal */
+  static schemaNameOf(opts: { name: string }): string {
+    const base = ZodSchemaConventionRule.baseOf({
+      name: opts.name,
+      suffix: ZodSchemaConventionRule.NAMED_SUFFIX,
     });
+
+    return `${/^\d*$/.test(base) ? `<What>${base}` : base}Schema`;
+  }
+
+  /** The part `TX` and `XType` share for the types inferred from `schema`; `''` when it has no word. @internal */
+  static typeBaseOf(opts: { schema: string }): string {
+    const base = ZodSchemaConventionRule.baseOf({
+      name: opts.schema,
+      suffix: ZodSchemaConventionRule.SUFFIX,
+    });
+
+    return /^\d*$/.test(base) ? '' : base;
   }
 
   /** Whether `name` is how a schema const is named. @internal */

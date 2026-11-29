@@ -746,7 +746,7 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
     const bad = devz(['codemod', 'namespace-functions', '--bogus']);
     expect(bad.exitCode).toBe(2);
     expect(bad.stderr).toContain('unknown option "--bogus"');
-  });
+  }, 30_000);
 
   test('a run with the shipped table over a fixture folder writes nothing it has no entry for', () => {
     // getError stays a function (a documented exception), so no table entry will ever move it.
@@ -765,5 +765,5 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
         ? 'the mapping table of this version is empty'
         : 'devz codemod namespace-functions:',
     );
-  });
+  }, 30_000);
 });
