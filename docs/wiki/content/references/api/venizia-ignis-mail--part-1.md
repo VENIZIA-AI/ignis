@@ -1207,7 +1207,7 @@ export declare class MailTemplateRenderer {
 }
 ```
 
-Source: `packages/core-server/src/components/mail/utilities/template-renderer.utility.ts`
+Source: `packages/core-server/src/components/mail/utilities/template-renderer.ts`
 
 ## `MailTransportProvider`
 

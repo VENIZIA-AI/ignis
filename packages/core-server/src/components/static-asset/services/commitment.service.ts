@@ -35,7 +35,7 @@ import type {
 } from '../common';
 import { StaticAssetKeyScopeUtility } from '../utilities/key-scope.utility';
 import { StaticAssetMetaLinkUtility } from '../utilities/meta-link.utility';
-import { StaticAssetPinnedFile } from '../utilities/pinned-file.utility';
+import { StaticAssetPinnedFile } from '../utilities/pinned-file';
 import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
 
 /** What a commit answers. `metaLink` is absent when the entry keeps no MetaLink table. */

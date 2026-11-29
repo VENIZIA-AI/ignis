@@ -226,7 +226,7 @@ returns success while that commit can still go on to fail.
 
 `RepositoryMetadataMixin` builds Drizzle relations but must never import Drizzle: one value import
 of `RelationsFactory` drags `drizzle-orm` into every graph that uses `@repository`. The seam is
-`RelationBuilderRegistry` (`packages/kernel/src/helpers/inversion/common/relation-builder.ts`), a
+`RelationBuilderRegistry` (`packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`), a
 class with static `set`/`resolve` whose `TRelationBuilder` signature is typed in `unknown`s, so the
 kernel names no engine type. `resolveModelRelations()` calls `RelationBuilderRegistry.resolve()`,
 and the mixin has zero `drizzle-orm` imports.

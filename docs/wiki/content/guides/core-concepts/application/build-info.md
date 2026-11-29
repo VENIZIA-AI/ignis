@@ -154,4 +154,4 @@ The `ignis-build-info` binary and the generated `src/_build_info.ts` are gone. S
 - [`packages/boot/src/build-info/stamp.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/stamp.ts) - `BuildInfoStamp`
 - [`packages/boot/src/build-info/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/resolver.ts) - `BuildInfoResolver`
 - [`packages/dev-configs/src/compilers/bun.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/dev-configs/src/compilers/bun.ts) - `BunCompiler`
-- [`packages/helpers/src/utilities/build-info.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/build-info.utility.ts) - `BuildInfoRegistry`, `IBuildInfo`
+- [`packages/helpers/src/registries/build-info.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/registries/build-info.registry.ts) - `BuildInfoRegistry`, `IBuildInfo`

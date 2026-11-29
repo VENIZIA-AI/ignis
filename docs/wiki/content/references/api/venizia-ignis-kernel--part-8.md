@@ -1595,7 +1595,7 @@ export type TRelationBuilder = (opts: {
 } | undefined;
 ```
 
-Source: `packages/kernel/src/helpers/inversion/common/relation-builder.ts`
+Source: `packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`
 
 ## `TRelationType`
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { BaseNetworkRequest } from '@/modules/network/http-request/base-network-request.helper';
+import { BaseNetworkRequest } from '@/modules/network/http-request/base-network-request';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 import { UrlBuilder } from '@/modules/network/utilities/url-builder';
 

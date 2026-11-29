@@ -7,7 +7,7 @@ import { ResolverUtility } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
 import { MetadataKeys } from '../common/keys';
-import { RelationBuilderRegistry } from '../common/relation-builder';
+import { RelationBuilderRegistry } from '../common/relation-builder.registry';
 import type {
   IEntityStatics,
   IModelMetadata,

@@ -205,7 +205,7 @@ and it is strict:
 
 Building Drizzle relations needs the relational connector, but the mixin that resolves them lives in
 the browser-pure kernel. `RelationBuilderRegistry`
-(`packages/kernel/src/helpers/inversion/common/relation-builder.ts`) is the seam: the mixin only
+(`packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`) is the seam: the mixin only
 calls `resolve()`, and `BaseRelationalDataSource`'s module body calls
 `set({ builder: RelationsFactory.create })` on load. One value import the other way drags `drizzle-orm` into
 every graph that uses `@repository`.

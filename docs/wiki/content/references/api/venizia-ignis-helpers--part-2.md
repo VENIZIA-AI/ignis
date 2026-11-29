@@ -861,7 +861,7 @@ export interface INetworkTcpClientProps<SocketClientOptions extends PlainConnect
 }
 ```
 
-Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-client.helper.ts`
+Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`
 
 ## `IObjectInfo`
 

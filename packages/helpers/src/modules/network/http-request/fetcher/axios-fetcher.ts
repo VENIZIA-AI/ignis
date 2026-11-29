@@ -6,7 +6,7 @@ import { isIP } from 'node:net';
 import { QueryStringUtility } from '../../utilities/query-string';
 import { getError } from '@/modules/error';
 import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
-import { BaseNetworkRequest } from '../base-network-request.helper';
+import { BaseNetworkRequest } from '../base-network-request';
 import type { ILogger } from '@/modules/logger/common/types';
 import {
   AbstractNetworkFetchableHelper,

@@ -23,7 +23,7 @@ import type {
 } from '@venizia/ignis-helpers/common';
 import type { TMetaLink, TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
 import type { StaticAssetRouteKeys, TStaticAssetTokenStage } from './constants';
-import type { StaticAssetPinnedFile } from '../utilities/pinned-file.utility';
+import type { StaticAssetPinnedFile } from '../utilities/pinned-file';
 
 /** The toggle type, shared with the controllers: defined in the kernel. */
 export type { TToggle };

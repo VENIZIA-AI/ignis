@@ -9,7 +9,7 @@ import {
   type TCustomGrantMetadata,
 } from '@venizia/ignis-kernel';
 import { sql, type SQL } from 'drizzle-orm';
-import { ScopedCasbinSoftDelete } from './soft-delete.utility';
+import { ScopedCasbinSoftDelete } from './scoped-casbin-soft-delete';
 import { PolicyConnectorResolver } from './connector';
 import type { ICasbinPolicySource, IScopedCasbinEntities } from './common';
 import { DEFAULT_SCHEMA } from './scoped-casbin/common/constants';
