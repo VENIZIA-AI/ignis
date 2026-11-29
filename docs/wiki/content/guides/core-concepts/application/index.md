@@ -376,6 +376,48 @@ A start hook that is running when `stop()` arrives goes on. If it awaits before 
 
 A post-stop hook runs before the server stops. Register one with `registerPostStopHook({ identifier, hook })`, the same shape as `registerPostStartHook`.
 
+### Stop during `initialize()`
+
+An application that calls `initialize()` and never `start()`, such as a queue consumer, has to make its stop wait for the boot. `stop()` does not: the boot step that is running goes on after the datasources are closed, so a datasource that is still opening stays open, and with `installShutdownSignals()` the process can exit in the middle of it. The steps that have not begun are skipped, and `initialize()` resolves.
+
+Register a post-stop hook that waits for the boot, before any other hook:
+
+```typescript
+import { CoreBindings } from '@venizia/ignis';
+
+const main = async () => {
+  const application = new Application({ scope: 'MyApp', config: appConfigs });
+  application.init();
+
+  let boot: Promise<void> | undefined;
+
+  // Post-stop hooks run in the order they were registered: what the boot registers runs after this one.
+  application.registerPostStopHook({
+    identifier: 'boot.settle',
+    hook: async () => {
+      await Promise.allSettled([boot]);
+    },
+  });
+  application.installShutdownSignals();
+
+  boot = application.initialize();
+  await boot;
+
+  if (application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).aborted) {
+    return; // the application is stopping: start nothing
+  }
+
+  // start your consumers here
+};
+```
+
+- Do not add this hook to an application that calls `start()`: `start()` waits for the stop and the hook waits for `start()`, so neither ends. See [Stop during start](#stop-during-start).
+- `await boot` can resolve before the post-stop hooks and the datasource closes have run. When the signal is aborted, return: `process.exit()` there ends the process before they run.
+- A boot step that fails during the stop makes `initialize()` reject with its error. On a signal the process still exits `0`; a catch that calls `process.exit(1)` makes it exit `1` and skips the remaining hooks and closes.
+- The boot step that is running counts in the shutdown time. One that outlasts the forced exit (`timeoutMs`, 26 s by default) ends with code `1`: raise `timeoutMs` and the grace period of the container. Without `installShutdownSignals()`, a boot that never ends leaves `stop()` unresolved.
+- Nothing in the boot may await `stop()`: the stop waits for the boot, and the boot for the stop.
+- `WorkerApplication` is different: it binds no shutdown signal, and its `stop()` neither skips a boot step nor waits for the boot.
+
 ## Static File Serving
 
 Serve static files:
