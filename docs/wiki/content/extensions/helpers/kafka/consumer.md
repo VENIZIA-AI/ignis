@@ -187,6 +187,104 @@ Reconnect attempt failed
 - **The stream `'error'` listener is always attached**, whether or not you pass `onMessageError`. An `EventEmitter` `'error'` event with zero listeners becomes an uncaught exception.
 - **Pull-style consumers benefit too.** Without this listener, a consumer using `start()` + `getStream()` with no `onMessage` would take down the whole process on the first broker drop.
 
+## When a message fails
+
+> [!WARNING] A failed message does not come again by itself
+> When `onMessage` throws, the consumer logs it, calls `onMessageError` without waiting for it, and takes the next message. A later `commit()` on the same partition commits past the failed one.
+
+This handler retries, stores a message it cannot handle in another topic, and only then commits:
+
+```typescript
+import type { Message } from '@platformatic/kafka';
+import { Execution } from '@venizia/ignis-helpers';
+
+type TOrderMessage = Message<string, string, string, string>;
+
+export const createOnMessage = (opts: {
+  handle: (message: TOrderMessage) => Promise<unknown>; // must be idempotent
+  deadLetter: (message: TOrderMessage) => Promise<unknown>;
+  attempts?: number;
+  waitMs?: number;
+}) => {
+  const { handle, deadLetter, attempts = 3, waitMs = 500 } = opts;
+  let isStopped = false;
+
+  const isHandled = async (message: TOrderMessage) => {
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      try {
+        await handle(message);
+
+        return true;
+      } catch {
+        if (attempt < attempts) {
+          await Execution.sleep({ ms: waitMs * attempt });
+        }
+      }
+    }
+
+    return false;
+  };
+
+  return async ({ message }: { message: TOrderMessage }) => {
+    // After a message that could be neither handled nor stored, handle and commit nothing more.
+    if (isStopped) {
+      return;
+    }
+
+    if (!(await isHandled(message))) {
+      try {
+        await deadLetter(message);
+      } catch (error) {
+        isStopped = true; // before the throw: the next message must not be committed
+        throw error;
+      }
+    }
+
+    await message.commit();
+  };
+};
+```
+
+```typescript
+import { stringDeserializers, stringSerializers } from '@platformatic/kafka';
+import { KafkaConsumerHelper, KafkaProducerHelper } from '@venizia/ignis-helpers/kafka';
+
+const deadLetters = KafkaProducerHelper.newInstance({
+  bootstrapBrokers: ['localhost:9092'],
+  clientId: 'order-dead-letters',
+  serializers: stringSerializers,
+  acks: -1,
+});
+
+const consumer = KafkaConsumerHelper.newInstance({
+  bootstrapBrokers: ['localhost:9092'],
+  clientId: 'order-consumer',
+  groupId: 'order-processing',
+  deserializers: stringDeserializers,
+  autocommit: false,
+  onMessage: createOnMessage({
+    handle: (message) => saveOrder(message),
+    deadLetter: (message) =>
+      deadLetters.getProducer().send({
+        messages: [{ topic: 'orders.dead-letter', key: message.key, value: message.value }],
+      }),
+  }),
+});
+
+await consumer.start({ topics: ['orders'], fallbackMode: 'earliest' });
+```
+
+`saveOrder` is your own work. The limits:
+
+- `handle` must be idempotent. A crash before the commit, or a rebalance during a retry, runs a message again, and a rebalance can run it on two consumers.
+- The consumer handles one message at a time: while one is retried, all its partitions wait. A dead-lettered message leaves the order.
+- Once a dead-letter write fails, this consumer handles and commits nothing more, on any partition. Restart it from outside the handler: the message then comes again.
+- Do not `await` `close()` inside `onMessage`: `close()` waits for the handler, so neither ends.
+- `close()` from outside during a retry lets the running handler finish and commit. The messages not yet handled come after a restart.
+- A `commit()` called after the consumer closed had not settled after 20 seconds.
+
+What this section says was observed with `@platformatic/kafka` 2.14.0 and 2.20.0 against a development broker. Not run: a commit that the broker refuses, network or broker errors, and TLS.
+
 ## start()
 
 `start()` creates the consume stream and wires all message callbacks. Call it explicitly after construction - the constructor never calls it for you. It also guards against duplicate starts: calling it twice logs a warning and returns immediately.
@@ -213,6 +311,10 @@ interface IKafkaConsumeStartOptions {
 | `'latest'` (default) | Start from latest - ignore historical messages |
 | `'earliest'` | Start from beginning - process all historical messages |
 | `'fail'` | Throw an error |
+
+A partition with no committed offset follows `fallbackMode`. With `'latest'`, a consumer that stops before its first commit does not receive what was sent while it was down. Set `fallbackMode: 'earliest'` when no message may be skipped: until its first commit it then receives everything again.
+
+In seven runs with the default on 2.14.0 and 2.20.0, the messages sent while the consumer was down were skipped each time. In one of them, on 2.14.0, the first start also received older messages; three more runs on that version did not, and the cause is unknown.
 
 | Reconnect option | Default | Description |
 |-------------------|---------|-------------|
