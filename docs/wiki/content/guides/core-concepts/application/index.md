@@ -326,7 +326,7 @@ const connect = () => {
 - A WebSocket handler can send a message when the signal aborts; a socket still open at the limit closes with `1001`.
 - Remove every listener a request adds, also one on `AbortSignal.any([...])`, when its wait ends, as `setTimeout` of `node:timers/promises` does: a listener left there keeps the request in memory until the application stops.
 - A listener must not throw: IGNIS cannot catch it, and Bun raises an `uncaughtException`.
-- A stopped application keeps the aborted signal; do not start it again. A worker or browser application does not bind it.
+- A stopped application keeps the aborted signal and [cannot start again](#start-after-stop). A worker or browser application does not bind it.
 
 Nothing stops the application on `SIGTERM` or `SIGINT` by itself. Call `installShutdownSignals()` after `start()` to stop it, then exit, when the process is asked to end (a container stop, Ctrl-C):
 
@@ -355,6 +355,24 @@ Give the container a grace period longer than the forced exit:
 - plus the time of your post-stop hooks when they outlast the cut
 
 With a 20 s grace and the defaults, a request that does not end is cut at 16 s. The datasources then have 4 s to close before the process is killed: the rest of the close, the last log lines and your exit code are lost (the container reports 137).
+
+### Start after stop
+
+A server application starts once. After `stop()` was called, `start()` throws `[<App>] cannot start again after stop() | create a new application` and does nothing else: no boot, no datasource, no port, no hook. This also holds while `stop()` runs, after it failed, and when the application was never started. A new application in the same process works as usual.
+
+### Stop during start
+
+When `stop()` is called before `start()` has resolved, `start()` rejects with `[<App>] stopped before start() completed`: no boot step or start hook that had not begun runs (`setupMiddlewares()` included), the post-stop hooks registered meanwhile run, no server port stays open, and the datasources close. When a stop failed, its error is the `cause`.
+
+A start hook that is running when `stop()` arrives goes on. If it awaits before it opens something, a closer registered earlier has already run: register the closer after you open, or check the [shutdown signal](#the-shutdown-signal-end-long-requests-before-they-are-cut) after the await and close what you just opened. The gRPC, WebSocket and Socket.IO components do.
+
+- The boot step that is running finishes: `registerDataSources` still opens the rest of its datasources, which then close. The stop logs one line, `Stopped during start()`; the step lines logged after it are for skipped steps.
+- `initialize()` called after `stop()` runs no step. An application that overrides `initialize()` or `runBootSequence()` without calling `super` is not covered.
+- Register the closer of what you open as a post-stop hook. Each post-stop hook runs once; one registered after a `stop()` runs at the next one.
+- A post-stop hook must not await `stop()`: that call waits for the stop the hook is part of. With `installShutdownSignals()` the forced exit ends the process with code `1`; without it the process stays up while anything keeps it alive.
+- On a signal, the process exits when the interrupted `start()` has settled, with code `0`: it waits for the boot step or start hook that is running, so a hook that takes 3 s delays the exit by 3 s. A `start()` that never settles is ended by the forced exit, with code `1`. A caller that catches the rejection and calls `process.exit(1)` makes it exit `1`.
+- A `start()` that failed on its own can be called again only while `stop()` has not been called: after `stop()`, create a new application.
+- The check is in `ServerApplication.start()`: what your override does before `super.start()` still runs.
 
 A post-stop hook runs before the server stops. Register one with `registerPostStopHook({ identifier, hook })`, the same shape as `registerPostStartHook`.
 

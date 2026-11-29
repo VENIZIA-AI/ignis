@@ -141,7 +141,7 @@ These must be implemented by subclasses:
 | `getServerInstance()` | `TBunServerInstance \| undefined` | Returns the underlying Bun server instance |
 | `registerPostStartHook(opts)` | `void` | Register a hook to run after server start |
 | `init()` | `void` | Calls `registerCoreBindings()` |
-| `start()` | `Promise<void>` | Runs `initialize()`, `setupMiddlewares()`, mounts root router, starts the server, then runs post-start hooks |
+| `start()` | `Promise<void>` | Runs `initialize()`, `setupMiddlewares()`, mounts root router, starts the server, then runs post-start hooks. [Throws after `stop()`](/guides/core-concepts/application/#start-after-stop) |
 | `stop()` | `Promise<void>` | Stops taking requests, runs the post-stop hooks, waits for the requests in flight, then closes every datasource. A request still running `server.shutdownTimeout` plus 1 second into the stop (16 seconds by default) has its connection closed |
 
 `getProjectRoot()` also hands the root to `ModuleUtility` so optional peers resolve under it.

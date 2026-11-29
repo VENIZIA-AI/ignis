@@ -2,6 +2,7 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import {
   CoreBindings,
   DataSourceCloseDefaults,
+  type IBootSequenceStep,
   RestApplication,
   ToggleUtility,
 } from '@venizia/ignis-kernel';
@@ -12,7 +13,7 @@ import {
   getError,
   ApplicationError,
 } from '@venizia/ignis-helpers/core';
-import { HTTP, RuntimeModules } from '@venizia/ignis-helpers/common';
+import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -137,6 +138,11 @@ export abstract class ServerApplication<
   protected serverInstance?: TBunServerInstance;
   /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
   private readonly stopping = new AbortController();
+  /** The latest `start()`, and the `stop()` that runs or last ran. */
+  private startRun?: Promise<void>;
+  private stopRun?: Promise<void>;
+  private isStartRunning = false;
+  private isStopRunning = false;
   /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
   private closing?: { startedAt: number; done: Promise<void> };
 
@@ -300,25 +306,154 @@ export abstract class ServerApplication<
     });
   }
 
+  /** A post-start hook that has not begun when `stop()` is called does not run. */
+  override registerPostStartHook(opts: { identifier: string; hook: () => TValueOrPromise<void> }) {
+    super.registerPostStartHook({
+      identifier: opts.identifier,
+      hook: () => (this.stopping.signal.aborted ? undefined : opts.hook()),
+    });
+  }
+
+  /**
+   * A post-stop hook runs once, at the first `stop()` after it is registered. It must not await `stop()`: that call
+   * waits for the stop the hook is part of.
+   */
+  override registerPostStopHook(opts: { identifier: string; hook: () => TValueOrPromise<void> }) {
+    let hasRun = false;
+
+    super.registerPostStopHook({
+      identifier: opts.identifier,
+      hook: () => {
+        if (hasRun) {
+          return undefined;
+        }
+
+        hasRun = true;
+
+        return opts.hook();
+      },
+    });
+  }
+
+  /**
+   * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
+   * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
+   *
+   * A `stop()` called before this resolves makes it reject, after the post-stop hooks registered meanwhile ran and
+   * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
+   */
   async start() {
-    BunRuntimeGuard.assert({ runtime: this.getRuntimeSnapshot() });
+    this.assertNotStopped();
+    this.isStartRunning = true;
+    this.startRun = this.runStart().finally(() => {
+      this.isStartRunning = false;
+    });
 
-    await this.initialize();
-    await this.setupMiddlewares();
+    return this.startRun;
+  }
 
-    const server = this.getServer();
-    server.route(this.configs.path.base, this.rootRouter);
+  /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
+  protected override runBootSequence(opts: { steps: IBootSequenceStep[] }): Promise<void> {
+    return super.runBootSequence({
+      steps: opts.steps.map((step) => ({
+        name: step.name,
+        run: () => (this.stopping.signal.aborted ? undefined : step.run()),
+      })),
+    });
+  }
 
-    await this.startBunModule();
+  private async runStart() {
+    let failure: unknown;
 
-    await this.executePostStartHooks();
+    try {
+      BunRuntimeGuard.assert({ runtime: this.getRuntimeSnapshot() });
+
+      await this.initialize();
+
+      if (!this.stopping.signal.aborted) {
+        await this.setupMiddlewares();
+
+        const server = this.getServer();
+        server.route(this.configs.path.base, this.rootRouter);
+      }
+
+      if (!this.stopping.signal.aborted) {
+        await this.startBunModule();
+        await this.executePostStartHooks();
+      }
+    } catch (error) {
+      if (!this.stopping.signal.aborted) {
+        throw error;
+      }
+
+      failure = error;
+    }
+
+    if (this.stopping.signal.aborted) {
+      await this.abandonStart({ failure });
+    }
+  }
+
+  /**
+   * Ends a start that `stop()` interrupted: waits for that stop, stops again for what was opened and registered since,
+   * then rejects. The cause is what a stop failed with, else what the start failed with.
+   */
+  private async abandonStart(opts: { failure: unknown }): Promise<never> {
+    const earlier = await Promise.allSettled([this.stopRun]);
+    // Not `stop()`: an override of it has run for this stop already.
+    const later = await Promise.allSettled([this.stopOnce()]);
+    const failed = [...earlier, ...later].find((outcome) => outcome.status === 'rejected');
+    const error = getError({
+      message: `[${this.constructor.name}] stopped before start() completed`,
+    });
+    error.cause = failed ? failed.reason : opts.failure;
+
+    throw error;
+  }
+
+  private assertNotStopped() {
+    if (this.stopping.signal.aborted) {
+      throw getError({
+        message: `[${this.constructor.name}] cannot start again after stop() | create a new application`,
+      });
+    }
   }
 
   /**
    * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
-   * the datasources close - even when the server fails to, so a stopped application holds no connection.
+   * the datasources close - even when the server fails to, so a stopped application holds no connection. A call made
+   * while a stop runs waits for that one.
    */
-  async stop() {
+  stop(): Promise<void> {
+    return this.stopOnce();
+  }
+
+  /** The stop that runs, else a new one. */
+  private stopOnce(): Promise<void> {
+    if (this.stopRun && this.isStopRunning) {
+      return this.stopRun;
+    }
+
+    // Assigned before the body runs: a hook can call `stop()` before that body has returned its promise.
+    const run = Promise.withResolvers<void>();
+    this.stopRun = run.promise;
+    this.isStopRunning = true;
+    this.runStop()
+      .finally(() => {
+        this.isStopRunning = false;
+      })
+      .then(run.resolve, run.reject);
+
+    return run.promise;
+  }
+
+  private async runStop() {
+    if (this.isStartRunning && !this.stopping.signal.aborted) {
+      this.logger
+        .for(this.stop.name)
+        .info('Stopped during start() | the remaining steps and hooks are skipped');
+    }
+
     // First of all: what listens ends its work while its connection is still open.
     this.abortShutdownSignal();
     this.beginClosing();
@@ -339,7 +474,8 @@ export abstract class ServerApplication<
    * Opt-in: nothing is installed until you call it, usually right after `start()`.
    *
    * - Calls `stop()` once. A second signal while it runs is ignored.
-   * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`.
+   * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`. A `start()` still
+   *   running is waited for first, so it closes what it opened.
    * - Idempotent: calling it again returns the same uninstall function and adds no listener.
    * - Returns an uninstall function that removes the listeners and the pending timeout.
    */
@@ -395,7 +531,16 @@ export abstract class ServerApplication<
         exit(1);
       }, timeoutMs);
 
-      this.stop().then(
+      const stopThenSettleStart = async () => {
+        try {
+          await this.stop();
+        } finally {
+          // A start this signal interrupted closes what it opened late; its rejection is its caller's.
+          await Promise.allSettled([this.startRun]);
+        }
+      };
+
+      stopThenSettleStart().then(
         () => {
           log.info('Application stopped | exiting');
           finish(0);
