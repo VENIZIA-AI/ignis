@@ -82,8 +82,9 @@ const refuseNumber = <TFallback>(opts: {
  * ```
  */
 // The form with `orElse` comes first: `ReturnType`, `Parameters` and a function passed uncalled read the last
-// one. An `orElse` that may be `undefined` matches neither, so no answer is typed `number` while it can be
-// something else. The same holds for all three.
+// one. An `orElse` that may be `undefined` matches neither. Limit: options passed uncalled, declared with a
+// narrower type or spread from an untyped record can carry an `orElse` the type does not show, and the answer is
+// then typed `number`. The same holds for all three.
 export function toNumber<TFallback>(opts: {
   input: unknown;
   orElse: TNumberOrElse<TFallback>;

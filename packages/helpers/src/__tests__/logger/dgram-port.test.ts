@@ -33,6 +33,14 @@ describe('APP_ENV_LOGGER_DGRAM_PORT', () => {
     expect(['1', ' 514 ', '65535'].map(portOf)).toEqual([1, 514, 65_535]);
   });
 
+  test("text that is no number keeps the read's error as the cause", () => {
+    expect(() => portOf('abc')).toThrow(
+      expect.objectContaining({
+        cause: expect.objectContaining({ message: '[toNumber] "abc" is not a number' }),
+      }),
+    );
+  });
+
   for (const value of ['0', 'abc', '514.7', '-1', '65536', '70000']) {
     test(`${value} is refused, naming the variable`, () => {
       expect(() => portOf(value)).toThrow(`${KEY} must be a whole number from 1 to 65535`);

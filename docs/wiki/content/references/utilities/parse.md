@@ -62,6 +62,7 @@ const pageSize = Parser.toInteger({
 - What it returns is handed back as it is: not rounded, not checked, a promise not awaited. What it throws goes out unchanged.
 - The answer's type is `number` or what `orElse` returns. Type a function of your own with `Parser.TNumberOrElse<T>`.
 - Pass a function or nothing. An `orElse` typed "a function or `undefined`" does not compile: choose between two calls.
+- The types do not show an `orElse` in options passed uncalled (`rows.map(Parser.toNumber)`), declared with a narrower type, or spread from a `Record<string, any>`: the answer is typed `number` and can be what `orElse` returns. Wrap the call with the options' full type: `rows.map((row) => Parser.toNumber(row))`.
 - `orElse: () => 10` also hides a bad value. Check `result.isMissing` unless that is what you want. For money, do not answer `0` unless the owner of the amount decided it.
 - Bad `digits` always throws and never reaches `orElse`.
 

@@ -97,6 +97,17 @@ describe('Crypto Algorithms', () => {
         });
       }
 
+      test("a key size that is no number keeps the read's error as the cause", () => {
+        const aes = AES.withAlgorithm('aes-256-cbc');
+        Reflect.set(aes, 'algorithm', 'chacha20-poly1305');
+
+        expect(() => aes['getAlgorithmKeySize']()).toThrow(
+          expect.objectContaining({
+            cause: expect.objectContaining({ message: '[toNumber] "poly1305" is not a number' }),
+          }),
+        );
+      });
+
       for (const name of ['chacha20-poly1305', 'aes-100-cbc', 'aes-0-cbc', 'aes--cbc']) {
         test(`${name} names no whole number of bytes, and is refused`, () => {
           const aes = AES.withAlgorithm('aes-256-cbc');

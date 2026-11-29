@@ -89,12 +89,38 @@ describe('Parser numbers: return types', () => {
     );
   });
 
-  test('an orElse that may be absent is refused, so no answer is typed as number alone', () => {
+  test('an orElse that may be absent is refused', () => {
     const maybe: { orElse?: Parser.TNumberOrElse<string> } = {};
     // The line below fails the type check only; at run time an absent `orElse` reads as usual.
 
     // @ts-expect-error - pass a function, `undefined`, or choose between two calls
     expect(Parser.toNumber({ input: 1, orElse: maybe.orElse })).toBe(1);
+  });
+
+  test('toInteger and toFloat refuse an orElse that may be absent, too', () => {
+    const maybe: { orElse?: Parser.TNumberOrElse<string> } = {};
+    // The two refusals fail the type check only; at run time an absent `orElse` reads as usual.
+    // @ts-expect-error - pass a function, `undefined`, or choose between two calls
+    const whole = Parser.toInteger({ input: 1, orElse: maybe.orElse });
+    // @ts-expect-error - pass a function, `undefined`, or choose between two calls
+    const rounded = Parser.toFloat({ input: 1, digits: 1, orElse: maybe.orElse });
+
+    expect([whole, rounded]).toHaveLength(2);
+  });
+
+  test('ReturnType and Parameters of toInteger and toFloat are the form without orElse', () => {
+    const integer: TIsSame<ReturnType<typeof Parser.toInteger>, number> = true;
+    const integerTaken: TIsSame<
+      Parameters<typeof Parser.toInteger>,
+      [opts: { input: unknown; orElse?: undefined }]
+    > = true;
+    const float: TIsSame<ReturnType<typeof Parser.toFloat>, number> = true;
+    const floatTaken: TIsSame<
+      Parameters<typeof Parser.toFloat>,
+      [opts: { input: unknown; digits: number; orElse?: undefined }]
+    > = true;
+
+    expect([integer, integerTaken, float, floatTaken]).toEqual([true, true, true, true]);
   });
 
   test('passed uncalled, and through ReturnType and Parameters, it is the form without orElse', () => {
