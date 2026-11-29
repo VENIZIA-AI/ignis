@@ -243,13 +243,10 @@ describe('stop() before start() completed', () => {
     await held.entered;
     application.trace.length = 0;
     boot.release();
-    await Execution.sleep({ ms: 50 });
-    const meanwhile = [...application.trace];
     held.release();
     await stopping;
     await starting;
 
-    expect(meanwhile).toEqual([]);
     expect(application.trace.slice(0, 2)).toEqual(['held-done', 'close-datasources']);
   });
 
@@ -332,6 +329,42 @@ describe('stop() before start() completed', () => {
 });
 
 describe('stop() more than once', () => {
+  test('called by the first post-stop hook before it awaits, it is the same stop', async () => {
+    const application = create();
+    const held = gate();
+    const nested: Array<Promise<void>> = [];
+    application.registerPostStopHook({
+      identifier: 'probe.nested',
+      hook: async () => {
+        nested.push(application.stop());
+        await held.hook();
+        application.trace.push('hook-done');
+      },
+    });
+    await application.start();
+    application.trace.length = 0;
+    const stopping = application.stop();
+    await held.entered;
+    held.release();
+    await stopping;
+
+    expect(nested[0]).toBe(stopping);
+    expect(application.trace).toEqual(['hook-done', 'close-datasources']);
+  });
+
+  test('an interrupted start() does not run an override of stop() again', async () => {
+    const { application, boot } = heldBoot();
+    const stop = application.stop.bind(application);
+    const calls = spyOn(application, 'stop').mockImplementation(stop);
+    const starting = rejectionOf(application.start());
+    await boot.entered;
+    await application.stop();
+    boot.release();
+    await starting;
+
+    expect(calls).toHaveBeenCalledTimes(1);
+  });
+
   test('calls at the same time share one stop', async () => {
     const application = create();
     closerOf(application, 'closer');

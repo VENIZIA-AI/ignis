@@ -337,8 +337,8 @@ export abstract class ServerApplication<
    * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
    * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
    *
-   * A `stop()` called before this resolves makes it reject, once everything opened that registered a way to close
-   * is closed.
+   * A `stop()` called before this resolves makes it reject, after the post-stop hooks registered meanwhile ran and
+   * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
    */
   async start() {
     this.assertNotStopped();
@@ -382,7 +382,8 @@ export abstract class ServerApplication<
    */
   private async abandonStart(opts: { failure: unknown }): Promise<never> {
     const earlier = await Promise.allSettled([this.stopRun]);
-    const later = await Promise.allSettled([this.stop()]);
+    // Not `stop()`: an override of it has run for this stop already.
+    const later = await Promise.allSettled([this.stopOnce()]);
     const failed = [...earlier, ...later].find((outcome) => outcome.status === 'rejected');
     const error = getError({
       message: `[${this.constructor.name}] stopped before start() completed`,
@@ -406,16 +407,26 @@ export abstract class ServerApplication<
    * while a stop runs waits for that one.
    */
   stop(): Promise<void> {
+    return this.stopOnce();
+  }
+
+  /** The stop that runs, else a new one. */
+  private stopOnce(): Promise<void> {
     if (this.stopRun && this.isStopRunning) {
       return this.stopRun;
     }
 
+    // Assigned before the body runs: a hook can call `stop()` before that body has returned its promise.
+    const run = Promise.withResolvers<void>();
+    this.stopRun = run.promise;
     this.isStopRunning = true;
-    this.stopRun = this.runStop().finally(() => {
-      this.isStopRunning = false;
-    });
+    this.runStop()
+      .finally(() => {
+        this.isStopRunning = false;
+      })
+      .then(run.resolve, run.reject);
 
-    return this.stopRun;
+    return run.promise;
   }
 
   private async runStop() {

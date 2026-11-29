@@ -1959,6 +1959,9 @@ server-stop-during-start:
     steps:
       - "Handle the rejection of start() where a stop can arrive while it runs. Exiting 1 there also turns a SIGTERM during the start into exit 1."
       - "Check that no post-stop hook relies on running at every stop(), and that none awaits stop()."
+      - "In a start hook that awaits before it opens something, register the closer after opening, or check CoreBindings.APPLICATION_SHUTDOWN_SIGNAL after the await and close what you opened."
+      - "Expect a SIGTERM during the start to wait for the running step or hook; check your container grace period against it."
+      - "Where you call start() again after a failed start() and a stop(), create a new application."
       - "Register a post-stop hook for everything a boot step or a start hook opens."
   downgrade:
     steps:

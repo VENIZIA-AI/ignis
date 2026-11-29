@@ -24,7 +24,9 @@ tags: [architecture, grpc]
   throws, with the stop's failure as `cause`. `ServerApplication` wraps both hook registrations: a post-start hook
   does not run once the signal is aborted, a post-stop hook runs once. `stop()` calls at the same time share one
   promise, so a post-stop hook must not await it. The signal handler exits after the interrupted `start()` settled.
-  The native start hook closes its port when a stop ran while it opened. `WorkerApplication` is unchanged.
+  The native, WebSocket and Socket.IO start hooks close what they opened when a stop ran meanwhile. `stop()` assigns
+  its shared promise before its body runs; `abandonStart` calls that inner stop, not an override of `stop()`.
+  `WorkerApplication` is unchanged.
 - Hard limit (`ServerApplication.closeServer`): the `instance.stop()` promise of `beginClosing` is raced against
   `server.shutdownTimeout` plus 1 s, counted from the start of `stop()`. Past it, `instance.stop(true)` runs in a root
   frame. It cuts REST requests and WebSocket connections (close code 1001) too, with or without the gRPC component.

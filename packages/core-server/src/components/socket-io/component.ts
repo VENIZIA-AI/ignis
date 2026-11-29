@@ -100,7 +100,13 @@ export class SocketIOComponent extends BaseComponent {
     this.application.registerPostStartHook({
       identifier: 'socket-io-initialize',
       hook: async () => {
+        // Read after each await: `stop()` may have run meanwhile, with the application's closer already over.
+        const stopping = this.application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL });
         const { engine, engineHandler } = await SocketIOBunHandler.createEngine({ serverOptions });
+
+        if (stopping.aborted) {
+          return;
+        }
 
         const socketIOHelper = new SocketIOServerHelper({
           runtime: RuntimeModules.BUN,
@@ -113,6 +119,12 @@ export class SocketIOComponent extends BaseComponent {
           clientConnectedFn,
         });
         await socketIOHelper.configure();
+
+        if (stopping.aborted) {
+          await socketIOHelper.shutdown();
+
+          return;
+        }
 
         this.application
           .bind({ key: SocketIOBindingKeys.SOCKET_IO_INSTANCE })

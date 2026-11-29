@@ -200,6 +200,13 @@ export class WebSocketComponent extends BaseComponent {
         });
         await wsHelper.configure();
 
+        // `stop()` may have run while the server opened, with the application's closer already over.
+        if (this.application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).aborted) {
+          await wsHelper.shutdown();
+
+          return;
+        }
+
         this.application.bind({ key: WebSocketBindingKeys.WEBSOCKET_INSTANCE }).toValue(wsHelper);
 
         const wsPath = serverOptions.path ?? WebSocketDefaults.PATH;
