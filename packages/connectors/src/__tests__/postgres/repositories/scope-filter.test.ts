@@ -4,7 +4,7 @@ import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { model, ScopeFilterMissingBehaviors } from '@venizia/ignis-kernel';
 import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import { BaseRelationalEntity } from '@/relational/core/models';
-import { DefaultRelationalRepository } from '@/relational/core/repositories/core/default';
+import { DefaultRelationalRepository } from '@/relational/core/repositories/default';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { StubDataSource } from './stub-data-source';
 

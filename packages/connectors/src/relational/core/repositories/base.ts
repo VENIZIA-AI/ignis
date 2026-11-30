@@ -49,7 +49,7 @@ import type {
   TRelationalConnectorOf,
   TRelationalTransactionOf,
   TRelationalTransactionOptionsOf,
-} from '../common';
+} from './common';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,

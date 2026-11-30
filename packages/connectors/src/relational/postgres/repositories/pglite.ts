@@ -1,12 +1,9 @@
-import type { PGlite } from '@electric-sql/pglite';
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { IPostgresDataSource } from '@/relational/postgres/datasources';
+import type { TPGliteDataSource } from '@/relational/postgres/datasources/common/pglite';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import { DefaultCRUDRepository } from './default';
 
-/** A Postgres datasource whose client is PGlite: what `PGliteCRUDRepository` takes and what its `dataSource` is. */
-export type TPGliteDataSource = IPostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite>;
+export type { TPGliteDataSource } from '@/relational/postgres/datasources/common/pglite';
 
 /**
  * `DefaultCRUDRepository` for a repository on PGlite, so `class NoteRepository extends PGliteCRUDRepository<typeof noteTable> {}`

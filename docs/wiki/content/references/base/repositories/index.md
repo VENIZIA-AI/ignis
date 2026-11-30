@@ -335,5 +335,5 @@ A body that claims JSON and is not is a `502` whose message is `context`, the si
 **Files:**
 
 - [`packages/kernel/src/base/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/core/abstract.ts) - neutral `AbstractRepository`
-- [`packages/connectors/src/relational/core/repositories/core/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core) - the engine-neutral relational ladder, where every verb is implemented
-- [`packages/connectors/src/relational/postgres/repositories/core/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/core) - the Postgres bindings, one subclass per neutral class
+- [`packages/connectors/src/relational/core/repositories/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories) - the engine-neutral relational ladder, where every verb is implemented
+- [`packages/connectors/src/relational/postgres/repositories/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories) - the Postgres bindings, one subclass per neutral class

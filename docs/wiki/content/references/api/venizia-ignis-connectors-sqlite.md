@@ -88,7 +88,7 @@ export declare class DefaultSqliteRepository<EntitySchema extends TTableSchemaWi
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/default.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/default.ts`
 
 ## `IEntity`
 
@@ -234,7 +234,7 @@ export declare class PersistableSqliteRepository<EntitySchema extends TTableSche
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/persistable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/persistable.ts`
 
 ## `ReadableSqliteRepository`
 
@@ -247,7 +247,7 @@ export declare class ReadableSqliteRepository<EntitySchema extends TTableSchemaW
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/readable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/readable.ts`
 
 ## `SoftDeletableSqliteRepository`
 
@@ -262,7 +262,7 @@ export declare class SoftDeletableSqliteRepository<EntitySchema extends TSoftDel
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/soft-deletable.ts`
 
 ## `SqliteBaseRepository`
 
@@ -277,7 +277,7 @@ export declare abstract class SqliteBaseRepository<EntitySchema extends TTableSc
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/base.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/base.ts`
 
 ## `SqliteBeginModes`
 
@@ -810,7 +810,7 @@ export type TSoftDeletableTableSchema = TTableSchemaWithId & {
 };
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/soft-deletable.ts`
 
 ## `TSqliteBeginMode`
 

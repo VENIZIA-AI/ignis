@@ -837,8 +837,8 @@ Both classes come from the separate `@venizia/ignis-connectors` package, importe
 | Name | Where it lives | What it is |
 |---|---|---|
 | `BaseRelationalEntity` | `packages/connectors/src/relational/core/models/base.ts` | The engine-neutral entity base. `BasePostgresEntity` is an alias re-export of it. |
-| `DefaultCRUDRepository` | `packages/connectors/src/relational/postgres/repositories/core/default.ts` | The Postgres binding of `DefaultRelationalRepository`, not an alias of it. This is the type `repository` must satisfy. |
-| `DefaultRelationalRepository` | `packages/connectors/src/relational/core/repositories/core/default.ts` | The engine-neutral base each engine subclasses. |
+| `DefaultCRUDRepository` | `packages/connectors/src/relational/postgres/repositories/default.ts` | The Postgres binding of `DefaultRelationalRepository`, not an alias of it. This is the type `repository` must satisfy. |
+| `DefaultRelationalRepository` | `packages/connectors/src/relational/core/repositories/default.ts` | The engine-neutral base each engine subclasses. |
 
 ## MetaLink SQL schema
 

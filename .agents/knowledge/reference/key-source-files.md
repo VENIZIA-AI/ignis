@@ -26,7 +26,7 @@ generated file inventory.
 | `packages/boot/src/generator/scanner.ts` | `ArtifactScanner.getInstance().scan({ root, ignore })` - the AST walk that finds every decorated artifact class. |
 | `packages/boot/src/generator/generator.ts` | `ArtifactIndexGenerator.generate` / `ArtifactIndexGenerator.check` - render-and-write and render-and-compare, the two entry points the CLI and `check:artifacts` call. |
 | `packages/kernel/src/base/repositories/core/abstract.ts` | `AbstractRepository` - the one engine-neutral repository base every connector chain builds on. |
-| `packages/connectors/src/relational/postgres/repositories/core/index.ts` | The Postgres repository chain - five real subclasses of the neutral `connectors/relational` chain, each rebinding `ExtraOptions` and `TDataSource` to the Postgres types. |
+| `packages/connectors/src/relational/postgres/repositories/index.ts` | The Postgres repository chain - five real subclasses of the neutral `connectors/relational` chain, each rebinding `ExtraOptions` and `TDataSource` to the Postgres types. |
 | `packages/kernel/src/base/datasources/abstract.ts` | `AbstractDataSource` - engine-neutral datasource root; no SQL, no document-store specifics. |
 | `packages/kernel/src/base/components/base.ts` | `BaseComponent` - the base every pluggable component (health check, auth, mail, Socket.IO, ...) extends. |
 | `packages/kernel/src/base/metadata/persistents/repository/injection.ts` | `registerDataSourceInjection` - the strict logic behind `@repository`'s auto-injected DataSource at constructor param[0]. |

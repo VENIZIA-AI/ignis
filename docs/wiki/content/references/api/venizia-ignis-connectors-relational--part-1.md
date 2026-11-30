@@ -169,7 +169,7 @@ export declare class DefaultRelationalRepository<EntitySchema extends TTableSche
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/core/default.ts`
+Source: `packages/connectors/src/relational/core/repositories/default.ts`
 
 ## `FilterBuilder`
 

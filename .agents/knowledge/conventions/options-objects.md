@@ -46,7 +46,7 @@ method takes without opening it, and neither can a tool.
 ## In source
 
 `PersistableRelationalRepository.create` in
-`packages/connectors/src/relational/core/repositories/core/persistable.ts` overloads purely on the
+`packages/connectors/src/relational/core/repositories/persistable.ts` overloads purely on the
 shape of one options object:
 
 ```typescript

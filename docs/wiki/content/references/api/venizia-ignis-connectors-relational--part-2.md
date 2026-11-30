@@ -480,7 +480,7 @@ export declare class PersistableRelationalRepository<EntitySchema extends TTable
 }
 ````
 
-Source: `packages/connectors/src/relational/core/repositories/core/persistable.ts`
+Source: `packages/connectors/src/relational/core/repositories/persistable.ts`
 
 ## `ReadableRelationalRepository`
 
@@ -734,7 +734,7 @@ export declare class ReadableRelationalRepository<EntitySchema extends TTableSch
 }
 ````
 
-Source: `packages/connectors/src/relational/core/repositories/core/readable.ts`
+Source: `packages/connectors/src/relational/core/repositories/readable.ts`
 
 ## `RecursiveTreeDirections`
 
@@ -1065,7 +1065,7 @@ export declare abstract class RelationalBaseRepository<EntitySchema extends TTab
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/core/base.ts`
+Source: `packages/connectors/src/relational/core/repositories/base.ts`
 
 ## `RelationalDialects`
 

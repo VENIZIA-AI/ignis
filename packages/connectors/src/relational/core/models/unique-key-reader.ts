@@ -17,7 +17,7 @@ interface IDeclaredKey {
 }
 
 /**
- * Reads unique keys off a Drizzle table. Internal: the `common` barrel does not export this file; the public entry is
+ * Reads unique keys off a Drizzle table. Internal: the `models` barrel does not export this file; the public entry is
  * `UniqueKeys.of`, and the repository reads the primary key through `primaryOf`.
  */
 export class UniqueKeyReader {

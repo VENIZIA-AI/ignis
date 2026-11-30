@@ -225,7 +225,7 @@ await repository.find({
                               +------------------+
 ```
 
-`RelationalBaseRepository` (`packages/connectors/src/relational/core/repositories/core/base.ts`) implements the default-filter behavior directly - no mixin is composed onto it. `PostgresBaseRepository` is a subclass of it, not an alias, and inherits every method below:
+`RelationalBaseRepository` (`packages/connectors/src/relational/core/repositories/base.ts`) implements the default-filter behavior directly - no mixin is composed onto it. `PostgresBaseRepository` is a subclass of it, not an alias, and inherits every method below:
 
 ```typescript
 hasDefaultFilter(): boolean
@@ -263,8 +263,8 @@ queryDialect.mergeFilter({
 **Files:**
 
 - [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder.mergeFilter()`/`mergeWhere()`, the narrowing merge
-- [`packages/connectors/src/relational/core/repositories/core/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/base.ts) - `RelationalBaseRepository`, `applyDefaultFilter`/`applyScopeFilter`/`getDefaultFilter`/`getDefaultLimit`
-- [`packages/connectors/src/relational/core/repositories/core/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/readable.ts) - `find`/`findOne`/`count` calling `applyDefaultFilter`
-- [`packages/connectors/src/relational/core/repositories/core/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/persistable.ts) - `_update`/`_delete` calling `applyDefaultFilter` for `updateById`/`updateBy`/`deleteById`/`deleteBy`
+- [`packages/connectors/src/relational/core/repositories/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/base.ts) - `RelationalBaseRepository`, `applyDefaultFilter`/`applyScopeFilter`/`getDefaultFilter`/`getDefaultLimit`
+- [`packages/connectors/src/relational/core/repositories/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/readable.ts) - `find`/`findOne`/`count` calling `applyDefaultFilter`
+- [`packages/connectors/src/relational/core/repositories/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/persistable.ts) - `_update`/`_delete` calling `applyDefaultFilter` for `updateById`/`updateBy`/`deleteById`/`deleteBy`
 - [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` decorator, `settings.query.limit.default`/`settings.query.limit.max` validation
 - [`packages/kernel/src/base/repositories/common/types/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/common/types/options.ts) - `IExtraOptions`, `IWithTransaction`

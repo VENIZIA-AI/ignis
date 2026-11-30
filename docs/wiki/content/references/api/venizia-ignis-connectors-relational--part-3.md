@@ -364,7 +364,7 @@ type TSoftDeleteData<PersistObject> = Partial<Omit<PersistObject, typeof ID_KEY 
 declare const ID_KEY = "id";
 ````
 
-Source: `packages/connectors/src/relational/core/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/core/repositories/soft-deletable.ts`
 
 ## `TableColumnCache`
 
@@ -473,7 +473,7 @@ export type TDeletedAtColumn = AnyColumn<{
 }>;
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/core/repositories/soft-deletable.ts`
 
 ## `TEntityObject`
 
@@ -728,7 +728,7 @@ export type TSoftDeletableTableSchema = TTableSchemaWithId & {
 };
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/core/repositories/soft-deletable.ts`
 
 ## `TTableColumnKey`
 

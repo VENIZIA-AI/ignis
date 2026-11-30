@@ -9,10 +9,10 @@ const ROW_SCOPE_FILES = [
   'src/common/scope-filter.ts',
   'src/relational/core/scope/resolution.ts',
   'src/relational/core/scope/write-guard.ts',
-  'src/relational/core/repositories/core/base.ts',
-  'src/relational/core/repositories/core/persistable.ts',
-  'src/relational/core/repositories/core/readable.ts',
-  'src/relational/core/repositories/core/soft-deletable.ts',
+  'src/relational/core/repositories/base.ts',
+  'src/relational/core/repositories/persistable.ts',
+  'src/relational/core/repositories/readable.ts',
+  'src/relational/core/repositories/soft-deletable.ts',
   'src/relational/core/query/filter.ts',
 ];
 

@@ -5,9 +5,9 @@ import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { StubDataSource } from './fixtures/stub-datasource.fixture';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { BaseRelationalEntity } from '@/relational/core/models';
-import { PersistableRelationalRepository } from '@/relational/core/repositories/core/persistable';
-import { ReadableRelationalRepository } from '@/relational/core/repositories/core/readable';
-import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/core/soft-deletable';
+import { PersistableRelationalRepository } from '@/relational/core/repositories/persistable';
+import { ReadableRelationalRepository } from '@/relational/core/repositories/readable';
+import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/soft-deletable';
 
 /**
  * Two behaviours that fail in a direction that destroys or leaks data, and that nothing else
