@@ -18,7 +18,7 @@ Everything beyond basic CRUD - transactions, row-level locking, hidden-property 
 - [`packages/connectors/src/relational/core/repositories/core/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/persistable.ts) - `PersistableRelationalRepository` - create/update/delete, empty-where guard
 - [`packages/connectors/src/relational/core/repositories/core/soft-deletable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/soft-deletable.ts) - `SoftDeletableRelationalRepository`
 - [`packages/connectors/src/relational/postgres/repositories/core/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/core) - the Postgres bindings (`PostgresBaseRepository`, `ReadableRepository`, `DefaultCRUDRepository`, ...), one subclass per neutral class
-- [`packages/connectors/src/relational/postgres/repositories/dialect/update.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/dialect/update.ts) - `UpdateBuilder` - nested JSON path updates
+- [`packages/connectors/src/relational/postgres/query/update.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/update.ts) - `UpdateBuilder` - nested JSON path updates
 - [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts) - `beginTransaction()`; Postgres adds the isolation level in `relational/postgres/datasources/base.ts`
 
 ## Transactions

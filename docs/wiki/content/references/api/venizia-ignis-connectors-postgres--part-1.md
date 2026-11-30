@@ -455,7 +455,7 @@ export declare class PostgresFilterBuilder extends FilterBuilder {
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/dialect/filter.ts`
+Source: `packages/connectors/src/relational/postgres/query/filter.ts`
 
 ## `PostgresIdEnricher`
 
@@ -573,7 +573,7 @@ export declare class PostgresQueryDialect extends PostgresFilterBuilder implemen
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/dialect/query-dialect.ts`
+Source: `packages/connectors/src/relational/postgres/query/dialect.ts`
 
 ## `PostgresQueryExecutor`
 
@@ -617,7 +617,7 @@ export declare class PostgresQueryExecutor implements IRelationalQueryExecutor<T
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/executor.ts`
+Source: `packages/connectors/src/relational/postgres/query/executor.ts`
 
 ## `PostgresQueryOperators`
 
@@ -659,7 +659,7 @@ export declare class PostgresQueryOperators extends SqlQueryOperators {
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/dialect/query.ts`
+Source: `packages/connectors/src/relational/postgres/query/operators.ts`
 
 ## `PostgresTzEnricher`
 

@@ -14,7 +14,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { PGlite } from '@electric-sql/pglite';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';

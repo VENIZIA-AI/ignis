@@ -5,8 +5,8 @@ import type {
   IRelationalQueryExecutor,
 } from '@/relational/core/query/common';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
-import { SqliteQueryExecutor } from '@/relational/sqlite/repositories/executor';
-import { SqliteQueryDialect } from '@/relational/sqlite/repositories/dialect/query-dialect';
+import { SqliteQueryExecutor } from '@/relational/sqlite/query/executor';
+import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
 
 /**
  * SQLite branch root: supplies the SQLite dialect and executor on

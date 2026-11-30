@@ -3,7 +3,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
+import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import { PGlite } from '@electric-sql/pglite';

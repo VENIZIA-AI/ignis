@@ -1,5 +1,5 @@
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
-import { SqliteQueryExecutor } from '@/relational/sqlite/repositories/executor';
+import { SqliteQueryExecutor } from '@/relational/sqlite/query/executor';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';

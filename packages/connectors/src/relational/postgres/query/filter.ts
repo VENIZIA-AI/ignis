@@ -5,8 +5,8 @@ import { FilterBuilder } from '@/relational/core/query/filter';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
 import { sql, StringChunk } from 'drizzle-orm';
-import { PostgresQueryOperators } from './query';
-import { PostgresJsonPathUtility } from './internal';
+import { PostgresQueryOperators } from './operators';
+import { PostgresJsonPathUtility } from './json-path';
 
 const SORT_KEYWORDS: Record<TConstValue<typeof Sorts>, string> = {
   [Sorts.ASC]: 'ASC',

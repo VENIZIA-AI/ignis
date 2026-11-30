@@ -5,8 +5,8 @@ import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import { jsonb, pgTable, PgDialect, serial, varchar } from 'drizzle-orm/pg-core';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PersistableRepository } from '@/relational/postgres/repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
-import { UpdateBuilder } from '@/relational/postgres/repositories/dialect/update';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import { UpdateBuilder } from '@/relational/postgres/query/update';
 import { buildFakeConnector } from './fake-connector';
 import { StubDataSource } from './stub-data-source';
 

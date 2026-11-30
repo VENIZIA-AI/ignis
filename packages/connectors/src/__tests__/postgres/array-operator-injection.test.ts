@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { PostgresQueryOperators } from '@/relational/postgres/repositories/dialect/query';
+import { PostgresQueryOperators } from '@/relational/postgres/query/operators';
 
 /** `contains`/`containedBy`/`overlaps` are wire-reachable with a `z.any()` operand, so these handlers must build PARAMETERIZED SQL - a concatenated value lets the caller write SQL. */
 const table = pgTable('articles', {

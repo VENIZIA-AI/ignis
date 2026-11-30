@@ -4,7 +4,7 @@ import { TableColumnCache } from '@/relational/core/models/column-cache';
 import { RelationalUpdateBuilder } from '@/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { SqliteJsonPathUtility } from './internal';
+import { SqliteJsonPathUtility } from './json-path';
 
 /**
  * Composes nested JSON path updates as chained `json_set` calls - SQLite's `jsonb_set`. The neutral

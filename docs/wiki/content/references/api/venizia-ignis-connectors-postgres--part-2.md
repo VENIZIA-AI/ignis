@@ -40,4 +40,4 @@ export declare class UpdateBuilder extends RelationalUpdateBuilder {
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/dialect/update.ts`
+Source: `packages/connectors/src/relational/postgres/query/update.ts`

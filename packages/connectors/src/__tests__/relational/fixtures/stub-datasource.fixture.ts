@@ -4,8 +4,8 @@ import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
 } from '@/relational/core/query/common';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
-import { PostgresQueryExecutor } from '@/relational/postgres/repositories/executor';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
 
 /** Never connected: hands a repository the Postgres dialect and executor and the connector a test stubbed. */
 export class StubDataSource extends BaseRelationalDataSource {
