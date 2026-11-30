@@ -1,6 +1,6 @@
 import type { TWhere } from '@venizia/ignis-filter';
 import { Sorts } from '@venizia/ignis-filter';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
 import { describe, expect, test } from 'bun:test';
 import { jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';

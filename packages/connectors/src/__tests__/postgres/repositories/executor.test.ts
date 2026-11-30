@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
-import { PostgresQueryExecutor } from '@/relational/postgres/repositories/executor';
+import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 const usersTable = pgTable('users', {

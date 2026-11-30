@@ -1,5 +1,5 @@
 import type { TWhere } from '@venizia/ignis-kernel';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';

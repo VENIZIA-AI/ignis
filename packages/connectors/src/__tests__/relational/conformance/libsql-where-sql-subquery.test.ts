@@ -1,5 +1,5 @@
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { SqliteFilterBuilder } from '@/relational/sqlite/repositories/dialect/filter';
+import { SqliteFilterBuilder } from '@/relational/sqlite/query/filter';
 import type { ISearchQueryDialect } from '@/search/core/repositories/common';
 import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
 import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';

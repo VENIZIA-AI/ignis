@@ -635,8 +635,8 @@ core-server opens a frame for every request (`RequestFrameMiddleware`, in `regis
 and on the root router; a request already in its own frame keeps it) and installs
 `ExecutionRunner` when an application is constructed; the registry reads the frame. A test that boots none uses
 `ExecutionTestHarness` from `@venizia/ignis/testing`.
-Both tiers reach `LoggerFactory` nowhere either: `drivers/libsql.ts`, `repositories/executor.ts` and
-`repositories/dialect/query.ts` all resolve their logger through `BaseHelper` from
+Both tiers reach `LoggerFactory` nowhere either: `drivers/libsql.ts`, `query/executor.ts` and
+`query/operators.ts` all resolve their logger through `BaseHelper` from
 `@venizia/ignis-helpers/core`, so the ioredis edge that once failed `/sqlite` on `require('tls')` is
 gone. What that costs is in [logging](#a-connectors-only-process-logs-to-the-console) below.
 

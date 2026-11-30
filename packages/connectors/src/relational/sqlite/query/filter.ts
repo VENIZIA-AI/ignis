@@ -5,8 +5,8 @@ import { FilterBuilder } from '@/relational/core/query/filter';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
 import { sql, StringChunk } from 'drizzle-orm';
-import { SqliteJsonPathUtility } from './internal';
-import { SqliteQueryOperators } from './query';
+import { SqliteJsonPathUtility } from './json-path';
+import { SqliteQueryOperators } from './operators';
 
 const SORT_DIRECTIONS: Record<TConstValue<typeof Sorts>, StringChunk> = {
   [Sorts.ASC]: new StringChunk(' ASC'),

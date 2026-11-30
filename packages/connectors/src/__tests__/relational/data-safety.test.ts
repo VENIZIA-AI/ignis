@@ -3,7 +3,7 @@ import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
 import { model } from '@venizia/ignis-kernel';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { StubDataSource } from './fixtures/stub-datasource.fixture';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { BaseRelationalEntity } from '@/relational/core/models';
 import { PersistableRelationalRepository } from '@/relational/core/repositories/core/persistable';
 import { ReadableRelationalRepository } from '@/relational/core/repositories/core/readable';

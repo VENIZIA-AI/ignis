@@ -8,7 +8,7 @@ import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories/common';
-import { SqliteFilterBuilder } from '@/relational/sqlite/repositories/dialect/filter';
+import { SqliteFilterBuilder } from '@/relational/sqlite/query/filter';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

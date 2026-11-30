@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { IRelationalQueryExecutor } from '@/relational/core/query/common';
-import { PostgresQueryExecutor } from '@/relational/postgres/repositories/executor';
-import { SqliteQueryExecutor } from '@/relational/sqlite/repositories/executor';
+import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
+import { SqliteQueryExecutor } from '@/relational/sqlite/query/executor';
 
 /** The port's own verb set, read off the interface rather than kept by hand. */
 type TExecutorVerb = Exclude<keyof IRelationalQueryExecutor<unknown>, 'supportsRowLock'>;

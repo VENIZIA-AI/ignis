@@ -3,7 +3,7 @@ import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import type { TRepositoryLogOptions } from '@venizia/ignis-kernel';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PersistableRepository } from '@/relational/postgres/repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { buildFakeConnector } from './fake-connector';
 import { StubDataSource } from './stub-data-source';
 

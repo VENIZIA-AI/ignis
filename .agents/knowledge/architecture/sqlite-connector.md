@@ -66,8 +66,8 @@ BaseRelationalDataSource            relational/core/datasources/base.ts        (
 | `datasources/abstract.ts` | The two ports, memoized on static fields the way `AbstractPostgresDataSource` does |
 | `datasources/base.ts` | `buildBeginStatement()`, the `beginMode` patch, and a `getConnectionString()` that returns the libsql url |
 | `drivers/libsql.ts` | `LibSqlDriver` - the only file that imports `@libsql/client` |
-| `repositories/executor.ts` | `SqliteQueryExecutor`, the seven verbs against `BaseSQLiteDatabase` |
-| `repositories/dialect/` | `SqliteQueryOperators`, `SqliteFilterBuilder`, `SqliteUpdateBuilder`, `SqliteQueryDialect` |
+| `query/executor.ts` | `SqliteQueryExecutor`, the seven verbs against `BaseSQLiteDatabase` |
+| `query/` | `SqliteQueryOperators`, `SqliteFilterBuilder`, `SqliteUpdateBuilder`, `SqliteQueryDialect` |
 | `repositories/core/` | Five thin subclasses binding `ISqliteExtraOptions` + `ISqliteDataSource` |
 | `models/` | `BaseSqliteEntity` and five enrichers over `sqlite-core` column factories |
 

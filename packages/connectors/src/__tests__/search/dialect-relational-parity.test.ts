@@ -3,7 +3,7 @@ import type { SQL } from 'drizzle-orm';
 import { PgDialect, boolean, integer, pgTable, text, varchar } from 'drizzle-orm/pg-core';
 import { QueryOperators, type TWhere } from '@venizia/ignis-filter';
 import { MeilisearchQueryDialect } from '@/search/meilisearch/repositories/dialect/query-dialect';
-import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
+import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 import { TypesenseQueryDialect } from '@/search/typesense/repositories/dialect/query-dialect';
 import type {
   ISearchCompileCapabilities,

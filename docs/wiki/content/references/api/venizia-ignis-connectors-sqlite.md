@@ -375,7 +375,7 @@ export declare class SqliteFilterBuilder extends FilterBuilder {
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/filter.ts`
+Source: `packages/connectors/src/relational/sqlite/query/filter.ts`
 
 ## `SqliteIdEnricher`
 
@@ -463,7 +463,7 @@ export declare class SqliteQueryDialect extends SqliteFilterBuilder implements I
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/query-dialect.ts`
+Source: `packages/connectors/src/relational/sqlite/query/dialect.ts`
 
 ## `SqliteQueryExecutor`
 
@@ -510,7 +510,7 @@ export declare class SqliteQueryExecutor implements IRelationalQueryExecutor<TSq
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/executor.ts`
+Source: `packages/connectors/src/relational/sqlite/query/executor.ts`
 
 ## `SqliteQueryOperators`
 
@@ -559,7 +559,7 @@ export declare class SqliteQueryOperators extends SqlQueryOperators {
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/query.ts`
+Source: `packages/connectors/src/relational/sqlite/query/operators.ts`
 
 ## `SqliteTzEnricher`
 
@@ -612,7 +612,7 @@ export declare class SqliteUpdateBuilder extends RelationalUpdateBuilder {
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/update.ts`
+Source: `packages/connectors/src/relational/sqlite/query/update.ts`
 
 ## `SqliteUserAuditEnricher`
 

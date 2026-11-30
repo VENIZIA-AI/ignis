@@ -5,7 +5,7 @@ import { model, ScopeFilterMissingBehaviors } from '@venizia/ignis-kernel';
 import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import { BaseRelationalEntity } from '@/relational/core/models';
 import { DefaultRelationalRepository } from '@/relational/core/repositories/core/default';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { StubDataSource } from './stub-data-source';
 
 /**

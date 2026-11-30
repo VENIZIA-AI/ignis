@@ -2,12 +2,6 @@ import type { ISqliteTransaction } from '@/relational/sqlite/datasources/common'
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
 import type { IRelationalExtraOptions } from '@/relational/core/repositories/common';
 
-/** These surfaces are engine-neutral; re-exported so the sqlite import paths keep resolving. */
-export type {
-  IRelationalQueryDialect,
-  ITransformedUpdateData,
-} from '@/relational/core/query/common';
-
 /**
  * SQLite's `IRelationalExtraOptions`: narrows `transaction` to
  * `ISqliteTransaction` so `options.transaction.connector` is an async

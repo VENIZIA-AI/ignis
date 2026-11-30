@@ -4,7 +4,7 @@ import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, integer, varchar } from 'drizzle-orm/pg-core';
 import type { TRelationConfig } from '@/relational/core/models/common';
 import type { TDrizzleQueryOptions } from '@venizia/ignis-kernel';
-import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
+import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 
 /**
  * `mergeFilter` merges `where` at the TOP KEY LEVEL: operator-object collisions AND-compose, so a

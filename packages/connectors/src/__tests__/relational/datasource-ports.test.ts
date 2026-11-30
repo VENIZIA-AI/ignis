@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
-import { PostgresQueryExecutor } from '@/relational/postgres/repositories/executor';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
 import { AbstractRelationalDataSource } from '@/relational/core/datasources';
 
 describe('datasource supplies both ports', () => {
