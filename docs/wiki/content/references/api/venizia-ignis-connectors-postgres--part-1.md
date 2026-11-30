@@ -221,7 +221,7 @@ export declare class DefaultCRUDRepository<EntitySchema extends TTableSchemaWith
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/default.ts`
+Source: `packages/connectors/src/relational/postgres/repositories/default.ts`
 
 ## `IDatabaseExtraOptions`
 
@@ -351,7 +351,7 @@ export declare class PersistableRepository<EntitySchema extends TTableSchemaWith
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/persistable.ts`
+Source: `packages/connectors/src/relational/postgres/repositories/persistable.ts`
 
 ## `PGliteCRUDRepository`
 
@@ -366,7 +366,7 @@ datasource is a type error here. As a type, it annotates a variable or a paramet
 export type PGliteCRUDRepository<EntitySchema extends TTableSchemaWithId = TTableSchemaWithId> = DefaultCRUDRepository<EntitySchema, TTableObject<EntitySchema>, TTableInsert<EntitySchema>, IDatabaseExtraOptions, TPGliteDataSource>;
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/pglite.ts`
+Source: `packages/connectors/src/relational/postgres/repositories/pglite.ts`
 
 ## `PostgresBaseRepository`
 
@@ -381,7 +381,7 @@ export declare abstract class PostgresBaseRepository<EntitySchema extends TTable
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/base.ts`
+Source: `packages/connectors/src/relational/postgres/repositories/base.ts`
 
 ## `PostgresDataTypeEnricher`
 
@@ -732,7 +732,7 @@ export declare class ReadableRepository<EntitySchema extends TTableSchemaWithId 
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/readable.ts`
+Source: `packages/connectors/src/relational/postgres/repositories/readable.ts`
 
 ## `SoftDeletableRepository`
 
@@ -745,7 +745,7 @@ export declare class SoftDeletableRepository<EntitySchema extends TSoftDeletable
 }
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/postgres/repositories/soft-deletable.ts`
 
 ## `TAnyConnector`
 
@@ -1019,7 +1019,7 @@ export type TSoftDeletableTableSchema = TTableSchemaWithId & {
 };
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/postgres/repositories/soft-deletable.ts`
 
 ## `TTableInsert`
 

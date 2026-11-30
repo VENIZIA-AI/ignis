@@ -10,6 +10,7 @@ tags: [architecture, connectors, drizzle, postgres, sqlite, relational]
 **Contents**
 
 - [The split](#the-split)
+- [Folder layers](#folder-layers)
 - [The two ports](#the-two-ports)
 - [The seven-verb executor](#the-seven-verb-executor)
 - [`TTableSchemaWithId`: `PgTable` widened to `Table`](#ttableschemawithid-pgtable-widened-to-table)
@@ -48,7 +49,7 @@ AbstractRelationalDataSource   relational/core/datasources/abstract.ts   (connec
     └── AbstractSqliteDataSource     relational/sqlite/datasources/abstract.ts     (supplies SqliteQueryDialect + SqliteQueryExecutor)
         └── BaseSqliteDataSource     relational/sqlite/datasources/base.ts         (supplies "BEGIN IMMEDIATE")
 
-RelationalBaseRepository       relational/core/repositories/core/base.ts
+RelationalBaseRepository       relational/core/repositories/base.ts
 └── ReadableRelationalRepository
     └── PersistableRelationalRepository
         └── DefaultRelationalRepository
@@ -68,15 +69,42 @@ re-exports `./postgres` alone, so reach the neutral tier through the `@venizia/i
 sub-path, never through the root.
 
 The repository chain forks the same way: `RelationalBaseRepository` and its four subclasses are
-declared only in `relational/core`, and `relational/postgres/repositories/core/*.ts` declares
+declared only in `relational/core`, and `relational/postgres/repositories/*.ts` declares
 five thin subclasses of them (`PostgresBaseRepository`, `ReadableRepository`, `PersistableRepository`,
 `DefaultCRUDRepository`, `SoftDeletableRepository`). Those subclasses add no behavior - their only
 job is to rebind `ExtraOptions` to `IDatabaseExtraOptions` and `TDataSource` to `IPostgresDataSource`
 so a single-argument subclass keeps a `PgDatabase` connector with no cast. The neutral tier names no
-Postgres type at all. `relational/sqlite/repositories/core/*.ts` is the same five under SQLite names
+Postgres type at all. `relational/sqlite/repositories/*.ts` is the same five under SQLite names
 (`SqliteBaseRepository`, `ReadableSqliteRepository`, `PersistableSqliteRepository`,
 `DefaultSqliteRepository`, `SoftDeletableSqliteRepository`), rebinding `ISqliteExtraOptions` and
 `ISqliteDataSource`.
+
+## Folder layers
+
+`relational/core`, `relational/postgres` and `relational/sqlite` use the same layer folders; an engine has
+only the ones it has code for. A layer imports only the layers in its row, type-only imports
+included. An engine layer may also import the `core` layer of the same name and the `core` layers in its row.
+`core` never imports an engine.
+
+| Layer | May import |
+|---|---|
+| `models` | no other layer |
+| `drivers` | no other layer |
+| `migrations` | `models`, `drivers` |
+| `scope` | `models` |
+| `query` | `models`, `scope`; types from `drivers` |
+| `datasources` | `models`, `scope`, `query`, `drivers` |
+| `repositories` | `models`, `scope`, `query`, `datasources` |
+
+Each folder's `index.ts` (`core`, `postgres`, `sqlite`) and `postgres/supabase` come after every layer. Two type-only exceptions:
+
+- `repositories` may import types from `drivers`: each engine's extra-options type names its connector
+  type, which is declared in `drivers`.
+- `postgres/drivers/pglite.ts` re-exports `TPGliteDataSource` from `datasources`. The file is the published
+  `./postgres/pglite` entry, which must export that type, and the type is built on the datasource contract.
+
+No check reads the full table. `no-engine-cycle.test.ts` covers only `core` reaching an engine, in the built
+JavaScript, where type imports no longer exist.
 
 ## The two ports
 
@@ -198,7 +226,7 @@ proxyable nor inherited. Nothing in IGNIS or a consumer does either.
 ## `runInTransaction` - join or own, never both
 
 `RelationalBaseRepository.runInTransaction({ transaction?, transactionOptions?, execute })`
-(`relational/core/repositories/core/base.ts`) replaces the hand-written begin/commit/rollback block a
+(`relational/core/repositories/base.ts`) replaces the hand-written begin/commit/rollback block a
 caller used to write around `beginTransaction()`. Passing a `transaction` JOINS it: `runInTransaction`
 never begins, commits, or rolls it back, and `transactionOptions` is ignored (with a debug log line);
 an inactive handle throws before `execute` runs. Passing none OWNS one: it begins with

@@ -6,7 +6,7 @@ import { UniqueKeys } from '@/relational/core/models';
 import {
   SoftDeletableRelationalRepository,
   type TSoftDeletableTableSchema,
-} from '@/relational/core/repositories/core/soft-deletable';
+} from '@/relational/core/repositories/soft-deletable';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
 import { PGlite } from '@electric-sql/pglite';
 import {

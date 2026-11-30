@@ -14,7 +14,7 @@ import type { TNullable } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { AnyColumn } from 'drizzle-orm';
-import type { IRelationalExtraOptions } from '../common';
+import type { IRelationalExtraOptions } from './common';
 import { DefaultRelationalRepository } from './default';
 
 /** Drizzle's root `AnyColumn<TPartial>` is the exact dialect-free twin of `AnyPgColumn<TPartial>`, so a `timestamp('deleted_at')` still satisfies this bound. */

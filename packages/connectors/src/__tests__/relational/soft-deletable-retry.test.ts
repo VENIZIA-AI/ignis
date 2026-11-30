@@ -9,8 +9,8 @@ import { RepositoryErrors } from '@venizia/ignis-kernel';
 import { StubDataSource } from './fixtures/stub-datasource.fixture';
 import type { TTableObject } from '@/relational/core/models';
 import { BaseRelationalEntity } from '@/relational/core/models';
-import type { RelationalBaseRepository } from '@/relational/core/repositories/core/base';
-import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/core/soft-deletable';
+import type { RelationalBaseRepository } from '@/relational/core/repositories/base';
+import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/soft-deletable';
 
 /**
  * `SoftDeletableRelationalRepository` is the class most consumers extend, so its `findById`

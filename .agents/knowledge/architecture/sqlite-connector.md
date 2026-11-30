@@ -68,7 +68,7 @@ BaseRelationalDataSource            relational/core/datasources/base.ts        (
 | `drivers/libsql.ts` | `LibSqlDriver` - the only file that imports `@libsql/client` |
 | `query/executor.ts` | `SqliteQueryExecutor`, the seven verbs against `BaseSQLiteDatabase` |
 | `query/` | `SqliteQueryOperators`, `SqliteFilterBuilder`, `SqliteUpdateBuilder`, `SqliteQueryDialect` |
-| `repositories/core/` | Five thin subclasses binding `ISqliteExtraOptions` + `ISqliteDataSource` |
+| `repositories/` | Five thin subclasses binding `ISqliteExtraOptions` + `ISqliteDataSource` |
 | `models/` | `BaseSqliteEntity` and five enrichers over `sqlite-core` column factories |
 
 ## libsql, and why not `bun:sqlite`

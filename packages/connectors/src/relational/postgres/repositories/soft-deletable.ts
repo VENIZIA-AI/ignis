@@ -3,11 +3,11 @@ import type { IPostgresDataSource } from '@/relational/postgres/datasources';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/postgres/models';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import type { IRelationalDataSource } from '@/relational/core/datasources/common';
-import type { TDeletedAtColumn } from '@/relational/core/repositories/core/soft-deletable';
-import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/core/soft-deletable';
+import type { TDeletedAtColumn } from '@/relational/core/repositories/soft-deletable';
+import { SoftDeletableRelationalRepository } from '@/relational/core/repositories/soft-deletable';
 
 /** The `deletedAt` column bound is engine-neutral; re-exported so the postgres path keeps resolving. */
-export type { TDeletedAtColumn } from '@/relational/core/repositories/core/soft-deletable';
+export type { TDeletedAtColumn } from '@/relational/core/repositories/soft-deletable';
 
 /**
  * Declared here rather than re-exported from the neutral tier: this barrel also exports the

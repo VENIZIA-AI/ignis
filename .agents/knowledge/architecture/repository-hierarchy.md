@@ -61,7 +61,7 @@ AbstractRepository
 ```
 
 **`DefaultCRUDRepository` is the Postgres subclass** of `DefaultRelationalRepository`, declared in
-`connectors/postgres/repositories/core/default.ts`. It is a different class object from its neutral
+`connectors/postgres/repositories/default.ts`. It is a different class object from its neutral
 parent - `DefaultCRUDRepository === DefaultRelationalRepository` is false - but `instanceof` still
 holds down the chain, and nothing in the framework compares repository classes by identity.
 

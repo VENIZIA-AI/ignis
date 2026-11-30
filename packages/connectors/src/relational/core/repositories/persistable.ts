@@ -11,14 +11,10 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { IExtraOptions, TCount, TRepositoryLogOptions, TWhere } from '@venizia/ignis-kernel';
 import { RepositoryOperationScopes, ScopeOperations, ToggleUtility } from '@venizia/ignis-kernel';
 import type { SQL } from 'drizzle-orm';
-import type {
-  IRelationalExtraOptions,
-  TRelationalTransactionOf,
-  TUpsertUpdateKey,
-} from '../common';
+import type { IRelationalExtraOptions, TRelationalTransactionOf, TUpsertUpdateKey } from './common';
 import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 import type { RelationalUpdateBuilder } from '@/relational/core/query/update';
-import { UpsertPlan } from '../common/upsert-plan';
+import { UpsertPlan } from './upsert-plan';
 import { ReadableRelationalRepository } from './readable';
 
 /** Full CRUD repository extending ReadableRelationalRepository with create, update, and delete. */

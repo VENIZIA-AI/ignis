@@ -30,7 +30,7 @@ import type {
   TTableSchemaWithId,
 } from '@/relational/core/models';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
-import type { IRelationalExtraOptions } from '../common';
+import type { IRelationalExtraOptions } from './common';
 import { RelationalBaseRepository } from './base';
 
 /** The order the Core API reads a filter in: where, then order. */

@@ -1027,23 +1027,23 @@ OpenApiResponses.errorResponses(): {
 
 There are two distinct `getIdType`s in the framework - do not confuse them.
 
-| Aspect | Neutral instance method | PostgreSQL utility function |
+| Aspect | Neutral instance method | Relational utility function |
 |---|---|---|
 | Name | `AbstractEntity.getIdType()` | `RelationalEntityUtility.getIdType()` |
 | Signature | `getIdType(): TIdSchemaType` | `getIdType<T extends TTableSchemaWithId>(opts: { entity: T }): string` |
 | Returns | `'string'` \| `'number'` | The id column's `dataType`, or `'unknown'` |
 
-- **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/base.ts). Every engine's entity implements it at the entity level, and `OpenApiSchemas.idParams` uses it to build the right Zod schema for path parameters.
-- **PostgreSQL utility function.** Declared in [`connectors/core/models/entity-utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/entity-utility.ts). It is PostgreSQL-specific: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
+- **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/base.ts). Every engine's entity has it at the entity level, and `OpenApiSchemas.idParams` uses it to build the right Zod schema for path parameters.
+- **Relational utility function.** Declared in [`connectors/relational/core/models/entity-utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/entity-utility.ts). It works for every relational engine: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
 
 ```typescript
 // Neutral - instance method (default 'string'; BaseEntity overrides based on the column)
 const entity = new User();
 entity.getIdType(); // 'string' | 'number'
 
-// PostgreSQL connector - standalone utility inspecting a raw Drizzle schema
+// Relational connectors - standalone utility inspecting a raw Drizzle schema
 import { RelationalEntityUtility } from '@venizia/ignis-connectors/postgres';
-RelationalEntityUtility.getIdType({ entity: User.schema }); // 'string' | 'number' | 'unknown'
+RelationalEntityUtility.getIdType({ entity: User.schema }); // the id column's dataType, such as 'number' or 'bigint'
 ```
 
 ## See also
