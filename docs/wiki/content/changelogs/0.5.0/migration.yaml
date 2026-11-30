@@ -2382,7 +2382,7 @@ tz-enricher-use:
       - "Leave an option you did not write as it is: modifiedAt stays on and deletedAt stays off. created does not change."
       - "Only a plain object with its own boolean use switches a column; anything else throws when the columns are generated, with a message that names the option. An option that is missing or undefined keeps its default."
       - "If an option object is a class instance, or was made with a custom prototype, pass a plain object: it may have worked before and now throws. The type check may not report it."
-      - "The type check reports an enable key, also beside use, and a missing use in typed code, with an error that the object is not assignable to TToggle<...> & { enable?: undefined }, or that use is missing. Untyped code (JavaScript, any, parsed configuration) is not reported: without use it throws, and with use the enable key is not read."
+      - "The type check reports an enable key, also beside use, and a missing use in typed code. Untyped code (JavaScript, any, parsed configuration) is not checked: without use it throws, and with use the enable key is not read."
       - "Other options named enable are not part of this change: do not rename them."
       - "TIsEnabled is removed with no replacement: declare your own type if you used it."
   downgrade:

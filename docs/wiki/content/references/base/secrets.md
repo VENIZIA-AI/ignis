@@ -237,6 +237,8 @@ When a dynamic credential rotates, a live connection pool holding the old creden
 4. Swap in the new client, driver and connector.
 5. Drain the old client with `end()`, or `close()` when it has no `end()`. A `pg` pool's `end()` resolves once checked-out clients are released, so in-flight transactions finish on the old pool while new work uses the new one.
 
+A datasource that opens on first use and is not open yet has nothing to swap: only the settings change (step 2), and the first use opens with them.
+
 > [!WARNING] configure() must read from this.settings
 > Rotation applies new credentials by writing them onto `this.settings` and re-running `configure()`. A `configure()` that builds its pool from a hard-coded connection string, or reads `AppEnvs` directly, will rebuild with **stale** credentials.
 
