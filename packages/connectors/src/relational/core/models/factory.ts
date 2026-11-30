@@ -1,8 +1,7 @@
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import { getTableName } from 'drizzle-orm';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import type { TRelationConfig, TRelationDefinitions, TTableSchemaWithId } from './common';
 import { BaseRelationalEntity } from './base';
-import type { TRelationDefinitions, TTableSchemaWithId } from './common';
 import { RelationDeclarations } from './relations';
 
 /**

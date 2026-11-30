@@ -5,9 +5,14 @@ import { getTableName, is } from 'drizzle-orm';
 import type { AnyColumn, Table } from 'drizzle-orm';
 import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { getTableConfig as getSqliteTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import type { TRelationConfig } from '../../common';
-import { OneRelationSides } from './common';
-import type { IForeignKeyLink, TColumns, TOneMetadata, TOneResolution } from './common';
+import type { TRelationConfig } from './common';
+import { OneRelationSides } from './common/relation-sides';
+import type {
+  IForeignKeyLink,
+  TColumns,
+  TOneMetadata,
+  TOneResolution,
+} from './common/relation-types';
 
 /**
  * The `one` relations of one entity. Written `fields` and `references` are used as written;

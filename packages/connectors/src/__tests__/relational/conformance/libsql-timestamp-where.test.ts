@@ -18,7 +18,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { isoTimestamp } from '@/relational/sqlite/models/common/columns';
+import { isoTimestamp } from '@/relational/sqlite/models/columns';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';
 

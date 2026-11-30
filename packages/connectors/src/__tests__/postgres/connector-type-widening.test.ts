@@ -3,10 +3,8 @@ import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import type { Pool } from 'pg';
 import type { Sql } from 'postgres';
-import type {
-  BasePostgresDataSource,
-  TRelationalConnector,
-} from '@/relational/postgres/datasources';
+import type { BasePostgresDataSource } from '@/relational/postgres/datasources';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 
 type TSchema = Record<string, never>;
 

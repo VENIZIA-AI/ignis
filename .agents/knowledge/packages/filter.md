@@ -99,7 +99,7 @@ type-checked: `'metadata.rank sideways'` satisfies the type, and the runtime ord
 rejects it.
 
 **One narrow, branded exception: `TIsoTimestamp`.** `connectors`' `isoTimestamp` column
-(`relational/{postgres,sqlite}/models/common/columns.ts`) reads back as `string`, but its `toDriver`
+(`relational/{postgres,sqlite}/models/columns.ts`) reads back as `string`, but its `toDriver`
 already accepts a `Date` and converts it - refusing a `Date` in a filter for that column would be the
 type contradicting a conversion the column itself performs. `TIsoTimestamp = string & { readonly
 isoTimestampBrand: unique symbol }`, and `TWhereValue<V>` widens only a `V` that extends it: `V

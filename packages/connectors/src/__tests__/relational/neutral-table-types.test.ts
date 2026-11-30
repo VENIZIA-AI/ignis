@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { sqliteTable, integer, text } from 'drizzle-orm/sqlite-core';
 import type { TTableSchemaWithId } from '@/relational/core/models/common';
-import { RelationalEntityUtility } from '@/relational/core/models/common';
+import { RelationalEntityUtility } from '@/relational/core/models/entity-utility';
 
 const postgresUsers = pgTable('users', {
   id: serial('id').primaryKey(),

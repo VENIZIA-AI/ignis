@@ -6,7 +6,6 @@ import type { IRelationalExtraOptions } from '@/relational/core/repositories/com
 export type {
   IRelationalQueryDialect,
   ITransformedUpdateData,
-  TTableColumns,
 } from '@/relational/core/repositories/common';
 
 /**

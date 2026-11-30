@@ -9,8 +9,7 @@ import { getTableName } from 'drizzle-orm';
 import { index, integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { ScopeFilterUtility } from '@/common';
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import type { TTableSchemaWithId, TRelationConfig } from '@/relational/core/models/common';
 import { RecordingLogger } from '../relational/transaction/recording-logger';
 import { useExecutionRunner } from '../testing/execution-runner';
 

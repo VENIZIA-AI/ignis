@@ -4,7 +4,7 @@ import type { Client } from '@libsql/client';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { DuckTypingUtility } from '@/common/internal';
-import { RelationalDialects } from '@/relational/core/drivers';
+import { RelationalDialects } from '@/relational/core/drivers/driver';
 import { drizzle } from 'drizzle-orm/libsql';
 import type { TSqliteConnection, TSqliteConnector, TSqliteDriver } from './driver';
 

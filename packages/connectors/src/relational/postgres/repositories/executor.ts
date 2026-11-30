@@ -9,7 +9,7 @@ import type {
   IUpdateOptions,
   IWriteResult,
 } from '@/relational/core/repositories/common';
-import type { TRelationalConnector } from '@/relational/postgres/datasources';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { AnyColumn } from 'drizzle-orm';

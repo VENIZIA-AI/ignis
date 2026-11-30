@@ -14,7 +14,7 @@ Exhaustive reference for the `@model` decorator, the entity class hierarchy, and
 - [`packages/connectors/src/relational/core/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/base.ts) - relational entity `BaseRelationalEntity`
 - [`packages/connectors/src/relational/core/models/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/factory.ts) - `ModelFactory.defineEntity`, `TDefinedEntityClass`
 - [`packages/connectors/src/relational/core/models/relations.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/relations.ts) - `one`, `many`, `toRelationConfigs`
-- [`packages/connectors/src/relational/core/repositories/dialect/relations/one.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/dialect/relations/one.ts) - how a `one` relation finds its columns
+- [`packages/connectors/src/relational/core/models/one-relation.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/one-relation.ts) - how a `one` relation finds its columns
 - [`packages/connectors/src/relational/postgres/models/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/models/index.ts) - the `BaseEntity`/`BasePostgresEntity` aliases
 - [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` decorator
 - [`packages/connectors/src/relational/postgres/models/enrichers`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/models/enrichers) - schema enrichers
@@ -149,7 +149,7 @@ When the `@model` decorator is applied:
 
 Relational entity class, wrapping a Drizzle ORM schema. Extends the neutral `AbstractEntity`.
 
-`Source ->` [`packages/connectors/src/relational/core/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/base.ts) - `packages/connectors/src/relational/postgres/models/base.ts` only re-exports it
+`Source ->` [`packages/connectors/src/relational/core/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/base.ts) - `packages/connectors/src/relational/postgres/models/index.ts` re-exports it
 
 ### Purpose
 
@@ -936,7 +936,7 @@ type TTableInsert<T extends TTableSchemaWithId> = T['$inferInsert'];
 
 Configuration for entity relationships.
 
-`Source ->` [`packages/connectors/src/relational/core/repositories/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/common/types.ts)
+`Source ->` [`packages/connectors/src/relational/core/models/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/common/types.ts)
 
 ```typescript
 type TRelationConfig = {
@@ -1034,7 +1034,7 @@ There are two distinct `getIdType`s in the framework - do not confuse them.
 | Returns | `'string'` \| `'number'` | The id column's `dataType`, or `'unknown'` |
 
 - **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/base.ts). Every engine's entity implements it at the entity level, and `OpenApiSchemas.idParams` uses it to build the right Zod schema for path parameters.
-- **PostgreSQL utility function.** Declared in [`connectors/core/models/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/common/types.ts). It is PostgreSQL-specific: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
+- **PostgreSQL utility function.** Declared in [`connectors/core/models/entity-utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/entity-utility.ts). It is PostgreSQL-specific: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
 
 ```typescript
 // Neutral - instance method (default 'string'; BaseEntity overrides based on the column)

@@ -1,5 +1,5 @@
 import type { TErrorDefinition, TRegisterErrors } from '@venizia/ignis-helpers/core';
-import type { IStatementResult } from '@/relational/core/drivers';
+import type { IStatementResult } from './driver';
 import { ErrorScopes, getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 

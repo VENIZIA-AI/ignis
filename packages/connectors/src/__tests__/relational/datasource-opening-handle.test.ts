@@ -9,7 +9,7 @@ import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { TRelationalDataSourceOpening } from '@/relational/core/datasources/common';
 import type { TTableInsert, TTableObject } from '@/relational/core/models';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';

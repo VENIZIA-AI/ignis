@@ -117,7 +117,7 @@ second-resolution text that `isoTimestamp` does not round-trip.
 export declare const ISO_TIMESTAMP_NOW = "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))";
 ```
 
-Source: `packages/connectors/src/relational/sqlite/models/common/columns.ts`
+Source: `packages/connectors/src/relational/sqlite/models/columns.ts`
 
 ## `isoTimestamp`
 
@@ -139,7 +139,7 @@ export declare const isoTimestamp: (name: string) => import("drizzle-orm/sqlite-
 }>;
 ```
 
-Source: `packages/connectors/src/relational/sqlite/models/common/columns.ts`
+Source: `packages/connectors/src/relational/sqlite/models/columns.ts`
 
 ## `ISqliteDataSource`
 
@@ -874,7 +874,7 @@ A text column as `text(name)` first builds it, before any modifier.
 export type TSQLiteTextColumn = SQLiteTextBuilderInitial<string, [string, ...string[]], undefined>;
 ```
 
-Source: `packages/connectors/src/relational/sqlite/models/common/columns.ts`
+Source: `packages/connectors/src/relational/sqlite/models/columns.ts`
 
 ## `TTableInsert`
 

@@ -5,11 +5,12 @@ import type { ILogger } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSource, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 // Deep import, not a barrel: `discoverSchema()` below is the only production call site that needs
-// `RelationsFactory.create`, so the install runs from here rather than `dialect/relations/create.ts` - nothing else
+// `RelationsFactory.create`, so the install runs from here rather than `models/relation-factory.ts` - nothing else
 // value-imports that file's `RelationsFactory` export, and a `sideEffects: false` bundler drops an
 // unused export's module body even when it is reachable through a barrel `export *` chain (verified
 // with `bun build --target=browser`, the tool `make purity` uses).
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import { CommitOutcomes } from '@/relational/core/drivers';
 import type { IRelationalConnection } from '@/relational/core/drivers';
 import { AbstractRelationalDataSource } from './abstract';
 import type {
@@ -17,7 +18,6 @@ import type {
   IRelationalTransaction,
   TRelationalTransactionOptions,
 } from './common';
-import { CommitOutcomes } from './errors';
 import { RelationPairing } from './relation-pairing';
 import type { ITransactionEnd } from './transaction-lifecycle';
 import { TransactionLifecycle, TransactionStates } from './transaction-lifecycle';

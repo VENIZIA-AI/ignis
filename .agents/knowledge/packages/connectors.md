@@ -264,7 +264,7 @@ on first read, once (a thunk run at definition throws for a table declared later
 `schema` is widened to `Table` on the base and a row read through it would take `Table`'s index
 signature - plus the relation rows; a model without relations gets a plain row.
 
-`one` resolves its columns in `RelationsFactory.create` (`repositories/dialect/relations/`: `one.ts` resolves a `one`, `many.ts` configures a `many`, `create.ts` builds both), for the keyed form
+`one` resolves its columns in `RelationsFactory.create` (`core/models/`: `one-relation.ts` resolves a `one`, `many-relation.ts` configures a `many`, `relation-factory.ts` builds both), for the keyed form
 and hand-written arrays alike:
 
 - Written `fields` + `references` are used as written. Only one of them throws.
@@ -677,7 +677,7 @@ catch rather than prove it absent.
   installed. Optional spares `./http` and the three search entries, which import neither. `@venizia/ignis` still requires them.
 - `make build` type-checks `src` and `src/__tests__` before emitting, so a type error in a test blocks
   the production build. See [build system](/process/build-system.md).
-- `isoTimestamp` (`relational/{postgres,sqlite}/models/common/columns.ts`) declares its column's
+- `isoTimestamp` (`relational/{postgres,sqlite}/models/columns.ts`) declares its column's
   `data` as `string | TIsoTimestamp`, not bare `string`. `TIsoTimestamp` is a branded type owned by
   `filter` (`connectors` depends on `filter`, never the other way), and it is what lets
   `TWhereValue<V>` admit a `Date` for this column only - its own `toDriver` already converts one. The

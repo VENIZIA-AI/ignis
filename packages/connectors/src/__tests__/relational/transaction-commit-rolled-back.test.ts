@@ -1,5 +1,5 @@
 import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { TransactionErrors } from '@/relational/core/datasources';
+import { TransactionErrors } from '@/relational/core/drivers';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { NodePostgresDriver } from '@/relational/postgres/drivers/node-postgres';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';

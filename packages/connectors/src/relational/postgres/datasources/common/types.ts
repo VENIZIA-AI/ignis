@@ -6,21 +6,9 @@ import type {
   TRelationalTransactionOptions,
 } from '@/relational/core/datasources/common';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import type { Pool } from 'pg';
 import { ConstClass } from '@venizia/ignis-helpers/common';
-
-/**
- * Drizzle connector for any Postgres driver: `NodePgDatabase` and `PostgresJsDatabase` both extend
- * `PgDatabase`, differing only in the query-result HKT.
- */
-export type TRelationalConnector<
-  DataSourceSchema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
-> = PgDatabase<PgQueryResultHKT, DataSourceSchema>;
-
-/** Alias of {@link TRelationalConnector}: a Drizzle connector for any Postgres driver. */
-export type TAnyConnector<DataSourceSchema extends TAnyDataSourceSchema = TAnyDataSourceSchema> =
-  TRelationalConnector<DataSourceSchema>;
 
 /** Postgres transaction isolation levels accepted by `isolationLevel`. */
 export class IsolationLevels extends ConstClass {

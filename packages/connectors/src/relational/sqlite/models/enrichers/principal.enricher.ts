@@ -4,7 +4,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
-import type { TSQLiteTextColumn } from '../common/columns';
+import type { TSQLiteTextColumn } from '../columns';
 import { integer, text } from 'drizzle-orm/sqlite-core';
 import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types';
 

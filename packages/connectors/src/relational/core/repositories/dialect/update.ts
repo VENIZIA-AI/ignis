@@ -1,10 +1,10 @@
 import { EchoUtility } from '@/common/internal';
-import type { TTableSchemaWithId } from '@/relational/core/models/common';
+import type { TTableSchemaWithId, TTableColumns } from '@/relational/core/models/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import type { ITransformedUpdateData, TTableColumns } from '../common';
-import { TableColumnCache } from '../common';
+import type { ITransformedUpdateData } from '../common';
+import { TableColumnCache } from '@/relational/core/models/column-cache';
 import { JsonPathUtility } from './internal';
 
 /**

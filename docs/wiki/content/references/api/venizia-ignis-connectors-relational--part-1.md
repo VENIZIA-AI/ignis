@@ -156,7 +156,7 @@ export declare class CommitOutcomes {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/datasources/errors.ts`
+Source: `packages/connectors/src/relational/core/drivers/errors.ts`
 
 ## `DefaultRelationalRepository`
 

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { SQL } from 'drizzle-orm';
 import { DuckTypingUtility } from '@/common/internal';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import { jsonb, pgTable, PgDialect, serial, varchar } from 'drizzle-orm/pg-core';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PersistableRepository } from '@/relational/postgres/repositories';

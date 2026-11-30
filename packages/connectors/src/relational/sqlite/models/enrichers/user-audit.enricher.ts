@@ -1,7 +1,7 @@
 import { AuditUserResolver } from '@/relational/core/models/enrichers';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
-import type { TSQLiteTextColumn } from '../common/columns';
+import type { TSQLiteTextColumn } from '../columns';
 import { integer, text } from 'drizzle-orm/sqlite-core';
 import type {
   TColumnDefinitions,

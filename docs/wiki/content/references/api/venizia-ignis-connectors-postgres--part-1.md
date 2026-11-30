@@ -338,7 +338,7 @@ export declare const isoTimestamp: (name: string, config?: {
 }>;
 ```
 
-Source: `packages/connectors/src/relational/postgres/models/common/columns.ts`
+Source: `packages/connectors/src/relational/postgres/models/columns.ts`
 
 ## `PersistableRepository`
 
@@ -757,7 +757,7 @@ Alias of {@link TRelationalConnector}: a Drizzle connector for any Postgres driv
 export type TAnyConnector<DataSourceSchema extends TAnyDataSourceSchema = TAnyDataSourceSchema> = TRelationalConnector<DataSourceSchema>;
 ```
 
-Source: `packages/connectors/src/relational/postgres/datasources/common/types.ts`
+Source: `packages/connectors/src/relational/postgres/drivers/driver.ts`
 
 ## `TBigIntMode`
 
@@ -991,7 +991,7 @@ Drizzle connector for any Postgres driver: `NodePgDatabase` and `PostgresJsDatab
 export type TRelationalConnector<DataSourceSchema extends TAnyDataSourceSchema = TAnyDataSourceSchema> = PgDatabase<PgQueryResultHKT, DataSourceSchema>;
 ```
 
-Source: `packages/connectors/src/relational/postgres/datasources/common/types.ts`
+Source: `packages/connectors/src/relational/postgres/drivers/driver.ts`
 
 ## `TRelationalDriver`
 

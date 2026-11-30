@@ -1,5 +1,5 @@
 import type { IUniqueKey, TTableSchemaWithId } from './common';
-import { UniqueKeyReader } from './common/unique-key-reader';
+import { UniqueKeyReader } from './unique-key-reader';
 
 /**
  * Typed handles on the unique keys a table declares, for `upsert({ on })`. Declare each one once, next to the table or

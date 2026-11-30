@@ -1,12 +1,17 @@
 import type { TIdSchemaType, TSchemaType } from '@venizia/ignis-kernel';
 import { AbstractEntity, SchemaTypes } from '@venizia/ignis-kernel';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import type {
+  TRelationConfig,
+  IEntity,
+  TTableInsert,
+  TTableObject,
+  TTableSchemaWithId,
+} from './common';
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { createSchemaFactory } from 'drizzle-zod';
 import type { Table } from 'drizzle-orm';
-import type { IEntity, TTableInsert, TTableObject, TTableSchemaWithId } from './common';
-import { RelationalEntityUtility } from './common';
+import { RelationalEntityUtility } from './entity-utility';
 
 /** Lazy singleton, shared by every entity. */
 let schemaFactory: ReturnType<typeof createSchemaFactory> | undefined;

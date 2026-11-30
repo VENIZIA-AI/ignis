@@ -1,8 +1,7 @@
-import type { TRequestFilterClause } from '@venizia/ignis-kernel';
 import type {
+  TRequestFilterClause,
   IExtraOptions,
   IModelAccessThroughSettings,
-  RelationTypes,
   ScopeFilters,
   TDrizzleQueryOptions,
   TFilter,
@@ -17,40 +16,12 @@ import type {
   IRelationalDataSource,
   IRelationalTransaction,
 } from '@/relational/core/datasources/common';
-import type { TTableObject, TTableSchemaWithId } from '@/relational/core/models/common';
 import type {
-  AnyColumn,
-  createTableRelationsHelpers,
-  getTableColumns,
-  SQL,
-  SQLWrapper,
-} from 'drizzle-orm';
-
-/** Entity relationship config (one-to-one/many-to-one, one-to-many); Drizzle-specific. */
-export type TRelationConfig = {
-  name: string;
-} & (
-  | {
-      type: typeof RelationTypes.ONE;
-      schema: TTableSchemaWithId;
-      /** `fields` and `references` may be left out: they are read off the table's foreign key. */
-      metadata?: Partial<
-        NonNullable<
-          Parameters<ReturnType<typeof createTableRelationsHelpers>[typeof RelationTypes.ONE]>[1]
-        >
-      >;
-    }
-  | {
-      type: typeof RelationTypes.MANY;
-      schema: TTableSchemaWithId;
-      metadata: Parameters<
-        ReturnType<typeof createTableRelationsHelpers>[typeof RelationTypes.MANY]
-      >[1];
-    }
-);
-
-/** The column map of a table, as returned by Drizzle's `getTableColumns`. */
-export type TTableColumns = ReturnType<typeof getTableColumns>;
+  TRelationConfig,
+  TTableObject,
+  TTableSchemaWithId,
+} from '@/relational/core/models/common';
+import type { AnyColumn, SQL, SQLWrapper } from 'drizzle-orm';
 
 /** The engine-neutral query-dialect surface a repository consumes via `dataSource.getQueryDialect()`, never constructed inside the repository. */
 export interface IRelationalQueryDialect {

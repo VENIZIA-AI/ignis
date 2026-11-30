@@ -48,11 +48,11 @@ import type {
   IRelationalExtraOptions,
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-  TRelationConfig,
   TRelationalConnectorOf,
   TRelationalTransactionOf,
   TRelationalTransactionOptionsOf,
 } from '../common';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import { ScopeFilterDenial } from '../common';
 import { ScopeWriteGuard } from '../common/scope-write-guard';
 import { ScopeResolution } from '../common/scope-filter';

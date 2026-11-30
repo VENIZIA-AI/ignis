@@ -24,7 +24,12 @@ import {
   ScopeOperations,
   Sorts,
 } from '@venizia/ignis-kernel';
-import type { TTableObject, TTableSchemaWithId } from '@/relational/core/models/common';
+import type {
+  TTableObject,
+  TTableSchemaWithId,
+  TRelationConfig,
+  TTableColumns,
+} from '@/relational/core/models/common';
 import { type MetadataRegistry } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
@@ -46,8 +51,8 @@ import {
   type SQL,
   type SQLWrapper,
 } from 'drizzle-orm';
-import type { TRelationConfig, TTableColumns } from '../common';
-import { ScopeFilterDenial, ScopeResolution, TableColumnCache } from '../common';
+import { ScopeFilterDenial, ScopeResolution } from '../common';
+import { TableColumnCache } from '@/relational/core/models/column-cache';
 import { DateOperandUtility, JsonPathUtility } from './internal';
 
 /** Operators whose scalar operand determines the JSON numeric-cast need in jsonNeedsNumericCast. */
