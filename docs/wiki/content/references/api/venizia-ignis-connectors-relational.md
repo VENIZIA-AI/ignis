@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-connectors/relational, from the bui
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-81 exports, 81 with TSDoc.
+82 exports, 82 with TSDoc.
 
 The declarations are on 3 pages; each export below links to its own.
 
@@ -38,6 +38,10 @@ The declarations are on 3 pages; each export below links to its own.
 ## `FilterBuilder`
 
 *class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#filterbuilder)
+
+## `IConnectorDriver`
+
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#iconnectordriver)
 
 ## `ICountOptions`
 
@@ -105,31 +109,31 @@ The declarations are on 3 pages; each export below links to its own.
 
 ## `IRelationalTransaction`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#irelationaltransaction)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#irelationaltransaction)
 
 ## `IRemoveOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#iremoveoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#iremoveoptions)
 
 ## `ISelectOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#iselectoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#iselectoptions)
 
 ## `IStatementResult`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#istatementresult)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#istatementresult)
 
 ## `ITransformedUpdateData`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#itransformedupdatedata)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#itransformedupdatedata)
 
 ## `IUniqueKey`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#iuniquekey)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#iuniquekey)
 
 ## `IUpdateOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#iupdateoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#iupdateoptions)
 
 ## `IWriteResult`
 
@@ -173,11 +177,11 @@ The declarations are on 3 pages; each export below links to its own.
 
 ## `RelationalBaseRepository`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#relationalbaserepository)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#relationalbaserepository)
 
 ## `RelationalDialects`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#relationaldialects)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#relationaldialects)
 
 ## `RelationalEntityUtility`
 

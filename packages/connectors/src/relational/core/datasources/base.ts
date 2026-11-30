@@ -1,6 +1,6 @@
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { RelationBuilderRegistry, type TRelationBuilder } from '@venizia/ignis-kernel';
-import type { TClass } from '@venizia/ignis-helpers/common';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSource, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
@@ -11,9 +11,14 @@ import type { IDataSource, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 // with `bun build --target=browser`, the tool `make purity` uses).
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { CommitOutcomes } from '@/relational/core/drivers';
-import type { IRelationalConnection } from '@/relational/core/drivers';
+import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
+import type {
+  IRelationalQueryDialect,
+  IRelationalQueryExecutor,
+} from '@/relational/core/query/common';
 import { AbstractRelationalDataSource } from './abstract';
 import type {
+  IRelationalDataSource,
   TRelationalDataSourceOpening,
   IRelationalTransaction,
   TRelationalTransactionOptions,
@@ -75,24 +80,32 @@ class ConnectionTransaction<TConnector>
   }
 }
 
-/** Base DataSource with schema auto-discovery from registered repositories. */
+/** Base of a full SQL engine: adds schema auto-discovery from registered repositories, the query ports, transactions and opening on first use. */
 export abstract class BaseRelationalDataSource<
   Settings extends object = {},
   Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
   ConfigurableOptions extends object = {},
   Client = unknown,
   TConnector = unknown,
-> extends AbstractRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector> {
-  constructor(opts: { name: string; config: Settings; schema?: Schema }) {
-    super({ scope: opts.name });
-
-    this.name = opts.name;
-    this.settings = opts.config;
-
-    if (opts.schema) {
-      this.schema = opts.schema;
-    }
+>
+  extends AbstractRelationalDataSource<
+    Settings,
+    Schema,
+    ConfigurableOptions,
+    Client,
+    TConnector,
+    IRelationalDriver<TConnector>
+  >
+  implements IRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector>
+{
+  /** Every repository verb and `beginTransaction()` awaits `ensureOpen()` first, so a relational datasource can open on first use. */
+  protected override supportsDeferredOpen(): boolean {
+    return true;
   }
+
+  abstract getConnectionString(): TValueOrPromise<string>;
+  abstract getQueryDialect(): IRelationalQueryDialect;
+  abstract getQueryExecutor(): IRelationalQueryExecutor<TConnector>;
 
   /** Auto-discovers schema from repositories if not manually provided. */
   override getSchema(): Schema {

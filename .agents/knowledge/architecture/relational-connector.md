@@ -42,8 +42,8 @@ same shape.
 ## The split
 
 ```
-AbstractRelationalDataSource   relational/core/datasources/abstract.ts   (connector/pool/driver wiring; dialect + executor abstract)
-└── BaseRelationalDataSource   relational/core/datasources/base.ts       (schema discovery, transaction skeleton; BEGIN text abstract)
+AbstractRelationalDataSource   relational/core/datasources/abstract.ts   (client/driver/connector lifecycle; a raw-SQL engine extends it)
+└── BaseRelationalDataSource   relational/core/datasources/base.ts       (dialect + executor abstract, schema discovery, transaction skeleton; BEGIN text abstract)
     ├── AbstractPostgresDataSource   relational/postgres/datasources/abstract.ts   (supplies PostgresQueryDialect + PostgresQueryExecutor)
     │   └── BasePostgresDataSource   relational/postgres/datasources/base.ts       (supplies "BEGIN TRANSACTION ISOLATION LEVEL ...")
     └── AbstractSqliteDataSource     relational/sqlite/datasources/abstract.ts     (supplies SqliteQueryDialect + SqliteQueryExecutor)
@@ -274,7 +274,7 @@ named `getError` rather than emit an empty `with` clause that would surface much
 
 ## Rotation drains by capability, not by class
 
-`AbstractDriverDataSource.onSecretRotated()` (the neutral root the relational root extends) soft-evicts three clients - a half-built one when
+`AbstractRelationalDataSource.onSecretRotated()` soft-evicts three clients - a half-built one when
 `configure()` throws, the rebuilt one when the driver fails to wire, and the old one after a
 successful swap. All three go through `drainClient()`, which **probes for `end()` and falls back to
 `close()`**. The verb is not portable: `pg.Pool` and postgres.js end, PGlite and libsql close.

@@ -1,5 +1,5 @@
-import type { IRawSqlConnector, IRawSqlResult, TRawSqlDriver, TRawSqlQuery } from '@/raw-sql';
-import { BaseRawSqlDataSource } from '@/raw-sql';
+import { AbstractRelationalDataSource } from '@/relational/core/datasources';
+import type { IConnectorDriver } from '@/relational/core/drivers';
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { datasource } from '@venizia/ignis-kernel';
 
@@ -24,12 +24,11 @@ export class FakeClient {
   }
 }
 
-/** The extra method proves the repository sees the connector's own type, not `IRawSqlConnector`. */
-export class FakeConnector implements IRawSqlConnector {
+/** The extra method proves a caller sees the connector's own type. */
+export class FakeConnector {
   constructor(private readonly client: FakeClient) {}
 
-  async execute(query: TRawSqlQuery): Promise<IRawSqlResult> {
-    const statement = typeof query === 'string' ? query : JSON.stringify(query);
+  async execute(statement: string): Promise<{ rows: Array<Record<string, unknown>> }> {
     const result = await this.client.run(statement);
 
     return { rows: result };
@@ -40,7 +39,7 @@ export class FakeConnector implements IRawSqlConnector {
   }
 }
 
-export class FakeDriver implements TRawSqlDriver<FakeConnector, FakeClient> {
+export class FakeDriver implements IConnectorDriver<FakeConnector, FakeClient> {
   readonly client: FakeClient;
 
   constructor(opts: { client: FakeClient }) {
@@ -65,8 +64,10 @@ export interface IFakeSettings {
   token?: string;
 }
 
-export abstract class FakeEngineDataSource extends BaseRawSqlDataSource<
+export abstract class FakeEngineDataSource extends AbstractRelationalDataSource<
   IFakeSettings,
+  TAnyDataSourceSchema,
+  {},
   FakeClient,
   FakeConnector
 > {
@@ -87,7 +88,11 @@ export abstract class FakeEngineDataSource extends BaseRawSqlDataSource<
 @datasource({ driver: FakeDriver })
 export class FakeDataSource extends FakeEngineDataSource {
   constructor() {
-    super({ name: 'fake-engine', config: { host: 'analytics.local', token: 'old' } });
+    super({
+      name: 'fake-engine',
+      config: { host: 'analytics.local', token: 'old' },
+      schema: {},
+    });
   }
 }
 

@@ -12,7 +12,7 @@ tags: [packages, connectors, drizzle, relational, search, browser]
 - [The root barrel is the abstract tiers, and only those](#the-root-barrel-is-the-abstract-tiers-and-only-those)
 - [`./http` - a datasource whose transport is not a database](#http---a-datasource-whose-transport-is-not-a-database)
 - [`./testing` - test doubles, never a production import](#testing---test-doubles-never-a-production-import)
-- [The 16 published sub-paths](#the-16-published-sub-paths)
+- [The 15 published sub-paths](#the-15-published-sub-paths)
 - [`core` re-exports it, and the two roots carry different symbols](#core-re-exports-it-and-the-two-roots-carry-different-symbols)
 - [Two ways to declare a model, both supported](#two-ways-to-declare-a-model-both-supported)
 - [What it owns](#what-it-owns)
@@ -176,7 +176,7 @@ count goes up, before `commitError`/`rollbackError`; a throw from a hook fails t
 of its own: its connector is the Postgres `TRelationalConnector`, so `PostgresTransactionDouble` is its double.
 `RepositoryDouble.withTransactions({ repository, transaction, source, logger? })` gives a hand-made repository double the real `runInTransaction`, `rollbackOwnedTransaction` and `resolveEndedByExecute` read off `source.prototype`, a repository class the caller passes (never reimplemented, and the testing entry imports no repository code: the clean-install check loads it without `drizzle-orm`), plus a `beginTransaction` that returns `transaction` and a logger.
 
-## The 16 published sub-paths
+## The 15 published sub-paths
 
 Every peer is optional in `peerDependenciesMeta`; a sub-path needs what it imports. Measured on
 `dist` (static import graph, 2026-09-19): the root barrel imports `drizzle-orm` (with `/pg-core` and
@@ -195,9 +195,7 @@ by `make clean-install-connectors` - see [release and publish](/process/release-
 |---|---|---|---|
 | `.` | `relational/core` + `search/core` | none | yes |
 | `/relational` | `relational/core` | none | yes |
-| `/postgres` | `common` | `AbstractDriverDataSource` (driver wiring, close once, secret rotation, drain), `IConnectorDriver`, the scope filter |
-| `raw-sql` | `BaseRawSqlDataSource`, `BaseRawSqlRepository`, `IRawSqlConnector` (`execute(query)` returns `{ rows }`), `TRawSqlDriver` - for an engine that only runs SQL; published as `./raw-sql`; no engine connector ships |
-| `relational/postgres` | `drizzle-orm/pg-core` only | yes |
+| `/postgres` | `relational/postgres` | `drizzle-orm/pg-core` only | yes |
 | `/postgres/node-postgres` | `NodePostgresDriver` | `pg` | no - `pg` requires `util/types` |
 | `/postgres/postgres-js` | `PostgresJsDriver` | `postgres` | no - `postgres` requires `tls` |
 | `/postgres/pglite` | `PGliteDriver` | `@electric-sql/pglite` | yes, with the vendor externalised |
@@ -326,7 +324,8 @@ shipped, so nothing migrates from it.
 
 | Tier | What lives there |
 |---|---|
-| `relational/core` | `AbstractRelationalDataSource`, `BaseRelationalDataSource`, the `IRelationalDriver` contract, `BaseRelationalEntity`, `ModelFactory` with `one`/`many`/`TEntityObject`, `RecursiveTreeSql`, the five-class repository chain, `FilterBuilder`, `RelationalUpdateBuilder`, `RelationalMigrationRunner`, `AuditUserResolver` |
+| `common` | `ScopeFilterUtility`, the scope filter |
+| `relational/core` | `AbstractRelationalDataSource`, `BaseRelationalDataSource`, the `IConnectorDriver` and `IRelationalDriver` contracts, `BaseRelationalEntity`, `ModelFactory` with `one`/`many`/`TEntityObject`, `RecursiveTreeSql`, the five-class repository chain, `FilterBuilder`, `RelationalUpdateBuilder`, `RelationalMigrationRunner`, `AuditUserResolver` |
 | `relational/postgres` | `BasePostgresDataSource`, three drivers, the column enrichers (`Postgres*Enricher` classes with `generateColumnDefs` and `enrich`; `Sqlite*Enricher` is the SQLite twin), `DefaultCRUDRepository` and its chain, `PostgresQueryDialect`, `IsolationLevels` |
 | `relational/postgres/supabase` | `PoolerModes`, `SupabasePooler` and `SupabaseRls` |
 | `relational/sqlite` | `BaseSqliteDataSource`, `LibSqlDriver`, `DefaultSqliteRepository` and its chain, `SqliteQueryDialect`, `SqliteBeginModes` |
@@ -584,8 +583,8 @@ the cache.
 
 ## Every published sub-path is probed, and eight rows are waived
 
-`scripts/checks/purity/manifest.ts` derives its rows from this package's `exports` map, so all 17 entries
-(the root and the 16 sub-paths) are measured. It used to carry three hand-written rows - the root, `relational/core` and the PGlite
+`scripts/checks/purity/manifest.ts` derives its rows from this package's `exports` map, so all 16 entries
+(the root and the 15 sub-paths) are measured. It used to carry three hand-written rows - the root, `relational/core` and the PGlite
 driver - and reported `11/11` green while saying nothing about the other eleven. No ESLint rule
 guards this package either: `.configs/lints/eslint.config.mjs` is `namingConventionConfigs` alone, unlike `core-worker`,
 which adds a `no-restricted-globals` and `no-restricted-imports` layer.

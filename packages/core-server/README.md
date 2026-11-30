@@ -143,7 +143,7 @@ you use.
 `nodemailer` or `@connectrpc/connect`) when you configure it.
 
 The root re-exports the Postgres entry of `@venizia/ignis-connectors` and nothing else of it. Every other
-connector (a Postgres driver, SQLite, PGlite, search, `/raw-sql`, `/http`) is imported from
+connector (a Postgres driver, SQLite, PGlite, search, `/http`) is imported from
 `@venizia/ignis-connectors`, so an app that uses one lists that package as a dependency. The kernel is
 re-exported in full from the root.
 

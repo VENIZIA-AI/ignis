@@ -59,7 +59,7 @@ const MIN_ENTRIES: Record<string, number> = {
   '@venizia/dev-configs': 7,
   '@venizia/ignis': 7,
   '@venizia/ignis-boot': 6,
-  '@venizia/ignis-connectors': 17,
+  '@venizia/ignis-connectors': 16,
   '@venizia/ignis-filter': 2,
   '@venizia/ignis-helpers': 17,
   '@venizia/ignis-inversion': 1,

@@ -161,8 +161,9 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 AbstractDataSource extends BaseHelper             # engine-neutral - no client, no Drizzle
   └── AbstractRelationalDataSource                # SQL branch root - client, driver, connector slots
         │                                           wireDriverFromMetadata(), useDriver()
-        │                                           getConnectionString() is abstract here
+        │                                           a raw-SQL engine extends this class
         └── BaseRelationalDataSource              # still engine-neutral
+              │                                     getConnectionString(), dialect and executor are abstract here
               │                                     getSchema(), discoverSchema()
               │                                     hasDiscoverableModels()
               │                                     getCapabilities() -> { transactions: true }

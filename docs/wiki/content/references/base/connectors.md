@@ -117,6 +117,7 @@ import { BaseRelationalDataSource, DefaultRelationalRepository } from '@venizia/
 ### Add a new engine connector
 
 - **Mirror the shape.** Under `packages/connectors/src/<tier>/<engine>/`, add a `datasources/` extending the tier's base datasource. A relational engine adds a `query/` with its query dialect and executor, and a `repositories/` binding each rung of the tier's ladder. A search engine uses the repositories of `search/core/` and adds a `repositories/dialect/` with its query dialect. Add a `models/` extending the tier's entity too, if the engine needs entity definitions.
+- **An engine that only runs SQL** needs no new folder: its datasource extends `AbstractRelationalDataSource`. See [Raw SQL Engines](/guides/core-concepts/persistent/raw-sql).
 - **Override transactions only if supported.** Override `getCapabilities()` and `beginTransaction()` only if the engine truly supports transactions - otherwise inherit the neutral `NotSupported` default.
 - **Export as a subpath.** Add the connector to `package.json` `exports` as `./<engine>` in `@venizia/ignis-connectors`. If its driver is an optional peer dependency, keep it out of the root barrel and register it as a subpath-only export instead, mirroring sqlite, typesense and meilisearch.
 - **Do not re-export the tier's names.** Publishing `BaseRelationalDataSource` from your engine subpath would put two different classes behind one name.
