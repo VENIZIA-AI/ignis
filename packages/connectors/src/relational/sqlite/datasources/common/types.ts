@@ -4,7 +4,7 @@ import type {
   IRelationalTransaction,
   TRelationalTransactionOptions,
 } from '@/relational/core/datasources/common';
-import type { IRelationalQueryDialect } from '@/relational/core/repositories/common';
+import type { IRelationalQueryDialect } from '@/relational/core/query/common';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';

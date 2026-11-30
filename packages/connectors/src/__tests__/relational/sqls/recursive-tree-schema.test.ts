@@ -4,10 +4,7 @@ import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { PgDialect, pgSchema, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { sqliteTable, SQLiteSyncDialect, text as sqliteText } from 'drizzle-orm/sqlite-core';
-import {
-  RecursiveTreeDirections,
-  RecursiveTreeSql,
-} from '@/relational/core/repositories/sqls/recursive-tree';
+import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
 
 const commerce = pgSchema('commerce');
 

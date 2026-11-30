@@ -8,7 +8,7 @@ import type {
   ISelectOptions,
   IUpdateOptions,
   IWriteResult,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
 import { NotSupportedUtility } from '@venizia/ignis-kernel';
 import type { ILogger } from '@venizia/ignis-helpers/core';

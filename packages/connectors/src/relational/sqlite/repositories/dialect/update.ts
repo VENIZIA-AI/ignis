@@ -1,7 +1,7 @@
 import type { TTableSchemaWithId } from '@/relational/core/models/common';
-import type { ITransformedUpdateData } from '@/relational/core/repositories/common';
+import type { ITransformedUpdateData } from '@/relational/core/query/common';
 import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { RelationalUpdateBuilder } from '@/relational/core/repositories/dialect';
+import { RelationalUpdateBuilder } from '@/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { SqliteJsonPathUtility } from './internal';

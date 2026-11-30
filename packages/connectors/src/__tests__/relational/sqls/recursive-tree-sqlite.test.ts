@@ -2,10 +2,7 @@ import { Database } from 'bun:sqlite';
 import { describe, expect, test } from 'bun:test';
 import { integer, sqliteTable, SQLiteSyncDialect, text } from 'drizzle-orm/sqlite-core';
 import { sql } from 'drizzle-orm';
-import {
-  RecursiveTreeDirections,
-  RecursiveTreeSql,
-} from '@/relational/core/repositories/sqls/recursive-tree';
+import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
 
 const dialect = new SQLiteSyncDialect();
 

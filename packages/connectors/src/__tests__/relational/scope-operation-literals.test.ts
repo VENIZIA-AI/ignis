@@ -13,7 +13,7 @@ const ROW_SCOPE_FILES = [
   'src/relational/core/repositories/core/persistable.ts',
   'src/relational/core/repositories/core/readable.ts',
   'src/relational/core/repositories/core/soft-deletable.ts',
-  'src/relational/core/repositories/dialect/filter.ts',
+  'src/relational/core/query/filter.ts',
 ];
 
 /** Comments name the operations in prose; only code may not spell them. */

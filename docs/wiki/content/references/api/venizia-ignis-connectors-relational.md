@@ -129,7 +129,7 @@ The declarations are on 3 pages; each export below links to its own.
 
 ## `IUpdateOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#iupdateoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#iupdateoptions)
 
 ## `IWriteResult`
 
@@ -177,7 +177,7 @@ The declarations are on 3 pages; each export below links to its own.
 
 ## `RelationalDialects`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-3#relationaldialects)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#relationaldialects)
 
 ## `RelationalEntityUtility`
 

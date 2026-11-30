@@ -1,9 +1,11 @@
 import type { ITransaction, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { IRelationalQueryDialect } from '@/relational/postgres/repositories/common';
+import type {
+  IRelationalQueryDialect,
+  IRelationalQueryExecutor,
+} from '@/relational/core/query/common';
 import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
 import { PostgresQueryExecutor } from '@/relational/postgres/repositories/executor';
 import { BaseRelationalDataSource } from '@/relational/core/datasources';
-import type { IRelationalQueryExecutor } from '@/relational/core/repositories/common';
 import type { Pool } from 'pg';
 import type { IDatabaseTransaction } from './common';
 import type { TRelationalConnector } from '@/relational/postgres/drivers';

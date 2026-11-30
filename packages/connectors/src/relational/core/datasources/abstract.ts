@@ -10,7 +10,7 @@ import type {
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 
 /**
  * SQL branch root: connector, pool, transactions. Engine-neutral - dialect and executor are

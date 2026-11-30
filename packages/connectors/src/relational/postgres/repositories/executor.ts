@@ -8,7 +8,7 @@ import type {
   ISelectOptions,
   IUpdateOptions,
   IWriteResult,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';

@@ -1,7 +1,7 @@
 import type { TQueryOperatorHandlers } from '@venizia/ignis-kernel';
 import { Sorts } from '@venizia/ignis-kernel';
 import type { TTableColumns } from '@/relational/core/models/common';
-import { FilterBuilder } from '@/relational/core/repositories/dialect/filter';
+import { FilterBuilder } from '@/relational/core/query/filter';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
 import { sql, StringChunk } from 'drizzle-orm';

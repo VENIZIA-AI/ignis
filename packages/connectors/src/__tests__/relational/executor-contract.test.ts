@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import type { IRelationalQueryExecutor } from '@/relational/core/repositories/common';
+import type { IRelationalQueryExecutor } from '@/relational/core/query/common';
 import { PostgresQueryExecutor } from '@/relational/postgres/repositories/executor';
 import { SqliteQueryExecutor } from '@/relational/sqlite/repositories/executor';
 

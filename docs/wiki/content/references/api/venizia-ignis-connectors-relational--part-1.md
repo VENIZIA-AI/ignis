@@ -474,7 +474,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
 type TResolvedModelEntry = ReturnType<MetadataRegistry['getModelEntry']>;
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/dialect/filter.ts`
+Source: `packages/connectors/src/relational/core/query/filter.ts`
 
 ## `ICountOptions`
 
@@ -490,7 +490,7 @@ export interface ICountOptions<TConnector> {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `IDefinedEntity`
 
@@ -548,7 +548,7 @@ export interface IInsertConflictOptions {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `IInsertOptions`
 
@@ -569,7 +569,7 @@ export interface IInsertOptions<TConnector> {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `IManyRelation`
 
@@ -686,7 +686,7 @@ export interface IRecursiveTreeOptions {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/sqls/recursive-tree.ts`
+Source: `packages/connectors/src/relational/core/query/recursive-tree.ts`
 
 ## `IRelationalConnection`
 
@@ -860,7 +860,7 @@ export interface IRelationalQueryDialect {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/types.ts`
+Source: `packages/connectors/src/relational/core/query/common/dialect.ts`
 
 ## `IRelationalQueryExecutor`
 
@@ -882,7 +882,7 @@ export interface IRelationalQueryExecutor<TConnector> {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `IRelationalQueryOptions`
 
@@ -901,7 +901,7 @@ export interface IRelationalQueryOptions<TConnector> {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `IRelationalTransaction`
 
@@ -938,7 +938,7 @@ export interface IRemoveOptions<TConnector> {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `ISelectOptions`
 
@@ -960,7 +960,7 @@ export interface ISelectOptions<TConnector> {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `IStatementResult`
 
@@ -994,7 +994,7 @@ export interface ITransformedUpdateData {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/types.ts`
+Source: `packages/connectors/src/relational/core/query/common/update.ts`
 
 ## `IUniqueKey`
 
@@ -1020,3 +1020,22 @@ export interface IUniqueKey<Schema extends TTableSchemaWithId = TTableSchemaWith
 ```
 
 Source: `packages/connectors/src/relational/core/models/common/types.ts`
+
+## `IUpdateOptions`
+
+*interface*
+
+Input of an `update` call on the query executor; `where` omitted updates every row.
+
+```ts
+export interface IUpdateOptions<TConnector> {
+    connector: TConnector;
+    table: TTableSchemaWithId;
+    data: Record<string, unknown>;
+    where?: SQL;
+    returning?: TColumnSelection;
+    shouldReturn: boolean;
+}
+```
+
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`

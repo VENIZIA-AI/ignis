@@ -1,5 +1,5 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { IRelationalQueryDialect } from '@/relational/postgres/repositories/common';
+import type { IRelationalQueryDialect } from '@/relational/core/query/common';
 import type {
   IRelationalDataSource,
   IRelationalTransaction,

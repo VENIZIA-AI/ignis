@@ -9,21 +9,6 @@ description: "Every export of @venizia/ignis-connectors/relational, from the bui
 
 Part 3 of 3 of [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational).
 
-## `RelationalDialects`
-
-*class*
-
-The SQL engines a relational driver can speak. Only the migration ledger reads it today: Postgres has schemas to create, SQLite has only `main`.
-
-```ts
-export declare class RelationalDialects extends ConstClass {
-    static readonly POSTGRES = "postgres";
-    static readonly SQLITE = "sqlite";
-}
-```
-
-Source: `packages/connectors/src/relational/core/drivers/driver.ts`
-
 ## `RelationalEntityUtility`
 
 *class*
@@ -168,7 +153,7 @@ export declare abstract class RelationalUpdateBuilder extends BaseHelper {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/dialect/update.ts`
+Source: `packages/connectors/src/relational/core/query/update.ts`
 
 ## `RelationDeclarations`
 
@@ -454,7 +439,7 @@ Column subset for a projection: a flat record of name to column or SQL expressio
 export type TColumnSelection = Record<string, unknown> | undefined;
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `TDefinedEntityClass`
 
@@ -583,7 +568,7 @@ Source: `packages/connectors/src/relational/core/drivers/errors.ts`
 export type TRecursiveTreeDirection = TConstValue<typeof RecursiveTreeDirections>;
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/sqls/recursive-tree.ts`
+Source: `packages/connectors/src/relational/core/query/recursive-tree.ts`
 
 ## `TRelationalConnectorOf`
 
