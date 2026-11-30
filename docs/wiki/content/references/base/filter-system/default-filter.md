@@ -262,7 +262,7 @@ queryDialect.mergeFilter({
 
 **Files:**
 
-- [`packages/connectors/src/relational/core/repositories/dialect/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/dialect/filter.ts) - `FilterBuilder.mergeFilter()`/`mergeWhere()`, the narrowing merge
+- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder.mergeFilter()`/`mergeWhere()`, the narrowing merge
 - [`packages/connectors/src/relational/core/repositories/core/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/base.ts) - `RelationalBaseRepository`, `applyDefaultFilter`/`applyScopeFilter`/`getDefaultFilter`/`getDefaultLimit`
 - [`packages/connectors/src/relational/core/repositories/core/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/readable.ts) - `find`/`findOne`/`count` calling `applyDefaultFilter`
 - [`packages/connectors/src/relational/core/repositories/core/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/persistable.ts) - `_update`/`_delete` calling `applyDefaultFilter` for `updateById`/`updateBy`/`deleteById`/`deleteBy`

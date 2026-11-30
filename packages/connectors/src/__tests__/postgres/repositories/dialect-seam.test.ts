@@ -6,7 +6,7 @@ import type { TQueryOperatorHandlers, TSortDirection, TWhere } from '@venizia/ig
 import type { TTableColumns } from '@/relational/core/models/common';
 import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
 import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
-import { FilterBuilder } from '@/relational/core/repositories/dialect';
+import { FilterBuilder } from '@/relational/core/query/filter';
 
 /**
  * A second SQL engine reuses `FilterBuilder` by supplying an operator table and a JSON-path variant

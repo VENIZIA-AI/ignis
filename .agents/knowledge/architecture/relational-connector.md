@@ -269,12 +269,12 @@ A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/dataso
 | `isoTimestamp`, `PgSequenceOptions` | pg-core column/sequence concepts with no SQLite equivalent |
 | `IsolationLevels` (`READ COMMITTED`/`REPEATABLE READ`/`SERIALIZABLE`) | SQLite has no isolation levels - its BEGIN axis is a locking mode, not a level |
 | `PostgresQueryOperators` (`repositories/dialect/query.ts`) | Drizzle root exports (`ilike`, `arrayContains`, `arrayContained`, `arrayOverlaps`) that compile to literal Postgres SQL and fail on SQLite at the database |
-| `SqlQueryOperators.common` (`core/repositories/dialect/query-operators.ts`) | The handlers both SQL engines share (comparisons, null and presence, `in`/`nin`, `between`, `like`, subqueries): `PostgresQueryOperators` and `SqliteQueryOperators` spread it into their `FNS` with their own class name as `scope` (it prefixes the `between` error) and add or replace only what they differ on. Not exported from a barrel |
+| `SqlQueryOperators.common` (`core/query/operators.ts`) | The handlers both SQL engines share (comparisons, null and presence, `in`/`nin`, `between`, `like`, subqueries): `PostgresQueryOperators` and `SqliteQueryOperators` spread it into their `FNS` with their own class name as `scope` (it prefixes the `between` error) and add or replace only what they differ on. Not exported from a barrel |
 | `UpdateBuilder.composeJsonSet()` (`repositories/dialect/update.ts`) | Chained `jsonb_set(...)` and `::jsonb` casts. Only that one method: the split, the validation and `toUpdateData` sit in the neutral `RelationalUpdateBuilder` |
 | `PostgresFilterBuilder` (`repositories/dialect/filter.ts`) | Binds the neutral `FilterBuilder`'s abstract `operators` to `PostgresQueryOperators.FNS`, and owns the `#>>`/`#>` JSON extractions and the `::numeric` guard cast |
 
 `FilterBuilder` lives in the neutral tier
-(`relational/core/repositories/dialect/filter.ts`), not in `relational/postgres`. It has
+(`relational/core/query/filter.ts`), not in `relational/postgres`. It has
 **zero** `drizzle-orm/pg-core` imports, and filter merging, plain `where`/`orderBy`, column selection
 and relation `include` carry no engine-specific SQL. The class is `abstract`, and it emits no
 engine-specific SQL at all: `operators`, `buildJsonWhereCondition` and `buildJsonOrderBy` are all
@@ -316,7 +316,7 @@ overrides only `operators`, `jsonNeedsNumericCast`, `buildJsonWhereCondition` an
 
 ### The update builder has the same shape
 
-`RelationalUpdateBuilder` (`relational/core/repositories/dialect/update.ts`) is `abstract` with
+`RelationalUpdateBuilder` (`relational/core/query/update.ts`) is `abstract` with
 **one** abstract member, `composeJsonSet({ target, path, value })`. It owns the plain-versus-JSON
 split, the column-not-found throws, `toUpdateData`, and the two path validators - and that last part
 is why it is a base rather than a copied skeleton: an engine composing through `sql.raw` is

@@ -6,7 +6,7 @@ import type { IRelationalExtraOptions } from '@/relational/core/repositories/com
 export type {
   IRelationalQueryDialect,
   ITransformedUpdateData,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 
 /**
  * Postgres's `IRelationalExtraOptions`: narrows `transaction` to `IDatabaseTransaction` so

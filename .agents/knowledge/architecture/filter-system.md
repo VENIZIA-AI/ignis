@@ -2,7 +2,7 @@
 type: Architecture
 title: Filter system
 description: The engine-neutral filter vocabulary, how FilterBuilder translates it into Drizzle, and why find() silently switches between two different Drizzle query APIs.
-resource: packages/connectors/src/relational/core/repositories/dialect/filter.ts
+resource: packages/connectors/src/relational/core/query/filter.ts
 tags: [architecture, filter, query, drizzle, postgres]
 ---
 
@@ -40,7 +40,7 @@ The zod schemas that validate a filter arriving over HTTP come in two layers. `p
 | Postgres array | `contains` (`@>`), `containedBy` (`<@`), `overlaps` (`&&`) |
 | Logical | `not`, `and`, `or` |
 
-**Timestamp operands (relational).** `FilterBuilder.buildWhereKeyConditions` (`connectors/src/relational/core/repositories/dialect/filter.ts`) parses the operand of a `where` key whose Drizzle column has `dataType === 'date'` (pg `timestamp`/`date` in `mode: 'date'`, SQLite `integer({ mode: 'timestamp' | 'timestamp_ms' })`) before it builds the condition, because the driver mapping calls `toISOString` (pg) or `getTime` (SQLite) on whatever it gets and a JSON request cannot carry a `Date`. `DateOperandUtility` (`dialect/internal/date-operand.ts`) does the parsing: a `Date`, a finite number (epoch ms) or a string in ISO 8601 (`YYYY-MM-DD`, or a date-time with `T` and `Z` or `+HH:mm`; a date-time with no zone is refused, since `Date` would read it in the host's zone) that names a real calendar date. The conversion covers the bare value, bare arrays, `eq`/`ne`/`neq`/`gt`/`gte`/`lt`/`lte`/`is`/`isn`, each element of `in`/`inq`/`nin` and both ends of `between`/`notBetween`, and recurses through `not`; `and`/`or` reach it through `toWhere`. `null` is kept (it is `IS NULL`, and a `null` list element stays SQL NULL). Anything else (locale string, numeric string, `NaN`, boolean, object, an invalid `Date`, `undefined`) is a 400 that names the table, the column and the accepted forms and echoes the value only through `EchoUtility.toSafeEcho` (cut at 64 characters). Not converted: a column with a custom driver type (`isoTimestamp`, `dataType: 'custom'`) or a string mode, a JSON path (its column is JSON, its operand text or a number), `like`-family and other operators, and the search tier. SQLite behaves as Postgres does.
+**Timestamp operands (relational).** `FilterBuilder.buildWhereKeyConditions` (`connectors/src/relational/core/query/filter.ts`) parses the operand of a `where` key whose Drizzle column has `dataType === 'date'` (pg `timestamp`/`date` in `mode: 'date'`, SQLite `integer({ mode: 'timestamp' | 'timestamp_ms' })`) before it builds the condition, because the driver mapping calls `toISOString` (pg) or `getTime` (SQLite) on whatever it gets and a JSON request cannot carry a `Date`. `DateOperandUtility` (`query/date-operand.ts`) does the parsing: a `Date`, a finite number (epoch ms) or a string in ISO 8601 (`YYYY-MM-DD`, or a date-time with `T` and `Z` or `+HH:mm`; a date-time with no zone is refused, since `Date` would read it in the host's zone) that names a real calendar date. The conversion covers the bare value, bare arrays, `eq`/`ne`/`neq`/`gt`/`gte`/`lt`/`lte`/`is`/`isn`, each element of `in`/`inq`/`nin` and both ends of `between`/`notBetween`, and recurses through `not`; `and`/`or` reach it through `toWhere`. `null` is kept (it is `IS NULL`, and a `null` list element stays SQL NULL). Anything else (locale string, numeric string, `NaN`, boolean, object, an invalid `Date`, `undefined`) is a 400 that names the table, the column and the accepted forms and echoes the value only through `EchoUtility.toSafeEcho` (cut at 64 characters). Not converted: a column with a custom driver type (`isoTimestamp`, `dataType: 'custom'`) or a string mode, a JSON path (its column is JSON, its operand text or a number), `like`-family and other operators, and the search tier. SQLite behaves as Postgres does.
 
 `Sorts` carries `asc`/`desc`. `DEFAULT_LIMIT` is `10` - `find()` applies `filter.limit ?? getDefaultLimit() ?? DEFAULT_LIMIT`, so an unbounded query is not the default.
 
@@ -98,19 +98,19 @@ Do not enable `PRAGMA case_sensitive_like=ON` on a SQLite datasource: it makes `
 
 ## Translation
 
-`FilterBuilder` (`packages/connectors/src/relational/core/repositories/dialect/filter.ts`) turns a filter into Drizzle pieces: `toWhere()`, `toOrderBy()`, `toInclude()`, plus column selection. It is **abstract** and emits no engine-specific SQL: `operators`, `buildJsonWhereCondition` and `buildJsonOrderBy` are all `protected abstract`, so every engine subclasses to supply its operator table and its own JSON extraction syntax. It has zero `drizzle-orm/pg-core` imports.
+`FilterBuilder` (`packages/connectors/src/relational/core/query/filter.ts`) turns a filter into Drizzle pieces: `toWhere()`, `toOrderBy()`, `toInclude()`, plus column selection. It is **abstract** and emits no engine-specific SQL: `operators`, `buildJsonWhereCondition` and `buildJsonOrderBy` are all `protected abstract`, so every engine subclasses to supply its operator table and its own JSON extraction syntax. It has zero `drizzle-orm/pg-core` imports.
 
 Three classes, in a line:
 
 | Class | Declared in | Adds |
 |---|---|---|
-| `FilterBuilder` (abstract) | `packages/connectors/src/relational/core/repositories/dialect/filter.ts` | The whole `where`/`order`/`include`/columns walk; `operators` and both JSON extractions left abstract |
+| `FilterBuilder` (abstract) | `packages/connectors/src/relational/core/query/filter.ts` | The whole `where`/`order`/`include`/columns walk; `operators` and both JSON extractions left abstract |
 | `PostgresFilterBuilder` | `packages/connectors/src/relational/postgres/repositories/dialect/filter.ts` | `operators` returns `PostgresQueryOperators.FNS`, plus the `#>>`/`#>` extractions and the `::numeric` guard cast |
 | `PostgresQueryDialect` | `packages/connectors/src/relational/postgres/repositories/dialect/query-dialect.ts` | `implements IRelationalQueryDialect`; adds `transformUpdate()`/`toUpdateData()`, backed by `UpdateBuilder` |
 
 SQLite mirrors the last two: `SqliteFilterBuilder` (`packages/connectors/src/relational/sqlite/repositories/dialect/filter.ts`) supplies `SqliteQueryOperators.FNS` plus `json_extract` path syntax, and `SqliteQueryDialect` backs its update transform with `SqliteUpdateBuilder` (`json_set`).
 
-The update transform has the same two-tier shape: `RelationalUpdateBuilder` (`packages/connectors/src/relational/core/repositories/dialect/update.ts`) is abstract with one abstract member, `composeJsonSet()`, and each engine overrides only that.
+The update transform has the same two-tier shape: `RelationalUpdateBuilder` (`packages/connectors/src/relational/core/query/update.ts`) is abstract with one abstract member, `composeJsonSet()`, and each engine overrides only that.
 
 **Export placement matters.** `FilterBuilder` resolves only from `@venizia/ignis-connectors/relational`. `PostgresFilterBuilder` resolves from `@venizia/ignis` and `@venizia/ignis-connectors/postgres`. There is no `FilterBuilder` alias in the Postgres tier - it would publish two different classes under one name across sibling sub-paths.
 

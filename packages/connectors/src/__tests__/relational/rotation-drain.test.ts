@@ -5,7 +5,7 @@ import type { IRelationalConnection, IRelationalDriver } from '@/relational/core
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 

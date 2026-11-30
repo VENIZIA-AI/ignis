@@ -8,7 +8,7 @@ import type {
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 
 /** Neutral SQL transaction options; each engine adds its own knobs. An alias, not an empty `interface ... extends`, which `@typescript-eslint/no-empty-object-type` rejects. */

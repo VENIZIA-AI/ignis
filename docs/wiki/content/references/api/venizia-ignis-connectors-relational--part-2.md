@@ -9,25 +9,6 @@ description: "Every export of @venizia/ignis-connectors/relational, from the bui
 
 Part 2 of 3 of [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational).
 
-## `IUpdateOptions`
-
-*interface*
-
-Input of an `update` call on the query executor; `where` omitted updates every row.
-
-```ts
-export interface IUpdateOptions<TConnector> {
-    connector: TConnector;
-    table: TTableSchemaWithId;
-    data: Record<string, unknown>;
-    where?: SQL;
-    returning?: TColumnSelection;
-    shouldReturn: boolean;
-}
-```
-
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
-
 ## `IWriteResult`
 
 *interface*
@@ -41,7 +22,7 @@ export interface IWriteResult<R> {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/executor.ts`
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
 
 ## `JSON_PATH_PATTERN`
 
@@ -53,7 +34,7 @@ Regex for validating JSON path components (identifiers, kebab-case, array indice
 export declare const JSON_PATH_PATTERN: RegExp;
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/dialect/internal/json-utils.ts`
+Source: `packages/connectors/src/relational/core/query/json-path.ts`
 
 ## `JsonPathUtility`
 
@@ -93,7 +74,7 @@ export declare class JsonPathUtility {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/dialect/internal/json-utils.ts`
+Source: `packages/connectors/src/relational/core/query/json-path.ts`
 
 ## `many`
 
@@ -768,7 +749,7 @@ export declare class RecursiveTreeDirections extends ConstClass {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/sqls/recursive-tree.ts`
+Source: `packages/connectors/src/relational/core/query/recursive-tree.ts`
 
 ## `RecursiveTreeSql`
 
@@ -795,7 +776,7 @@ export declare class RecursiveTreeSql {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/sqls/recursive-tree.ts`
+Source: `packages/connectors/src/relational/core/query/recursive-tree.ts`
 
 ## `RelationalBaseRepository`
 
@@ -1085,3 +1066,18 @@ export declare abstract class RelationalBaseRepository<EntitySchema extends TTab
 ```
 
 Source: `packages/connectors/src/relational/core/repositories/core/base.ts`
+
+## `RelationalDialects`
+
+*class*
+
+The SQL engines a relational driver can speak. Only the migration ledger reads it today: Postgres has schemas to create, SQLite has only `main`.
+
+```ts
+export declare class RelationalDialects extends ConstClass {
+    static readonly POSTGRES = "postgres";
+    static readonly SQLITE = "sqlite";
+}
+```
+
+Source: `packages/connectors/src/relational/core/drivers/driver.ts`

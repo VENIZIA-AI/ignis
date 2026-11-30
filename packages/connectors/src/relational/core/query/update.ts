@@ -3,9 +3,9 @@ import type { TTableSchemaWithId, TTableColumns } from '@/relational/core/models
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import type { ITransformedUpdateData } from '../common';
+import type { ITransformedUpdateData } from './common/update';
 import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { JsonPathUtility } from './internal';
+import { JsonPathUtility } from './json-path';
 
 /**
  * Splits `data` into plain columns and JSON-path writes, validating every JSON key before any of it

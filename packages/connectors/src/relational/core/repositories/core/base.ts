@@ -46,12 +46,14 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { and, getTableColumns, inArray, type AnyColumn } from 'drizzle-orm';
 import type {
   IRelationalExtraOptions,
-  IRelationalQueryDialect,
-  IRelationalQueryExecutor,
   TRelationalConnectorOf,
   TRelationalTransactionOf,
   TRelationalTransactionOptionsOf,
 } from '../common';
+import type {
+  IRelationalQueryDialect,
+  IRelationalQueryExecutor,
+} from '@/relational/core/query/common';
 import type { TRelationConfig } from '@/relational/core/models/common';
 import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
 import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';

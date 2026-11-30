@@ -1,4 +1,4 @@
-import { RelationalUpdateBuilder } from '@/relational/core/repositories/dialect';
+import { RelationalUpdateBuilder } from '@/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { PostgresJsonPathUtility } from './internal';

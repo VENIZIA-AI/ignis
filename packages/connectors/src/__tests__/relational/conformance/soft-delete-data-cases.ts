@@ -1,6 +1,6 @@
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import type { IUniqueKey } from '@/relational/core/models';
-import type { IRelationalQueryExecutor } from '@/relational/core/repositories/common';
+import type { IRelationalQueryExecutor } from '@/relational/core/query/common';
 import type { TTableObject } from '@/relational/core/models';
 import type { TSoftDeletableTableSchema } from '@/relational/core/repositories/core/soft-deletable';
 import type { TRepositoryPort, TSoftDeletablePort } from './repository-port';

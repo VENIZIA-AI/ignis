@@ -5,7 +5,7 @@ import type { IRelationalConnection, IRelationalDriver } from '@/relational/core
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { PGlite } from '@electric-sql/pglite';

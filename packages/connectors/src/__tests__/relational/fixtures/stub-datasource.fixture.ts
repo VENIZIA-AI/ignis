@@ -3,7 +3,7 @@ import type { TRelationalTransactionOptions } from '@/relational/core/datasource
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
 import { PostgresQueryExecutor } from '@/relational/postgres/repositories/executor';
 

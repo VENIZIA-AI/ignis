@@ -3,7 +3,7 @@ import { BaseRelationalDataSource } from '@/relational/core/datasources';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
 import { SqliteQueryExecutor } from '@/relational/sqlite/repositories/executor';
 import { SqliteQueryDialect } from '@/relational/sqlite/repositories/dialect/query-dialect';

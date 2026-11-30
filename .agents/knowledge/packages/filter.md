@@ -215,7 +215,7 @@ still validate.
 
 Translation stays in core: turning a `TFilter` into SQL is engine-specific, and `mergeFilter` is a
 method on the shared relational query dialect (`FilterBuilder` in
-`connectors/relational/repositories/dialect/filter.ts`, inherited by `PostgresFilterBuilder` and the
+`connectors/relational/core/query/filter.ts`, inherited by `PostgresFilterBuilder` and the
 other engine dialects) rather than a standalone function, so neither is extractable.
 
 The types are **hand-written, not `z.infer`**, and that is deliberate. `TFilter<T>` is generic over

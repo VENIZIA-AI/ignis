@@ -53,7 +53,8 @@ import {
 } from 'drizzle-orm';
 import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
 import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { DateOperandUtility, JsonPathUtility } from './internal';
+import { DateOperandUtility } from './date-operand';
+import { JsonPathUtility } from './json-path';
 
 /** Operators whose scalar operand determines the JSON numeric-cast need in jsonNeedsNumericCast. */
 /** What one registry lookup yields - named so the three setting readers can accept an already-resolved entry instead of each repeating the lookup. */

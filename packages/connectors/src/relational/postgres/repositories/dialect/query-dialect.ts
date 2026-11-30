@@ -2,7 +2,7 @@ import type { TTableSchemaWithId } from '@/relational/core/models/common';
 import type {
   IRelationalQueryDialect,
   ITransformedUpdateData,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import { PostgresFilterBuilder } from './filter';
 import { UpdateBuilder } from './update';
 
