@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-connectors/sqlite, from the built d
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-50 exports, 50 with TSDoc. 23 more are re-exported from other entries (listed at the end).
+50 exports, 50 with TSDoc. 22 more are re-exported from other entries (listed at the end).
 
 ## `AbstractSqliteDataSource`
 
@@ -470,7 +470,7 @@ Source: `packages/connectors/src/relational/sqlite/query/dialect.ts`
 *class*
 
 Translates already-built SQL fragments (`where`, `orderBy`, projections) to Drizzle Core calls.
-Filter-to-SQL compilation is dialect work and stays in the repository tier.
+Filter-to-SQL compilation is not done here: it is the query dialect's work.
 
 The `rows as Array<R>` every write verb ends in is convention, not proof: Drizzle infers
 `returning()`'s row type from the table schema, not from the caller-chosen R.
@@ -517,7 +517,7 @@ Source: `packages/connectors/src/relational/sqlite/query/executor.ts`
 *class*
 
 Drizzle-backed handlers for the neutral QueryOperators vocabulary. The operator NAMES live in
-repositories/common/operators.ts, shared with every connector family.
+`QueryOperators` of `@venizia/ignis-filter`, shared with every connector family.
 
 ```ts
 export declare class SqliteQueryOperators extends SqlQueryOperators {
@@ -919,8 +919,7 @@ Source: `packages/connectors/src/relational/sqlite/models/common/types/table.ts`
 *type*
 
 No `withTimezone` twin of the Postgres options: with no `timestamptz`, every timestamp is an ISO
-8601 UTC string carrying its own offset. Omitting `enable` opts the column IN - only
-`enable: false` drops it.
+8601 UTC string carrying its own offset.
 
 ```ts
 export type TTzEnricherOptions = {
@@ -928,19 +927,17 @@ export type TTzEnricherOptions = {
     created?: {
         columnName: string;
     };
-    /** @default { enable: true, columnName: 'modified_at' } */
-    modified?: {
-        enable: false;
-    } | {
-        enable?: true;
+    /** @default { use: true, columnName: 'modified_at' } */
+    modified?: TToggle<{
         columnName: string;
+    }> & {
+        enable?: never;
     };
-    /** @default { enable: false } */
-    deleted?: {
-        enable: false;
-    } | {
-        enable?: true;
+    /** @default { use: false } */
+    deleted?: TToggle<{
         columnName: string;
+    }> & {
+        enable?: never;
     };
 };
 ```
@@ -956,16 +953,18 @@ The column definitions with `createdAt`, and `modifiedAt` and `deletedAt` when t
 ```ts
 export type TTzEnricherResult<Opts extends TTzEnricherOptions | undefined = undefined> = {
     createdAt: NotNull<HasDefault<TIsoTimestampColumn>>;
-} & (Opts extends TTzEnricherOptions ? TIsEnabled<Opts['modified']> extends true ? {
-    modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
-} : TIsEnabled<Opts['modified']> extends false ? {} : {
+} & (Opts extends TTzEnricherOptions ? [Exclude<Opts['modified'], {
+    use: false;
+}>] extends [never] ? {} : {
     modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 } : {
     modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 }) & // default when opts is undefined
-(Opts extends TTzEnricherOptions ? TIsEnabled<Opts['deleted']> extends true ? {
+(Opts extends TTzEnricherOptions ? [Opts['deleted']] extends [object] ? [Extract<Opts['deleted'], {
+    use: false;
+}>] extends [never] ? {
     deletedAt: TIsoTimestampColumn;
-} : {} : {});
+} : {} : {} : {});
 
 type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;
 ```
@@ -1040,7 +1039,6 @@ Source: `packages/connectors/src/relational/sqlite/models/enrichers/user-audit.e
 - `TDefinedEntityClass` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TDeletedAtColumn` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TEntityObject` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
-- `TIsEnabled` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
 - `TRecursiveTreeDirection` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TRelationDefinition` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `TRelationDefinitions` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)

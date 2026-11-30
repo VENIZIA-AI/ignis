@@ -103,8 +103,8 @@ Each folder's `index.ts` (`core`, `postgres`, `sqlite`) and `postgres/supabase` 
 - `postgres/drivers/pglite.ts` re-exports `TPGliteDataSource` from `datasources`. The file is the published
   `./postgres/pglite` entry, which must export that type, and the type is built on the datasource contract.
 
-No check reads the full table. `no-engine-cycle.test.ts` covers only `core` reaching an engine, in the built
-JavaScript, where type imports no longer exist.
+No check reads the full table. `no-engine-cycle.test.ts` covers only a family's `core` reaching an engine or the
+other family, in the built JavaScript, where type imports no longer exist.
 
 ## The two ports
 

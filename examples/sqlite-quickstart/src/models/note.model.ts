@@ -16,8 +16,8 @@ export const noteTable = sqliteTable('notes', {
   body: text('body'),
   metadata: text('metadata', { mode: 'json' }).$type<{ tags?: string[]; pinned?: boolean }>(),
   ...SqliteTzEnricher.generateColumnDefs({
-    modified: { enable: false },
-    deleted: { enable: false },
+    modified: { use: false },
+    deleted: { use: false },
   }),
 });
 

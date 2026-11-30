@@ -1,13 +1,13 @@
 ---
-title: "@venizia/ignis-connectors/postgres (1 of 2)"
+title: "@venizia/ignis-connectors/postgres (1 of 1)"
 description: "Every export of @venizia/ignis-connectors/postgres, from the built declarations (generated)."
 ---
 
-# `@venizia/ignis-connectors/postgres (1 of 2)`
+# `@venizia/ignis-connectors/postgres (1 of 1)`
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-Part 1 of 2 of [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres).
+Part 1 of 1 of [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres).
 
 ## `AbstractPostgresDataSource`
 
@@ -580,7 +580,7 @@ Source: `packages/connectors/src/relational/postgres/query/dialect.ts`
 *class*
 
 Translates already-built SQL fragments (`where`, `orderBy`, projections) to Drizzle Core calls.
-Filter-to-SQL compilation is dialect work and stays in the repository tier.
+Filter-to-SQL compilation is not done here: it is the query dialect's work.
 
 The `rows as Array<R>` every write verb ends in is convention, not proof: Drizzle infers
 `returning()`'s row type from the table schema, not from the caller-chosen R.
@@ -623,7 +623,7 @@ Source: `packages/connectors/src/relational/postgres/query/executor.ts`
 
 *class*
 
-Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in repositories/common/operators.ts, shared with the Search dialects.
+Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in `QueryOperators` of `@venizia/ignis-filter`, shared with the Search dialects.
 
 ```ts
 export declare class PostgresQueryOperators extends SqlQueryOperators {
@@ -680,7 +680,7 @@ export declare class PostgresTzEnricher {
      * export const posts = pgTable('Post', {
      *   id: integer('id').primaryKey(),
      *   ...PostgresTzEnricher.generateColumnDefs({
-     *     deleted: { enable: true, columnName: 'deleted_at', withTimezone: true },
+     *     deleted: { use: true, columnName: 'deleted_at', withTimezone: true },
      *   }),
      * });
      * ```
@@ -891,22 +891,6 @@ type TNumberIdCol = IsIdentity<IsPrimaryKey<NotNull<PgIntegerBuilderInitial<'id'
 
 Source: `packages/connectors/src/relational/postgres/models/enrichers/id.enricher.ts`
 
-## `TIsEnabled`
-
-*type*
-
-Whether an enricher's column option is on. `undefined` is the third state: the option key was left out entirely,
-so the enricher default decides. An options object that omits only `enable` is opted in: `{ enable?: true }` alone
-would resolve it to `undefined` here, because weak-type detection rejects a member with no `enable`.
-
-```ts
-export type TIsEnabled<T> = T extends {
-    enable: false;
-} ? false : T extends object ? true : undefined;
-```
-
-Source: `packages/connectors/src/relational/core/models/common/is-enabled.ts`
-
 ## `TIsolationLevel`
 
 *type*
@@ -1072,21 +1056,19 @@ export type TTzEnricherOptions = {
         columnName: string;
         withTimezone: boolean;
     };
-    /** @default { enable: true, columnName: 'modified_at', withTimezone: true } */
-    modified?: {
-        enable: false;
-    } | {
-        enable?: true;
+    /** @default { use: true, columnName: 'modified_at', withTimezone: true } */
+    modified?: TToggle<{
         columnName: string;
         withTimezone: boolean;
+    }> & {
+        enable?: never;
     };
-    /** @default { enable: false } */
-    deleted?: {
-        enable: false;
-    } | {
-        enable?: true;
+    /** @default { use: false } */
+    deleted?: TToggle<{
         columnName: string;
         withTimezone: boolean;
+    }> & {
+        enable?: never;
     };
 };
 ```
@@ -1102,16 +1084,18 @@ The column definitions with `createdAt`, and `modifiedAt` and `deletedAt` when t
 ```ts
 export type TTzEnricherResult<Opts extends TTzEnricherOptions | undefined = undefined> = {
     createdAt: NotNull<HasDefault<TIsoTimestampColumn>>;
-} & (Opts extends TTzEnricherOptions ? TIsEnabled<Opts['modified']> extends true ? {
-    modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
-} : TIsEnabled<Opts['modified']> extends false ? {} : {
+} & (Opts extends TTzEnricherOptions ? [Exclude<Opts['modified'], {
+    use: false;
+}>] extends [never] ? {} : {
     modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 } : {
     modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 }) & // default when opts is undefined
-(Opts extends TTzEnricherOptions ? TIsEnabled<Opts['deleted']> extends true ? {
+(Opts extends TTzEnricherOptions ? [Opts['deleted']] extends [object] ? [Extract<Opts['deleted'], {
+    use: false;
+}>] extends [never] ? {
     deletedAt: TIsoTimestampColumn;
-} : {} : {});
+} : {} : {} : {});
 
 type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;
 ```
@@ -1166,3 +1150,36 @@ export type TUserAuditEnricherResult<ColumnDefinitions extends TColumnDefinition
 ```
 
 Source: `packages/connectors/src/relational/postgres/models/enrichers/user-audit.enricher.ts`
+
+## `UpdateBuilder`
+
+*class*
+
+Composes nested JSON path updates as chained `jsonb_set` calls.
+The neutral base owns the split and the path validation.
+
+```ts
+export declare class UpdateBuilder extends RelationalUpdateBuilder {
+    private static readonly SOURCE_TABLE;
+    private static readonly DOCUMENT_COLUMN;
+    private static readonly SOURCE_DOCUMENT;
+    constructor();
+    /**
+     * The path and the value are RAW, not bound: `jsonb_set` takes a `text[]` and a `jsonb`, and a
+     * bound parameter arrives as untyped text. Safe only because the base has already run every path
+     * component through `JsonPathUtility.validateJsonPathComponents`, whose pattern admits no quote.
+     */
+    protected composeJsonSet(opts: {
+        target: SQL;
+        path: string[];
+        value: unknown;
+    }): SQL;
+    private toPathLiteral;
+    /** The document at `path`: `{}` when missing, NULL when it is a scalar nothing can be set inside. */
+    private toParentNode;
+    /** Serializes a JavaScript value to a PostgreSQL JSONB literal. */
+    private serializeJsonValue;
+}
+```
+
+Source: `packages/connectors/src/relational/postgres/query/update.ts`

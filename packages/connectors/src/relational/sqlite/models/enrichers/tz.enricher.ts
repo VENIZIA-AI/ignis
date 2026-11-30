@@ -1,4 +1,4 @@
-import type { TIsEnabled } from '@/relational/core/models/common/is-enabled';
+import { ToggleUtility } from '@venizia/ignis-kernel';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { ISO_TIMESTAMP_NOW, isoTimestamp } from '../columns';
@@ -10,15 +10,15 @@ type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;
 export type TTzEnricherResult<Opts extends TTzEnricherOptions | undefined = undefined> = {
   createdAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 } & (Opts extends TTzEnricherOptions
-  ? TIsEnabled<Opts['modified']> extends true
-    ? { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> }
-    : TIsEnabled<Opts['modified']> extends false
-      ? {}
-      : { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> } // default for undefined modified
+  ? [Exclude<Opts['modified'], { use: false }>] extends [never]
+    ? {}
+    : { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> }
   : { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> }) & // default when opts is undefined
   (Opts extends TTzEnricherOptions
-    ? TIsEnabled<Opts['deleted']> extends true
-      ? { deletedAt: TIsoTimestampColumn }
+    ? [Opts['deleted']] extends [object]
+      ? [Extract<Opts['deleted'], { use: false }>] extends [never]
+        ? { deletedAt: TIsoTimestampColumn }
+        : {}
       : {}
     : {}); // no deletedAt when opts is undefined
 
@@ -29,8 +29,8 @@ export class SqliteTzEnricher {
   ): TTzEnricherResult<Opts> {
     const {
       created = { columnName: 'created_at' },
-      modified = { enable: true, columnName: 'modified_at' },
-      deleted = { enable: false },
+      modified = { use: true, columnName: 'modified_at' },
+      deleted = { use: false },
     } = opts ?? {};
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the columns are added one by one as the options ask; the declared result is the whole of them
@@ -38,9 +38,7 @@ export class SqliteTzEnricher {
       createdAt: isoTimestamp(created.columnName).default(sql.raw(ISO_TIMESTAMP_NOW)).notNull(),
     } as TTzEnricherResult<Opts>;
 
-    // `enable` is optional in the option type, so supplying only a `columnName` opts the column in -
-    // gating on truthiness here would emit no column while `TTzEnricherResult` still declares one.
-    if (modified.enable !== false) {
+    if (ToggleUtility.isUsed(modified, { name: '[SqliteTzEnricher] modified' })) {
       rs = {
         ...rs,
         modifiedAt: isoTimestamp(modified.columnName)
@@ -50,7 +48,7 @@ export class SqliteTzEnricher {
       };
     }
 
-    if (deleted.enable !== false) {
+    if (ToggleUtility.isUsed(deleted, { name: '[SqliteTzEnricher] deleted' })) {
       rs = {
         ...rs,
         deletedAt: isoTimestamp(deleted.columnName),

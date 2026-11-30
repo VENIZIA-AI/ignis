@@ -222,7 +222,7 @@ Concrete method details:
 | Method | Description |
 |---|---|
 | `wireDriverFromMetadata()` | Idempotent, lazy: wires the driver and connector on first use |
-| `resolveDriver()` | Calls `wireDriverFromMetadata()`, then returns `this.driver` |
+| `resolveDriver()` | Calls `wireDriverFromMetadata()`, then returns `this.driver`. Throws when there is none, as when `this.connector` was assigned by hand |
 | `useDriver({ driver, schema? })` | Assigns `this.driver` **and** builds `this.connector` from it in one step |
 | `drainClient({ client })` | Shuts a client down with whichever verb its engine uses |
 | `mapSecretToSettings({ secret })` | Maps Vault's `{ username, password }` secret to `pg`'s `{ user, password }` settings |

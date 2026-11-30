@@ -1,4 +1,4 @@
-import type { TIsEnabled } from '@/relational/core/models/common/is-enabled';
+import { ToggleUtility } from '@venizia/ignis-kernel';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import type { TColumnDefinitions, TTzEnricherOptions } from '../common/types';
@@ -10,15 +10,15 @@ type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;
 export type TTzEnricherResult<Opts extends TTzEnricherOptions | undefined = undefined> = {
   createdAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 } & (Opts extends TTzEnricherOptions
-  ? TIsEnabled<Opts['modified']> extends true
-    ? { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> }
-    : TIsEnabled<Opts['modified']> extends false
-      ? {}
-      : { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> } // default for undefined modified
+  ? [Exclude<Opts['modified'], { use: false }>] extends [never]
+    ? {}
+    : { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> }
   : { modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>> }) & // default when opts is undefined
   (Opts extends TTzEnricherOptions
-    ? TIsEnabled<Opts['deleted']> extends true
-      ? { deletedAt: TIsoTimestampColumn }
+    ? [Opts['deleted']] extends [object]
+      ? [Extract<Opts['deleted'], { use: false }>] extends [never]
+        ? { deletedAt: TIsoTimestampColumn }
+        : {}
       : {}
     : {}); // no deletedAt when opts is undefined
 
@@ -35,7 +35,7 @@ export class PostgresTzEnricher {
    * export const posts = pgTable('Post', {
    *   id: integer('id').primaryKey(),
    *   ...PostgresTzEnricher.generateColumnDefs({
-   *     deleted: { enable: true, columnName: 'deleted_at', withTimezone: true },
+   *     deleted: { use: true, columnName: 'deleted_at', withTimezone: true },
    *   }),
    * });
    * ```
@@ -45,8 +45,8 @@ export class PostgresTzEnricher {
   ): TTzEnricherResult<Opts> {
     const {
       created = { columnName: 'created_at', withTimezone: true },
-      modified = { enable: true, columnName: 'modified_at', withTimezone: true },
-      deleted = { enable: false },
+      modified = { use: true, columnName: 'modified_at', withTimezone: true },
+      deleted = { use: false },
     } = opts ?? {};
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the columns are added one by one as the options ask; the declared result is the whole of them
@@ -58,7 +58,7 @@ export class PostgresTzEnricher {
         .notNull(),
     } as TTzEnricherResult<Opts>;
 
-    if (modified.enable !== false) {
+    if (ToggleUtility.isUsed(modified, { name: '[PostgresTzEnricher] modified' })) {
       rs = {
         ...rs,
         modifiedAt: isoTimestamp(modified.columnName, {
@@ -70,7 +70,7 @@ export class PostgresTzEnricher {
       };
     }
 
-    if (deleted.enable !== false) {
+    if (ToggleUtility.isUsed(deleted, { name: '[PostgresTzEnricher] deleted' })) {
       rs = {
         ...rs,
         deletedAt: isoTimestamp(deleted.columnName, {

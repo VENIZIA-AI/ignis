@@ -229,12 +229,13 @@ Decrypts a committed `.env.vault` file with a per-environment `DOTENV_KEY` (via 
 
 When a dynamic credential rotates, a live connection pool holding the old credentials must rebuild. IGNIS uses an event plus an opt-in rebuild callback.
 
-The PostgreSQL datasource implements `onSecretRotated()` on `AbstractRelationalDataSource`:
+`AbstractRelationalDataSource` implements `onSecretRotated()`, so a PostgreSQL datasource has it:
 
-1. Capture the current pool.
+1. Keep the current client and a copy of `this.settings`.
 2. Apply the new credentials onto `this.settings` (`{ username, password }` maps to pg's `{ user, password }`).
-3. Clear the driver / connector / client, re-run `configure()` to build a fresh pool, and re-wire the driver.
-4. Drain the old pool with `end()`. It resolves once checked-out clients are released, so in-flight transactions finish on the old pool while new work uses the new one.
+3. Run `configure()` to build a new client, and wire a new driver and connector from it. The old ones keep serving. If a step fails, the settings are restored, the new client is drained and the error is thrown.
+4. Swap in the new client, driver and connector.
+5. Drain the old client with `end()`, or `close()` when it has no `end()`. A `pg` pool's `end()` resolves once checked-out clients are released, so in-flight transactions finish on the old pool while new work uses the new one.
 
 > [!WARNING] configure() must read from this.settings
 > Rotation applies new credentials by writing them onto `this.settings` and re-running `configure()`. A `configure()` that builds its pool from a hard-coded connection string, or reads `AppEnvs` directly, will rebuild with **stale** credentials.

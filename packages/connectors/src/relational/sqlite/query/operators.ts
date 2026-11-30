@@ -6,7 +6,7 @@ import { sql } from 'drizzle-orm';
 
 /**
  * Drizzle-backed handlers for the neutral QueryOperators vocabulary. The operator NAMES live in
- * repositories/common/operators.ts, shared with every connector family.
+ * `QueryOperators` of `@venizia/ignis-filter`, shared with every connector family.
  */
 export class SqliteQueryOperators extends SqlQueryOperators {
   /**
