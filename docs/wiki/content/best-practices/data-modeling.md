@@ -42,7 +42,7 @@ Each enricher is a class with a static `generateColumnDefs` and `enrich` (SQLite
 |----------|-------------|---------------|
 | `PostgresIdEnricher.generateColumnDefs` | Adds a Primary Key | `id` (text, number, or big-number) |
 | `PostgresPrincipalEnricher.generateColumnDefs` | Adds polymorphic relation fields | `{discriminator}Id`, `{discriminator}Type` |
-| `PostgresTzEnricher.generateColumnDefs` | Adds timestamps | `createdAt`, `modifiedAt` (auto-updating); `deletedAt` via `{ deleted: { enable: true, ... } }` |
+| `PostgresTzEnricher.generateColumnDefs` | Adds timestamps | `createdAt`, `modifiedAt` (auto-updating); `deletedAt` via `{ deleted: { use: true, ... } }` |
 | `PostgresUserAuditEnricher.generateColumnDefs` | Adds audit fields | `createdBy`, `modifiedBy` (supports `allowAnonymous` option) |
 | `PostgresDataTypeEnricher.generateColumnDefs` | Adds generic value fields | `dataType`, `nValue` (number), `tValue` (text), `bValue` (bytea), `jValue` (jsonb), `boValue` (boolean) |
 | `AuthModelColumns.buildUser` | Auth user fields | `realm`, `status`, `type`, `activatedAt`, `lastLoginAt`, `parentId` |

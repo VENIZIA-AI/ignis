@@ -1,4 +1,4 @@
-import type { TIdSchemaType } from '@venizia/ignis-kernel';
+import type { TIdSchemaType, TToggle } from '@venizia/ignis-kernel';
 import type { TJsonValue } from '@venizia/ignis-helpers/common';
 import type { PgSequenceOptions } from 'drizzle-orm/pg-core';
 import type { TBigIntMode } from '../constants';
@@ -67,10 +67,10 @@ export type TPrincipalEnricherOptions<
 export type TTzEnricherOptions = {
   /** @default { columnName: 'created_at', withTimezone: true } */
   created?: { columnName: string; withTimezone: boolean };
-  /** @default { enable: true, columnName: 'modified_at', withTimezone: true } */
-  modified?: { enable: false } | { enable?: true; columnName: string; withTimezone: boolean };
-  /** @default { enable: false } */
-  deleted?: { enable: false } | { enable?: true; columnName: string; withTimezone: boolean };
+  /** @default { use: true, columnName: 'modified_at', withTimezone: true } */
+  modified?: TToggle<{ columnName: string; withTimezone: boolean }> & { enable?: never };
+  /** @default { use: false } */
+  deleted?: TToggle<{ columnName: string; withTimezone: boolean }> & { enable?: never };
 };
 
 /** One audit column of `PostgresUserAuditEnricher`: its id type (`number` or `string`), its column name, and whether a missing user is allowed. */

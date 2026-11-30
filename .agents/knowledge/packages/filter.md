@@ -221,9 +221,8 @@ other engine dialects) rather than a standalone function, so neither is extracta
 The types are **hand-written, not `z.infer`**, and that is deliberate. `TFilter<T>` is generic over
 the entity, so `TFilter<User>` rejects `{ where: { notAField: 1 } }` while the inferred type accepts
 it - `RecursiveWhereSchema` is `z.ZodType<any>`, and inference cannot recover the entity keys.
-`connectors/search/repositories/common/constants.ts` documents a second reason: embedding the
-recursive `FilterSchema` collapses optional-key inference for every sibling field, silently turning
-`filter` into a required `any`. Schema and type describe different things - what arrives over the
+The search filter schema, in `connectors/search/core/repositories/common/constants.ts`, is built from the
+atomic schemas rather than from `FilterSchema`, because search has no `include`. Schema and type describe different things - what arrives over the
 wire versus what application code builds - and only overlap in the middle.
 
 `kernel` re-exports this package from `base/repositories/common/index.ts`, and `core`'s root barrel

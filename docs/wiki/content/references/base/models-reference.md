@@ -661,21 +661,23 @@ Options (`TTzEnricherOptions`):
 ```typescript
 type TTzEnricherOptions = {
   created?: { columnName: string; withTimezone: boolean };
-  modified?: { enable: false } | { enable?: true; columnName: string; withTimezone: boolean };
-  deleted?: { enable: false } | { enable?: true; columnName: string; withTimezone: boolean };
+  modified?: TToggle<{ columnName: string; withTimezone: boolean }> & { enable?: never };
+  deleted?: TToggle<{ columnName: string; withTimezone: boolean }> & { enable?: never };
 };
 ```
 
-The `modified` and `deleted` options use a discriminated union:
+`modified` and `deleted` are switches (`TToggle`):
 
-- **`enable: false`.** No other properties are needed.
-- **`enable: true` (or omitted).** `columnName` and `withTimezone` are required.
+- **`{ use: false }`.** No other properties are needed.
+- **`{ use: true, ... }`.** `columnName` and `withTimezone` are required.
+
+Only a plain object with its own boolean `use` switches a column; anything else throws when the columns are generated. An option that is missing or `undefined` keeps its default. The old `enable` key is no longer read, and is a type error, also beside `use`.
 
 Defaults:
 
 - `created`: `{ columnName: 'created_at', withTimezone: true }`
-- `modified`: `{ enable: true, columnName: 'modified_at', withTimezone: true }`
-- `deleted`: `{ enable: false }` (disabled by default)
+- `modified`: `{ use: true, columnName: 'modified_at', withTimezone: true }`
+- `deleted`: `{ use: false }` (disabled by default)
 
 Emitted columns:
 
@@ -688,8 +690,8 @@ Emitted columns:
 **Type inference**
 
 - **`createdAt`.** Always present.
-- **`modifiedAt`.** Present unless `modified: { enable: false }`.
-- **`deletedAt`.** Absent unless `deleted: { enable: true, ... }`.
+- **`modifiedAt`.** Present unless `modified: { use: false }`.
+- **`deletedAt`.** Absent unless `deleted: { use: true, ... }`.
 
 A generated CRUD route never takes `createdAt` or `modifiedAt` from the request body, so over HTTP the clock always sets them. `deletedAt` stays in the body. See [`CrudControllerFactory`](/references/base/controllers#crudcontrollerfactory).
 

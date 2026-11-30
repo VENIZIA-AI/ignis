@@ -23,7 +23,7 @@ export interface IUpsertPlan<Schema extends TTableSchemaWithId = TTableSchemaWit
 
 /**
  * Checks an upsert's key and `update` list against the table, before any guard or SQL runs, and builds the conflict
- * branch. Internal: the `common` barrel does not export this file.
+ * branch. Internal: the `repositories` barrel does not export this file.
  */
 export class UpsertPlan {
   static build<Schema extends TTableSchemaWithId>(opts: {

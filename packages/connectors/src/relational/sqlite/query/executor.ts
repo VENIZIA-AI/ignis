@@ -20,7 +20,7 @@ import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 /**
  * Translates already-built SQL fragments (`where`, `orderBy`, projections) to Drizzle Core calls.
- * Filter-to-SQL compilation is dialect work and stays in the repository tier.
+ * Filter-to-SQL compilation is not done here: it is the query dialect's work.
  *
  * The `rows as Array<R>` every write verb ends in is convention, not proof: Drizzle infers
  * `returning()`'s row type from the table schema, not from the caller-chosen R.

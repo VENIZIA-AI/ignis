@@ -61,7 +61,7 @@ AbstractRepository
 ```
 
 **`DefaultCRUDRepository` is the Postgres subclass** of `DefaultRelationalRepository`, declared in
-`connectors/postgres/repositories/default.ts`. It is a different class object from its neutral
+`connectors/relational/postgres/repositories/default.ts`. It is a different class object from its neutral
 parent - `DefaultCRUDRepository === DefaultRelationalRepository` is false - but `instanceof` still
 holds down the chain, and nothing in the framework compares repository classes by identity.
 
@@ -94,7 +94,7 @@ deleted rows; the default filter is what does.
 
 ## The search chain
 
-`connectors/search/repositories/core` mirrors the same shape: `SearchBaseRepository` (abstract) ->
+`connectors/search/core/repositories/core` mirrors the same shape: `SearchBaseRepository` (abstract) ->
 `ReadableSearchRepository` -> `PersistableSearchRepository` -> `DefaultSearchRepository`. The
 Typesense and Meilisearch connectors add no repository classes - they contribute query dialects
 (`repositories/dialect/query-dialect.ts`) and types that the shared search chain drives.

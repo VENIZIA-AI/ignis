@@ -1,4 +1,4 @@
-import type { TIdSchemaType } from '@venizia/ignis-kernel';
+import type { TIdSchemaType, TToggle } from '@venizia/ignis-kernel';
 import type { TJsonValue } from '@venizia/ignis-helpers/common';
 
 /** Options of `SqliteDataTypeEnricher`: per-column defaults for the generic typed-value columns. A default is applied when its key is present, so `0`, `''` and `false` count. */
@@ -62,16 +62,15 @@ export type TPrincipalEnricherOptions<
 
 /**
  * No `withTimezone` twin of the Postgres options: with no `timestamptz`, every timestamp is an ISO
- * 8601 UTC string carrying its own offset. Omitting `enable` opts the column IN - only
- * `enable: false` drops it.
+ * 8601 UTC string carrying its own offset.
  */
 export type TTzEnricherOptions = {
   /** @default { columnName: 'created_at' } */
   created?: { columnName: string };
-  /** @default { enable: true, columnName: 'modified_at' } */
-  modified?: { enable: false } | { enable?: true; columnName: string };
-  /** @default { enable: false } */
-  deleted?: { enable: false } | { enable?: true; columnName: string };
+  /** @default { use: true, columnName: 'modified_at' } */
+  modified?: TToggle<{ columnName: string }> & { enable?: never };
+  /** @default { use: false } */
+  deleted?: TToggle<{ columnName: string }> & { enable?: never };
 };
 
 /** One audit column of `SqliteUserAuditEnricher`: its id type (`number` or `string`), its column name, and whether a missing user is allowed (`allowAnonymous`). */

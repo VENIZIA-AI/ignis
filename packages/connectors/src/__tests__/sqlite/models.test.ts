@@ -24,7 +24,7 @@ const stringIdTable = sqliteTable('documents', {
 
 const softDeletableTable = sqliteTable('archives', {
   ...SqliteIdEnricher.generateColumnDefs(),
-  ...SqliteTzEnricher.generateColumnDefs({ deleted: { columnName: 'deleted_at' } }),
+  ...SqliteTzEnricher.generateColumnDefs({ deleted: { use: true, columnName: 'deleted_at' } }),
 });
 
 const defaultedTable = sqliteTable('metrics', {
@@ -131,24 +131,10 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
     );
   });
 
-  test('an omitted `enable` opts the tz column in, matching what the option type promises', () => {
+  test('a soft-delete tz column is nullable and keeps its name', () => {
     expect(isSoftDeleteColumnNullableText).toBe(true);
     expect(softDeletableTable.deletedAt).toBeDefined();
     expect(softDeletableTable.deletedAt.name).toBe('deleted_at');
-
-    const modifiedOnly = SqliteTzEnricher.generateColumnDefs({
-      modified: { columnName: 'modified_at' },
-    });
-    expect(Object.keys(modifiedOnly)).toContain('modifiedAt');
-  });
-
-  test('an explicit `enable: false` still drops the tz column', () => {
-    const defs = SqliteTzEnricher.generateColumnDefs({
-      modified: { enable: false },
-      deleted: { enable: false },
-    });
-
-    expect(Object.keys(defs)).toEqual(['createdAt']);
   });
 
   test('a zone-less driver value reads back as UTC, not shifted by the host offset', () => {

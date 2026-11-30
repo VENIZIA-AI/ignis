@@ -214,7 +214,7 @@ The fourth generic, `Client`, is what lets a postgres-js datasource declare `Cli
 Concrete method details:
 
 - `getClient()` is `pg.Pool` for node-postgres and `Sql` for postgres-js. It reads `this.driver.getClient()` if a driver is resolved, else `this.client` directly.
-- `onSecretRotated()` calls `this.configure()` and `this.resolveDriver()`, then drains the old pool once the new one is in place. See [Secrets & Vault](/guides/core-concepts/secrets-vault).
+- `onSecretRotated()` calls `this.configure()`, constructs a new driver from the class `resolveDriverClass()` returns and a connector from it, then drains the old client once the new ones are in place. On a datasource that opens on first use and is not open yet, it only changes the settings. See [Secrets & Vault](/guides/core-concepts/secrets-vault).
 - `close()` wires the driver first when nothing has queried yet. PGlite's `end()` also clears the exit status it plants on the host. A client no driver can wrap is drained with `drainClient()`. It runs once: every later call returns the first call's promise. No client means nothing to close.
 
 **Protected methods:**
@@ -222,7 +222,7 @@ Concrete method details:
 | Method | Description |
 |---|---|
 | `wireDriverFromMetadata()` | Idempotent, lazy: wires the driver and connector on first use |
-| `resolveDriver()` | Calls `wireDriverFromMetadata()`, then returns `this.driver` |
+| `resolveDriver()` | Calls `wireDriverFromMetadata()`, then returns `this.driver`. Throws when there is none, as when `this.connector` was assigned by hand |
 | `useDriver({ driver, schema? })` | Assigns `this.driver` **and** builds `this.connector` from it in one step |
 | `drainClient({ client })` | Shuts a client down with whichever verb its engine uses |
 | `mapSecretToSettings({ secret })` | Maps Vault's `{ username, password }` secret to `pg`'s `{ user, password }` settings |

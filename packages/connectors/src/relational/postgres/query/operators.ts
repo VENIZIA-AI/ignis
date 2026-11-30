@@ -26,7 +26,7 @@ const buildPgArrayComparison = (opts: {
   return sql`${column}::text[] ${sql.raw(operator)} ARRAY[${items}]::text[]`;
 };
 
-/** Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in repositories/common/operators.ts, shared with the Search dialects. */
+/** Drizzle-backed handlers for the neutral QueryOperators vocabulary (SQL branch only); the operator NAMES live in `QueryOperators` of `@venizia/ignis-filter`, shared with the Search dialects. */
 export class PostgresQueryOperators extends SqlQueryOperators {
   static readonly FNS = {
     ...SqlQueryOperators.common({ scope: 'PostgresQueryOperators' }),

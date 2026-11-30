@@ -128,13 +128,13 @@ A Breaking Change entry (badge text `Breaking Change`; `Breaking` is read as bre
 migration:
   - id: redis-factory-per-topology       # lower-case words joined by -, unique across the folder
     symbols: [RedisHelperFactory.create] # the names an app's code uses: Name, Name.member or a module specifier
-    upgrade: { before: "RedisHelper.new()", after: "RedisHelperFactory.create()" }  # or { steps: ["..."] }
+    upgrade: { before: "RedisHelper.new()", after: "RedisHelperFactory.create()" }  # or { steps: ["..."] }, or all three
     downgrade: { steps: ["Call RedisHelper.new() again"] }   # required; an irreversible change says so here
     data: "Stored tokens keep the old prefix."               # optional: stored data that does not cross the boundary
     codemod: namespace-functions                             # optional: a `devz codemod` name
 ```
 
-List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `before`/`after` and `steps` are alternatives, never both. The `## Breaking changes` section stays: it is the human version of the same steps.
+List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `upgrade` holds `steps`, a `before`/`after` pair, or both: the pair shows the code and the steps say what to do. An entry of a release in progress needs the `steps`. The `## Breaking changes` section stays: it is the human version of the same steps.
 
 ## Related
 
