@@ -3,7 +3,7 @@ import { ExecutionFrames, getError } from '@venizia/ignis-helpers/core';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry, ScopeWriteGuards } from '@venizia/ignis-kernel';
 import type { IModelRegistryEntry } from '@venizia/ignis-kernel';
-import { ScopeThroughLink } from '@/relational/core/repositories/common/scope-through';
+import { ScopeThroughLink } from '@/relational/core/scope/through';
 import { BaseSearchEntity } from '@/search/core/models';
 import { getTableColumns, getTableName, is, Table } from 'drizzle-orm';
 

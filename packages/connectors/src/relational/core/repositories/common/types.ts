@@ -10,7 +10,7 @@ import type {
   TWhere,
 } from '@venizia/ignis-kernel';
 import type { TNullable } from '@venizia/ignis-helpers/common';
-import type { ScopeThroughLink } from './scope-through';
+import type { ScopeThroughLink } from '@/relational/core/scope/through';
 import type { RelationalUpdateBuilder } from '../dialect/update';
 import type {
   IRelationalDataSource,

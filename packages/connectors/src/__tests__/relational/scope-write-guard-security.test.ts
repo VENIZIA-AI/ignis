@@ -1,8 +1,8 @@
 import { ScopeOperations } from '@venizia/ignis-kernel';
 import type { TScopeOperation } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { ScopeResolution } from '@/relational/core/repositories/common/scope-filter';
-import { ScopeWriteGuard } from '@/relational/core/repositories/common/scope-write-guard';
+import { ScopeResolution } from '@/relational/core/scope/resolution';
+import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 
 /** The write side of `access`, read from the resolved scope: what is refused, and what is stamped. */
 

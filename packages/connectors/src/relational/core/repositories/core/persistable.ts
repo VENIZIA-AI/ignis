@@ -16,7 +16,7 @@ import type {
   TRelationalTransactionOf,
   TUpsertUpdateKey,
 } from '../common';
-import { ScopeWriteGuard } from '../common/scope-write-guard';
+import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 import type { RelationalUpdateBuilder } from '../dialect/update';
 import { UpsertPlan } from '../common/upsert-plan';
 import { ReadableRelationalRepository } from './readable';

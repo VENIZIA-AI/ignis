@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { ScopeOperations, type IModelAccessSettings } from '@venizia/ignis-kernel';
-import { ScopeWriteGuard } from '@/relational/core/repositories/common/scope-write-guard';
+import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 
 /**
  * The write guard runs for a write. A READ reaching it is a bug in the caller, not a request, so it

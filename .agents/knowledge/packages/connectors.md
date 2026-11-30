@@ -460,7 +460,7 @@ greps for them. `AuthorizationActions` is a different domain and is deliberately
 
 **The write guard covers `create` and an update payload that names a scope column.** Scope is a
 `where` AND-ed into the query and an `INSERT` has no `where`, so the guard is a separate check
-(`relational/core/repositories/common/scope-write-guard.ts`, called from `_create` and `_update`
+(`relational/core/scope/write-guard.ts`, called from `_create` and `_update`
 through `guardScopedWrite`). It reads the columns and allowed values from the resolved `where`
 (equality, `eq`, `inq`/`in`, arrays, `and`, and an `or` whose branches all constrain one column - the shared-rows scope - read as the union of its values) and holds every written row to them; a row
 that disagrees, or lacks the column on create, throws a 403 `core.repository.scope_write_denied`
@@ -470,7 +470,7 @@ equality scope; a present, disagreeing value is still refused), `access.write.sh
 `access.columns` (validated at boot against the model, and a resolved scope that constrains any other
 column is refused). A scope shape it cannot check (an `or` over several columns, ranges, `like`, a path deeper than one member) is refused
 with its own "cannot be verified" message, never skipped. One member of a JSON column (`{ 'meta.merchantId': 'm-1' }`, either spelling) is held on the write
-path by `ScopeJsonKey` (`scope-write-json.ts`): a create reads the column object, an update judges every payload key that
+path by `ScopeJsonKey` (`core/scope/write-json.ts`): a create reads the column object, an update judges every payload key that
 reaches the column (whole column and a path of it in one payload, or a path under the member, is denied), assign stamps a copy.
 `ScopeFilters.UNRESTRICTED` bypasses the
 guard too - the deliberate hatch for system scope and admin roles; an unresolved scope refuses a
@@ -535,7 +535,7 @@ not a special case. The relation-level `shouldSkipDefaultFilter` (on an `include
 only that relation's `query.filter`; it is deliberately excluded from the wire filter schema (see
 `packages/filter/src/schemas/builder.ts`) precisely so it cannot double as a scope bypass. The deny
 predicate (`{ id: { inq: [] } }`) is a static method on `ScopeFilterDenial` in
-`relational/core/repositories/common/scope-filter.ts`, shared by `applyScopeFilter` and `toInclude` so
+`relational/core/scope/resolution.ts`, shared by `applyScopeFilter` and `toInclude` so
 the two tiers can never drift onto two different definitions of "deny".
 
 **`toOrderBy` appends `id ASC` unless the order names `id`.** The cost is an index one: `ORDER BY

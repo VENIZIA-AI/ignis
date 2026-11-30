@@ -223,7 +223,7 @@ export declare class ScopeFilterDenial {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/scope-filter.ts`
+Source: `packages/connectors/src/relational/core/scope/resolution.ts`
 
 ## `ScopeResolution`
 
@@ -256,7 +256,7 @@ export declare class ScopeResolution {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/scope-filter.ts`
+Source: `packages/connectors/src/relational/core/scope/resolution.ts`
 
 ## `SoftDeletableRelationalRepository`
 

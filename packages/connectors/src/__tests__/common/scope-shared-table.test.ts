@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, beforeEach, afterAll } from 'bun:tes
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import { ScopeFilterUtility } from '@/common';
 import { BaseRelationalEntity } from '@/relational/core/models';
-import { ScopeThroughLink } from '@/relational/core/repositories/common/scope-through';
+import { ScopeThroughLink } from '@/relational/core/scope/through';
 import { useExecutionRunner } from '../testing/execution-runner';
 
 /**
