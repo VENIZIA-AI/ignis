@@ -211,7 +211,7 @@ calls `resolve()`, and `BaseRelationalDataSource`'s module body calls
 every graph that uses `@repository`.
 
 The install runs from `packages/connectors/src/relational/core/datasources/base.ts`, which reaches
-`RelationsFactory` through a **deep import** of `relational/core/repositories/dialect/relations/create.ts`
+`RelationsFactory` through a **deep import** of `relational/core/models/relation-factory.ts`
 rather than a barrel - a `sideEffects: false` bundler drops an unused export's module body even when
 it is reachable through a barrel `export *` chain. A model that declares relations with no builder
 installed throws at resolve time instead of silently producing an empty `with` clause, and

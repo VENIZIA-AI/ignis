@@ -4,7 +4,7 @@ import type { Column, SQL } from 'drizzle-orm';
 import { getTableColumns, getTableName, is, SQL as DrizzleSQL } from 'drizzle-orm';
 import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core';
 import { getTableConfig as getSqliteTableConfig, SQLiteTable } from 'drizzle-orm/sqlite-core';
-import type { IUniqueKey, TTableColumnKey, TTableSchemaWithId } from './types';
+import type { IUniqueKey, TTableColumnKey, TTableSchemaWithId } from './common/types';
 
 /** One unique-capable declaration as the table config lists it, engine set aside. */
 interface IDeclaredKey {

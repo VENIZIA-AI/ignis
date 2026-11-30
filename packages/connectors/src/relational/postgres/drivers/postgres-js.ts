@@ -1,10 +1,9 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { RelationalDialects } from '@/relational/core/drivers';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import type { Sql } from 'postgres';
-import type { TRelationalConnection, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
 
 /** Driver over a `postgres` (postgres-js) `Sql` client. Throws on construction if the client lacks `reserve()` or `unsafe()`, such as a `pg.Pool`. */
 export class PostgresJsDriver<

@@ -1,6 +1,6 @@
 import type { TTableSchemaWithId } from '@/relational/core/models/common';
 import { getTableColumns } from 'drizzle-orm';
-import type { TTableColumns } from './types';
+import type { TTableColumns } from './common';
 
 /** Keyed by the schema object itself, so a schema that goes out of scope is collectable with its columns. */
 export class TableColumnCache {

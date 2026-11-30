@@ -1,10 +1,11 @@
 import type { IdType } from '@venizia/ignis-kernel';
 import { type RelationTypes } from '@venizia/ignis-kernel';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type {
   AnyColumn,
   ColumnBuilderBase,
+  createTableRelationsHelpers,
+  getTableColumns,
   IsPrimaryKey,
   NotNull,
   SQL,
@@ -28,6 +29,32 @@ export type TIdColumn = AnyColumn<{ data: IdType }>;
 export type TTableSchemaWithId<TC extends TableConfig = TableConfig> = Table<TC> & {
   id: TIdColumn;
 };
+
+/** Entity relationship config (one-to-one/many-to-one, one-to-many); Drizzle-specific. */
+export type TRelationConfig = {
+  name: string;
+} & (
+  | {
+      type: typeof RelationTypes.ONE;
+      schema: TTableSchemaWithId;
+      /** `fields` and `references` may be left out: they are read off the table's foreign key. */
+      metadata?: Partial<
+        NonNullable<
+          Parameters<ReturnType<typeof createTableRelationsHelpers>[typeof RelationTypes.ONE]>[1]
+        >
+      >;
+    }
+  | {
+      type: typeof RelationTypes.MANY;
+      schema: TTableSchemaWithId;
+      metadata: Parameters<
+        ReturnType<typeof createTableRelationsHelpers>[typeof RelationTypes.MANY]
+      >[1];
+    }
+);
+
+/** The column map of a table, as returned by Drizzle's `getTableColumns`. */
+export type TTableColumns = ReturnType<typeof getTableColumns>;
 
 /** The row shape a select returns for the table `T`. */
 export type TTableObject<T extends TTableSchemaWithId> = T['$inferSelect'];
@@ -56,13 +83,6 @@ export interface IUniqueKey<Schema extends TTableSchemaWithId = TTableSchemaWith
   readonly where?: SQL;
   /** Whether two nulls count as equal for this key (Postgres `NULLS NOT DISTINCT`); a null key column is refused otherwise. */
   readonly nullsNotDistinct: boolean;
-}
-
-/** Helpers for reading facts off an entity table schema. */
-export class RelationalEntityUtility {
-  static getIdType<T extends TTableSchemaWithId>(opts: { entity: T }) {
-    return opts.entity?.id?.dataType ?? 'unknown';
-  }
 }
 
 /** Static schema + relations contract every entity model implements. */

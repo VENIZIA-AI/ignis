@@ -38,7 +38,7 @@ export declare class RelationalEntityUtility {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/models/common/types.ts`
+Source: `packages/connectors/src/relational/core/models/entity-utility.ts`
 
 ## `RelationalMigrationRunner`
 
@@ -206,7 +206,7 @@ export declare class RelationsFactory {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/dialect/relations/create.ts`
+Source: `packages/connectors/src/relational/core/models/relation-factory.ts`
 
 ## `ScopeFilterDenial`
 
@@ -404,7 +404,7 @@ export declare class TableColumnCache {
 }
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/shared.ts`
+Source: `packages/connectors/src/relational/core/models/column-cache.ts`
 
 ## `TAuditUserId`
 
@@ -571,7 +571,7 @@ export declare const TransactionErrors: {
 };
 ```
 
-Source: `packages/connectors/src/relational/core/datasources/errors.ts`
+Source: `packages/connectors/src/relational/core/drivers/errors.ts`
 
 ## `TRecursiveTreeDirection`
 
@@ -690,7 +690,7 @@ export type TRelationConfig = {
 });
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/types.ts`
+Source: `packages/connectors/src/relational/core/models/common/types.ts`
 
 ## `TRelationDefinition`
 
@@ -767,7 +767,7 @@ The column map of a table, as returned by Drizzle's `getTableColumns`.
 export type TTableColumns = ReturnType<typeof getTableColumns>;
 ```
 
-Source: `packages/connectors/src/relational/core/repositories/common/types.ts`
+Source: `packages/connectors/src/relational/core/models/common/types.ts`
 
 ## `TTableInsert`
 

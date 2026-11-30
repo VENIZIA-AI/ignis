@@ -8,8 +8,8 @@ import {
   ScopeOperations,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';

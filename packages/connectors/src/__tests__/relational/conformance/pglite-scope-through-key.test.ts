@@ -9,7 +9,7 @@ import {
 } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';

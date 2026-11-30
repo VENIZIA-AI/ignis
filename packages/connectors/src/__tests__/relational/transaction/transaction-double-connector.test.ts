@@ -1,4 +1,5 @@
-import type { IDatabaseTransaction, TRelationalConnector } from '@/relational/postgres/datasources';
+import type { IDatabaseTransaction } from '@/relational/postgres/datasources';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
 import {
   PostgresTransactionDouble,

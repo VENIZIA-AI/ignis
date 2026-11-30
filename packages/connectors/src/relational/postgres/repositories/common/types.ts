@@ -1,12 +1,11 @@
-import type { IDatabaseTransaction, TRelationalConnector } from '@/relational/postgres/datasources';
+import type { IDatabaseTransaction } from '@/relational/postgres/datasources';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import type { IRelationalExtraOptions } from '@/relational/core/repositories/common';
 
 /** These surfaces are engine-neutral; re-exported so the postgres import paths keep resolving. */
 export type {
   IRelationalQueryDialect,
   ITransformedUpdateData,
-  TRelationConfig,
-  TTableColumns,
 } from '@/relational/core/repositories/common';
 
 /**

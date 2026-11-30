@@ -5,7 +5,7 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';

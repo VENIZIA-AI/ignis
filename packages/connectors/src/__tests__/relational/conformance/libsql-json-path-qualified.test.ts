@@ -1,7 +1,7 @@
 import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';

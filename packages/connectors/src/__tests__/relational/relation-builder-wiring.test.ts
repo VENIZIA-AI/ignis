@@ -10,7 +10,7 @@ import { RelationTypes } from '@venizia/ignis-kernel';
 import { BaseRelationalDataSource } from '@/relational/core';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { BasePostgresEntity } from '@/relational/postgres/models';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 
 const parentTable = pgTable('relation_wiring_parent', {

@@ -3,9 +3,9 @@ import { RelationTypes } from '@venizia/ignis-kernel';
 import type { TTableSchemaWithId } from '@/relational/core/models/common';
 import { relations as defineRelations } from 'drizzle-orm';
 import type { Relation } from 'drizzle-orm';
-import type { TRelationConfig } from '../../common';
-import { ManyRelations } from './many';
-import { OneRelations } from './one';
+import type { TRelationConfig } from './common';
+import { ManyRelations } from './many-relation';
+import { OneRelations } from './one-relation';
 
 /** Builds Drizzle relations for a source table from a declarative relation config array. */
 export class RelationsFactory {

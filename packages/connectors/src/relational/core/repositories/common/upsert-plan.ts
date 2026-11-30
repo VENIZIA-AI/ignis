@@ -1,7 +1,7 @@
 import { EchoUtility } from '@/common/internal';
 import type { IUniqueKey, TTableSchemaWithId } from '@/relational/core/models/common';
 import { AuditFields } from '@venizia/ignis-kernel/repository';
-import { UniqueKeyReader } from '@/relational/core/models/common/unique-key-reader';
+import { UniqueKeyReader } from '@/relational/core/models/unique-key-reader';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { AnyColumn, SQL } from 'drizzle-orm';

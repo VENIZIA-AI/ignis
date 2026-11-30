@@ -1,7 +1,7 @@
 import type { TIsEnabled } from '@/relational/core/models/common/is-enabled';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { ISO_TIMESTAMP_NOW, isoTimestamp } from '../common/columns';
+import { ISO_TIMESTAMP_NOW, isoTimestamp } from '../columns';
 import type { TColumnDefinitions, TTzEnricherOptions } from '../common/types';
 
 type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;

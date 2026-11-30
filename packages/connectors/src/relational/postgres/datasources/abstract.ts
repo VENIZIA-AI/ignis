@@ -5,7 +5,8 @@ import { PostgresQueryExecutor } from '@/relational/postgres/repositories/execut
 import { BaseRelationalDataSource } from '@/relational/core/datasources';
 import type { IRelationalQueryExecutor } from '@/relational/core/repositories/common';
 import type { Pool } from 'pg';
-import type { IDatabaseTransaction, TRelationalConnector } from './common';
+import type { IDatabaseTransaction } from './common';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 
 /**
  * Postgres branch root: supplies the Postgres dialect and executor on top of the engine-neutral

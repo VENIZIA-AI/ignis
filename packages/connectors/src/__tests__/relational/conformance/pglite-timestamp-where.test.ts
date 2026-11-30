@@ -17,7 +17,7 @@ import type { TTableInsert, TTableObject } from '@/relational/core/models';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
-import { isoTimestamp } from '@/relational/postgres/models/common/columns';
+import { isoTimestamp } from '@/relational/postgres/models/columns';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';

@@ -1,7 +1,7 @@
 import type { RelationTypes } from '@venizia/ignis-kernel';
 import type { AnyColumn } from 'drizzle-orm';
-import type { TRelationConfig } from '../../../common';
-import type { OneRelationSides } from './constants';
+import type { TRelationConfig } from '.';
+import type { OneRelationSides } from './relation-sides';
 
 /** A foreign key always names at least one column. */
 export type TColumns = [AnyColumn, ...Array<AnyColumn>];

@@ -2,7 +2,7 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 import type { SQL } from 'drizzle-orm';
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, integer, varchar } from 'drizzle-orm/pg-core';
-import type { TRelationConfig } from '@/relational/postgres/repositories/common';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import type { TDrizzleQueryOptions } from '@venizia/ignis-kernel';
 import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
 

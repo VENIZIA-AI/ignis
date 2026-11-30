@@ -1,12 +1,11 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
 import type { PGlite } from '@electric-sql/pglite';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { DuckTypingUtility } from '@/common/internal';
 import { RelationalDialects } from '@/relational/core/drivers';
 import { drizzle } from 'drizzle-orm/pglite';
-import type { TRelationalConnection, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
 
 // A type only, erased at build time: the constant lives with the repositories, so this entry loads no kernel.
 export type { TPGliteDataSource } from '@/relational/postgres/repositories/core/pglite';

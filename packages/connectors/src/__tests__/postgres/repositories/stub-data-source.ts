@@ -1,4 +1,4 @@
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import type { IRelationalQueryDialect } from '@/relational/postgres/repositories/common';
 
