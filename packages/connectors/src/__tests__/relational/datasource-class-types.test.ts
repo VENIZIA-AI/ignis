@@ -2,23 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import { BindingKeys, datasource, model, repository, RestApplication } from '@venizia/ignis-kernel';
 import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
-import type { IRelationalConnection, IRelationalDriver } from '@/relational/core';
 import { BasePostgresDataSource, DefaultCRUDRepository, ModelFactory } from '@/relational/postgres';
-import type { FakeConnector, IFakeSettings } from './fixtures/fake-engine.fixture';
+import type { IFakeSettings } from './fixtures/fake-engine.fixture';
 import { FakeClient, FakeDriver } from './fixtures/fake-engine.fixture';
+import { StubDataSource } from './fixtures/stub-datasource.fixture';
 
-/** A hand-made driver with no connection to lend: a transaction on it is refused. */
-class NoTransactionDriver
-  extends FakeDriver
-  implements IRelationalDriver<FakeConnector, FakeClient>
-{
-  acquire(): Promise<IRelationalConnection<FakeConnector>> {
-    throw getError({ message: '[NoTransactionDriver] This engine has no transactions' });
-  }
-}
-
-@datasource({ driver: NoTransactionDriver, when: () => true })
+@datasource({ driver: FakeDriver, when: () => true })
 class CustomDriverDataSource extends BasePostgresDataSource<
   IFakeSettings,
   TAnyDataSourceSchema,
@@ -35,11 +24,6 @@ class CustomDriverDataSource extends BasePostgresDataSource<
 
   getConnectionString(): string {
     return '';
-  }
-
-  wire(opts: { driver: FakeDriver }): void {
-    // @ts-expect-error a relational datasource refuses a driver with no acquire()
-    this.useDriver(opts);
   }
 }
 
@@ -62,7 +46,7 @@ class CustomDriverApplication extends RestApplication {
   setupMiddlewares(): void {}
 }
 
-describe('a Postgres datasource with a hand-made driver', () => {
+describe('a relational datasource and a hand-made driver', () => {
   test('a driver named with `when` serves repository.connector.execute(string) over the client configure() made', async () => {
     const application = new CustomDriverApplication({
       scope: CustomDriverApplication.name,
@@ -88,5 +72,18 @@ describe('a Postgres datasource with a hand-made driver', () => {
     expect(client.statements).toEqual(['select 1']);
     await dataSource.close();
     expect(client.ended).toBe(true);
+  });
+
+  test('a relational datasource refuses, in its types, a driver with no acquire()', () => {
+    class DirectDataSource extends StubDataSource {
+      wire(opts: { driver: FakeDriver }): void {
+        // @ts-expect-error acquire() is all the driver lacks: this datasource's connector is unknown
+        this.useDriver(opts);
+      }
+    }
+
+    expect(new DirectDataSource({ connector: {} }).getCapabilities()).toEqual({
+      transactions: true,
+    });
   });
 });

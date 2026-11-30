@@ -3,7 +3,6 @@ import { AbstractDataSource } from '@venizia/ignis-kernel/repository';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-// Never the `@/common` barrel: its scope filter imports this tier, which would close an import cycle.
 import { DuckTypingUtility } from '@/common/internal';
 import type { IRelationalTransaction } from '@/relational/core/datasources/common';
 import type { IConnectorDriver } from '@/relational/core/drivers';

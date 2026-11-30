@@ -2302,7 +2302,7 @@ raw-sql-on-relational:
   symbols: ["@venizia/ignis-connectors/raw-sql", BaseRawSqlDataSource, BaseRawSqlRepository, RawSqlEntity, IRawSqlConnector, IRawSqlResult, TRawSqlQuery, TRawSqlDriver, TRawSqlSchema, AbstractDriverDataSource, AbstractRelationalDataSource]
   upgrade:
     before: |-
-      import type { IRawSqlConnector, TRawSqlDriver } from '@venizia/ignis-connectors/raw-sql';
+      import type { TRawSqlDriver } from '@venizia/ignis-connectors/raw-sql';
       import { BaseRawSqlDataSource, BaseRawSqlRepository } from '@venizia/ignis-connectors/raw-sql';
 
       class ReportDriver implements TRawSqlDriver<ReportConnector, ReportClient> { /* ... */ }
@@ -2323,6 +2323,7 @@ raw-sql-on-relational:
     after: |-
       import { AbstractRelationalDataSource } from '@venizia/ignis-connectors/relational';
       import type { IConnectorDriver } from '@venizia/ignis-connectors/relational';
+      import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 
       class ReportDriver implements IConnectorDriver<ReportConnector, ReportClient> { /* ... */ }
 
@@ -2350,11 +2351,12 @@ raw-sql-on-relational:
     steps:
       - "Install drizzle-orm, drizzle-zod, hono and @hono/zod-openapi if your app does not have them: the relational entry does not load without them. An app that uses @venizia/ignis already has them."
       - "The order of the type parameters changes: BaseRawSqlDataSource<Settings, Client, Connector, Options> is AbstractRelationalDataSource<Settings, TAnyDataSourceSchema, Options, Client, Connector>. Pass schema: {} to super(): without a schema the driver cannot be wired."
-      - "dataSource.execute(query) is dataSource.getConnector().execute(query)."
+      - "dataSource.execute(query), and this.execute(query) in a BaseRawSqlRepository subclass, are dataSource.getConnector().execute(query)."
       - "IRawSqlConnector, IRawSqlResult and TRawSqlQuery: declare the type in your app. The old shape is interface IRawSqlConnector { execute(query: string | SQLWrapper): Promise<{ rows: Array<Record<string, unknown>> }> }, with SQLWrapper from drizzle-orm. TRawSqlSchema is Record<string, never>."
       - "BaseRawSqlRepository: bind a service in its place, as in the example, and change what injects the repository: its binding key moves from repositories.<Class> to services.<Class>. To keep @repository({ type: RepositoryTypes.REMOTE, dataSource }), write your own class with dataSource, entity and getEntity(), and replace RawSqlEntity with your own AbstractEntity subclass."
       - "AbstractDriverDataSource: extend AbstractRelationalDataSource. The six type parameters and their order are the same; call super({ name, config, schema }) instead of super({ scope }), and remove your own assignments of name, settings and schema."
       - "A class that extends AbstractRelationalDataSource directly and has a connection string, a dialect, an executor or transactions: extend BaseRelationalDataSource. Call super({ name, config, schema? }) and write buildBeginStatement(); keep your own getCapabilities(), getSchema() and beginTransaction() if they differ from its defaults. Search for open: { on: 'first-use' } too: on the abstract class the boot now refuses it, and your typecheck does not report it."
+      - "Where AbstractRelationalDataSource is the type of a full SQL datasource, use IRelationalDataSource or BaseRelationalDataSource. The abstract class has no getConnectionString(), getQueryDialect() or getQueryExecutor(), its beginTransaction() answers a transaction with no connector, it is not an IRelationalDataSource, and a Postgres datasource is not assignable to it when the type names the client, such as Pool."
   downgrade:
     steps:
       - "Pin the packages to the release before this one and import from @venizia/ignis-connectors/raw-sql again."
