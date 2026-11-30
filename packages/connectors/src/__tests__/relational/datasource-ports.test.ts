@@ -1,11 +1,11 @@
 import { describe, expect, test } from 'bun:test';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
-import { AbstractRelationalDataSource } from '@/relational/core/datasources';
+import { BaseRelationalDataSource } from '@/relational/core/datasources';
 
 describe('datasource supplies both ports', () => {
-  test('the neutral base does not name a dialect or an executor', () => {
-    const source = AbstractRelationalDataSource.prototype;
+  test('the neutral base does not supply a dialect or an executor', () => {
+    const source = BaseRelationalDataSource.prototype;
     expect(Reflect.get(source, 'getQueryDialect')).toBeUndefined();
     expect(Reflect.get(source, 'getQueryExecutor')).toBeUndefined();
   });

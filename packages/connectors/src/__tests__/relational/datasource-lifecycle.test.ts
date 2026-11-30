@@ -5,7 +5,7 @@ import {
   FakeConnector,
   FakeDataSource,
   FakeDriver,
-} from './fake-engine';
+} from './fixtures/fake-engine.fixture';
 
 const configured = () => {
   const dataSource = new FakeDataSource();
@@ -14,7 +14,7 @@ const configured = () => {
   return dataSource;
 };
 
-describe('BaseRawSqlDataSource - wiring', () => {
+describe('AbstractRelationalDataSource - wiring', () => {
   test('builds the connector from the driver named by @datasource, over the client configure() made', async () => {
     const dataSource = configured();
 
@@ -22,13 +22,14 @@ describe('BaseRawSqlDataSource - wiring', () => {
 
     expect(connector).toBeInstanceOf(FakeConnector);
     expect(connector.hostName()).toBe('analytics.local');
-    expect(dataSource.getClient()).toBe(dataSource.builds[0]);
+    const client: FakeClient = dataSource.getClient();
+    expect(client).toBe(dataSource.builds[0]);
   });
 
-  test('execute() goes through the connector and returns its rows', async () => {
+  test('a statement goes through the connector and returns its rows', async () => {
     const dataSource = configured();
 
-    const result = await dataSource.execute('select 1');
+    const result = await dataSource.getConnector().execute('select 1');
 
     expect(result.rows).toEqual([{ host: 'analytics.local', statement: 'select 1' }]);
     expect(dataSource.builds[0]?.statements).toEqual(['select 1']);
@@ -47,7 +48,7 @@ describe('BaseRawSqlDataSource - wiring', () => {
     expect(() => dataSource.getClient()).toThrow('No driver and no client');
   });
 
-  test('owns no schema and reports no transactions', async () => {
+  test('keeps the schema it was given and reports no transactions', async () => {
     const dataSource = new FakeDataSource();
 
     expect(dataSource.getSchema()).toEqual({});
@@ -74,7 +75,7 @@ describe('BaseRawSqlDataSource - wiring', () => {
   });
 });
 
-describe('BaseRawSqlDataSource - close', () => {
+describe('AbstractRelationalDataSource - close', () => {
   test('ends the engine through its driver, once', async () => {
     const dataSource = configured();
     const client = dataSource.builds[0];
@@ -95,7 +96,7 @@ describe('BaseRawSqlDataSource - close', () => {
   });
 });
 
-describe('BaseRawSqlDataSource - secret rotation', () => {
+describe('AbstractRelationalDataSource - secret rotation', () => {
   test('rebuilds against the rotated credentials, swaps the connector and drains the old client', async () => {
     const dataSource = configured();
     const oldClient = dataSource.builds[0];

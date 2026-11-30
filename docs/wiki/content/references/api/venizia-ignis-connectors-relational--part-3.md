@@ -9,6 +9,310 @@ description: "Every export of @venizia/ignis-connectors/relational, from the bui
 
 Part 3 of 3 of [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational).
 
+## `RelationalBaseRepository`
+
+*class*
+
+Relational implementation of `AbstractRepository`: adds the query dialect + hidden-column exclusion on top of the neutral base, and reaches the database only through `IRelationalQueryExecutor`. Both engine-facing parameters default to the neutral SQL contracts; an engine binds them by subclassing.
+
+```ts
+export declare abstract class RelationalBaseRepository<EntitySchema extends TTableSchemaWithId = TTableSchemaWithId, DataObject extends TTableObject<EntitySchema> = TTableObject<EntitySchema>, PersistObject extends TTableInsert<EntitySchema> = TTableInsert<EntitySchema>, ExtraOptions extends IExtraOptions = IRelationalExtraOptions, TDataSource extends IRelationalDataSource = IRelationalDataSource> extends AbstractRepository<DataObject, PersistObject, ExtraOptions> implements IPersistableRepository<DataObject, PersistObject, ExtraOptions> {
+    /**
+     * The `Pick` return type is load-bearing, not decoration. `TWhere<DataObject>` is a homomorphic
+     * mapped type over an unresolved type parameter, and TypeScript cannot check a one-key literal
+     * against it - `{ id }` fails even though `id` is a real key. `Pick<..., 'id'>` resolves that one
+     * key, and the result still assigns to `TWhere<DataObject>` because every key there is optional.
+     * Without it every `*ById` method needs a cast, which would hide a genuinely wrong id type.
+     */
+    protected whereById(opts: {
+        id: DataObject['id'];
+    }): Pick<TWhere<DataObject>, 'id'>;
+    /** Memoized Set view of the base's `hiddenFields` array - built once on first access. */
+    private _hiddenPropertySet;
+    /** Memoized Drizzle column-selection map derived from hidden fields. `null` = not yet computed; `undefined` = computed, no hidden fields. */
+    private _visibleColumns;
+    constructor(dataSource?: TDataSource, opts?: {
+        scope?: string;
+        entityClass?: TClass<BaseRelationalEntity<EntitySchema>>;
+        operationScope?: TRepositoryOperationScope;
+    });
+    get dataSource(): TDataSource;
+    set dataSource(value: TDataSource);
+    get entity(): BaseRelationalEntity<EntitySchema>;
+    set entity(value: BaseRelationalEntity<EntitySchema>);
+    get queryDialect(): IRelationalQueryDialect;
+    /** Every Drizzle call the repository tier makes goes through this port, supplied by the engine branch via the datasource. */
+    protected get queryExecutor(): IRelationalQueryExecutor<TRelationalConnectorOf<TDataSource>>;
+    get connector(): TRelationalConnectorOf<TDataSource>;
+    setDataSource(opts: {
+        dataSource: TDataSource;
+    }): void;
+    getEntitySchema(): EntitySchema;
+    /**
+     * Judges a request filter's keys as this repository's query reads them: a JSON path names the column it starts with
+     * (`[meta].pin`, `.meta.pin` and `meta.pin` all read `meta`), and a refusal is the error the query gives for a column that does
+     * not exist. An include scope is judged by the hidden fields of the model its relation points to. The parts are read in the
+     * order `build` reads them (order, where, include), and a piece the query refuses on its own is refused with the query's error.
+     */
+    protected createRequestFilterJudge(): IRequestFilterJudge;
+    private judgeSchema;
+    /** The error `task` throws, or `undefined`. */
+    private static refusalOf;
+    /** Hidden fields as a memoized Set, derived from the base's class-keyed `hiddenFields` array. */
+    getHiddenProperties(): Set<string>;
+    hasHiddenProperties(): boolean;
+    /** Drizzle select/returning column map excluding hidden properties. Undefined if none hidden. Memoized. */
+    getVisibleProperties(): Record<string, AnyColumn> | undefined;
+    getDefaultFilter(): TFilter | undefined;
+    getDefaultLimit(): number | undefined;
+    hasDefaultFilter(): boolean;
+    /**
+     * The model's `access` settings. Same override seam as `getDefaultFilter()` - a repository with no
+     * resolvable `@model` entity (a synthetic test double, a hand-built stub) overrides this to avoid
+     * touching `modelSettings`/`entity` at all.
+     */
+    getAccessSettings(): TModelAccessSettings | undefined;
+    /**
+     * Holds written rows to the resolved row scope (`access.write`): refuses a row outside
+     * it, and for `assign` returns copies with the scope columns filled in. Nothing is written when it
+     * throws. Like the read scope, it is not skippable by `shouldSkipDefaultFilter`; a caller that is
+     * trusted to write across scopes resolves to `ScopeFilters.UNRESTRICTED`.
+     */
+    protected guardScopedWrite<Row extends Record<string, unknown>>(opts: {
+        rows: Row[];
+        operation: TScopeOperation;
+        transaction?: ITransaction;
+    }): Promise<Row[]>;
+    /**
+     * A write to a model scoped through its parent: every parent key the rows name must be one the parent's own scope
+     * allows for this operation. One query for the batch, read in the write's transaction (with `FOR SHARE` where the
+     * engine can lock a row, so a parent that moves tenant after the check cannot be missed). A key that is null, absent,
+     * missing from the parent table or outside the scope is the same refusal. An update names a key only to move the
+     * row, so a payload without it checks nothing.
+     */
+    protected assertParentsInScope(opts: {
+        settings: IModelAccessThroughSettings;
+        rows: Array<Record<string, unknown>>;
+        operation: TScopeOperation;
+        transaction?: ITransaction;
+    }): Promise<void>;
+    /**
+     * Row scope from `@model` settings.access - AND-composed like a default filter, but never
+     * skippable via `shouldSkipDefaultFilter`: that flag serves `restore()`'s deliberate reach past
+     * soft-delete, which must not also reach past tenant/ownership scoping.
+     *
+     * `dangerouslySkipScopeFilter` is framework-internal only, never part of `IExtraOptions` and never
+     * wire-reachable: it exists so a filter this repository already scoped (find()'s own recursive
+     * call) is not scoped a second time, and for explicitly-unscoped administrative code written and
+     * reviewed at the repository - never inferable from a request.
+     */
+    protected applyScopeFilter<DO = DataObject>(opts: {
+        userFilter?: TFilter<DO>;
+        dangerouslySkipScopeFilter?: boolean;
+        mutation?: TScopeOperation;
+    }): TFilter<DO>;
+    /** Merges default filter with user filter. Skippable via shouldSkipDefaultFilter - the row scope from applyScopeFilter is not. */
+    applyDefaultFilter<DO = DataObject>(opts: {
+        userFilter?: TFilter<DO>;
+        shouldSkipDefaultFilter?: boolean;
+        dangerouslySkipScopeFilter?: boolean;
+        /** The name of the write (`update`, `delete`) when the filter selects rows to change: the row scope then leaves out the shared rows unless `write.sharedRows`. */
+        mutation?: TScopeOperation;
+    }): TFilter<DO>;
+    beginTransaction(opts?: TRelationalTransactionOptionsOf<TDataSource>): Promise<TRelationalTransactionOf<TDataSource>>;
+    /**
+     * Runs `execute` inside a transaction. Given a `transaction`, joins it: its owner commits or rolls
+     * back, so this never does. Given none, owns one: begins it, commits when `execute` resolves, and
+     * rolls back when `execute` or the commit throws - rethrowing the original error either way. An
+     * owned transaction that `execute` already ended is never ended a second time.
+     */
+    runInTransaction<ResultType>(opts: {
+        transaction?: TRelationalTransactionOf<TDataSource>;
+        transactionOptions?: TRelationalTransactionOptionsOf<TDataSource>;
+        execute: (opts: {
+            transaction: TRelationalTransactionOf<TDataSource>;
+        }) => Promise<ResultType>;
+    }): Promise<ResultType>;
+    /** `execute` resolved after ending the owned transaction itself: its work stands only if it committed. */
+    private resolveEndedByExecute;
+    /** A rollback failure is only logged: the caller needs the error that made the rollback necessary. */
+    private rollbackOwnedTransaction;
+    /** Builds Drizzle query options from a filter, excluding hidden properties. */
+    buildQuery(opts: {
+        filter: TFilter<DataObject>;
+    }): TDrizzleQueryOptions;
+    /** Copy of a Drizzle column selection with hidden properties dropped. */
+    private omitHiddenColumns;
+    /**
+     * The connector for one call: the datasource is open first (a datasource that opens on first use opens here, once, for
+     * every concurrent first call), then the transaction's connector or the pooled one. Every verb awaits this before it
+     * touches the engine.
+     */
+    protected acquireConnector(opts?: {
+        transaction?: ITransaction;
+    }): Promise<TRelationalConnectorOf<TDataSource>>;
+    /** Resolves the database connector, using the transaction's connector if provided. */
+    protected resolveConnector(opts?: {
+        transaction?: ITransaction;
+    }): TRelationalConnectorOf<TDataSource>;
+    /** Validates lock options: requires transaction, incompatible with Query API (include/fields). */
+    protected validateLockOptions(opts: {
+        lock?: TLockOptions;
+        transaction?: ITransaction;
+        usesQueryAPI?: boolean;
+    }): void;
+    abstract count(opts: {
+        where: TWhere<DataObject>;
+        options?: ExtraOptions;
+    }): Promise<TCount>;
+    abstract existsWith(opts: {
+        where: TWhere<DataObject>;
+        options?: ExtraOptions;
+    }): Promise<boolean>;
+    abstract find<R = unknown, const F extends TFields<DataObject> = TFields<DataObject>>(opts: {
+        filter: TFilter<DataObject, F>;
+        options: TFindRangeOptions<ExtraOptions, TRow<DataObject, R, F>>;
+    }): Promise<{
+        data: Array<TRow<DataObject, R, F>>;
+        range: TDataRange;
+    }>;
+    abstract find<R = unknown, const F extends TFields<DataObject> = TFields<DataObject>>(opts: {
+        filter: TFilter<DataObject, F>;
+        options?: TFindOptions<ExtraOptions, TRow<DataObject, R, F>>;
+    }): Promise<Array<TRow<DataObject, R, F>>>;
+    abstract findOne<R = unknown, const F extends TFields<DataObject> = TFields<DataObject>>(opts: {
+        filter: TFilter<DataObject, F>;
+        options?: TFindOneOptions<ExtraOptions, TRow<DataObject, R, F>>;
+    }): Promise<TNullable<TRow<DataObject, R, F>>>;
+    abstract findById<R = unknown, const F extends TFields<DataObject> = TFields<DataObject>>(opts: {
+        id: IdType;
+        filter?: TByIdFilter<DataObject, F>;
+        options?: TFindOneOptions<ExtraOptions, TRow<DataObject, R, F>>;
+    }): Promise<TNullable<TRow<DataObject, R, F>>>;
+    abstract create(opts: {
+        data: PersistObject;
+        options: ExtraOptions & {
+            shouldReturn: false;
+        };
+    }): Promise<TCount & {
+        data: undefined | null;
+    }>;
+    abstract create<R = DataObject>(opts: {
+        data: PersistObject;
+        options?: ExtraOptions & {
+            shouldReturn?: true;
+        };
+    }): Promise<TCount & {
+        data: R;
+    }>;
+    abstract createAll(opts: {
+        data: Array<PersistObject>;
+        options: ExtraOptions & {
+            shouldReturn: false;
+        };
+    }): Promise<TCount & {
+        data: undefined | null;
+    }>;
+    abstract createAll<R = DataObject>(opts: {
+        data: Array<PersistObject>;
+        options?: ExtraOptions & {
+            shouldReturn?: true;
+        };
+    }): Promise<TCount & {
+        data: Array<R>;
+    }>;
+    abstract updateById(opts: {
+        id: IdType;
+        data: Partial<PersistObject>;
+        options: ExtraOptions & {
+            shouldReturn: false;
+        };
+    }): Promise<TCount & {
+        data: undefined | null;
+    }>;
+    abstract updateById<R = DataObject>(opts: {
+        id: IdType;
+        data: Partial<PersistObject>;
+        options?: ExtraOptions & {
+            shouldReturn?: true;
+        };
+    }): Promise<TCount & {
+        data: R;
+    }>;
+    abstract updateBy(opts: {
+        data: Partial<PersistObject>;
+        where: TWhere<DataObject>;
+        options: ExtraOptions & {
+            shouldReturn: false;
+            force?: boolean;
+        };
+    }): Promise<TCount & {
+        data: undefined | null;
+    }>;
+    abstract updateBy<R = DataObject>(opts: {
+        data: Partial<PersistObject>;
+        where: TWhere<DataObject>;
+        options?: ExtraOptions & {
+            shouldReturn?: true;
+            force?: boolean;
+        };
+    }): Promise<TCount & {
+        data: Array<R>;
+    }>;
+    abstract deleteById(opts: {
+        id: IdType;
+        options: ExtraOptions & {
+            shouldReturn: false;
+        };
+    }): Promise<TCount & {
+        data: undefined | null;
+    }>;
+    abstract deleteById<R = DataObject>(opts: {
+        id: IdType;
+        options?: ExtraOptions & {
+            shouldReturn?: true;
+        };
+    }): Promise<TCount & {
+        data: R;
+    }>;
+    abstract deleteBy(opts: {
+        where: TWhere<DataObject>;
+        options: ExtraOptions & {
+            shouldReturn: false;
+            force?: boolean;
+        };
+    }): Promise<TCount & {
+        data: undefined | null;
+    }>;
+    abstract deleteBy<R = DataObject>(opts: {
+        where: TWhere<DataObject>;
+        options?: ExtraOptions & {
+            shouldReturn?: true;
+            force?: boolean;
+        };
+    }): Promise<TCount & {
+        data: Array<R>;
+    }>;
+}
+```
+
+Source: `packages/connectors/src/relational/core/repositories/base.ts`
+
+## `RelationalDialects`
+
+*class*
+
+The SQL engines a relational driver can speak. Only the migration ledger reads it today: Postgres has schemas to create, SQLite has only `main`.
+
+```ts
+export declare class RelationalDialects extends ConstClass {
+    static readonly POSTGRES = "postgres";
+    static readonly SQLITE = "sqlite";
+}
+```
+
+Source: `packages/connectors/src/relational/core/drivers/driver.ts`
+
 ## `RelationalEntityUtility`
 
 *class*

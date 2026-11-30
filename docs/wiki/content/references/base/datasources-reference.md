@@ -32,11 +32,12 @@ Exhaustive reference for `IDataSource`, `AbstractDataSource`, the engine-neutral
 |---|---|---|
 | `IDataSource` | Engine-neutral contract for all datasources | `name`, `settings`, `schema`, `getSchema()`, `getSettings()`, `configure()`, optional `close()` |
 | `AbstractDataSource` | Engine-neutral base implementation with logging | Extends `BaseHelper`; `getCapabilities()`, `beginTransaction()`, `close()` have neutral defaults |
-| `AbstractRelationalDataSource` | Engine-neutral SQL root | Adds `connector`, `client`, `driver`, the whole driver seam; abstract `getConnectionString()` and dialect/executor |
-| `BaseRelationalDataSource` | Engine-neutral SQL base | Constructor, schema auto-discovery, `beginTransaction()`, `getCapabilities() -> { transactions: true }` |
+| `AbstractRelationalDataSource` | Engine-neutral SQL root; a raw-SQL engine extends it | Constructor, `connector`, `client`, `driver`, the whole driver seam |
+| `BaseRelationalDataSource` | Engine-neutral SQL base | Abstract `getConnectionString()` and dialect/executor, schema auto-discovery, `beginTransaction()`, `getCapabilities() -> { transactions: true }` |
 | `AbstractPostgresDataSource` | Postgres binding of the tier | Supplies `PostgresQueryDialect` and `PostgresQueryExecutor`; narrows `Client` to `Pool` |
 | `BasePostgresDataSource` | Concrete class to extend for PostgreSQL | Supplies `BEGIN TRANSACTION ISOLATION LEVEL` and attaches `isolationLevel` |
-| `IRelationalDriver` | Driver seam - connection acquisition + control statements | `createConnector()`, `acquire()`, `getClient()`, `end()` |
+| `IConnectorDriver` | What every driver supplies | `createConnector()`, `getClient()`, `end()` |
+| `IRelationalDriver` | `IConnectorDriver` plus connection acquisition | adds `acquire()` |
 | `IRelationalConnection` | One dedicated physical connection, for one transaction | `connector`, `execute()`, `query()`, `release()` |
 | `ITransaction` | Engine-neutral transaction contract | `isActive`, `commit()`, `rollback()` (no `connector` field) |
 | `IDatabaseTransaction` | PostgreSQL transaction object | Extends `ITransaction`, adds `connector`, `isolationLevel` |
@@ -122,7 +123,7 @@ abstract class AbstractDataSource<
 |---|---|---|
 | `configure(opts?)` | `TValueOrPromise<void>` | Initialize the underlying connection. The **only** abstract member of the neutral root |
 
-`getConnectionString()` is not part of the neutral root. It is declared one level down, on `AbstractRelationalDataSource` (see below).
+`getConnectionString()` is not part of the neutral root. It is declared on `BaseRelationalDataSource` (see below).
 
 **Concrete methods** (defaults, overridable by connectors):
 
@@ -176,7 +177,7 @@ None of these is an alias of another. `@venizia/ignis-connectors/postgres` does 
 
 ### `AbstractRelationalDataSource`
 
-Extends `AbstractDataSource` with the Drizzle connector and the driver seam. Engine-neutral: the dialect and executor are declared abstract here and supplied by each engine branch.
+Extends `AbstractDataSource` with the connector, the driver seam and the constructor. It has no SQL members and no transactions, and it does not implement `IRelationalDataSource`. A [raw SQL engine](/guides/core-concepts/persistent/raw-sql) extends it directly.
 
 ```typescript
 abstract class AbstractRelationalDataSource<
@@ -185,30 +186,21 @@ abstract class AbstractRelationalDataSource<
   ConfigurableOptions extends object = {},
   Client = unknown,
   TConnector = unknown,
+  TDriver extends IConnectorDriver<TConnector, unknown> = IConnectorDriver<TConnector, Client>,
 > extends AbstractDataSource<Settings, Schema, ConfigurableOptions>
-  implements IRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector>
 ```
 
 **Additional properties:**
 
 | Property | Type | Visibility | Description |
 |---|---|---|---|
-| `connector` | `TConnector` | public | Drizzle ORM instance |
+| `connector` | `TConnector` | public, optional | What the driver builds: a Drizzle instance on Postgres and SQLite |
 | `client` | `Client` | protected, optional | The raw driver client `configure()` builds |
-| `driver` | `IRelationalDriver<TConnector>` | protected, optional | The connection driver, built lazily or by `useDriver()` |
+| `driver` | `TDriver` | protected, optional | The connection driver, built lazily or by `useDriver()` |
 
 The postgres branch binds `connector` to `TRelationalConnector<Schema>`, a `PgDatabase`; SQLite binds it to an async `BaseSQLiteDatabase`. `client` is a `pg.Pool`, a postgres-js `Sql`, a `PGlite` or a libsql `Client`. Assigning it is enough: `wireDriverFromMetadata()` instantiates the `@datasource({ driver })` class over it on first use, and `client` is absent once `useDriver()` wired a driver instead.
 
 The fourth generic, `Client`, is what lets a postgres-js datasource declare `Client = Sql` and keep `getClient()` honestly typed. `AbstractPostgresDataSource` defaults it to `Pool`.
-
-**Abstract methods:**
-
-| Method | Return type | Description |
-|---|---|---|
-| `getConnectionString()` | `TValueOrPromise<string>` | Return the connection URL |
-| `beginTransaction(opts?)` | `Promise<IRelationalTransaction<TConnector>>` | Overrides the neutral `beginTransaction()`. `BaseRelationalDataSource` below supplies the implementation |
-| `getQueryDialect()` | `IRelationalQueryDialect` | Supplied by each engine branch - `PostgresQueryDialect`, `SqliteQueryDialect` |
-| `getQueryExecutor()` | `IRelationalQueryExecutor<TConnector>` | Supplied by each engine branch - `PostgresQueryExecutor`, `SqliteQueryExecutor` |
 
 **Concrete methods:**
 
@@ -246,7 +238,7 @@ Concrete method details:
 
 ### `BaseRelationalDataSource`
 
-Extends `AbstractRelationalDataSource` with a constructor, **schema auto-discovery**, and a real `beginTransaction()` backed by the driver. Engine-neutral: this is where transactions become available to every SQL engine.
+Extends `AbstractRelationalDataSource` with **schema auto-discovery**, opening on first use, and a real `beginTransaction()` backed by the driver. Engine-neutral: this is where transactions become available to every SQL engine. Its driver is an `IRelationalDriver`, so `acquire()` is required here.
 
 `Source ->` [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts)
 
@@ -257,10 +249,26 @@ abstract class BaseRelationalDataSource<
   ConfigurableOptions extends object = {},
   Client = unknown,
   TConnector = unknown,
-> extends AbstractRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector>
+>
+  extends AbstractRelationalDataSource<
+    Settings,
+    Schema,
+    ConfigurableOptions,
+    Client,
+    TConnector,
+    IRelationalDriver<TConnector>
+  >
+  implements IRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector>
 ```
 
-It leaves `buildBeginStatement()` abstract - the one place the BEGIN wording is engine vocabulary.
+**Abstract methods:**
+
+| Method | Return type | Description |
+|---|---|---|
+| `getConnectionString()` | `TValueOrPromise<string>` | Return the connection URL |
+| `getQueryDialect()` | `IRelationalQueryDialect` | Supplied by each engine branch - `PostgresQueryDialect`, `SqliteQueryDialect` |
+| `getQueryExecutor()` | `IRelationalQueryExecutor<TConnector>` | Supplied by each engine branch - `PostgresQueryExecutor`, `SqliteQueryExecutor` |
+| `buildBeginStatement(opts?)` | `string` | Protected: the one place the BEGIN wording is engine vocabulary |
 
 ### `AbstractPostgresDataSource` and `BasePostgresDataSource`
 

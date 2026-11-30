@@ -22,7 +22,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-boot/bun`](/references/api/venizia-ignis-boot-bun) | 6 | 6 |
 | [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator) | 17 | 17 |
 | [`@venizia/ignis-boot/vite`](/references/api/venizia-ignis-boot-vite) | 2 | 2 |
-| [`@venizia/ignis-connectors`](/references/api/venizia-ignis-connectors) | 3 | 3 |
+| [`@venizia/ignis-connectors`](/references/api/venizia-ignis-connectors) | 1 | 1 |
 | [`@venizia/ignis-connectors/http`](/references/api/venizia-ignis-connectors-http) | 15 | 15 |
 | [`@venizia/ignis-connectors/meilisearch`](/references/api/venizia-ignis-connectors-meilisearch) | 17 | 17 |
 | [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres) | 54 | 54 |
@@ -30,8 +30,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-connectors/postgres/pglite`](/references/api/venizia-ignis-connectors-postgres-pglite) | 3 | 3 |
 | [`@venizia/ignis-connectors/postgres/postgres-js`](/references/api/venizia-ignis-connectors-postgres-postgres-js) | 1 | 1 |
 | [`@venizia/ignis-connectors/postgres/supabase`](/references/api/venizia-ignis-connectors-postgres-supabase) | 14 | 14 |
-| [`@venizia/ignis-connectors/raw-sql`](/references/api/venizia-ignis-connectors-raw-sql) | 8 | 8 |
-| [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational) | 81 | 81 |
+| [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational) | 82 | 82 |
 | [`@venizia/ignis-connectors/search`](/references/api/venizia-ignis-connectors-search) | 0 | 0 |
 | [`@venizia/ignis-connectors/search/controllers`](/references/api/venizia-ignis-connectors-search-controllers) | 0 | 0 |
 | [`@venizia/ignis-connectors/sqlite`](/references/api/venizia-ignis-connectors-sqlite) | 50 | 50 |

@@ -13,22 +13,90 @@ Part 1 of 3 of [`@venizia/ignis-connectors/relational`](/references/api/venizia-
 
 *class*
 
-SQL branch root: connector, pool, transactions. Engine-neutral - dialect and executor are
-declared abstract here and supplied by each engine branch. The driver lifecycle (wiring, close,
-secret rotation, drain) is `AbstractDriverDataSource`, shared with the raw-SQL family; this class
-adds what only a relational engine has: a connection string, transactions, a query dialect and a
-query executor.
+Root of every SQL datasource: one client and the connector its driver builds, with their lifecycle. An engine that
+only runs SQL extends it directly and passes a schema (`{}`: wiring reads one). It is not an `IRelationalDataSource`:
+`BaseRelationalDataSource` adds the connection string, dialect, executor, transactions and opening on first use.
+
+`mapSecretToSettings` is a driver-config convention, not Postgres SQL, so it belongs on this
+neutral base - do not move it down into an engine.
 
 ```ts
-export declare abstract class AbstractRelationalDataSource<Settings extends object = {}, Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema, ConfigurableOptions extends object = {}, Client = unknown, TConnector = unknown> extends AbstractDriverDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector, IRelationalDriver<TConnector>> implements IRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector> {
-    /** Every repository verb and `beginTransaction()` awaits `ensureOpen()` first, so a relational datasource can open on first use. */
-    protected supportsDeferredOpen(): boolean;
+export declare abstract class AbstractRelationalDataSource<Settings extends object = {}, Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema, ConfigurableOptions extends object = {}, Client = unknown, TConnector = unknown, TDriver extends IConnectorDriver<TConnector, unknown> = IConnectorDriver<TConnector, Client>> extends AbstractDataSource<Settings, Schema, ConfigurableOptions> {
+    connector?: TConnector;
+    protected client?: Client;
+    protected driver?: TDriver;
+    private closePromise?;
+    constructor(opts: {
+        name: string;
+        config: Settings;
+        schema?: Schema;
+    });
     /** Narrows the neutral `ITransaction` to a SQL transaction handle before accessing `.connector`. A type guard, so it keeps its positional `transaction`. */
     static isRelationalTransaction(transaction: ITransaction | undefined): transaction is IRelationalTransaction<unknown>;
-    abstract getConnectionString(): TValueOrPromise<string>;
-    abstract beginTransaction(opts?: TRelationalTransactionOptions): Promise<IRelationalTransaction<TConnector>>;
-    abstract getQueryDialect(): IRelationalQueryDialect;
-    abstract getQueryExecutor(): IRelationalQueryExecutor<TConnector>;
+    /**
+     * Lazy and idempotent: builds the driver named by `@datasource({ driver })` over the client
+     * `configure()` assigned, then the connector from it. Returns the connector.
+     */
+    protected wireDriverFromMetadata(): TConnector;
+    /**
+     * Rejects a driver-name string from untyped JS
+     * callers: a string carries no module into the bundle.
+     */
+    protected resolveDriverClass(): TClass<TDriver>;
+    protected resolveDriver(): TDriver;
+    /**
+     * Assigns `this.driver` AND builds `this.connector` in one step - a
+     * driver without its connector is silently bypassed on pooled queries. Returns the connector.
+     */
+    protected useDriver(opts: {
+        driver: TDriver;
+        schema?: Schema;
+    }): TConnector;
+    /** A datasource that opens on first use has no client, driver or connector until the first call that needs it has awaited `ensureOpen()`. */
+    private assertOpenForSyncUse;
+    /** The handles `configure()` is given: the connector and the client through the ungated internals, so its own database work (migrations, seeding) needs no gate. */
+    protected createOpening(): IDataSourceOpening<TConnector, Client>;
+    /** Wires the driver on first use, so a `configure()` that only builds `this.client` is enough. */
+    getConnector(): TConnector;
+    /**
+     * Raw driver client (`pg.Pool` / `Sql`). Throws rather
+     * than handing back an `undefined` typed as `Client`.
+     */
+    getClient(): Client;
+    private readClient;
+    /**
+     * Ends the connection `configure()` opened. Runs once: every later call returns the first call's
+     * promise. Goes through the driver, wired now if nothing queried yet, because its `end()` is the
+     * engine's whole teardown - PGlite also clears the exit status it plants on the host process.
+     */
+    close(): Promise<void>;
+    /** Ends a client that a failed open left half-built and forgets the driver and connector, so the next open starts from nothing. */
+    protected discardPartialOpen(): Promise<void>;
+    private endConnection;
+    /**
+     * Soft-evicts the pool after a secret rotation: rebuilds against the rotated credentials without
+     * touching live fields, swaps atomically, then drains the old pool. On failure live state is
+     * restored, any half-built pool drained, and the error rethrown.
+     */
+    onSecretRotated(opts: {
+        key: string;
+        secret: Record<string, string>;
+    }): Promise<void>;
+    /** Puts `settings` back to the snapshot: a key the failed rotation added (the rotated `password`) is removed, not left behind. */
+    private restoreSettings;
+    /**
+     * Shuts a client down by whichever verb its engine spells it with -
+     * `pg.Pool` and postgres.js have `end()`, PGlite and libsql only `close()`.
+     * Probed rather than type-tested: this tier must not name an engine, and a
+     * client left undrained keeps a WASM instance or file handle alive forever.
+     */
+    protected drainClient(opts: {
+        client: unknown;
+    }): Promise<boolean>;
+    /** Vault's database engine returns `{ username, password }`; pg expects `{ user, password }`. */
+    protected mapSecretToSettings(opts: {
+        secret: Record<string, string>;
+    }): Record<string, unknown>;
 }
 ```
 
@@ -71,15 +139,15 @@ Source: `packages/connectors/src/relational/core/models/enrichers/audit-user.ts`
 
 *class*
 
-Base DataSource with schema auto-discovery from registered repositories.
+Base of a full SQL engine: adds schema auto-discovery from registered repositories, the query ports, transactions and opening on first use.
 
 ```ts
-export declare abstract class BaseRelationalDataSource<Settings extends object = {}, Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema, ConfigurableOptions extends object = {}, Client = unknown, TConnector = unknown> extends AbstractRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector> {
-    constructor(opts: {
-        name: string;
-        config: Settings;
-        schema?: Schema;
-    });
+export declare abstract class BaseRelationalDataSource<Settings extends object = {}, Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema, ConfigurableOptions extends object = {}, Client = unknown, TConnector = unknown> extends AbstractRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector, IRelationalDriver<TConnector>> implements IRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector> {
+    /** Every repository verb and `beginTransaction()` awaits `ensureOpen()` first, so a relational datasource can open on first use. */
+    protected supportsDeferredOpen(): boolean;
+    abstract getConnectionString(): TValueOrPromise<string>;
+    abstract getQueryDialect(): IRelationalQueryDialect;
+    abstract getQueryExecutor(): IRelationalQueryExecutor<TConnector>;
     /** Auto-discovers schema from repositories if not manually provided. */
     getSchema(): Schema;
     protected discoverSchema(): Schema;
@@ -475,6 +543,27 @@ type TResolvedModelEntry = ReturnType<MetadataRegistry['getModelEntry']>;
 ```
 
 Source: `packages/connectors/src/relational/core/query/filter.ts`
+
+## `IConnectorDriver`
+
+*interface*
+
+What every connector driver supplies, whatever the engine: a connector built over its client, the
+raw client, and its teardown. A relational driver adds connection acquisition for transactions
+(`IRelationalDriver`); a raw-SQL driver adds nothing. `configure()` stays app-written: the
+framework never builds the driver for you.
+
+```ts
+export interface IConnectorDriver<TConnector, Client = unknown> {
+    createConnector(opts: {
+        schema: TAnyDataSourceSchema;
+    }): TConnector;
+    getClient(): Client;
+    end(): Promise<void>;
+}
+```
+
+Source: `packages/connectors/src/relational/core/drivers/driver.ts`
 
 ## `ICountOptions`
 
@@ -898,143 +987,6 @@ export interface IRelationalQueryOptions<TConnector> {
     query: TDrizzleQueryOptions;
     /** The calling repository's class name, so a thrown error names the class that failed rather than the executor. Falls back to the executor's own name when absent. */
     scope?: string;
-}
-```
-
-Source: `packages/connectors/src/relational/core/query/common/executor.ts`
-
-## `IRelationalTransaction`
-
-*interface*
-
-Transaction handle for a SQL datasource: `connector` runs queries inside the transaction, `commit()` and `rollback()` end it.
-
-```ts
-export interface IRelationalTransaction<TConnector> extends ITransaction {
-    /** Bound to the transaction's own connection, whichever driver acquired it. */
-    connector: TConnector;
-    /** Throws if COMMIT fails, per {@link ITransaction.commit}. The connection is discarded where the driver supports it (node-postgres `release(error)`); postgres-js has no destroy semantics, so a poisoned connection returns to its pool. */
-    commit(): Promise<void>;
-    /** Throws if ROLLBACK fails (same connection-discard caveat as {@link commit}) - but is a silent no-op after the transaction already ended BY FAILURE, keeping `catch (error) { await transaction.rollback(); throw error; }` safe. */
-    rollback(): Promise<void>;
-}
-```
-
-Source: `packages/connectors/src/relational/core/datasources/common/types.ts`
-
-## `IRemoveOptions`
-
-*interface*
-
-Input of a `remove` call on the query executor; `where` omitted removes every row.
-
-```ts
-export interface IRemoveOptions<TConnector> {
-    connector: TConnector;
-    table: TTableSchemaWithId;
-    where?: SQL;
-    returning?: TColumnSelection;
-    shouldReturn: boolean;
-}
-```
-
-Source: `packages/connectors/src/relational/core/query/common/executor.ts`
-
-## `ISelectOptions`
-
-*interface*
-
-Input of a `select` call on the query executor; `connector` is the one resolved for the current operation or transaction.
-
-```ts
-export interface ISelectOptions<TConnector> {
-    connector: TConnector;
-    table: TTableSchemaWithId;
-    columns?: TColumnSelection;
-    where?: SQL;
-    orderBy?: SQL[];
-    limit?: number;
-    offset?: number;
-    /** Postgres `FOR UPDATE` and friends. Engines without row locking throw NotSupported. */
-    lock?: TLockOptions;
-}
-```
-
-Source: `packages/connectors/src/relational/core/query/common/executor.ts`
-
-## `IStatementResult`
-
-*interface*
-
-Neutral result of a raw statement. Each driver maps its native shape (pg `rowCount`, postgres-js `count`) at its own boundary - callers never sniff shapes at runtime.
-
-```ts
-export interface IStatementResult {
-    /** Rows affected - the same `count` the repository verbs return; `0` for control statements (BEGIN / COMMIT / SET LOCAL). */
-    count: number;
-    /** The command tag the server answered with (`COMMIT`, `ROLLBACK`), where the driver reports one. A `COMMIT` answered `ROLLBACK` means the server aborted the transaction. */
-    command?: string;
-}
-```
-
-Source: `packages/connectors/src/relational/core/drivers/driver.ts`
-
-## `ITransformedUpdateData`
-
-*interface*
-
-Update data split into plain column values and JSON-path updates that need SQL expressions.
-
-```ts
-export interface ITransformedUpdateData {
-    /** Regular field updates (non-JSON-path keys) */
-    regularFields: Record<string, unknown>;
-    /** SQL expressions for JSON path updates, keyed by the schema PROPERTY name - not the column name, which is what the emitted SQL quotes. The two diverge whenever a column is declared as `jsonb('meta_data')` under a property called `metadata`. */
-    jsonExpressions: Record<string, SQL>;
-}
-```
-
-Source: `packages/connectors/src/relational/core/query/common/update.ts`
-
-## `IUniqueKey`
-
-*interface*
-
-A unique index or unique constraint of one table, read from its Drizzle declaration by `UniqueKeys.of`. It carries the
-table itself, so a key of one table does not type-check where another table's key is expected, even when the two
-tables share their column names.
-
-```ts
-export interface IUniqueKey<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-    /** The table the key belongs to; a repository refuses a key whose table is not its own. */
-    readonly table: Schema;
-    /** The name of the index or constraint, as declared. */
-    readonly name: string;
-    /** The key's columns, as table properties, in the declared order. */
-    readonly columns: ReadonlyArray<TTableColumnKey<Schema>>;
-    /** The predicate of a partial unique index (`uniqueIndex(...).where(...)`), sent as the conflict target's `WHERE`. */
-    readonly where?: SQL;
-    /** Whether two nulls count as equal for this key (Postgres `NULLS NOT DISTINCT`); a null key column is refused otherwise. */
-    readonly nullsNotDistinct: boolean;
-}
-```
-
-Source: `packages/connectors/src/relational/core/models/common/types.ts`
-
-## `IUpdateOptions`
-
-*interface*
-
-Input of an `update` call on the query executor; `where` omitted updates every row.
-
-```ts
-export interface IUpdateOptions<TConnector> {
-    connector: TConnector;
-    table: TTableSchemaWithId;
-    data: Record<string, unknown>;
-    where?: SQL;
-    returning?: TColumnSelection;
-    shouldReturn: boolean;
 }
 ```
 

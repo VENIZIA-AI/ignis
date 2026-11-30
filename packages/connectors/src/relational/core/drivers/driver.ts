@@ -1,6 +1,5 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import type { IConnectorDriver } from '@/common/driver';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
 /** The SQL engines a relational driver can speak. Only the migration ledger reads it today: Postgres has schemas to create, SQLite has only `main`. */
@@ -33,6 +32,18 @@ export interface IRelationalConnection<TConnector> {
 
   /** Returns the connection; `destroy` discards instead of pooling - required after a failed COMMIT/ROLLBACK, where the next borrower would inherit an open transaction. A driver that cannot destroy must say so in its own docs. */
   release(opts?: { destroy?: boolean }): void;
+}
+
+/**
+ * What every connector driver supplies, whatever the engine: a connector built over its client, the
+ * raw client, and its teardown. A relational driver adds connection acquisition for transactions
+ * (`IRelationalDriver`); a raw-SQL driver adds nothing. `configure()` stays app-written: the
+ * framework never builds the driver for you.
+ */
+export interface IConnectorDriver<TConnector, Client = unknown> {
+  createConnector(opts: { schema: TAnyDataSourceSchema }): TConnector;
+  getClient(): Client;
+  end(): Promise<void>;
 }
 
 /** The common driver (connector, client, end) plus connection acquisition and raw control statements - the only places hard-wired to a client library. `configure()` stays app-written: the framework never builds the driver for you. */

@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Layout: [monorepo layout](/overview/monorepo-layout.md).
 
-**1276 source files across 9 packages.**
+**1269 source files across 9 packages.**
 
 ## boot  (28 source files)
 
@@ -23,15 +23,14 @@ generated:
 | `common/` | 2 |
 | `vite/` | 2 |
 
-## connectors  (244 source files)
+## connectors  (237 source files)
 
 | Subsystem | Files |
 |---|---|
 | `relational/` | 139 |
 | `search/` | 83 |
-| `common/` | 7 |
 | `http/` | 6 |
-| `raw-sql/` | 5 |
+| `common/` | 5 |
 | `testing/` | 3 |
 
 ## core-server  (240 source files)

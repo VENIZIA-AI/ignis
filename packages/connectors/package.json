@@ -28,10 +28,6 @@
       "types": "./dist/esm/http/index.d.ts",
       "default": "./dist/esm/http/index.js"
     },
-    "./raw-sql": {
-      "types": "./dist/esm/raw-sql/index.d.ts",
-      "default": "./dist/esm/raw-sql/index.js"
-    },
     "./relational": {
       "types": "./dist/esm/relational/core/index.d.ts",
       "default": "./dist/esm/relational/core/index.js"
