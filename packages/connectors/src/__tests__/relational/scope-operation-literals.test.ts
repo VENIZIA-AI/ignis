@@ -7,8 +7,8 @@ const CONNECTORS_ROOT = join(import.meta.dir, '../../..');
 /** The row-scope code: every file that passes, receives or compares a scope operation. */
 const ROW_SCOPE_FILES = [
   'src/common/scope-filter.ts',
-  'src/relational/core/repositories/common/scope-filter.ts',
-  'src/relational/core/repositories/common/scope-write-guard.ts',
+  'src/relational/core/scope/resolution.ts',
+  'src/relational/core/scope/write-guard.ts',
   'src/relational/core/repositories/core/base.ts',
   'src/relational/core/repositories/core/persistable.ts',
   'src/relational/core/repositories/core/readable.ts',

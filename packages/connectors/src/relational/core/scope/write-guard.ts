@@ -15,9 +15,9 @@ import type {
   TWhere,
 } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ScopeFilterDenial, ScopeResolution } from './scope-filter';
-import { ScopeJsonKey } from './scope-write-json';
-import type { TScopeJsonRead } from './scope-write-json';
+import { ScopeFilterDenial, ScopeResolution } from './resolution';
+import { ScopeJsonKey } from './write-json';
+import type { TScopeJsonRead } from './write-json';
 
 type TScalar = string | number | bigint | boolean | Date | null;
 

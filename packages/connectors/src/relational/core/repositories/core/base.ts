@@ -53,9 +53,8 @@ import type {
   TRelationalTransactionOptionsOf,
 } from '../common';
 import type { TRelationConfig } from '@/relational/core/models/common';
-import { ScopeFilterDenial } from '../common';
-import { ScopeWriteGuard } from '../common/scope-write-guard';
-import { ScopeResolution } from '../common/scope-filter';
+import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
+import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 
 /** The order `build` reads a filter in, and so every include scope: order, where, include. */
 const BUILD_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [

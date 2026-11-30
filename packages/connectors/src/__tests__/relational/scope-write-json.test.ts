@@ -1,7 +1,7 @@
 import { ScopeOperations } from '@venizia/ignis-kernel';
 import type { TScopeOperation } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
-import { ScopeWriteGuard } from '@/relational/core/repositories/common/scope-write-guard';
+import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 
 /**
  * The write side of a scope on ONE member of a JSON column (`{ 'metadata.merchantId': 'm-a' }`), deny first: every payload

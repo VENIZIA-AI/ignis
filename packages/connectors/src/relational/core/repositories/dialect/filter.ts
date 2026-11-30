@@ -1,7 +1,7 @@
 import type { TRequestFilterClause } from '@venizia/ignis-kernel';
 import { EchoUtility } from '@/common/internal';
-import { ScopeThroughLink } from '../common/scope-through';
-import { ScopeWriteGuard } from '../common/scope-write-guard';
+import { ScopeThroughLink } from '@/relational/core/scope/through';
+import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 import type {
   TDrizzleQueryOptions,
   TFields,
@@ -51,7 +51,7 @@ import {
   type SQL,
   type SQLWrapper,
 } from 'drizzle-orm';
-import { ScopeFilterDenial, ScopeResolution } from '../common';
+import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
 import { TableColumnCache } from '@/relational/core/models/column-cache';
 import { DateOperandUtility, JsonPathUtility } from './internal';
 
