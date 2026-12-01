@@ -9,6 +9,21 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 2 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
+## `IECDHEncryptedPayload`
+
+*interface*
+
+An `ECDH` ciphertext: `iv` and `ct` (ciphertext) are both base64 strings.
+
+```ts
+export interface IECDHEncryptedPayload {
+    iv: string;
+    ct: string;
+}
+```
+
+Source: `packages/helpers/src/modules/crypto/algorithms/ecdh.algorithm.ts`
+
 ## `IECDHExtraOptions`
 
 *interface*

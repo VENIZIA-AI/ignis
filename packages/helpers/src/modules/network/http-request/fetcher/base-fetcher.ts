@@ -10,6 +10,7 @@ import {
 } from '@/modules/network/utilities/url-safety/common/errors';
 import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
 import { UrlBuilder } from '@/modules/network/utilities/url-builder';
+import { AbortSignals } from '@/utilities/abort-signals';
 import { RetryUtility } from '@/utilities/retry.utility';
 import type { z } from 'zod';
 import { type TFetcherVariant } from '../common';
@@ -362,7 +363,7 @@ export abstract class AbstractNetworkFetchableHelper<
       return undefined;
     }
 
-    return signals.length === 1 ? signals[0] : AbortSignal.any(signals);
+    return signals.length === 1 ? signals[0] : AbortSignals.any({ signals });
   }
 
   /** The body of a refused status or a mismatch is gone; the typed error carries what is left of the answer. */

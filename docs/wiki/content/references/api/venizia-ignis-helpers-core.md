@@ -7,9 +7,13 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-146 exports, 146 with TSDoc. 61 more are re-exported from other entries (listed at the end).
+147 exports, 147 with TSDoc. 61 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
+
+## `AbortSignals`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#abortsignals)
 
 ## `AbstractCryptoAlgorithm`
 
@@ -149,7 +153,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IECDHEncryptedPayload`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#iecdhencryptedpayload)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#iecdhencryptedpayload)
 
 ## `IECDHExtraOptions`
 

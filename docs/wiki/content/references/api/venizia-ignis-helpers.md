@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-223 exports, 223 with TSDoc. 266 more are re-exported from other entries (listed at the end).
+223 exports, 223 with TSDoc. 267 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -905,6 +905,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## Re-exported
 
+- `AbortSignals` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `AbstractCryptoAlgorithm` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `AbstractNetworkFetchableHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `AbstractPoolHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
