@@ -42,6 +42,13 @@ export declare abstract class SearchBaseRepository<TDocument extends object = ob
     }): void;
     /** WRITE responses never pass through the engine's exclude-fields filter, so the hidden properties are stripped here - the relational branch gets the same guarantee from `.returning(visibleProperties)`. */
     protected omitHiddenFields<R>(document: R): R;
+    private _hiddenPaths?;
+    /** The hidden names, every dotted prefix of one, and each name with its trailing dot. Memoized per repository instance, like `nullableFields`. */
+    private get hiddenPaths();
+    /** Deletes from `target`, a copy at the dotted `path`, every key that is hidden: nested, or written flat as `meta.pin`. */
+    private deleteHidden;
+    /** A copy of `value`, found at `path` above a hidden field, without it; the engine's own object is not changed. */
+    private copyWithoutHidden;
     private _nullableFields?;
     /** Names of the fields declared `nullable`: the engine keeps no null, so a read puts it back. Memoized per repository instance, like `collectionFields`. */
     protected get nullableFields(): readonly string[];

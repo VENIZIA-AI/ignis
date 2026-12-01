@@ -227,6 +227,11 @@ export class SearchSettingsUtility {
         throw fail('tuning.sortBy must be a string');
       }
 
+      // At build only (no status code): a settings function is judged per request, as before.
+      if (isFixed && statusCode === undefined && value.trim() === '') {
+        throw fail('tuning.sortBy is blank | give a sort, or leave it out');
+      }
+
       for (const token of SearchSettingsUtility.sortTokens({ value })) {
         if (RequestFilterGuard.isHiddenByName({ key: token, hidden: catalog.hidden })) {
           throw fail(`tuning.sortBy names a hidden field | field: ${token}`);
@@ -295,6 +300,11 @@ export class SearchSettingsUtility {
       }
 
       for (const [name, value] of Object.entries(tuning)) {
+        // An undefined value is not given: nothing to check, and nothing it can clash with.
+        if (value === undefined) {
+          continue;
+        }
+
         // `sortBy` is the one name that selects order and is allowed here: it is read below like `order`. The others select rows or fields.
         if (name !== 'sortBy' && SearchEngineParams.isNeverAllowed({ name })) {
           throw fail(
@@ -550,8 +560,9 @@ export class SearchSettingsUtility {
 
       if (fixed.tuning?.[name] !== undefined) {
         if (
-          Object.keys(clientTuning).some((sent) =>
-            SearchEngineParams.isSameName({ left: sent, right: name }),
+          Object.entries(clientTuning).some(
+            ([sent, value]) =>
+              value !== undefined && SearchEngineParams.isSameName({ left: sent, right: name }),
           )
         ) {
           throw refuse(`tuning '${name}'`);
@@ -570,7 +581,7 @@ export class SearchSettingsUtility {
 
         tuning[name] = value;
         serverTuning[name] = value;
-      } else if (name in clientTuning) {
+      } else if (clientTuning[name] !== undefined) {
         tuning[name] = clientTuning[name];
       } else {
         if (input.mode === SearchModes.SEMANTIC && Parser.isPlainRecord(defaults.tuning?.[name])) {

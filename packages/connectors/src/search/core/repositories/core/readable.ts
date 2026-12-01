@@ -14,7 +14,7 @@ import type {
 } from '@venizia/ignis-kernel';
 import { DataRangeUtility, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
 import type { IdType } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchResult } from '@/search/core';
 import type { TSearchInput, TTranslatableSearchInput } from '@/search/core/repositories/common';
 import { SearchModes } from '@/search/core/repositories/common';
@@ -225,15 +225,53 @@ export class ReadableSearchRepository<
       params: this.queryDialect.toWireParams({ query }),
     });
 
+    const fields = opts.filter?.fields;
+    const groupedHits = result.groupedHits?.map((group) => this.shapeGroup({ group, fields }));
+
     return {
       ...result,
-      hits: (result.hits ?? []).map((hit) => ({
-        ...hit,
-        document: this.shapeDocument(hit.document, { fields: opts.filter?.fields }),
-        // Built from the document's own fields, so it loses the hidden ones the document loses.
-        ...(hit.highlight === undefined ? {} : { highlight: this.shapeHighlight(hit.highlight) }),
-      })),
+      hits: (result.hits ?? []).map((hit) => this.shapeHit({ hit, fields })),
+      ...(groupedHits === undefined ? {} : { groupedHits }),
     };
+  }
+
+  /** One hit as it leaves the repository, in `hits` and in a group alike; the engine's object is not changed. */
+  private shapeHit<
+    THit extends { document?: unknown; highlight?: unknown; highlights?: unknown },
+  >(opts: { hit: THit; fields?: TFields }): THit {
+    const { hit, fields } = opts;
+
+    const shaped = { ...hit };
+
+    if (hit.document !== undefined) {
+      Reflect.set(shaped, 'document', this.shapeDocument(hit.document, { fields }));
+    }
+
+    // Built from the document's own fields, so they lose the hidden ones the document loses.
+    if (hit.highlight !== undefined) {
+      Reflect.set(shaped, 'highlight', this.shapeHighlight(hit.highlight));
+    }
+
+    if (hit.highlights !== undefined) {
+      Reflect.set(shaped, 'highlights', this.shapeHighlight(hit.highlights));
+    }
+
+    return shaped;
+  }
+
+  /** A group of a grouped search, with its hits shaped; anything that is no group is returned as it is. */
+  private shapeGroup(opts: { group: unknown; fields?: TFields }): unknown {
+    const { group, fields } = opts;
+
+    if (!Parser.isRecord(group) || !Array.isArray(group.hits)) {
+      return group;
+    }
+
+    const hits = group.hits.map((hit: unknown) =>
+      Parser.isRecord(hit) ? this.shapeHit({ hit, fields }) : hit,
+    );
+
+    return { ...group, hits };
   }
 
   /** The count of a text search: how many documents match `query` and `where`. Unlike `count()`, which asks the document endpoint for an exact filter-only total, this goes through search, so `isFoundExact` says whether the engine stopped early and `count` is an estimate. */
@@ -401,7 +439,9 @@ export class ReadableSearchRepository<
       });
     }
 
-    const hidden = named.find(({ field }) => this.hiddenFields.includes(field));
+    // The request guard's rule: the hidden name, a path under it, or a path above it.
+    const judge = this.createRequestFilterJudge();
+    const hidden = named.find(({ field }) => judge.isHidden({ key: field }));
 
     if (hidden) {
       throw getError({

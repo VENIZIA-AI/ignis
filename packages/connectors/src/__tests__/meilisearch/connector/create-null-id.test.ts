@@ -1,0 +1,26 @@
+import { describe, expect, test } from 'bun:test';
+import { MeilisearchConnector } from '@/search/meilisearch/connector';
+import { FakeMeilisearchClient } from './fake-client';
+import { captureRejection } from './test-helpers';
+
+describe('MeilisearchConnector create - a null primary key', () => {
+  test('is refused and nothing is written', async () => {
+    const connector = new MeilisearchConnector({
+      name: 'create-null-id',
+      host: 'http://localhost:7700',
+      taskIntervalMs: 1,
+      client: new FakeMeilisearchClient(),
+    });
+    await connector.collection.ensure({
+      schema: { uid: 'documents', primaryKey: 'id', settings: {} },
+    });
+
+    const error = await captureRejection(() =>
+      connector.document.create({ collection: 'documents', document: { id: null } }),
+    );
+
+    expect(error).toMatchObject({ statusCode: 400 });
+    const result = await connector.document.count({ collection: 'documents' });
+    expect(result).toBe(0);
+  });
+});

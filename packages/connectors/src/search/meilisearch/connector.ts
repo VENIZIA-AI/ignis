@@ -481,6 +481,14 @@ export class MeilisearchConnector extends BaseSearchConnector {
     const primaryKey = await this.resolvePrimaryKey({ collection });
     const id: unknown = Reflect.get(document, primaryKey);
 
+    // The text 'null' is a document id of its own, and the engine's answer to a null id is not checked here.
+    if (id === null) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: `[${this.createDocument.name}] The primary key '${primaryKey}' is null | collection: ${collection} | Give an id`,
+      });
+    }
+
     let isExisting = false;
 
     if (id !== undefined) {

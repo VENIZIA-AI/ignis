@@ -33,7 +33,7 @@ import type {
 import { type MetadataRegistry } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import { ObjectUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import {
   and,
   asc,
@@ -230,6 +230,8 @@ export abstract class FilterBuilder extends BaseHelper {
       // `and`/`or` are how a SCOPE is written and both sides are arrays, which `isPrimitiveValue`
       // counts as scalar - without these branches the caller's group replaces the default outright.
       if (isCollision && key === QueryOperators.AND) {
+        this.assertConjuncts({ value: defaultValue });
+        this.assertConjuncts({ value: userValue });
         // Both conjunct lists must hold: concatenating them IS the AND of the two groups.
         merged.and = [...defaultValue, ...userValue];
         continue;
@@ -258,10 +260,27 @@ export abstract class FilterBuilder extends BaseHelper {
     }
 
     if (composed.length) {
+      if (merged.and) {
+        this.assertConjuncts({ value: merged.and });
+      }
+
       merged.and = merged.and ? [...merged.and, ...composed] : composed;
     }
 
     return merged;
+  }
+
+  /** Two `and` groups are joined entry by entry, so each has to be a list. */
+  private assertConjuncts(opts: { value: unknown }): void {
+    if (Array.isArray(opts.value)) {
+      return;
+    }
+
+    throw getError({
+      statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+      message:
+        "[FilterBuilder][mergeWhere] 'and' must be a list to be joined with other conditions",
+    });
   }
 
   /** Two values that are the same scalar: equal primitives (`null` included) or the same instant. Operator objects and lists are never "the same": they compose. */
@@ -278,27 +297,6 @@ export abstract class FilterBuilder extends BaseHelper {
   }
 
   /**
-   * Registry lookup shared by the resolvers below. A failure degrades to no settings rather than
-   * failing the query, and is never silent - a degraded `resolveHiddenProperties` would stop
-   * hidden columns being omitted.
-   */
-  private resolveModelEntry(opts: { schema: TTableSchemaWithId; methodName: string }) {
-    const { schema, methodName } = opts;
-
-    try {
-      return ScopeThroughLink.entryOf({ schema });
-    } catch (error) {
-      this.logger.warn(
-        '[%s] Model metadata lookup failed - continuing without model settings | %s',
-        methodName,
-        error,
-      );
-
-      return undefined;
-    }
-  }
-
-  /**
    * Resolves hidden properties from the relation's SCHEMA object, falling back to its SQL table name -
    * `toInclude` has the schema and no class reference. A table claimed by two models answers by name
    * only, since the schema no longer names one of them.
@@ -307,9 +305,7 @@ export abstract class FilterBuilder extends BaseHelper {
     schema: TTableSchemaWithId;
     modelEntry?: TResolvedModelEntry;
   }): Set<string> {
-    const modelEntry =
-      opts.modelEntry ??
-      this.resolveModelEntry({ schema: opts.schema, methodName: 'resolveHiddenProperties' });
+    const modelEntry = opts.modelEntry ?? ScopeThroughLink.entryOf({ schema: opts.schema });
 
     return new Set(modelEntry?.metadata?.settings?.properties?.hidden ?? []);
   }
@@ -319,9 +315,7 @@ export abstract class FilterBuilder extends BaseHelper {
     schema: TTableSchemaWithId;
     modelEntry?: TResolvedModelEntry;
   }): TFilter | undefined {
-    const modelEntry =
-      opts.modelEntry ??
-      this.resolveModelEntry({ schema: opts.schema, methodName: 'resolveDefaultFilter' });
+    const modelEntry = opts.modelEntry ?? ScopeThroughLink.entryOf({ schema: opts.schema });
 
     return modelEntry?.metadata?.settings?.query?.filter;
   }
@@ -331,9 +325,7 @@ export abstract class FilterBuilder extends BaseHelper {
     schema: TTableSchemaWithId;
     modelEntry?: TResolvedModelEntry;
   }): TModelAccessSettings | undefined {
-    const modelEntry =
-      opts.modelEntry ??
-      this.resolveModelEntry({ schema: opts.schema, methodName: 'resolveScopeFilter' });
+    const modelEntry = opts.modelEntry ?? ScopeThroughLink.entryOf({ schema: opts.schema });
 
     return modelEntry?.metadata?.settings?.access;
   }
@@ -490,9 +482,7 @@ export abstract class FilterBuilder extends BaseHelper {
     schema: TTableSchemaWithId;
     modelEntry?: TResolvedModelEntry;
   }): number | undefined {
-    const modelEntry =
-      opts.modelEntry ??
-      this.resolveModelEntry({ schema: opts.schema, methodName: 'resolveDefaultLimit' });
+    const modelEntry = opts.modelEntry ?? ScopeThroughLink.entryOf({ schema: opts.schema });
 
     return modelEntry?.metadata?.settings?.query?.limit?.default;
   }
@@ -517,22 +507,13 @@ export abstract class FilterBuilder extends BaseHelper {
     schema: TTableSchemaWithId;
   }): Record<string, TRelationConfig> {
     const { schema } = opts;
-    const modelEntry = this.resolveModelEntry({ schema, methodName: 'resolveRelationsUncached' });
+    const modelEntry = ScopeThroughLink.entryOf({ schema });
 
     if (!modelEntry?.relationsResolver) {
       return {};
     }
 
-    try {
-      return ScopeThroughLink.relationsOf({ entry: modelEntry });
-    } catch (error) {
-      this.logger.warn(
-        '[resolveRelationsUncached] Relations resolver failed - continuing without relations | %s',
-        error,
-      );
-
-      return {};
-    }
+    return ScopeThroughLink.relationsOf({ entry: modelEntry });
   }
 
   /** Builds Drizzle query options from a filter object. */
@@ -891,10 +872,7 @@ export abstract class FilterBuilder extends BaseHelper {
       // Resolved ONCE and handed to all four readers: they ask the registry the same question
       // about the same schema, and the lookup - `getTableName` plus a registry read - is the
       // measured cost of this loop, not the reads off the entry.
-      const modelEntry = this.resolveModelEntry({
-        schema: relationConfig.schema,
-        methodName: 'toInclude',
-      });
+      const modelEntry = ScopeThroughLink.entryOf({ schema: relationConfig.schema });
 
       const hiddenProps = this.resolveHiddenProperties({
         schema: relationConfig.schema,

@@ -293,13 +293,13 @@ Same options, same rules as PostgreSQL - see [Read Retry](/references/base/repos
 | Aspect | PostgreSQL repositories | Search repositories |
 |---|---|---|
 | Range queries | Extra `COUNT(*)` query for `shouldQueryRange: true` | One search call already returns `found` |
-| `updateBy`/`deleteBy` with empty `where` | Requires `force: true` | `updateBy` refuses; `deleteBy` refuses with no effective filter |
+| `updateBy`/`deleteBy` with empty `where` | Requires `force: true` | Requires `force: true` |
 | Returning updated/deleted rows | Native SQL `RETURNING` | None: `updateBy`/`deleteBy` are count-only |
 | `createAll` | Native bulk insert, returns each row | Typesense bulk import |
 
 Details the table leaves out:
 
-- `updateBy` **refuses** an unfiltered bulk update outright (it throws, with no override). `deleteBy` with no effective filter (no `where` and no `@model` `query.filter`) also throws. Passing `options.force: true` truncates the whole collection instead.
+- `updateBy` and `deleteBy` need a `where` of the caller's own: an empty one throws without `options.force`, whatever the `@model` `query.filter` adds. With `force`, the write takes the filter that is left (`query.filter`, unless `shouldSkipDefaultFilter`). When none is left, `updateBy` still throws, and `deleteBy` empties the collection.
 - `updateBy`/`deleteBy` are **count-only**: `data` is always `null` and `shouldReturn` is rejected at the type level (no hidden engine read is bolted on). Read the affected documents explicitly before the write when you need them.
 - `createAll` "created" rows are the input rows whose per-row response did not report `success: false`.
 
@@ -404,13 +404,14 @@ await repository.search({
 });
 ```
 
-`search()`, `searchCount()`, `facets()` and `suggest()` take it. The dialect checks three things before a request, and nothing else:
+`search()`, `searchCount()`, `facets()` and `suggest()` take it. The dialect checks these before a request, and nothing else:
 
 | Rule | Why |
 |---|---|
 | A non-empty, balanced string | An empty `sort_by` is a mistake, not "no sort"; a stray bracket or backtick would hide the entry count |
 | At most three top-level entries | Typesense's limit; `_eval(...)` counts as one, however many commas it holds |
 | Given once | `sortBy` with `filter.order`, or with `sort_by`, throws instead of letting one win |
+| No trailing comma | The engine would get an empty entry |
 
 Field names and the inside of an `_eval` expression are Typesense's to check. A search controller refuses `engineParams` over HTTP, `sortBy` included. Meilisearch has no `sortBy` equivalent. Its neutral `order` also accepts declared fields only: an undeclared one gets the same `400` before the engine is called.
 
@@ -577,7 +578,7 @@ await repository.dataSource.multiSearch({
 Both `searches` entries and `commonParams` are camelCase (`filterBy`, `queryBy`, `perPage`); the datasource maps them to Typesense's snake_case wire format the same way single-collection `search()` does. For native snake_case access, `getConnector().multiSearch(...)` takes the engine's own params.
 
 > [!NOTE]
-> `multiSearch` injects each collection's `@model properties.hidden` into that entry's `excludeFields` automatically. Hidden fields never leak on the multi-search route, just as they don't on single-collection `search()`. An entry naming a collection IGNIS did not discover (not a bound `@repository` model) passes through untouched: the **caller owns exclusion** for unknown collections. The raw `getConnector().multiSearch(...)` escape hatch performs no injection at all.
+> `multiSearch` adds a collection's `@model properties.hidden` to the `excludeFields` of an entry that names it, and returns what the engine returns: it does not check the field names of an entry or reshape the answer. An entry naming a collection IGNIS did not discover (an alias, or a collection with no bound `@repository` model) gets no exclusion, so the **caller owns exclusion** there. `getConnector().multiSearch(...)` adds nothing at all. Over HTTP, `modes.raw` and multi-search return what the engine returns: open them only to callers who may read everything.
 
 ## Search Controller Factory
 
@@ -735,7 +736,7 @@ const BaseSearchController = SearchControllerFactory.build({
 - **Hybrid needs no `queryBy` from the client** once `query.fixed` or `query.default` is set: the body's `queryBy` becomes optional, and the server's list (else the model's `defaultQueryBy`) is used.
 - **A keyed record names every `queryBy` field.** A fixed record that does not cover the effective `queryBy` is a `400` when the client sent the `queryBy`, and a `500` when the server or the model chose the list. A default one is dropped.
 - **Typed tuning needs the datasource.** Write the repository as `DefaultSearchRepository<TArticle, TypesenseDataSource>`. A repository that leaves the second type argument out has no typed tuning: `query.tuning` is closed, and `query.allow.tuning` takes no name, so nothing can be allowed over HTTP. Meilisearch binds none, so the same holds there.
-- **The definition is checked when the controller is built.** A field the model does not have, a hidden field (a dotted child of one too), a `queryBy` field that is not text, a weight for a field outside `queryBy`, and `order` with `tuning.sortBy` in one layer all throw. A function source is checked on every request and answers `500`, because the value is the server's: so does a tuning value the engine refuses (`numTypos: -1`).
+- **The definition is checked when the controller is built.** A tuning value of `undefined` counts as not given. A blank fixed `tuning.sortBy` throws. A field the model does not have, a hidden field (a dotted child of one too), a `queryBy` field that is not text, a weight for a field outside `queryBy`, and `order` with `tuning.sortBy` in one layer all throw. A function source is checked on every request and answers `500`, because the value is the server's: so does a tuning value the engine refuses (`numTypos: -1`).
 - **No fixed setting beside raw access.** `query.fixed` and `query.default` throw when `modes.raw` or `routes.multiSearch` is on: both hand the engine its own parameters, so a fixed setting would not apply.
 
 ### Engine parameters over HTTP

@@ -163,14 +163,19 @@ export class ScopeFilterUtility {
       if (columns !== undefined) {
         const schema: unknown = 'schema' in modelClass ? modelClass.schema : undefined;
         const known = is(schema, Table) ? Object.keys(getTableColumns(schema)) : undefined;
-        const unknown = columns.filter((column) => known !== undefined && !known.includes(column));
 
         if (!Array.isArray(columns) || columns.length === 0) {
           invalidWriteGuard.push(`${name}: columns must be a non-empty list of property names`);
-        } else if (unknown.length > 0) {
-          invalidWriteGuard.push(
-            `${name}: columns names ${unknown.join(', ')}, which the model does not have`,
+        } else {
+          const unknown = columns.filter(
+            (column) => known !== undefined && !known.includes(column),
           );
+
+          if (unknown.length > 0) {
+            invalidWriteGuard.push(
+              `${name}: columns names ${unknown.join(', ')}, which the model does not have`,
+            );
+          }
         }
       }
     }
