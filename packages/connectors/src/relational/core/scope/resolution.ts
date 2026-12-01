@@ -1,3 +1,4 @@
+import { ScopeWhereUtility } from '@/common/internal';
 import { QueryOperators, ScopeFilters } from '@venizia/ignis-kernel';
 import type { IModelAccessSettings, TScopeOperation, TWhere } from '@venizia/ignis-kernel';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
@@ -25,56 +26,6 @@ export class ScopeFilterDenial {
  * every row, so it is nothing: the scope was not resolved, and `onMissing` decides (deny by default).
  */
 export class ScopeResolution {
-  /** A non-empty plain object whose every value is defined, and whose `and` / `or` branches are themselves usable (an `and` has at least one). */
-  private static isUsableWhere(value: unknown): boolean {
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) {
-      return false;
-    }
-
-    const entries = Object.entries(value);
-
-    if (entries.length === 0) {
-      return false;
-    }
-
-    return entries.every(([key, entry]) => {
-      if (entry === undefined) {
-        return false;
-      }
-
-      // An operator object is read one level in: `{ in: undefined }` is a resolver that built nothing, not a condition.
-      if (
-        key !== QueryOperators.AND &&
-        key !== QueryOperators.OR &&
-        typeof entry === 'object' &&
-        entry !== null &&
-        !Array.isArray(entry) &&
-        !(entry instanceof Date) &&
-        Object.getPrototypeOf(entry) === Object.prototype &&
-        Object.values(entry).some((operand) => operand === undefined)
-      ) {
-        return false;
-      }
-
-      // An empty `and` is "all of nothing", true for every row, so it restricts nothing. An empty `or` matches nothing and stays.
-      if (key === QueryOperators.AND) {
-        return (
-          Array.isArray(entry) &&
-          entry.length > 0 &&
-          entry.every((branch) => ScopeResolution.isUsableWhere(branch))
-        );
-      }
-
-      if (key === QueryOperators.OR) {
-        return (
-          Array.isArray(entry) && entry.every((branch) => ScopeResolution.isUsableWhere(branch))
-        );
-      }
-
-      return true;
-    });
-  }
-
   /** Whether the current frame is a system run, which no row scope holds. */
   static isSystem(): boolean {
     return Execution.current()?.mode === ExecutionModes.SYSTEM;
@@ -112,6 +63,6 @@ export class ScopeResolution {
       return value;
     }
 
-    return ScopeResolution.isUsableWhere(value) ? value : null;
+    return ScopeWhereUtility.isUsable(value) ? value : null;
   }
 }

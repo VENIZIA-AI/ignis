@@ -2389,3 +2389,54 @@ tz-enricher-use:
     steps:
       - "Pin the packages to the release before this one and write enable again."
   data: "No migration when the options are changed to their equivalents: the columns are the same."
+
+search-scope-usable-where:
+  symbols: [SearchControllerFactory.build, TSearchScopeResolver]
+  upgrade:
+    before: |-
+      SearchControllerFactory.build({
+        repository: ArticleRepository,
+        routes: { search: { use: true } },
+        authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+        scope: ({ injected }) => injected.access.scopeOfCaller(),
+      });
+    after: |-
+      SearchControllerFactory.build({
+        repository: ArticleRepository,
+        routes: { search: { use: true } },
+        authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+        scope: ({ injected }) => {
+          const { merchantId, region } = injected.access.caller();
+
+          if (region === undefined) {
+            return null;
+          }
+
+          return { merchantId, region };
+        },
+      });
+    steps:
+      - "Check every scope function of a search controller: what it returns for each kind of caller. A value that is not a usable where now refuses the request with 403."
+      - "When the scope depends on a value, return null if the value is missing, so the request is refused. Leave a key out only when it is not an access limit."
+      - "Operator values must be defined: { region: { eq: region } } is refused when region is undefined."
+      - "Write and and or as lists, and make every branch a usable filter; an and needs at least one entry: { and: [{ status: 'active' }] }."
+      - "When a caller may search everything, return ScopeFilters.UNRESTRICTED, on purpose and only in that branch."
+      - "Return a plain object. A class instance whose values are only prototype getters is refused."
+      - "A controller you extended to allow raw mode and that also has a scope: a scope that is not usable now answers 403 instead of 400."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+relational-fields-without-true:
+  symbols: [FilterBuilder.build, TFields]
+  upgrade:
+    steps:
+      - "Search for fields selections with no true entry: {}, [] or only false entries, in calls, include scopes and model default filters. They now return every visible column."
+      - "A false entry does not leave a column out: a default filter fields: { x: false } returns x, in find as in a findOne without its own fields or include. To keep a property out of results, list it in the model's hidden properties; to read only some columns, set those to true."
+      - "Beside an include, or in an include scope with its own include, such a selection returned only the relations; it now returns the visible columns too. Adjust code that expects the relations alone."
+      - "Code or subclasses that read FilterBuilder.build().columns: the key is now absent for such a selection, where it was an empty object."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.

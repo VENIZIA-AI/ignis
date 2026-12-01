@@ -374,7 +374,8 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     const data = (extra && Parser.isPlainObject(parsed) ? parsed.data : parsed) as R;
 
     const countHeader = response.headers.get(HTTP.Headers.RESPONSE_COUNT_DATA);
-    const counted = countHeader === null ? Number.NaN : Number(countHeader);
+    // `Number('')` is 0: an empty header carries no count.
+    const counted = countHeader ? Number(countHeader) : Number.NaN;
 
     return {
       data,

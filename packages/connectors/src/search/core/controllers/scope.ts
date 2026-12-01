@@ -6,12 +6,15 @@ import type { TInjected, TInjectMap, TRouteContext, TWhere } from '@venizia/igni
 import type { Env } from 'hono';
 import type { TSearchInput } from '@/search/core/repositories/common';
 import { SearchModes } from '@/search/core/repositories/common';
+import { ScopeWhereUtility } from '@/common/internal';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 /**
  * A per-request search scope: the filter the caller is allowed to search within (a merchant, a
  * sharing rule). Return a `where`, `ScopeFilters.UNRESTRICTED` to apply none for this call, or
- * null/undefined when the caller's scope is unknown - which refuses the request.
+ * null/undefined when the caller's scope is unknown - which refuses the request. So does a value
+ * that is not a usable `where`: not an object or an empty one, a key or an operand that is
+ * `undefined`, an `and` / `or` that is not a list of usable ones, or an empty `and`.
  */
 export type TSearchScopeResolver<
   RouteEnv extends Env = Env,
@@ -39,7 +42,7 @@ export class SearchControllerScope {
    * The client's own `where` is kept inside the AND, so it can narrow the scope and never widen it.
    *
    * Fails closed:
-   * - a scope that is null, undefined, or throws refuses the request (403);
+   * - a scope that is null, undefined, not a usable `where`, or throws refuses the request (403);
    * - `raw` mode hands the engine its own wire parameters (`filter_by` among them), which a `where` cannot be
    *   ANDed into, so a scoped controller refuses it (400). `engineParams` is checked before this, on every controller
    *   (`SearchEngineParams`): what a controller allows there never selects rows or fields.
@@ -73,7 +76,7 @@ export class SearchControllerScope {
       return input;
     }
 
-    if (scope === null || scope === undefined) {
+    if (scope === null || scope === undefined || !ScopeWhereUtility.isUsable(scope)) {
       throw SearchControllerScope.refuse({
         statusCode: HTTP.ResultCodes.RS_4.Forbidden,
         message: '[search] no search scope for this request',

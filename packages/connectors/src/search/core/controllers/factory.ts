@@ -91,8 +91,8 @@ export interface ISearchControllerOptions<
   /**
    * A function of the request context returning the filter this caller may search within. It is
    * ANDed into `input.filter.where` on the server: the client's own `where` can narrow it, never
-   * widen or remove it. Fails closed - a scope that is null, undefined or throws refuses the
-   * request with 403. Return `ScopeFilters.UNRESTRICTED` to apply none for a trusted caller.
+   * widen or remove it. Fails closed - a scope that is null, undefined, not a usable `where`, or
+   * throws refuses the request with 403. Return `ScopeFilters.UNRESTRICTED` to apply none for a trusted caller.
    *
    * `raw` mode hands the engine its own wire parameters, and a multi-search entry carries a raw
    * `filterBy`; neither can take a scope, so a scoped controller refuses `raw` (400) and must disable the

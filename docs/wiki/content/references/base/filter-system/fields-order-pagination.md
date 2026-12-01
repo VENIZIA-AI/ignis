@@ -45,6 +45,8 @@ await userRepository.find({
 
 > [!NOTE]
 > The object format is inclusion-only. A key set to `false` is ignored, not excluded - it neither adds nor removes the column. To exclude a column, omit its key or use the array format.
+>
+> A selection with no `true` entry (an empty list or object, or only `false`) selects nothing in particular: the query reads every visible column. `{ name: false }` therefore returns `name` too, also as a model's default filter. To keep a property out of results, list it in the model's [hidden properties](/guides/core-concepts/persistent/model-settings#_2-properties-hidden).
 
 ### The result type follows `fields`
 
@@ -62,7 +64,7 @@ await userRepository.find({ filter: { fields: ['id', 'emial'] } }); // error: 'e
 | Call | Row type |
 |---|---|
 | `fields: ['id', 'email']` or `{ id: true, email: true }` | `Pick<T, 'id' \| 'email'>`, plus the model's optional (relation) keys |
-| no `fields`, an empty selection, or an object with no `true` | the whole row `T` |
+| no `fields`, an empty selection, or an object with no `true` | the whole row `T` (a hidden property is still never read) |
 | a `fields` that is not a literal (`Array<keyof T>` held in a variable) | the whole row `T` |
 | `find<MyRow>(...)` | `MyRow`, whatever `fields` says |
 

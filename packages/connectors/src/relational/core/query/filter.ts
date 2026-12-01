@@ -549,11 +549,15 @@ export abstract class FilterBuilder extends BaseHelper {
     const { limit, skip, offset, order, fields, where, include } = filter;
 
     const effectiveOffset = skip ?? offset;
+    const columns = fields ? this.toColumns({ fields }) : undefined;
+
+    // A selection with no `true` entry selects nothing in particular, and drizzle refuses an empty `columns`.
+    const hasSelection = columns !== undefined && Object.keys(columns).length > 0;
 
     return {
       ...(limit !== undefined && { limit }),
       ...(effectiveOffset !== undefined && { offset: effectiveOffset }),
-      ...(fields && { columns: this.toColumns({ fields }) }),
+      ...(hasSelection && { columns }),
       ...(order && { orderBy: this.toOrderBy({ tableName, schema, order }) }),
       ...(where && { where: this.toWhere({ tableName, schema, where }) }),
       ...(include && {

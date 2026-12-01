@@ -647,7 +647,19 @@ const ScopedSearchController = SearchControllerFactory.build({
 |---|---|
 | A `where` | The server ANDs it into `input.filter.where` |
 | `ScopeFilters.UNRESTRICTED` | No scope for this call (an admin, a system job) |
-| `null`, `undefined`, or it throws | Refused with `403`; nothing is searched |
+| `null`, `undefined`, a value that is not a usable `where`, or it throws | Refused with `403`; nothing is searched |
+
+A usable `where` follows the same rule as a model's [`access.resolve`](/guides/core-concepts/persistent/model-settings#resolve): a non-empty object with every value and operator value defined, and `and` / `or` written as lists of usable filters (an `and` needs at least one). When the scope depends on a value the caller may not have, return `null` without it:
+
+```typescript
+const scopeOf = (user: { merchantId: string; region?: string }) => {
+  if (user.region === undefined) {
+    return null;
+  }
+
+  return { merchantId: user.merchantId, region: user.region };
+};
+```
 
 The client's own `where` sits inside the AND, so it can narrow the scope and never widen or remove it.
 
