@@ -362,8 +362,8 @@ export declare class RelationalMigrationRunner extends BaseHelper {
     private readonly ledgerTable;
     /** `undefined` is the engine's default schema: the table is then written unqualified, as it always was. */
     private readonly ledgerSchema;
-    /** Set when a ROLLBACK itself fails, so the connection is destroyed rather than pooled. */
-    private isSessionPoisoned;
+    /** The connections whose BEGIN or ROLLBACK failed: each is destroyed rather than pooled. */
+    private readonly poisonedConnections;
     constructor(opts: {
         driver: IRelationalDriver<unknown>;
         /**
@@ -527,8 +527,6 @@ every row, so it is nothing: the scope was not resolved, and `onMissing` decides
 
 ```ts
 export declare class ScopeResolution {
-    /** A non-empty plain object whose every value is defined, and whose `and` / `or` branches are themselves usable (an `and` has at least one). */
-    private static isUsableWhere;
     /** Whether the current frame is a system run, which no row scope holds. */
     static isSystem(): boolean;
     /**

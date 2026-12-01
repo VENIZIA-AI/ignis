@@ -831,7 +831,7 @@ export class TypesenseConnector extends BaseSearchConnector {
     });
     const logger = this.logger.for(this.importDocuments.name);
     const client = this.clientFor({ ...opts, method: this.importDocuments.name });
-    const batchSize = opts.batchSize && opts.batchSize > 0 ? opts.batchSize : 100;
+    const batchSize = opts.batchSize && opts.batchSize >= 1 ? opts.batchSize : 100;
     const responses: TImportResponse[] = [];
     let successCount = 0;
     let failCount = 0;

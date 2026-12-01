@@ -130,6 +130,7 @@ protected canUseCoreAPI(filter: TFilter<DataObject>): boolean {
 
 - **Core API** (`connector.select().from(table).$dynamic()`) - roughly 15-20% faster, but supports neither relations nor field selection. This is the path that supports row-level locking (`.for(strength, config)`).
 - **Query API** (`connector.query.<table>.findMany()`) - supports relations (`include`) and field selection (`fields`).
+  A `fields` selection with no `true` entry puts no `columns` key in the built query, so every visible column is read.
 
 The switch is automatic and invisible to the caller, which is why lock options are rejected when `include`/`fields` force the Query API: `validateLockOptions()` throws rather than dropping the lock.
 

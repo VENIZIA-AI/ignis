@@ -368,7 +368,9 @@ Source: `packages/connectors/src/search/core/controllers/settings.ts`
 
 A per-request search scope: the filter the caller is allowed to search within (a merchant, a
 sharing rule). Return a `where`, `ScopeFilters.UNRESTRICTED` to apply none for this call, or
-null/undefined when the caller's scope is unknown - which refuses the request.
+null/undefined when the caller's scope is unknown - which refuses the request. So does a value
+that is not a usable `where`: not an object or an empty one, a key or an operand that is
+`undefined`, an `and` / `or` that is not a list of usable ones, or an empty `and`.
 
 ```ts
 export type TSearchScopeResolver<RouteEnv extends Env = Env, TExtra extends object = {}, Inject extends TInjectMap = {}> = (opts: {

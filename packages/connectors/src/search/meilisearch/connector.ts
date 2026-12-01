@@ -650,7 +650,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
       const page = await this.client.index(collection).getDocuments(params);
       rows.push(...page.results);
 
-      offset += MEILISEARCH_DEFAULT_FETCH_PAGE_SIZE;
+      offset += page.results.length;
 
       if (offset >= page.total || page.results.length === 0) {
         return rows;
@@ -722,7 +722,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
 
         if (typeof deleted !== 'number') {
           throw getError({
-            message: `[${this.deleteByFilter.name}] Task ${task.taskUid} reported no deletedDocuments count | collection: ${collection}`,
+            message: `[${this.deleteByFilter.name}] The task reported no deletedDocuments count | collection: ${collection}`,
           });
         }
 
@@ -782,7 +782,7 @@ export class MeilisearchConnector extends BaseSearchConnector {
     batchSize?: number;
   }): Promise<IImportResult<unknown>> {
     const { collection, documents, batchSize } = opts;
-    const size = batchSize ?? MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE;
+    const size = batchSize && batchSize >= 1 ? batchSize : MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE;
 
     const rs = await this.runEngineCall({
       method: this.importDocuments.name,
