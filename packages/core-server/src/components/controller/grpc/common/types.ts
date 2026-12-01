@@ -3,7 +3,7 @@ import type { IConnectRpcModule, IGrpcLimits } from '@/base/controllers/grpc/com
 import type { IGrpcNativeOptions } from '@/base/controllers/grpc/native/common/types';
 import type { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
 import { BindingKeys } from '@venizia/ignis-inversion';
-import type { TToggle } from '@venizia/ignis-kernel';
+import type { TToggle } from '@venizia/ignis-helpers/core';
 
 // Re-exported so an application can name the type without reaching into the base barrel.
 export type { IConnectRpcModule };

@@ -171,10 +171,12 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: WITH_REPOSITORY,
     oldName: 'throwNotSupported',
-    className: 'NotSupportedUtility',
+    className: 'ApplicationError',
     method: 'throwNotSupported',
+    newModules: ['@venizia/ignis-helpers/core', '@venizia/ignis-helpers'],
+    // No parameter and no kept options: every call is listed and left, because the method takes no `logger`.
     params: [],
-    keepsOptions: true,
+    byHand: 'ApplicationError.throwNotSupported({ scope, feature }) without logger',
   },
   // Delegates: the class was already there and the old name already forwarded to it.
   {

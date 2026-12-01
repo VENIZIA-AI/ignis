@@ -612,7 +612,7 @@ Options (`TIdEnricherOptions`):
 
 ```typescript
 type TIdEnricherOptions = {
-  id?: { columnName?: string } & (
+  id?: { columnName?: never } & (
     | { dataType: 'string'; generator?: () => string }
     | { dataType: 'number'; sequenceOptions?: PgSequenceOptions }
     | {
@@ -625,6 +625,8 @@ type TIdEnricherOptions = {
 ```
 
 Default: `id.dataType` defaults to `'number'` (auto-incrementing integer).
+
+The column is always named `id`. `columnName` is a type error; a value of a wider type can still carry the key, and it changes nothing.
 
 Emitted columns:
 

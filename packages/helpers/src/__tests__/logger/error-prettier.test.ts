@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { inspect } from 'node:util';
-import { getError } from '@/modules/error';
+import { ApplicationError, getError } from '@/modules/error';
 import { ErrorPrettier, LogFormatUtility } from '@/modules/logger';
 
 /** A drizzle-shaped failure: a huge SQL `message` plus `query`/`params`/`stack` that each repeat it, wrapping a raw pg error as `cause` - the shape that floods the log. */
@@ -657,5 +657,42 @@ describe('ErrorPrettier factory-frame filter precision', () => {
 
     expect(stack).not.toContain('app-error');
     expect(stack).toContain('ticket.service.ts');
+  });
+});
+
+/** `ApplicationError.throw` and `throwNotSupported` sit in the same file as `getError`, which the formatter skips. */
+describe('ErrorPrettier factory-frame filter and ApplicationError.throw', () => {
+  const library = '    at query (/app/node_modules/some-library/dist/index.js:7:3)';
+  const caller = '    at updateTicket (/app/src/ticket.service.ts:8:11)';
+
+  test.each([
+    '/app/node_modules/@venizia/ignis-inversion/dist/esm/modules/error/app-error.js',
+    '/app/node_modules/@venizia/ignis-inversion/dist/cjs/modules/error/app-error.js',
+    'C:\\app\\node_modules\\@venizia\\ignis-inversion\\dist\\esm\\modules\\error\\app-error.js',
+    '/repo/packages/inversion/src/modules/error/app-error.ts',
+  ])('skips every frame of %s, so the real caller comes first', (path) => {
+    const frames = ['getError', 'throw', 'throwNotSupported'].map(
+      (name) => `    at ${name} (${path}:12:11)`,
+    );
+    const error = Object.assign(new Error('boom'), {
+      stack: ['Error: boom', ...frames, library, caller].join('\n'),
+    });
+
+    expect(ErrorPrettier.summarize({ error }).stack).toBe([library, caller].join('\n'));
+  });
+
+  test('a real stack starts at the caller, and the error keeps every frame', () => {
+    let thrown: unknown;
+
+    try {
+      ApplicationError.throwNotSupported({ scope: 'probe', feature: 'x' });
+    } catch (error) {
+      thrown = error;
+    }
+
+    const shown = ErrorPrettier.summarize({ error: thrown }).stack ?? '';
+
+    expect(shown.split('\n')[0]).toContain('error-prettier.test.ts');
+    expect(thrown instanceof Error ? thrown.stack : '').toContain('app-error');
   });
 });

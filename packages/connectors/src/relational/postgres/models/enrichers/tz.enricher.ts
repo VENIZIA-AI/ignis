@@ -1,4 +1,4 @@
-import { ToggleUtility } from '@venizia/ignis-kernel';
+import { Toggle } from '@venizia/ignis-helpers/core';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import type { TColumnDefinitions, TTzEnricherOptions } from '../common/types';
@@ -58,7 +58,7 @@ export class PostgresTzEnricher {
         .notNull(),
     } as TTzEnricherResult<Opts>;
 
-    if (ToggleUtility.isUsed(modified, { name: '[PostgresTzEnricher] modified' })) {
+    if (Toggle.isUsed(modified, { name: '[PostgresTzEnricher] modified' })) {
       rs = {
         ...rs,
         modifiedAt: isoTimestamp(modified.columnName, {
@@ -70,7 +70,7 @@ export class PostgresTzEnricher {
       };
     }
 
-    if (ToggleUtility.isUsed(deleted, { name: '[PostgresTzEnricher] deleted' })) {
+    if (Toggle.isUsed(deleted, { name: '[PostgresTzEnricher] deleted' })) {
       rs = {
         ...rs,
         deletedAt: isoTimestamp(deleted.columnName, {

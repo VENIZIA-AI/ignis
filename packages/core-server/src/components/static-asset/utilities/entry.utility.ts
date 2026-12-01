@@ -1,7 +1,7 @@
 import { BaseStorageHelper, StorageTypes } from '@venizia/ignis-helpers';
 import type { IObjectLocation, IStorageHelper } from '@venizia/ignis-helpers';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { StaticAssetDefaults, StaticAssetRouteKeys } from '../common';
 import type {
   IStaticAssetValidation,
@@ -19,7 +19,6 @@ import type { TMetaLinkCompatibleSchema } from '../models';
 import { StaticAssetUploadCommitService, StaticAssetUploadPolicyService } from '../services';
 import { StaticAssetKeyScopeUtility } from './key-scope.utility';
 import { StaticAssetObjectLinkUtility } from './object-link.utility';
-import { StaticAssetToggleUtility } from './toggle.utility';
 import type { z } from '@hono/zod-openapi';
 
 /** One route after its toggle is read: whether it is registered, and what the application overrides. */
@@ -92,7 +91,7 @@ export class StaticAssetEntryUtility {
       });
     }
 
-    const directUpload = StaticAssetToggleUtility.isUsed(entry.directUpload, {
+    const directUpload = Toggle.isUsed(entry.directUpload, {
       name: `[${name}] directUpload`,
     })
       ? entry.directUpload
@@ -134,7 +133,7 @@ export class StaticAssetEntryUtility {
             helper,
             scope: name,
           });
-    const serverUpload = StaticAssetToggleUtility.isUsed(entry.serverUpload, {
+    const serverUpload = Toggle.isUsed(entry.serverUpload, {
       name: `[${name}] serverUpload`,
     })
       ? entry.serverUpload
@@ -152,18 +151,18 @@ export class StaticAssetEntryUtility {
         const option = { name: `[${name}] routes.${routeKey}` };
 
         routes[routeKey] = {
-          isEnabled: StaticAssetToggleUtility.isUsed(toggle, option),
-          override: StaticAssetToggleUtility.pick(toggle, option) ?? {},
+          isEnabled: Toggle.isUsed(toggle, option),
+          override: Toggle.pick(toggle, option) ?? {},
         };
       }
     }
 
-    const metaLink = StaticAssetToggleUtility.isUsed(entry.metaLink, { name: `[${name}] metaLink` })
+    const metaLink = Toggle.isUsed(entry.metaLink, { name: `[${name}] metaLink` })
       ? entry.metaLink
       : undefined;
     const validation =
       directUpload &&
-      StaticAssetToggleUtility.isUsed(directUpload.validation, {
+      Toggle.isUsed(directUpload.validation, {
         name: `[${name}] directUpload.validation`,
       })
         ? directUpload.validation
@@ -181,7 +180,7 @@ export class StaticAssetEntryUtility {
       auth: auth && {
         authenticate: auth.authenticate,
         authorize: auth.authorize,
-        isPublicRead: StaticAssetToggleUtility.isUsed(auth.publicRead, {
+        isPublicRead: Toggle.isUsed(auth.publicRead, {
           name: `[${name}] auth.publicRead`,
         }),
       },

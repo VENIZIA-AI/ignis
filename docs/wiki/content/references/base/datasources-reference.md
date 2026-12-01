@@ -43,7 +43,7 @@ Exhaustive reference for `IDataSource`, `AbstractDataSource`, the engine-neutral
 | `IDatabaseTransaction` | PostgreSQL transaction object | Extends `ITransaction`, adds `connector`, `isolationLevel` |
 | `IsolationLevels` | Isolation level constants (PostgreSQL) | `READ_COMMITTED`, `REPEATABLE_READ`, `SERIALIZABLE` |
 
-By default `AbstractDataSource.getCapabilities()` returns `{ transactions: false }`, `beginTransaction()` calls `NotSupportedUtility.throwNotSupported(...)`, and `close()` releases nothing. `BaseDataSource` is a compatibility alias re-exporting `BasePostgresDataSource`.
+By default `AbstractDataSource.getCapabilities()` returns `{ transactions: false }`, `beginTransaction()` calls `ApplicationError.throwNotSupported(...)`, and `close()` releases nothing. `BaseDataSource` is a compatibility alias re-exporting `BasePostgresDataSource`.
 
 ## `IDataSource` interface
 
@@ -132,7 +132,7 @@ abstract class AbstractDataSource<
 | `getSettings()` | `Settings` | Returns `this.settings` |
 | `getSchema()` | `Schema` | Returns `this.schema`; throws if not initialized |
 | `getCapabilities()` | `IDataSourceCapabilities` | Returns `{ transactions: false }` |
-| `beginTransaction(opts?)` | `Promise<ITransaction>` | Throws HTTP 501 through `NotSupportedUtility.throwNotSupported(...)` |
+| `beginTransaction(opts?)` | `Promise<ITransaction>` | Throws HTTP 501 through `ApplicationError.throwNotSupported(...)` |
 | `close()` | `Promise<void>` | Resolves at once; the root holds no connection |
 
 The `normalized.code` of the 501 resolves to `'core.not_supported'`. The search datasources keep the default `close()`.
@@ -147,7 +147,7 @@ The `normalized.code` of the 501 resolves to `'core.not_supported'`. The search 
 `discoverDefinitions` skips undefined reads, throws on duplicate names, and honors `autoDiscovery: false`. It is the shared plumbing every connector's own `discoverSchema()`-equivalent builds on.
 
 > [!NOTE] NotSupported convention
-> Every capability an engine does not implement - transactions, row-level locking, an isolation level SQLite has no concept of - uses the same `NotSupportedUtility.throwNotSupported` utility ([`packages/kernel/src/utilities/not-supported.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/utilities/not-supported.utility.ts)). It produces a consistent `501 Not Implemented` whose `normalized.code` resolves to `'core.not_supported'`. This is how a connector signals "not applicable to this engine" instead of silently no-op-ing.
+> Every capability an engine does not implement - transactions, row-level locking, an isolation level SQLite has no concept of - uses the same `ApplicationError.throwNotSupported({ scope, feature })` ([`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts)). It produces a consistent `501 Not Implemented` whose `normalized.code` resolves to `'core.not_supported'`. This is how a connector signals "not applicable to this engine" instead of silently no-op-ing. It writes no log line: code that catches the error logs it if it wants one.
 
 ### `IDataSourceCapabilities`
 

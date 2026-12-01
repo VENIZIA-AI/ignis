@@ -48,7 +48,7 @@ framework ships a class of the same name whose `APPLICATION_INSTANCE` is a diffe
 `./repository` is 14.7 KB against `base/repositories`' 105.3 KB: `AbstractRepository`,
 `AbstractDataSource`, `AbstractEntity`, the CRUD contract and the filter vocabulary, plus what a
 repository on any transport raises and bounds itself by - `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`,
-`RepositoryOperationScopes`, `CoreErrorCodes`, `SearchErrorCodes`, `NotSupportedUtility.throwNotSupported`,
+`RepositoryOperationScopes`, `SearchErrorCodes`,
 `SchemaTypes` - without the OpenAPI layer. It loads with neither `hono` nor `@hono/zod-openapi`
 installed (it used to reach `@hono/zod-openapi` through a barrel; the clean-install gate,
 `make clean-install-kernel`, is what proves it now). It
@@ -83,9 +83,9 @@ Everything under `src/base/` was the engine-neutral half of `packages/core-serve
 | `request-context/` | `RequestContextRegistry` - the seam a server layer installs `hono/context-storage` into |
 | `services/` | `BaseService` and the CRUD service base |
 
-Alongside it: `src/common/` carries `BindingNamespaces`, `CoreBindings`, the framework error codes,
+Alongside it: `src/common/` carries `BindingNamespaces`, `CoreBindings`, the kernel's error codes,
 and `Statuses`; `src/helpers/inversion/` carries the kernel `Container` and `MetadataRegistry`;
-`src/utilities/` carries `NotSupportedUtility` and the toggle pair `TToggle` / `ToggleUtility` (`isUsed`, `pick`; `toggle.utility.ts`; `undefined` is off, anything but a plain object with its own boolean `use` throws a 500; each caller passes `{ name }`, the option path, and the message names that path and types only because a toggle can carry secrets; every framework read of a toggle's `use` goes through it, except the search controller's own `SearchToggles`. A reader whose switch is on by default (`@model({ migration })`) decides the absent case before it calls `isUsed`) - the JSX and schema builders moved to `base/controllers/common/` because they call `z.object()` at module load, which made a barrel named `utilities/` pull zod into any bundle that touched it.
+`CoreErrorCodes`, `throwNotSupported` and the toggle reader are not the kernel's: see [inversion](/packages/inversion.md) and [helpers](/packages/helpers.md). The JSX and schema builders live in `base/controllers/common/` because they call `z.object()` at module load, which in a barrel pulls zod into any bundle that touches it.
 
 ## Browser purity is the design constraint, and it is measured
 
@@ -303,7 +303,7 @@ The public helper functions of the kernel are static methods of classes: `OpenAp
 (`buildDataRange`, `toContentRange`), `ModelUtility` (`toEntityId`),
 `RequestDomainResolver` (`readDeclarative`, `resolveRequestDomain`),
 `InjectableUtility.pickRegistrationOptions`, `EmojiFaviconMiddleware.create`,
-`NotSupportedUtility.throwNotSupported`, `ToggleUtility` (`isUsed`, `pick`) and `CrudControllerFactory.registerRepositoryInjection`, and
+`CrudControllerFactory.registerRepositoryInjection`, and
 `RouteConfigResolver` holds the route-config resolvers. The old function names are not exported:
 `devz codemod namespace-functions --write` moves a caller to the class form, from the table in
 `packages/dev-configs/src/cli/codemod/namespace-functions/mappings/kernel.ts`, and

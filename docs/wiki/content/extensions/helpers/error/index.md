@@ -27,6 +27,7 @@ The framework's `AppErrorMiddleware` catches `ApplicationError` instances and fo
 | You want to | Go to |
 |---|---|
 | Throw a one-off error with a status code | [Throw a free-form error](#throw-a-free-form-error) |
+| Throw from a `never` position, or refuse a missing capability | [Throw through the class](#throw-through-the-class) |
 | Re-throw an error you already caught and shaped | [Recognize an already-shaped error in a catch block](#recognize-an-already-shaped-error-in-a-catch-block) |
 | Wrap whatever a `catch` caught, even a string or `null` | [Wrap a caught value of any type](#wrap-a-caught-value-of-any-type) |
 | Declare a reusable, i18n-ready error once | [Catalog a reusable error](#catalog-a-reusable-error) |
@@ -97,6 +98,22 @@ Notes on the options:
 > The `message`/`statusCode` half does resolve the same way, because a definition's `message` is `{ text, code, args? }`, exactly the shape the free-form input accepts. The metadata half is what leaks. Always use `{ error: DEF }`.
 
 The consumed keys are `error`, `message`, `messageCode`, `statusCode`, `messageArgs`, `cause`, `extra`, `transform`, `logLevel`, and `name`. Anything else you pass to `getError` lands in `error.extra`. That is the feature the last table row describes, and the reason the spread form is a trap.
+
+## Throw through the class
+
+`ApplicationError.throw(opts)` throws what `getError(opts)` builds. `ApplicationError.throwNotSupported({ scope, feature })` refuses a capability:
+
+```typescript
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+
+ApplicationError.throwNotSupported({ scope: 'ReportStore', feature: 'transactions' });
+// 501, core.not_supported: "[ReportStore] transactions is not supported."
+```
+
+- Both return `never`.
+- Both build a plain `ApplicationError`, also when called on a subclass.
+- Neither writes a log line.
+- `CoreErrorCodes.NOT_SUPPORTED` is the code, from `@venizia/ignis-helpers/core`.
 
 ## Every shape and its output
 

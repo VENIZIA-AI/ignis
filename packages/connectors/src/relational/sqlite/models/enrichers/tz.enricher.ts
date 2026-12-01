@@ -1,4 +1,4 @@
-import { ToggleUtility } from '@venizia/ignis-kernel';
+import { Toggle } from '@venizia/ignis-helpers/core';
 import type { HasDefault, NotNull } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import { ISO_TIMESTAMP_NOW, isoTimestamp } from '../columns';
@@ -38,7 +38,7 @@ export class SqliteTzEnricher {
       createdAt: isoTimestamp(created.columnName).default(sql.raw(ISO_TIMESTAMP_NOW)).notNull(),
     } as TTzEnricherResult<Opts>;
 
-    if (ToggleUtility.isUsed(modified, { name: '[SqliteTzEnricher] modified' })) {
+    if (Toggle.isUsed(modified, { name: '[SqliteTzEnricher] modified' })) {
       rs = {
         ...rs,
         modifiedAt: isoTimestamp(modified.columnName)
@@ -48,7 +48,7 @@ export class SqliteTzEnricher {
       };
     }
 
-    if (ToggleUtility.isUsed(deleted, { name: '[SqliteTzEnricher] deleted' })) {
+    if (Toggle.isUsed(deleted, { name: '[SqliteTzEnricher] deleted' })) {
       rs = {
         ...rs,
         deletedAt: isoTimestamp(deleted.columnName),

@@ -1,7 +1,6 @@
 import type { IQueryHandlerOptions } from '@venizia/ignis-kernel';
 import { SqlQueryOperators } from '@/relational/core/query/operators';
-import { NotSupportedUtility } from '@venizia/ignis-kernel';
-import { BaseHelper } from '@venizia/ignis-helpers/core';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { sql } from 'drizzle-orm';
 
 /**
@@ -17,12 +16,9 @@ export class SqliteQueryOperators extends SqlQueryOperators {
   private static reject(opts: { operator: string; reason: string }): never {
     const { operator, reason } = opts;
 
-    return NotSupportedUtility.throwNotSupported({
+    return ApplicationError.throwNotSupported({
       scope: SqliteQueryOperators.name,
       feature: `Operator '${operator}' - ${reason}`,
-      // Not `LoggerFactory`: it reaches the helpers root barrel, which pulls `ioredis` and fails a
-      // browser bundle on `tls`.
-      logger: new BaseHelper({ scope: SqliteQueryOperators.name }).getLogger(),
     });
   }
 

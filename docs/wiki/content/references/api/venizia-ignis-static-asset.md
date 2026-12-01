@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis/static-asset, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-58 exports, 58 with TSDoc. 1 more are re-exported from other entries (listed at the end).
+57 exports, 57 with TSDoc. 1 more are re-exported from other entries (listed at the end).
 
 The declarations are on 3 pages; each export below links to its own.
 
@@ -127,10 +127,6 @@ The declarations are on 3 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassetserve)
 
-## `StaticAssetToggleUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassettoggleutility)
-
 ## `StaticAssetTokenStages`
 
 *class* - [Declaration](/references/api/venizia-ignis-static-asset--part-2#staticassettokenstages)
@@ -245,4 +241,4 @@ The declarations are on 3 pages; each export below links to its own.
 
 ## Re-exported
 
-- `TToggle` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `TToggle` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)

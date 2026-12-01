@@ -191,10 +191,9 @@ An entry is `{ basePath, name?, bucket, helper, keyPrefix?, rawObjectPath?, link
 directUpload, metaLink, routes?, extend? }`. Every switch is a `TToggle<Options>`: `{ use: false }` or
 `{ use: true, ...options }`. `serverUpload`, `directUpload`, `metaLink` and `directUpload.validation` are
 REQUIRED (a missing one is a type error); `routes`, `auth.publicRead` and `extend` are optional. The only
-place `use` is read is `StaticAssetToggleUtility.isUsed`, which throws on anything but a plain object with its own
-boolean `use` (a route entry is read whenever it is not `undefined`). `TToggle` and that utility live in the kernel
-(`ToggleUtility`, `src/utilities/toggle.utility.ts`, shared by components and controllers); static-asset
-re-exports them under the old names.
+place `use` is read is `Toggle.isUsed`, which throws on anything but a plain object with its own
+boolean `use` (a route entry is read whenever it is not `undefined`). `TToggle` and `Toggle` live in helpers
+(`/core`, shared by components and controllers); static-asset re-exports the type only.
 `StaticAssetEntryUtility.resolve({ key, entry })` (`utilities/entry.utility.ts`) is the one place that reads
 the toggles, applies the defaults and makes the cross-checks the types cannot (plain JavaScript, a cast, a
 custom helper); every boot error is thrown with the entry's name; a refused toggle names the entry and the field

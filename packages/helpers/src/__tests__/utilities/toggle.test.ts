@@ -1,24 +1,24 @@
 import { describe, expect, test } from 'bun:test';
-import { ToggleUtility } from '../../utilities';
-import type { TToggle } from '../../utilities';
+import type { TToggle } from '../../common';
+import { Toggle } from '../../utilities';
 
 type TOptions = { limit: number; label: string };
 
-describe('ToggleUtility', () => {
+describe('Toggle', () => {
   test('isUsed is false for an absent toggle', () => {
-    expect(ToggleUtility.isUsed<TOptions>(undefined)).toBe(false);
+    expect(Toggle.isUsed<TOptions>(undefined)).toBe(false);
   });
 
   test('isUsed is false for { use: false }', () => {
     const toggle: TToggle<TOptions> = { use: false };
 
-    expect(ToggleUtility.isUsed(toggle)).toBe(false);
+    expect(Toggle.isUsed(toggle)).toBe(false);
   });
 
   test('isUsed narrows a toggle that is on so its options are reachable', () => {
     const toggle: TToggle<TOptions> = { use: true, limit: 3, label: 'a' };
 
-    if (!ToggleUtility.isUsed(toggle)) {
+    if (!Toggle.isUsed(toggle)) {
       throw new Error('expected the toggle to be on');
     }
 
@@ -39,17 +39,15 @@ describe('ToggleUtility', () => {
     ];
 
     for (const written of invalid) {
-      expect(() => ToggleUtility.isUsed(JSON.parse(written))).toThrow('A toggle must be');
-      expect(() => ToggleUtility.pick(JSON.parse(written))).toThrow('A toggle must be');
+      expect(() => Toggle.isUsed(JSON.parse(written))).toThrow('A toggle must be');
+      expect(() => Toggle.pick(JSON.parse(written))).toThrow('A toggle must be');
     }
   });
 
   test('a refused toggle never puts its values in the message', () => {
     const written = '{"use":"SECRET-use","key":"SECRET-key"}';
 
-    expect(() => ToggleUtility.isUsed(JSON.parse(written))).toThrow(
-      /^(?!.*SECRET).*A toggle must be/s,
-    );
+    expect(() => Toggle.isUsed(JSON.parse(written))).toThrow(/^(?!.*SECRET).*A toggle must be/s);
   });
 
   test('a refusal names the option it was given, and is a server error', () => {
@@ -57,8 +55,8 @@ describe('ToggleUtility', () => {
     const invalid: TToggle = JSON.parse('{"use":"false"}');
 
     for (const read of [
-      () => ToggleUtility.isUsed(invalid, { name }),
-      () => ToggleUtility.pick(invalid, { name }),
+      () => Toggle.isUsed(invalid, { name }),
+      () => Toggle.pick(invalid, { name }),
     ]) {
       expect(read).toThrow(`option: ${name} |`);
       expect(read).toThrow(expect.objectContaining({ statusCode: 500 }));
@@ -77,30 +75,30 @@ describe('ToggleUtility', () => {
     ];
 
     for (const toggle of invalid) {
-      expect(() => ToggleUtility.isUsed(toggle)).toThrow('A toggle must be');
+      expect(() => Toggle.isUsed(toggle)).toThrow('A toggle must be');
     }
 
     const bare: TToggle = Object.assign(Object.create(null), { use: true });
 
-    expect(ToggleUtility.isUsed(bare)).toBe(true);
+    expect(Toggle.isUsed(bare)).toBe(true);
   });
 
   test('pick is undefined when the toggle is off or absent', () => {
     const off: TToggle<TOptions> = { use: false };
 
-    expect(ToggleUtility.pick(off)).toBeUndefined();
-    expect(ToggleUtility.pick<TOptions>(undefined)).toBeUndefined();
+    expect(Toggle.pick(off)).toBeUndefined();
+    expect(Toggle.pick<TOptions>(undefined)).toBeUndefined();
   });
 
   test('pick returns the options without use when the toggle is on', () => {
     const toggle: TToggle<TOptions> = { use: true, limit: 3, label: 'a' };
 
-    expect(ToggleUtility.pick(toggle)).toEqual({ limit: 3, label: 'a' });
+    expect(Toggle.pick(toggle)).toEqual({ limit: 3, label: 'a' });
   });
 
   test('pick of a bare { use: true } is an empty object', () => {
     const toggle: TToggle = { use: true };
 
-    expect(ToggleUtility.pick(toggle)).toEqual({});
+    expect(Toggle.pick(toggle)).toEqual({});
   });
 });

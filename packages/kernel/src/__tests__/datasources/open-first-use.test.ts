@@ -5,6 +5,7 @@ import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '@/base/
 import { datasource } from '@/base/metadata';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { AbstractLogger } from '@venizia/ignis-helpers';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';
@@ -44,8 +45,11 @@ class OpenControl {
   static hold: { opened: Promise<void>; release: () => void } | undefined;
   static seenOptions: Array<unknown> = [];
   static seenOpenings: Array<unknown> = [];
+  /** Called after each clean-up, so a test can wait for the one an abandoned open ends with. */
+  static onDiscard: (() => void) | undefined;
 
   static reset(): void {
+    OpenControl.onDiscard = undefined;
     OpenControl.failures = 0;
     OpenControl.hold = undefined;
     OpenControl.seenOptions = [];
@@ -97,6 +101,7 @@ abstract class CountingDataSource extends AbstractDataSource<
   protected override discardPartialOpen(): void {
     Journal.entries.push(`discard:${this.name}`);
     this.halfBuilt = false;
+    OpenControl.onDiscard?.();
   }
 
   override async close(): Promise<void> {
@@ -690,5 +695,118 @@ describe('the timeout of the open', () => {
     expect(Journal.count('close:ShortTimeoutDataSource')).toBe(1);
 
     OpenControl.hold.release();
+  });
+});
+
+/** Keeps every `warn` line; `failing` makes each of them throw after it is kept. */
+class WarnRecorder extends AbstractLogger {
+  readonly warnings: Array<{ message: string; args: unknown[] }> = [];
+
+  constructor(private readonly opts: { failing: boolean } = { failing: false }) {
+    super();
+  }
+
+  warn(message: string, ...args: unknown[]): void {
+    this.warnings.push({ message, args });
+
+    if (this.opts.failing) {
+      throw getError({ message: 'the logger failed' });
+    }
+  }
+
+  debug(): void {}
+  info(): void {}
+  error(): void {}
+  emerg(): void {}
+  log(): void {}
+
+  for(): AbstractLogger {
+    return this;
+  }
+}
+
+describe('a configure() that settles after its open timed out', () => {
+  const abandon = async (opts: { logger: WarnRecorder; failsLate: boolean }) => {
+    const application = await boot(ShortTimeoutDataSource);
+    const dataSource = application.get({
+      key: BindingKeys.build<ShortTimeoutDataSource>({ key: 'datasources.ShortTimeoutDataSource' }),
+    });
+    dataSource.logger = opts.logger;
+
+    const hold = gate();
+    OpenControl.hold = hold;
+    OpenControl.failures = opts.failsLate ? 1 : 0;
+
+    await RejectionUtility.expectRejection({
+      task: dataSource.ensureOpen(),
+      message: /did not finish/,
+    });
+    expect(opts.logger.warnings).toEqual([]);
+
+    const cleanedUp = gate();
+    OpenControl.onDiscard = cleanedUp.release;
+    hold.release();
+    await cleanedUp.opened;
+    // One turn of the loop: the slot of the abandoned open is cleared right after its clean-up.
+    await new Promise((resolve) => setImmediate(resolve));
+    OpenControl.hold = undefined;
+
+    return dataSource;
+  };
+
+  const expectCleanedAndReusable = async (dataSource: ShortTimeoutDataSource) => {
+    expect(Journal.count('discard:ShortTimeoutDataSource')).toBe(2);
+    expect(dataSource.halfBuilt).toBe(false);
+
+    await dataSource.ensureOpen();
+
+    expect(dataSource.isOpen()).toBe(true);
+  };
+
+  test('a late error is warned once, with the datasource and the error, and the clean-up runs', async () => {
+    const logger = new WarnRecorder();
+    const dataSource = await abandon({ logger, failsLate: true });
+
+    expect(logger.warnings).toHaveLength(1);
+    expect(logger.warnings[0]?.message).toContain('after its timeout');
+    expect(logger.warnings[0]?.args).toEqual([
+      'ShortTimeoutDataSource',
+      expect.objectContaining({ message: 'engine refused to start' }),
+    ]);
+    await expectCleanedAndReusable(dataSource);
+  });
+
+  test('a late success is not warned', async () => {
+    const logger = new WarnRecorder();
+    const dataSource = await abandon({ logger, failsLate: false });
+
+    expect(logger.warnings).toEqual([]);
+    await expectCleanedAndReusable(dataSource);
+  });
+
+  test('a logger that throws does not stop the clean-up', async () => {
+    const logger = new WarnRecorder({ failing: true });
+    const dataSource = await abandon({ logger, failsLate: true });
+
+    expect(logger.warnings).toHaveLength(1);
+    await expectCleanedAndReusable(dataSource);
+  });
+
+  test.each([
+    ['with no timeout', LazyDataSource, 'datasources.LazyDataSource'],
+    ['before its timeout', ShortTimeoutDataSource, 'datasources.ShortTimeoutDataSource'],
+  ])('an open that fails %s goes to its caller and is not warned', async (_label, type, key) => {
+    const application = await boot(type);
+    const dataSource = application.get({ key: BindingKeys.build<DataSourceRoot>({ key }) });
+    const logger = new WarnRecorder();
+    dataSource.logger = logger;
+    OpenControl.failures = 1;
+
+    await RejectionUtility.expectRejection({
+      task: dataSource.ensureOpen(),
+      message: /engine refused to start/,
+    });
+
+    expect(logger.warnings).toEqual([]);
   });
 });

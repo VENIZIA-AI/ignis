@@ -4,7 +4,6 @@ import {
   DataSourceCloseDefaults,
   type IBootSequenceStep,
   RestApplication,
-  ToggleUtility,
 } from '@venizia/ignis-kernel';
 import { ModuleUtility } from '@venizia/ignis-helpers';
 import {
@@ -12,6 +11,7 @@ import {
   ExecutionFrames,
   getError,
   ApplicationError,
+  Toggle,
 } from '@venizia/ignis-helpers/core';
 import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
@@ -191,7 +191,7 @@ export abstract class ServerApplication<
   /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
   private readCutAfterMs(): number {
     const options = this.get({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS, isOptional: true });
-    const native = ToggleUtility.pick(options?.native);
+    const native = Toggle.pick(options?.native);
     const nativeMs = native ? (native.shutdownTimeout ?? DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS) : 0;
 
     return Math.max(this.readShutdownTimeout(), nativeMs) + ServerShutdown.GRACE_MS;

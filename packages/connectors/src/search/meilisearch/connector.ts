@@ -1,4 +1,4 @@
-import { CoreErrorCodes, SearchErrorCodes } from '@venizia/ignis-kernel/repository';
+import { SearchErrorCodes } from '@venizia/ignis-kernel/repository';
 import { SearchErrors } from '@/search/core/common';
 import type {
   IImportResult,
@@ -11,7 +11,13 @@ import type {
 import { BaseSearchConnector } from '@/search/core';
 import { SearchConnectorInternal } from '@/search/core/internal';
 import type { ISynonym } from '@/search/core/models';
-import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
+import {
+  getError,
+  ApplicationError,
+  Parser,
+  CoreErrorCodes,
+  Execution,
+} from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { Meilisearch } from 'meilisearch';
 import type { IMeilisearchIndexPlan } from './compiler';
@@ -26,7 +32,6 @@ import {
   MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE,
   MeilisearchTaskStatuses,
 } from './common';
-import { Execution } from '@venizia/ignis-helpers/core';
 
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
 export type { IMeilisearchClientLike } from './common';

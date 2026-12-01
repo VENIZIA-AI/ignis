@@ -4,3 +4,4 @@ export * from './echo.utility';
 export * from './module.utility';
 export * from './performance.utility';
 export * from './request.utility';
+export * from './toggle';

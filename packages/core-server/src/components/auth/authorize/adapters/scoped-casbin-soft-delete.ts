@@ -1,6 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
-import { ToggleUtility } from '@venizia/ignis-kernel';
+import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { sql, type SQL } from 'drizzle-orm';
 import type { IScopedCasbinEntities } from './common';
 
@@ -14,7 +13,7 @@ export class ScopedCasbinSoftDelete {
   }): SQL {
     const { scope, softDelete, alias } = opts;
 
-    if (!ToggleUtility.isUsed(softDelete, { name: `[${scope}] entities.softDelete` })) {
+    if (!Toggle.isUsed(softDelete, { name: `[${scope}] entities.softDelete` })) {
       return sql.empty();
     }
 
@@ -26,7 +25,7 @@ export class ScopedCasbinSoftDelete {
     const { scope, softDelete } = opts;
     const name = `[${scope}] entities.softDelete`;
 
-    if (!ToggleUtility.isUsed(softDelete, { name })) {
+    if (!Toggle.isUsed(softDelete, { name })) {
       return;
     }
 

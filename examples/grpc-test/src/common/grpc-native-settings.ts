@@ -1,5 +1,5 @@
 import { EnvKeys } from '@/common/env-keys';
-import type { TToggle } from '@venizia/ignis';
+import type { TToggle } from '@venizia/ignis-helpers/common';
 import type { IGrpcNativeOptions } from '@venizia/ignis/grpc';
 import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';
 import { existsSync, readFileSync } from 'node:fs';

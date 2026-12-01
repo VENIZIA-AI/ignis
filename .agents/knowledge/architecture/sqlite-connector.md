@@ -171,7 +171,7 @@ different SQL.
   `(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`. The parens are mandatory, and `CURRENT_TIMESTAMP` is
   second-resolution and does not round-trip. A value read back with no zone designator - what
   `CURRENT_TIMESTAMP` and most external writers produce - is taken as UTC, not as host-local time.
-- **The tz options are `TToggle`s**, on both engines: `{ use: false }` or `{ use: true, columnName }`.
+- **The tz options are `TToggle`s**, on both engines: `{ use: false }` or `{ use: true, columnName }` (`TToggle` from helpers, read by `Toggle`).
   Only a plain object with its own boolean `use` switches a column; anything else throws. An option that
   is missing or `undefined` keeps the default - `modified` on, `deleted` off. An `enable` key is a
   type error and is not read.

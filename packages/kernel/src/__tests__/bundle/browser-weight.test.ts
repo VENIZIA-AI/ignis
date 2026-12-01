@@ -88,15 +88,6 @@ describe('the metadata entry carries mechanism, not one application vocabulary',
   });
 });
 
-/** `utilities/` sounds harmless, which is how two OpenAPI schema builders sat in it pulling zod into every bundle that touched the barrel. They live under `base/controllers/common/` now. */
-describe('the utilities barrel stays zod-free', () => {
-  test('no zod reaches it', async () => {
-    const { text } = await bundle(join(process.cwd(), 'src/utilities/index.ts'));
-
-    expect(text.includes('ZodObject'), 'zod reached the utilities barrel').toBe(false);
-  });
-});
-
 /**
  * lodash is gone from every IGNIS package - 31 call sites for five functions, 24 KB in a bundle.
  * A single `import isEmpty from 'lodash/isEmpty'` anywhere on these paths brings all of it back, and
@@ -106,7 +97,6 @@ describe('lodash stays out of the browser paths', () => {
   const entries = [
     ['the container', 'src/helpers/inversion/container.ts'],
     ['the metadata entry', 'src/metadata.ts'],
-    ['the utilities barrel', 'src/utilities/index.ts'],
   ] as const;
 
   for (const [label, relative] of entries) {

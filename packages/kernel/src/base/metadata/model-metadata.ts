@@ -1,8 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, Parser } from '@venizia/ignis-helpers/core';
+import { getError, Parser, Toggle } from '@venizia/ignis-helpers/core';
 import type { IModelMetadata, IModelMigrationSettings } from '@/helpers/inversion';
 import { ModelTypes } from '../models/common/constants';
-import { ToggleUtility } from '@/utilities/toggle.utility';
 
 export class ModelMetadataUtility {
   /**
@@ -39,7 +38,7 @@ export class ModelMetadataUtility {
     const settings: IModelMigrationSettings = migration;
     const use =
       settings.use === undefined ||
-      ToggleUtility.isUsed({ use: settings.use }, { name: `[model][${model}] migration` });
+      Toggle.isUsed({ use: settings.use }, { name: `[model][${model}] migration` });
 
     return { ...metadata, migration: { ...migration, use } };
   }

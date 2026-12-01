@@ -90,7 +90,7 @@ export class PGliteDataSource extends BasePostgresDataSource<IPGliteSettings, {}
 }
 ```
 
-The `open` option takes a timeout too: `open: { on: 'first-use', timeoutMs: 120_000 }`. The default is 60 s, `0` waits for ever. When the open does not finish in time every waiting call is rejected with a named error, and the attempt is abandoned: a `configure()` that ends late has what it built closed and never published, and the next call waits until it has ended before it tries again.
+The `open` option takes a timeout too: `open: { on: 'first-use', timeoutMs: 120_000 }`. The default is 60 s, `0` waits for ever. When the open does not finish in time every waiting call is rejected with a named error, and the attempt is abandoned: a `configure()` that ends late has what it built closed and never published, and the next call waits until it has ended before it tries again. An abandoned open that then fails is logged once at `warn`, with the datasource class and the error.
 
 With `first-use`:
 

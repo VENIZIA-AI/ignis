@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/repository, from the built d
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-37 exports, 37 with TSDoc. 7 more are re-exported from other entries (listed at the end).
+35 exports, 35 with TSDoc. 7 more are re-exported from other entries (listed at the end).
 
 ## `AbstractDataSource`
 
@@ -341,21 +341,6 @@ export declare class AuditFields extends ConstClass {
 ```
 
 Source: `packages/kernel/src/base/models/common/constants.ts`
-
-## `CoreErrorCodes`
-
-*class*
-
-Framework-level failures that are not specific to one connector or component.
-
-```ts
-export declare class CoreErrorCodes {
-    static readonly NOT_SUPPORTED: string;
-    static readonly DATABASE_CONFLICT: string;
-}
-```
-
-Source: `packages/kernel/src/common/error-codes.ts`
 
 ## `DataRangeUtility`
 
@@ -854,25 +839,6 @@ export interface IUpdatableRepository<TDataObject extends object = object, TPers
 ```
 
 Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
-
-## `NotSupportedUtility`
-
-*class*
-
-Errors an implementation raises on purpose.
-
-```ts
-export declare class NotSupportedUtility {
-    /** Standardized NotSupported error (HTTP 501) for a capability an implementation deliberately does not provide - logs a warning before throwing so the gap shows in operational logs, not just to the caller. */
-    static throwNotSupported(opts: {
-        scope: string;
-        feature: string;
-        logger: ILogger;
-    }): never;
-}
-```
-
-Source: `packages/kernel/src/utilities/not-supported.utility.ts`
 
 ## `RepositoryOperationScopes`
 

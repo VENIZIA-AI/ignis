@@ -162,3 +162,11 @@ describe('ECDH runs with no Buffer', () => {
     expect(result).toBe(true);
   });
 });
+
+describe('the core entry stays free of zod', () => {
+  test('no zod reaches its browser bundle', async () => {
+    const text = await buildBrowserText({ entry: join(process.cwd(), 'src/core.ts') });
+
+    expect(text.includes('ZodObject')).toBe(false);
+  });
+});

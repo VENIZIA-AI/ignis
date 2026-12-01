@@ -34,8 +34,7 @@ export { DataRangeUtility } from '@/base/repositories/common/types/results';
 export { HttpExtraRequest } from '@/base/repositories/common/extra-request';
 export type { TExtraRequest, TExtraResult } from '@/base/repositories/common/extra-request';
 
-// What a repository on any transport raises and bounds itself by - the constants, the error codes,
-// and the helper an engine that lacks an operation throws through.
+// What a repository on any transport raises and bounds itself by - the constants and the search error codes.
 export {
   DEFAULT_LIMIT,
   DEFAULT_MAX_LIMIT,
@@ -43,8 +42,7 @@ export {
   RepositoryTypes,
 } from '@/base/repositories/common/constants';
 export type { TRepositoryType } from '@/base/repositories/common/constants';
-export { CoreErrorCodes, SearchErrorCodes } from '@/common/error-codes';
-export { NotSupportedUtility } from '@/utilities/not-supported.utility';
+export { SearchErrorCodes } from '@/common/error-codes';
 export type { TCount, TDataRange, TDataWithRange } from '@/base/repositories/common/types/results';
 
 export type { IDataSource } from '@/base/datasources/common/types';

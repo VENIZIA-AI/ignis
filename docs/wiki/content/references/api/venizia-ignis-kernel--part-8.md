@@ -696,18 +696,6 @@ export type TControllerTransport = TConstValue<typeof ControllerTransports>;
 
 Source: `packages/kernel/src/base/controllers/common/constants.ts`
 
-## `TCoreErrorCode`
-
-*type*
-
-Valid `CoreErrorCodes` values.
-
-```ts
-export type TCoreErrorCode = TConstValue<typeof CoreErrorCodes>;
-```
-
-Source: `packages/kernel/src/common/error-codes.ts`
-
 ## `TCountResponse`
 
 *type*
@@ -1435,37 +1423,6 @@ export type TModelType = TConstValue<typeof ModelTypes>;
 
 Source: `packages/kernel/src/base/models/common/constants.ts`
 
-## `ToggleUtility`
-
-*class*
-
-Reads the `{ use }` switches a component or controller option is written with.
-
-```ts
-export declare class ToggleUtility {
-    /**
-     * Whether a toggle is on: only `{ use: true }`; an absent one is off. Throws, with status 500, on anything but a plain
-     * object with its own boolean `use`: a truthy string from a config file must never switch a feature on, nor a refused
-     * one switch TLS off.
-     *
-     * @param opts.name - The option the toggle was written at, for the error message.
-     */
-    static isUsed<Options extends object>(toggle: TToggle<Options> | undefined, opts?: {
-        name: string;
-    }): toggle is Extract<TToggle<Options>, {
-        use: true;
-    }>;
-    /** The options of a toggle that is on, without `use`; `undefined` when it is off or absent. Throws where `isUsed` does. */
-    static pick<Options extends object>(toggle: TToggle<Options> | undefined, opts?: {
-        name: string;
-    }): Omit<Extract<TToggle<Options>, {
-        use: true;
-    }>, 'use'> | undefined;
-}
-```
-
-Source: `packages/kernel/src/utilities/toggle.utility.ts`
-
 ## `TOneRelationNameOf`
 
 *type*
@@ -1649,3 +1606,54 @@ export type TRepositoryLogOptions = {
 ```
 
 Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+
+## `TRepositoryMetadata`
+
+*type*
+
+What `@repository` accepts, discriminated on `type`.
+
+```ts
+export type TRepositoryMetadata<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource> = IRepositoryMetadata<Model, DataSource> | IRemoteRepositoryMetadata<DataSource>;
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`
+
+## `TRepositoryOperationScope`
+
+*type*
+
+Valid repository operation scope values.
+
+```ts
+export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationScopes>;
+```
+
+Source: `packages/kernel/src/base/repositories/common/constants.ts`
+
+## `TRepositoryPersistObject`
+
+*type*
+
+Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
+
+```ts
+export type TRepositoryPersistObject<Repository> = Repository extends {
+    $inferPersist?: infer TPersist;
+} ? TPersist extends object ? TPersist : object : object;
+```
+
+Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+
+## `TRequestContextResolver`
+
+*type*
+
+Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
+CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
+
+```ts
+export type TRequestContextResolver = () => Context | undefined;
+```
+
+Source: `packages/kernel/src/base/request-context/common/types.ts`

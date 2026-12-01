@@ -1,6 +1,5 @@
-import { CoreErrorCodes } from '@/common/error-codes';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import { MessageCode } from '@venizia/ignis-helpers/core';
+import { MessageCode, CoreErrorCodes } from '@venizia/ignis-helpers/core';
 
 const buildCode = (parts: Array<string>): string => {
   return MessageCode.build({ parts });
