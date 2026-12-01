@@ -652,6 +652,11 @@ export declare class ReadableRelationalRepository<EntitySchema extends TTableSch
         options?: ExtraOptions;
     }): Promise<Array<R>>;
     /**
+     * A built query with nothing included runs through the Core `select`; a key `select` cannot take is refused. A
+     * selection of no column runs as the relational query with `columns: {}`, which Drizzle refuses before any statement.
+     */
+    private planBuiltQuery;
+    /**
      * Returns the rows matching `filter`; `options.shouldQueryRange` returns them with their range.
      * @example
      * ```typescript

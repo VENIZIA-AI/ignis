@@ -6,6 +6,7 @@ import type {
   TByIdFilter,
   TCount,
   TDataWithRange,
+  TDrizzleQueryOptions,
   TFields,
   TFilter,
   TFindOneOptions,
@@ -22,6 +23,7 @@ import {
   RepositoryOperationScopes,
   RequestFilterParts,
 } from '@venizia/ignis-kernel';
+import { getTableColumns, is, SQL } from 'drizzle-orm';
 import type { IRelationalDataSource } from '@/relational/core/datasources/common';
 import type {
   BaseRelationalEntity,
@@ -170,16 +172,71 @@ export class ReadableRelationalRepository<
     filter: TFilter<DataObject>;
     options?: ExtraOptions;
   }): Promise<Array<R>> {
-    const queryOptions = this.buildQuery({ filter: opts.filter });
+    const query = this.buildQuery({ filter: opts.filter });
+    const plan = this.planBuiltQuery({ query });
 
     const connector = await this.acquireConnector({ transaction: opts.options?.transaction });
+
+    if (plan.select) {
+      return this.queryExecutor.select<R>({ ...plan.select, connector });
+    }
 
     return this.queryExecutor.findMany<R>({
       connector,
       entityName: this.entity.name,
-      query: queryOptions,
+      query: plan.relational,
       scope: this.constructor.name,
     });
+  }
+
+  /**
+   * A built query with nothing included runs through the Core `select`; a key `select` cannot take is refused. A
+   * selection of no column runs as the relational query with `columns: {}`, which Drizzle refuses before any statement.
+   */
+  private planBuiltQuery(opts: { query: TDrizzleQueryOptions }) {
+    const { query } = opts;
+
+    if (Object.values(query.with ?? {}).some(Boolean)) {
+      return { relational: query };
+    }
+
+    const { columns: requested, where, orderBy, limit, offset } = query;
+    const extras = 'extras' in query ? query.extras : undefined;
+    const refused = [
+      where && !is(where, SQL) && 'where',
+      orderBy != null &&
+        (!Array.isArray(orderBy) || orderBy.some((entry) => typeof entry === 'function')) &&
+        'orderBy',
+      extras && (typeof extras === 'function' || Object.keys(extras).length > 0) && 'extras',
+    ].find(Boolean);
+
+    if (refused) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: `[${this.constructor.name}][planBuiltQuery] A read without 'include' cannot use the query key '${refused}'`,
+      });
+    }
+
+    const table = getTableColumns(this.entity.schema);
+    const visible = this.getVisibleProperties() ?? table;
+    const listed = Object.entries(requested ?? {}).filter(
+      ([name, value]) => value !== undefined && Object.hasOwn(table, name),
+    );
+    const included = listed.filter(([, value]) => value === true).map(([name]) => name);
+    const excluded = new Set(listed.map(([name]) => name));
+    const remaining =
+      requested && excluded.size === 0
+        ? []
+        : Object.keys(visible).filter((name) => !excluded.has(name));
+    const names = included.length > 0 ? included : remaining;
+
+    if (names.length === 0) {
+      return { relational: { columns: {} } };
+    }
+
+    const columns = Object.fromEntries(names.map((name) => [name, table[name]]));
+
+    return { select: { table: this.entity.schema, columns, where, orderBy, limit, offset } };
   }
 
   /**
@@ -468,13 +525,24 @@ export class ReadableRelationalRepository<
       source: this.buildQuery({ filter: mergedFilter }),
       keys: ['limit'],
     });
+    const plan = this.planBuiltQuery({ query: queryOptions });
 
     const connector = await this.acquireConnector({ transaction: opts?.options?.transaction });
+
+    if (plan.select) {
+      const rows = await this.queryExecutor.select<TRow<DataObject, R, F>>({
+        ...plan.select,
+        connector,
+        limit: 1,
+      });
+
+      return rows[0] ?? null;
+    }
 
     return this.queryExecutor.findFirst<TRow<DataObject, R, F>>({
       connector,
       entityName: this.entity.name,
-      query: queryOptions,
+      query: plan.relational,
       scope: this.constructor.name,
     });
   }
