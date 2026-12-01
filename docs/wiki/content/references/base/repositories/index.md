@@ -198,6 +198,7 @@ await productRepository.deleteBy({ where: { id: { inq: staleIds } } });
 ```
 
 - A write sends a partial row by default (`HttpRepository<TRow, TWrite = Partial<TRow>>`), since the server fills ids and defaults.
+- A list read takes a bare array or a `{ count, data }` answer whose `data` is an array; anything else is a `500`. `dataSource.read()` reads a list unless you pass `shape: 'one'`, which returns the whole body.
 - The id is URL-encoded. A bulk `where` travels in the body, so a long id list does not hit the URL limit.
 - A **read** filter travels in the GET query string, so a long `inq` does hit it: about 170 UUIDs fit behind an 8 KB proxy buffer and about 400 behind 16 KB, after which the server or proxy answers 414 or 431, and the error says the URL is too long. The generated routes take no body filter. Split the id list into reads that fit (a split read has no single `total`), or call a `POST` route the other service wrote by hand through `dataSource.read({ paths, method: 'POST', body: { filter } })`.
 - An empty bulk `where` is refused before any request, as the server would refuse it; `force` cannot cross HTTP.

@@ -177,7 +177,7 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       }
     }
 
-    if (order) {
+    if (order && order.length > 0) {
       query.sortBy = this.toOrderBy({ order, capabilities });
     }
 
@@ -272,7 +272,12 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       wire[SearchWireKeys.wireKey(key)] = value;
     }
 
-    return engineParams ? { ...wire, ...engineParams } : wire;
+    // An entry with no value never replaces a parameter the dialect compiled.
+    const given = Object.entries(engineParams ?? {}).filter(
+      ([key, value]) => value !== undefined && (value !== null || !Object.hasOwn(wire, key)),
+    );
+
+    return { ...wire, ...Object.fromEntries(given) };
   }
 
   /** Writes the mode dispatch and the hybrid/vector params onto `query`, and refuses any knob Meilisearch cannot honor. */
@@ -662,7 +667,9 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
         });
       }
       case QueryOperators.NOT_EXISTS: {
-        return SearchDialectUtility.toFilterClause({ filterBy: `${field} NOT EXISTS` });
+        return SearchDialectUtility.toFilterClause({
+          filterBy: value === false ? `${field} EXISTS` : `${field} NOT EXISTS`,
+        });
       }
       default: {
         this.logger

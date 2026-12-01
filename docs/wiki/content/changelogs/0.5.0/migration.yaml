@@ -2440,3 +2440,97 @@ relational-fields-without-true:
     steps:
       - "Pin the packages to the release before this one."
   data: Nothing stored changes.
+
+search-field-lists-nested:
+  symbols: [SearchControllerFactory.build]
+  upgrade:
+    steps:
+      - "Check defaultQueryBy of every search model and the queryBy of every search controller and call: a name above a hidden path is now refused."
+      - "Name the visible fields instead, for example meta.title in place of meta."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+search-nested-results:
+  symbols: [DefaultSearchRepository]
+  upgrade:
+    steps:
+      - "Check code that reads a value under a dotted hidden name from a search result or a write response: it is no longer there."
+      - "Code that relies on a class instance above a hidden path gets a plain object, or what its toJSON returns."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+search-bulk-write-where:
+  symbols: ["DefaultSearchRepository.updateBy", "DefaultSearchRepository.deleteBy"]
+  upgrade:
+    before: |-
+      await repository.updateBy({ where: {}, data: { status: 'ARCHIVED' } });
+    after: |-
+      await repository.updateBy({ where: {}, data: { status: 'ARCHIVED' }, options: { force: true } });
+    steps:
+      - "Search for updateBy and deleteBy calls on search repositories whose where can be empty, including one built from optional values."
+      - "Add options.force only where the call is meant to write everything the default filter leaves."
+      - "With shouldSkipDefaultFilter, or on a model with no default filter, a forced deleteBy empties the collection."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+relational-find-one-defaults:
+  symbols: ["ReadableRelationalRepository.findOne", "ReadableRelationalRepository.findById"]
+  upgrade:
+    steps:
+      - "For each model whose default filter has fields or include, check every findOne and findById call."
+      - "Pass filter.fields with every column the call reads. Do not use shouldSkipDefaultFilter for this: it also drops the default where."
+      - "Pass include: [] where a default include is not wanted."
+      - "To change the defaults in a repository, override getDefaultFilter; overriding applyDefaultFilter alone does not choose the query API."
+      - "A repository or test double with no resolvable model that overrides findWithCoreAPI must also override getDefaultFilter. Otherwise findOne and findById, locked or not, throw 'Cannot resolve entity' unless shouldSkipDefaultFilter is set."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+relational-update-column-twice:
+  symbols: ["RelationalUpdateBuilder.transform"]
+  upgrade:
+    steps:
+      - "Search update data that names a JSON column and a dotted path into the same column; send one of the two."
+      - "Where updateEach runs in a transaction you opened, roll it back when the call throws."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+typesense-sort-trailing-comma:
+  symbols: ["TypesenseQueryDialect.toWireParams"]
+  upgrade:
+    steps:
+      - "Remove trailing commas from every sortBy string, including a search controller's fixed and default tuning."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+search-blank-fixed-sort:
+  symbols: [SearchControllerFactory.build]
+  upgrade:
+    steps:
+      - "Remove a blank query.fixed.tuning.sortBy, or give it a sort."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+http-list-data-array:
+  symbols: ["HttpDataSource.read", HttpRepository]
+  upgrade:
+    steps:
+      - "Check each server a list read talks to: in a { count, data } answer, data must be an array."
+      - "A direct read() of one record passes shape: 'one' and reads data from the body itself."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.

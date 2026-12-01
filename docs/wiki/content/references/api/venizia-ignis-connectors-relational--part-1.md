@@ -288,14 +288,10 @@ export declare abstract class FilterBuilder extends BaseHelper {
      * with `shouldSkipDefaultFilter`, which is not on the wire schema.
      */
     private mergeWhere;
+    /** Two `and` groups are joined entry by entry, so each has to be a list. */
+    private assertConjuncts;
     /** Two values that are the same scalar: equal primitives (`null` included) or the same instant. Operator objects and lists are never "the same": they compose. */
     private isSameScalar;
-    /**
-     * Registry lookup shared by the resolvers below. A failure degrades to no settings rather than
-     * failing the query, and is never silent - a degraded `resolveHiddenProperties` would stop
-     * hidden columns being omitted.
-     */
-    private resolveModelEntry;
     /**
      * Resolves hidden properties from the relation's SCHEMA object, falling back to its SQL table name -
      * `toInclude` has the schema and no class reference. A table claimed by two models answers by name

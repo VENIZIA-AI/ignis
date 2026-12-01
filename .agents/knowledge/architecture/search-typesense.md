@@ -50,9 +50,9 @@ Provisioning is opt-in and additive-only: `autoProvision` (constructor option, o
 
 - `raw` - a full-power passthrough straight to the connector: no dialect, no default filter, **no hidden-field handling**. The caller owns exclusion there.
 - `keyword` / `semantic` / `hybrid` - `where` / default filter / hidden fields are translated through the dialect the same way `find()` does, then `ISearchQueryDialect.applySearchInput` applies every engine-specific parameter. Mode dispatch, the vector clause, and the tuning knobs all live in the dialect - nothing engine-specific leaks into the repository.
-  A hit's `highlight` is shaped like its document: `BaseSearchRepository.shapeHighlight` drops the hidden fields from it (a snippet carries the value), and the Meilisearch dialect sends `attributesToRetrieve` built from the collection's declared fields minus the hidden ones, because that engine highlights from the retrieved fields.
+  A hit's `highlight` and `highlights` are shaped like its document, in `hits` and in every group of `groupedHits`: `BaseSearchRepository.shapeHighlight` drops the hidden fields from them (a snippet carries the value), and the Meilisearch dialect sends `attributesToRetrieve` built from the collection's declared fields minus the hidden ones, because that engine highlights from the retrieved fields.
 
-`multiSearch()` lives on the **datasource**, not a repository, because it spans collections. It unions each collection's `@model` properties.hidden into that entry's `excludeFields` using a memoized `hiddenFieldsByCollection()` map; an entry naming an unknown collection passes through untouched.
+`multiSearch()` lives on the **datasource**, not a repository, because it spans collections. It unions each collection's `@model` properties.hidden into that entry's `excludeFields` using a memoized `hiddenFieldsByCollection()` map; an entry naming an unknown collection passes through untouched. The answer is the engine's own: multi-search neither checks an entry's field names nor reshapes hits.
 
 ## Hidden fields on the write path
 
@@ -66,7 +66,7 @@ protected shapeDocument<R>(document: R, opts?: { fields?: TFields }): R
 protected shapeDocuments<R>(documents: R[], opts?: { fields?: TFields }): R[]
 ```
 
-`shapeDocument` and `shapeDocuments` strip the hidden fields through `omitHiddenFields` and put back the `nullable` fields the engine keeps no null for. `create()`, `createAll()`, and `updateById()` in `PersistableSearchRepository` pass their returned documents through them, and `ReadableSearchRepository.find()` / `search()` apply them to hits as a second line of defence. The result is that `properties.hidden` holds on every path except the explicit `raw` escape hatch.
+`shapeDocument` and `shapeDocuments` strip the hidden fields through `omitHiddenFields` and put back the `nullable` fields the engine keeps no null for. A hidden name may be a dotted path: the walk removes it nested or written flat, converting a value above it to its JSON form (`toJSON` once, with its key). The names are read once per repository instance by that walk. `create()`, `createAll()`, and `updateById()` in `PersistableSearchRepository` pass their returned documents through them, and `ReadableSearchRepository.find()` / `search()` apply them to hits as a second line of defence. The result is that `properties.hidden` holds on every path except the explicit `raw` escape hatch.
 
 ## Read-after-write is engine-specific
 
@@ -87,8 +87,8 @@ Method parameters are bivariant in TypeScript, so a search repository can drop a
 | Verb | Search signature | Why |
 | --- | --- | --- |
 | `findById` | matches the base, including `filter?: Omit<TFilter, 'where'>` | `fields` becomes the engine's include-fields; only `include` is unsupported, and the dialect throws for it |
-| `updateBy` | `where?` where the base requires it | the `@model` `settings.query.filter` alone can supply the effective filter; Persistable refuses the write when neither is present |
-| `deleteBy` | the whole options object is optional | same rule, plus `deleteBy()` with no argument must refuse rather than truncate |
+| `updateBy` | `where?` where the base requires it | an empty caller `where` needs `options.force`; with it the filter left (`settings.query.filter`) applies, and with none the update is refused |
+| `deleteBy` | the whole options object is optional | same rule, except that a forced delete with no filter left empties the collection |
 | `updateBy` / `deleteBy` | return `data: null`, no `shouldReturn` overloads | no engine here has RETURNING, and no extra read is bolted on |
 
 ## Big collections: streaming export, per-call timeout, import errors

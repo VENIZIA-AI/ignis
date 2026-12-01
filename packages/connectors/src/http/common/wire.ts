@@ -86,14 +86,20 @@ export class HttpWire {
       return body as R;
     }
 
-    if (body && typeof body === 'object' && 'data' in body && 'count' in body) {
+    if (
+      body &&
+      typeof body === 'object' &&
+      'data' in body &&
+      'count' in body &&
+      Array.isArray(body.data)
+    ) {
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- checked to carry `data` and `count`; the caller names the type of `data`, which nothing here checks
       return (body as { data: R }).data;
     }
 
     throw getError({
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-      message: `[read] A list was asked for and the response is neither an array nor a { count, data } envelope | ${HttpWire.describeUrl({ url })}`,
+      message: `[read] A list was asked for and the response is neither an array nor a { count, data } envelope, whose data must be an array | ${HttpWire.describeUrl({ url })}`,
     });
   }
 

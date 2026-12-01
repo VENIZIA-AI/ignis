@@ -26,6 +26,10 @@ abstract class ReadRetryProbeBase extends ReadableRelationalRepository {
     return opts.userFilter ?? {};
   }
 
+  override getDefaultFilter(): TFilter | undefined {
+    return undefined;
+  }
+
   override getDefaultLimit(): number | undefined {
     return undefined;
   }

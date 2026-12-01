@@ -1,5 +1,6 @@
 import { EchoUtility } from '@/common/internal';
 import type { TTableSchemaWithId, TTableColumns } from '@/relational/core/models/common';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
@@ -64,6 +65,16 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
         target: jsonExpressions[columnName] ?? sql.identifier(columns[columnName].name),
         path,
         value,
+      });
+    }
+
+    // The expression of a path replaces the value of the same column, so one of the two writes would be lost.
+    const written = Object.keys(jsonExpressions).find((name) => Object.hasOwn(regularFields, name));
+
+    if (written !== undefined) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: `[${this.scope}][transform] Table: ${tableName} | Column '${written}' is written whole and by a JSON path in one update | Give one of them`,
       });
     }
 

@@ -101,7 +101,7 @@ export declare class PersistableSearchRepository<TDocument extends object = obje
     }): Promise<TCount & {
         data: R;
     }>;
-    /** Count-only like updateBy: filter-delete when there is an effective where, truncating the whole collection only when neither where nor settings.query.filter is present - truncate reports no per-document count, so that path returns { count: 0, data: null }. */
+    /** Count-only like updateBy. A where that restricts nothing is refused without options.force. With force, the delete takes the filter that is left (settings.query.filter unless skipped, or a subclass scope) and empties the collection only when none is left; a truncate reports no per-document count, so it returns { count: 0, data: null }. */
     deleteBy(opts: {
         where: TWhere;
         options?: Omit<IExtraOptions, 'shouldReturn'> & {
@@ -115,6 +115,8 @@ export declare class PersistableSearchRepository<TDocument extends object = obje
         documents: TDocument[];
         batchSize?: number;
     }): Promise<IImportResult<unknown>>;
+    /** Whether the caller's `where` restricts nothing, whatever the default filter adds to it. */
+    private isEmptyCallerWhere;
     /** Resolves filterBy, AND-merging defaultWhere unless shouldSkipDefaultFilter. Returns undefined when there's no effective where - callers decide (updateBy refuses; deleteBy truncates). */
     protected buildFilterBy(opts: {
         where?: TWhere;
@@ -186,6 +188,10 @@ export declare class ReadableSearchRepository<TDocument extends object = object,
     search<R extends object = TDocument>(opts: TSearchInput & {
         options?: IExtraOptions;
     }): Promise<ISearchResult<R>>;
+    /** One hit as it leaves the repository, in `hits` and in a group alike; the engine's object is not changed. */
+    private shapeHit;
+    /** A group of a grouped search, with its hits shaped; anything that is no group is returned as it is. */
+    private shapeGroup;
     /** The count of a text search: how many documents match `query` and `where`. Unlike `count()`, which asks the document endpoint for an exact filter-only total, this goes through search, so `isFoundExact` says whether the engine stopped early and `count` is an estimate. */
     searchCount(opts: {
         query: string;
@@ -356,6 +362,13 @@ export declare abstract class SearchBaseRepository<TDocument extends object = ob
     }): void;
     /** WRITE responses never pass through the engine's exclude-fields filter, so the hidden properties are stripped here - the relational branch gets the same guarantee from `.returning(visibleProperties)`. */
     protected omitHiddenFields<R>(document: R): R;
+    private _hiddenPaths?;
+    /** The hidden names, every dotted prefix of one, and each name with its trailing dot. Memoized per repository instance, like `nullableFields`. */
+    private get hiddenPaths();
+    /** Deletes from `target`, a copy at the dotted `path`, every key that is hidden: nested, or written flat as `meta.pin`. */
+    private deleteHidden;
+    /** A copy of `value`, found at `path` above a hidden field, without it; the engine's own object is not changed. */
+    private copyWithoutHidden;
     private _nullableFields?;
     /** Names of the fields declared `nullable`: the engine keeps no null, so a read puts it back. Memoized per repository instance, like `collectionFields`. */
     protected get nullableFields(): readonly string[];

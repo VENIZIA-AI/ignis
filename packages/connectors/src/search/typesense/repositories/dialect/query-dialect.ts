@@ -134,6 +134,12 @@ class SortByWire {
       });
     }
 
+    if (value.trimEnd().endsWith(',')) {
+      throw getError({
+        message: `[TypesenseQueryDialect][toWireParams] Invalid '${key}' | A trailing comma | Got: ${JSON.stringify(value)}`,
+      });
+    }
+
     SortByWire.assertFieldCount({ count, method: 'toWireParams' });
   }
 }
@@ -409,13 +415,18 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
 
     // engineParams keys are wire names, passed verbatim; the camelCase tuning names are also accepted and mapped, so a caller can type them with ITypesenseTuning.
     for (const [key, value] of Object.entries(engineParams)) {
-      // `{ sortBy: condition ? sort : undefined }` is "no sort", as an undefined field of the query is skipped above.
-      if (value === undefined && TuningWireKeys.fieldOf(key) === 'sortBy') {
+      // `{ sortBy: condition ? sort : undefined }` is "not given", as an undefined field of the query is skipped above.
+      if (value === undefined) {
         continue;
       }
 
       if (TuningWireKeys.fieldOf(key) !== undefined) {
         setTuning(key, value);
+        continue;
+      }
+
+      // An entry with no value never replaces a parameter the dialect compiled.
+      if (value === undefined || (value === null && Object.hasOwn(wire, key))) {
         continue;
       }
 

@@ -221,10 +221,10 @@ describe('PersistableSearchRepository', () => {
       expect(call.document).toEqual({ title: 'x' });
     });
 
-    test('an empty where still applies the default filter', async () => {
+    test('with force, an empty where applies the default filter', async () => {
       dataSource.fakeConnector.updateByFilterResponse = { updatedCount: 1 };
 
-      await repository.updateBy({ where: {}, data: { title: 'x' } });
+      await repository.updateBy({ where: {}, data: { title: 'x' }, options: { force: true } });
 
       const [call] = dataSource.fakeConnector.updateByFilterCalls;
       expect(call.filterBy).toBe('isActive:=true');
@@ -430,10 +430,10 @@ describe('DefaultSearchRepository', () => {
       expect(dataSource.fakeConnector.deleteAllDocumentsCalls.length).toBe(0);
     });
 
-    test('an empty where with a default filter -> filter delete, NOT truncate', async () => {
+    test('with force, an empty where with a default filter -> filter delete, NOT truncate', async () => {
       dataSource.fakeConnector.deleteByFilterResponse = 4;
 
-      const result = await repository.deleteBy({ where: {} });
+      const result = await repository.deleteBy({ where: {}, options: { force: true } });
 
       expect(result).toEqual({ count: 4, data: null });
 

@@ -429,8 +429,19 @@ export class ReadableRelationalRepository<
       });
     }
 
-    const filter = opts.filter;
-    const useCoreAPI = this.canUseCoreAPI(filter);
+    const { filter, options } = opts;
+    const defaults = options?.shouldSkipDefaultFilter ? undefined : this.getDefaultFilter();
+    const applyDefaults = () =>
+      this.applyDefaultFilter({
+        userFilter: filter,
+        shouldSkipDefaultFilter: options?.shouldSkipDefaultFilter,
+      });
+
+    // A default `fields` or `include` chooses the API, as in `find`. A locked read is chosen by the caller's own filter: only the Core API can lock.
+    const isShapedByDefault =
+      !options?.lock && (defaults?.fields !== undefined || defaults?.include !== undefined);
+    const shaped = isShapedByDefault ? applyDefaults() : undefined;
+    const useCoreAPI = this.canUseCoreAPI(shaped ?? filter);
 
     this.validateLockOptions({
       lock: opts?.options?.lock,
@@ -448,10 +459,10 @@ export class ReadableRelationalRepository<
       return results[0] ?? null;
     }
 
-    const mergedFilter = this.applyDefaultFilter({
-      userFilter: filter,
-      shouldSkipDefaultFilter: opts?.options?.shouldSkipDefaultFilter,
-    });
+    const mergedFilter = shaped ?? applyDefaults();
+
+    // The includes only: `findOne` reads one row whatever the top-level `limit` says, so that one is not judged.
+    this.assertFilterLimits({ filter: { include: mergedFilter.include }, scope: 'findOne' });
 
     const queryOptions = ObjectUtility.omit({
       source: this.buildQuery({ filter: mergedFilter }),

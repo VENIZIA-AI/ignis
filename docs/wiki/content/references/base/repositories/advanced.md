@@ -138,6 +138,8 @@ try {
 
 **Supported methods:** `find`, `findOne`, `findById` (delegates to `findOne`). Not `count`/`existsWith`.
 
+A locked `findOne` or `findById` reads whole rows: the model's default `fields` and `include` do not apply to it, while its default `where` and its access scope do. Your own `fields` or `include` with a lock is refused. A locked `find` refuses the default `fields` or `include` too.
+
 ### Lock strengths
 
 Use the `LockStrengths` const class or an equivalent string literal:
@@ -593,6 +595,8 @@ await repository.updateById({
 - **Type safety:** the target column must be `json`/`jsonb`. Any other column type throws.
 - **Multiple paths on one column:** chained in a single statement (`jsonb_set` on PostgreSQL, `json_set` on SQLite).
 - **Mixed updates:** regular columns and JSON paths combine in the same `data` object, as in the basic usage example.
+- **One column, one way:** a `data` that writes a column whole and by a path (`metadata` and `'metadata.theme'`) is refused with `400` before that row's write. `updateEach` in its own transaction rolls the earlier rows back; in your transaction, roll back when you get the error.
+- **Drizzle casing:** `upsert` and JSON path updates do not support a column that relies on a connector's `casing` for its name. Give the column its name in the table definition.
 
 ### Security and validation
 
