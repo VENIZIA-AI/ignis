@@ -57,6 +57,13 @@ const loadModule = async (specifier: string): Promise<Record<string, unknown>> =
     case '@venizia/ignis-kernel/repository': {
       return import('../repository');
     }
+    // A class that moved to the helpers package.
+    case '@venizia/ignis-helpers': {
+      return import('@venizia/ignis-helpers');
+    }
+    case '@venizia/ignis-helpers/core': {
+      return import('@venizia/ignis-helpers/core');
+    }
     default: {
       throw new Error(`no source file is mapped to ${specifier}`);
     }

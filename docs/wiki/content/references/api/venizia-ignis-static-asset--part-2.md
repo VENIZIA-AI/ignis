@@ -486,19 +486,6 @@ export declare class StaticAssetServe {
 
 Source: `packages/core-server/src/components/static-asset/controller/routes/serve.ts`
 
-## `StaticAssetToggleUtility`
-
-*class*
-
-Reads the `{ use }` switches an entry is written with. The logic lives in the kernel's `ToggleUtility`, shared with controllers.
-
-```ts
-export declare class StaticAssetToggleUtility extends ToggleUtility {
-}
-```
-
-Source: `packages/core-server/src/components/static-asset/utilities/toggle.utility.ts`
-
 ## `StaticAssetTokenStages`
 
 *class*

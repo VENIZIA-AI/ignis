@@ -2,10 +2,9 @@ import { BaseRestController } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { controller } from '@venizia/ignis-kernel';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
-import { NotSupportedUtility } from '@venizia/ignis-kernel';
 import { AnyObjectSchema } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
-import { getError } from '@venizia/ignis-helpers/core';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   ChangePasswordRequestSchema,
@@ -158,10 +157,9 @@ export class AuthControllerFactory {
           },
           handler: async (context) => {
             if (!this.service.refreshToken) {
-              return NotSupportedUtility.throwNotSupported({
+              return ApplicationError.throwNotSupported({
                 scope: AuthController.name,
                 feature: 'refreshToken',
-                logger: this.logger,
               });
             }
 
@@ -210,10 +208,9 @@ export class AuthControllerFactory {
 
             if (withUserInformation) {
               if (!this.service.getUserInformation) {
-                return NotSupportedUtility.throwNotSupported({
+                return ApplicationError.throwNotSupported({
                   scope: AuthController.name,
                   feature: 'getUserInformation',
-                  logger: this.logger,
                 });
               }
 
@@ -238,10 +235,9 @@ export class AuthControllerFactory {
           },
           handler: async (context) => {
             if (!this.service.getUserInformation) {
-              return NotSupportedUtility.throwNotSupported({
+              return ApplicationError.throwNotSupported({
                 scope: AuthController.name,
                 feature: 'getUserInformation',
-                logger: this.logger,
               });
             }
 

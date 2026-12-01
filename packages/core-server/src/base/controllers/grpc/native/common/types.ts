@@ -4,7 +4,7 @@ import type {
   UniversalServerResponse,
 } from '@connectrpc/connect/protocol';
 import type { ContextValues } from '@connectrpc/connect';
-import type { TToggle } from '@venizia/ignis-kernel';
+import type { TToggle } from '@venizia/ignis-helpers/core';
 import type { Http2ServerRequest, Http2ServerResponse } from 'node:http2';
 
 /** The TLS of the native gRPC port: `{ use: false }` is clear text (h2c), for a mesh or a TLS-terminating proxy. */

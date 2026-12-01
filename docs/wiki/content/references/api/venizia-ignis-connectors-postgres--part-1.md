@@ -856,7 +856,7 @@ Options for the `id` primary-key column: `string` (generated text id), `number` 
 export type TIdEnricherOptions = {
     /** @default { dataType: 'number' } */
     id?: {
-        columnName?: string;
+        columnName?: never;
     } & ({
         dataType: 'string';
         generator?: () => string;

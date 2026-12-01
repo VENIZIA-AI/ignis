@@ -773,6 +773,37 @@ export type TNodePredicate<T> = (node: ITreeNode<T>, depth: number) => boolean;
 
 Source: `packages/helpers/src/modules/tree/common/types.ts`
 
+## `Toggle`
+
+*class*
+
+Reads the `{ use }` switches a component or controller option is written with.
+
+```ts
+export declare class Toggle {
+    /**
+     * Whether a toggle is on: only `{ use: true }`; an absent one is off. Throws, with status 500, on anything but a plain
+     * object with its own boolean `use`: a truthy string from a config file must never switch a feature on, nor a refused
+     * one switch TLS off.
+     *
+     * @param opts.name - The option the toggle was written at, for the error message.
+     */
+    static isUsed<Options extends object>(toggle: TToggle<Options> | undefined, opts?: {
+        name: string;
+    }): toggle is Extract<TToggle<Options>, {
+        use: true;
+    }>;
+    /** The options of a toggle that is on, without `use`; `undefined` when it is off or absent. Throws where `isUsed` does. */
+    static pick<Options extends object>(toggle: TToggle<Options> | undefined, opts?: {
+        name: string;
+    }): Omit<Extract<TToggle<Options>, {
+        use: true;
+    }>, 'use'> | undefined;
+}
+```
+
+Source: `packages/helpers/src/utilities/toggle.ts`
+
 ## `TokenUidHelper`
 
 *class*
@@ -1135,41 +1166,3 @@ export declare class UrlBuilder {
 ```
 
 Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`
-
-## `UrlFetchError`
-
-*class*
-
-The upstream answered, and the answer is not one a fetcher returns: a status `acceptStatus` refuses (a 4xx or 5xx
-by default), or a redirect it was not allowed to follow (`maxRedirects: 0`, or a `Location` that is not a url).
-`status` is the upstream's; `statusCode` (inherited) is the one this server answers with, and stays 400. `response` carries the first 64 KiB
-of the body, still readable, and the socket is free.
-
-```ts
-export declare class UrlFetchError<R = Response> extends ApplicationError {
-    /** How much of a refused answer's body stays readable on `response`. */
-    static readonly MAX_BODY_BYTES: number;
-    /** The status the upstream answered with. */
-    readonly status: number;
-    /** The url the caller asked for (the first hop, not a redirect's target). */
-    readonly url: string;
-    /** The upstream's headers. */
-    readonly headers: Headers;
-    /** The upstream's answer as the fetcher's client has it, with up to `MAX_BODY_BYTES` of its body readable. */
-    readonly response?: R;
-    /** The raw `Location` header of a redirect, as sent; unset for a non-redirect or when the header was missing. */
-    readonly location?: string;
-    constructor(opts: {
-        message: string;
-        status: number;
-        url: string;
-        headers?: Headers;
-        response?: R;
-        location?: string;
-    });
-    /** Whether `error` is a `UrlFetchError`: the shape a caller narrows on before it reads `status`. */
-    static is(error: unknown): error is UrlFetchError<unknown>;
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`

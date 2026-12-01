@@ -2534,3 +2534,64 @@ http-list-data-array:
     steps:
       - "Pin the packages to the release before this one."
   data: Nothing stored changes.
+
+application-error-throw:
+  symbols: [ApplicationError, throwNotSupported, NotSupportedUtility, CoreErrorCodes, TCoreErrorCode]
+  upgrade:
+    before: |-
+      import { throwNotSupported } from '@venizia/ignis-kernel';
+
+      throwNotSupported({ scope, feature, logger });
+    after: |-
+      import { ApplicationError } from '@venizia/ignis-helpers/core';
+
+      ApplicationError.throwNotSupported({ scope, feature });
+    steps:
+      - "Add @venizia/ignis-helpers, at the matching release, to the direct dependencies of every package that imports these names."
+      - "Change by hand every throwNotSupported call (devz codemod namespace-functions lists them and leaves them) and every NotSupportedUtility.throwNotSupported call: import ApplicationError from @venizia/ignis-helpers/core and call ApplicationError.throwNotSupported({ scope, feature })."
+      - "If the file already has its own ApplicationError, import ours under another name."
+      - "Remove logger. If the app still wants the warning, log it before the call. Search variables and spreads for logger too: TypeScript may not report it there."
+      - "Import CoreErrorCodes and TCoreErrorCode from @venizia/ignis-helpers/core."
+      - "Code that catches this error and wants a log writes it."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+      - "Put the old import, call and logger back by hand; import CoreErrorCodes from @venizia/ignis or the kernel again."
+      - "Change ApplicationError.throw(opts) to throw getError(opts)."
+      - "Search by hand for stored or passed ApplicationError.throw and ApplicationError.throwNotSupported, and for calls through a namespace import or an import from @venizia/ignis-inversion: the reverse codemod does not list them."
+      - "Remove the @venizia/ignis-helpers dependency only if nothing else uses it."
+  data: Nothing stored changes.
+
+toggle-in-helpers:
+  symbols: [Toggle, ToggleUtility, TToggle, StaticAssetToggleUtility]
+  upgrade:
+    before: |-
+      import { ToggleUtility } from '@venizia/ignis';
+    after: |-
+      import { Toggle } from '@venizia/ignis-helpers/core';
+    steps:
+      - "Add @venizia/ignis-helpers, at the matching release, to the direct dependencies of every package that imports these names."
+      - "Change each import of ToggleUtility or StaticAssetToggleUtility to Toggle from @venizia/ignis-helpers/core and rename every use; no codemod does this. Rename your own import if the file already has a Toggle."
+      - "Import TToggle from @venizia/ignis-helpers/core or /common. A type-only import from @venizia/ignis still resolves."
+      - "A check of the full refusal message expects [Toggle]."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one, rename Toggle back to ToggleUtility and import it and TToggle from @venizia/ignis or the kernel."
+      - "Remove the @venizia/ignis-helpers dependency only if nothing else uses it."
+  data: Nothing stored changes.
+
+id-column-name-never:
+  symbols: [PostgresIdEnricher, TIdEnricherOptions]
+  upgrade:
+    before: |-
+      PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string', columnName: 'id' } });
+    after: |-
+      PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } });
+    steps:
+      - "Delete columnName from every id option of PostgresIdEnricher.generateColumnDefs() and enrich(), also in shared option objects. The option was never read: the column was and stays id."
+      - "Do not rename a database column because of this value."
+      - "The type check does not report a key carried by a value of a wider type, such as any or a variable of a narrower type: search for those by hand."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one. Nothing else changes."
+  data: Nothing stored changes.

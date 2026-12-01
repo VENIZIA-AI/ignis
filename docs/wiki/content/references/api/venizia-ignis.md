@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1017 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1016 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -620,7 +620,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `controller` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ControllerTransports` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `CoreBindings` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `CoreErrorCodes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `CoreErrorCodes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `CountableHeadersSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `CountSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `CredentialAlgorithms` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
@@ -1041,7 +1041,6 @@ The declarations are on 4 pages; each export below links to its own.
 - `NetworkUdpClient` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `NON_SLUG_CHARACTERS_PATTERN` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `notFoundHandler` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `NotSupportedUtility` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `NumberIdType` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `NumericUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ObjectUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
@@ -1221,7 +1220,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TContextOf` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TControllerMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TControllerTransport` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `TCoreErrorCode` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `TCoreErrorCode` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TCount` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TCountResponse` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TcpClientStates` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
@@ -1347,7 +1346,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TNumberConstValue` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TObjectFromFieldMappings` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TObjectStreamOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
-- `ToggleUtility` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `Toggle` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TokenUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TOneRelationNameOf` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TOnVisit` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -1449,7 +1448,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TTemporalUnit` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `TTemporalWrittenDateStyle` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `TTimerHandle` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
-- `TToggle` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `TToggle` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TTrustedOrigin` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TTzEnricherOptions` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
 - `TTzEnricherResult` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)

@@ -1,4 +1,5 @@
 import { ObjectUtility } from '@/common/utilities';
+import { CoreErrorCodes } from './core-error-codes';
 import { MessageCode } from './message-code';
 import { MessageTemplate } from './message-template';
 import type { TError, TErrorLogLevel, TErrorNormalized, TResponsedError } from './common';
@@ -22,6 +23,7 @@ const MIN_WRAPPED_STATUS = 400;
 const MAX_WRAPPED_STATUS = 599;
 const MAX_CLIENT_STATUS = 499;
 const DEFAULT_WRAPPED_STATUS = 500;
+const NOT_SUPPORTED_STATUS = 501;
 
 /**
  * Set (not enumerable) on an error `fromUnknown` wrapped from a value that carried no usable HTTP status. It is the
@@ -96,6 +98,22 @@ export class ApplicationError extends Error {
 
   static getError(opts: TError) {
     return new ApplicationError(opts);
+  }
+
+  /** Throws what `getError` builds: always a plain `ApplicationError`, also when called on a subclass. */
+  static throw(opts: TError): never {
+    throw ApplicationError.getError(opts);
+  }
+
+  /** Throws the 501 of a capability an implementation deliberately does not provide. It logs nothing: a caller that wants a log writes it where it catches the error. */
+  static throwNotSupported(opts: { scope: string; feature: string }): never {
+    const { scope, feature } = opts;
+
+    return ApplicationError.throw({
+      statusCode: NOT_SUPPORTED_STATUS,
+      messageCode: CoreErrorCodes.NOT_SUPPORTED,
+      message: `[${scope}] ${feature} is not supported.`,
+    });
   }
 
   /**

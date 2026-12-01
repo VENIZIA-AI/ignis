@@ -6,7 +6,7 @@ import type { TInjected, TInjectMap, TRouteContext, TWhere } from '@venizia/igni
 import type { Env } from 'hono';
 import type { TSearchInput } from '@/search/core/repositories/common';
 import { SearchModes } from '@/search/core/repositories/common';
-import { ScopeWhereUtility } from '@/common/internal';
+import { ResolvedScope } from '@/common/internal';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 /**
@@ -76,7 +76,7 @@ export class SearchControllerScope {
       return input;
     }
 
-    if (scope === null || scope === undefined || !ScopeWhereUtility.isUsable(scope)) {
+    if (scope === null || scope === undefined || !ResolvedScope.isUsable(scope)) {
       throw SearchControllerScope.refuse({
         statusCode: HTTP.ResultCodes.RS_4.Forbidden,
         message: '[search] no search scope for this request',

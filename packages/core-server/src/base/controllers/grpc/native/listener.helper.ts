@@ -1,7 +1,12 @@
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { ExecutionFrames, BaseHelper, getError, Execution } from '@venizia/ignis-helpers/core';
+import {
+  ExecutionFrames,
+  BaseHelper,
+  getError,
+  Execution,
+  Toggle,
+} from '@venizia/ignis-helpers/core';
 import { ErrorPrettier } from '@venizia/ignis-helpers';
-import { ToggleUtility } from '@venizia/ignis-kernel';
 import type {
   Http2Server,
   Http2ServerRequest,
@@ -89,7 +94,7 @@ export class GrpcListenerHelper extends BaseHelper {
       this.onRequest({ request, response });
     };
 
-    const server = ToggleUtility.isUsed(tls, TLS_OPTION)
+    const server = Toggle.isUsed(tls, TLS_OPTION)
       ? http2.createSecureServer(
           { settings, allowHTTP1: false, key: tls.key, cert: tls.cert },
           onRequest,
@@ -128,7 +133,7 @@ export class GrpcListenerHelper extends BaseHelper {
     const logger = this.logger.for(this.start.name);
     logger.info('Native gRPC STARTED | address: %s:%s', host, this.getAddress()?.port);
 
-    if (!ToggleUtility.isUsed(tls, TLS_OPTION) && !LOOPBACK_HOSTS.has(host)) {
+    if (!Toggle.isUsed(tls, TLS_OPTION) && !LOOPBACK_HOSTS.has(host)) {
       logger.info('Native gRPC is clear text (h2c) on %s: it expects a mesh or a TLS proxy', host);
     }
   }
@@ -289,7 +294,7 @@ export class GrpcListenerHelper extends BaseHelper {
       refuse(`native.host must be a string | value: ${String(host)}`);
     }
 
-    if (ToggleUtility.isUsed(tls, TLS_OPTION) && (!tls.key || !tls.cert)) {
+    if (Toggle.isUsed(tls, TLS_OPTION) && (!tls.key || !tls.cert)) {
       refuse('native.tls needs key and cert');
     }
   }

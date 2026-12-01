@@ -4,14 +4,13 @@ import type {
   TAuthMode,
   TAnyObjectSchema,
   TAuthStrategy,
-  TToggle,
 } from '@venizia/ignis-kernel';
 import type { TInjectMap, TRouteAuthenticateConfig } from '@venizia/ignis-kernel';
-import { ToggleUtility } from '@venizia/ignis-kernel';
+import type { TToggle } from '@venizia/ignis-helpers/core';
 import type { Env } from 'hono';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { ResolverUtility } from '@venizia/ignis-inversion';
 import { BaseSearchEntity } from '@/search/core/models';
 import type { ISearchFieldDefinition } from '@/search/core/models';
@@ -107,7 +106,7 @@ export class SearchControllerOptionsUtility {
     toggle: TToggle<ISearchRouteOptions> | undefined;
   }) {
     const { scope, name, toggle } = opts;
-    const headers = ToggleUtility.pick(toggle, { name: `[${scope}] ${name}` })?.request?.headers;
+    const headers = Toggle.pick(toggle, { name: `[${scope}] ${name}` })?.request?.headers;
 
     if (headers !== undefined && typeof headers.safeParse !== 'function') {
       throw SearchControllerOptionsUtility.fail({

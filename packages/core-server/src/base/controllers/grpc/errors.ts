@@ -1,8 +1,8 @@
 import { GRPC, HTTP, type TGrpcResultCode } from '@venizia/ignis-helpers/common';
-import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
+import { getError, ApplicationError, Parser, CoreErrorCodes } from '@venizia/ignis-helpers/core';
 import type { Context, Env, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { CoreErrorCodes, DatabaseErrorCodes } from '@venizia/ignis-kernel';
+import { DatabaseErrorCodes } from '@venizia/ignis-kernel';
 
 const CODES = new Map<number, TGrpcResultCode>([
   [HTTP.ResultCodes.RS_4.BadRequest, GRPC.ResultCodes.INVALID_ARGUMENT],

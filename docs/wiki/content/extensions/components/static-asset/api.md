@@ -20,7 +20,7 @@ Every option, route, binding key and mechanism of `StaticAssetComponent`. For wa
 - [`packages/core-server/src/components/static-asset/services/policy.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/policy.service.ts)
 - [`packages/core-server/src/components/static-asset/services/commitment.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/commitment.service.ts)
 - [`packages/core-server/src/components/static-asset/utilities/entry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/entry.utility.ts) - the defaults and cross-checks
-- [`packages/core-server/src/components/static-asset/utilities/toggle.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/toggle.utility.ts) - reading a toggle
+- [`packages/helpers/src/utilities/toggle.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/toggle.ts) - reading a toggle
 - [`packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts) - `keyPrefix`
 - [`packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts) - `StaticAssetMetaLinkUtility.createRow`, `StaticAssetMetaLinkUtility.refreshRows`
 - [`packages/core-server/src/components/static-asset/utilities/route-options.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/route-options.utility.ts) - `readRoute`, the `maxBytes` body limit (`appendBodyLimit`)
@@ -79,7 +79,7 @@ import { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 
 ## Toggles
 
-Every switch of an entry has one shape, `TToggle<Options>`. It is defined in `@venizia/ignis-kernel`, shared by components and controllers, and the static-asset component re-exports it:
+Every switch of an entry has one shape, `TToggle<Options>`. It is defined in `@venizia/ignis-helpers`, shared by components and controllers, and the static-asset component re-exports the type. `Toggle.isUsed` and `Toggle.pick` from `@venizia/ignis-helpers/core` read it:
 
 ```typescript
 type TToggle<Options extends object = Record<never, never>> =

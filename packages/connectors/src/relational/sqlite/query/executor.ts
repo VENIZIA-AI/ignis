@@ -10,10 +10,8 @@ import type {
   IWriteResult,
 } from '@/relational/core/query/common';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
-import { NotSupportedUtility } from '@venizia/ignis-kernel';
-import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { TNullable } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import type { AnyColumn } from 'drizzle-orm';
 import { is, SQL } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
@@ -28,24 +26,15 @@ import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConnector> {
   readonly supportsRowLock = false;
 
-  private readonly logger: ILogger;
-
-  constructor() {
-    // Not `LoggerFactory`: it reaches the helpers root barrel, which pulls `ioredis` and fails a
-    // browser bundle on `tls`.
-    this.logger = new BaseHelper({ scope: SqliteQueryExecutor.name }).getLogger();
-  }
-
   async select<R>(opts: ISelectOptions<TSqliteConnector>): Promise<Array<R>> {
     const { connector, table, columns, where, orderBy, limit, offset, lock } = opts;
 
     // SQLite locks the whole database file, never a row, so there is no `FOR UPDATE` to
     // emit. A write transaction (`BEGIN IMMEDIATE`) already excludes every other writer.
     if (lock) {
-      NotSupportedUtility.throwNotSupported({
+      ApplicationError.throwNotSupported({
         scope: SqliteQueryExecutor.name,
         feature: 'Row-level locking (SELECT ... FOR UPDATE)',
-        logger: this.logger,
       });
     }
 

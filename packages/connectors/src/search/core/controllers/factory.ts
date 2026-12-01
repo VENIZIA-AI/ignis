@@ -4,7 +4,6 @@ import type {
   TInjectMap,
   TRepositoryDataObject,
   TRouteAuthenticateConfig,
-  TToggle,
 } from '@venizia/ignis-kernel';
 import type { AbstractEntity } from '@venizia/ignis-kernel';
 import {
@@ -40,6 +39,7 @@ import type {
   TRepositoryTuning,
   TSearchExtra,
 } from './types';
+import type { TToggle } from '@venizia/ignis-helpers/core';
 
 /** What a search route takes beside `use`: the request headers its OpenAPI document shows, the same `request.headers` a CRUD route takes. */
 export interface ISearchRouteOptions {

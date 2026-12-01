@@ -6,15 +6,6 @@ const build = (parts: Array<string>): string => {
   return MessageCode.build({ parts });
 };
 
-/** Framework-level failures that are not specific to one connector or component. */
-export class CoreErrorCodes {
-  static readonly NOT_SUPPORTED = build(['core', 'not_supported']);
-  static readonly DATABASE_CONFLICT = build(['database', 'conflict']);
-}
-
-/** Valid `CoreErrorCodes` values. */
-export type TCoreErrorCode = TConstValue<typeof CoreErrorCodes>;
-
 /** Failures raised by the search connectors (Typesense, Meilisearch) and the neutral search tier. */
 export class SearchErrorCodes {
   static readonly NOT_FOUND = build(['core', 'search_engine', 'not_found']);

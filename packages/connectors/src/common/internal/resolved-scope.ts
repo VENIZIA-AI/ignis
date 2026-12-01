@@ -1,8 +1,8 @@
 import { QueryOperators } from '@venizia/ignis-filter';
 
-/** Whether a resolved row scope can restrict anything: one rule for the relational repositories and the search controller. */
-export class ScopeWhereUtility {
-  /** A non-empty plain object whose every value is defined, and whose `and` / `or` branches are themselves usable (an `and` has at least one). */
+/** The shape of what a row scope resolved to: one rule for the relational repositories and the search controller. */
+export class ResolvedScope {
+  /** Whether it has the shape of a condition: a non-empty plain object whose every value is defined, and whose `and` / `or` branches have that shape too (an `and` has at least one). It checks neither safety nor the schema. */
   static isUsable(value: unknown): boolean {
     if (typeof value !== 'object' || value === null || Array.isArray(value)) {
       return false;
@@ -38,12 +38,12 @@ export class ScopeWhereUtility {
         return (
           Array.isArray(entry) &&
           entry.length > 0 &&
-          entry.every((branch) => ScopeWhereUtility.isUsable(branch))
+          entry.every((branch) => ResolvedScope.isUsable(branch))
         );
       }
 
       if (key === QueryOperators.OR) {
-        return Array.isArray(entry) && entry.every((branch) => ScopeWhereUtility.isUsable(branch));
+        return Array.isArray(entry) && entry.every((branch) => ResolvedScope.isUsable(branch));
       }
 
       return true;

@@ -478,8 +478,6 @@ The `rows as Array<R>` every write verb ends in is convention, not proof: Drizzl
 ```ts
 export declare class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConnector> {
     readonly supportsRowLock = false;
-    private readonly logger;
-    constructor();
     select<R>(opts: ISelectOptions<TSqliteConnector>): Promise<Array<R>>;
     count(opts: ICountOptions<TSqliteConnector>): Promise<number>;
     findMany<R>(opts: IRelationalQueryOptions<TSqliteConnector>): Promise<Array<R>>;

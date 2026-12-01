@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/common, from the built decl
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-49 exports, 49 with TSDoc. 12 more are re-exported from other entries (listed at the end).
+50 exports, 50 with TSDoc. 12 more are re-exported from other entries (listed at the end).
 
 ## `ClassResolver`
 
@@ -1236,6 +1236,24 @@ export type TStringConstValue<T extends TClass<unknown>> = Extract<TValueOf<T>, 
 ```
 
 Source: `packages/helpers/src/common/types/const-value.ts`
+
+## `TToggle`
+
+*type*
+
+A feature that is on or off. `{ use: false }` is the whole off state; `{ use: true, ... }` carries
+the options. One shape for every switch, so an option is never read from a feature that is off.
+Shared by components and controllers.
+
+```ts
+export type TToggle<Options extends object = Record<never, never>> = {
+    use: false;
+} | ({
+    use: true;
+} & Options);
+```
+
+Source: `packages/helpers/src/common/types/toggle.ts`
 
 ## `ValueOptional`
 

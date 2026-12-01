@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-145 exports, 145 with TSDoc. 58 more are re-exported from other entries (listed at the end).
+146 exports, 146 with TSDoc. 61 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -483,6 +483,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#tnodepredicate)
 
+## `Toggle`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#toggle)
+
 ## `TokenUidHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#tokenuidhelper)
@@ -549,7 +553,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `UrlFetchError`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlfetcherror)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlfetcherror)
 
 ## `UrlPolicy`
 
@@ -595,6 +599,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 - `AbstractTemporalHelper` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `ApplicationError` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `CoreErrorCodes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `DayjsTemporalAdapter` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `DEFAULT_TEMPORAL_LOCALE` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `DEFAULT_TEMPORAL_PATTERN` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
@@ -621,6 +626,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `MessageCode` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `MessageTemplate` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `NativeTemporalAdapter` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
+- `TCoreErrorCode` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TemporalDurationStyles` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `TemporalHelper` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `TemporalInclusivities` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
@@ -651,3 +657,4 @@ The declarations are on 4 pages; each export below links to its own.
 - `TTemporalNameWidth` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `TTemporalUnit` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `TTemporalWrittenDateStyle` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
+- `TToggle` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)

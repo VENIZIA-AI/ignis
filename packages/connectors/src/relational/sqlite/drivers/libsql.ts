@@ -1,8 +1,13 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { NotSupportedUtility } from '@venizia/ignis-kernel';
 import type { Client } from '@libsql/client';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
-import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
+import {
+  ApplicationError,
+  BaseHelper,
+  BasePoolHelper,
+  getError,
+  Parser,
+} from '@venizia/ignis-helpers/core';
 import { DuckTypingUtility } from '@/common/internal';
 import { RelationalDialects } from '@/relational/core/drivers/driver';
 import { drizzle } from 'drizzle-orm/libsql';
@@ -104,10 +109,9 @@ export class LibSqlDriver<
     // A remote client opens a stream per statement and closes it, so BEGIN would neither hold nor
     // error - the transaction would silently not exist.
     if (this.client.protocol !== FILE_PROTOCOL) {
-      NotSupportedUtility.throwNotSupported({
+      ApplicationError.throwNotSupported({
         scope: LibSqlDriver.name,
         feature: `Explicit transactions over a '${this.client.protocol}' libsql client - every statement runs on its own connection, so BEGIN cannot hold; use a \`file:\` or \`:memory:\` url, or an embedded replica`,
-        logger: this.logger,
       });
     }
 

@@ -1,5 +1,6 @@
-import type { TIdSchemaType, TToggle } from '@venizia/ignis-kernel';
+import type { TIdSchemaType } from '@venizia/ignis-kernel';
 import type { TJsonValue } from '@venizia/ignis-helpers/common';
+import type { TToggle } from '@venizia/ignis-helpers/core';
 
 /** Options of `SqliteDataTypeEnricher`: per-column defaults for the generic typed-value columns. A default is applied when its key is present, so `0`, `''` and `false` count. */
 export type TDataTypeEnricherOptions = {

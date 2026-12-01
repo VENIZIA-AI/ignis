@@ -1,6 +1,5 @@
-import { NotSupportedUtility } from '@/utilities/not-supported.utility';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { ApplicationError, BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type {
   IDataSource,
   IDataSourceCapabilities,
@@ -135,10 +134,9 @@ export abstract class DataSourceRoot<
    */
   protected createOpening(): IDataSourceOpening {
     const refuse = (member: string): never =>
-      NotSupportedUtility.throwNotSupported({
+      ApplicationError.throwNotSupported({
         scope: this.constructor.name,
         feature: `opening.${member}`,
-        logger: this.logger,
       });
 
     return {
@@ -240,9 +238,20 @@ export abstract class DataSourceRoot<
   private async settleAbandoned(opts: { work: Promise<unknown> }): Promise<void> {
     try {
       await opts.work;
-      // eslint-disable-next-line @venizia/no-silent-catch -- the abandoned attempt's own outcome was already reported by the timeout; only its clean-up matters now
-    } catch {
-      // Falls through to the clean-up.
+    } catch (lateError) {
+      // The callers already have the timeout error; this line is the only report of what configure() did afterwards.
+      try {
+        this.logger
+          .for(this.ensureOpen.name)
+          .warn(
+            'The open failed after its timeout | datasource: %s | error: %s',
+            this.constructor.name,
+            lateError,
+          );
+        // eslint-disable-next-line @venizia/no-silent-catch -- a logger that throws must not stop the clean-up, and nothing awaits this promise
+      } catch {
+        // Falls through to the clean-up.
+      }
     }
 
     await this.discardOpenAttempt();
@@ -306,10 +315,9 @@ export abstract class DataSourceRoot<
 
   /** Defaults to throwing NotSupported - only connectors with real transaction support override this; async so callers get a rejected promise, not a synchronous throw that skips try/catch. */
   async beginTransaction(_opts?: ITransactionOptions): Promise<ITransaction> {
-    return NotSupportedUtility.throwNotSupported({
+    return ApplicationError.throwNotSupported({
       scope: this.constructor.name,
       feature: 'Transactions',
-      logger: this.logger,
     });
   }
 }

@@ -133,7 +133,7 @@ export class NamespaceFunctions {
       for (const value of uses.values) {
         report({
           node: value,
-          reason: `\`${mapping.oldName}\` is used as a value (passed, stored, exported or in typeof), so its import stays; change it by hand to ${mapping.className}.${mapping.method}`,
+          reason: `\`${mapping.oldName}\` is used as a value (passed, stored, exported or in typeof), so its import stays; change it by hand to ${mapping.byHand ?? `${mapping.className}.${mapping.method}`}`,
         });
       }
 
@@ -925,7 +925,12 @@ export class NamespaceFunctions {
 
   /** The call the old one becomes, for a report: `Parser.toDelimitedArray({ input, separator })`. */
   private static describeTarget(opts: { mapping: INamespaceMapping }): string {
-    const { className, method, params, restKey } = opts.mapping;
+    const { className, method, params, restKey, byHand } = opts.mapping;
+
+    if (byHand) {
+      return byHand;
+    }
+
     const keys = [...params.map((parameter) => parameter.key), ...(restKey ? [restKey] : [])];
 
     return keys.length === 0

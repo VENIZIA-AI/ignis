@@ -1,6 +1,6 @@
 import { type TContext } from '@venizia/ignis-kernel';
-import { inject, ToggleUtility } from '@venizia/ignis-kernel';
-import { BaseHelper, BasePoolHelper, getError } from '@venizia/ignis-helpers/core';
+import { inject } from '@venizia/ignis-kernel';
+import { BaseHelper, BasePoolHelper, getError, Toggle } from '@venizia/ignis-helpers/core';
 import { type TNullable } from '@venizia/ignis-helpers/common';
 import type { Enforcer as CasbinEnforcerType, Helper as CasbinHelperType } from 'casbin';
 import { type Env } from 'hono';
@@ -92,7 +92,7 @@ export class CasbinAuthorizationEnforcer<
       });
     }
 
-    if (ToggleUtility.isUsed(cached, CACHED_OPTION)) {
+    if (Toggle.isUsed(cached, CACHED_OPTION)) {
       this.validateExpiresIn({ expiresIn: cached.options.expiresIn });
     }
 
@@ -117,7 +117,7 @@ export class CasbinAuthorizationEnforcer<
       .info(
         'Casbin enforcer pool ready (size: %s, cached: %s)',
         this.options.poolSize ?? 16,
-        ToggleUtility.isUsed(cached, CACHED_OPTION) ? cached.driver : 'none',
+        Toggle.isUsed(cached, CACHED_OPTION) ? cached.driver : 'none',
       );
   }
 
@@ -155,7 +155,7 @@ export class CasbinAuthorizationEnforcer<
 
     let lines: string[];
 
-    if (ToggleUtility.isUsed(cached, CACHED_OPTION)) {
+    if (Toggle.isUsed(cached, CACHED_OPTION)) {
       const fetched = await this.requireRedisCache().fetch({ user });
       lines = fetched;
     } else {
@@ -284,7 +284,7 @@ export class CasbinAuthorizationEnforcer<
   protected requireRedisCache(): UserPolicyLineCache {
     const { cached } = this.options;
 
-    if (!ToggleUtility.isUsed(cached, CACHED_OPTION)) {
+    if (!Toggle.isUsed(cached, CACHED_OPTION)) {
       throw getError({
         message:
           '[CasbinAuthorizationEnforcer] Cache management requires the redis cache driver, but caching is disabled.',

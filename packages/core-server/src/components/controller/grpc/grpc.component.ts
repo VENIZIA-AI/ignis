@@ -5,12 +5,11 @@ import { ControllerTransports } from '@venizia/ignis-kernel';
 import type { AbstractGrpcController } from '@/base/controllers/grpc';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { Binding, BindingValueTypes, MetadataRegistry } from '@venizia/ignis-kernel';
-import { ExecutionFrames, getError } from '@venizia/ignis-helpers/core';
+import { ExecutionFrames, getError, Toggle } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import type { IGrpcComponentConfig, IGrpcNativeOptions } from './common/types';
 import { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
 import { ServerShutdown } from '@/base/applications/common/shutdown';
-import { ToggleUtility } from '@venizia/ignis-kernel';
 import { GrpcBindingKeys } from './common/types';
 
 const DEFAULT_OPTIONS: IGrpcComponentConfig = {};
@@ -38,7 +37,7 @@ export class GrpcComponent extends BaseComponent {
       isOptional: true,
     });
 
-    const native = ToggleUtility.pick(options?.native, { name: '[GrpcComponent] native' });
+    const native = Toggle.pick(options?.native, { name: '[GrpcComponent] native' });
     const shutdown = new AbortController();
     /** The application port's, apart from `shutdown`, which the native listener aborts only for calls of its own. */
     const httpShutdown = new AbortController();
