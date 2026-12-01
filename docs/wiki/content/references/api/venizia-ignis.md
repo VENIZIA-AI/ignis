@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1016 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1017 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -497,6 +497,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## Re-exported
 
+- `AbortSignals` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `AbstractApplication` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `AbstractAuthRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `AbstractCrudController` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

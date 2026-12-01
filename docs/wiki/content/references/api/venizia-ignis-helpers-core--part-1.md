@@ -9,6 +9,27 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 1 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
+## `AbortSignals`
+
+*class*
+
+One signal out of several, also where `AbortSignal.any` is missing (iOS before 17.4).
+
+```ts
+export declare class AbortSignals {
+    /**
+     * A signal that aborts with the first input that does, passing on its `reason`; already aborted if an input is.
+     * Without `AbortSignal.any`, it listens to every input until one of them aborts.
+     */
+    static any(opts: {
+        signals: AbortSignal[];
+    }): AbortSignal;
+    private static follow;
+}
+```
+
+Source: `packages/helpers/src/utilities/abort-signals.ts`
+
 ## `AbstractCryptoAlgorithm`
 
 *class*
@@ -1148,18 +1169,3 @@ export interface IBuildOptions<T> {
 ```
 
 Source: `packages/helpers/src/modules/tree/common/types.ts`
-
-## `IECDHEncryptedPayload`
-
-*interface*
-
-An `ECDH` ciphertext: `iv` and `ct` (ciphertext) are both base64 strings.
-
-```ts
-export interface IECDHEncryptedPayload {
-    iv: string;
-    ct: string;
-}
-```
-
-Source: `packages/helpers/src/modules/crypto/algorithms/ecdh.algorithm.ts`

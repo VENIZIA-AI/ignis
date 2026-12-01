@@ -401,6 +401,10 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 2,
     reason: 'Redis errors: log only',
   },
+  'helpers/utilities/abort-signals.ts | addEventListener(abort)': {
+    count: 1,
+    reason: 'forwards the abort of any input, a timer included, as the built-in does',
+  },
   'helpers/utilities/retry.utility.ts | addEventListener(abort)': {
     count: 1,
     reason: 'abort of work the caller awaits',
