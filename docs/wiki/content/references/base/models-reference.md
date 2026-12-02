@@ -139,16 +139,16 @@ To write across scopes on purpose (a system job, an admin role), return `ScopeFi
 
 ### Behavior
 
-When the `@model` decorator is applied:
+Applying the `@model` decorator does four things, in order.
 
-1. If `settings.query.limit.default` or `settings.query.limit.max` is provided, each is validated to be a positive integer - otherwise the decorator throws at decoration (boot) time.
-2. If `settings.authorize.principal` is given and not empty, and `AUTHORIZATION_SUBJECT` is not already an own property of the class, it defines `AUTHORIZATION_SUBJECT` with the principal. It is defined, not assigned, so it goes over the getter an entity base answers. Without a principal it does nothing: the model inherits its parent's value, or the base answers the class name.
-3. The model registers in the `MetadataRegistry`, keyed by `metadata.name`, else the class name. A class still setting `tableName` or static `TABLE_NAME` throws here (a 500 at boot); the message names `@model({ name })`. The entry also gets `table: { name, schema? }`, read from the Drizzle table once, `undefined` when the entity has no Drizzle table.
-4. The static `relations` property is stored as a resolver (not immediately resolved) to avoid circular dependency issues between models.
+| # | Step | Detail |
+|---|---|---|
+| 1 | Validate query limits | `settings.query.limit.default` and `settings.query.limit.max` must be positive integers. Otherwise the decorator throws at decoration (boot) time. |
+| 2 | Define `AUTHORIZATION_SUBJECT` | If `settings.authorize.principal` is given and not empty, and `AUTHORIZATION_SUBJECT` is not already an own property of the class, it defines `AUTHORIZATION_SUBJECT` with the principal. It is defined, not assigned, so it goes over the getter an entity base answers. Without a principal it does nothing: the model inherits its parent's value, or the base answers the class name. |
+| 3 | Register in `MetadataRegistry` | Keyed by `metadata.name`, else the class name. A class still setting `tableName` or static `TABLE_NAME` throws here (a 500 at boot); the message names `@model({ name })`. The entry also gets `table: { name, schema? }`, read from the Drizzle table once, `undefined` when the entity has no Drizzle table. |
+| 4 | Store `relations` | The static `relations` property is stored as a resolver (not immediately resolved) to avoid circular dependency issues between models. |
 
 ## Virtual columns
-
-A virtual column is a value the server computes inside the query that reads the row. Declare it in `settings.properties.virtual`: each entry has an `sql` function that takes `{ table }` (the model's own columns) and returns SQL built with Drizzle's `sql` tag, and a `type` that says how the value is read: `text`, `integer`, `real`, `boolean` or `json`.
 
 ```typescript
 @model({
@@ -168,6 +168,10 @@ A virtual column is a value the server computes inside the query that reads the 
 export class Owner extends ModelFactory.defineEntity({ table: ownerTable }) {}
 ```
 
+A virtual column is a value the server computes inside the query that reads the row.
+
+Declare it in `settings.properties.virtual`. Each entry has an `sql` function that takes `{ table }` - the model's own columns - and returns SQL built with Drizzle's `sql` tag, and a `type` that says how the value is read: `text`, `integer`, `real`, `boolean` or `json`.
+
 | Rule | What happens |
 |---|---|
 | Default read | No virtual column is selected. A caller names the ones it wants in `fields`, for example `fields: { id: true, fullName: true }` |
@@ -176,7 +180,7 @@ export class Owner extends ModelFactory.defineEntity({ table: ownerTable }) {}
 | A value that does not fit its `type` | 500, not a wrong value |
 | A search model | A search model that declares `virtual` is refused |
 | `extras` in a query | Still refused when the application writes them, at every level of an include. Only the entries IGNIS builds from a declaration are accepted |
-| Scope | The SQL of a virtual column is not scoped: IGNIS does not add the row scope, default filter or soft-delete condition to a subquery you write, so write them into it (`itemCount` below counts every `items` row of the owner) |
+| Scope | The SQL of a virtual column is not scoped: IGNIS does not add the row scope, default filter or soft-delete condition to a subquery you write, so write them into it (`itemCount` above counts every `items` row of the owner) |
 | Generated controllers | Each visible virtual column is an optional, nullable, typed property of the select schema in the OpenAPI document |
 
 A virtual column also works in an `include`: name it in the related level's `fields`.
@@ -207,7 +211,9 @@ Relational entity class, wrapping a Drizzle ORM schema. Extends the neutral `Abs
 | `getTableConfig()` | method | Drizzle's own table config, cached per table. Only PostgreSQL's has `schema` and `policies` |
 | `AUTHORIZATION_SUBJECT` | `string` | Authorization principal name: `@model` `settings.authorize.principal`; without it the parent's value, else the class name (a getter on the base; a minified build renames classes, so give the principal to any model a rule names). A class may declare its own |
 
-The static `schema` is typed `Table` on the base so a factory-built class can carry its precise table; a subclass that assigns its own keeps the precise type. The instance `schema` is the typed contract.
+The static `schema` is typed `Table` on the base so a factory-built class can carry its precise table; a subclass that assigns its own keeps the precise type.
+
+The instance `schema` is the typed contract.
 
 ### Instance members
 

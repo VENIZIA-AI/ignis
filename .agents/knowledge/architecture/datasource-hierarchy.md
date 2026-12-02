@@ -69,7 +69,15 @@ override getSchema(): Schema {
 }
 ```
 
-`discoverSchema()` calls `registry.datasources.schema({ dataSource })` and merges `schema` with `relations`. `BaseSearchDataSource` mirrors it with `discoverCollections()` over the shared `discoverDefinitions()` helper, reading each bound model's static `searchCollection` (the dual-schema escape hatch for a Postgres entity that also carries a search index) and falling back to a shape-guarded static `schema`. Passing `schema` into the constructor, or `@datasource({ autoDiscovery: false })`, opts out.
+`discoverSchema()` calls `registry.datasources.schema({ dataSource })` and merges the result with `relations`.
+
+| Item | Rule or fact |
+|---|---|
+| Discovery call | `discoverSchema()` calls `registry.datasources.schema({ dataSource })` and merges `schema` with `relations`. |
+| Search counterpart | `BaseSearchDataSource` mirrors it with `discoverCollections()` over the shared `discoverDefinitions()` helper. |
+| Search collection source | Reads each bound model's static `searchCollection` - the dual-schema escape hatch for a Postgres entity that also carries a search index. |
+| Fallback | Falls back to a shape-guarded static `schema`. |
+| Opt-out | Passing `schema` into the constructor, or `@datasource({ autoDiscovery: false })`, disables discovery. |
 
 ## A datasource can open on first use
 
