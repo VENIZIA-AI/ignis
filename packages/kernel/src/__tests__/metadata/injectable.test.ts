@@ -11,8 +11,7 @@ import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/invers
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';
 
-const artifactOf = (target: object) =>
-  MetadataRegistry.getInstance().getArtifactMetadata({ target });
+const artifactOf = (target: object) => MetadataRegistry.getInstance().artifacts.get({ target });
 
 describe('@injectable and its stereotypes', () => {
   test('@injectable records exactly what it was given', () => {
@@ -88,7 +87,7 @@ describe('@injectable and its stereotypes', () => {
     }
 
     const provided = MetadataRegistry.getInstance()
-      .getProvideMetadata({ target: Holder })
+      .artifacts.provides({ target: Holder })
       .map((item) => ({ ...item, key: String(item.key) }));
 
     expect(provided).toEqual([

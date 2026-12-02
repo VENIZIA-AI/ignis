@@ -2669,3 +2669,176 @@ include-shared-table-refused:
     steps:
       - "Pin the packages to the release before this one."
   data: Nothing stored changes.
+
+registry-namespaces:
+  symbols: [MetadataRegistry, ArtifactRegistry, ModelRegistry, DatasourceRegistry, RepositoryRegistry, ControllerRegistry, RestControllerRegistry, GrpcControllerRegistry]
+  upgrade:
+    before: |-
+      registry.setModelMetadata({ target, metadata });
+      registry.getModelMetadata({ target });
+      registry.registerModel({ target, metadata });
+      registry.getModelEntry({ name });
+      registry.getModelEntryBySchema({ schema });
+      registry.getAllModels();
+      registry.getModelAuthorizeSettings({ name });
+      registry.getAuthorizeModelPrincipals({ format });
+      registry.getAuthorizeModelSettings({ format });
+      registry.resolveModelRelations(entry);
+      registry.resolveModelKey({ modelClass });
+      registry.setDataSourceMetadata({ target, metadata });
+      registry.getDataSourceMetadata({ target });
+      registry.getDataSourceModelClasses({ dataSource });
+      registry.getModelClasses({ dataSource });
+      registry.getModels({ dataSource });
+      registry.buildSchema({ dataSource });
+      registry.hasModels({ dataSource });
+      registry.setRepositoryMetadata({ target, metadata });
+      registry.getRepositoryMetadata({ target });
+      registry.registerRepositoryBinding(binding);
+      registry.getRepositoryBinding({ target } | { name });
+      registry.setControllerMetadata({ target, metadata });
+      registry.getControllerMetadata({ target });
+      registry.getRestControllerMetadata({ target });
+      registry.getGrpcControllerMetadata({ target });
+      registry.getRoutes({ target });
+      registry.getRoute({ target, methodName });
+      registry.hasRoutes({ target });
+      registry.addRoute({ target, methodName, configs });
+      registry.getRpcs({ target });
+      registry.getRpc({ target, methodName });
+      registry.hasRpcs({ target });
+      registry.addRpc({ target, methodName, configs });
+      registry.setArtifactMetadata({ target, metadata });
+      registry.getArtifactMetadata({ target });
+      registry.addProvideMetadata({ target, metadata });
+      registry.getProvideMetadata({ target });
+      registry.addDiscoveredArtifact({ target });
+      registry.getDiscoveredArtifacts();
+      registry.clearDiscoveredArtifacts();
+    after: |-
+      registry.models.setMetadata({ target, metadata });
+      registry.models.metadata({ target });
+      registry.models.register({ target, metadata });
+      registry.models.get({ name });
+      registry.models.getBySchema({ schema });
+      registry.models.list();
+      registry.models.get({ name })?.metadata.settings?.authorize;
+      registry.models.authorize.principals({ format });
+      registry.models.authorize.settings({ format });
+      registry.models.relations({ entry });
+      registry.models.keyOf({ modelClass });
+      registry.datasources.setMetadata({ target, metadata });
+      registry.datasources.metadata({ target });
+      registry.datasources.modelClasses({ dataSource });
+      registry.datasources.modelClasses({ dataSource });
+      registry.datasources.models({ dataSource });
+      registry.datasources.schema({ dataSource });
+      registry.datasources.has({ dataSource });
+      registry.repositories.setMetadata({ target, metadata });
+      registry.repositories.metadata({ target });
+      registry.repositories.bind(binding);
+      registry.repositories.binding({ target } | { name });
+      registry.controllers.setMetadata({ target, metadata });
+      registry.controllers.metadata({ target });
+      registry.controllers.rest.metadata({ target });
+      registry.controllers.grpc.metadata({ target });
+      registry.controllers.rest.routes({ target });
+      registry.controllers.rest.route({ target, methodName });
+      registry.controllers.rest.has({ target });
+      registry.controllers.rest.addRoute({ target, methodName, configs });
+      registry.controllers.grpc.rpcs({ target });
+      registry.controllers.grpc.rpc({ target, methodName });
+      registry.controllers.grpc.has({ target });
+      registry.controllers.grpc.addRpc({ target, methodName, configs });
+      registry.artifacts.register({ target, metadata });
+      registry.artifacts.get({ target });
+      registry.artifacts.addProvide({ target, metadata });
+      registry.artifacts.provides({ target });
+      registry.artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } });
+      registry.artifacts.list();
+      registry.artifacts.reset();
+    steps:
+      - "Replace each call with the line at the same position in the second block. The options object is the same, except resolveModelRelations(entry) is models.relations({ entry }). getModelAuthorizeSettings({ name }) has no member of its own: read models.get({ name })?.metadata.settings?.authorize. The compiler lists every call that is left."
+      - "`getModelMetadata({ target })` is `models.metadata({ target })`; `models.get({ name })?.metadata` is the record of the class registered under that name; `models.metadata({ target })` reads the class's own metadata, and an undecorated subclass inherits its parent's record."
+      - "`artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } })` registers a discovered class; `setArtifactMetadata` does not. `addDiscoveredArtifact({ target })` is `artifacts.register`: a class is discovered when its options are registered. `metadata.type` is required. To keep existing options, use `artifacts.get({ target }) ?? { type: ArtifactTypes.SERVICE }`; register replaces them."
+      - "In a test that restored the discovered list with addDiscoveredArtifact, read each class's options with artifacts.get and register them again."
+      - "`AuthorizeModelFormats` values unchanged; a non-array/non-record format throws in `models.authorize.principals` and `models.authorize.settings`."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel (and @venizia/ignis) to the release before this one, which has the flat members and no namespaces.
+  data: Nothing stored changes. clearAll(), unchanged, empties models, repository bindings, datasource links.
+
+registry-stores-removed:
+  symbols: [modelRegistry, modelsBySchema, ambiguousSchemas, repositoryBindings, repositoryBindingsByClass, datasourceModels, discoveredArtifacts, ArtifactRegistry.discover]
+  upgrade:
+    before: |-
+      registry.modelRegistry.get(name);
+      registry.modelsBySchema.get(schema);
+      registry.ambiguousSchemas.has(schema);
+      registry.repositoryBindings.get(repositoryClass.name);
+      registry.repositoryBindingsByClass.get(repositoryClass);
+      registry.datasourceModels.get(dataSourceClass);
+      registry.discoveredArtifacts;
+      registry.artifacts.discover({ target });
+    after: |-
+      registry.models.get({ name });
+      registry.models.getBySchema({ schema });
+      registry.models.isShared({ schema });
+      registry.repositories.binding({ name: repositoryClass.name });
+      registry.repositories.binding({ target: repositoryClass });
+      registry.datasources.modelClasses({ dataSource: dataSourceClass });
+      registry.artifacts.list();
+      registry.artifacts.register({ target, metadata });
+    steps:
+      - "Read the namespace member, not the store: stores were public fields, so a read compiles on the old version and is undefined on this one."
+      - "Nothing reads a store. Do not write to one."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel to the release before this one.
+  data: Nothing stored changes.
+
+registry-return-types:
+  symbols: [getAllModels, models.list, getDataSourceModelClasses, datasources.modelClasses]
+  upgrade:
+    before: |-
+      const all: Map<string, IModelRegistryEntry> = registry.getAllModels();
+      all.delete('Account');
+      const owned: Set<TClass<unknown>> = registry.getDataSourceModelClasses({ dataSource: 'PgDataSource' });
+    after: |-
+      const all: ReadonlyMap<string, IModelRegistryEntry> = registry.models.list();
+      registry.models.remove({ name: 'Account' });
+      const owned: Array<TClass<unknown>> = registry.datasources.modelClasses({ dataSource: 'PgDataSource' });
+    steps:
+      - "`models.list()` is a `ReadonlyMap`: `set`, `delete`, `clear` no longer compile. Read only; `models.remove({ name })` and `models.reset()` are for tests."
+      - "`datasources.modelClasses` is a copy, so changing it never changes the registry. Before, `getDataSourceModelClasses` with a string key returned the registry's own `Set`."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel to the release before this one.
+  data: Nothing stored changes.
+
+registry-errors-and-guards:
+  symbols: [MetadataRegistry.getInstance, ModelRegistry.register, DatasourceRegistry.schema, ModelRegistry.relations]
+  upgrade:
+    before: |-
+      // [buildSchema] The model name 'X' is held by two different tables | ...
+      // [RepositoryMetadataMixin][resolveModelRelations] Model declares relations but no relation builder is registered | ...
+      // [getAuthorizeModelPrincipals] Invalid format | [getAuthorizeModelSettings] Invalid format
+      // getInstance() refused a registry made by an older kernel copy only when it had no artifacts
+      registry.registerModel({ target: () => undefined, metadata }); // accepted
+      spyOn(MetadataRegistry.getInstance(), 'buildSchema');
+    after: |-
+      // [DatasourceRegistry][schema] The model name 'X' is held by two different tables | ...
+      // [ModelRegistry][relations] Model declares relations but no relation builder is registered | ...
+      // [ModelAuthorization][principals] Invalid format | [ModelAuthorization][settings] Invalid format
+      // getInstance() refuses a registry that lacks any namespace, naming it: 500, Two versions of @venizia/ignis-kernel are loaded | Missing: controllers
+      registry.models.register({ target: () => undefined, metadata }); // 500: [@model] The target is not a class
+      spyOn(MetadataRegistry.getInstance().datasources, 'schema');
+    steps:
+      - "Update any test or log filter matching the old message prefix. Status codes are unchanged (500)."
+      - "If `getInstance()` throws `Two versions of @venizia/ignis-kernel are loaded`, install one version: a nested second copy is in the install. An older copy can't name it and fails with a `TypeError` such as `getRepositoryBinding is not a function`."
+      - "Spy on the namespace member: IGNIS calls namespaces itself, so a spy or mock on a flat member never fires — the member is gone."
+      - "A class decorator passes only a class. A model with @model is unaffected by the refusal of a non-class."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel to the release before this one.
+  data: Nothing stored changes.

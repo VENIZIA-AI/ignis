@@ -195,7 +195,7 @@ Process-wide slot where the relational connector installs its relation builder; 
 ```ts
 export declare class RelationBuilderRegistry {
     static readonly SINGLETON_REAL_KEY = "relation-builder";
-    /** Realm-anchored like the other cross-package registries: connectors installs into one copy of this package and the `@repository` mixin resolves from the other, which throws "no relation builder is registered". */
+    /** Realm-anchored like the other cross-package registries: connectors installs into one copy of this package and the model registry resolves from the other, which throws "no relation builder is registered". */
     private static slot;
     static set(opts: {
         builder: TRelationBuilder;

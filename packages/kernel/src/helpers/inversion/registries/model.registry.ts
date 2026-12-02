@@ -13,7 +13,7 @@ import type {
   TDecoratorModelTarget,
   TModelClass,
 } from '../common/types';
-import { ModelName } from '../mixins/model-name';
+import { ModelName } from './model-name';
 
 /** A decorator types its target as any function; a model is a class, which every function but an arrow function is. */
 const isModelClass = <Model extends AbstractEntity>(

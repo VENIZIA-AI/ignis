@@ -102,56 +102,29 @@ describe('MetadataRegistry.artifacts', () => {
     expect(artifacts.provides({ target: class Other {} })).toEqual([]);
   });
 
-  test('the flat members answer from the same store until they are removed', () => {
-    class Shared {}
-    const registry = MetadataRegistry.getInstance();
-    registry.setArtifactMetadata({ target: Shared, metadata: { type: ArtifactTypes.SERVICE } });
-    registry.addDiscoveredArtifact({ target: Shared });
-
-    expect(registry.artifacts.get({ target: Shared })?.type).toBe(ArtifactTypes.SERVICE);
-    expect(registry.getDiscoveredArtifacts()).toEqual(registry.artifacts.list());
-  });
-
-  test('getInstance refuses a registry made by a copy without artifacts', () => {
-    const anchor = Symbol.for(`@venizia/ignis-kernel:${MetadataRegistry.SINGLETON_REAL_KEY}`);
-    const real = Reflect.get(globalThis, anchor);
-    Reflect.set(globalThis, anchor, {});
-
-    try {
-      expect(() => MetadataRegistry.getInstance()).toThrow('Two versions of @venizia/ignis-kernel');
-    } finally {
-      Reflect.set(globalThis, anchor, real);
-    }
-
-    expect(MetadataRegistry.getInstance().artifacts).toBeDefined();
-  });
-
-  test('addDiscoveredArtifact discovers a class that has no metadata of its own', () => {
-    class Bare {}
-    const registry = MetadataRegistry.getInstance();
-    registry.addDiscoveredArtifact({ target: Bare });
-    registry.addDiscoveredArtifact({ target: Bare });
-
-    expect(registry.getDiscoveredArtifacts().filter((target) => target === Bare)).toHaveLength(1);
-    expect(registry.artifacts.has({ target: Bare })).toBe(false);
-  });
-
-  test('getDiscoveredArtifacts returns a copy, and clearDiscoveredArtifacts empties the list', () => {
+  test('list returns a copy, and reset empties the list', () => {
     class Held {}
-    const registry = MetadataRegistry.getInstance();
-    const before: ReadonlyArray<object> = registry.getDiscoveredArtifacts();
+    const { artifacts } = MetadataRegistry.getInstance();
+    const before: ReadonlyArray<object> = artifacts.list();
 
     try {
-      registry.addDiscoveredArtifact({ target: Held });
-      expect(registry.getDiscoveredArtifacts()).not.toBe(registry.getDiscoveredArtifacts());
+      artifacts.register({ target: Held, metadata: { type: ArtifactTypes.SERVICE } });
+      expect(artifacts.list()).not.toBe(artifacts.list());
 
-      const snapshot = registry.getDiscoveredArtifacts();
-      registry.clearDiscoveredArtifacts();
-      expect(registry.getDiscoveredArtifacts()).toEqual([]);
+      const snapshot = artifacts.list();
+      artifacts.reset();
+      expect(artifacts.list()).toEqual([]);
       expect(snapshot).toContain(Held);
     } finally {
-      registry.clearDiscoveredArtifacts();
-      before.forEach((target) => registry.addDiscoveredArtifact({ target }));
+      artifacts.reset();
+
+      for (const target of before) {
+        const metadata = artifacts.get({ target });
+
+        if (metadata) {
+          artifacts.register({ target, metadata });
+        }
+      }
     }
   });
 

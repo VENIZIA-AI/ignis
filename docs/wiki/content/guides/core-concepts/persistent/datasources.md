@@ -66,7 +66,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 **How auto-discovery works:**
 
 1. `@repository` decorators register model-datasource bindings in the `MetadataRegistry`
-2. `getSchema()` invokes `discoverSchema()` which calls `MetadataRegistry.buildSchema({ dataSource })` to collect all bound models and their relations
+2. `getSchema()` invokes `discoverSchema()` which calls `MetadataRegistry.getInstance().datasources.schema({ dataSource })` to collect all bound models and their relations
 3. The lazily-built Drizzle connector is initialized with the complete schema (tables + Drizzle relations)
 
 You can disable auto-discovery per datasource via `@datasource({ driver: NodePostgresDriver, autoDiscovery: false })`.

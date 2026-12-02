@@ -117,40 +117,4 @@ describe('MetadataRegistry.repositories', () => {
     expect(repositories.binding({ name: 'Cleared' })).toBeUndefined();
     expect(datasources.has({ dataSource: Source })).toBe(false);
   });
-
-  test('the flat members answer from the same stores until they are removed', () => {
-    const registry = MetadataRegistry.getInstance();
-    class FlatRepository {}
-    const binding = { repository: FlatRepository, model: Item, dataSource: Source };
-    registry.registerRepositoryBinding(binding);
-
-    expect(registry.getRepositoryBinding({ name: 'FlatRepository' })).toBe(binding);
-    expect(registry.getRepositoryBinding({ target: FlatRepository })).toBe(binding);
-    expect(repositories.binding({ target: FlatRepository })).toBe(binding);
-    expect(registry.getModelClasses({ dataSource: Source })).toEqual([Item]);
-    const owned = registry.getDataSourceModelClasses({ dataSource: Source });
-    expect(owned).toBeInstanceOf(Set);
-    expect([...owned]).toEqual([Item]);
-    expect(registry.getDataSourceModelClasses({ dataSource: 'Nobody' })).toEqual(new Set());
-    expect(registry.hasModels({ dataSource: Source })).toBe(true);
-    expect(registry.getModels({ dataSource: Source })).toEqual(
-      datasources.models({ dataSource: Source }),
-    );
-    expect(registry.buildSchema({ dataSource: Source })).toEqual(
-      datasources.schema({ dataSource: Source }),
-    );
-
-    registry.setRepositoryMetadata({
-      target: FlatRepository,
-      metadata: { model: Item, dataSource: Source },
-    });
-    expect(registry.getRepositoryMetadata({ target: FlatRepository })).toBe(
-      repositories.metadata({ target: FlatRepository }),
-    );
-
-    registry.setDataSourceMetadata({ target: Source, metadata: {} });
-    expect(registry.getDataSourceMetadata({ target: Source })).toBe(
-      datasources.metadata({ target: Source }),
-    );
-  });
 });

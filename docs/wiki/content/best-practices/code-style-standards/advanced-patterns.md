@@ -66,7 +66,7 @@ class CrudControllerFactory extends BaseHelper {
     const { repository, routes } = opts;
 
     // The entity comes from @repository({ model }) on the repository class
-    const model = MetadataRegistry.getInstance().getRepositoryBinding({ target: repository })?.model;
+    const model = MetadataRegistry.getInstance().repositories.binding({ target: repository })?.model;
     const entityClass = ResolverUtility.isClass(model) ? model : model();
     const entityInstance = new entityClass();
 

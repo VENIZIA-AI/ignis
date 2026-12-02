@@ -998,7 +998,7 @@ From `@venizia/ignis-helpers`, enables lazy resolution to avoid circular depende
 type TValueOrResolver<T> = T | TResolver<T>;  // T or () => T
 ```
 
-Used for `relations` on `BaseEntity` - store a function that returns the relations array, resolved lazily when `DataSource.buildSchema()` is called.
+Used for `relations` on `BaseEntity` - store a function that returns the relations array, resolved lazily when `MetadataRegistry.getInstance().datasources.schema()` is called.
 
 ## Schema utilities
 

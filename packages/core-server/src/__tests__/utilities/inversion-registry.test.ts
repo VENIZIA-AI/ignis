@@ -59,17 +59,17 @@ describe('core Container - metadata registry', () => {
     expect(first.getMetadataRegistry()).toBe(second.getMetadataRegistry());
   });
 
-  test('the core registry carries the core mixins, not just inversion primitives', () => {
+  test('the core registry carries the namespaces, not just inversion primitives', () => {
     const instance = MetadataRegistry.getInstance();
 
-    expect(typeof instance.registerModel).toBe('function');
+    expect(typeof instance.models.register).toBe('function');
     expect(typeof instance.repositories.bind).toBe('function');
     expect(typeof instance.datasources.schema).toBe('function');
     expect(typeof instance.getInjectMetadata).toBe('function');
   });
 });
 
-describe('ModelMetadataMixin', () => {
+describe('MetadataRegistry.models', () => {
   test('an explicit name wins over the class name', () => {
     registry.models.register({
       target: RegistryTestAlphaEntity,
@@ -110,7 +110,7 @@ describe('ModelMetadataMixin', () => {
   });
 });
 
-describe('RepositoryMetadataMixin', () => {
+describe('MetadataRegistry.repositories and datasources', () => {
   test('a binding registered with plain classes is discoverable', () => {
     registry.models.register({
       target: RegistryTestAlphaEntity,

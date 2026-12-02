@@ -23,7 +23,7 @@ tags: [architecture, artifacts, registration, decorators, boot]
 <!-- okf:generated:contents end -->
 
 Four hops. `@service()` (or any stereotype) records `IArtifactMetadata` on the class through
-`MetadataRegistry.setArtifactMetadata`. `ignis-artifacts generate` lists the class in
+`MetadataRegistry.getInstance().artifacts.register`. `ignis-artifacts generate` lists the class in
 `src/generated/artifacts.ts` ([boot package](/packages/boot.md)). The application passes that
 object as `configs.artifacts`. The `registerArtifacts` boot step - between `staticConfigure` and
 `preConfigure` - calls `registerArtifacts(index)`, which calls the same `configuration()`,

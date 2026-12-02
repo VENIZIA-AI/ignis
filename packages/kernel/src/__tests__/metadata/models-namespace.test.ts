@@ -162,8 +162,7 @@ describe('MetadataRegistry.models', () => {
     }
   });
 
-  test('an invalid authorize format is refused, by the registry and by the flat members', () => {
-    const registry = MetadataRegistry.getInstance();
+  test('an invalid authorize format is refused', () => {
     const invalid = { format: 'arr' };
 
     expect(() => Reflect.apply(models.authorize.principals, models.authorize, [invalid])).toThrow(
@@ -172,30 +171,18 @@ describe('MetadataRegistry.models', () => {
     expect(() => Reflect.apply(models.authorize.settings, models.authorize, [invalid])).toThrow(
       'Invalid format',
     );
-    expect(() => Reflect.apply(registry.getAuthorizeModelPrincipals, registry, [invalid])).toThrow(
-      'Invalid format',
-    );
-    expect(() => Reflect.apply(registry.getAuthorizeModelSettings, registry, [invalid])).toThrow(
-      'Invalid format',
-    );
   });
 
-  test('the flat authorize members return what the registry returns', () => {
-    const registry = MetadataRegistry.getInstance();
+  test('the authorize settings of one model are read from its entry', () => {
     models.register({
       target: Account,
       metadata: { name: 'nsFlat', type: 'entity', settings: { authorize: { principal: 'flat' } } },
     });
 
-    expect(registry.getAuthorizeModelPrincipals({ format: 'record' })).toEqual({ nsFlat: 'flat' });
-    expect(registry.getAuthorizeModelSettings({ format: 'array' })).toEqual(
-      models.authorize.settings({ format: AuthorizeModelFormats.ARRAY }),
-    );
-    expect(registry.getAuthorizeModelSettings({ format: 'record' })).toEqual(
-      models.authorize.settings({ format: AuthorizeModelFormats.RECORD }),
-    );
-    expect(registry.getModelAuthorizeSettings({ name: 'nsFlat' })).toEqual({ principal: 'flat' });
-    expect(registry.getModelAuthorizeSettings({ name: 'missing' })).toBeUndefined();
+    expect(models.get({ name: 'nsFlat' })?.metadata.settings?.authorize).toEqual({
+      principal: 'flat',
+    });
+    expect(models.get({ name: 'missing' })?.metadata.settings?.authorize).toBeUndefined();
   });
 
   test('a target that is not a class is refused', () => {
@@ -248,22 +235,6 @@ describe('MetadataRegistry.models', () => {
 
     expect(models.list().size).toBe(0);
     expect(models.getBySchema({ schema: Invoice.schema })).toBeUndefined();
-  });
-
-  test('the flat members answer from the same store until they are removed', () => {
-    const registry = MetadataRegistry.getInstance();
-    registry.registerModel({ target: Account, metadata: { name: 'nsAccount', type: 'entity' } });
-
-    expect(registry.getModelEntry({ name: 'nsAccount' })).toBe(models.get({ name: 'nsAccount' }));
-    expect(registry.getModelEntryBySchema({ schema: Account.schema })).toBe(
-      models.getBySchema({ schema: Account.schema }),
-    );
-    expect(registry.getAllModels()).toBe(models.list());
-    expect(registry.getModelMetadata({ target: Account })).toBe(
-      models.metadata({ target: Account }),
-    );
-    expect(registry.resolveModelKey({ modelClass: Account })).toBe('nsAccount');
-    expect(registry.getAuthorizeModelPrincipals({ format: 'array' })).toEqual([]);
   });
 
   test('clearAll empties the models', () => {

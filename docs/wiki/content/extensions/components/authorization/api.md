@@ -13,7 +13,7 @@ Every option, binding key, class, and method the Authorization component exposes
 - [`packages/core-server/src/components/auth/authorize/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize) - component, providers, enforcers, adapters, models, middleware
 - [`packages/kernel/src/base/auth/base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts) - `AbstractAuthRegistry` (shared with Authentication)
 - [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` populating `AUTHORIZATION_SUBJECT`
-- [`packages/kernel/src/helpers/inversion/mixins/model.mixin.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/mixins/model.mixin.ts) - `MetadataRegistry` authorize-settings queries
+- [`packages/kernel/src/helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts) - `models.authorize` queries
 
 ## Find what you need
 
@@ -1469,19 +1469,17 @@ interface IModelAuthorizeSettings {
 }
 ```
 
-**3. `MetadataRegistry` queries** (mixed in by `ModelMetadataMixin`) - retrieve every model's authorization principal at runtime, e.g. to seed Casbin `Permission` rows:
+**3. `MetadataRegistry.getInstance().models.authorize` queries** - retrieve every model's authorization principal at runtime, e.g. to seed Casbin `Permission` rows:
 
 ```typescript
-getModelAuthorizeSettings(opts: { name: string }): IModelAuthorizeSettings | undefined;
+principals(opts: { format: 'array' }): string[];
+principals(opts: { format: 'record' }): Record<string, string>; // modelName -> principal
 
-getAuthorizeModelPrincipals(opts: { format: 'array' }): string[];
-getAuthorizeModelPrincipals(opts: { format: 'record' }): Record<string, string>; // modelName -> principal
-
-getAuthorizeModelSettings(opts: { format: 'array' }): Array<{ name: string; authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
-getAuthorizeModelSettings(opts: { format: 'record' }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
+settings(opts: { format: 'array' }): Array<{ name: string; authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
+settings(opts: { format: 'record' }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
 ```
 
-Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts), [`helpers/inversion/mixins/model.mixin.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/mixins/model.mixin.ts)
+Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts), [`helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts)
 
 ## Controller integration
 
