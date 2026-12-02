@@ -556,19 +556,23 @@ Source: `packages/core-server/src/components/auth/authorize/component.ts`
 
 *class*
 
-Answers a read's question "may the caller read these models?" with the rules of the route middleware: the skip flag,
-the always-allow roles, then the default enforcer's `read` decision on each model's principal. The rules are built
-once per request and each model is evaluated once, whatever the number of reads the request makes.
+Answers a read's question "may the caller read these models?" the way the route middleware does: the skip flag, the
+always-allow roles, then the default enforcer's `read` decision on each model's principal, in the domain the global
+`domainResolver` gives. Rules are built once per request and each model is evaluated once, however many reads run.
 
 ```ts
 export declare class AuthorizeReadChecker implements IReadPermissionChecker {
     private static readonly ACTION;
-    private readonly answers;
+    private readonly states;
     static install(): void;
     assertRead(opts: {
         subjects: ReadonlyArray<string>;
     }): Promise<void>;
     private decide;
+    /** The rules the route middleware already built on this request, else one build shared by every read of it. */
+    private rulesOf;
+    /** The domain the global `domainResolver` gives, as the route middleware resolves it; none when no resolver is set. */
+    private domainOf;
     private static denied;
 }
 ```

@@ -265,7 +265,54 @@ Because these edges are ordinary per-principal, per-request state, freshness is 
 
 ## Reads with include
 
-For agents: the registry sits in the kernel (`ReadPermissionRegistry`), the checker is `AuthorizeReadChecker` (core-server). `IncludeQuery.prepare` collects the subjects; `ReadableRelationalRepository.prepareInclude` awaits `assertRead` before `findMany`/`findFirst`. A Query API range read gets its data before its count, so a refusal runs no count. Decision order: the always-allow roles and the skip flag allow, `defaultDecision` applies to an abstain and when no enforcer is registered. Known gap: a model reached only by a relation path in a where filter is not checked.
+`IncludeQuery.prepare` collects the subjects to check, then `ReadableRelationalRepository.prepareInclude` awaits `assertRead` before `findMany` or `findFirst` runs.
+
+### Where the check sits
+
+|Part|Where|
+|---|---|
+|`ReadPermissionRegistry`|kernel|
+|`AuthorizeReadChecker`|core-server, installed by `AuthorizeComponent`|
+
+### How it decides
+
+|Rule|Behavior|
+|---|---|
+|Action|`read`, asked of the default enforcer for every related model, at every include level, before any SQL runs|
+|Subjects|Each model is asked once; `evaluate` runs once per distinct model|
+|Principal|The model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value; a model with no principal is not checked|
+|Rules|Same as the route middleware: always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered; route rules are reused, otherwise built once per request (one shared build per enforcer, even for two concurrent reads)|
+|Enforcer|Always the default enforcer, even for a route on a non-default `enforcerName`|
+|Domain|With a global `domainResolver`, resolved once per request exactly as the route does and passed to `evaluate`; the per-route `spec.domain` does not apply (an include has no route spec); with no `domainResolver`, no domain is passed|
+|No signed-in user|401|
+|No request (background job)|403 in a scoped frame; allowed in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason); a read outside every frame is also 403|
+|Ranged read (`shouldQueryRange`)|No statement runs if any included model is refused, count included|
+|No user rules on the principal|403, code `core.authorization.denied`, message like `[include] Authorization denied | action: read | resource: invoice`; names the principal only, never data|
+
+### Example
+
+`GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `'order'` and `Invoice` has principal `'invoice'`:
+
+|Rules held|Result|
+|---|---|
+|Read on `'order'` only|403|
+|Read on `'order'` and `'invoice'`|200 with the invoices|
+
+### Differences from the route check
+
+|Difference|Include|Route|
+|---|---|---|
+|No enforcer, `defaultDecision` not `'allow'`|403 `core.authorization.denied`|`ENFORCER_NOT_REGISTERED`|
+|Voters and `spec.allowedRoles`|Do not apply|Apply|
+|Read with no request|Message lists every subject, joined with a comma|N/A|
+
+### Known gap
+
+A model reached only by a relation path in a where filter is not checked yet.
+
+### Without the component
+
+Without `AuthorizeComponent` nothing changes.
 
 ## Related
 

@@ -22,6 +22,7 @@ import {
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
   CasbinEnforcerModelDrivers,
+  ControllerTransports,
   CrudControllerFactory,
   CrudRoutes,
   datasource,
@@ -31,13 +32,12 @@ import {
   type IApplicationInfo,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { FilteredAdapter, Model } from 'casbin';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
 /**
- * Phat's example end to end: GET /orders?filter={"include":[{"relation":"invoices"}]} through a CRUD controller, with the real
+ * The example of the issue end to end: GET /orders?filter={"include":[{"relation":"invoices"}]} through a CRUD controller, with the real
  * AuthorizeComponent and a Casbin enforcer. Sales may read orders and nothing else, so the request is a 403 and the
  * database sees no statement; granted the right to read invoices, it is a 200 with the invoices.
  */
@@ -164,15 +164,18 @@ class PolicyAdapter implements FilteredAdapter {
   async removeFilteredPolicy(): Promise<void> {}
 }
 
+const CONFIGS: IApplicationConfigs = {
+  host: '127.0.0.1',
+  port: 0,
+  path: { base: '/', isStrict: false },
+  transports: [ControllerTransports.REST],
+};
+
 class IncludeReadApplication extends BaseApplication {
   constructor() {
     super({
       scope: 'IncludeReadApplication',
-      config: {
-        host: '127.0.0.1',
-        port: 0,
-        path: { base: '/', isStrict: false },
-      } as IApplicationConfigs,
+      config: CONFIGS,
     });
   }
 
@@ -199,7 +202,7 @@ const SELECTS = ['query', 'exec', 'execute', 'transaction'] as const;
 
 describe('an include through a CRUD controller asks the read permission of the related model', () => {
   let application: IncludeReadApplication;
-  let server: OpenAPIHono;
+  let server: ReturnType<IncludeReadApplication['getServer']>;
 
   beforeAll(async () => {
     AuthorizationEnforcerRegistry.getInstance().reset();
@@ -232,7 +235,7 @@ describe('an include through a CRUD controller asks the read permission of the r
     });
     await application.initialize();
 
-    server = application.getServer() as OpenAPIHono;
+    server = application.getServer();
     server.onError(new AppErrorMiddleware({ logger: application.logger }).value());
     server.use('*', async (context, next) => {
       context.set(Authentication.CURRENT_USER, { userId: 1, principalType: 'User' });
@@ -248,6 +251,16 @@ describe('an include through a CRUD controller asks the read permission of the r
 
   const statements: string[] = [];
 
+  const originals = new Map<string, unknown>();
+
+  afterEach(() => {
+    for (const [name, original] of originals) {
+      Reflect.set(client, name, original);
+    }
+
+    originals.clear();
+  });
+
   beforeEach(() => {
     statements.length = 0;
 
@@ -255,6 +268,7 @@ describe('an include through a CRUD controller asks the read permission of the r
       const original: unknown = Reflect.get(client, name);
 
       if (typeof original === 'function') {
+        originals.set(name, original);
         Reflect.set(client, name, (...args: unknown[]) => {
           statements.push(`${name}: ${String(args[0]).slice(0, 80)}`);
 

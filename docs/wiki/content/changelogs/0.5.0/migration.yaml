@@ -2844,30 +2844,20 @@ registry-errors-and-guards:
   data: Nothing stored changes.
 
 include-read-permission:
-  symbols:
-    - ReadPermissionRegistry
-    - IReadPermissionChecker
-    - AuthorizeReadChecker
-    - AuthorizeComponent
+  symbols: [ReadPermissionRegistry, IReadPermissionChecker, AuthorizeReadChecker, extractUserRoles, AuthorizeComponent]
   upgrade:
-    before: |
-      // A role that may read 'order' but has no read rule on 'invoice'
-      // GET /orders?filter={"include":[{"relation":"invoices"}]}
-      // => 200 with invoices
-    after: |
-      // The same request
-      // => 403 core.authorization.denied
-      //    message: "[include] Authorization denied | action: read | resource: invoice"
-      // => no SQL runs
-      // Allow it: give the role a read rule on 'invoice'
+    before: |-
+      // A read with include returned related models without checking read permission on each related model's principal.
+    after: |-
+      // A read with include asks the default enforcer for action 'read' on the principal of every related model at every level of the include, before any SQL runs. Each model is checked once.
+      // Refusal is 403 with code core.authorization.denied and a message like "[include] Authorization denied | action: read | resource: invoice".
     steps:
-      - "A model named in an include needs @model({ settings: { authorize: { principal } } }) to be checked; one without a principal is not."
-      - "Add a read rule for the principal of every model your clients include, or call such reads in a system frame."
-      - "A job that reads with include and has no request must run in a SYSTEM frame (Execution.run with mode ExecutionModes.SYSTEM and a reason), else it is 403."
-      - "A request with no signed-in user is 401."
-      - "Without AuthorizeComponent nothing changes."
-      - "A related model in a where relation path is not checked yet."
+      - "A request that worked before may now get 403: the include check requires a read rule for the principal of every model clients include."
+      - "Add a read rule for the principal of every included model, in the tenant domain when a domainResolver is set."
+      - "Only a background job with no request runs in a SYSTEM frame, never client reads: a read with no request is 403 in a scoped frame and allowed only in a SYSTEM frame."
+      - "A model without a principal in its @model authorize settings is not checked."
+      - "A model reached only by a relation path in a where filter is not checked yet."
   downgrade:
     steps:
-      - Pin @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one.
+      - Pin kernel, connectors and ignis to the release before this one.
   data: Nothing stored changes.

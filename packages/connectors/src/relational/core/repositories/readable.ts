@@ -360,7 +360,7 @@ export class ReadableRelationalRepository<
     }
 
     // A transaction connector wraps a single client, so running data and count in parallel would reuse it while still busy - parallel is only safe outside a transaction.
-    // A Query API read waits for its data first as well: the read-permission check of an include comes before its statement, and a refused read must not have run the count.
+    // A read with an include under an installed read-permission checker waits for its data first as well: the check comes before the data statement, and a refused read must not have run the count.
     // `mergedFilter.where` already carries the row scope; `count()` re-applies it (a harmless
     // AND-composed repeat, since `count()` stays a public override point read-retry/range test
     // doubles rely on stubbing entirely).
@@ -370,7 +370,10 @@ export class ReadableRelationalRepository<
     let data: Array<TRow<DataObject, R, F>>;
     let total: number;
 
-    if (effectiveOptions.transaction || !useCoreAPI) {
+    const isChecked =
+      ReadPermissionRegistry.resolve() !== undefined && Boolean(mergedFilter.include?.length);
+
+    if (effectiveOptions.transaction || isChecked) {
       const result = await dataPromise;
       data = result;
       const counted = await countPromise();

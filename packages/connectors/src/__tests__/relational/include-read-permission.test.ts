@@ -38,6 +38,31 @@ const note = sqliteTable('rp_note', {
   orderId: integer('order_id'),
 });
 
+const receipt = sqliteTable('rp_receipt', {
+  id: integer('id').primaryKey(),
+  orderId: integer('order_id'),
+});
+const category = sqliteTable('rp_category', {
+  id: integer('id').primaryKey(),
+  parentId: integer('parent_id'),
+});
+
+const receiptRelations: TRelationConfig[] = [
+  {
+    name: 'order',
+    type: RelationTypes.ONE,
+    schema: order,
+    metadata: { fields: [receipt.orderId], references: [order.id] },
+  },
+];
+const categoryRelations: TRelationConfig[] = [
+  {
+    name: 'parent',
+    type: RelationTypes.ONE,
+    schema: category,
+    metadata: { fields: [category.parentId], references: [category.id] },
+  },
+];
 const orderRelations: TRelationConfig[] = [
   {
     name: 'invoices',
@@ -115,7 +140,34 @@ class Note extends BaseSqliteEntity<typeof note> {
 }
 model({ name: 'rp_note', type: 'entity' })(Note);
 
+/** Reads its order by default: the include comes from the model, not from the caller. */
+class Receipt extends BaseSqliteEntity<typeof receipt> {
+  static override schema = receipt;
+  static override relations = () => receiptRelations;
+}
+model({
+  name: 'rp_receipt',
+  type: 'entity',
+  settings: {
+    query: { filter: { include: [{ relation: 'order' }] } },
+  },
+})(Receipt);
+
+class Category extends BaseSqliteEntity<typeof category> {
+  static override schema = category;
+  static override relations = () => categoryRelations;
+}
+model({ name: 'rp_category', type: 'entity', settings: { authorize: { principal: 'category' } } })(
+  Category,
+);
+
 const schema = {
+  ['rp_receipt']: receipt,
+  ['rp_category']: category,
+  receiptRelations: RelationsFactory.create({ source: receipt, relations: receiptRelations })
+    .relations,
+  categoryRelations: RelationsFactory.create({ source: category, relations: categoryRelations })
+    .relations,
   [ORDER_TABLE]: order,
   [INVOICE_TABLE]: invoice,
   [PAYMENT_TABLE]: payment,
@@ -133,11 +185,18 @@ const setup = [
   'create table rp_invoice (id integer primary key, order_id integer, amount integer)',
   'create table rp_payment (id integer primary key, invoice_id integer)',
   'create table rp_note (id integer primary key, order_id integer)',
+  'create table rp_receipt (id integer primary key, order_id integer)',
+  'create table rp_category (id integer primary key, parent_id integer)',
+  'insert into rp_receipt values (1, 1)',
+  'insert into rp_category values (1, null), (2, 1)',
   "insert into rp_order values (1, 'o1')",
   'insert into rp_invoice values (10, 1, 500)',
   'insert into rp_payment values (100, 10)',
   'insert into rp_note values (1000, 1)',
 ];
+
+/** The rows an include adds are not part of the row type the repository declares. */
+const related = (row: object, name: string) => Reflect.get(row, name);
 
 const denyOf = (opts: { denied: ReadonlySet<string> }): IReadPermissionChecker => ({
   assertRead: async ({ subjects }) => {
@@ -155,7 +214,9 @@ const denyOf = (opts: { denied: ReadonlySet<string> }): IReadPermissionChecker =
 describe('an include asks the read permission of every related model', () => {
   let client: ReturnType<typeof createClient>;
   let path: string;
-  let orders: DefaultSqliteRepository<any>;
+  let orders: DefaultSqliteRepository<typeof order>;
+  let receipts: DefaultSqliteRepository<typeof receipt>;
+  let categories: DefaultSqliteRepository<typeof category>;
   const asked: Array<ReadonlyArray<string>> = [];
 
   beforeEach(async () => {
@@ -180,7 +241,10 @@ describe('an include asks the read permission of every related model', () => {
       }
     }
     datasource({ driver: LibSqlDriver })(Source);
-    orders = new DefaultSqliteRepository(new Source(), { entityClass: Order });
+    const source = new Source();
+    orders = new DefaultSqliteRepository(source, { entityClass: Order });
+    receipts = new DefaultSqliteRepository(source, { entityClass: Receipt });
+    categories = new DefaultSqliteRepository(source, { entityClass: Category });
   });
 
   afterEach(async () => {
@@ -224,7 +288,7 @@ describe('an include asks the read permission of every related model', () => {
 
     const rows = await orders.find(include('invoices'));
 
-    expect(rows[0].invoices.map((row: { id: number }) => row.id)).toEqual([10]);
+    expect(related(rows[0], 'invoices').map((row: { id: number }) => row.id)).toEqual([10]);
     expect(execute).toHaveBeenCalled();
     expect(asked).toEqual([['invoice']]);
   });
@@ -282,17 +346,61 @@ describe('an include asks the read permission of every related model', () => {
     expect(execute).not.toHaveBeenCalled();
   });
 
-  test('the same model at two levels is asked once', async () => {
+  test('the same model at three levels (orders, invoices, order, invoices) is asked once', async () => {
     install([]);
 
     await orders.find({
       filter: {
         where: { id: 1 },
-        include: [{ relation: 'invoices', scope: { include: [{ relation: 'order' }] } }],
+        include: [
+          {
+            relation: 'invoices',
+            scope: {
+              include: [{ relation: 'order', scope: { include: [{ relation: 'invoices' }] } }],
+            },
+          },
+        ],
       },
     });
 
     expect(asked).toEqual([['invoice', 'order']]);
+  });
+
+  test('a model without a principal between two that have one is walked through', async () => {
+    install([]);
+
+    await orders.find({
+      filter: {
+        where: { id: 1 },
+        include: [{ relation: 'notes', scope: { include: [{ relation: 'order' }] } }],
+      },
+    });
+
+    expect(asked).toEqual([['order']]);
+  });
+
+  test('an include that comes from the default filter of the model is asked too', async () => {
+    install(['order']);
+    const execute = spyOn(client, 'execute');
+
+    const error = await captureRejection(() => receipts.find({ filter: {} }));
+
+    expect(error).toMatchObject({ statusCode: 403 });
+    expect(asked).toEqual([['order']]);
+    expect(execute).not.toHaveBeenCalled();
+  });
+
+  test('a self-relation is asked once, by its own subject', async () => {
+    install(['category']);
+    const execute = spyOn(client, 'execute');
+
+    const error = await captureRejection(() =>
+      categories.find({ filter: { where: { id: 2 }, include: [{ relation: 'parent' }] } }),
+    );
+
+    expect(error).toMatchObject({ statusCode: 403 });
+    expect(asked).toEqual([['category']]);
+    expect(execute).not.toHaveBeenCalled();
   });
 
   test('a model with no principal is not asked about', async () => {
@@ -300,7 +408,7 @@ describe('an include asks the read permission of every related model', () => {
 
     const rows = await orders.find(include('notes'));
 
-    expect(rows[0].notes).toHaveLength(1);
+    expect(related(rows[0], 'notes')).toHaveLength(1);
     expect(asked).toEqual([]);
   });
 
@@ -316,6 +424,7 @@ describe('an include asks the read permission of every related model', () => {
   test('inside a transaction the include is checked the same way', async () => {
     install(['invoice']);
     const transaction = await orders.beginTransaction();
+    const execute = spyOn(client, 'execute');
 
     try {
       const error = await captureRejection(() =>
@@ -323,15 +432,58 @@ describe('an include asks the read permission of every related model', () => {
       );
 
       expect(error).toMatchObject({ statusCode: 403 });
+      expect(execute).not.toHaveBeenCalled();
     } finally {
       await transaction.rollback();
     }
   });
 
+  /** What a statement does while it runs: the order in which two reads start and end shows whether they overlap. */
+  const timeline = () => {
+    const events: string[] = [];
+    const original = client.execute.bind(client);
+    spyOn(client, 'execute').mockImplementation(async (...args: Parameters<typeof original>) => {
+      events.push('start');
+      await Bun.sleep(20);
+      const result = await original(...args);
+      events.push('end');
+
+      return result;
+    });
+
+    return events;
+  };
+
+  test('without a checker a ranged read with an include still runs its data and count together', async () => {
+    const events = timeline();
+
+    await orders.find({ ...include('invoices'), options: { shouldQueryRange: true } });
+
+    expect(events.slice(0, 2)).toEqual(['start', 'start']);
+  });
+
+  test('with a checker a ranged read with an include runs its data before its count', async () => {
+    install([]);
+    const events = timeline();
+
+    await orders.find({ ...include('invoices'), options: { shouldQueryRange: true } });
+
+    expect(events.slice(0, 2)).toEqual(['start', 'end']);
+  });
+
+  test('with a checker a ranged read without an include still runs its data and count together', async () => {
+    install([]);
+    const events = timeline();
+
+    await orders.find({ filter: { where: { id: 1 } }, options: { shouldQueryRange: true } });
+
+    expect(events.slice(0, 2)).toEqual(['start', 'start']);
+  });
+
   test('with no checker installed nothing changes', async () => {
     const rows = await orders.find(include('invoices'));
 
-    expect(rows[0].invoices).toHaveLength(1);
+    expect(related(rows[0], 'invoices')).toHaveLength(1);
     expect(asked).toEqual([]);
   });
 });

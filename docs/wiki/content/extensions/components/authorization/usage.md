@@ -258,54 +258,55 @@ Per-route config is typed `TRouteAuthorizeConfig = { skip: true } | IAuthorizati
 
 ## Reading related models with include
 
-When `AuthorizeComponent` is registered, a read with `include` asks the default enforcer for action `read` on the principal of every related model. This happens at every level of the include, before any SQL runs. Each model is asked once.
+When `AuthorizeComponent` is registered, a read with `include` asks the default enforcer for action `read` on the principal of every related model, at every level of the include, before any SQL runs. Each model is asked once.
 
 The principal is the model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value. A model with no principal is not checked.
 
-Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `order` and `Invoice` has principal `invoice`. There are two outcomes:
+Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `order` and `Invoice` has principal `invoice`.
 
-- A sales role with a read rule on `order` only: 403.
-- A sales role with a read rule on `order` and on `invoice`: 200, with the invoices.
+| Signed-in sales role has | Result |
+| --- | --- |
+| A read rule on `order` only | 403 |
+| A read rule on `invoice` too | 200 with the invoices |
 
-### Who is allowed
-
-| Request | Outcome |
-|---|---|
-| Signed-in user, enforcer allows `read` on every principal in the include | 200, with the related data |
-| Signed-in user, enforcer refuses any principal in the include | 403 |
-| Signed-in user, rule on the base model only, not the included model | 403 |
-| No signed-in user | 401 |
-| Read with no request, such as a background job, in a scoped frame | 403 |
-| Read with no request, in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) | Allowed |
-| `AuthorizeComponent` not registered | Nothing changes, no check |
+A request with no signed-in user is 401.
 
 ### The refusal
 
 The refusal is 403 with code `core.authorization.denied` and a message like `[include] Authorization denied | action: read | resource: invoice`. It names the principal only, never data.
 
-A ranged read (find with `shouldQueryRange`) that includes a refused model runs no statement, the count included.
-
 ### How the rules apply
 
-The rules are the ones the route middleware uses:
-
 | Rule | Behavior |
-|---|---|
-| Always-allow roles | Allow |
-| Skip flag | Allow |
-| `defaultDecision` on an abstain, or when no enforcer is registered | Applies |
-| Rules built for the route | Reused |
-| No route rules | Built once per request |
+| --- | --- |
+| Rules used | The ones the route middleware uses: the always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered |
+| Rule building | Rules built for the route are reused, otherwise built once per request |
+| Rule building under concurrency | Built once per request even when two reads of the request run at the same time (one shared build per enforcer) |
 | `evaluate` | Runs once per distinct model |
+| No request, scoped frame | 403 |
+| No request, SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) | Allowed |
 
-### Boundaries and limits
+### Domain
+
+When the global `domainResolver` option is set, it is resolved once per request exactly as the route middleware does and passed to `evaluate` (a multi-tenant app grants read in the tenant's domain). The per-route `spec.domain` does not apply to includes, because an include has no route spec. With no `domainResolver`, no domain is passed.
+
+### Enforcer
+
+Includes are always judged by the default enforcer. A route on a non-default enforcer (`enforcerName`) still has its include judged by the default enforcer.
+
+### Differences from a route check
+
+| Difference | Include | Route |
+| --- | --- | --- |
+| No enforcer registered and `defaultDecision` not `allow` | 403 `core.authorization.denied` | `ENFORCER_NOT_REGISTERED` |
+| Voters and `spec.allowedRoles` | Do not apply (always-allow roles do) | Apply |
+| Read with no request | Message lists every subject, joined with a comma; a read outside every frame is also 403 | N/A |
+
+### Limits
 
 - Not checked yet: a model reached only by a relation path in a where filter.
-- The per-route domain is not used for includes.
-
-### Installation
-
-The check is installed by the component through `ReadPermissionRegistry` (kernel), whose checker is `AuthorizeReadChecker`.
+- Without `AuthorizeComponent` nothing changes.
+- The check is installed by the component through `ReadPermissionRegistry` (kernel), whose checker is `AuthorizeReadChecker`.
 
 ## Dynamic skip authorization
 
