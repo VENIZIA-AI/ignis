@@ -34,6 +34,8 @@ import type {
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import type { IRelationalExtraOptions } from './common';
 import { RelationalBaseRepository } from './base';
+import { IncludeQuery } from '@/relational/core/query/include-query';
+import { VirtualColumns } from '@/relational/core/query/virtual-columns';
 
 /** The order the Core API reads a filter in: where, then order. */
 const CORE_API_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [
@@ -184,8 +186,22 @@ export class ReadableRelationalRepository<
     return this.queryExecutor.findMany<R>({
       connector,
       entityName: this.entity.name,
-      query: plan.relational,
+      query: this.prepareInclude({ query: plan.relational, connector }),
       scope: this.constructor.name,
+    });
+  }
+
+  /** The built query with includes as the executor runs it: checked, with hidden columns left out at every level. */
+  private prepareInclude(opts: { query: TDrizzleQueryOptions; connector: unknown }) {
+    return IncludeQuery.prepare({
+      query: opts.query,
+      connector: opts.connector,
+      schema: this.entity.schema,
+      hidden: this.getHiddenProperties(),
+      modelEntry: this.getModelEntry(),
+      tableKey: this.entity.name,
+      scope: this.constructor.name,
+      dialect: this.queryDialect,
     });
   }
 
@@ -201,13 +217,18 @@ export class ReadableRelationalRepository<
     }
 
     const { columns: requested, where, orderBy, limit, offset } = query;
-    const extras = 'extras' in query ? query.extras : undefined;
+    const { extras } = query;
+    const virtuals = Object.entries(extras ?? {}).filter(([, node]) =>
+      VirtualColumns.find({ node }),
+    );
     const refused = [
       where && !is(where, SQL) && 'where',
       orderBy != null &&
         (!Array.isArray(orderBy) || orderBy.some((entry) => typeof entry === 'function')) &&
         'orderBy',
-      extras && (typeof extras === 'function' || Object.keys(extras).length > 0) && 'extras',
+      extras &&
+        (typeof extras === 'function' || virtuals.length < Object.keys(extras).length) &&
+        'extras',
     ].find(Boolean);
 
     if (refused) {
@@ -230,11 +251,14 @@ export class ReadableRelationalRepository<
         : Object.keys(visible).filter((name) => !excluded.has(name));
     const names = included.length > 0 ? included : remaining;
 
-    if (names.length === 0) {
+    if (names.length === 0 && virtuals.length === 0) {
       return { relational: { columns: {} } };
     }
 
-    const columns = Object.fromEntries(names.map((name) => [name, table[name]]));
+    const columns = {
+      ...Object.fromEntries(names.map((name) => [name, table[name]])),
+      ...Object.fromEntries(virtuals),
+    };
 
     return { select: { table: this.entity.schema, columns, where, orderBy, limit, offset } };
   }
@@ -542,7 +566,7 @@ export class ReadableRelationalRepository<
     return this.queryExecutor.findFirst<TRow<DataObject, R, F>>({
       connector,
       entityName: this.entity.name,
-      query: plan.relational,
+      query: this.prepareInclude({ query: plan.relational, connector }),
       scope: this.constructor.name,
     });
   }
