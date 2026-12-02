@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-364 exports, 364 with TSDoc. 87 more are re-exported from other entries (listed at the end).
+366 exports, 366 with TSDoc. 87 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -783,6 +783,14 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#migrationstatuses)
 
+## `ModelAuthorization`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modelauthorization)
+
+## `ModelRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modelregistry)
+
 ## `ModelTypes`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modeltypes)
@@ -813,19 +821,19 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `OrderBySchema`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#orderbyschema)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#orderbyschema)
 
 ## `patch`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#patch)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#patch)
 
 ## `PersistableCrudController`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#persistablecrudcontroller)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#persistablecrudcontroller)
 
 ## `post`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#post)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#post)
 
 ## `PostgresErrorCodes`
 
