@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-26 exports, 26 with TSDoc. 2 more are re-exported from other entries (listed at the end).
+28 exports, 28 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -54,6 +54,10 @@ The declarations are on 2 pages; each export below links to its own.
 ## `DatasourceRegistry`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#datasourceregistry)
+
+## `GrpcControllerRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#grpccontrollerregistry)
 
 ## `IArtifactGroup`
 
@@ -106,6 +110,10 @@ The declarations are on 2 pages; each export below links to its own.
 ## `RepositoryRegistry`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#repositoryregistry)
+
+## `RestControllerRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#restcontrollerregistry)
 
 ## `service`
 

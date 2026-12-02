@@ -39,9 +39,11 @@ export type {
   ArtifactRegistry,
   ControllerRegistry,
   DatasourceRegistry,
+  GrpcControllerRegistry,
   IArtifactMetadata,
   IArtifactRegistrationOptions,
   ModelRegistry,
   RepositoryRegistry,
+  RestControllerRegistry,
   TBindingScope,
 } from '@/helpers/inversion';

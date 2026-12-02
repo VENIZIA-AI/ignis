@@ -792,42 +792,6 @@ export declare class GrantBuilder extends BaseHelper {
 
 Source: `packages/kernel/src/base/auth/authorize/builders/grant.builder.ts`
 
-## `GrpcControllerRegistry`
-
-*class*
-
-The gRPC side of the controllers: what a gRPC controller declared and its rpcs.
-
-```ts
-export declare class GrpcControllerRegistry {
-    private readonly controllers;
-    constructor(opts: {
-        controllers: ControllerRegistry;
-    });
-    /** The metadata of a gRPC controller; `undefined` for any other. */
-    metadata(opts: {
-        target: object;
-    }): IGrpcControllerMetadata | undefined;
-    rpcs(opts: {
-        target: object;
-    }): Map<string | symbol, IRpcMetadata> | undefined;
-    rpc(opts: {
-        target: object;
-        methodName: string | symbol;
-    }): IRpcMetadata | undefined;
-    has(opts: {
-        target: object;
-    }): boolean;
-    addRpc(opts: {
-        target: object;
-        methodName: string | symbol;
-        configs: IRpcMetadata;
-    }): void;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
-
 ## `IApplication`
 
 *interface*
@@ -1011,3 +975,19 @@ export interface IAuthenticationStrategy<E extends Env = Env> {
 ```
 
 Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
+
+## `IAuthorizationDomainSource`
+
+*interface*
+
+Declarative description of where to read the request domain from.
+
+```ts
+export interface IAuthorizationDomainSource {
+    from: TAuthorizationDomainSource;
+    key: string;
+    type: string;
+}
+```
+
+Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`

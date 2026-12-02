@@ -4,14 +4,14 @@ import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { IRpcMetadata } from '@venizia/ignis-kernel';
 
-describe('GrpcControllerMetadataMixin', () => {
+describe('MetadataRegistry.controllers.grpc', () => {
   const registry = MetadataRegistry.getInstance();
 
   beforeEach(() => {
     registry.clearAll();
   });
 
-  describe('addRpc / getRpc', () => {
+  describe('addRpc / rpc', () => {
     test('should store unary RPC metadata', () => {
       class Ctrl1 {}
       const configs: IRpcMetadata = {

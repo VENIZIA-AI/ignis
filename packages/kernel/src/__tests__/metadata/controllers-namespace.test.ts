@@ -1,11 +1,12 @@
 import { ControllerTransports } from '@/base/controllers/common/constants';
+import type { IAuthRouteConfig } from '@/base/controllers/common/types';
 import { MetadataRegistry } from '@/helpers/inversion';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 const { controllers } = MetadataRegistry.getInstance();
 
-const route = (path: string) => ({ path, method: 'get' as const, responses: {} });
+const route = (path: string): IAuthRouteConfig => ({ path, method: 'get', responses: {} });
 
 describe('MetadataRegistry.controllers', () => {
   test('metadata is stored on the class and read along the prototype chain', () => {
@@ -163,6 +164,33 @@ describe('MetadataRegistry.controllers', () => {
     expect(controllers.grpc.rpcs({ target: class Bare {} })).toBeUndefined();
   });
 
+  test('a subclass that re-registers an inherited method name changes only its own copy', () => {
+    class Base {}
+    class Sub extends Base {}
+    controllers.rest.addRoute({ target: Base.prototype, methodName: 'a', configs: route('/a') });
+    controllers.rest.addRoute({ target: Base.prototype, methodName: 'b', configs: route('/b') });
+    controllers.rest.addRoute({ target: Sub.prototype, methodName: 'a', configs: route('/a-sub') });
+
+    expect([...(controllers.rest.routes({ target: Sub.prototype })?.keys() ?? [])]).toEqual([
+      'a',
+      'b',
+    ]);
+    expect(controllers.rest.route({ target: Sub.prototype, methodName: 'a' })?.path).toBe('/a-sub');
+    expect(controllers.rest.route({ target: Base.prototype, methodName: 'a' })?.path).toBe('/a');
+  });
+
+  test('two setMetadata calls on one class merge, the later value winning', () => {
+    class Twice {}
+    controllers.setMetadata({ target: Twice, metadata: { path: '/one', tags: ['x'] } });
+    controllers.setMetadata({ target: Twice, metadata: { path: '/two', description: 'd' } });
+
+    expect(controllers.metadata({ target: Twice })).toEqual({
+      path: '/two',
+      tags: ['x'],
+      description: 'd',
+    });
+  });
+
   test('the flat members answer from the same stores until they are removed', () => {
     const registry = MetadataRegistry.getInstance();
     class Flat {}
@@ -195,5 +223,25 @@ describe('MetadataRegistry.controllers', () => {
       controllers.grpc.rpc({ target: Flat.prototype, methodName: 'p' }),
     );
     expect(registry.hasRpcs({ target: Flat.prototype })).toBe(true);
+  });
+
+  test('the flat members answer empty for a class with nothing stored', () => {
+    const registry = MetadataRegistry.getInstance();
+    class Bare {}
+    class Remote {}
+    controllers.setMetadata({
+      target: Remote,
+      metadata: { path: '/remote', transport: ControllerTransports.GRPC, service: {} },
+    });
+
+    expect(registry.getControllerMetadata({ target: Bare })).toBeUndefined();
+    expect(registry.getRoutes({ target: Bare.prototype })).toBeUndefined();
+    expect(registry.getRoute({ target: Bare.prototype, methodName: 'x' })).toBeUndefined();
+    expect(registry.hasRoutes({ target: Bare.prototype })).toBe(false);
+    expect(registry.getRpcs({ target: Bare.prototype })).toBeUndefined();
+    expect(registry.getRpc({ target: Bare.prototype, methodName: 'x' })).toBeUndefined();
+    expect(registry.hasRpcs({ target: Bare.prototype })).toBe(false);
+    expect(registry.getRestControllerMetadata({ target: Remote })).toBeUndefined();
+    expect(registry.getGrpcControllerMetadata({ target: Remote })?.path).toBe('/remote');
   });
 });

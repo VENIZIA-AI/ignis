@@ -466,6 +466,42 @@ export declare class DatasourceRegistry {
 
 Source: `packages/kernel/src/helpers/inversion/registries/datasource.registry.ts`
 
+## `GrpcControllerRegistry`
+
+*class*
+
+The gRPC side of the controllers: what a gRPC controller declared and its rpcs.
+
+```ts
+export declare class GrpcControllerRegistry {
+    private readonly controllers;
+    constructor(opts: {
+        controllers: ControllerRegistry;
+    });
+    /** The metadata of a gRPC controller; `undefined` for any other. */
+    metadata(opts: {
+        target: object;
+    }): IGrpcControllerMetadata | undefined;
+    rpcs(opts: {
+        target: object;
+    }): Map<string | symbol, IRpcMetadata> | undefined;
+    rpc(opts: {
+        target: object;
+        methodName: string | symbol;
+    }): IRpcMetadata | undefined;
+    has(opts: {
+        target: object;
+    }): boolean;
+    addRpc(opts: {
+        target: object;
+        methodName: string | symbol;
+        configs: IRpcMetadata;
+    }): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
+
 ## `IArtifactGroup`
 
 *interface*

@@ -108,7 +108,7 @@ class RegistryAccountController {}
 // ---------------------------------------------------------------------------------------------
 
 describe('MetadataRegistry - routes', () => {
-  test('getRoutes preserves registration order', () => {
+  test('rest.routes preserves registration order', () => {
     const routes = registry.controllers.rest.routes({ target: RegistryFirstController.prototype });
     const paths = Array.from(routes?.values() ?? []).map((route) => route.path);
 
@@ -168,7 +168,7 @@ describe('MetadataRegistry - routes', () => {
     expect(routes?.get('route')?.path).toBe('/v2');
   });
 
-  test('hasRoutes/getRoute round-trip a registered route', () => {
+  test('rest.has and rest.route round-trip a registered route', () => {
     expect(registry.controllers.rest.has({ target: RegistryFirstController.prototype })).toBe(true);
     expect(
       registry.controllers.rest.route({
@@ -183,7 +183,7 @@ describe('MetadataRegistry - routes', () => {
 });
 
 describe('MetadataRegistry - controller metadata', () => {
-  test('setControllerMetadata round-trips path + transport', () => {
+  test('controllers.setMetadata round-trips path + transport', () => {
     const metadata = registry.controllers.metadata({ target: RegistryAccountController });
 
     expect(metadata?.path).toBe('/registry-accounts');
