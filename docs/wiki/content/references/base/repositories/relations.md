@@ -31,7 +31,7 @@ const user = await userRepository.findOne({
 ```
 
 > [!NOTE]
-> An `include` reads the main rows and every related level in one SQL statement, built by IGNIS as a Drizzle Core select; related rows travel as JSON. A read with `fields` and no `include` is one Core select too. `canUseCoreAPI` in `ReadableRelationalRepository` still picks the plain path for a read with neither. See [Performance Optimization](./advanced#performance-optimization).
+> An `include` builds one SQL statement with a Drizzle Core select: main rows plus every related level, with related rows as JSON. A read with `fields` and no `include` is also one Core select. `canUseCoreAPI` in `ReadableRelationalRepository` picks the plain path when a read has neither. See [Performance Optimization](./advanced#performance-optimization).
 
 ## `TInclusion` options
 
@@ -47,54 +47,73 @@ Each element of the `include` array accepts:
 
 ## How an include is read
 
-Each level reads its own table with its own `where`, `order`, `limit` and `offset`. The main table's columns are read as in a read without `include`. A related record gives one object, or `null` when there is none; a related list with no rows gives an empty list. Related values are turned back into what the driver gives for the column, with the exceptions below.
+### Reading
+
+Each level reads its own table with its own `where`, `order`, `limit` and `offset`. Main table columns are read as in a read without include.
+
+A related record gives one object, or `null` when none. A related list with no rows gives an empty list.
+
+Related values are turned back into what the driver gives for the column, with the exceptions listed below.
+
+### Matching
 
 The database compares the parent's key columns with the child's, all of them when there are several. A null key matches nothing.
 
-### What is refused before any SQL runs
+### Refusals before any SQL
 
 | Case | Why |
 |---|---|
 | Key lists that are empty or of different lengths | The relation cannot be matched |
 | A key column that belongs to another table object | The relation names a table it does not read |
-| A related table object that is not registered in the schema, or a second table object with the same name | The relation cannot be told apart |
+| A related table object not registered in the schema, or a second table object with the same name | The relation cannot be told apart |
 | An include through a table that several models share | Hidden columns and the row scope of the related rows are unknown. Give the table one model |
-| More than 100 columns and relations on one level below the main table | The statement has a fixed size limit (the main table has no such limit) |
+| More than 100 columns and relations on one level below the main table | Fixed size limit of the statement (the main table has no such limit) |
 | A name that starts with `__ignis_` | The prefix is reserved for IGNIS |
-| A column type that cannot be carried exactly (PostgreSQL, see below) | A wrong value is worse than a refusal |
+| A column type that cannot be carried exactly (PostgreSQL) | A wrong value is worse than a refusal |
 
-Register all tables before the first read, and register the exact table object the relation uses. Changing a schema object after its first read is not supported.
+Rule: register all tables before the first read, and register the exact table object the relation uses. Changing a schema object after its first read is not supported.
 
 ### Order
 
 | Order | Guaranteed? |
 |---|---|
 | Plain columns, ascending or descending, on main rows and related rows at every level | Yes |
-| Rows with equal sort values, unless the order includes a column that tells them apart | No; any order |
-| An order that is raw SQL, a JSON path, or a node the application built itself | Not guaranteed on a related level |
+| Rows with equal sort values, unless the order has a column that tells them apart | No; any order |
+| An order that is raw SQL, a JSON path, or a node the application built | Not guaranteed on a related level |
 
-Order by a column, not by a position (`order by 3`): a position can mean something else than it does in a read without `include`. An application must not change an order node IGNIS built; build a new one.
+Order by a column, not by a position (`order by 3`): a position may mean something else in a read without include. Never change an order node IGNIS built; build a new one.
 
-### Column types on related rows
+### Column types (PostgreSQL)
 
-PostgreSQL carries these exactly: integers, serial types, boolean, text, varchar, char, uuid, inet, cidr, macaddr, macaddr8, bigint, numeric, date, time, timestamp (with or without time zone), interval, real, double precision, json, jsonb, bytea, enums, Drizzle point, line and binary vector columns, and one-dimensional arrays of integer, smallint, boolean, text, varchar or uuid. Any other type is refused with `Column '<table>.<column>' has a type that cannot be included exactly`; do not select that column on related rows, or read it in a separate query.
+Carried exactly: integers, serial types, boolean, text, varchar, char, uuid, inet, cidr, macaddr, macaddr8, bigint, numeric, date, time, timestamp (with or without time zone), interval, real, double precision, json, jsonb, bytea, enums, Drizzle point, line and binary vector columns, and one-dimensional arrays of integer, smallint, boolean, text, varchar or uuid.
 
-SQLite stores a type with each value, so no column type is refused: each related value is carried by its stored type (integer, real, text or blob). An integer too large for a safe JavaScript number is an error, as in a plain read. A value that cannot be read back is an error, not a wrong value. A UTF-16 SQLite database is refused for an include.
+Any other type is refused with the error:
 
-### Values that can differ from a read without include
+```
+Column '<table>.<column>' has a type that cannot be included exactly.
+```
+
+Fix: do not select that column on related rows, or read it in a separate query.
+
+### SQLite
+
+No column type is refused. Each related value is carried by its stored type (integer, real, text or blob). An integer too large for a safe JavaScript number is an error, as in a plain read. A value that cannot be read back is an error, not a wrong value. A UTF-16 SQLite database is refused for an include.
+
+### Values that differ from a read without include
 
 | Driver | Column or value | In an include | Plain read |
 |---|---|---|---|
-| PGlite | `bytea` | `Buffer` | `Uint8Array` |
-| PGlite | custom `int8` | text | `bigint` |
+| PGlite | bytea | `Buffer` | `Uint8Array` |
+| PGlite | custom int8 | text | `bigint` |
 | postgres-js | null element of a text array | `null` | the text `"NULL"` |
-| SQLite | `-0.0` | `0` | not confirmed |
+| SQLite | -0.0 | `0` | not confirmed |
 
-An application's own driver parsers are not applied to related values. This was checked on local libsql, PGlite, `pg` and postgres-js; other setups were not checked.
+An application's own driver parsers are not applied to related values. Checked on local libsql, PGlite, pg and postgres-js; other setups were not checked.
 
 ### SQLite version
 
-A SQLite connector is asked once whether its parser accepts an order inside `json_group_array(... order by ...)`. If it does, a related list keeps its order inside the aggregate. If it does not, SQLite numbers the rows of a related list with `row_number() over (...)`, a window function, and the reader sorts by that number. The question is one statement that reads no table. The answer is remembered for that connector, and each transaction's connector asks once for itself. Only a syntax error means "no"; any other error reaches the caller. The engine's version number is not used, and a remote libSQL server of the checked version answered "no". Both forms return the same rows. Window functions came with SQLite 3.25.0 (2018-09-15), and the JSON functions an include uses are built in by default from 3.38.0 (2022-02-22) (sqlite.org, "Window Functions" and "JSON Functions"). The remote libSQL server used in the checks ran 3.47.0. The version of other remote or embedded SQLite builds is not confirmed.
+Both ways of keeping a related list's order return the same rows. Window functions came with SQLite 3.25.0 (2018-09-15); the JSON functions an include uses are built in by default from 3.38.0 (2022-02-22). The remote libSQL server used in the checks ran 3.47.0. The version of other remote or embedded SQLite builds is not confirmed.
+
 
 ## Declaring relations on a model
 

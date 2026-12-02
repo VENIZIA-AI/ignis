@@ -708,8 +708,62 @@ catch rather than prove it absent.
 
 ## Include statement and virtual columns
 
-**`include` is one Core select** (`relational/core/query/include-statement.ts`, `IncludeStatement.build` then `toSelection`; both executors' `findMany` and `findFirst` call it). Drizzle's relational query API is not used. Each related level is a correlated subquery that returns JSON (PostgreSQL: `json_build_array` and `array_to_json(array(select ...))`; SQLite: `json_array` and `json_group_array`), cast to text so no application JSON parser reads it. The root's columns are read as in a plain read. A column is written into the JSON by a codec: PostgreSQL by SQL type name (`POSTGRES` map, `TEXT_COLUMNS`, `ARRAY_ELEMENTS`; an unlisted type is refused with `cannot be included exactly`); SQLite by the stored type (`sqliteValue`: a one-letter tag for text, real and blob). SQLite keeps the sort of a many level inside `json_group_array(... order by ...)` when `SqliteQueryExecutor.hasOrderedAggregate` says the connector accepts it (one probe `select json_group_array(x order by x) ... from (select 1 as x)` per connector, cached in a WeakMap; only a syntax error means no, any other error reaches the caller; the version number is not used, the remote libSQL server proves it unreliable); otherwise (`IBuildIncludeOptions.isOrderInAggregate` false) it numbers the rows with `row_number() over (order by ...)` after the level's own limit (window functions: SQLite 3.25.0, sqlite.org; JSON functions built in: 3.38.0) and the reader sorts by that number (`RelationRows.byRank`). Limits and refusals, all a 500 `[IncludeStatement] ...` before SQL runs: `MAX_ITEMS` = 100 columns and relations per level below the root (`json_array` takes 127 arguments), the reserved prefix `__ignis_`, empty or unequal key lists, keys of another table object, an unregistered or twice-declared table, `extras` that IGNIS did not build. `SqliteQueryExecutor.assertUtf8` refuses a UTF-16 database once per connector. `IncludeQuery.prepare` (`include-query.ts`) checks the tree and leaves hidden columns out at every level; Any level of an include whose table is not the registered object of its name, a leaf too, is refused (`declared more than once`). `query/refusal.ts` holds the one `refuse`, `RESERVED_PREFIX` and engine type of `include-statement.ts` and `virtual-columns.ts`; `TableConfig.tableOf` reads the table's name and schema without running Drizzle's extra-config callback. `ScopeThroughLink.entryOf` refuses an include through a table that several models share (no name fallback), also for a schema written by hand. `VirtualColumns.assertEntry` runs once per declaration at datasource discovery and again when a read meets a hand-given schema; PostgreSQL reads `integer`, `real` and `json` virtual columns as text (`sendsAsText`) and decodes them strictly. Model names: a key held by another class is refused; a subclass with the same Drizzle schema takes it over (`registerModel`).
+In `include`, one Core select drives both executors: each related level is a correlated subquery that returns JSON, cast to text so no application JSON parser reads it.
 
-**Virtual columns** (`core/query/virtual-columns.ts`, `VirtualColumns`; kernel `IVirtualColumn`, `VirtualColumnTypes`: text, integer, real, boolean, json). Declared in `settings.properties.virtual` as `{ sql: ({ table }) => SQL, type }`. `assertDeclared` runs when the repository is built and refuses a name that is a column, a relation or starts with `__ignis_`, an unknown type, and an `sql` that does not return a Drizzle `SQL`. The default read selects none; `fields` names them. `buildQuery` moves each named one from `columns` to `extras` as an expression marked in a WeakMap by object identity (`VirtualColumns.find`); `planBuiltQuery` accepts marked entries only, so an application's own `extras` stay refused. `FilterBuilder.resolveVirtual` leaves hidden virtual columns out, so `where` or `order` on one answers as an unknown name; on a visible one it is a 400 "read-only". A value that does not fit its type is a 500. `SearchRepository` refuses a model that declares `virtual`. `VirtualSchema.extend` (kernel controller factory) adds each visible virtual column to the OpenAPI select schema as an optional, nullable, typed property.
+| Item | Rule or fact |
+|---|---|
+| Core select | `include` is one Core select (`relational/core/query/include-statement.ts`, `IncludeStatement.build` then `toSelection`); both executors' `findMany` and `findFirst` call it |
+| Drizzle API | Drizzle's relational query API is not used |
+| PostgreSQL JSON build | `json_build_array` and `array_to_json(array(select ...))` |
+| SQLite JSON build | `json_array` and `json_group_array` |
+| Root columns | The root's columns are read as in a plain read |
+| PostgreSQL codec | A column is written into the JSON by a codec keyed by SQL type name (`POSTGRES` map, `TEXT_COLUMNS`, `ARRAY_ELEMENTS`); an unlisted type is refused with `cannot be included exactly` |
+| SQLite codec | Keyed by the stored type (`sqliteValue`: a one-letter tag for text, real and blob) |
+| SQLite ordered aggregate | The sort of a many level stays inside `json_group_array(... order by ...)` when `SqliteQueryExecutor.hasOrderedAggregate` says the connector accepts it - one probe `select json_group_array(x order by x) ... from (select 1 as x)` per connector, cached in a WeakMap; only a syntax error means no, any other error reaches the caller; the version number is not used, the remote libSQL server proves it unreliable |
+| SQLite fallback ordering | Otherwise (`IBuildIncludeOptions.isOrderInAggregate` false) rows are numbered with `row_number() over (order by ...)` after the level's own limit (window functions: SQLite 3.25.0, sqlite.org; JSON functions built in: 3.38.0) and the reader sorts by that number (`RelationRows.byRank`) |
+| `MAX_ITEMS` | 100 columns and relations per level below the root (`json_array` takes 127 arguments) |
+| Refusals | All a 500 `[IncludeStatement] ...` before SQL runs: the reserved prefix `__ignis_`, empty or unequal key lists, keys of another table object, an unregistered or twice-declared table, `extras` that IGNIS did not build |
+| UTF-8 check | `SqliteQueryExecutor.assertUtf8` refuses a UTF-16 database once per connector |
+| `IncludeQuery.prepare` | `IncludeQuery.prepare` (`include-query.ts`) checks the tree and leaves hidden columns out at every level |
+| Declared object | Any level of an include whose table is not the registered object of its name, a leaf too, is refused (`declared more than once`) |
+| Shared source | `query/refusal.ts` holds the one `refuse`, `RESERVED_PREFIX` and engine type of `include-statement.ts` and `virtual-columns.ts` |
+| Table name reading | `TableConfig.tableOf` reads the table's name and schema without running Drizzle's extra-config callback |
+| Shared-model include | `ScopeThroughLink.entryOf` refuses an include through a table that several models share (no name fallback), also for a schema written by hand |
+| Virtual columns check | `VirtualColumns.assertEntry` runs once per declaration at datasource discovery and again when a read meets a hand-given schema |
+| PostgreSQL virtual columns | PostgreSQL reads `integer`, `real` and `json` virtual columns as text (`sendsAsText`) and decodes them strictly |
+| Model names | A key held by another class is refused; a subclass with the same Drizzle schema takes it over (`registerModel`) |
 
-**Equality with an SQL operand** (`FilterBuilder.toGroupedCondition`): an `eq` or `in` whose operand holds SQL is written as `(<condition>\n)`, so the operand cannot change how the condition groups with its neighbours; the newline ends a trailing `--` comment.
+**Virtual columns** (`core/query/virtual-columns.ts`, `VirtualColumns`) are declared in `settings.properties.virtual` as `{ sql: ({ table }) => SQL, type }`.
+
+| Item | Rule or fact |
+| --- | --- |
+| `IVirtualColumn` | The kernel type. |
+| `VirtualColumnTypes` | text, integer, real, boolean, json. |
+| `assertDeclared` | Runs when the repository is built. |
+| `assertDeclared` | Refuses a name that is a column. |
+| `assertDeclared` | Refuses a name that is a relation. |
+| `assertDeclared` | Refuses a name that starts with `__ignis_`. |
+| `assertDeclared` | Refuses an unknown type. |
+| `assertDeclared` | Refuses an `sql` that does not return a Drizzle `SQL`. |
+| Default read | Selects none. |
+| `fields` | Names the virtual columns to select. |
+| `buildQuery` | Moves each named virtual column from `columns` to `extras` as an expression marked in a WeakMap by object identity (`VirtualColumns.find`). |
+| `planBuiltQuery` | Accepts marked entries only. |
+| `planBuiltQuery` | An application's own `extras` stay refused. |
+| `FilterBuilder.resolveVirtual` | Leaves hidden virtual columns out. |
+| `where` or `order` on a hidden virtual column | Answers as an unknown name. |
+| `where` or `order` on a visible virtual column | 400 "read-only". |
+| A value that does not fit its type | 500. |
+| `SearchRepository` | Refuses a model that declares `virtual`. |
+| `VirtualSchema.extend` | A kernel controller factory. |
+| `VirtualSchema.extend` | Adds each visible virtual column to the OpenAPI select schema as an optional, nullable, typed property. |
+
+**Equality with an SQL operand** - an `eq` or `in` whose operand holds SQL is wrapped so it cannot alter grouping.
+
+| Item | Rule or fact |
+|---|---|
+| Where | `FilterBuilder.toGroupedCondition` |
+| Which operators | `eq` and `in` whose operand holds SQL |
+| How the condition is written | `(<condition>\n)` - parenthesized with a trailing newline |
+| Why the parentheses | The operand cannot change how the condition groups with its neighbours |
+| Why the newline | It ends a trailing `--` comment |
