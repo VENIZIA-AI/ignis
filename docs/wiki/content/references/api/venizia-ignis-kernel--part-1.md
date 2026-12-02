@@ -256,6 +256,54 @@ export declare class ArtifactIndexFields extends ConstClass {
 
 Source: `packages/kernel/src/base/applications/common/constants.ts`
 
+## `ArtifactRegistry`
+
+*class*
+
+The one place that knows what an artifact is: the classes a stereotype decorated, the registration options each
+carries and the `@provide` methods. Built-in and custom (`ArtifactTypes.define`) types are queried the same way.
+
+```ts
+export declare class ArtifactRegistry {
+    /** Every class a stereotype decorated, in decoration order - which is import order, and is identical in a bundle. Registration order still comes from `order` and the configuration sort. */
+    private discovered;
+    /** Records the options of a class and adds it to the discovery list, once. */
+    register<Target extends object = object, ApplicationType = unknown>(opts: {
+        target: Target;
+        metadata: IArtifactMetadata<ApplicationType>;
+    }): void;
+    /** Own metadata only: a subclass of a decorated class is not itself an artifact. */
+    get<Target extends object = object>(opts: {
+        target: Target;
+    }): IArtifactMetadata | undefined;
+    has<Target extends object = object>(opts: {
+        target: Target;
+    }): boolean;
+    /**
+     * The discovered classes in decoration order, narrowed by `type` and/or `namespace` (the namespace a class binds
+     * under: its own `binding.namespace`, else the one its type maps to). A type or namespace nothing uses gives `[]`.
+     */
+    list(opts?: {
+        type?: string;
+        namespace?: string;
+    }): ReadonlyArray<object>;
+    /** The built-in types followed by the ones the application declared with `ArtifactTypes.define`. */
+    types(): string[];
+    addProvide<Target extends object = object>(opts: {
+        target: Target;
+        metadata: IProvideMetadata;
+    }): void;
+    provides<Target extends object = object>(opts: {
+        target: Target;
+    }): IProvideMetadata[];
+    /** Tests only: the list is process-wide and a suite that decorates classes would leak into the next one. */
+    reset(): void;
+    private namespaceOf;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/artifact.registry.ts`
+
 ## `authenticate`
 
 *const*
@@ -940,195 +988,3 @@ export declare class AuthorizationPermissionBuilder {
 ```
 
 Source: `packages/kernel/src/base/auth/authorize/builders/permission.builder.ts`
-
-## `AuthorizationPolicyBuilder`
-
-*class*
-
-Static factories for the `PolicyDefinition` rows behind each edge kind in `AuthorizationPolicyVariants` (grant, role assignment, domain join, inheritance). Returns plain row objects; nothing is persisted.
-
-```ts
-export declare class AuthorizationPolicyBuilder {
-    static readonly ACTION_PRINCIPAL = "Action";
-    /** A domain as the two columns that store it. `ANY_MEMBER` normalises to null - admitting both spellings would leave one state reachable two ways. */
-    private static splitDomain;
-    /** A grant (casbin `p`): role/user -> permission, carrying action + effect + domain. A null `domain` means `ANY_MEMBER` (adapter default); pass a scope literal or a typed `{ type, id }` domain. */
-    static grant(opts: {
-        subject: {
-            type: string;
-            id: IdType;
-        };
-        permission: {
-            type: string;
-            id: IdType;
-        };
-        action: string;
-        domain?: TNullable<TPolicyDomainInput>;
-        effect: TAuthorizationDecision;
-    }): TBuilderGrantRow;
-    /** A subset grant (casbin `p` x N): role/user -> resource node with the granted operations in metadata. `action` is fixed to the CUSTOM sentinel; the adapter expands `ops` at read time. */
-    static customGrant(opts: {
-        subject: {
-            type: string;
-            id: IdType;
-        };
-        permission: {
-            type: string;
-            id: IdType;
-        };
-        ops: string[];
-        domain?: TNullable<TPolicyDomainInput>;
-        effect: TAuthorizationDecision;
-    }): TBuilderCustomGrantRow;
-    /** Assign a role to a user (casbin `g`). `domain` null ⇒ `*` (every domain). */
-    static assignRole(opts: {
-        user: {
-            type: string;
-            id: IdType;
-        };
-        role: {
-            type: string;
-            id: IdType;
-        };
-        domain?: TNullable<TPolicyDomainInput>;
-    }): {
-        domainType: TNullable<string>;
-        domainId: TNullable<IdType>;
-        variant: "assign_role";
-        subjectType: string;
-        subjectId: IdType;
-        targetType: string;
-        targetId: IdType;
-    };
-    /** A user joins a domain (casbin `g2`) - backs the `ANY_MEMBER` grant scope. */
-    static joinDomain(opts: {
-        user: {
-            type: string;
-            id: IdType;
-        };
-        domain: {
-            type: string;
-            id: IdType;
-        };
-    }): {
-        variant: "join_domain";
-        subjectType: string;
-        subjectId: IdType;
-        targetType: string;
-        targetId: IdType;
-    };
-    /** A role inherits another role (casbin `g`, shared relation with assign_role). */
-    static roleInherits(opts: {
-        child: {
-            type: string;
-            id: IdType;
-        };
-        parent: {
-            type: string;
-            id: IdType;
-        };
-    }): {
-        variant: "role_inherits";
-        subjectType: string;
-        subjectId: IdType;
-        targetType: string;
-        targetId: IdType;
-    };
-    /** A resource inherits another (casbin `g4`): a grant on the PARENT covers the CHILD. Many-to-many - a subject may inherit several module parents, one edge each. */
-    static resourceInherits(opts: {
-        child: {
-            type: string;
-            id: IdType;
-        };
-        parent: {
-            type: string;
-            id: IdType;
-        };
-    }): {
-        variant: "resource_inherits";
-        subjectType: string;
-        subjectId: IdType;
-        targetType: string;
-        targetId: IdType;
-    };
-    /** An action inherits another (casbin `g5`): the child action is implied by the parent, e.g. read ⊂ manage. */
-    static actionInherits(opts: {
-        child: TAuthorizationAction;
-        parent: TAuthorizationAction;
-    }): {
-        variant: "action_inherits";
-        subjectType: string;
-        subjectId: TAuthorizationAction;
-        targetType: string;
-        targetId: TAuthorizationAction;
-    };
-    /** All `action_inherits` rows for the standard {@link AuthorizationActions.LATTICE}. Seed once, idempotently. */
-    static actionLattice(): {
-        variant: "action_inherits";
-        subjectType: string;
-        subjectId: TAuthorizationAction;
-        targetType: string;
-        targetId: TAuthorizationAction;
-    }[];
-    /** A domain inherits another (casbin `g3`): a grant in the parent domain cascades to the child. e.g. Merchant ⊂ Organizer. */
-    static domainInherits(opts: {
-        child: {
-            type: string;
-            id: IdType;
-        };
-        parent: {
-            type: string;
-            id: IdType;
-        };
-    }): {
-        variant: "domain_inherits";
-        subjectType: string;
-        subjectId: IdType;
-        targetType: string;
-        targetId: IdType;
-    };
-    /** Build a role's coarse grant rows from resolved permission ids. The caller resolves each `resourceCode` (subject/module) to a `Permission` and supplies the lookup; unresolved codes are skipped. */
-    static roleGrants(opts: {
-        role: {
-            type: string;
-            id: IdType;
-        };
-        permission: {
-            type: string;
-            idByCode: ReadonlyMap<string, string>;
-        };
-        grants: ReadonlyArray<{
-            resourceCode: string;
-            action: string;
-            domain?: TNullable<TPolicyDomainInput>;
-            effect: TAuthorizationDecision;
-        }>;
-    }): TBuilderGrantRow[];
-}
-
-/**
- * Explicit on purpose: `TAuthorizationDecision` is `Extract<TValueOf<T>, string | number>`, and its
- * literal members widen to `string` when a method's return type is inferred rather than declared.
- * Without this annotation `grant()`'s `effect` stops satisfying `PolicyDefinition`'s narrowed column.
- * Not exported - `TGrantRow`/`TCustomGrantRow` already name unrelated adapter-side row shapes
- * downstream; consumers derive this shape via `ReturnType<typeof AuthorizationPolicyBuilder.grant>`.
- */
-type TBuilderGrantRow = {
-    variant: typeof AuthorizationPolicyVariants.GRANT.action;
-    subjectType: string;
-    subjectId: IdType;
-    targetType: string;
-    targetId: IdType;
-    action: string;
-    effect: TAuthorizationDecision;
-    domainType: TNullable<string>;
-    domainId: TNullable<IdType>;
-};
-
-type TBuilderCustomGrantRow = Omit<TBuilderGrantRow, 'action'> & {
-    action: typeof AuthorizationActions.CUSTOM;
-    metadata: TSubsetGrantMetadata;
-};
-```
-
-Source: `packages/kernel/src/base/auth/authorize/builders/policy.builder.ts`
