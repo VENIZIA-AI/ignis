@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-366 exports, 366 with TSDoc. 87 more are re-exported from other entries (listed at the end).
+367 exports, 367 with TSDoc. 90 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -787,10 +787,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modelauthorization)
 
-## `ModelRegistry`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modelregistry)
-
 ## `ModelTypes`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modeltypes)
@@ -817,15 +813,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `OpenApiSchemas`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#openapischemas)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischemas)
 
 ## `OrderBySchema`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#orderbyschema)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#orderbyschema)
 
 ## `patch`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#patch)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#patch)
 
 ## `PersistableCrudController`
 
@@ -1143,6 +1139,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tdatasourceopenmode)
 
+## `TDataSourceRef`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tdatasourceref)
+
 ## `TDecoratorModelTarget`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tdecoratormodeltarget)
@@ -1357,7 +1357,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRepositoryPersistObject`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trepositorypersistobject)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trepositorypersistobject)
 
 ## `TRequestContextResolver`
 
@@ -1439,6 +1439,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tsignuprequest)
 
+## `TStoredRepositoryMetadata`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tstoredrepositorymetadata)
+
 ## `TSubsetGrantMetadata`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tsubsetgrantmetadata)
@@ -1495,6 +1499,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `configuration` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DataRangeUtility` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `datasource` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `DatasourceRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DataSourceRoot` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_MAX_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
@@ -1520,10 +1525,12 @@ The declarations are on 9 pages; each export below links to its own.
 - `IUpdatableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `MetadataRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `model` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `ModelRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `provide` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `QueryOperators` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `repository` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `RepositoryOperationScopes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `RepositoryRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `RepositoryTypes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `RequestFilterParts` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `ResolverUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

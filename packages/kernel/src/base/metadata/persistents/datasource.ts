@@ -48,6 +48,6 @@ export const datasource = (metadata?: IDataSourceMetadata): ClassDecorator => {
       type: ArtifactTypes.DATASOURCE,
       ...InjectableUtility.pickRegistrationOptions({ metadata: metadata ?? {} }),
     })(target);
-    MetadataRegistry.getInstance().setDataSourceMetadata({ target, metadata });
+    MetadataRegistry.getInstance().datasources.setMetadata({ target, metadata });
   };
 };

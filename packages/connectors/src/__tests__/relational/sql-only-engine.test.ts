@@ -107,7 +107,7 @@ const buildApplication = (): GizmoApplication => {
 
 describe('an engine that only runs SQL extends AbstractRelationalDataSource', () => {
   test('the application opens it, injects it, reads rows through its connector and closes it, with no schema discovery', async () => {
-    const buildSchema = spyOn(MetadataRegistry.getInstance(), 'buildSchema');
+    const buildSchema = spyOn(MetadataRegistry.getInstance().datasources, 'schema');
     const application = buildApplication();
     application.dataSource(GizmoDataSource);
     application.service(RevenueService);

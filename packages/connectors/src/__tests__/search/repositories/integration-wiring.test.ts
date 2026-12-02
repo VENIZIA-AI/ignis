@@ -107,7 +107,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
 
     test('the registered repository binding round-trips model + dataSource', () => {
       const registry = MetadataRegistry.getInstance();
-      const binding = registry.getRepositoryBinding({ name: ProductSearchRepository.name });
+      const binding = registry.repositories.binding({ name: ProductSearchRepository.name });
 
       expect(binding).toBeDefined();
       expect(binding?.model).toBe(ProductDocument);
@@ -135,7 +135,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
       expect(schema['Product']).toBeUndefined();
     });
 
-    // `datasourceModels` is keyed by the datasource CLASS NAME, so a same-named class in another
+    // `datasources` also finds the models attached under a string equal to the datasource's name, so a same-named class in another
     // test file merges its models into this one's set - and the whole suite shares one
     // realm-anchored MetadataRegistry. An exact set, not a spot check: a spot check stays green
     // through a merge and leaves the collision to be discovered by whichever assertion the next
@@ -153,9 +153,9 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
     test('both @repository bindings were registered for the dual-schema entity', () => {
       const registry = MetadataRegistry.getInstance();
 
-      expect(registry.getRepositoryBinding({ name: ProductSqlRepository.name })).toBeDefined();
+      expect(registry.repositories.binding({ name: ProductSqlRepository.name })).toBeDefined();
       expect(
-        registry.getRepositoryBinding({ name: ProductDualSearchRepository.name }),
+        registry.repositories.binding({ name: ProductDualSearchRepository.name }),
       ).toBeDefined();
     });
   });

@@ -496,7 +496,7 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
         }
       }
       datasource({ driver: context.driver })(ProbeSource);
-      MetadataRegistry.getInstance().registerRepositoryBinding({
+      MetadataRegistry.getInstance().repositories.bind({
         repository: class ProbeRepository {},
         model: probe,
         dataSource: ProbeSource,

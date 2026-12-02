@@ -510,7 +510,7 @@ export abstract class RestApplication<
         // A family on `DataSourceRoot` does not read `@datasource` metadata, so the boot reads the declaration itself: `first-use` on a family that cannot honour it is refused by `deferOpen`, never ignored.
         const isDeclaredDeferred =
           namespace === BindingNamespaces.DATASOURCE &&
-          MetadataRegistry.getInstance().getDataSourceMetadata({ target: instance.constructor })
+          MetadataRegistry.getInstance().datasources.metadata({ target: instance.constructor })
             ?.open?.on === DataSourceOpenModes.FIRST_USE;
 
         if (

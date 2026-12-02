@@ -185,7 +185,7 @@ export interface IModelRegistryEntry<Model extends AbstractEntity = AbstractEnti
     table?: IModelTable;
     /** Lazy resolver to avoid circular deps. Resolved when DataSource builds schema. */
     relationsResolver?: TValueOrResolver<Array<unknown>>;
-    /** Cache populated on first buildSchema() call. */
+    /** Cache populated on first `datasources.schema()` call. */
     _builtRelations?: unknown;
 }
 ```
@@ -1091,71 +1091,6 @@ export declare class ModelAuthorization {
 
 Source: `packages/kernel/src/helpers/inversion/registries/model.registry.ts`
 
-## `ModelRegistry`
-
-*class*
-
-The one place that knows the registered models: the entry of each name, the entry of each table schema, the
-schemas two classes share, the `@model` metadata of a class and the relations of an entry.
-
-```ts
-export declare class ModelRegistry {
-    private entries;
-    private bySchema;
-    /** Schemas two model classes have claimed: no model answers for them, and a later class cannot take the claim back. */
-    private shared;
-    readonly authorize: ModelAuthorization;
-    /** Registers a model (called by @model) - relations are stored as a resolver, not resolved immediately, so circular references between models resolve lazily in `datasources.schema`. */
-    register<Model extends AbstractEntity = AbstractEntity>(opts: {
-        target: TDecoratorModelTarget<Model>;
-        metadata: IModelMetadata;
-    }): void;
-    /** The entry registered under a model name. */
-    get(opts: {
-        name: string;
-    }): IModelRegistryEntry | undefined;
-    /** The model of a table schema; none when two classes share the table. */
-    getBySchema(opts: {
-        schema: object;
-    }): IModelRegistryEntry | undefined;
-    /** Whether two model classes claimed this table schema, so no model answers for it. */
-    isShared(opts: {
-        schema: object;
-    }): boolean;
-    /** Every registered model by name, in registration order. */
-    list(): ReadonlyMap<string, IModelRegistryEntry>;
-    /** The `@model` metadata of a class (inherited along the prototype chain, as the decorator metadata is). */
-    metadata<Target extends object = object>(opts: {
-        target: Target;
-    }): IModelMetadata | undefined;
-    setMetadata<Target extends object = object>(opts: {
-        target: Target;
-        metadata: IModelMetadata;
-    }): void;
-    /** The name a model class is registered under: its `@model({ name })`, or its class name when it has none. */
-    keyOf(opts: {
-        modelClass: {
-            name: string;
-        };
-    }): string;
-    /**
-     * Resolves and caches the relations of an entry - called lazily when a datasource assembles its schema, so that
-     * every `@model` class is registered first, which avoids circular-dependency ordering issues.
-     */
-    relations(opts: {
-        entry: Pick<IModelRegistryEntry, 'schema' | 'relationsResolver' | '_builtRelations'>;
-    }): unknown;
-    /** Drops one model by name; its table claim stays, as a claim of a class that was loaded. Tests only. */
-    remove(opts: {
-        name: string;
-    }): void;
-    /** Tests only: the registry is process-wide and a suite that registers models would leak into the next one. */
-    reset(): void;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/registries/model.registry.ts`
-
 ## `ModelTypes`
 
 *class*
@@ -1440,3 +1375,62 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 ```
 
 Source: `packages/kernel/src/base/models/common/schemas.ts`
+
+## `OpenApiSchemas`
+
+*class*
+
+OpenAPI schema builders for the parts of a route that every controller repeats.
+
+```ts
+export declare class OpenApiSchemas {
+    /** The path params `{ id }` of a route; `idType` types `id`. */
+    static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
+        idType: T;
+    }): z.ZodObject<{
+        id: {
+            readonly string: z.ZodString;
+            readonly number: z.ZodNumber;
+        }[T];
+    }, z.core.$strip>;
+    static requiredString(opts?: {
+        min?: number;
+        max?: number;
+        fixed?: number;
+    }): z.ZodString;
+}
+
+/** The `id` path param of each id type. */
+declare const ID_SCHEMAS: {
+    readonly string: z.ZodString;
+    readonly number: z.ZodNumber;
+};
+```
+
+Source: `packages/kernel/src/base/models/common/schemas.ts`
+
+## `OrderBySchema`
+
+*const*
+
+Sort order: an array of strings such as `'createdAt ASC'`.
+
+```ts
+export declare const OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
+```
+
+Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+
+## `patch`
+
+*const*
+
+PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'.
+
+```ts
+export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RestRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/base/metadata/routes/rest.ts`

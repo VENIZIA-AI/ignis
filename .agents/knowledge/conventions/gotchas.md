@@ -271,8 +271,8 @@ consumer to buy a guarantee it only half provides. Two copies are made harmless 
 
 Two copies happen without anyone changing a package: each consumer pins a range, and the day those
 ranges stop intersecting a package manager installs a nested second copy rather than failing. Nothing
-throws - `@repository` writes into one copy's `datasourceModels` while `discoverSchema()` reads the
-other's, `buildSchema()` returns `{}`, and every query fails for a reason that points nowhere near
+throws - `@repository` writes into one copy's `datasources` registry while `discoverSchema()` reads the
+other's, `datasources.schema()` returns `{}`, and every query fails for a reason that points nowhere near
 the cause.
 
 So every cross-package singleton resolves through `SingletonRealm.resolve`

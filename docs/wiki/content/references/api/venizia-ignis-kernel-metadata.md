@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-22 exports, 22 with TSDoc. 2 more are re-exported from other entries (listed at the end).
+25 exports, 25 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -47,6 +47,10 @@ The declarations are on 2 pages; each export below links to its own.
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#datasource)
 
+## `DatasourceRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#datasourceregistry)
+
 ## `IArtifactGroup`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#iartifactgroup)
@@ -77,11 +81,15 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `MetadataRegistry`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#metadataregistry)
+*class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#metadataregistry)
 
 ## `model`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#model)
+*const* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#model)
+
+## `ModelRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#modelregistry)
 
 ## `provide`
 
@@ -90,6 +98,10 @@ The declarations are on 2 pages; each export below links to its own.
 ## `repository`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#repository)
+
+## `RepositoryRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#repositoryregistry)
 
 ## `service`
 

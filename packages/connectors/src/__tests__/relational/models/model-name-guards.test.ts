@@ -18,7 +18,7 @@ describe('a name is one model', () => {
     }
   });
 
-  test('buildSchema refuses a key that two tables would share', () => {
+  test('datasources.schema refuses a key that two tables would share', () => {
     class A extends BasePostgresEntity<typeof first> {
       static override schema = first;
     }
@@ -29,14 +29,14 @@ describe('a name is one model', () => {
 
     registry.models.setMetadata({ target: A, metadata: { name: 'GuardA' } });
     registry.models.setMetadata({ target: B, metadata: { name: 'GuardA' } });
-    registry.registerRepositoryBinding({ repository: holder, dataSource: 'GuardSource', model: A });
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({ repository: holder, dataSource: 'GuardSource', model: A });
+    registry.repositories.bind({
       repository: class Other {},
       dataSource: 'GuardSource',
       model: B,
     });
 
-    expect(() => registry.buildSchema({ dataSource: 'GuardSource' })).toThrow(
+    expect(() => registry.datasources.schema({ dataSource: 'GuardSource' })).toThrow(
       "The model name 'GuardA' is held by two different tables",
     );
   });

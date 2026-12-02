@@ -53,7 +53,7 @@ class FakeTypesenseConnector {
 const asTypesenseConnector = (fake: FakeTypesenseConnector): TypesenseConnector => fake as any;
 
 // Prefixed, and every fixture datasource name in this package must stay unique: the registry keys
-// `datasourceModels` by the CLASS NAME and the whole suite shares one realm-anchored
+// `datasources` also under a string equal to the CLASS NAME, and the whole suite shares one realm-anchored
 // MetadataRegistry, so a same-named class in another test file merges its models into this one's
 // set. `AppSearchDataSource` did exactly that with search/repositories/integration-wiring.test.ts.
 class TypesenseAppSearchDataSource extends TypesenseDataSource {}
@@ -114,9 +114,9 @@ describe('TypesenseDataSource', () => {
   test('@repository bindings were registered for both fixture repositories', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getRepositoryBinding({ name: TypesenseProductRepository.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: GizmoRepo.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: TypesenseWidgetRepository.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: TypesenseProductRepository.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: GizmoRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: TypesenseWidgetRepository.name })).toBeDefined();
   });
 
   test('configure() builds the connector-less path only when no connector is injected, and provisions the compiled schema', async () => {

@@ -29,12 +29,14 @@ describe('@repository() on a subclass inherits the parent metadata', () => {
   test('the subclass gets its own copy of model and dataSource, resolved and registered under its own name', () => {
     const own = Reflect.getOwnMetadata(MetadataKeys.REPOSITORY, ChildRepository);
     expect(own).toBeDefined();
-    expect(registry.getRepositoryMetadata({ target: ChildRepository })?.model).toBe(ProbeModel);
-    expect(registry.getRepositoryMetadata({ target: ChildRepository })?.dataSource).toBe(
+    expect(registry.repositories.metadata({ target: ChildRepository })?.model).toBe(ProbeModel);
+    expect(registry.repositories.metadata({ target: ChildRepository })?.dataSource).toBe(
       ProbeDataSource,
     );
-    expect(registry.repositoryBindings.get(ChildRepository.name)?.model).toBe(ProbeModel);
-    expect(registry.repositoryBindings.get(GrandchildRepository.name)?.model).toBe(ProbeModel);
+    expect(registry.repositories.binding({ name: ChildRepository.name })?.model).toBe(ProbeModel);
+    expect(registry.repositories.binding({ name: GrandchildRepository.name })?.model).toBe(
+      ProbeModel,
+    );
   });
 
   test('the subclass carries artifact metadata of its own, so the generator and registerArtifact see it, without inheriting a custom binding', () => {

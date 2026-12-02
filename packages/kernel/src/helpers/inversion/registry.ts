@@ -1,10 +1,9 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
 import { SingletonRealm } from '../singleton-realm';
 import { MetadataKeys } from './common/keys';
-import type { IArtifactMetadata, IProvideMetadata, IRepositoryBinding } from './common/types';
+import type { IArtifactMetadata, IProvideMetadata } from './common/types';
 import { ArtifactRegistry } from './registries';
 import {
   ControllerMetadataMixin,
@@ -18,7 +17,7 @@ import {
 const BaseRegistry = GrpcControllerMetadataMixin(
   RestControllerMetadataMixin(
     ControllerMetadataMixin(
-      RepositoryMetadataMixin(ModelMetadataMixin(DatasourceMetadataMixin(_MetadataRegistry))),
+      RepositoryMetadataMixin(DatasourceMetadataMixin(ModelMetadataMixin(_MetadataRegistry))),
     ),
   ),
 );
@@ -32,9 +31,6 @@ export class MetadataRegistry extends BaseRegistry {
 
   private constructor() {
     super();
-    this.repositoryBindings = new Map<string, IRepositoryBinding>();
-    this.repositoryBindingsByClass = new Map<Function, IRepositoryBinding>();
-    this.datasourceModels = new Map<string | Function, Set<TClass<unknown>>>();
   }
 
   static getInstance(): MetadataRegistry {
@@ -57,9 +53,8 @@ export class MetadataRegistry extends BaseRegistry {
 
   clearAll(): void {
     this.models.reset();
-    this.repositoryBindings.clear();
-    this.repositoryBindingsByClass.clear();
-    this.datasourceModels.clear();
+    this.repositories.reset();
+    this.datasources.reset();
   }
 
   /** @deprecated Use `artifacts.register`. Removed with the other flat members. */

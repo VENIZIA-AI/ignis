@@ -9,65 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 6 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `OpenApiSchemas`
-
-*class*
-
-OpenAPI schema builders for the parts of a route that every controller repeats.
-
-```ts
-export declare class OpenApiSchemas {
-    /** The path params `{ id }` of a route; `idType` types `id`. */
-    static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
-        idType: T;
-    }): z.ZodObject<{
-        id: {
-            readonly string: z.ZodString;
-            readonly number: z.ZodNumber;
-        }[T];
-    }, z.core.$strip>;
-    static requiredString(opts?: {
-        min?: number;
-        max?: number;
-        fixed?: number;
-    }): z.ZodString;
-}
-
-/** The `id` path param of each id type. */
-declare const ID_SCHEMAS: {
-    readonly string: z.ZodString;
-    readonly number: z.ZodNumber;
-};
-```
-
-Source: `packages/kernel/src/base/models/common/schemas.ts`
-
-## `OrderBySchema`
-
-*const*
-
-Sort order: an array of strings such as `'createdAt ASC'`.
-
-```ts
-export declare const OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
-```
-
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
-
-## `patch`
-
-*const*
-
-PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'.
-
-```ts
-export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
-
 ## `PersistableCrudController`
 
 *class*

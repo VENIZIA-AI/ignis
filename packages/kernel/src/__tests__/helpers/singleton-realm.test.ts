@@ -41,8 +41,8 @@ const installCopy = async (opts: { name: string }): Promise<TKernelModule> => {
  * Two copies of `@venizia/ignis-kernel` in one install is not hypothetical and needs nobody to
  * change a package: `@venizia/ignis` and `@venizia/ignis-connectors` each pin a range, and the day
  * those stop intersecting a package manager nests a second copy rather than failing. Module-level
- * statics then split in two and NOTHING THROWS - `@repository` writes into one `datasourceModels`
- * map while `discoverSchema()` reads the other, `buildSchema()` returns `{}`, and every query fails
+ * statics then split in two and NOTHING THROWS - `@repository` writes into one `datasources`
+ * registry while `discoverSchema()` reads the other, `datasources.schema()` returns `{}`, and every query fails
  * for a reason that points nowhere near the cause.
  *
  * Calling `SingletonRealm.resolve` once inside one module graph proves none of that: the answer is
@@ -115,13 +115,13 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
       configure(): void {}
     }
 
-    copyA.MetadataRegistry.getInstance().registerRepositoryBinding({
+    copyA.MetadataRegistry.getInstance().repositories.bind({
       model: Note,
       repository: NoteRepository,
       dataSource: ProbeDataSource,
     });
 
-    const modelClasses = copyB.MetadataRegistry.getInstance().getModelClasses({
+    const modelClasses = copyB.MetadataRegistry.getInstance().datasources.modelClasses({
       dataSource: ProbeDataSource,
     });
 

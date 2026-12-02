@@ -198,24 +198,24 @@ describe('MetadataRegistry - models, repositories, schema', () => {
   });
 
   test('@repository registers the binding and maps the model onto its datasource', () => {
-    const binding = registry.getRepositoryBinding({ name: RegistryAccountRepository.name });
+    const binding = registry.repositories.binding({ name: RegistryAccountRepository.name });
 
     expect(binding?.model).toBe(RegistryAccount);
     expect(binding?.dataSource).toBe(RegistryDataSource);
-    expect(registry.hasModels({ dataSource: RegistryDataSource })).toBe(true);
+    expect(registry.datasources.has({ dataSource: RegistryDataSource })).toBe(true);
   });
 
-  test('buildSchema assembles the datasource models keyed by registry name', () => {
-    const built = registry.buildSchema({ dataSource: RegistryDataSource });
+  test('datasources.schema assembles the datasource models keyed by registry name', () => {
+    const built = registry.datasources.schema({ dataSource: RegistryDataSource });
 
     expect(built.schema[RegistryAccount.name]).toBe(RegistryAccount.schema);
   });
 
-  test('buildSchema on a datasource with zero models returns empty schema + relations', () => {
-    const built = registry.buildSchema({ dataSource: RegistryEmptyDataSource });
+  test('datasources.schema on a datasource with zero models returns empty schema + relations', () => {
+    const built = registry.datasources.schema({ dataSource: RegistryEmptyDataSource });
 
     expect(built).toEqual({ schema: {}, relations: {} });
-    expect(registry.hasModels({ dataSource: RegistryEmptyDataSource })).toBe(false);
-    expect(registry.getModels({ dataSource: RegistryEmptyDataSource })).toEqual([]);
+    expect(registry.datasources.has({ dataSource: RegistryEmptyDataSource })).toBe(false);
+    expect(registry.datasources.models({ dataSource: RegistryEmptyDataSource })).toEqual([]);
   });
 });

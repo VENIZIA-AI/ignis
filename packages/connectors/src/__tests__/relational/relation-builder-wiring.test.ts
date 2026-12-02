@@ -5,7 +5,7 @@ import { RelationTypes } from '@venizia/ignis-kernel';
 // Imported as a VALUE, not a type: the module body of `connectors/relational/datasources/base.ts`
 // installs the concrete relation builder (`RelationBuilderRegistry.set({ builder: RelationsFactory.create })`)
 // as a side effect of that module loading. Referencing `BaseRelationalDataSource` below - and only
-// this reference - is what guarantees the install has run before `buildSchema()` is exercised. A
+// this reference - is what guarantees the install has run before `datasources.schema()` is exercised. A
 // later "unused import" cleanup that deletes this import would silently disable this test's guard.
 import { BaseRelationalDataSource } from '@/relational/core';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
@@ -45,12 +45,12 @@ class RelationWiringParentDataSource extends BasePostgresDataSource {
  * The wiring this test protects: `ModelRegistry.relations()` never imports
  * `drizzle-orm` itself - it calls whatever `RelationBuilderRegistry.resolve()` returns. The concrete
  * builder (`RelationsFactory.create`) is installed only by loading `connectors/relational/datasources/base.ts`.
- * Every existing test that reaches `buildSchema()`/`getModels()` exercises the zero-relations case
+ * Every existing test that reaches `datasources.schema()`/`datasources.models()` exercises the zero-relations case
  * and asserts `relations: {}`, so none of them would notice if that install line were ever lost -
  * this is the one that does.
  */
 describe('relation builder wiring - registry-driven relation building end-to-end', () => {
-  test('buildSchema() resolves a declared relation through the installed builder', () => {
+  test('datasources.schema() resolves a declared relation through the installed builder', () => {
     // Forces this module's reference to be real (see the import comment above), and confirms the
     // datasource-base module - the one that installs the builder - has actually loaded.
     expect(typeof BaseRelationalDataSource).toBe('function');
@@ -62,20 +62,20 @@ describe('relation builder wiring - registry-driven relation building end-to-end
       metadata: { type: 'entity', name: 'relation_wiring_parent' },
     });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: RelationWiringParentRepository,
       model: RelationWiringParentEntity,
       dataSource: RelationWiringParentDataSource,
     });
 
-    const built = registry.buildSchema({
+    const built = registry.datasources.schema({
       dataSource: RelationWiringParentDataSource,
     });
 
     // 1. Relations were actually produced, not the empty-case default every other test asserts.
     expect(Object.keys(built.relations).length).toBeGreaterThan(0);
 
-    // 2. Keyed the way buildSchema() documents: `${tableName}Relations`.
+    // 2. Keyed the way datasources.schema() documents: `${tableName}Relations`.
     const builtRelations = built.relations['relation_wiring_parentRelations'];
     expect(builtRelations).toBeDefined();
 
