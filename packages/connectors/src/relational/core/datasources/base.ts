@@ -141,11 +141,11 @@ export abstract class BaseRelationalDataSource<
 
     // A model reached only through an include is not checked by the repository of another model.
     for (const modelClass of registry.getModelClasses({ dataSource })) {
-      const entry = registry.getModelEntry({ name: registry.resolveModelKey({ modelClass }) });
+      const entry = registry.models.get({ name: registry.models.keyOf({ modelClass }) });
 
       if (is(entry?.schema, Table)) {
         VirtualColumns.assertEntry({
-          model: registry.resolveModelKey({ modelClass }),
+          model: registry.models.keyOf({ modelClass }),
           virtual: entry.metadata.settings?.properties?.virtual,
           table: entry.schema,
           relationsResolver: entry.relationsResolver,
@@ -235,6 +235,6 @@ export abstract class BaseRelationalDataSource<
 }
 
 // Runs once this module loads. Every engine (postgres, sqlite) extends `BaseRelationalDataSource`, and `discoverSchema()`
-// above is the sole caller of `resolveModelRelations()`, so this is the one place guaranteed to load with it.
+// above is the sole caller of `models.relations()`, so this is the one place guaranteed to load with it.
 // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the factory is registered under the connector-neutral builder type, which does not name Drizzle
 RelationBuilderRegistry.set({ builder: RelationsFactory.create as TRelationBuilder });

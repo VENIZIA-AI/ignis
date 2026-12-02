@@ -5,7 +5,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 afterEach(() => {
-  MetadataRegistry.getInstance().getAllModels().clear();
+  MetadataRegistry.getInstance().models.reset();
 });
 
 let sequence = 0;

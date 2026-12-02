@@ -567,7 +567,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
 }
 
 /** What one registry lookup yields - named so the three setting readers can accept an already-resolved entry instead of each repeating the lookup. */
-type TResolvedModelEntry = ReturnType<MetadataRegistry['getModelEntry']>;
+type TResolvedModelEntry = ReturnType<MetadataRegistry['models']['get']>;
 ```
 
 Source: `packages/connectors/src/relational/core/query/filter.ts`

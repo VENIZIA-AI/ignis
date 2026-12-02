@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1022 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1024 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -1030,7 +1030,9 @@ The declarations are on 4 pages; each export below links to its own.
 - `MINIMUM_KDF_SALT_BYTES` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `MINIMUM_RSA_MODULUS_BITS` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `model` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `ModelAuthorization` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ModelFactory` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
+- `ModelRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ModelTypes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ModelUtility` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ModuleUtility` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)

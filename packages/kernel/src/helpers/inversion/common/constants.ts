@@ -114,7 +114,7 @@ export class ArtifactTypes extends ConstClass {
   }
 }
 
-/** The `format` of `getAuthorizeModelPrincipals` and `getAuthorizeModelSettings`: ARRAY or RECORD. */
+/** The `format` of `models.authorize.principals` and `models.authorize.settings`: ARRAY or RECORD. */
 export class AuthorizeModelFormats extends ConstClass {
   static readonly ARRAY = 'array';
   static readonly RECORD = 'record';

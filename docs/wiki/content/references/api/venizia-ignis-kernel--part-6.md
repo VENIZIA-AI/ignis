@@ -9,6 +9,128 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 6 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
+## `OpenApiSchemas`
+
+*class*
+
+OpenAPI schema builders for the parts of a route that every controller repeats.
+
+```ts
+export declare class OpenApiSchemas {
+    /** The path params `{ id }` of a route; `idType` types `id`. */
+    static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
+        idType: T;
+    }): z.ZodObject<{
+        id: {
+            readonly string: z.ZodString;
+            readonly number: z.ZodNumber;
+        }[T];
+    }, z.core.$strip>;
+    static requiredString(opts?: {
+        min?: number;
+        max?: number;
+        fixed?: number;
+    }): z.ZodString;
+}
+
+/** The `id` path param of each id type. */
+declare const ID_SCHEMAS: {
+    readonly string: z.ZodString;
+    readonly number: z.ZodNumber;
+};
+```
+
+Source: `packages/kernel/src/base/models/common/schemas.ts`
+
+## `OrderBySchema`
+
+*const*
+
+Sort order: an array of strings such as `'createdAt ASC'`.
+
+```ts
+export declare const OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
+```
+
+Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+
+## `patch`
+
+*const*
+
+PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'.
+
+```ts
+export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RestRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+
+## `PersistableCrudController`
+
+*class*
+
+Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
+
+```ts
+export declare abstract class PersistableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
+    /** POST / */
+    create(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 201>>;
+    /**
+     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
+     * The repository would otherwise fail with a 500.
+     */
+    assertNonEmptyUpdate(opts: {
+        scope: string;
+        data: object;
+    }): void;
+    /** PATCH /:id */
+    updateById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    /** PATCH / */
+    updateBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** DELETE /:id */
+    deleteById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    /** DELETE / */
+    deleteBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** POST /:id/restore */
+    restoreById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    /** POST /restore */
+    restoreBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+}
+```
+
+Source: `packages/kernel/src/base/controllers/factory/crud/persistable.ts`
+
+## `post`
+
+*const*
+
+POST route decorator. Equivalent to @api but automatically sets method to 'post'.
+
+```ts
+export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RestRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+
 ## `PostgresErrorCodes`
 
 *const*

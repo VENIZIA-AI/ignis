@@ -16,7 +16,7 @@ export class ScopeFilterUtility {
    */
   private static throughProblem(opts: {
     name: string;
-    models: Map<string, IModelRegistryEntry>;
+    models: ReadonlyMap<string, IModelRegistryEntry>;
     logger?: ILogger;
   }): string | undefined {
     const { name, models, logger } = opts;
@@ -83,7 +83,7 @@ export class ScopeFilterUtility {
    */
   static assertScopeFilterSupported(opts: { logger?: ILogger }): void {
     const registry = MetadataRegistry.getInstance();
-    const models = registry.getAllModels();
+    const models = registry.models.list();
 
     const sharedTables: string[] = [];
     const unfoundByTable: string[] = [];
@@ -99,7 +99,7 @@ export class ScopeFilterUtility {
 
       // An `include` or a `through` finds a model by its table's schema object: two classes on one table, with an `access` on
       // either, leave that lookup with none, and the relation would apply no scope.
-      if (is(entry.schema, Table) && registry.ambiguousSchemas.has(entry.schema)) {
+      if (is(entry.schema, Table) && registry.models.isShared({ schema: entry.schema })) {
         sharedTables.push(`${name} (table ${getTableName(entry.schema)})`);
         continue;
       }
@@ -116,7 +116,7 @@ export class ScopeFilterUtility {
 
       if (
         is(entrySchema, Table) &&
-        registry.getModelEntryBySchema({ schema: entrySchema })?.target !== entry.target
+        registry.models.getBySchema({ schema: entrySchema })?.target !== entry.target
       ) {
         unfoundByTable.push(`${name} (table ${getTableName(entrySchema)})`);
       }

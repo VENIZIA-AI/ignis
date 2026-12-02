@@ -84,7 +84,7 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
 
   constructor(opts?: { name?: string; schema?: Schema }) {
     const ctor = new.target;
-    const name = opts?.name ?? MetadataRegistry.getInstance().resolveModelKey({ modelClass: ctor });
+    const name = opts?.name ?? MetadataRegistry.getInstance().models.keyOf({ modelClass: ctor });
 
     super({ name });
 

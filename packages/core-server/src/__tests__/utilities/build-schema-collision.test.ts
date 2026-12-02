@@ -36,7 +36,7 @@ const buildModelClass = (opts: { name: string; schema: unknown }) => {
 
   Object.defineProperty(modelClass, 'name', { value: name });
 
-  MetadataRegistry.getInstance().registerModel({
+  MetadataRegistry.getInstance().models.register({
     target: modelClass,
     metadata: { settings: {} },
   });
@@ -53,7 +53,7 @@ describe('buildSchema - two datasources own models of the same class name only u
 
   afterAll(() => {
     for (const key of ['Shared', 'OrderAlpha', 'OrderBeta', 'Invoice', 'Moved']) {
-      MetadataRegistry.getInstance().getAllModels().delete(key);
+      MetadataRegistry.getInstance().models.remove({ name: key });
     }
   });
 
@@ -89,7 +89,7 @@ describe('buildSchema - two datasources own models of the same class name only u
     });
     Reflect.set(moved, 'schema', { marker: 'ON_THE_CLASS' });
 
-    expect(registry.getModelEntry({ name: 'Moved' })?.schema).toEqual({
+    expect(registry.models.get({ name: 'Moved' })?.schema).toEqual({
       marker: 'AT_REGISTRATION',
     });
     expect(registry.getModels({ dataSource: MovedDataSource })[0].schema).toEqual({

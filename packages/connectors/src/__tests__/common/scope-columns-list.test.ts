@@ -24,7 +24,7 @@ class Thing extends BasePostgresEntity<typeof table> {
 
 // The class registers itself when this file loads; the registry is shared with every later file, so the bad entry leaves with this one.
 afterAll(() => {
-  MetadataRegistry.getInstance().getAllModels().delete(Thing.name);
+  MetadataRegistry.getInstance().models.remove({ name: Thing.name });
 });
 
 describe('a wrong access column list', () => {

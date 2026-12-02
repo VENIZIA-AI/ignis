@@ -77,6 +77,6 @@ export const model = (input: IModelMetadata = {}): ClassDecorator => {
       }
     }
 
-    MetadataRegistry.getInstance().registerModel({ target, metadata });
+    MetadataRegistry.getInstance().models.register({ target, metadata });
   };
 };

@@ -26,12 +26,13 @@ const register = (opts: {
   target: typeof RelationalOrder | typeof SearchOrder;
   withScopeFilter: boolean;
 }) => {
-  registry.getAllModels().set(opts.name, {
-    target: opts.target as never,
+  registry.models.register({
+    target: opts.target,
     metadata: {
+      name: opts.name,
+      type: 'entity',
       settings: opts.withScopeFilter ? { access: { resolve: () => null } } : {},
-    } as never,
-    schema: {},
+    },
   });
 };
 
@@ -40,7 +41,7 @@ afterAll(() => useExecutionRunner({ isInstalled: false }));
 
 describe('ScopeFilterUtility.assertScopeFilterSupported', () => {
   afterEach(() => {
-    registry.getAllModels().clear();
+    registry.models.reset();
   });
 
   test('passes when nothing declares a scope filter, runner or not', () => {
@@ -104,15 +105,18 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
   }
 
   const registerGuarded = (access: Record<string, unknown>) => {
-    registry.getAllModels().set('GuardedOrder', {
-      target: GuardedOrder as never,
-      metadata: { settings: { access: { resolve: () => null, ...access } } } as never,
-      schema: {},
+    registry.models.register({
+      target: GuardedOrder,
+      metadata: {
+        name: 'GuardedOrder',
+        type: 'entity',
+        settings: { access: { resolve: () => null, ...access } },
+      },
     });
   };
 
   afterEach(() => {
-    registry.getAllModels().clear();
+    registry.models.reset();
   });
 
   test('declared columns that exist on the model pass', () => {

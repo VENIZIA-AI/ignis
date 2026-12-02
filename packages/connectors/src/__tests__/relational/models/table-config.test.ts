@@ -15,7 +15,7 @@ const notes = sqliteTable('notes_table', { id: lite('id').primaryKey() });
 describe('getTableConfig', () => {
   afterEach(() => {
     for (const key of ['Invoice', 'PlainUser', 'Note', 'ChosenName', 'HandWritten', 'Later']) {
-      registry.getAllModels().delete(key);
+      registry.models.remove({ name: key });
     }
   });
 
@@ -72,7 +72,7 @@ describe('getTableConfig', () => {
 describe('the name and the table of a model', () => {
   afterEach(() => {
     for (const key of ['Invoice', 'PlainUser', 'Note', 'ChosenName', 'HandWritten', 'Later']) {
-      registry.getAllModels().delete(key);
+      registry.models.remove({ name: key });
     }
   });
 
@@ -80,7 +80,7 @@ describe('the name and the table of a model', () => {
     @model()
     class Invoice extends ModelFactory.defineEntity({ table: invoices }) {}
 
-    const entry = registry.getAllModels().get('Invoice');
+    const entry = registry.models.get({ name: 'Invoice' });
 
     expect(new Invoice().name).toBe('Invoice');
     expect(entry?.table).toEqual({ name: 'Invoice', schema: 'billing' });
@@ -91,8 +91,8 @@ describe('the name and the table of a model', () => {
     class PlainUser extends ModelFactory.defineEntity({ table: users }) {}
 
     expect(new PlainUser().name).toBe('ChosenName');
-    expect(registry.getAllModels().get('ChosenName')?.target).toBe(PlainUser);
-    expect(registry.getAllModels().get('ChosenName')?.table).toEqual({
+    expect(registry.models.get({ name: 'ChosenName' })?.target).toBe(PlainUser);
+    expect(registry.models.get({ name: 'ChosenName' })?.table).toEqual({
       name: 'users_table',
       schema: undefined,
     });
@@ -105,14 +105,14 @@ describe('the name and the table of a model', () => {
     }
 
     expect(new HandWritten().name).toBe('HandWritten');
-    expect(registry.getAllModels().get('HandWritten')?.table?.name).toBe('notes_table');
+    expect(registry.models.get({ name: 'HandWritten' })?.table?.name).toBe('notes_table');
   });
 
   test('an entity with no Drizzle table has none', () => {
     @model()
     class Later extends BaseSqliteEntity {}
 
-    expect(registry.getAllModels().get('Later')?.target).toBe(Later);
-    expect(registry.getAllModels().get('Later')?.table).toBeUndefined();
+    expect(registry.models.get({ name: 'Later' })?.target).toBe(Later);
+    expect(registry.models.get({ name: 'Later' })?.table).toBeUndefined();
   });
 });

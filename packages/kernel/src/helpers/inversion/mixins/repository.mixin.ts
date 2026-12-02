@@ -7,16 +7,14 @@ import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
 import { MetadataKeys } from '../common/keys';
-import { RelationBuilderRegistry } from '../common/relation-builder.registry';
 import type {
   IEntityStatics,
-  IModelMetadata,
   IModelRegistryEntry,
   IRepositoryBinding,
   IResolvedRepositoryMetadata,
   TRepositoryMetadata,
 } from '../common/types';
-import { ModelName } from './model-name';
+import { type ModelRegistry } from '../registries';
 
 /** A model class read for the statics `@model` entities carry; each is optional, so any class fits. */
 type TStaticReadableModelClass = TClass<unknown> & IEntityStatics;
@@ -24,8 +22,7 @@ type TStaticReadableModelClass = TClass<unknown> & IEntityStatics;
 export const RepositoryMetadataMixin = <
   BaseClass extends TMixinTarget<
     _MetadataRegistry & {
-      modelRegistry: Map<string, IModelRegistryEntry>;
-      getModelMetadata(opts: { target: object }): IModelMetadata | undefined;
+      models: ModelRegistry;
     }
   >,
 >(
@@ -129,45 +126,6 @@ export const RepositoryMetadataMixin = <
     }
 
     /**
-     * Resolves and caches relations for a model entry - called lazily from buildSchema() so that
-     * every `@model` class is registered first, which avoids circular-dependency ordering issues.
-     * @internal
-     */
-    resolveModelRelations(
-      modelMeta: Pick<IModelRegistryEntry, 'schema' | 'relationsResolver' | '_builtRelations'>,
-    ): unknown {
-      if (modelMeta._builtRelations !== undefined) {
-        return modelMeta._builtRelations;
-      }
-
-      if (!modelMeta.relationsResolver) {
-        return undefined;
-      }
-
-      const relations = ResolverUtility.resolveValue({ value: modelMeta.relationsResolver });
-
-      if (!relations || !modelMeta.schema) {
-        return undefined;
-      }
-
-      const builder = RelationBuilderRegistry.resolve();
-
-      // Relations were declared but no connector installed a builder - silently dropping them
-      // would surface much later as an empty `with` clause.
-      if (!builder) {
-        throw getError({
-          message: `[RepositoryMetadataMixin][resolveModelRelations] Model declares relations but no relation builder is registered | Import the relational connector so it installs one`,
-        });
-      }
-
-      const builtRelations = builder({ source: modelMeta.schema, relations });
-
-      modelMeta._builtRelations = builtRelations?.relations;
-
-      return modelMeta._builtRelations;
-    }
-
-    /**
      * Models registered for a datasource, relations resolved lazily. `schema`/`relations` stay
      * `unknown` - the registry is shared across connectors, so each connector narrows at its call
      * site.
@@ -181,8 +139,8 @@ export const RepositoryMetadataMixin = <
 
       const rs = Array.from(modelClasses)
         .map((modelClass) => {
-          // Read straight off the class: a class -> name -> modelRegistry round-trip collapses two
-          // same-named models onto one entry, silently swapping schemas. `modelRegistry` stays
+          // Read straight off the class: a class -> name -> registry round-trip collapses two
+          // same-named models onto one entry, silently swapping schemas. The model registry stays
           // name-keyed for the by-name APIs that need it.
           const statics: TStaticReadableModelClass = modelClass;
           const entry: Pick<IModelRegistryEntry, 'schema' | 'relationsResolver'> = {
@@ -195,9 +153,9 @@ export const RepositoryMetadataMixin = <
           }
 
           return {
-            name: this.resolveModelKey({ modelClass }),
+            name: this.models.keyOf({ modelClass }),
             schema: entry.schema,
-            relations: this.resolveModelRelations(entry),
+            relations: this.models.relations({ entry }),
           };
         })
         .filter((item): item is NonNullable<typeof item> => {
@@ -212,16 +170,9 @@ export const RepositoryMetadataMixin = <
      * has no pgTable to resolve.
      */
     getModelClasses(opts: { dataSource: string | TClass<IDataSource> }): Array<TClass<unknown>> {
-      // Straight from the stored class refs: a name round-trip through the shared modelRegistry
+      // Straight from the stored class refs: a name round-trip through the shared model registry
       // would hand back whichever same-named class registered last.
       return Array.from(this.getDataSourceModelClasses({ dataSource: opts.dataSource }));
-    }
-
-    /** The key a model occupies in `modelRegistry` - its `@model({ name })`, or its class name when it has none. */
-    resolveModelKey(opts: { modelClass: { name: string } }): string {
-      const { modelClass } = opts;
-
-      return ModelName.of({ modelClass, metadata: this.getModelMetadata({ target: modelClass }) });
     }
 
     /** Assembles table schemas + relations for a datasource's registered models. */

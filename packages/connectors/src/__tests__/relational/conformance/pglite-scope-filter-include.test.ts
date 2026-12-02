@@ -415,16 +415,14 @@ describe('toInclude - each child model registered its own @model settings', () =
   test('scoped, unscoped, allow-on-missing and nested models are registered independently', () => {
     const registry = MetadataRegistry.getInstance();
 
+    expect(registry.models.get({ name: PRODUCT_TABLE })?.metadata.settings?.access).toBeDefined();
     expect(
-      registry.getModelEntry({ name: PRODUCT_TABLE })?.metadata.settings?.access,
-    ).toBeDefined();
-    expect(
-      registry.getModelEntry({ name: PRODUCT_OPEN_TABLE })?.metadata.settings?.access,
+      registry.models.get({ name: PRODUCT_OPEN_TABLE })?.metadata.settings?.access,
     ).toBeUndefined();
     expect(
-      registry.getModelEntry({ name: PRODUCT_ALLOW_TABLE })?.metadata.settings?.access?.onMissing,
+      registry.models.get({ name: PRODUCT_ALLOW_TABLE })?.metadata.settings?.access?.onMissing,
     ).toBe(ScopeFilterMissingBehaviors.ALLOW);
-    expect(registry.getModelEntry({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
 
     expect(typeof ScopeIncludeProductEntity).toBe('function');
     expect(typeof ScopeIncludeProductOpenEntity).toBe('function');

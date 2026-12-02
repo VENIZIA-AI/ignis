@@ -1037,6 +1037,125 @@ export declare class MigrationStatuses {
 
 Source: `packages/kernel/src/common/statuses/migration.ts`
 
+## `ModelAuthorization`
+
+*class*
+
+The authorize settings of the registered models: which model declares which principal.
+
+```ts
+export declare class ModelAuthorization {
+    private readonly models;
+    constructor(opts: {
+        models: {
+            list(): ReadonlyMap<string, IModelRegistryEntry>;
+        };
+    });
+    /** Principals across all models that declare an authorize setting, in registry order. */
+    principals(opts: {
+        format: typeof AuthorizeModelFormats.ARRAY;
+    }): string[];
+    principals(opts: {
+        format: typeof AuthorizeModelFormats.RECORD;
+    }): Record<string, string>;
+    /** A format read from config: refused with an error when it is neither `array` nor `record`. */
+    principals(opts: {
+        format: TAuthorizeModelFormat;
+    }): string[] | Record<string, string>;
+    /** The authorize setting of every model that declares one, with its registry entry, in registry order. */
+    settings(opts: {
+        format: typeof AuthorizeModelFormats.ARRAY;
+    }): Array<{
+        name: string;
+        authorize: IModelAuthorizeSettings;
+        entry: IModelRegistryEntry;
+    }>;
+    settings(opts: {
+        format: typeof AuthorizeModelFormats.RECORD;
+    }): Record<string, {
+        authorize: IModelAuthorizeSettings;
+        entry: IModelRegistryEntry;
+    }>;
+    settings(opts: {
+        format: TAuthorizeModelFormat;
+    }): Array<{
+        name: string;
+        authorize: IModelAuthorizeSettings;
+        entry: IModelRegistryEntry;
+    }> | Record<string, {
+        authorize: IModelAuthorizeSettings;
+        entry: IModelRegistryEntry;
+    }>;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/model.registry.ts`
+
+## `ModelRegistry`
+
+*class*
+
+The one place that knows the registered models: the entry of each name, the entry of each table schema, the
+schemas two classes share, the `@model` metadata of a class and the relations of an entry.
+
+```ts
+export declare class ModelRegistry {
+    private entries;
+    private bySchema;
+    /** Schemas two model classes have claimed: no model answers for them, and a later class cannot take the claim back. */
+    private shared;
+    readonly authorize: ModelAuthorization;
+    /** Registers a model (called by @model) - relations are stored as a resolver, not resolved immediately, so circular references between models resolve lazily in `datasources.schema`. */
+    register<Model extends AbstractEntity = AbstractEntity>(opts: {
+        target: TDecoratorModelTarget<Model>;
+        metadata: IModelMetadata;
+    }): void;
+    /** The entry registered under a model name. */
+    get(opts: {
+        name: string;
+    }): IModelRegistryEntry | undefined;
+    /** The model of a table schema; none when two classes share the table. */
+    getBySchema(opts: {
+        schema: object;
+    }): IModelRegistryEntry | undefined;
+    /** Whether two model classes claimed this table schema, so no model answers for it. */
+    isShared(opts: {
+        schema: object;
+    }): boolean;
+    /** Every registered model by name, in registration order. */
+    list(): ReadonlyMap<string, IModelRegistryEntry>;
+    /** The `@model` metadata of a class (inherited along the prototype chain, as the decorator metadata is). */
+    metadata<Target extends object = object>(opts: {
+        target: Target;
+    }): IModelMetadata | undefined;
+    setMetadata<Target extends object = object>(opts: {
+        target: Target;
+        metadata: IModelMetadata;
+    }): void;
+    /** The name a model class is registered under: its `@model({ name })`, or its class name when it has none. */
+    keyOf(opts: {
+        modelClass: {
+            name: string;
+        };
+    }): string;
+    /**
+     * Resolves and caches the relations of an entry - called lazily when a datasource assembles its schema, so that
+     * every `@model` class is registered first, which avoids circular-dependency ordering issues.
+     */
+    relations(opts: {
+        entry: Pick<IModelRegistryEntry, 'schema' | 'relationsResolver' | '_builtRelations'>;
+    }): unknown;
+    /** Drops one model by name; its table claim stays, as a claim of a class that was loaded. Tests only. */
+    remove(opts: {
+        name: string;
+    }): void;
+    /** Tests only: the registry is process-wide and a suite that registers models would leak into the next one. */
+    reset(): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/model.registry.ts`
+
 ## `ModelTypes`
 
 *class*
@@ -1321,125 +1440,3 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 ```
 
 Source: `packages/kernel/src/base/models/common/schemas.ts`
-
-## `OpenApiSchemas`
-
-*class*
-
-OpenAPI schema builders for the parts of a route that every controller repeats.
-
-```ts
-export declare class OpenApiSchemas {
-    /** The path params `{ id }` of a route; `idType` types `id`. */
-    static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
-        idType: T;
-    }): z.ZodObject<{
-        id: {
-            readonly string: z.ZodString;
-            readonly number: z.ZodNumber;
-        }[T];
-    }, z.core.$strip>;
-    static requiredString(opts?: {
-        min?: number;
-        max?: number;
-        fixed?: number;
-    }): z.ZodString;
-}
-
-/** The `id` path param of each id type. */
-declare const ID_SCHEMAS: {
-    readonly string: z.ZodString;
-    readonly number: z.ZodNumber;
-};
-```
-
-Source: `packages/kernel/src/base/models/common/schemas.ts`
-
-## `OrderBySchema`
-
-*const*
-
-Sort order: an array of strings such as `'createdAt ASC'`.
-
-```ts
-export declare const OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
-```
-
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
-
-## `patch`
-
-*const*
-
-PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'.
-
-```ts
-export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
-
-## `PersistableCrudController`
-
-*class*
-
-Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
-
-```ts
-export declare abstract class PersistableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
-    /** POST / */
-    create(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 201>>;
-    /**
-     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
-     * The repository would otherwise fail with a 500.
-     */
-    assertNonEmptyUpdate(opts: {
-        scope: string;
-        data: object;
-    }): void;
-    /** PATCH /:id */
-    updateById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** PATCH / */
-    updateBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** DELETE /:id */
-    deleteById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** DELETE / */
-    deleteBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** POST /:id/restore */
-    restoreById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** POST /restore */
-    restoreBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-}
-```
-
-Source: `packages/kernel/src/base/controllers/factory/crud/persistable.ts`
-
-## `post`
-
-*const*
-
-POST route decorator. Equivalent to @api but automatically sets method to 'post'.
-
-```ts
-export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`

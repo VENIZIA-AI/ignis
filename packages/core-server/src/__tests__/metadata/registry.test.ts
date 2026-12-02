@@ -182,19 +182,19 @@ describe('MetadataRegistry - controller metadata', () => {
 
 describe('MetadataRegistry - models, repositories, schema', () => {
   test('the model registry keys the entry by class name (no @model tableName / TABLE_NAME) and keeps its settings', () => {
-    const entry = registry.getModelEntry({ name: RegistryAccount.name });
+    const entry = registry.models.get({ name: RegistryAccount.name });
 
     expect(entry).toBeDefined();
     expect(entry?.metadata.settings?.properties?.hidden).toEqual(['secret']);
-    expect(registry.getModelEntry({ name: 'registry_account' })).toBeUndefined();
+    expect(registry.models.get({ name: 'registry_account' })).toBeUndefined();
   });
 
   test('registerModel twice for the same class does not duplicate the entry', () => {
-    const before = registry.getAllModels().size;
+    const before = registry.models.list().size;
 
     model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })(RegistryAccount);
 
-    expect(registry.getAllModels().size).toBe(before);
+    expect(registry.models.list().size).toBe(before);
   });
 
   test('@repository registers the binding and maps the model onto its datasource', () => {

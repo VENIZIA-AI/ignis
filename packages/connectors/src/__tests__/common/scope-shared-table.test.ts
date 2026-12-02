@@ -37,10 +37,10 @@ describe('two model classes on one table', () => {
       static override schema = sharedTable;
     }
 
-    expect(registry.getModelEntry({ name: 'First' })?.target).toBe(First);
-    expect(registry.getModelEntry({ name: 'Second' })?.target).toBe(Second);
-    expect(registry.getModelEntryBySchema({ schema: sharedTable })).toBeUndefined();
-    expect(registry.ambiguousSchemas.has(sharedTable)).toBe(true);
+    expect(registry.models.get({ name: 'First' })?.target).toBe(First);
+    expect(registry.models.get({ name: 'Second' })?.target).toBe(Second);
+    expect(registry.models.getBySchema({ schema: sharedTable })).toBeUndefined();
+    expect(registry.models.isShared({ schema: sharedTable })).toBe(true);
     expect(() => ScopeThroughLink.entryOf({ schema: sharedTable })).toThrow(
       /An include through table 'shared_table_items' is refused/,
     );
@@ -56,7 +56,7 @@ describe('two model classes on one table', () => {
       expect(Entry.name).toBe('Entry');
     }
 
-    expect(registry.getModelEntryBySchema({ schema: sharedTable })).toBeUndefined();
+    expect(registry.models.getBySchema({ schema: sharedTable })).toBeUndefined();
   });
 
   test('the boot check refuses the table when one of its classes has an access', () => {
@@ -162,7 +162,7 @@ describe('two model classes on one table', () => {
     expect(declare).toThrow(
       "The name 'twin_name' is held by Held and cannot also be given to Taker",
     );
-    expect(registry.getModelEntry({ name: 'twin_name' })?.target).toBe(Held);
+    expect(registry.models.get({ name: 'twin_name' })?.target).toBe(Held);
   });
 
   test('a model whose access names its table, and a class of another name on it, must not boot', () => {
@@ -199,11 +199,14 @@ describe('two model classes on one table', () => {
     expect(ScopeThroughLink.entryOf({ schema: named })).toBeUndefined();
   });
 
-  test('an abstract entity registered by hand is unaffected', () => {
-    registry.getAllModels().set('Manual', {
-      target: AbstractEntity as never,
-      metadata: {} as never,
-      schema: {},
+  test('a model class registered by hand, with no schema, is unaffected', () => {
+    registry.models.register({
+      target: class Manual extends AbstractEntity {
+        getSchema<T = unknown>(): T {
+          return {} as T;
+        }
+      },
+      metadata: { type: 'entity' },
     });
 
     expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();

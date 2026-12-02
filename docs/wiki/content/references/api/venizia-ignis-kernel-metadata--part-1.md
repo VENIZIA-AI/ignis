@@ -795,7 +795,6 @@ declare const BaseRegistry: {
         getDataSourceModelClasses(opts: {
             dataSource: string | TClass<import("../../index.js").IDataSource>;
         }): Set<TClass<unknown>>;
-        resolveModelRelations(modelMeta: Pick<IModelRegistryEntry, "schema" | "relationsResolver" | "_builtRelations">): unknown;
         getModels(opts: {
             dataSource: string | TClass<import("../../index.js").IDataSource>;
         }): {
@@ -806,11 +805,6 @@ declare const BaseRegistry: {
         getModelClasses(opts: {
             dataSource: string | TClass<import("../../index.js").IDataSource>;
         }): Array<TClass<unknown>>;
-        resolveModelKey(opts: {
-            modelClass: {
-                name: string;
-            };
-        }): string;
         buildSchema(opts: {
             dataSource: string | TClass<import("../../index.js").IDataSource>;
         }): {
@@ -876,16 +870,11 @@ declare const BaseRegistry: {
         }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
         scope: string;
         identifier: string;
-        modelRegistry: Map<string, IModelRegistryEntry>;
-        getModelMetadata: (opts: {
-            target: object;
-        }) => import("./common/index.js").IModelMetadata | undefined;
+        models: import("./registries/index.js").ModelRegistry;
     };
 } & {
     new (...args: any[]): {
-        modelRegistry: Map<string, IModelRegistryEntry>;
-        modelsBySchema: WeakMap<object, IModelRegistryEntry>;
-        ambiguousSchemas: WeakSet<object>;
+        readonly models: import("./registries/index.js").ModelRegistry;
         setModelMetadata<Target extends object = object>(opts: {
             target: Target;
             metadata: import("./common/index.js").IModelMetadata;
@@ -899,11 +888,11 @@ declare const BaseRegistry: {
         }): void;
         getModelEntry(opts: {
             name: string;
-        }): IModelRegistryEntry | undefined;
+        }): import("./common/index.js").IModelRegistryEntry | undefined;
         getModelEntryBySchema(opts: {
             schema: object;
-        }): IModelRegistryEntry | undefined;
-        getAllModels(): Map<string, IModelRegistryEntry>;
+        }): import("./common/index.js").IModelRegistryEntry | undefined;
+        getAllModels(): ReadonlyMap<string, import("./common/index.js").IModelRegistryEntry>;
         getModelAuthorizeSettings(opts: {
             name: string;
         }): import("./common/index.js").IModelAuthorizeSettings | undefined;
@@ -918,14 +907,20 @@ declare const BaseRegistry: {
         }): {
             name: string;
             authorize: import("./common/index.js").IModelAuthorizeSettings;
-            entry: IModelRegistryEntry;
+            entry: import("./common/index.js").IModelRegistryEntry;
         }[];
         getAuthorizeModelSettings(opts: {
             format: "record";
         }): Record<string, {
             authorize: import("./common/index.js").IModelAuthorizeSettings;
-            entry: IModelRegistryEntry;
+            entry: import("./common/index.js").IModelRegistryEntry;
         }>;
+        resolveModelRelations(modelMeta: Pick<import("./common/index.js").IModelRegistryEntry, "schema" | "relationsResolver" | "_builtRelations">): unknown;
+        resolveModelKey(opts: {
+            modelClass: {
+                name: string;
+            };
+        }): string;
         define: <Target extends object = object, Value = unknown>(opts: {
             target: Target;
             key: import("@venizia/ignis-inversion").TMetadataKey;

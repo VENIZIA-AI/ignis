@@ -89,7 +89,7 @@ export class SearchControllerOptionsUtility {
 
     const { fields, defaultQueryBy } = entity.schema;
     const hidden =
-      MetadataRegistry.getInstance().getModelMetadata({ target: entityClass })?.settings?.properties
+      MetadataRegistry.getInstance().models.metadata({ target: entityClass })?.settings?.properties
         ?.hidden ?? [];
 
     return {

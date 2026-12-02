@@ -59,10 +59,30 @@ const looseVariantTable = pgTable('boot_loose_variant', {
 });
 
 class Entity extends AbstractEntity {
+  static schema: unknown;
+  static relations?: () => TRelationConfig[];
+
   getSchema<T = unknown>(): T {
     return {} as T;
   }
 }
+
+/** One entity class per table: a name is one model, so a table registered twice in a test is the same class each time. */
+const entityByTable = new Map<string, typeof Entity>();
+
+const entityOf = (opts: { schema: TTableSchemaWithId }) => {
+  const name = getTableName(opts.schema);
+  const found = entityByTable.get(name);
+
+  if (found) {
+    return found;
+  }
+
+  class TableEntity extends Entity {}
+  entityByTable.set(name, TableEntity);
+
+  return TableEntity;
+};
 
 /** An entity that declares no relations: the types accept no name for it, so every test name is built at runtime. */
 const NO_RELATIONS = { relationDefinitions: undefined };
@@ -84,15 +104,14 @@ const register = (opts: {
   access: object;
   relations?: TRelationConfig[];
 }) => {
-  const entry = {
-    target: Entity as never,
-    metadata: { settings: { access: opts.access } } as never,
-    schema: opts.schema,
-    relationsResolver: () => opts.relations ?? [],
-  };
+  const target = entityOf({ schema: opts.schema });
+  target.schema = opts.schema;
+  target.relations = () => opts.relations ?? [];
 
-  registry.getAllModels().set(getTableName(opts.schema), entry);
-  registry.modelsBySchema.set(opts.schema, entry);
+  registry.models.register({
+    target,
+    metadata: { name: getTableName(opts.schema), settings: { access: opts.access } } as never,
+  });
 };
 
 const parent = () => register({ schema: productTable, access: { resolve: () => null } });
@@ -118,7 +137,7 @@ afterAll(() => useExecutionRunner({ isInstalled: false }));
 
 describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () => {
   afterEach(() => {
-    registry.getAllModels().clear();
+    registry.models.reset();
   });
 
   test('passes for a chain of two hops that ends in a resolver', () => {
@@ -136,7 +155,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () =>
     });
     expect(check).toThrow(/boot_variant.*resolve or through/);
 
-    registry.getAllModels().clear();
+    registry.models.reset();
     register({ schema: variantTable, access: {} });
     expect(check).toThrow(/boot_variant.*resolve or through/);
   });
@@ -190,7 +209,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () =>
 
   test('refuses a parent that has no access of its own', () => {
     register({ schema: productTable, access: { resolve: () => null } });
-    registry.getAllModels().get('boot_product')!.metadata = { settings: {} } as never;
+    registry.models.get({ name: 'boot_product' })!.metadata = { settings: {} } as never;
     child({ schema: variantTable, relation: 'product', target: productTable });
 
     expect(check).toThrow(/boot_variant.*no access/);
@@ -231,7 +250,7 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - access.through', () =>
 
     expect(check).toThrow(/boot_level_6.*deeper than 5/);
 
-    registry.getAllModels().delete('boot_level_6');
+    registry.models.remove({ name: 'boot_level_6' });
 
     expect(check).not.toThrow();
   });
