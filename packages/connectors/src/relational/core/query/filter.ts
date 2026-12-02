@@ -65,7 +65,7 @@ import { JsonPathUtility } from './json-path';
 
 /** Operators whose scalar operand determines the JSON numeric-cast need in jsonNeedsNumericCast. */
 /** What one registry lookup yields - named so the three setting readers can accept an already-resolved entry instead of each repeating the lookup. */
-type TResolvedModelEntry = ReturnType<MetadataRegistry['getModelEntry']>;
+type TResolvedModelEntry = ReturnType<MetadataRegistry['models']['get']>;
 
 /** Most order entries an instance remembers; entries come from requests, so the cache is bounded. */
 const ORDER_ENTRY_CACHE_CAP = 1024;
@@ -319,7 +319,7 @@ export abstract class FilterBuilder extends BaseHelper {
     modelEntry?: TResolvedModelEntry;
   }): Record<string, IVirtualColumn> | undefined {
     // A table several models share has no virtual columns to name without its model: the key is then an unknown one, as for any other refusal.
-    const isShared = MetadataRegistry.getInstance().ambiguousSchemas.has(opts.schema);
+    const isShared = MetadataRegistry.getInstance().models.isShared({ schema: opts.schema });
     const entry =
       opts.modelEntry ?? (isShared ? undefined : ScopeThroughLink.entryOf({ schema: opts.schema }));
     const declared = entry?.metadata?.settings?.properties?.virtual;

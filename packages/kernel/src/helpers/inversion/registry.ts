@@ -4,12 +4,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
 import { SingletonRealm } from '../singleton-realm';
 import { MetadataKeys } from './common/keys';
-import type {
-  IArtifactMetadata,
-  IModelRegistryEntry,
-  IProvideMetadata,
-  IRepositoryBinding,
-} from './common/types';
+import type { IArtifactMetadata, IProvideMetadata, IRepositoryBinding } from './common/types';
 import { ArtifactRegistry } from './registries';
 import {
   ControllerMetadataMixin,
@@ -37,9 +32,6 @@ export class MetadataRegistry extends BaseRegistry {
 
   private constructor() {
     super();
-    this.modelRegistry = new Map<string, IModelRegistryEntry>();
-    this.modelsBySchema = new WeakMap<object, IModelRegistryEntry>();
-    this.ambiguousSchemas = new WeakSet<object>();
     this.repositoryBindings = new Map<string, IRepositoryBinding>();
     this.repositoryBindingsByClass = new Map<Function, IRepositoryBinding>();
     this.datasourceModels = new Map<string | Function, Set<TClass<unknown>>>();
@@ -64,9 +56,7 @@ export class MetadataRegistry extends BaseRegistry {
   }
 
   clearAll(): void {
-    this.modelRegistry.clear();
-    this.modelsBySchema = new WeakMap<object, IModelRegistryEntry>();
-    this.ambiguousSchemas = new WeakSet<object>();
+    this.models.reset();
     this.repositoryBindings.clear();
     this.repositoryBindingsByClass.clear();
     this.datasourceModels.clear();

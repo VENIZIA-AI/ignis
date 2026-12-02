@@ -99,9 +99,9 @@ describe('a table claimed by two models keeps the settings of the model that nam
   test('the registry refuses to answer by schema once the claim is ambiguous', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getModelEntryBySchema({ schema: accountTable })).toBeUndefined();
-    expect(registry.getModelEntry({ name: TABLE_NAME })?.target).toBe(SharedTableAccount);
-    expect(registry.getModelEntry({ name: `${TABLE_NAME}_public` })?.target).toBe(
+    expect(registry.models.getBySchema({ schema: accountTable })).toBeUndefined();
+    expect(registry.models.get({ name: TABLE_NAME })?.target).toBe(SharedTableAccount);
+    expect(registry.models.get({ name: `${TABLE_NAME}_public` })?.target).toBe(
       SharedTableAccountPublic,
     );
   });

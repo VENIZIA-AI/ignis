@@ -96,7 +96,7 @@ beforeAll(async () => {
   `);
 
   const dataSource = new OverrideDataSource({ client });
-  expect(MetadataRegistry.getInstance().getModelEntry({ name: 'override_owner' })?.target).toBe(
+  expect(MetadataRegistry.getInstance().models.get({ name: 'override_owner' })?.target).toBe(
     overrideClass,
   );
   parentRepository = new PGliteDefaultRepository<typeof ownerTable>(dataSource, {

@@ -11,7 +11,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 const registry = MetadataRegistry.getInstance();
 
 afterEach(() => {
-  registry.getAllModels().clear();
+  registry.models.reset();
 });
 
 describe('@model - the removed keys are type errors', () => {
@@ -128,9 +128,9 @@ describe('@model - an untyped caller loses the runtime error', () => {
     };
 
     const target = declare();
-    const entry = registry.getModelMetadata({ target });
+    const entry = registry.models.metadata({ target });
 
-    registry.getAllModels().delete('Untyped');
+    registry.models.remove({ name: 'Untyped' });
 
     expect(entry?.migration).toBeUndefined();
     expect(entry?.settings?.query).toBeUndefined();

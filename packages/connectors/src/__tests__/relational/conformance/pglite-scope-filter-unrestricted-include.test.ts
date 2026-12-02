@@ -273,13 +273,9 @@ describe('toInclude - each child model registered its own @model settings', () =
   test('merchant, product, and review are registered independently', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(
-      registry.getModelEntry({ name: MERCHANT_TABLE })?.metadata.settings?.access,
-    ).toBeDefined();
-    expect(
-      registry.getModelEntry({ name: PRODUCT_TABLE })?.metadata.settings?.access,
-    ).toBeDefined();
-    expect(registry.getModelEntry({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: MERCHANT_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: PRODUCT_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
 
     expect(typeof ScopeUnrestrictedProductEntity).toBe('function');
     expect(typeof ScopeUnrestrictedReviewEntity).toBe('function');

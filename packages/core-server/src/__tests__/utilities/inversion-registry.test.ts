@@ -71,29 +71,29 @@ describe('core Container - metadata registry', () => {
 
 describe('ModelMetadataMixin', () => {
   test('an explicit name wins over the class name', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
       metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
-    const entry = registry.getModelEntry({ name: 'registry_test_alpha' });
+    const entry = registry.models.get({ name: 'registry_test_alpha' });
 
     expect(entry).toBeDefined();
     expect(entry?.schema).toBe(RegistryTestAlphaEntity.schema);
-    expect(registry.getModelMetadata({ target: RegistryTestAlphaEntity })?.type).toBe('entity');
+    expect(registry.models.metadata({ target: RegistryTestAlphaEntity })?.type).toBe('entity');
   });
 
   test('the class name is the key when no name is given', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestBetaEntity,
       metadata: { type: 'entity' },
     });
 
-    expect(registry.getModelEntry({ name: 'RegistryTestBetaEntity' })).toBeDefined();
+    expect(registry.models.get({ name: 'RegistryTestBetaEntity' })).toBeDefined();
   });
 
   test('authorize principals are only reported for models that declare one', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
       metadata: {
         type: 'entity',
@@ -102,8 +102,8 @@ describe('ModelMetadataMixin', () => {
       },
     });
 
-    const principals = registry.getAuthorizeModelPrincipals({ format: 'array' });
-    const record = registry.getAuthorizeModelPrincipals({ format: 'record' });
+    const principals = registry.models.authorize.principals({ format: 'array' });
+    const record = registry.models.authorize.principals({ format: 'record' });
 
     expect(principals).toContain('RegistryTestAlpha');
     expect(record['registry_test_alpha']).toBe('RegistryTestAlpha');
@@ -112,7 +112,7 @@ describe('ModelMetadataMixin', () => {
 
 describe('RepositoryMetadataMixin', () => {
   test('a binding registered with plain classes is discoverable', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
       metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
@@ -133,7 +133,7 @@ describe('RepositoryMetadataMixin', () => {
   });
 
   test('a binding registered with LAZY resolvers is discoverable too', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestBetaEntity,
       metadata: { type: 'entity' },
     });
@@ -155,7 +155,7 @@ describe('RepositoryMetadataMixin', () => {
   });
 
   test('a string datasource key is passed through untouched', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
       metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
@@ -170,7 +170,7 @@ describe('RepositoryMetadataMixin', () => {
   });
 
   test('buildSchema keys the schema by model name and stays empty for an unknown datasource', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
       metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
@@ -195,7 +195,7 @@ describe('RepositoryMetadataMixin', () => {
   });
 
   test('getModelClasses resolves the model targets for a datasource', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
       metadata: { type: 'entity', name: 'registry_test_alpha' },
     });

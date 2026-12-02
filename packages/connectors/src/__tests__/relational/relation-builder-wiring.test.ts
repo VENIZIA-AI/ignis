@@ -57,7 +57,7 @@ describe('relation builder wiring - registry-driven relation building end-to-end
 
     const registry = MetadataRegistry.getInstance();
 
-    registry.registerModel({
+    registry.models.register({
       target: RelationWiringParentEntity,
       metadata: { type: 'entity', name: 'relation_wiring_parent' },
     });

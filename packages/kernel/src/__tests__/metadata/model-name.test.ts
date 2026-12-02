@@ -16,7 +16,7 @@ class Entity extends AbstractEntity {
 describe('@model - the name', () => {
   afterEach(() => {
     for (const key of KEYS) {
-      registry.getAllModels().delete(key);
+      registry.models.remove({ name: key });
     }
   });
 
@@ -24,17 +24,17 @@ describe('@model - the name', () => {
     @model()
     class PlainNamed extends Entity {}
 
-    expect(registry.getAllModels().get('PlainNamed')?.target).toBe(PlainNamed);
-    expect(registry.resolveModelKey({ modelClass: PlainNamed })).toBe('PlainNamed');
+    expect(registry.models.get({ name: 'PlainNamed' })?.target).toBe(PlainNamed);
+    expect(registry.models.keyOf({ modelClass: PlainNamed })).toBe('PlainNamed');
   });
 
   test('is the name the decorator was given', () => {
     @model({ name: 'a_given_name' })
     class NamedByDecorator extends Entity {}
 
-    expect(registry.getAllModels().get('a_given_name')?.target).toBe(NamedByDecorator);
-    expect(registry.getAllModels().has('NamedByDecorator')).toBe(false);
-    expect(registry.resolveModelKey({ modelClass: NamedByDecorator })).toBe('a_given_name');
+    expect(registry.models.get({ name: 'a_given_name' })?.target).toBe(NamedByDecorator);
+    expect(registry.models.list().has('NamedByDecorator')).toBe(false);
+    expect(registry.models.keyOf({ modelClass: NamedByDecorator })).toBe('a_given_name');
   });
 
   test('refuses a second class with the same name, naming the key and both classes', () => {
@@ -51,7 +51,7 @@ describe('@model - the name', () => {
     expect(declare).toThrow(
       "The name 'TwinName' is held by First and cannot also be given to Second",
     );
-    expect(registry.getAllModels().get('TwinName')?.target).toBe(First);
+    expect(registry.models.get({ name: 'TwinName' })?.target).toBe(First);
   });
 
   test('refuses two classes with the same class name', () => {
@@ -65,7 +65,7 @@ describe('@model - the name', () => {
     const first = make();
 
     expect(make).toThrow("The name 'Dup' is held by Dup");
-    expect(registry.getAllModels().get('Dup')?.target).toBe(first);
+    expect(registry.models.get({ name: 'Dup' })?.target).toBe(first);
   });
 
   test('a class that extends the holder takes the name over (the override pattern)', () => {
@@ -75,7 +75,7 @@ describe('@model - the name', () => {
     @model({ name: 'TwinName' })
     class Child extends Parent {}
 
-    expect(registry.getAllModels().get('TwinName')?.target).toBe(Child);
+    expect(registry.models.get({ name: 'TwinName' })?.target).toBe(Child);
   });
 
   test('a class that extends the holder but has another schema is refused', () => {
@@ -97,7 +97,7 @@ describe('@model - the name', () => {
     };
 
     expect(take).toThrow("The name 'SplitName' is held by Whole");
-    expect(registry.getAllModels().get('SplitName')?.target).toBe(Whole);
+    expect(registry.models.get({ name: 'SplitName' })?.target).toBe(Whole);
   });
 
   test('the same class registered again keeps working', () => {
@@ -106,7 +106,7 @@ describe('@model - the name', () => {
 
     model({ name: 'TwinName' })(Again);
 
-    expect(registry.getAllModels().get('TwinName')?.target).toBe(Again);
+    expect(registry.models.get({ name: 'TwinName' })?.target).toBe(Again);
   });
 
   test('refuses an empty name', () => {
@@ -179,12 +179,12 @@ describe('@model - the name', () => {
     @model({ name: 'a_given_name' })
     class WithoutTable extends Entity {}
 
-    expect(registry.getAllModels().get('WithTable')?.target).toBe(WithTable);
-    expect(registry.getAllModels().get('WithTable')?.table).toEqual({
+    expect(registry.models.get({ name: 'WithTable' })?.target).toBe(WithTable);
+    expect(registry.models.get({ name: 'WithTable' })?.table).toEqual({
       name: 'with_table',
       schema: 'app',
     });
-    expect(registry.getAllModels().get('a_given_name')?.target).toBe(WithoutTable);
-    expect(registry.getAllModels().get('a_given_name')?.table).toBeUndefined();
+    expect(registry.models.get({ name: 'a_given_name' })?.target).toBe(WithoutTable);
+    expect(registry.models.get({ name: 'a_given_name' })?.table).toBeUndefined();
   });
 });

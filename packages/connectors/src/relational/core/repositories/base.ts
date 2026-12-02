@@ -281,7 +281,7 @@ export abstract class RelationalBaseRepository<
 
   /** The registry entry of this repository's model, found by its name: a name is one model, so a table that several models share still answers for this one. */
   getModelEntry(): IModelRegistryEntry | undefined {
-    return MetadataRegistry.getInstance().getModelEntry({ name: this.entity.name });
+    return MetadataRegistry.getInstance().models.get({ name: this.entity.name });
   }
 
   getDefaultFilter(): TFilter | undefined {

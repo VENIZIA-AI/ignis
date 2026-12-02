@@ -101,7 +101,7 @@ export class CrudControllerFactory extends BaseHelper {
 
     const entityClass = ResolverUtility.isClass(model) ? model : model();
     const entityInstance = new entityClass();
-    const settings = MetadataRegistry.getInstance().getModelMetadata({
+    const settings = MetadataRegistry.getInstance().models.metadata({
       target: entityClass,
     })?.settings;
 

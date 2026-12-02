@@ -14,7 +14,7 @@ const KEYS = ['GuardA', 'GuardB', 'GuardStatic', 'GuardFixed', 'GuardLazy'];
 describe('a name is one model', () => {
   afterEach(() => {
     for (const key of KEYS) {
-      registry.getAllModels().delete(key);
+      registry.models.remove({ name: key });
     }
   });
 
@@ -27,8 +27,8 @@ describe('a name is one model', () => {
     }
     const holder = class Holder {};
 
-    registry.setModelMetadata({ target: A, metadata: { name: 'GuardA' } });
-    registry.setModelMetadata({ target: B, metadata: { name: 'GuardA' } });
+    registry.models.setMetadata({ target: A, metadata: { name: 'GuardA' } });
+    registry.models.setMetadata({ target: B, metadata: { name: 'GuardA' } });
     registry.registerRepositoryBinding({ repository: holder, dataSource: 'GuardSource', model: A });
     registry.registerRepositoryBinding({
       repository: class Other {},
@@ -85,7 +85,7 @@ describe('a name is one model', () => {
     }
 
     expect(GuardFixed.table).toEqual({ name: 'fixed_name' });
-    expect(registry.getAllModels().get('GuardFixed')?.table).toEqual({ name: 'fixed_name' });
+    expect(registry.models.get({ name: 'GuardFixed' })?.table).toEqual({ name: 'fixed_name' });
   });
 
   test("declaring a model does not run the table's extra-config callback", () => {
@@ -102,7 +102,7 @@ describe('a name is one model', () => {
     }
 
     expect(ran).toBe(0);
-    expect(registry.getModelEntry({ name: 'GuardLazy' })?.table).toEqual({
+    expect(registry.models.get({ name: 'GuardLazy' })?.table).toEqual({
       name: 'guard_lazy',
       schema: undefined,
     });

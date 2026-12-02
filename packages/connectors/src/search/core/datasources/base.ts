@@ -182,8 +182,7 @@ export abstract class BaseSearchDataSource<
         continue;
       }
 
-      const hidden = registry.getModelMetadata({ target: modelClass })?.settings?.properties
-        ?.hidden;
+      const hidden = registry.models.metadata({ target: modelClass })?.settings?.properties?.hidden;
 
       if (hidden && hidden.length > 0) {
         result[definition.name] = hidden;

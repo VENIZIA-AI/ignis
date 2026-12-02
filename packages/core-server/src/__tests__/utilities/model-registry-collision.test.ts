@@ -37,7 +37,7 @@ const buildModelClass = (opts: { name: string; hidden: string[] }) => {
   Object.defineProperty(modelClass, 'name', { value: name });
 
   const registry = MetadataRegistry.getInstance();
-  registry.setModelMetadata({
+  registry.models.setMetadata({
     target: modelClass,
     metadata: { settings: { properties: { hidden } } },
   });
@@ -77,8 +77,8 @@ describe('MetadataRegistry - two datasources may own same-named model classes', 
     expect(betaClasses).toEqual([betaProduct]);
 
     // The whole point: the settings that come back must be the ones the class was decorated with.
-    const alphaSettings = registry.getModelMetadata({ target: alphaClasses[0] });
-    const betaSettings = registry.getModelMetadata({ target: betaClasses[0] });
+    const alphaSettings = registry.models.metadata({ target: alphaClasses[0] });
+    const betaSettings = registry.models.metadata({ target: betaClasses[0] });
 
     expect(alphaSettings?.settings?.properties?.hidden).toEqual(['alphaSecret']);
     expect(betaSettings?.settings?.properties?.hidden).toEqual(['betaSecret']);

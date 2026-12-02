@@ -48,7 +48,7 @@ class LazyParent extends ModelFactory.defineEntity({
 describe('a failed model lookup', () => {
   test('reaches the caller', () => {
     expect([Shop.name, Item.name]).toHaveLength(2);
-    const spy = spyOn(MetadataRegistry.getInstance(), 'getModelEntryBySchema').mockImplementation(
+    const spy = spyOn(MetadataRegistry.getInstance().models, 'getBySchema').mockImplementation(
       () => {
         throw new Error('lookup failed');
       },

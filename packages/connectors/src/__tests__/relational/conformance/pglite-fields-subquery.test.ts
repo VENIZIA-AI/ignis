@@ -128,7 +128,7 @@ class SpacedRecord extends BasePostgresEntity<typeof spacedTable> {
 /** One model per datasource whose schema key is the table name. */
 const sameNamed = (schema: typeof scopedSame, settings: object) => {
   // Each case declares its own model under the same key, and a name is one model.
-  MetadataRegistry.getInstance().getAllModels().delete(sameKey);
+  MetadataRegistry.getInstance().models.remove({ name: sameKey });
 
   @model({ name: sameKey, type: 'entity', settings })
   class SameRecord extends BasePostgresEntity<typeof schema> {

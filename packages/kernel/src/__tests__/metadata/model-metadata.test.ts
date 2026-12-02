@@ -8,7 +8,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 const registry = MetadataRegistry.getInstance();
 
 afterEach(() => {
-  registry.getAllModels().clear();
+  registry.models.reset();
 });
 
 let sequence = 0;
@@ -123,7 +123,7 @@ describe('normalizeModelMetadata - migration', () => {
 describe('@model - what the public registry holds', () => {
   test('a migration model: the entry carries migration and no skipMigrate', () => {
     const New = declare({ migration: { use: false } });
-    const entry = registry.getModelMetadata({ target: New });
+    const entry = registry.models.metadata({ target: New });
 
     expect(entry?.migration?.use).toBe(false);
     expect(entry && 'skipMigrate' in entry).toBe(false);
@@ -131,7 +131,7 @@ describe('@model - what the public registry holds', () => {
 
   test('a model that says nothing: no migration field', () => {
     const Plain = declare({ type: ModelTypes.ENTITY });
-    const entry = registry.getModelMetadata({ target: Plain });
+    const entry = registry.models.metadata({ target: Plain });
 
     expect(entry?.migration).toBeUndefined();
   });
@@ -141,7 +141,7 @@ describe('@model - what the public registry holds', () => {
     declare({});
     declare({ migration: { use: true } });
 
-    const migrated = [...registry.getAllModels().values()].filter(
+    const migrated = [...registry.models.list().values()].filter(
       (entry) => entry.metadata?.migration?.use !== false,
     );
 

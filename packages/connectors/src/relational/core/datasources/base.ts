@@ -141,11 +141,11 @@ export abstract class BaseRelationalDataSource<
 
     // A model reached only through an include is not checked by the repository of another model.
     for (const modelClass of registry.getModelClasses({ dataSource })) {
-      const entry = registry.getModelEntry({ name: registry.resolveModelKey({ modelClass }) });
+      const entry = registry.models.get({ name: registry.models.keyOf({ modelClass }) });
 
       if (is(entry?.schema, Table)) {
         VirtualColumns.assertEntry({
-          model: registry.resolveModelKey({ modelClass }),
+          model: registry.models.keyOf({ modelClass }),
           virtual: entry.metadata.settings?.properties?.virtual,
           table: entry.schema,
           relationsResolver: entry.relationsResolver,
