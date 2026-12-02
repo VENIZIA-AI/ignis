@@ -89,7 +89,7 @@ export class CrudControllerFactory extends BaseHelper {
     });
     CrudControllerFactory.assertRestoreRoutesSupported({ repository, routes });
 
-    const model = MetadataRegistry.getInstance().getRepositoryBinding({
+    const model = MetadataRegistry.getInstance().repositories.binding({
       target: repository,
     })?.model;
 

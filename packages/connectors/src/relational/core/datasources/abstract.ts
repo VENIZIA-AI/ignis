@@ -83,7 +83,7 @@ export abstract class AbstractRelationalDataSource<
    * callers: a string carries no module into the bundle.
    */
   protected resolveDriverClass(): TClass<TDriver> {
-    const metadata = MetadataRegistry.getInstance().getDataSourceMetadata({
+    const metadata = MetadataRegistry.getInstance().datasources.metadata({
       target: this.constructor,
     });
     const driver = metadata?.driver;

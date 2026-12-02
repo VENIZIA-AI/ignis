@@ -387,11 +387,11 @@ describe('the registry keeps repositories and datasources apart by class, not by
     const repositoryA = (() => class oo {})();
     const repositoryB = (() => class oo {})();
 
-    registry.registerRepositoryBinding({ repository: repositoryA, model: modelA, dataSource });
-    registry.registerRepositoryBinding({ repository: repositoryB, model: modelB, dataSource });
+    registry.repositories.bind({ repository: repositoryA, model: modelA, dataSource });
+    registry.repositories.bind({ repository: repositoryB, model: modelB, dataSource });
 
-    expect(registry.getRepositoryBinding({ target: repositoryA })?.model).toBe(modelA);
-    expect(registry.getRepositoryBinding({ target: repositoryB })?.model).toBe(modelB);
+    expect(registry.repositories.binding({ target: repositoryA })?.model).toBe(modelA);
+    expect(registry.repositories.binding({ target: repositoryB })?.model).toBe(modelB);
   });
 
   test('a subclass with no binding of its own reads its parent', () => {
@@ -400,9 +400,9 @@ describe('the registry keeps repositories and datasources apart by class, not by
     const parent = (() => class pp {})();
     const child = (() => class extends parent {})();
 
-    registry.registerRepositoryBinding({ repository: parent, model, dataSource });
+    registry.repositories.bind({ repository: parent, model, dataSource });
 
-    expect(registry.getRepositoryBinding({ target: child })?.model).toBe(model);
+    expect(registry.repositories.binding({ target: child })?.model).toBe(model);
   });
 
   test('two same-named datasources each own only their models', () => {
@@ -410,18 +410,18 @@ describe('the registry keeps repositories and datasources apart by class, not by
     const modelA = (() => class ModelD extends IdentityModel {})();
     const modelB = (() => class ModelE extends IdentityModel {})();
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: (() => class r1 {})(),
       model: modelA,
       dataSource: first,
     });
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: (() => class r2 {})(),
       model: modelB,
       dataSource: second,
     });
 
-    expect(registry.getModelClasses({ dataSource: first })).toEqual([modelA]);
-    expect(registry.getModelClasses({ dataSource: second })).toEqual([modelB]);
+    expect(registry.datasources.modelClasses({ dataSource: first })).toEqual([modelA]);
+    expect(registry.datasources.modelClasses({ dataSource: second })).toEqual([modelB]);
   });
 });

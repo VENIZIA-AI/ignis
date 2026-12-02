@@ -39,7 +39,7 @@ export abstract class SearchBaseRepository<
     // The model comes from `entityClass` or from the `@repository` binding; a repository with neither has no model to read.
     const hasModel =
       opts?.entityClass !== undefined ||
-      MetadataRegistry.getInstance().getRepositoryBinding({ target: new.target }) !== undefined;
+      MetadataRegistry.getInstance().repositories.binding({ target: new.target }) !== undefined;
 
     if (hasModel && this.modelSettings?.properties?.virtual) {
       throw getError({

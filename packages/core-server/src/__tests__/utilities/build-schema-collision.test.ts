@@ -18,7 +18,7 @@ class SchemaTestDataSource implements IDataSource {
   configure() {}
 }
 
-/** `getModels()` reads straight off the class, never through the NAME-keyed `modelRegistry`: a name is one model, so a datasource can only get the schema its own class declares. */
+/** `datasources.models()` reads straight off the class, never through the NAME-keyed `models` registry: a name is one model, so a datasource can only get the schema its own class declares. */
 const buildModelClass = (opts: { name: string; schema: unknown }) => {
   const { name, schema } = opts;
 
@@ -44,7 +44,7 @@ const buildModelClass = (opts: { name: string; schema: unknown }) => {
   return modelClass;
 };
 
-describe('buildSchema - two datasources own models of the same class name only under different names', () => {
+describe('datasources.schema - two datasources own models of the same class name only under different names', () => {
   let registry: MetadataRegistry;
 
   beforeEach(() => {
@@ -63,7 +63,7 @@ describe('buildSchema - two datasources own models of the same class name only u
 
     const alpha = buildModelClass({ name: 'Shared', schema: { marker: 'FIRST' } });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class HeldAlphaRepository {},
       model: alpha,
       dataSource: HeldAlphaDataSource,
@@ -72,17 +72,17 @@ describe('buildSchema - two datasources own models of the same class name only u
     const take = () => buildModelClass({ name: 'Shared', schema: { marker: 'SECOND' } });
 
     expect(take).toThrow("The name 'Shared' is held by Shared");
-    expect(registry.getModels({ dataSource: HeldBetaDataSource })).toHaveLength(0);
-    expect(registry.getModels({ dataSource: HeldAlphaDataSource })[0].schema).toEqual({
+    expect(registry.datasources.models({ dataSource: HeldBetaDataSource })).toHaveLength(0);
+    expect(registry.datasources.models({ dataSource: HeldAlphaDataSource })[0].schema).toEqual({
       marker: 'FIRST',
     });
   });
 
-  test('getModels reads the schema off the class, not off the registry entry of its name', () => {
+  test('datasources.models reads the schema off the class, not off the registry entry of its name', () => {
     class MovedDataSource extends SchemaTestDataSource {}
 
     const moved = buildModelClass({ name: 'Moved', schema: { marker: 'AT_REGISTRATION' } });
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class MovedRepository {},
       model: moved,
       dataSource: MovedDataSource,
@@ -92,7 +92,7 @@ describe('buildSchema - two datasources own models of the same class name only u
     expect(registry.models.get({ name: 'Moved' })?.schema).toEqual({
       marker: 'AT_REGISTRATION',
     });
-    expect(registry.getModels({ dataSource: MovedDataSource })[0].schema).toEqual({
+    expect(registry.datasources.models({ dataSource: MovedDataSource })[0].schema).toEqual({
       marker: 'ON_THE_CLASS',
     });
   });
@@ -105,19 +105,19 @@ describe('buildSchema - two datasources own models of the same class name only u
     const alphaOrder = buildModelClass({ name: 'OrderAlpha', schema: { marker: 'ALPHA' } });
     const betaOrder = buildModelClass({ name: 'OrderBeta', schema: { marker: 'BETA' } });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class SchemaAlphaOrderRepository {},
       model: alphaOrder,
       dataSource: SchemaAlphaDataSource,
     });
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class SchemaBetaOrderRepository {},
       model: betaOrder,
       dataSource: SchemaBetaDataSource,
     });
 
-    const alphaModels = registry.getModels({ dataSource: SchemaAlphaDataSource });
-    const betaModels = registry.getModels({ dataSource: SchemaBetaDataSource });
+    const alphaModels = registry.datasources.models({ dataSource: SchemaAlphaDataSource });
+    const betaModels = registry.datasources.models({ dataSource: SchemaBetaDataSource });
 
     expect(alphaModels).toHaveLength(1);
     expect(betaModels).toHaveLength(1);
@@ -127,18 +127,18 @@ describe('buildSchema - two datasources own models of the same class name only u
     expect(betaModels[0].schema).toEqual({ marker: 'BETA' });
   });
 
-  test('buildSchema assembles each datasource from its own classes', () => {
+  test('datasources.schema assembles each datasource from its own classes', () => {
     class OnlySchemaAlphaDataSource extends SchemaTestDataSource {}
 
     const alphaOnly = buildModelClass({ name: 'Invoice', schema: { marker: 'ONLY_ALPHA' } });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class SchemaInvoiceRepository {},
       model: alphaOnly,
       dataSource: OnlySchemaAlphaDataSource,
     });
 
-    const { schema } = registry.buildSchema({ dataSource: OnlySchemaAlphaDataSource });
+    const { schema } = registry.datasources.schema({ dataSource: OnlySchemaAlphaDataSource });
 
     expect(schema.Invoice).toEqual({ marker: 'ONLY_ALPHA' });
   });

@@ -318,7 +318,7 @@ export class SearchControllerFactory extends BaseHelper {
     const { repository, scope, isStrict = true } = opts;
 
     const factoryScope = `SearchControllerFactory.build | repository: ${repository.name}`;
-    const model = MetadataRegistry.getInstance().getRepositoryBinding({
+    const model = MetadataRegistry.getInstance().repositories.binding({
       target: repository,
     })?.model;
 

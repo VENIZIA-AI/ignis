@@ -82,8 +82,8 @@ describe('RepositoryTypes', () => {
 
 describe(`@repository({ type: ${RepositoryTypes.REMOTE} }) - no model`, () => {
   test('decorates, registers no model binding, and records the type', () => {
-    expect(registry.getRepositoryBinding({ name: RemoteProbeRepository.name })).toBeUndefined();
-    expect(registry.getRepositoryMetadata({ target: RemoteProbeRepository })?.type).toBe(
+    expect(registry.repositories.binding({ name: RemoteProbeRepository.name })).toBeUndefined();
+    expect(registry.repositories.metadata({ target: RemoteProbeRepository })?.type).toBe(
       RepositoryTypes.REMOTE,
     );
     expect(registry.getArtifactMetadata({ target: RemoteProbeRepository })?.type).toBe(
@@ -102,11 +102,11 @@ describe(`@repository({ type: ${RepositoryTypes.REMOTE} }) - no model`, () => {
   });
 
   test('a bare @repository() on a subclass inherits the model-less type and still gets no model binding', () => {
-    expect(registry.getRepositoryMetadata({ target: RemoteProbeChildRepository })?.type).toBe(
+    expect(registry.repositories.metadata({ target: RemoteProbeChildRepository })?.type).toBe(
       RepositoryTypes.REMOTE,
     );
     expect(
-      registry.getRepositoryBinding({ name: RemoteProbeChildRepository.name }),
+      registry.repositories.binding({ name: RemoteProbeChildRepository.name }),
     ).toBeUndefined();
     expect(ownInjectAt({ target: RemoteProbeChildRepository, index: 0 })?.key).toBe(dataSourceKey);
   });
@@ -130,7 +130,7 @@ describe(`@repository({ type: ${RepositoryTypes.REMOTE} }) - no model`, () => {
 
 describe(`@repository({ type: ${RepositoryTypes.MODEL} }) - the default`, () => {
   test('omitting type selects RepositoryTypes.MODEL: model binding and datasource injection as before', () => {
-    expect(registry.getRepositoryBinding({ name: DefaultTypeProbeRepository.name })?.model).toBe(
+    expect(registry.repositories.binding({ name: DefaultTypeProbeRepository.name })?.model).toBe(
       TypesProbeModel,
     );
     expect(ownInjectAt({ target: DefaultTypeProbeRepository, index: 0 })?.key).toBe(dataSourceKey);
@@ -138,7 +138,7 @@ describe(`@repository({ type: ${RepositoryTypes.MODEL} }) - the default`, () => 
 
   test('an explicit RepositoryTypes.MODEL behaves the same', () => {
     expect(
-      registry.getRepositoryBinding({ name: ExplicitDefaultProbeRepository.name })?.model,
+      registry.repositories.binding({ name: ExplicitDefaultProbeRepository.name })?.model,
     ).toBe(TypesProbeModel);
     expect(ownInjectAt({ target: ExplicitDefaultProbeRepository, index: 0 })?.key).toBe(
       dataSourceKey,

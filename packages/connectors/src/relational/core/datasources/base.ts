@@ -116,7 +116,7 @@ export abstract class BaseRelationalDataSource<
 
   protected discoverSchema(): Schema {
     const registry = MetadataRegistry.getInstance();
-    const metadata = registry.getDataSourceMetadata({ target: this.constructor });
+    const metadata = registry.datasources.metadata({ target: this.constructor });
 
     if (metadata?.autoDiscovery === false) {
       this.logger.for(this.discoverSchema.name).debug('Auto-discovery disabled for %s', this.name);
@@ -127,7 +127,7 @@ export abstract class BaseRelationalDataSource<
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
     const dataSource = this.constructor as TClass<IDataSource>;
-    const { schema, relations } = registry.buildSchema({ dataSource });
+    const { schema, relations } = registry.datasources.schema({ dataSource });
 
     const models = Object.keys(schema);
     this.logger
@@ -140,7 +140,7 @@ export abstract class BaseRelationalDataSource<
       );
 
     // A model reached only through an include is not checked by the repository of another model.
-    for (const modelClass of registry.getModelClasses({ dataSource })) {
+    for (const modelClass of registry.datasources.modelClasses({ dataSource })) {
       const entry = registry.models.get({ name: registry.models.keyOf({ modelClass }) });
 
       if (is(entry?.schema, Table)) {
@@ -179,7 +179,7 @@ export abstract class BaseRelationalDataSource<
       logger.debug(RelationPairing.describeOutside({ outside }));
     }
 
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `buildSchema()` is shared by every connector and answers a record; this data source declares its Drizzle schema type
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `datasources.schema()` is shared by every connector and answers a record; this data source declares its Drizzle schema type
     return discovered as Schema;
   }
 
@@ -187,7 +187,7 @@ export abstract class BaseRelationalDataSource<
     const registry = MetadataRegistry.getInstance();
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
-    return registry.hasModels({ dataSource: this.constructor as TClass<IDataSource> });
+    return registry.datasources.has({ dataSource: this.constructor as TClass<IDataSource> });
   }
 
   override getCapabilities() {

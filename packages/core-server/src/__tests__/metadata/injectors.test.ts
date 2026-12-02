@@ -83,7 +83,7 @@ describe('@repository - datasource auto-injection at param[0]', () => {
       ResolvedRepository,
     );
 
-    const binding = registry.getRepositoryBinding({ name: ResolvedRepository.name });
+    const binding = registry.repositories.binding({ name: ResolvedRepository.name });
     expect(binding?.model).toBe(InjectorAccount);
     expect(binding?.dataSource).toBe(InjectorPrimaryDataSource);
   });

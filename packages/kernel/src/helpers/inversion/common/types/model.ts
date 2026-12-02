@@ -304,6 +304,6 @@ export interface IModelRegistryEntry<Model extends AbstractEntity = AbstractEnti
   /** Lazy resolver to avoid circular deps. Resolved when DataSource builds schema. */
   relationsResolver?: TValueOrResolver<Array<unknown>>;
 
-  /** Cache populated on first buildSchema() call. */
+  /** Cache populated on first `datasources.schema()` call. */
   _builtRelations?: unknown;
 }

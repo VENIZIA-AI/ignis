@@ -72,16 +72,16 @@ class DivergedRepo {}
 @repository({ model: PlainEntity, dataSource: PostgresDivergedDataSource })
 class PlainRepo {}
 
-describe('registry dual-key: registerRepositoryBinding keys by the SAME formula as registerModel', () => {
-  test('postgres buildSchema() sees a model whose @model tableName diverges from its class/static name', () => {
+describe('registry dual-key: repositories.bind keys by the SAME formula as models.register', () => {
+  test('postgres datasources.schema() sees a model whose @model tableName diverges from its class/static name', () => {
     const dataSource = new PostgresDivergedDataSource({ name: 'postgres-diverged-ds', config: {} });
     const schema = dataSource.getSchema();
 
-    // Would be {} if datasourceModels were keyed by class name instead of metadata.tableName.
+    // Would be {} if the datasource registry were keyed by class name instead of metadata.tableName.
     expect(schema['diverged_y']).toBe(divergedTable);
   });
 
-  test('getModels() path is unaffected for a plain entity with no tableName divergence', () => {
+  test('datasources.models() path is unaffected for a plain entity with no tableName divergence', () => {
     const dataSource = new PostgresDivergedDataSource({ name: 'postgres-plain-ds', config: {} });
     const schema = dataSource.getSchema();
 
@@ -91,8 +91,8 @@ describe('registry dual-key: registerRepositoryBinding keys by the SAME formula 
   test('@repository bindings were registered for both fixture repositories', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getRepositoryBinding({ name: DivergedRepo.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: PlainRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: DivergedRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: PlainRepo.name })).toBeDefined();
   });
 });
 
@@ -131,7 +131,7 @@ class DivergedSearchDocument extends BaseSearchEntity {
 class DivergedSearchRepo {}
 
 describe('registry dual-key: search-branch discovery sees a diverged tableName model', () => {
-  test('getSchema() (getModelClasses -> discoverCollections) sees the collection', () => {
+  test('getSchema() (datasources.modelClasses -> discoverCollections) sees the collection', () => {
     const dataSource = new SearchDivergedDataSource({ name: 'search-diverged-ds', config: {} });
     const schema = dataSource.getSchema();
 
@@ -141,7 +141,7 @@ describe('registry dual-key: search-branch discovery sees a diverged tableName m
 
   test('@repository binding was registered', () => {
     const registry = MetadataRegistry.getInstance();
-    expect(registry.getRepositoryBinding({ name: DivergedSearchRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: DivergedSearchRepo.name })).toBeDefined();
   });
 });
 

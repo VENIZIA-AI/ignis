@@ -53,7 +53,7 @@ const resolveRepositoryMetadata = <
 
   const resolvedModel = ResolverUtility.resolveValue({ value: metadata.model });
 
-  registry.registerRepositoryBinding({
+  registry.repositories.bind({
     repository: target,
     model: resolvedModel,
     dataSource: resolvedDataSource,
@@ -80,7 +80,7 @@ export const inheritRepositoryMetadata = (opts: {
   registry: MetadataRegistry;
 }): TRepositoryMetadata => {
   // Own metadata does not exist yet at decoration time, so this read walks the prototype chain.
-  const inherited = opts.registry.getRepositoryMetadata({ target: opts.target });
+  const inherited = opts.registry.repositories.metadata({ target: opts.target });
 
   if (!inherited) {
     throw getError({
@@ -117,5 +117,5 @@ export const applyRepositoryMetadata = <
 
   const resolved = resolveRepositoryMetadata({ metadata, target, registry });
 
-  registry.setRepositoryMetadata({ target, metadata: { ...metadata, _resolved: resolved } });
+  registry.repositories.setMetadata({ target, metadata: { ...metadata, _resolved: resolved } });
 };

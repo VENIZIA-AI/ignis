@@ -100,7 +100,7 @@ export abstract class BaseSearchDataSource<
     const registry = MetadataRegistry.getInstance();
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
-    return registry.hasModels({ dataSource: this.constructor as TClass<IDataSource> });
+    return registry.datasources.has({ dataSource: this.constructor as TClass<IDataSource> });
   }
 
   /** Cross-collection, so it lives on the datasource, not a repository; the envelope is engine-specific, so the return is `unknown` and `TypesenseDataSource` narrows it. */
