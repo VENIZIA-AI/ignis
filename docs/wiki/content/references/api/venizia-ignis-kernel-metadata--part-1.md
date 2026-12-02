@@ -162,6 +162,58 @@ export declare class ArtifactNamespaces {
 
 Source: `packages/kernel/src/common/bindings.ts`
 
+## `ArtifactRegistry`
+
+*class*
+
+The one place that knows what an artifact is: the classes a stereotype decorated, the registration options each
+carries and the `@provide` methods. Built-in and custom (`ArtifactTypes.define`) types are queried the same way.
+
+```ts
+export declare class ArtifactRegistry {
+    /** Every class a stereotype decorated, in decoration order - which is import order, and is identical in a bundle. Registration order still comes from `order` and the configuration sort. */
+    private discovered;
+    /** Records the options of a class and adds it to the discovery list, once. */
+    register<Target extends object = object, ApplicationType = unknown>(opts: {
+        target: Target;
+        metadata: IArtifactMetadata<ApplicationType>;
+    }): void;
+    /** @internal For the deprecated flat `addDiscoveredArtifact`, which discovers a class without recording options; goes with it. */
+    discover<Target extends object = object>(opts: {
+        target: Target;
+    }): void;
+    /** Own metadata only: a subclass of a decorated class is not itself an artifact. */
+    get<Target extends object = object>(opts: {
+        target: Target;
+    }): IArtifactMetadata | undefined;
+    has<Target extends object = object>(opts: {
+        target: Target;
+    }): boolean;
+    /**
+     * The discovered classes in decoration order, narrowed by `type` and/or `namespace` (the namespace a class binds
+     * under: its own `binding.namespace`, else the one its type maps to). A type or namespace nothing uses gives `[]`.
+     */
+    list(opts?: {
+        type?: string;
+        namespace?: string;
+    }): ReadonlyArray<object>;
+    /** The built-in types followed by the ones the application declared with `ArtifactTypes.define`. */
+    types(): string[];
+    addProvide<Target extends object = object>(opts: {
+        target: Target;
+        metadata: IProvideMetadata;
+    }): void;
+    provides<Target extends object = object>(opts: {
+        target: Target;
+    }): IProvideMetadata[];
+    /** Tests only: the list is process-wide and a suite that decorates classes would leak into the next one. */
+    reset(): void;
+    private namespaceOf;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/artifact.registry.ts`
+
 ## `ArtifactTypes`
 
 *class*
@@ -465,91 +517,40 @@ Central metadata registry: decorator metadata, the model registry, repository bi
 ```ts
 export declare class MetadataRegistry extends BaseRegistry {
     static readonly SINGLETON_REAL_KEY = "metadata-registry";
+    /** Every artifact a stereotype decorated: discovery, registration options and `@provide` methods, built-in and custom types alike. */
+    readonly artifacts: ArtifactRegistry;
     private constructor();
     static getInstance(): MetadataRegistry;
     clearAll(): void;
+    /** @deprecated Use `artifacts.register`. Removed with the other flat members. */
+    addDiscoveredArtifact<Target extends object = object>(opts: {
+        target: Target;
+    }): void;
+    /** @deprecated Use `artifacts.list`. */
+    getDiscoveredArtifacts(): ReadonlyArray<object>;
+    /** @deprecated Use `artifacts.reset`. */
+    clearDiscoveredArtifacts(): void;
+    /** @deprecated Use `artifacts.register`. */
+    setArtifactMetadata<Target extends object = object, ApplicationType = unknown>(opts: {
+        target: Target;
+        metadata: IArtifactMetadata<ApplicationType>;
+    }): void;
+    /** @deprecated Use `artifacts.get`. */
+    getArtifactMetadata<Target extends object = object>(opts: {
+        target: Target;
+    }): IArtifactMetadata | undefined;
+    /** @deprecated Use `artifacts.addProvide`. */
+    addProvideMetadata<Target extends object = object>(opts: {
+        target: Target;
+        metadata: IProvideMetadata;
+    }): void;
+    /** @deprecated Use `artifacts.provides`. */
+    getProvideMetadata<Target extends object = object>(opts: {
+        target: Target;
+    }): IProvideMetadata[];
 }
 
 declare const BaseRegistry: {
-    new (...args: any[]): {
-        discoveredArtifacts: object[];
-        addDiscoveredArtifact<Target extends object = object>(opts: {
-            target: Target;
-        }): void;
-        getDiscoveredArtifacts(): ReadonlyArray<object>;
-        clearDiscoveredArtifacts(): void;
-        setArtifactMetadata<Target extends object = object, ApplicationType = unknown>(opts: {
-            target: Target;
-            metadata: import("./common/index.js").IArtifactMetadata<ApplicationType>;
-        }): void;
-        getArtifactMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IArtifactMetadata | undefined;
-        addProvideMetadata<Target extends object = object>(opts: {
-            target: Target;
-            metadata: import("./common/index.js").IProvideMetadata;
-        }): void;
-        getProvideMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IProvideMetadata[];
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TMetadataKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TMetadataKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TMetadataKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TMetadataKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TMetadataKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-    };
-} & {
     new (...args: any[]): {
         addRpc<Target extends object = object>(opts: {
             target: Target;

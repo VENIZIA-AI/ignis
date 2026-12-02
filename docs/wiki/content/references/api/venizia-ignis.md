@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1021 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1022 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -529,6 +529,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `ArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactIndexFields` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ArtifactNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `ArtifactRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactTypes` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `AuditFields` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `authenticate` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

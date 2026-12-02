@@ -39,18 +39,16 @@ export class ArtifactIndexHelper extends BaseHelper {
 
   /** The index a decorator-only application has: every class a stereotype saw at import time, bucketed by its type. `when` and `order` still apply - `resolve` does that, exactly as it does for a declared index. */
   buildDiscoveredIndex(): IArtifactIndex {
-    const registry = MetadataRegistry.getInstance();
+    const { artifacts } = MetadataRegistry.getInstance();
     const index: Record<string, TClass<unknown>[]> = {};
     const custom: Record<string, TClass<unknown>[]> = {};
 
-    const discoveredArtifacts = registry.getDiscoveredArtifacts();
-
-    for (const target of discoveredArtifacts) {
+    for (const target of artifacts.list()) {
       if (!ResolverUtility.isClass<unknown>(target)) {
         continue;
       }
 
-      const type = registry.getArtifactMetadata({ target })?.type;
+      const type = artifacts.get({ target })?.type;
       const field = type ? ArtifactIndexHelper.INDEX_FIELD_BY_TYPE[type] : undefined;
 
       if (type && !field && ArtifactTypes.definitionOf({ type })) {
@@ -58,11 +56,9 @@ export class ArtifactIndexHelper extends BaseHelper {
         continue;
       }
 
-      if (!field) {
-        continue;
+      if (field) {
+        index[field] = [...(index[field] ?? []), target];
       }
-
-      index[field] = [...(index[field] ?? []), target];
     }
 
     return Object.keys(custom).length > 0 ? { ...index, custom } : index;
@@ -162,7 +158,7 @@ export class ArtifactIndexHelper extends BaseHelper {
     }
 
     for (const target of classes) {
-      const metadata = registry.getArtifactMetadata({ target });
+      const metadata = registry.artifacts.get({ target });
       const afterList = metadata?.after ?? [];
 
       for (const prereq of afterList) {
@@ -353,7 +349,7 @@ export class ArtifactIndexHelper extends BaseHelper {
       .map((target, position) => ({
         target,
         position,
-        order: registry.getArtifactMetadata({ target })?.order ?? 0,
+        order: registry.artifacts.get({ target })?.order ?? 0,
       }))
       .sort((a, b) => a.order - b.order || a.position - b.position)
       .map((entry) => entry.target);
@@ -364,7 +360,7 @@ export class ArtifactIndexHelper extends BaseHelper {
     application: unknown;
   }): Promise<boolean> {
     const { target, application } = opts;
-    const when = MetadataRegistry.getInstance().getArtifactMetadata({ target })?.when;
+    const when = MetadataRegistry.getInstance().artifacts.get({ target })?.when;
 
     if (!when) {
       return true;
