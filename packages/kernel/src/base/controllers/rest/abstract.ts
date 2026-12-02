@@ -56,7 +56,7 @@ export abstract class AbstractRestController<
     super(opts);
     const { isStrict = true } = opts;
 
-    const decoratorMetadata = MetadataRegistry.getInstance().getControllerMetadata({
+    const decoratorMetadata = MetadataRegistry.getInstance().controllers.metadata({
       target: new.target,
     });
     const resolvedPath = decoratorMetadata?.path ?? opts.path;
@@ -91,7 +91,7 @@ export abstract class AbstractRestController<
     const logger = this.logger.for(this.registerRoutesFromRegistry.name);
     DroppedRouteDecorators.report({ logger });
 
-    const routes = MetadataRegistry.getInstance().getRoutes({
+    const routes = MetadataRegistry.getInstance().controllers.rest.routes({
       target: Object.getPrototypeOf(this),
     });
 

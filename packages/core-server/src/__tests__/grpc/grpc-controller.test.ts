@@ -62,7 +62,7 @@ describe('BaseGrpcController', () => {
       async binding() {}
     }
 
-    registry.setControllerMetadata({
+    registry.controllers.setMetadata({
       target: DecoratedCtrl,
       metadata: {
         path: '/grpc/decorated',
@@ -238,7 +238,7 @@ describe('BaseGrpcController', () => {
       }
     }
 
-    registry.addRpc({
+    registry.controllers.grpc.addRpc({
       target: TestCtrl.prototype,
       methodName: 'myRpcMethod',
       configs: { name: 'MyRpc', method: GRPC.Methods.UNARY },
@@ -269,7 +269,7 @@ describe('BaseGrpcController', () => {
       }
     }
 
-    registry.addRpc({
+    registry.controllers.grpc.addRpc({
       target: TestCtrl.prototype,
       methodName: 'decoratedMethod',
       configs: { name: 'DecoratedMethod', method: GRPC.Methods.UNARY },

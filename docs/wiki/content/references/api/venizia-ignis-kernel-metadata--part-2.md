@@ -124,6 +124,7 @@ declare const BaseRegistry: {
         }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
         scope: string;
         identifier: string;
+        controllers: import("./registries/index.js").ControllerRegistry;
     };
 } & {
     new (...args: any[]): {
@@ -198,9 +199,11 @@ declare const BaseRegistry: {
         }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
         scope: string;
         identifier: string;
+        controllers: import("./registries/index.js").ControllerRegistry;
     };
 } & {
     new (...args: any[]): {
+        readonly controllers: import("./registries/index.js").ControllerRegistry;
         setControllerMetadata<Target extends object = object>(opts: {
             target: Target;
             metadata: import("./common/index.js").TControllerMetadata;
@@ -713,6 +716,42 @@ export declare class RepositoryRegistry {
 ```
 
 Source: `packages/kernel/src/helpers/inversion/registries/repository.registry.ts`
+
+## `RestControllerRegistry`
+
+*class*
+
+The REST side of the controllers: what a REST controller declared and its routes.
+
+```ts
+export declare class RestControllerRegistry {
+    private readonly controllers;
+    constructor(opts: {
+        controllers: ControllerRegistry;
+    });
+    /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC controller. */
+    metadata(opts: {
+        target: object;
+    }): IRestControllerMetadata | undefined;
+    routes(opts: {
+        target: object;
+    }): Map<string | symbol, IAuthRouteConfig> | undefined;
+    route(opts: {
+        target: object;
+        methodName: string | symbol;
+    }): IAuthRouteConfig | undefined;
+    has(opts: {
+        target: object;
+    }): boolean;
+    addRoute(opts: {
+        target: object;
+        methodName: string | symbol;
+        configs: IAuthRouteConfig;
+    }): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
 
 ## `service`
 

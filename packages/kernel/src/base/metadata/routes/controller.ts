@@ -25,6 +25,6 @@ export const controller = (metadata: TControllerMetadata): ClassDecorator => {
       type: ArtifactTypes.CONTROLLER,
       ...InjectableUtility.pickRegistrationOptions({ metadata }),
     })(target);
-    MetadataRegistry.getInstance().setControllerMetadata({ target, metadata });
+    MetadataRegistry.getInstance().controllers.setMetadata({ target, metadata });
   };
 };

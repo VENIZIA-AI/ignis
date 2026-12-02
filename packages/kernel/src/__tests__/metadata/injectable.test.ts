@@ -57,7 +57,7 @@ describe('@injectable and its stereotypes', () => {
       allowOverride: false,
     });
     expect(
-      MetadataRegistry.getInstance().getControllerMetadata({ target: ProbeController }),
+      MetadataRegistry.getInstance().controllers.metadata({ target: ProbeController }),
     ).toMatchObject({ path: '/probes' });
   });
 

@@ -16,7 +16,7 @@ export const api = <RestRouteConfigType extends IAuthRouteConfig>(opts: {
       return;
     }
 
-    MetadataRegistry.getInstance().addRoute({
+    MetadataRegistry.getInstance().controllers.rest.addRoute({
       target,
       methodName: propertyKey,
       configs: opts.configs,

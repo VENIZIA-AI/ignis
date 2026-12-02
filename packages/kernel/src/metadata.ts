@@ -37,10 +37,13 @@ export type { TBindingNamespace } from '@/common/bindings';
 export { ArtifactTypes, BindingKeys, MetadataRegistry } from '@/helpers/inversion';
 export type {
   ArtifactRegistry,
+  ControllerRegistry,
   DatasourceRegistry,
+  GrpcControllerRegistry,
   IArtifactMetadata,
   IArtifactRegistrationOptions,
   ModelRegistry,
   RepositoryRegistry,
+  RestControllerRegistry,
   TBindingScope,
 } from '@/helpers/inversion';

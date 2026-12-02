@@ -4,14 +4,14 @@ import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { IRpcMetadata } from '@venizia/ignis-kernel';
 
-describe('GrpcControllerMetadataMixin', () => {
+describe('MetadataRegistry.controllers.grpc', () => {
   const registry = MetadataRegistry.getInstance();
 
   beforeEach(() => {
     registry.clearAll();
   });
 
-  describe('addRpc / getRpc', () => {
+  describe('addRpc / rpc', () => {
     test('should store unary RPC metadata', () => {
       class Ctrl1 {}
       const configs: IRpcMetadata = {
@@ -19,13 +19,13 @@ describe('GrpcControllerMetadataMixin', () => {
         method: GRPC.Methods.UNARY,
       };
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: Ctrl1.prototype,
         methodName: 'sayHello',
         configs,
       });
 
-      const result = registry.getRpc({
+      const result = registry.controllers.grpc.rpc({
         target: Ctrl1.prototype,
         methodName: 'sayHello',
       });
@@ -42,13 +42,13 @@ describe('GrpcControllerMetadataMixin', () => {
         method: GRPC.Methods.SERVER_STREAMING,
       };
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: Ctrl2.prototype,
         methodName: 'streamMessages',
         configs,
       });
 
-      const result = registry.getRpc({
+      const result = registry.controllers.grpc.rpc({
         target: Ctrl2.prototype,
         methodName: 'streamMessages',
       });
@@ -65,13 +65,13 @@ describe('GrpcControllerMetadataMixin', () => {
         authenticate: { strategies: ['jwt'], mode: 'any' },
       };
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: Ctrl3.prototype,
         methodName: 'secureMethod',
         configs,
       });
 
-      const result = registry.getRpc({
+      const result = registry.controllers.grpc.rpc({
         target: Ctrl3.prototype,
         methodName: 'secureMethod',
       });
@@ -89,13 +89,13 @@ describe('GrpcControllerMetadataMixin', () => {
         authorize: { action: 'read', resource: 'users' },
       };
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: Ctrl4.prototype,
         methodName: 'authorizedMethod',
         configs,
       });
 
-      const result = registry.getRpc({
+      const result = registry.controllers.grpc.rpc({
         target: Ctrl4.prototype,
         methodName: 'authorizedMethod',
       });
@@ -115,13 +115,13 @@ describe('GrpcControllerMetadataMixin', () => {
         ],
       };
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: Ctrl5.prototype,
         methodName: 'multiAuthMethod',
         configs,
       });
 
-      const result = registry.getRpc({
+      const result = registry.controllers.grpc.rpc({
         target: Ctrl5.prototype,
         methodName: 'multiAuthMethod',
       });
@@ -143,13 +143,13 @@ describe('GrpcControllerMetadataMixin', () => {
         authorize: { action: 'write', resource: 'orders', allowedRoles: ['admin'] },
       };
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: Ctrl6.prototype,
         methodName: 'fullySecuredMethod',
         configs,
       });
 
-      const result = registry.getRpc({
+      const result = registry.controllers.grpc.rpc({
         target: Ctrl6.prototype,
         methodName: 'fullySecuredMethod',
       });
@@ -165,23 +165,23 @@ describe('GrpcControllerMetadataMixin', () => {
     });
   });
 
-  describe('getRpcs', () => {
+  describe('controllers.grpc.rpcs', () => {
     test('should return all RPCs for a controller', () => {
       class MultiRpcCtrl {}
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: MultiRpcCtrl.prototype,
         methodName: 'method1',
         configs: { name: 'Method1', method: GRPC.Methods.UNARY },
       });
 
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: MultiRpcCtrl.prototype,
         methodName: 'method2',
         configs: { name: 'Method2', method: GRPC.Methods.SERVER_STREAMING },
       });
 
-      const rpcs = registry.getRpcs({ target: MultiRpcCtrl.prototype });
+      const rpcs = registry.controllers.grpc.rpcs({ target: MultiRpcCtrl.prototype });
 
       expect(rpcs).toBeDefined();
       expect(rpcs!.size).toBe(2);
@@ -191,26 +191,26 @@ describe('GrpcControllerMetadataMixin', () => {
 
     test('should return undefined for class with no RPCs', () => {
       class EmptyController {}
-      const rpcs = registry.getRpcs({ target: EmptyController.prototype });
+      const rpcs = registry.controllers.grpc.rpcs({ target: EmptyController.prototype });
       expect(rpcs).toBeUndefined();
     });
   });
 
-  describe('hasRpcs', () => {
+  describe('controllers.grpc.has', () => {
     test('should return true when RPCs exist', () => {
       class HasRpcsCtrl {}
-      registry.addRpc({
+      registry.controllers.grpc.addRpc({
         target: HasRpcsCtrl.prototype,
         methodName: 'someMethod',
         configs: { name: 'SomeMethod', method: GRPC.Methods.UNARY },
       });
 
-      expect(registry.hasRpcs({ target: HasRpcsCtrl.prototype })).toBe(true);
+      expect(registry.controllers.grpc.has({ target: HasRpcsCtrl.prototype })).toBe(true);
     });
 
     test('should return false when no RPCs exist', () => {
       class NoRpcsCtrl {}
-      expect(registry.hasRpcs({ target: NoRpcsCtrl.prototype })).toBe(false);
+      expect(registry.controllers.grpc.has({ target: NoRpcsCtrl.prototype })).toBe(false);
     });
   });
 });

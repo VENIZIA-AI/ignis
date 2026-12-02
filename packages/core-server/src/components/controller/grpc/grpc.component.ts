@@ -65,7 +65,7 @@ export class GrpcComponent extends BaseComponent {
           continue;
         }
 
-        const metadata = MetadataRegistry.getInstance().getControllerMetadata({ target });
+        const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
         // Skip non-gRPC controllers — they are configured by RestComponent
         if (metadata?.transport !== ControllerTransports.GRPC) {
