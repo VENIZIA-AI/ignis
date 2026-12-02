@@ -198,6 +198,15 @@ describe('MetadataRegistry.models', () => {
     expect(registry.getModelAuthorizeSettings({ name: 'missing' })).toBeUndefined();
   });
 
+  test('a target that is not a class is refused', () => {
+    const notAClass = () => undefined;
+
+    expect(() =>
+      models.register({ target: notAClass, metadata: { name: 'nsNotClass', type: 'entity' } }),
+    ).toThrow('is not a class');
+    expect(models.get({ name: 'nsNotClass' })).toBeUndefined();
+  });
+
   test('keyOf is the registered name, else the class name', () => {
     models.register({ target: Account, metadata: { name: 'nsAccount', type: 'entity' } });
 

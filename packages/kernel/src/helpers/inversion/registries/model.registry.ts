@@ -15,6 +15,11 @@ import type {
 } from '../common/types';
 import { ModelName } from '../mixins/model-name';
 
+/** A decorator types its target as any function; a model is a class, which every function but an arrow function is. */
+const isModelClass = <Model extends AbstractEntity>(
+  target: TDecoratorModelTarget<Model>,
+): target is TModelClass<Model> => typeof target === 'function' && target.prototype !== undefined;
+
 /** The authorize settings of the registered models: which model declares which principal. */
 export class ModelAuthorization {
   private readonly models: { list(): ReadonlyMap<string, IModelRegistryEntry> };
@@ -134,8 +139,14 @@ export class ModelRegistry {
   }): void {
     const { target, metadata } = opts;
 
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a decorator target is the model class itself; the decorator types it wider
-    const modelClass = target as TModelClass<Model>;
+    if (!isModelClass(target)) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: `[@model] The target is not a class | Got: ${typeof target === 'function' ? target.name : typeof target}`,
+      });
+    }
+
+    const modelClass = target;
 
     ModelName.assertCurrent({ modelClass, metadata });
 
