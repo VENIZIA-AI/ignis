@@ -388,70 +388,6 @@ export declare class DataSourceOpenModes extends ConstClass {
 
 Source: `packages/kernel/src/base/datasources/common/types.ts`
 
-## `DatasourceRegistry`
-
-*class*
-
-The datasources: which models each owns, the schema they assemble and what `@datasource` declared.
-
-```ts
-export declare class DatasourceRegistry {
-    private readonly modelRegistry;
-    /**
-     * The model classes each datasource owns, keyed by the datasource class - or by the string a
-     * repository named it with (`dataSource: 'PgDataSource'`), which only a class of that name
-     * can match. Never by class name alone: a minified build gives two datasources one name.
-     */
-    private modelsByDataSource;
-    constructor(opts: {
-        models: ModelRegistry;
-    });
-    /** Records that `modelClass` belongs to `dataSource`; the same model twice is one entry. */
-    attach(opts: {
-        dataSource: string | Function;
-        modelClass: TClass<unknown>;
-    }): void;
-    /** A class finds what was attached under it, and under a string equal to its name. */
-    modelClasses(opts: {
-        dataSource: TDataSourceRef;
-    }): Array<TClass<unknown>>;
-    has(opts: {
-        dataSource: TDataSourceRef;
-    }): boolean;
-    /**
-     * Models of a datasource, relations resolved lazily. `schema`/`relations` stay `unknown`: the registry is
-     * shared across connectors, so each connector narrows at its call site. A model with no schema is left out.
-     */
-    models(opts: {
-        dataSource: TDataSourceRef;
-    }): Array<{
-        name: string;
-        schema: unknown;
-        relations?: unknown;
-    }>;
-    /** Assembles table schemas and relations for the models of a datasource. */
-    schema(opts: {
-        dataSource: TDataSourceRef;
-    }): {
-        schema: Record<string, unknown>;
-        relations: Record<string, unknown>;
-    };
-    /** Stores what `@datasource` declared; `autoDiscovery` is on unless it says otherwise. */
-    setMetadata(opts: {
-        target: object;
-        metadata?: IDataSourceMetadata;
-    }): void;
-    /** Read along the prototype chain, so a subclass reads what its parent declared. */
-    metadata(opts: {
-        target: object;
-    }): IDataSourceMetadata | undefined;
-    /** Drops every attachment. Tests only. */
-    reset(): void;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/registries/datasource.registry.ts`
-
 ## `DefaultRequestHeadersSchema`
 
 *const*
@@ -990,3 +926,68 @@ export interface IArtifactRegistrationMixin {
 ```
 
 Source: `packages/kernel/src/base/mixins/common/types.ts`
+
+## `IArtifactTypeDefinition`
+
+*interface*
+
+What an application declares about an artifact type of its own: the binding namespace its classes get and the scope they bind with unless a class says otherwise.
+
+```ts
+export interface IArtifactTypeDefinition {
+    type: string;
+    namespace: string;
+    scope: TBindingScope;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/constants.ts`
+
+## `IAuthenticateOptions`
+
+*interface*
+
+Composes the four topic option types into the framework's single authenticate config knob.
+The only file in this folder allowed more than one sibling import - it is their parent.
+
+```ts
+export interface IAuthenticateOptions {
+    restOptions?: TAuthenticationRestOptions;
+    jwtOptions?: TJWTTokenServiceOptions;
+    basicOptions?: TBasicTokenServiceOptions;
+    serviceOptions?: IServiceAuthOptions;
+}
+```
+
+Source: `packages/kernel/src/base/auth/authenticate/common/types/options.ts`
+
+## `IAuthenticationStrategy`
+
+*interface*
+
+A strategy that authenticates a request. `name` is the name it is registered under; `authenticate` returns the user or throws.
+
+```ts
+export interface IAuthenticationStrategy<E extends Env = Env> {
+    name: string;
+    authenticate(context: TContext<E, string>): Promise<IAuthUser>;
+}
+```
+
+Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
+
+## `IAuthorizationDomainSource`
+
+*interface*
+
+Declarative description of where to read the request domain from.
+
+```ts
+export interface IAuthorizationDomainSource {
+    from: TAuthorizationDomainSource;
+    key: string;
+    type: string;
+}
+```
+
+Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`

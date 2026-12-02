@@ -128,7 +128,10 @@ describe('MetadataRegistry.repositories', () => {
     expect(registry.getRepositoryBinding({ target: FlatRepository })).toBe(binding);
     expect(repositories.binding({ target: FlatRepository })).toBe(binding);
     expect(registry.getModelClasses({ dataSource: Source })).toEqual([Item]);
-    expect([...registry.getDataSourceModelClasses({ dataSource: Source })]).toEqual([Item]);
+    const owned = registry.getDataSourceModelClasses({ dataSource: Source });
+    expect(owned).toBeInstanceOf(Set);
+    expect([...owned]).toEqual([Item]);
+    expect(registry.getDataSourceModelClasses({ dataSource: 'Nobody' })).toEqual(new Set());
     expect(registry.hasModels({ dataSource: Source })).toBe(true);
     expect(registry.getModels({ dataSource: Source })).toEqual(
       datasources.models({ dataSource: Source }),

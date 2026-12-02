@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-370 exports, 370 with TSDoc. 87 more are re-exported from other entries (listed at the end).
+367 exports, 367 with TSDoc. 90 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -283,10 +283,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#datasourceopenmodes)
 
-## `DatasourceRegistry`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#datasourceregistry)
-
 ## `DefaultRequestHeadersSchema`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-3#defaultrequestheadersschema)
@@ -357,19 +353,19 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IArtifactTypeDefinition`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iartifacttypedefinition)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iartifacttypedefinition)
 
 ## `IAuthenticateOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthenticateoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthenticateoptions)
 
 ## `IAuthenticationStrategy`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthenticationstrategy)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthenticationstrategy)
 
 ## `IAuthorizationDomainSource`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationdomainsource)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationdomainsource)
 
 ## `IAuthorizationEnforcer`
 
@@ -585,7 +581,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessThroughSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccessthroughsettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccessthroughsettings)
 
 ## `IModelAccessWriteSettings`
 
@@ -791,10 +787,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modelauthorization)
 
-## `ModelRegistry`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modelregistry)
-
 ## `ModelTypes`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#modeltypes)
@@ -817,19 +809,19 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `OpenApiResponses`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#openapiresponses)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapiresponses)
 
 ## `OpenApiSchemas`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#openapischemas)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischemas)
 
 ## `OrderBySchema`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#orderbyschema)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#orderbyschema)
 
 ## `patch`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#patch)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#patch)
 
 ## `PersistableCrudController`
 
@@ -870,10 +862,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `RepositoryErrors`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#repositoryerrors)
-
-## `RepositoryRegistry`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#repositoryregistry)
 
 ## `REQUEST_ID_KEY`
 
@@ -1511,6 +1499,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `configuration` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DataRangeUtility` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `datasource` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `DatasourceRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DataSourceRoot` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DEFAULT_MAX_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
@@ -1536,10 +1525,12 @@ The declarations are on 9 pages; each export below links to its own.
 - `IUpdatableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `MetadataRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `model` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `ModelRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `provide` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `QueryOperators` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `repository` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `RepositoryOperationScopes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `RepositoryRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `RepositoryTypes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `RequestFilterParts` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `ResolverUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

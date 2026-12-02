@@ -9,71 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 4 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IArtifactTypeDefinition`
-
-*interface*
-
-What an application declares about an artifact type of its own: the binding namespace its classes get and the scope they bind with unless a class says otherwise.
-
-```ts
-export interface IArtifactTypeDefinition {
-    type: string;
-    namespace: string;
-    scope: TBindingScope;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/constants.ts`
-
-## `IAuthenticateOptions`
-
-*interface*
-
-Composes the four topic option types into the framework's single authenticate config knob.
-The only file in this folder allowed more than one sibling import - it is their parent.
-
-```ts
-export interface IAuthenticateOptions {
-    restOptions?: TAuthenticationRestOptions;
-    jwtOptions?: TJWTTokenServiceOptions;
-    basicOptions?: TBasicTokenServiceOptions;
-    serviceOptions?: IServiceAuthOptions;
-}
-```
-
-Source: `packages/kernel/src/base/auth/authenticate/common/types/options.ts`
-
-## `IAuthenticationStrategy`
-
-*interface*
-
-A strategy that authenticates a request. `name` is the name it is registered under; `authenticate` returns the user or throws.
-
-```ts
-export interface IAuthenticationStrategy<E extends Env = Env> {
-    name: string;
-    authenticate(context: TContext<E, string>): Promise<IAuthUser>;
-}
-```
-
-Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
-
-## `IAuthorizationDomainSource`
-
-*interface*
-
-Declarative description of where to read the request domain from.
-
-```ts
-export interface IAuthorizationDomainSource {
-    from: TAuthorizationDomainSource;
-    key: string;
-    type: string;
-}
-```
-
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
-
 ## `IAuthorizationEnforcer`
 
 *interface*
@@ -1323,6 +1258,58 @@ export interface IModelAccessSettings {
     columns?: string[];
     /** What a restricted caller may write to the scope columns. See {@link IModelAccessWriteSettings}. */
     write?: IModelAccessWriteSettings;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelAccessThroughSettings`
+
+*interface*
+
+Row access for a child model that has no scope columns of its own: it inherits the scope of the parent a `one`
+relation points at. A parent that resolves no scope always denies the child: `onMissing` is not offered here, because
+`'allow'` would show the child's rows of every tenant while the parent shows none.
+
+**Example**
+```typescript
+import { model, ScopeThrough } from '@venizia/ignis';
+import { ModelFactory, one } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', {
+  id: serial('id').primaryKey(),
+  productId: integer('product_id').references(() => productTable.id),
+});
+const VariantBase = ModelFactory.defineEntity({ table: variantTable, relations: () => ({ product: one(productTable) }) });
+export @model({ settings: { access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) } } })
+class Variant extends VariantBase {}
+```
+
+**Example**
+```typescript
+// A hand-written entity declares the same relation by hand.
+import { ScopeThrough } from '@venizia/ignis';
+import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', { id: serial('id').primaryKey(), productId: integer('product_id').references(() => productTable.id) });
+const relations = { product: one(productTable) };
+class VariantBase extends BaseEntity<typeof variantTable> {
+  static override schema = variantTable;
+  static readonly relationDefinitions = relations;
+  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+}
+const through = ScopeThrough.of({ entity: VariantBase, relation: 'product' });
+```
+
+```ts
+export interface IModelAccessThroughSettings {
+    through: ScopeThrough;
+    onMissing?: never;
+    resolve?: never;
+    columns?: never;
+    write?: never;
 }
 ```
 
