@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1028 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1031 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -620,6 +620,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `ContentTypeTable` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ContextUtility` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `controller` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `ControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ControllerTransports` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `CoreBindings` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `CoreErrorCodes` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
@@ -697,6 +698,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `getError` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `GrantBuilder` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `GRPC` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `GrpcControllerRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `Hash` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `HashAlgorithms` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `HashOutputEncodings` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
@@ -1126,6 +1128,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `RestApplication` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RestBindingKeys` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RestComponent` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `RestControllerRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RestPaths` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RetryBackoffStrategies` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `RetryJitterModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

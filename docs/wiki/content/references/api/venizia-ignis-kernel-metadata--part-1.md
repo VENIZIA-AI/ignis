@@ -351,6 +351,30 @@ export declare const configuration: <ApplicationType = unknown>(opts?: IArtifact
 
 Source: `packages/kernel/src/base/metadata/injectable.ts`
 
+## `ControllerRegistry`
+
+*class*
+
+The controllers: what `@controller` declared, and the routes and rpcs of each transport.
+
+```ts
+export declare class ControllerRegistry {
+    readonly rest: RestControllerRegistry;
+    readonly grpc: GrpcControllerRegistry;
+    /** Merged over what the class already reads, so a subclass keeps what its parent declared. */
+    setMetadata(opts: {
+        target: object;
+        metadata: TControllerMetadata;
+    }): void;
+    /** Read along the prototype chain, so a subclass reads what its parent declared. */
+    metadata(opts: {
+        target: object;
+    }): TControllerMetadata | undefined;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
+
 ## `datasource`
 
 *const*

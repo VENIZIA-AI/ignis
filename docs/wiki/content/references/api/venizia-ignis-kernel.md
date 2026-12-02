@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-367 exports, 367 with TSDoc. 90 more are re-exported from other entries (listed at the end).
+369 exports, 369 with TSDoc. 91 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -335,6 +335,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#grantbuilder)
 
+## `GrpcControllerRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#grpccontrollerregistry)
+
 ## `IApplication`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iapplication)
@@ -365,7 +369,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IAuthorizationDomainSource`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationdomainsource)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationdomainsource)
 
 ## `IAuthorizationEnforcer`
 
@@ -902,6 +906,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `RestComponent`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restcomponent)
+
+## `RestControllerRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#restcontrollerregistry)
 
 ## `RestPaths`
 
@@ -1497,6 +1505,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `CommonStatuses` from [`@venizia/ignis-kernel/statuses`](/references/api/venizia-ignis-kernel-statuses)
 - `component` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `configuration` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `ControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DataRangeUtility` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `datasource` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DatasourceRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)

@@ -9,6 +9,22 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 4 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
+## `IAuthorizationDomainSource`
+
+*interface*
+
+Declarative description of where to read the request domain from.
+
+```ts
+export interface IAuthorizationDomainSource {
+    from: TAuthorizationDomainSource;
+    key: string;
+    type: string;
+}
+```
+
+Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+
 ## `IAuthorizationEnforcer`
 
 *interface*

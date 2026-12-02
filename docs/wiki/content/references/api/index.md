@@ -58,8 +58,8 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-helpers/uuid`](/references/api/venizia-ignis-helpers-uuid) | 0 | 0 |
 | [`@venizia/ignis-helpers/winston`](/references/api/venizia-ignis-helpers-winston) | 9 | 9 |
 | [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion) | 72 | 72 |
-| [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel) | 367 | 367 |
-| [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata) | 25 | 25 |
+| [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel) | 369 | 369 |
+| [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata) | 26 | 26 |
 | [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository) | 35 | 35 |
 | [`@venizia/ignis-kernel/statuses`](/references/api/venizia-ignis-kernel-statuses) | 2 | 2 |
 | [`@venizia/ignis-worker`](/references/api/venizia-ignis-worker) | 18 | 18 |

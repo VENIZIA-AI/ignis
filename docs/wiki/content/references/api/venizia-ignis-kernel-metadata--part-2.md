@@ -124,6 +124,7 @@ declare const BaseRegistry: {
         }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
         scope: string;
         identifier: string;
+        controllers: import("./registries/index.js").ControllerRegistry;
     };
 } & {
     new (...args: any[]): {
@@ -198,9 +199,11 @@ declare const BaseRegistry: {
         }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
         scope: string;
         identifier: string;
+        controllers: import("./registries/index.js").ControllerRegistry;
     };
 } & {
     new (...args: any[]): {
+        readonly controllers: import("./registries/index.js").ControllerRegistry;
         setControllerMetadata<Target extends object = object>(opts: {
             target: Target;
             metadata: import("./common/index.js").TControllerMetadata;
