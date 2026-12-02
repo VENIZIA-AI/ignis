@@ -109,29 +109,39 @@ class RegistryAccountController {}
 
 describe('MetadataRegistry - routes', () => {
   test('getRoutes preserves registration order', () => {
-    const routes = registry.getRoutes({ target: RegistryFirstController.prototype });
+    const routes = registry.controllers.rest.routes({ target: RegistryFirstController.prototype });
     const paths = Array.from(routes?.values() ?? []).map((route) => route.path);
 
     expect(paths).toEqual(['/base', '/first']);
   });
 
   test('a subclass route does NOT leak back onto its base class', () => {
-    const baseRoutes = registry.getRoutes({ target: RegistryBaseController.prototype });
+    const baseRoutes = registry.controllers.rest.routes({
+      target: RegistryBaseController.prototype,
+    });
 
     expect(Array.from(baseRoutes?.keys() ?? [])).toEqual(['baseRoute']);
   });
 
   test('sibling subclasses do NOT see each other routes', () => {
-    const firstRoutes = registry.getRoutes({ target: RegistryFirstController.prototype });
-    const secondRoutes = registry.getRoutes({ target: RegistrySecondController.prototype });
+    const firstRoutes = registry.controllers.rest.routes({
+      target: RegistryFirstController.prototype,
+    });
+    const secondRoutes = registry.controllers.rest.routes({
+      target: RegistrySecondController.prototype,
+    });
 
     expect(Array.from(firstRoutes?.keys() ?? [])).toEqual(['baseRoute', 'firstRoute']);
     expect(Array.from(secondRoutes?.keys() ?? [])).toEqual(['baseRoute', 'secondRoute']);
   });
 
   test('a subclass rpc does NOT leak back onto its base class', () => {
-    const baseRpcs = registry.getRpcs({ target: RegistryBaseRpcController.prototype });
-    const childRpcs = registry.getRpcs({ target: RegistryChildRpcController.prototype });
+    const baseRpcs = registry.controllers.grpc.rpcs({
+      target: RegistryBaseRpcController.prototype,
+    });
+    const childRpcs = registry.controllers.grpc.rpcs({
+      target: RegistryChildRpcController.prototype,
+    });
 
     expect(Array.from(baseRpcs?.keys() ?? [])).toEqual(['baseRpc']);
     expect(Array.from(childRpcs?.keys() ?? [])).toEqual(['baseRpc', 'childRpc']);
@@ -153,29 +163,33 @@ describe('MetadataRegistry - routes', () => {
       methodName: 'route',
     });
 
-    const routes = registry.getRoutes({ target: ReRegisteredController.prototype });
+    const routes = registry.controllers.rest.routes({ target: ReRegisteredController.prototype });
     expect(routes?.size).toBe(1);
     expect(routes?.get('route')?.path).toBe('/v2');
   });
 
   test('hasRoutes/getRoute round-trip a registered route', () => {
-    expect(registry.hasRoutes({ target: RegistryFirstController.prototype })).toBe(true);
+    expect(registry.controllers.rest.has({ target: RegistryFirstController.prototype })).toBe(true);
     expect(
-      registry.getRoute({ target: RegistryFirstController.prototype, methodName: 'firstRoute' })
-        ?.path,
+      registry.controllers.rest.route({
+        target: RegistryFirstController.prototype,
+        methodName: 'firstRoute',
+      })?.path,
     ).toBe('/first');
-    expect(registry.hasRoutes({ target: RegistryAccountController.prototype })).toBe(false);
+    expect(registry.controllers.rest.has({ target: RegistryAccountController.prototype })).toBe(
+      false,
+    );
   });
 });
 
 describe('MetadataRegistry - controller metadata', () => {
   test('setControllerMetadata round-trips path + transport', () => {
-    const metadata = registry.getControllerMetadata({ target: RegistryAccountController });
+    const metadata = registry.controllers.metadata({ target: RegistryAccountController });
 
     expect(metadata?.path).toBe('/registry-accounts');
-    expect(registry.getRestControllerMetadata({ target: RegistryAccountController })).toBeDefined();
+    expect(registry.controllers.rest.metadata({ target: RegistryAccountController })).toBeDefined();
     expect(
-      registry.getGrpcControllerMetadata({ target: RegistryAccountController }),
+      registry.controllers.grpc.metadata({ target: RegistryAccountController }),
     ).toBeUndefined();
   });
 });

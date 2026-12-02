@@ -168,7 +168,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
   })) {
     const target = binding.getBindingMeta({ type: BindingValueTypes.CLASS });
     const metadata = target
-      ? MetadataRegistry.getInstance().getControllerMetadata({ target })
+      ? MetadataRegistry.getInstance().controllers.metadata({ target })
       : undefined;
 
     if (!metadata?.path || metadata.transport === ControllerTransports.GRPC) {
@@ -200,7 +200,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     const declared = new Map<string, number>();
 
     for (const route of MetadataRegistry.getInstance()
-      .getRoutes({ target: target.prototype })
+      .controllers.rest.routes({ target: target.prototype })
       ?.values() ?? []) {
       const signature = `${String(route.method).toUpperCase()} ${normalizePath(`${metadata.path}/${route.path}`)}`;
       declared.set(signature, (declared.get(signature) ?? 0) + 1);

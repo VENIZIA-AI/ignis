@@ -140,7 +140,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
             continue;
           }
 
-          const metadata = MetadataRegistry.getInstance().getControllerMetadata({ target });
+          const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
           if (metadata?.transport !== ControllerTransports.GRPC) {
             continue;

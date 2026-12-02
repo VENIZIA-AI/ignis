@@ -1,53 +1,42 @@
-import 'reflect-metadata';
-
 import type { TMixinTarget } from '@venizia/ignis-helpers/common';
 import type { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
-import { MetadataKeys } from '../../common/keys';
 import type { IRpcMetadata } from '../../common/types';
+import type { ControllerRegistry } from '../../registries';
 
-export const GrpcControllerMetadataMixin = <BaseClass extends TMixinTarget<_MetadataRegistry>>(
+/** Deprecated flat delegates to `controllers.grpc`. */
+export const GrpcControllerMetadataMixin = <
+  BaseClass extends TMixinTarget<_MetadataRegistry & { controllers: ControllerRegistry }>,
+>(
   baseClass: BaseClass,
 ) => {
   return class extends baseClass {
+    /** @deprecated Use `controllers.grpc.addRpc`. */
     addRpc<Target extends object = object>(opts: {
       target: Target;
       methodName: string | symbol;
       configs: IRpcMetadata;
     }): void {
-      const { target, methodName, configs } = opts;
-
-      // Copy-on-write, same reason as RestControllerMetadataMixin.addRoute: getRpcs() walks the prototype chain, so mutating the Map it returns would leak a subclass's rpcs onto its base.
-      const inherited = this.getRpcs({ target });
-      const rpcs: Map<string | symbol, IRpcMetadata> =
-        Reflect.getOwnMetadata(MetadataKeys.CONTROLLER_GRPC_ROUTE, target) ??
-        new Map(inherited ?? []);
-
-      rpcs.set(methodName, configs);
-      Reflect.defineMetadata(MetadataKeys.CONTROLLER_GRPC_ROUTE, rpcs, target);
+      this.controllers.grpc.addRpc(opts);
     }
 
+    /** @deprecated Use `controllers.grpc.rpcs`. */
     getRpcs<Target extends object = object>(opts: {
       target: Target;
     }): Map<string | symbol, IRpcMetadata> | undefined {
-      const { target } = opts;
-
-      return Reflect.getMetadata(MetadataKeys.CONTROLLER_GRPC_ROUTE, target);
+      return this.controllers.grpc.rpcs(opts);
     }
 
+    /** @deprecated Use `controllers.grpc.rpc`. */
     getRpc<Target extends object = object>(opts: {
       target: Target;
       methodName: string | symbol;
     }): IRpcMetadata | undefined {
-      const { target, methodName } = opts;
-      const rpcs = this.getRpcs({ target });
-
-      return rpcs?.get(methodName);
+      return this.controllers.grpc.rpc(opts);
     }
 
+    /** @deprecated Use `controllers.grpc.has`. */
     hasRpcs<Target extends object = object>(opts: { target: Target }): boolean {
-      const rpcs = this.getRpcs(opts);
-
-      return rpcs !== undefined && rpcs.size > 0;
+      return this.controllers.grpc.has(opts);
     }
   };
 };

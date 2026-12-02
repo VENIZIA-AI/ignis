@@ -50,7 +50,7 @@ export class RestComponent<
           return;
         }
 
-        const metadata = MetadataRegistry.getInstance().getControllerMetadata({ target });
+        const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
         // Skip gRPC controllers - they are configured by GrpcComponent
         if (metadata?.transport === ControllerTransports.GRPC) {

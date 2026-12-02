@@ -65,7 +65,7 @@ export abstract class AbstractGrpcController<
   constructor(opts: IGrpcControllerOptions) {
     super(opts);
 
-    const decoratorMetadata = MetadataRegistry.getInstance().getControllerMetadata({
+    const decoratorMetadata = MetadataRegistry.getInstance().controllers.metadata({
       target: new.target,
     });
 
@@ -146,7 +146,7 @@ export abstract class AbstractGrpcController<
 
   /** Registers RPC methods defined via @rpc/@unary/@serverStream/etc. decorators from the metadata registry. */
   registerRpcsFromRegistry(): void {
-    const rpcs = MetadataRegistry.getInstance().getRpcs({
+    const rpcs = MetadataRegistry.getInstance().controllers.grpc.rpcs({
       target: Object.getPrototypeOf(this),
     });
 

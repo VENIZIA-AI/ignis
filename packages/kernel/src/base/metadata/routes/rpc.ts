@@ -16,7 +16,7 @@ export const rpc = <RpcRouteConfigType extends IRpcMetadata>(opts: {
       return;
     }
 
-    MetadataRegistry.getInstance().addRpc({
+    MetadataRegistry.getInstance().controllers.grpc.addRpc({
       target,
       methodName: propertyKey,
       configs: opts.configs,
