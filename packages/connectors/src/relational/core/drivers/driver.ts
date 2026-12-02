@@ -1,6 +1,6 @@
-import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { ConstClass } from '@venizia/ignis-helpers/common';
+import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 
 /** The SQL engines a relational driver can speak. Only the migration ledger reads it today: Postgres has schemas to create, SQLite has only `main`. */
 export class RelationalDialects extends ConstClass {

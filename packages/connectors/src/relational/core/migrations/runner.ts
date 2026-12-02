@@ -1,6 +1,6 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { CommitOutcomes, RelationalDialects } from '../drivers';
 import type { IRelationalDriver } from '../drivers';
+import { CommitOutcomes, RelationalDialects } from '../drivers';
 
 /** One migration to apply. `sql` may hold several statements separated by `--> statement-breakpoint`, as `drizzle-kit generate` writes them. */
 export interface IMigration {

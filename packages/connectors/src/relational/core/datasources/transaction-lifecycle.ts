@@ -1,7 +1,7 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
+import { ConstClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { ITransaction } from '@venizia/ignis-kernel';
-import { ConstClass } from '@venizia/ignis-helpers/common';
 
 /** Lifecycle states of a transaction handle: `ACTIVE` until it ends as `COMMITTED`, `ROLLED_BACK` or `FAILED`. */
 export class TransactionStates extends ConstClass {
