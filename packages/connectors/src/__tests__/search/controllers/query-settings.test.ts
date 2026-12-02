@@ -46,7 +46,7 @@ class QuerySettingsProductRepository extends DefaultSearchRepository<
 // A model that hides a field whose name starts with an underscore, and has the sort shapes the engine knows.
 @model({
   type: 'entity',
-  tableName: 'query_sort_products',
+  name: 'query_sort_products',
   settings: { properties: { hidden: ['_secret', 'secret-key', 'sécret', '_EVAL'] } },
 })
 class QuerySortProduct extends BaseSearchEntity {

@@ -285,7 +285,7 @@ export class FakeSearchDataSource extends TypesenseDataSource {
 /** Shared fixture entity - `isActive: true` default filter + a `secret` hidden field. */
 @model({
   type: 'entity',
-  tableName: 'products',
+  name: 'products',
   settings: {
     properties: { hidden: ['secret'] },
     query: { filter: { where: { isActive: true } } },

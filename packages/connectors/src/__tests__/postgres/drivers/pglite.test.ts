@@ -45,7 +45,6 @@ const roundTripTable = pgTable('pglite_round_trip', {
 });
 
 class RoundTripEntity extends BasePostgresEntity {
-  static override TABLE_NAME = 'pglite_round_trip';
   static override schema = roundTripTable;
 }
 

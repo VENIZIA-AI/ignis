@@ -36,6 +36,7 @@ type TTenantState = TNullable<string> | typeof ScopeFilters.UNRESTRICTED;
 let currentTenant: TTenantState = 'tenant-a';
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     access: {
@@ -51,13 +52,11 @@ let currentTenant: TTenantState = 'tenant-a';
   },
 })
 class UnrestrictedScopedEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: CONTROL_TABLE_NAME, type: 'entity' })
 class NoScopeFilterEntity extends BasePostgresEntity<typeof controlTable> {
-  static override TABLE_NAME = CONTROL_TABLE_NAME;
   static override schema = controlTable;
 }
 

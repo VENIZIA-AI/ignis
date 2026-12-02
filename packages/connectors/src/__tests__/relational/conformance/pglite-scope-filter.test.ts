@@ -34,6 +34,7 @@ class ScopeResolutionError extends Error {}
 let currentTenant: TNullable<string> | '__throw__' = 'tenant-a';
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     access: {
@@ -49,13 +50,13 @@ let currentTenant: TNullable<string> | '__throw__' = 'tenant-a';
   },
 })
 class TenantScopedEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
 let allowTenant: TNullable<string> = null;
 
 @model({
+  name: `${TABLE_NAME}_AllowOnMissingEntity`,
   type: 'entity',
   settings: {
     access: {
@@ -65,7 +66,6 @@ let allowTenant: TNullable<string> = null;
   },
 })
 class AllowOnMissingEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 

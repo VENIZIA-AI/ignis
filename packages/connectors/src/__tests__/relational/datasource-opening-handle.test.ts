@@ -32,9 +32,8 @@ const noteTable = pgTable(TABLE_NAME, {
   title: text('title').notNull(),
 });
 
-@model({ type: 'entity' })
+@model({ name: TABLE_NAME, type: 'entity' })
 class OpeningHandleNote extends BasePostgresEntity<typeof noteTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = noteTable;
 }
 

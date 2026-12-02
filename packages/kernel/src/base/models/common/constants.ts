@@ -29,6 +29,18 @@ export class ModelTypes extends ConstClass {
 /** Valid model type values. */
 export type TModelType = TConstValue<typeof ModelTypes>;
 
+/** The types a virtual column may declare; each has one decoder per engine. */
+export class VirtualColumnTypes extends ConstClass {
+  static readonly TEXT = 'text';
+  static readonly INTEGER = 'integer';
+  static readonly REAL = 'real';
+  static readonly BOOLEAN = 'boolean';
+  static readonly JSON = 'json';
+}
+
+/** Valid virtual column type values. */
+export type TVirtualColumnType = TConstValue<typeof VirtualColumnTypes>;
+
 /** The path-param id shape an entity family resolves to (`AbstractEntity.getIdType()`). */
 export class IdSchemaTypes extends ConstClass {
   static readonly NUMBER = 'number';

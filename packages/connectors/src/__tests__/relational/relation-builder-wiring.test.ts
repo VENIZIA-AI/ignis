@@ -59,7 +59,7 @@ describe('relation builder wiring - registry-driven relation building end-to-end
 
     registry.registerModel({
       target: RelationWiringParentEntity,
-      metadata: { type: 'entity', tableName: 'relation_wiring_parent' },
+      metadata: { type: 'entity', name: 'relation_wiring_parent' },
     });
 
     registry.registerRepositoryBinding({

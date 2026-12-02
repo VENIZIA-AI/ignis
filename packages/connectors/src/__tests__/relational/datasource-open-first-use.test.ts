@@ -29,9 +29,8 @@ const noteTable = pgTable(TABLE_NAME, {
   rank: integer('rank'),
 });
 
-@model({ type: 'entity' })
+@model({ name: TABLE_NAME, type: 'entity' })
 class FirstUseNote extends BasePostgresEntity<typeof noteTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = noteTable;
 }
 

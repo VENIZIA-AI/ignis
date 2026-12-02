@@ -18,7 +18,7 @@ const tableName = () => {
 
 describe('@model authorize.principal', () => {
   test('copies the principal onto the class as AUTHORIZATION_SUBJECT', () => {
-    @model({ tableName: tableName(), settings: { authorize: { principal: 'Note' } } })
+    @model({ name: tableName(), settings: { authorize: { principal: 'Note' } } })
     class Note extends AbstractEntity {
       getSchema<T>(): T {
         throw getError({ message: 'the schema is not read in this test' });
@@ -29,7 +29,7 @@ describe('@model authorize.principal', () => {
   });
 
   test('leaves an AUTHORIZATION_SUBJECT the class declares itself', () => {
-    @model({ tableName: tableName(), settings: { authorize: { principal: 'Note' } } })
+    @model({ name: tableName(), settings: { authorize: { principal: 'Note' } } })
     class Note extends AbstractEntity {
       static readonly AUTHORIZATION_SUBJECT = 'Own';
 
@@ -42,7 +42,7 @@ describe('@model authorize.principal', () => {
   });
 
   test('a model with no principal is left alone: no own value is defined', () => {
-    @model({ tableName: tableName() })
+    @model({ name: tableName() })
     class Invoice extends AbstractEntity {
       getSchema<T>(): T {
         throw getError({ message: 'the schema is not read in this test' });
@@ -53,7 +53,7 @@ describe('@model authorize.principal', () => {
   });
 
   test('an empty principal is no principal', () => {
-    @model({ tableName: tableName(), settings: { authorize: { principal: '' } } })
+    @model({ name: tableName(), settings: { authorize: { principal: '' } } })
     class Receipt extends AbstractEntity {
       getSchema<T>(): T {
         throw getError({ message: 'the schema is not read in this test' });
@@ -74,14 +74,14 @@ describe('@model authorize.principal', () => {
       }
     }
 
-    @model({ tableName: tableName(), settings: { authorize: { principal: 'Child' } } })
+    @model({ name: tableName(), settings: { authorize: { principal: 'Child' } } })
     class Entry extends Base {
       getSchema<T>(): T {
         throw getError({ message: 'the schema is not read in this test' });
       }
     }
 
-    @model({ tableName: tableName() })
+    @model({ name: tableName() })
     class Other extends Base {
       getSchema<T>(): T {
         throw getError({ message: 'the schema is not read in this test' });
@@ -94,14 +94,14 @@ describe('@model authorize.principal', () => {
   });
 
   test('a decorated child of a decorated parent with a principal inherits the parent subject', () => {
-    @model({ tableName: tableName(), settings: { authorize: { principal: 'parent-subject' } } })
+    @model({ name: tableName(), settings: { authorize: { principal: 'parent-subject' } } })
     class Parent extends AbstractEntity {
       getSchema<T>(): T {
         throw getError({ message: 'the schema is not read in this test' });
       }
     }
 
-    @model({ tableName: tableName() })
+    @model({ name: tableName() })
     class Child extends Parent {}
 
     expect(Reflect.get(Child, 'AUTHORIZATION_SUBJECT')).toBe('parent-subject');
@@ -118,7 +118,7 @@ describe('@model authorize.principal', () => {
 
       Object.preventExtensions(Frozen);
 
-      return model({ tableName: tableName(), settings: { authorize: { principal: 'x' } } })(Frozen);
+      return model({ name: tableName(), settings: { authorize: { principal: 'x' } } })(Frozen);
     };
 
     expect(sealed).toThrow(/\[model\]\[Frozen\] Cannot set 'AUTHORIZATION_SUBJECT'/);

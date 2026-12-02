@@ -27,13 +27,13 @@ const conformanceTable = pgTable(TABLE_NAME, {
   metadata: jsonb('metadata'),
 });
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
 class ConformanceEntity extends BasePostgresEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_ScopedConformanceEntity`,
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
@@ -41,7 +41,6 @@ class ConformanceEntity extends BasePostgresEntity {
   },
 })
 class ScopedConformanceEntity extends BasePostgresEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
@@ -56,7 +55,7 @@ class ConformancePostgresDataSource extends BasePostgresDataSource<
     super({
       name: ConformancePostgresDataSource.name,
       config: {},
-      schema: { [ConformanceEntity.TABLE_NAME]: conformanceTable },
+      schema: { [TABLE_NAME]: conformanceTable },
     });
 
     this.client = opts.client;

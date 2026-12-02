@@ -19,7 +19,7 @@ import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector';
 
 /** A search controller's `scope` is applied only when it is a usable `where`; any other value refuses the request. */
-@model({ type: 'entity', tableName: 'scope_usable_documents' })
+@model({ type: 'entity', name: 'scope_usable_documents' })
 class ScopeUsableDocument extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({
     name: 'scope_usable_documents',

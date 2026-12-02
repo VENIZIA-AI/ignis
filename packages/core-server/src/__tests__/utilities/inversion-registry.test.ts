@@ -25,7 +25,6 @@ class RegistryTestAlphaEntity extends RegistryTestEntity {
 }
 
 class RegistryTestBetaEntity extends RegistryTestEntity {
-  static TABLE_NAME = 'registry_test_beta_table';
   static schema = { name: 'registry_test_beta' };
 }
 
@@ -71,10 +70,10 @@ describe('core Container - metadata registry', () => {
 });
 
 describe('ModelMetadataMixin', () => {
-  test('an explicit tableName wins over the class name', () => {
+  test('an explicit name wins over the class name', () => {
     registry.registerModel({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
     const entry = registry.getModelEntry({ name: 'registry_test_alpha' });
@@ -84,13 +83,13 @@ describe('ModelMetadataMixin', () => {
     expect(registry.getModelMetadata({ target: RegistryTestAlphaEntity })?.type).toBe('entity');
   });
 
-  test('a static TABLE_NAME is honoured when no tableName is given', () => {
+  test('the class name is the key when no name is given', () => {
     registry.registerModel({
       target: RegistryTestBetaEntity,
       metadata: { type: 'entity' },
     });
 
-    expect(registry.getModelEntry({ name: 'registry_test_beta_table' })).toBeDefined();
+    expect(registry.getModelEntry({ name: 'RegistryTestBetaEntity' })).toBeDefined();
   });
 
   test('authorize principals are only reported for models that declare one', () => {
@@ -98,7 +97,7 @@ describe('ModelMetadataMixin', () => {
       target: RegistryTestAlphaEntity,
       metadata: {
         type: 'entity',
-        tableName: 'registry_test_alpha',
+        name: 'registry_test_alpha',
         settings: { authorize: { principal: 'RegistryTestAlpha' } },
       },
     });
@@ -115,7 +114,7 @@ describe('RepositoryMetadataMixin', () => {
   test('a binding registered with plain classes is discoverable', () => {
     registry.registerModel({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
     registry.registerRepositoryBinding({
@@ -127,7 +126,7 @@ describe('RepositoryMetadataMixin', () => {
     expect(registry.getRepositoryBinding({ name: 'RegistryTestAlphaRepository' })).toBeDefined();
     expect(
       registry.getModels({ dataSource: RegistryTestAlphaDataSource }).map((model) => {
-        return model.tableName;
+        return model.name;
       }),
     ).toEqual(['registry_test_alpha']);
     expect(registry.hasModels({ dataSource: RegistryTestAlphaDataSource })).toBe(true);
@@ -149,16 +148,16 @@ describe('RepositoryMetadataMixin', () => {
     expect(registry.getRepositoryBinding({ name: 'RegistryTestBetaRepository' })).toBeDefined();
     expect(
       registry.getModels({ dataSource: RegistryTestBetaDataSource }).map((model) => {
-        return model.tableName;
+        return model.name;
       }),
-    ).toEqual(['registry_test_beta_table']);
+    ).toEqual(['RegistryTestBetaEntity']);
     expect(registry.hasModels({ dataSource: RegistryTestBetaDataSource })).toBe(true);
   });
 
   test('a string datasource key is passed through untouched', () => {
     registry.registerModel({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
     registry.registerRepositoryBinding({
@@ -170,10 +169,10 @@ describe('RepositoryMetadataMixin', () => {
     expect(registry.hasModels({ dataSource: 'RegistryTestStringDataSource' })).toBe(true);
   });
 
-  test('buildSchema keys the schema by table name and stays empty for an unknown datasource', () => {
+  test('buildSchema keys the schema by model name and stays empty for an unknown datasource', () => {
     registry.registerModel({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
     registry.registerRepositoryBinding({
@@ -198,7 +197,7 @@ describe('RepositoryMetadataMixin', () => {
   test('getModelClasses resolves the model targets for a datasource', () => {
     registry.registerModel({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
     registry.registerRepositoryBinding({

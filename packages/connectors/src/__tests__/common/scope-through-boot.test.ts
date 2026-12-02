@@ -84,12 +84,15 @@ const register = (opts: {
   access: object;
   relations?: TRelationConfig[];
 }) => {
-  registry.getAllModels().set(getTableName(opts.schema), {
+  const entry = {
     target: Entity as never,
     metadata: { settings: { access: opts.access } } as never,
     schema: opts.schema,
     relationsResolver: () => opts.relations ?? [],
-  } as never);
+  };
+
+  registry.getAllModels().set(getTableName(opts.schema), entry);
+  registry.modelsBySchema.set(opts.schema, entry);
 };
 
 const parent = () => register({ schema: productTable, access: { resolve: () => null } });

@@ -17,7 +17,7 @@ let sequence = 0;
 const declare = (metadata?: IModelMetadata) => {
   sequence += 1;
 
-  @model({ ...metadata, tableName: `probe_${sequence}` })
+  @model({ ...metadata, name: `probe_${sequence}` })
   class Probe extends AbstractEntity {
     getSchema<T>(): T {
       return {} as T;
@@ -111,11 +111,11 @@ describe('normalizeModelMetadata - migration', () => {
   test('the other metadata is carried through', () => {
     const result = normalize({
       migration: { use: false },
-      tableName: 'Item',
+      name: 'Item',
       settings: { properties: { hidden: ['a'] } },
     });
 
-    expect(result.tableName).toBe('Item');
+    expect(result.name).toBe('Item');
     expect(result.settings).toEqual({ properties: { hidden: ['a'] } });
   });
 });

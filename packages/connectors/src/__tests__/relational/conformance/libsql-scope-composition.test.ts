@@ -85,7 +85,11 @@ const ProductBase = ModelFactory.defineEntity({
   }),
 });
 
-@model({ type: 'entity', settings: { access: { resolve: () => productScope } } })
+@model({
+  name: PRODUCT_TABLE,
+  type: 'entity',
+  settings: { access: { resolve: () => productScope } },
+})
 class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
@@ -94,6 +98,7 @@ const VariantBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: VARIANT_TABLE,
   type: 'entity',
   settings: {
     access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) },
@@ -118,6 +123,7 @@ class Note extends NoteBase {}
 const ItemBase = ModelFactory.defineEntity({ table: itemTable });
 
 @model({
+  name: ITEM_TABLE,
   type: 'entity',
   settings: {
     access: { resolve: () => itemScope },

@@ -36,10 +36,10 @@ const BookBase = ModelFactory.defineEntity({
   relations: () => ({ author: one(authorTable) }),
 });
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({ name: AUTHOR_TABLE, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
 class Author extends AuthorBase {}
 
-@model({ type: 'entity' })
+@model({ name: BOOK_TABLE, type: 'entity' })
 class Book extends BookBase {}
 
 @datasource({ driver: LibSqlDriver })

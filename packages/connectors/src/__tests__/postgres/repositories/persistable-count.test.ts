@@ -19,7 +19,6 @@ const table = pgTable('persistable_count_fixture', {
 /** Real entity (not a mock) so `this.entity.schema` resolves via the actual class. */
 class PersistableCountFixtureEntity extends BasePostgresEntity {
   static override schema = table;
-  static override TABLE_NAME = 'persistable_count_fixture';
 }
 
 /** `resolveConnector()` falls back to `dataSource.getConnector()` when no transaction is passed. */

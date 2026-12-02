@@ -1,6 +1,11 @@
 /** The shared subquery cases on a real Postgres engine (PGlite). */
 import { PGlite } from '@electric-sql/pglite';
-import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import {
+  datasource,
+  MetadataRegistry,
+  model,
+  type TAnyDataSourceSchema,
+} from '@venizia/ignis-kernel';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
@@ -67,7 +72,7 @@ const combinedTable = recordTableOf();
 const defaultFieldsTable = recordTableOf();
 const spacedTable = pgSchema('fields_sub_space').table('record', columnsOf());
 
-@model({ type: 'entity', settings: { access: { resolve } } })
+@model({ name: 'ScopedRecord_pglite', type: 'entity', settings: { access: { resolve } } })
 class ScopedRecord extends BasePostgresEntity<typeof scopedOther> {
   static override schema = scopedOther;
 }
@@ -122,9 +127,11 @@ class SpacedRecord extends BasePostgresEntity<typeof spacedTable> {
 
 /** One model per datasource whose schema key is the table name. */
 const sameNamed = (schema: typeof scopedSame, settings: object) => {
-  @model({ type: 'entity', settings })
+  // Each case declares its own model under the same key, and a name is one model.
+  MetadataRegistry.getInstance().getAllModels().delete(sameKey);
+
+  @model({ name: sameKey, type: 'entity', settings })
   class SameRecord extends BasePostgresEntity<typeof schema> {
-    static override TABLE_NAME = sameKey;
     static override schema = schema;
   }
 
@@ -149,7 +156,7 @@ const client = new PGlite();
 const sourceOf = (name: string, schema: TAnyDataSourceSchema) =>
   new SubqueryDataSource({ client, name, schema });
 const others = sourceOf('SubqueryOthers', {
-  ScopedRecord: scopedOther,
+  ['ScopedRecord_pglite']: scopedOther,
   InRecord: inOther,
   OrRecord: orOther,
   OpenRecord: openOther,

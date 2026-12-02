@@ -12,7 +12,7 @@ import { FakeSearchDataSource } from './fake-search-connector';
 /** `updateBy` and `deleteBy` need a condition of the caller's own, or `options.force`. */
 @model({
   type: 'entity',
-  tableName: 'bulk_condition_documents',
+  name: 'bulk_condition_documents',
   settings: { query: { filter: { where: { isActive: true } } } },
 })
 class BulkDocument extends BaseSearchEntity {

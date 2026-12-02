@@ -47,15 +47,16 @@ const resolve = (context: { scope?: IExecutionFrame }) => {
 };
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: { access: { resolve }, query: { filter: { where: { deletedAt: null } } } },
 })
 class Item extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_OpenItem`,
   type: 'entity',
   settings: {
     access: { resolve, onMissing: ScopeFilterMissingBehaviors.ALLOW },
@@ -63,7 +64,6 @@ class Item extends BaseSqliteEntity<typeof itemsTable> {
   },
 })
 class OpenItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 

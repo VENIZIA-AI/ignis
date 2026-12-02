@@ -28,21 +28,26 @@ const itemsTable = sqliteTable(TABLE_NAME, {
 let scope: TScopeResolution = {};
 const resolve = () => scope;
 
-@model({ type: 'entity', settings: { access: { resolve } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { access: { resolve, write: { mode: 'assign' } } } })
+@model({
+  name: `${TABLE_NAME}_AssignItem`,
+  type: 'entity',
+  settings: { access: { resolve, write: { mode: 'assign' } } },
+})
 class AssignItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { access: { resolve, write: { sharedRows: true } } } })
+@model({
+  name: `${TABLE_NAME}_SharedItem`,
+  type: 'entity',
+  settings: { access: { resolve, write: { sharedRows: true } } },
+})
 class SharedItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 

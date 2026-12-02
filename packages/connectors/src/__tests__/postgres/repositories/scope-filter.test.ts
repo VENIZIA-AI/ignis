@@ -37,6 +37,7 @@ const compileWhere = (where: TWhere): string => {
 let denyTenant: TNullable<string> = 'tenant-a';
 
 @model({
+  name: 'scope_filter_unit',
   type: 'entity',
   settings: {
     access: {
@@ -46,12 +47,12 @@ let denyTenant: TNullable<string> = 'tenant-a';
 })
 class DenyByDefaultEntity extends BaseRelationalEntity<typeof scopeFilterUnitTable> {
   static override schema = scopeFilterUnitTable;
-  static override TABLE_NAME = 'scope_filter_unit';
 }
 
 let allowTenant: TNullable<string> = null;
 
 @model({
+  name: 'scope_filter_unit_AllowOnMissingEntity',
   type: 'entity',
   settings: {
     access: {
@@ -62,12 +63,12 @@ let allowTenant: TNullable<string> = null;
 })
 class AllowOnMissingEntity extends BaseRelationalEntity<typeof scopeFilterUnitTable> {
   static override schema = scopeFilterUnitTable;
-  static override TABLE_NAME = 'scope_filter_unit';
 }
 
 class ScopeResolutionError extends Error {}
 
 @model({
+  name: 'scope_filter_unit_ThrowingScopeEntity',
   type: 'entity',
   settings: {
     access: {
@@ -79,10 +80,10 @@ class ScopeResolutionError extends Error {}
 })
 class ThrowingScopeEntity extends BaseRelationalEntity<typeof scopeFilterUnitTable> {
   static override schema = scopeFilterUnitTable;
-  static override TABLE_NAME = 'scope_filter_unit';
 }
 
 @model({
+  name: 'scope_filter_unit_ScopedWithDefaultFilterEntity',
   type: 'entity',
   settings: {
     access: { resolve: () => ({ tenantId: 'tenant-a' }) },
@@ -91,22 +92,23 @@ class ThrowingScopeEntity extends BaseRelationalEntity<typeof scopeFilterUnitTab
 })
 class ScopedWithDefaultFilterEntity extends BaseRelationalEntity<typeof scopeFilterUnitTable> {
   static override schema = scopeFilterUnitTable;
-  static override TABLE_NAME = 'scope_filter_unit';
 }
 
-@model({ type: 'entity' })
+@model({ name: 'scope_filter_unit_NoScopeEntity', type: 'entity' })
 class NoScopeEntity extends BaseRelationalEntity<typeof scopeFilterUnitTable> {
   static override schema = scopeFilterUnitTable;
-  static override TABLE_NAME = 'scope_filter_unit';
 }
 
 const DEFAULT_FILTER_ONLY: TFilter = { where: { name: { neq: 'archived' } } };
 
 /** No scopeFilter, only a defaultFilter - proves the new scope step is a true no-op, not merely absent from a single test's model. */
-@model({ type: 'entity', settings: { query: { filter: DEFAULT_FILTER_ONLY } } })
+@model({
+  name: 'scope_filter_unit_DefaultFilterOnlyEntity',
+  type: 'entity',
+  settings: { query: { filter: DEFAULT_FILTER_ONLY } },
+})
 class DefaultFilterOnlyEntity extends BaseRelationalEntity<typeof scopeFilterUnitTable> {
   static override schema = scopeFilterUnitTable;
-  static override TABLE_NAME = 'scope_filter_unit';
 }
 
 const buildRepository = (entityClass: TClass<BaseRelationalEntity<typeof scopeFilterUnitTable>>) =>

@@ -1,6 +1,11 @@
 /** The shared subquery cases on libsql. */
 import { createClient, type Client } from '@libsql/client';
-import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import {
+  datasource,
+  MetadataRegistry,
+  model,
+  type TAnyDataSourceSchema,
+} from '@venizia/ignis-kernel';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { sql } from 'drizzle-orm';
@@ -69,7 +74,7 @@ const openOther = recordTableOf();
 const combinedTable = recordTableOf();
 const defaultFieldsTable = recordTableOf();
 
-@model({ type: 'entity', settings: { access: { resolve } } })
+@model({ name: 'ScopedRecord_libsql', type: 'entity', settings: { access: { resolve } } })
 class ScopedRecord extends BaseSqliteEntity<typeof scopedOther> {
   static override schema = scopedOther;
 }
@@ -119,9 +124,11 @@ class SoftRecord extends BaseSqliteEntity<typeof softTable> {
 
 /** One model per datasource whose schema key is the table name. */
 const sameNamed = (schema: typeof scopedSame, settings: object) => {
-  @model({ type: 'entity', settings })
+  // Each case declares its own model under the same key, and a name is one model.
+  MetadataRegistry.getInstance().getAllModels().delete(sameKey);
+
+  @model({ name: sameKey, type: 'entity', settings })
   class SameRecord extends BaseSqliteEntity<typeof schema> {
-    static override TABLE_NAME = sameKey;
     static override schema = schema;
   }
 
@@ -147,7 +154,7 @@ const client = createClient({ url: ':memory:' });
 const sourceOf = (name: string, schema: TAnyDataSourceSchema) =>
   new SubqueryDataSource({ client, name, schema });
 const others = sourceOf('SubqueryOthers', {
-  ScopedRecord: scopedOther,
+  ['ScopedRecord_libsql']: scopedOther,
   InRecord: inOther,
   OrRecord: orOther,
   OpenRecord: openOther,

@@ -327,12 +327,12 @@ const scopedFixtureTable = pgTable('security_fixture_scoped_entities', {
 
 /** Fixture entity carrying a real @model `settings.query.filter` (soft-delete style), so `applyDefaultFilter` is exercised through its actual `getDefaultFilter()`/`modelSettings` resolution path, not a mocked registry. */
 @model({
+  name: 'ScopedFixtureEntity',
   type: 'entity',
   settings: { query: { filter: { where: { isDeleted: false }, limit: 100 } } },
 })
 class ScopedFixtureEntity extends BasePostgresEntity {
   static override schema = scopedFixtureTable;
-  static override TABLE_NAME = 'ScopedFixtureEntity';
 }
 
 @repository({ model: ScopedFixtureEntity, dataSource: StubSecurityDataSource })
@@ -344,10 +344,9 @@ const unscopedFixtureTable = pgTable('security_fixture_unscoped_entities', {
 });
 
 /** Sibling fixture with no `defaultFilter` at all - the "nothing to bypass" control case. */
-@model({ type: 'entity' })
+@model({ name: 'UnscopedFixtureEntity', type: 'entity' })
 class UnscopedFixtureEntity extends BasePostgresEntity {
   static override schema = unscopedFixtureTable;
-  static override TABLE_NAME = 'UnscopedFixtureEntity';
 }
 
 @repository({ model: UnscopedFixtureEntity, dataSource: StubSecurityDataSource })

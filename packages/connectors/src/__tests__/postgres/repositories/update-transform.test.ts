@@ -153,7 +153,6 @@ describe('PostgresQueryDialect.toUpdateData', () => {
 describe('PersistableRepository.updateBuilder (compatibility accessor)', () => {
   class UpdateAccessorFixtureEntity extends BasePostgresEntity {
     static override schema = table;
-    static override TABLE_NAME = 'update_transform_fixture';
   }
 
   test('returns the very object the dialect exposes', () => {
@@ -195,7 +194,6 @@ const isUpdateConnector = (value: unknown): value is TRelationalConnector =>
 describe('PersistableRepository.updateBy - the transform result reaches set()', () => {
   class UpdatePayloadFixtureEntity extends BasePostgresEntity {
     static override schema = table;
-    static override TABLE_NAME = 'update_transform_fixture';
   }
 
   /** Like `buildFakeConnector`, but records what `set()` receives instead of throwing it away. */

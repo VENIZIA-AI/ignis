@@ -35,6 +35,7 @@ const eachTable = pgTable(TABLE_NAME, {
 });
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
@@ -45,7 +46,6 @@ const eachTable = pgTable(TABLE_NAME, {
   },
 })
 class EachEntity extends BasePostgresEntity<typeof eachTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = eachTable;
 }
 

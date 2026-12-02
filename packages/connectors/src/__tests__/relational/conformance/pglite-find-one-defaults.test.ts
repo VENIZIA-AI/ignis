@@ -31,11 +31,16 @@ const ToyBase = ModelFactory.defineEntity({
 
 const where = { deletedAt: null };
 
-@model({ type: 'entity' })
+@model({ name: 'one_defaults_toy', type: 'entity' })
 class Toy extends ToyBase {}
-@model({ type: 'entity', settings: { query: { filter: { where, fields: ['id'] } } } })
+@model({
+  name: 'one_defaults_owner',
+  type: 'entity',
+  settings: { query: { filter: { where, fields: ['id'] } } },
+})
 class WithFields extends OwnerBase {}
 @model({
+  name: 'one_defaults_owner_WithInclude',
   type: 'entity',
   settings: {
     query: {
@@ -54,6 +59,8 @@ class DefaultsDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
       config: {},
       schema: {
         ['one_defaults_owner']: ownerTable,
+        // A second model on the table is read under its own name, so the schema holds the table under that name too.
+        ['one_defaults_owner_WithInclude']: ownerTable,
         ['one_defaults_toy']: toyTable,
         ownerRelations: RelationsFactory.create({
           source: ownerTable,

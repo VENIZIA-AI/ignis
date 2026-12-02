@@ -40,51 +40,60 @@ const itemsTable = sqliteTable(TABLE_NAME, {
 let scope: TScopeResolution = { merchantId: 'm-a' };
 const resolve = () => scope;
 
-@model({ type: 'entity', settings: { access: { resolve } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
-  static override schema = itemsTable;
-}
-
-@model({ type: 'entity', settings: { access: { resolve, write: { mode: 'assign' } } } })
-class AssignItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
-  static override schema = itemsTable;
-}
-
-@model({ type: 'entity', settings: { access: { resolve, write: { sharedRows: true } } } })
-class SharedItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
-  static override schema = itemsTable;
-}
-
-@model({ type: 'entity', settings: { access: { resolve, columns: ['merchantId'] } } })
-class DeclaredItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_AssignItem`,
+  type: 'entity',
+  settings: { access: { resolve, write: { mode: 'assign' } } },
+})
+class AssignItem extends BaseSqliteEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: `${TABLE_NAME}_SharedItem`,
+  type: 'entity',
+  settings: { access: { resolve, write: { sharedRows: true } } },
+})
+class SharedItem extends BaseSqliteEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: `${TABLE_NAME}_DeclaredItem`,
+  type: 'entity',
+  settings: { access: { resolve, columns: ['merchantId'] } },
+})
+class DeclaredItem extends BaseSqliteEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: `${TABLE_NAME}_AllowItem`,
   type: 'entity',
   settings: {
     access: { resolve, onMissing: ScopeFilterMissingBehaviors.ALLOW },
   },
 })
 class AllowItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_SoftItem`,
   type: 'entity',
   settings: { access: { resolve }, query: { filter: { where: { deletedAt: null } } } },
 })
 class SoftItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_SoftSharedItem`,
   type: 'entity',
   settings: {
     access: { resolve, write: { sharedRows: true } },
@@ -92,7 +101,6 @@ class SoftItem extends BaseSqliteEntity<typeof itemsTable> {
   },
 })
 class SoftSharedItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
@@ -442,9 +450,12 @@ describe('access.resolve on SQLite - a throwing resolver propagates', () => {
       throw new ResolutionError('scope resolution blew up');
     };
 
-    @model({ type: 'entity', settings: { access: { resolve: throwing } } })
+    @model({
+      name: `${TABLE_NAME}_ThrowingItem`,
+      type: 'entity',
+      settings: { access: { resolve: throwing } },
+    })
     class ThrowingItem extends BaseSqliteEntity<typeof itemsTable> {
-      static override TABLE_NAME = TABLE_NAME;
       static override schema = itemsTable;
     }
 

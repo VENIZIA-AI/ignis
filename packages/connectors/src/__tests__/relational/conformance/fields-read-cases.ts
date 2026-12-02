@@ -441,15 +441,21 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       }
     });
 
-    test('a read with include keeps its extras', async () => {
-      const { extended, setExtras } = context();
+    test('a read with include refuses extras', async () => {
+      const { extended, setExtras, statementsOf } = context();
       setExtras({ total: sql`7`.as('total') });
 
-      await expectRead(
-        extended.find({
-          filter: { fields: ['id'], where: { id: 1 }, include: [{ relation: 'parts' }] },
-        }),
-        [{ id: 1, parts: [{ id: 5, itemId: 1 }], total: 7 }],
+      const { sent, error } = await refusalOf({
+        task: () =>
+          extended.find({
+            filter: { fields: ['id'], where: { id: 1 }, include: [{ relation: 'parts' }] },
+          }),
+        statementsOf,
+      });
+
+      expect(sent).toBe(0);
+      expect(String(error)).toBe(
+        'Error: [IncludeStatement] Query keys that are not supported: extras',
       );
     });
   });

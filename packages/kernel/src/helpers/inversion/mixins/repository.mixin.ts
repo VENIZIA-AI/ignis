@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import type { IDataSource } from '@/base/datasources';
 import type { AbstractEntity } from '@/base/models';
 import type { TClass, TMixinTarget } from '@venizia/ignis-helpers/common';
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
 import { MetadataKeys } from '../common/keys';
@@ -16,7 +16,7 @@ import type {
   IResolvedRepositoryMetadata,
   TRepositoryMetadata,
 } from '../common/types';
-import { StaticTableName } from './static-table-name';
+import { ModelName } from './model-name';
 
 /** A model class read for the statics `@model` entities carry; each is optional, so any class fits. */
 type TStaticReadableModelClass = TClass<unknown> & IEntityStatics;
@@ -173,7 +173,7 @@ export const RepositoryMetadataMixin = <
      * site.
      */
     getModels(opts: { dataSource: string | TClass<IDataSource> }): Array<{
-      tableName: string;
+      name: string;
       schema: unknown;
       relations?: unknown;
     }> {
@@ -195,7 +195,7 @@ export const RepositoryMetadataMixin = <
           }
 
           return {
-            tableName: this.resolveModelKey({ modelClass }),
+            name: this.resolveModelKey({ modelClass }),
             schema: entry.schema,
             relations: this.resolveModelRelations(entry),
           };
@@ -217,13 +217,11 @@ export const RepositoryMetadataMixin = <
       return Array.from(this.getDataSourceModelClasses({ dataSource: opts.dataSource }));
     }
 
-    /** The key a model occupies in `modelRegistry` - its table name, or its class name when it has none. */
-    resolveModelKey(opts: { modelClass: TClass<unknown> }): string {
+    /** The key a model occupies in `modelRegistry` - its `@model({ name })`, or its class name when it has none. */
+    resolveModelKey(opts: { modelClass: { name: string } }): string {
       const { modelClass } = opts;
-      const modelMetadata = this.getModelMetadata({ target: modelClass });
-      const staticName = StaticTableName.read({ modelClass });
 
-      return [modelMetadata?.tableName, staticName].find(Boolean) ?? modelClass.name;
+      return ModelName.of({ modelClass, metadata: this.getModelMetadata({ target: modelClass }) });
     }
 
     /** Assembles table schemas + relations for a datasource's registered models. */
@@ -241,11 +239,19 @@ export const RepositoryMetadataMixin = <
 
       for (const model of models) {
         if (model.schema) {
-          rs.schema[model.tableName] = model.schema;
+          // A key is one table: a second schema under it would replace the first, and a read would use the other model's table.
+          if (Object.hasOwn(rs.schema, model.name) && rs.schema[model.name] !== model.schema) {
+            throw getError({
+              statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+              message: `[buildSchema] The model name '${model.name}' is held by two different tables | Give one of the models @model({ name: '...' })`,
+            });
+          }
+
+          rs.schema[model.name] = model.schema;
         }
 
         if (model.relations) {
-          rs.relations[`${model.tableName}Relations`] = model.relations;
+          rs.relations[`${model.name}Relations`] = model.relations;
         }
       }
 

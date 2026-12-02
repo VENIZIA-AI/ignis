@@ -55,11 +55,11 @@ const inRequest = async <Result>(opts: { task: () => Promise<Result> }): Promise
 };
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: { access: { resolve }, query: { filter: { where: { deletedAt: null } } } },
 })
 class HarnessItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 

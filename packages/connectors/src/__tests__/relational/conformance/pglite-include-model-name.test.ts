@@ -48,9 +48,8 @@ const childRelationsConfig: TRelationConfig[] = [
 ];
 
 // The owner names its table; the child does not.
-@model({ type: 'entity' })
+@model({ name: OWNER_TABLE, type: 'entity' })
 class ModelNameOwner extends BasePostgresEntity<typeof ownerTable> {
-  static override TABLE_NAME = OWNER_TABLE;
   static override schema = ownerTable;
   static override relations = (): TRelationConfig[] => ownerRelationsConfig;
 }

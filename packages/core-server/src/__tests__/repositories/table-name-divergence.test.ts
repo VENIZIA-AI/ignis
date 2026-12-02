@@ -24,7 +24,7 @@ import { type ICrudRepository } from '@venizia/ignis-kernel';
 import { TypesenseQueryDialect } from '@venizia/ignis-connectors/typesense';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 
-/** `entity.name` (`TABLE_NAME || class name`) can diverge from the model-registry key (`metadata.tableName || ...`), so keying off `entity.name` alone silently misses settings registered under a different `tableName`. */
+/** `entity.name` and the model-registry key both read `@model({ name })`, else the class name, so keying off either finds the settings registered for the model. */
 
 const divergedTable = pgTable('diverged_y', {
   id: serial('id').primaryKey(),
@@ -32,10 +32,10 @@ const divergedTable = pgTable('diverged_y', {
   isActive: boolean('is_active'),
 });
 
-/** No static TABLE_NAME - `entity.name` resolves to the class name ('DivergedEntity'), while `@model({ tableName: 'diverged_y' })` registers it under 'diverged_y'. */
+/** A named model: the registry key is 'diverged_y' and the entity answers the same name. */
 @model({
   type: 'entity',
-  tableName: 'diverged_y',
+  name: 'diverged_y',
   settings: {
     properties: { hidden: ['secret'] },
     query: { filter: { where: { isActive: true } }, limit: { default: 5 } },
@@ -50,11 +50,10 @@ const plainTable = pgTable('plain_entities', {
   name: varchar('name', { length: 255 }),
 });
 
-/** Static TABLE_NAME matches the class's natural identity - no divergence, control case. */
-@model({ type: 'entity' })
+/** A named model whose name is its class name, the control case. */
+@model({ name: 'PlainEntity', type: 'entity' })
 class PlainEntity extends BasePostgresEntity {
   static override schema = plainTable;
-  static override TABLE_NAME = 'PlainEntity';
 }
 
 class PostgresDivergedDataSource extends BasePostgresDataSource<{}> {
@@ -120,7 +119,7 @@ class SearchDivergedDataSource extends BaseSearchDataSource<{}> {
 }
 
 /** BaseSearchEntity's `entity.name` resolves via `COLLECTION_NAME ?? definition.name ?? class name`, which can also diverge from `@model({ tableName })`. */
-@model({ type: 'entity', tableName: 'diverged-search-collection' })
+@model({ type: 'entity', name: 'diverged-search-collection' })
 class DivergedSearchDocument extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({
     name: 'diverged-search-collection',
@@ -155,7 +154,7 @@ describe('DefaultCRUDRepository resolves @model settings for a divergent-name en
       new PostgresDivergedDataSource({ name: 'diverged-crud-ds', config: {} }),
     );
 
-    expect(repo.getEntity().name).toBe('DivergedEntity');
+    expect(repo.getEntity().name).toBe('diverged_y');
     expect(repo.getHiddenProperties().has('secret')).toBe(true);
     expect(repo.hasHiddenProperties()).toBe(true);
     expect(repo.getDefaultFilter()).toEqual({ where: { isActive: true } });

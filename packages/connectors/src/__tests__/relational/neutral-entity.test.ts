@@ -9,14 +9,13 @@ const notesTable = sqliteTable('notes', {
 });
 
 class Note extends BaseRelationalEntity<typeof notesTable> {
-  static override TABLE_NAME = 'notes';
   static override schema = notesTable;
 }
 
 describe('BaseRelationalEntity accepts a non-Postgres table', () => {
   test('constructs and reports its id type', () => {
     const note = new Note();
-    expect(note.name).toBe('notes');
+    expect(note.name).toBe('Note');
     expect(note.getIdType()).toBe('number');
   });
 

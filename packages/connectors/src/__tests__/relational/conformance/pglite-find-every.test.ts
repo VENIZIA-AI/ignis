@@ -30,6 +30,7 @@ const compositeTable = pgTable(
 let currentTenant = 'a';
 
 @model({
+  name: ITEMS,
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
@@ -38,31 +39,34 @@ let currentTenant = 'a';
   },
 })
 class ScopedItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { query: { limit: { max: 20_000 } } } })
+@model({
+  name: `${ITEMS}_OpenItem`,
+  type: 'entity',
+  settings: { query: { limit: { max: 20_000 } } },
+})
 class OpenItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { query: { limit: { max: 3 } } } })
+@model({ name: `${ITEMS}_CappedItem`, type: 'entity', settings: { query: { limit: { max: 3 } } } })
 class CappedItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { properties: { hidden: ['id'] } } })
+@model({
+  name: `${ITEMS}_HiddenKeyItem`,
+  type: 'entity',
+  settings: { properties: { hidden: ['id'] } },
+})
 class HiddenKeyItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: COMPOSITE, type: 'entity' })
 class CompositeItem extends BasePostgresEntity<typeof compositeTable> {
-  static override TABLE_NAME = COMPOSITE;
   static override schema = compositeTable;
 }
 

@@ -51,8 +51,12 @@ describe('FilterBuilder - resolveRelations guard + memoization', () => {
     };
 
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
-      getModelEntryBySchema: () => undefined,
-      getModelEntry: () => ({ relationsResolver, metadata: { type: 'entity', settings: {} } }),
+      ambiguousSchemas: new WeakSet(),
+      getModelEntryBySchema: () => ({
+        relationsResolver,
+        metadata: { type: 'entity', settings: {} },
+      }),
+      getModelEntry: () => undefined,
     } as any);
     installedSpies.push(mockGetInstance);
 

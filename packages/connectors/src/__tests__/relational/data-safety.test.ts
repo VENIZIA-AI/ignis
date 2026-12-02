@@ -29,16 +29,18 @@ const secretAccounts = pgTable('data_safety_secret_accounts', {
   secret: varchar('secret_hash', { length: 255 }),
 });
 
-@model({ type: 'entity' })
+@model({ name: 'data_safety_soft_accounts', type: 'entity' })
 class SoftAccountEntity extends BaseRelationalEntity<typeof softAccounts> {
   static override schema = softAccounts;
-  static override TABLE_NAME = 'data_safety_soft_accounts';
 }
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({
+  name: 'data_safety_secret_accounts',
+  type: 'entity',
+  settings: { properties: { hidden: ['secret'] } },
+})
 class SecretAccountEntity extends BaseRelationalEntity<typeof secretAccounts> {
   static override schema = secretAccounts;
-  static override TABLE_NAME = 'data_safety_secret_accounts';
 }
 
 /** Records which top-level verb was reached and the payloads handed to `set()` / `select()` / `returning()`. */
