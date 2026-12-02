@@ -9,6 +9,19 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 9 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
+## `TRequestContextResolver`
+
+*type*
+
+Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
+CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
+
+```ts
+export type TRequestContextResolver = () => Context | undefined;
+```
+
+Source: `packages/kernel/src/base/request-context/common/types.ts`
+
 ## `TResponseExtra`
 
 *type*
@@ -337,6 +350,18 @@ export type TUpdateData<T = object> = Partial<T> & {
 
 Source: `packages/kernel/src/base/repositories/common/types/options.ts`
 
+## `TVirtualColumnType`
+
+*type*
+
+Valid virtual column type values.
+
+```ts
+export type TVirtualColumnType = TConstValue<typeof VirtualColumnTypes>;
+```
+
+Source: `packages/kernel/src/base/models/common/constants.ts`
+
 ## `unary`
 
 *const*
@@ -378,6 +403,24 @@ export declare class UserTypes extends ConstClass {
 ```
 
 Source: `packages/kernel/src/common/statuses/user.ts`
+
+## `VirtualColumnTypes`
+
+*class*
+
+The types a virtual column may declare; each has one decoder per engine.
+
+```ts
+export declare class VirtualColumnTypes extends ConstClass {
+    static readonly TEXT = "text";
+    static readonly INTEGER = "integer";
+    static readonly REAL = "real";
+    static readonly BOOLEAN = "boolean";
+    static readonly JSON = "json";
+}
+```
+
+Source: `packages/kernel/src/base/models/common/constants.ts`
 
 ## `WhereQuerySchema`
 

@@ -798,7 +798,7 @@ declare const BaseRegistry: {
         getModels(opts: {
             dataSource: string | TClass<import("../../index.js").IDataSource>;
         }): {
-            tableName: string;
+            name: string;
             schema: unknown;
             relations?: unknown;
         }[];
@@ -806,7 +806,9 @@ declare const BaseRegistry: {
             dataSource: string | TClass<import("../../index.js").IDataSource>;
         }): Array<TClass<unknown>>;
         resolveModelKey(opts: {
-            modelClass: TClass<unknown>;
+            modelClass: {
+                name: string;
+            };
         }): string;
         buildSchema(opts: {
             dataSource: string | TClass<import("../../index.js").IDataSource>;

@@ -98,7 +98,6 @@ Static schema + relations contract every entity model implements.
 
 ```ts
 export interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-    TABLE_NAME?: string;
     schema: Schema;
     relations?: TValueOrResolver<Array<TRelationConfig>>;
 }
@@ -372,6 +371,11 @@ export declare class SqliteFilterBuilder extends FilterBuilder {
         columns: TTableColumns;
         tableName: string;
     }): SQL;
+    protected buildJsonOrderValue(opts: {
+        key: string;
+        columns: TTableColumns;
+        tableName: string;
+    }): Pick<IOrderRecord, 'column' | 'expression'>;
 }
 ```
 
@@ -478,20 +482,34 @@ The `rows as Array<R>` every write verb ends in is convention, not proof: Drizzl
 ```ts
 export declare class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConnector> {
     readonly supportsRowLock = false;
+    private readonly utf8Connectors;
+    private readonly orderedAggregates;
     select<R>(opts: ISelectOptions<TSqliteConnector>): Promise<Array<R>>;
     count(opts: ICountOptions<TSqliteConnector>): Promise<number>;
     findMany<R>(opts: IRelationalQueryOptions<TSqliteConnector>): Promise<Array<R>>;
     findFirst<R>(opts: IRelationalQueryOptions<TSqliteConnector>): Promise<TNullable<R>>;
+    /**
+     * Whether the server reads an order inside `json_group_array`, asked once for each connector with a statement that reads no table.
+     * Only a syntax error means no: any other error goes to the caller and is not remembered. The version number is not asked, because
+     * a server may report a version that has the syntax and still refuse it.
+     */
+    hasOrderedAggregate(opts: {
+        connector: TSqliteConnector;
+    }): Promise<boolean>;
+    /** Drizzle wraps the driver's error: the text is looked for along the whole chain of causes. */
+    private static isSyntaxError;
+    /** Included rows are read as text: a UTF-16 database would give other values. Only a passed check is remembered. */
+    private assertUtf8;
     insert<R>(opts: IInsertOptions<TSqliteConnector>): Promise<IWriteResult<R>>;
     update<R>(opts: IUpdateOptions<TSqliteConnector>): Promise<IWriteResult<R>>;
     remove<R>(opts: IRemoveOptions<TSqliteConnector>): Promise<IWriteResult<R>>;
     /** The conflict target, narrowed to SQLite columns; a column of another engine cannot name a SQLite key. */
     private toConflictTarget;
     /**
-     * Gets the Drizzle relational-query interface, validating schema registration. The error wording
+     * Validates schema registration. The error wording
      * names the entity and lists the available keys, and a test asserts it word for word.
      */
-    private getQueryInterface;
+    private assertRegistered;
     /**
      * The projection a caller built from the table's columns, narrowed to what Drizzle's SQLite
      * builders take. The neutral options carry it as a plain record; a value that is not a SQLite

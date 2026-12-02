@@ -9,7 +9,7 @@ description: "Every export of @venizia/ignis-connectors/postgres, from the built
 
 53 exports, 53 with TSDoc. 27 more are re-exported from other entries (listed at the end).
 
-The declarations are on 1 pages; each export below links to its own.
+The declarations are on 2 pages; each export below links to its own.
 
 ## `AbstractPostgresDataSource`
 
@@ -217,11 +217,11 @@ The declarations are on 1 pages; each export below links to its own.
 
 ## `TUserAuditEnricherResult`
 
-*type* - [Declaration](/references/api/venizia-ignis-connectors-postgres--part-1#tuserauditenricherresult)
+*type* - [Declaration](/references/api/venizia-ignis-connectors-postgres--part-2#tuserauditenricherresult)
 
 ## `UpdateBuilder`
 
-*class* - [Declaration](/references/api/venizia-ignis-connectors-postgres--part-1#updatebuilder)
+*class* - [Declaration](/references/api/venizia-ignis-connectors-postgres--part-2#updatebuilder)
 
 ## Re-exported
 

@@ -189,11 +189,11 @@ is where the model registry, the repository bindings, and datasource auto-discov
 
 `ArtifactBindingKeys` (exported from `/metadata`) is the one derivation of an artifact key: a pinned `binding`, or `<namespace>.<ClassName>` (`isDerived`). `registerArtifacts` runs `findDerivedCollisions` over every kind of ONE call: two DIFFERENT classes that derive one key throw - a minified build gives classes in different chunks one short name and the second binding would silently replace the first. Not at decoration and never in `Container.bind` (a deliberate rebind). A hand registration after the call, or a second call, is not cross-checked. A subclass registered AFTER its same-named parent is exempt - the override pattern (a service package extending a core repository under the core name, listed after it) - while a parent after its subclass still throws, since it would replace the subclass. A hot reload that re-registers in the same process (a discovery app re-booting in a Vite Worker) re-decorates a same-named class and looks identical to a real collision - `bootChecks.allowDerivedKeyCollision: true` turns the failure into a warning there; `examples/browser-bff` sets it from `import.meta.hot`. The repository->binding map and the datasource->models map are keyed by class (`getRepositoryBinding({ target })` walks the prototype chain); the by-name API stays for name holders.
 
-The model registry is keyed by registered name (`@model({ tableName })` > `TABLE_NAME` > class name)
+The model registry is keyed by registered name (`@model({ name })`, else the class name; `ModelName.of`. `tableName` and a static `TABLE_NAME` are refused at decoration by `ModelName.assertCurrent`). The entry carries `table: { name, schema? }`, read from the entity's Drizzle table once
 AND by schema object (`getModelEntryBySchema`, a WeakMap). A schema claimed by a SECOND model drops
 out of that map rather than answering with whichever registered last - two models over one drizzle
 table would otherwise apply the wrong `properties.hidden`/`access`. A relation carries only its schema, and
-a lookup by SQL table name missed every model whose table name differed from its registered name -
+a lookup by SQL table name missed every model whose name differed from its table name -
 `include` then dropped its `properties.hidden` and `access`.
 
 ## Typed route context

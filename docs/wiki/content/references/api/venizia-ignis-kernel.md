@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-360 exports, 360 with TSDoc. 86 more are re-exported from other entries (listed at the end).
+364 exports, 364 with TSDoc. 86 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -615,6 +615,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelsettings)
 
+## `IModelTable`
+
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodeltable)
+
 ## `InclusionSchema`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#inclusionschema)
@@ -731,6 +735,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#itransactionoptions)
 
+## `IVirtualColumn`
+
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#ivirtualcolumn)
+
 ## `IWithReadRetry`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iwithreadretry)
@@ -821,7 +829,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PostgresErrorCodes`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#postgreserrorcodes)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#postgreserrorcodes)
 
 ## `PostgresErrors`
 
@@ -1345,7 +1353,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRequestContextResolver`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trequestcontextresolver)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trequestcontextresolver)
 
 ## `TResponseExtra`
 
@@ -1431,6 +1439,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tupdatedata)
 
+## `TVirtualColumnType`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tvirtualcolumntype)
+
 ## `unary`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-9#unary)
@@ -1442,6 +1454,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `UserTypes`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-9#usertypes)
+
+## `VirtualColumnTypes`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-9#virtualcolumntypes)
 
 ## `WhereQuerySchema`
 

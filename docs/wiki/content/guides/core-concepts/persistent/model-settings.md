@@ -38,7 +38,7 @@ That one declaration hides the cost price from every result, hides soft-deleted 
 
 ## 1. What model settings are
 
-`settings` is an object on the `@model` decorator. It sits next to `type` and `tableName`, and the repository for the model reads it on every call. The running example uses this table:
+`settings` is an object on the `@model` decorator. It sits next to `type` and `name`, and the repository for the model reads it on every call. The running example uses this table:
 
 ```typescript
 // src/models/product.table.ts

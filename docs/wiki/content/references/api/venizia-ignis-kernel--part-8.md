@@ -921,6 +921,8 @@ export type TDrizzleQueryOptions = Partial<{
     where: SQL;
     with: Record<string, true | TDrizzleQueryOptions>;
     columns: Record<string, boolean>;
+    /** Computed columns: only expressions IGNIS built for a virtual column are read; any other entry is refused. */
+    extras: Record<string, unknown>;
 }>;
 ```
 
@@ -1644,16 +1646,3 @@ export type TRepositoryPersistObject<Repository> = Repository extends {
 ```
 
 Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
-
-## `TRequestContextResolver`
-
-*type*
-
-Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
-CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
-
-```ts
-export type TRequestContextResolver = () => Context | undefined;
-```
-
-Source: `packages/kernel/src/base/request-context/common/types.ts`

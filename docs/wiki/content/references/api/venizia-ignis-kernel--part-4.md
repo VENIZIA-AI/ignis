@@ -793,11 +793,12 @@ Source: `packages/kernel/src/base/models/common/types/id.ts`
 
 *interface*
 
-Static members an entity class carries: its `schema` and its `relations` (value or resolver).
+Static members an entity class carries: its `schema`, its `table` and its `relations` (value or resolver).
 
 ```ts
 export interface IEntityStatics {
     schema?: unknown;
+    table?: IModelTable;
     relations?: TValueOrResolver<Array<unknown>>;
 }
 ```

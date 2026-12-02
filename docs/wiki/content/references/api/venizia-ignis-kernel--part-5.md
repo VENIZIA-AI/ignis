@@ -80,7 +80,13 @@ export interface IModelMetadata extends IArtifactRegistrationOptions {
      * @default ModelTypes.ENTITY
      */
     type?: TModelType;
-    tableName?: string;
+    /**
+     * The key of the model in the registry, and the name of its entity. The SQL table name and schema are not named here: they
+     * are read from the entity's Drizzle table (`entry.table`).
+     *
+     * @default the class name
+     */
+    name?: string;
     /** Migration marker for consumer tooling that reads the public registry. */
     migration?: IModelMigrationSettings;
     settings?: IModelSettings;
@@ -118,6 +124,8 @@ Property groups of `@model` settings.
 export interface IModelProperties {
     /** Properties excluded from all query results at SQL level. */
     hidden?: string[];
+    /** Computed columns by name. A client reads one by naming it in `fields`; it cannot filter or order by it. */
+    virtual?: Record<string, IVirtualColumn>;
     /**
      * Properties the server fills on every write, which a generated create or update body leaves out.
      *
@@ -173,14 +181,12 @@ export interface IModelRegistryEntry<Model extends AbstractEntity = AbstractEnti
     target: TValueOrResolver<TClass<Model>>;
     metadata: IModelMetadata;
     schema: unknown;
+    /** The table of the entity, read once when the model registers; undefined when the entity has no Drizzle table. */
+    table?: IModelTable;
     /** Lazy resolver to avoid circular deps. Resolved when DataSource builds schema. */
     relationsResolver?: TValueOrResolver<Array<unknown>>;
     /** Cache populated on first buildSchema() call. */
     _builtRelations?: unknown;
-    /** Another model class was registered under the same table name; the registry holds only the last one. */
-    isShared?: true;
-    /** `isShared`, and at least one of the model classes on the table declares an `access`. */
-    sharesAccess?: true;
 }
 ```
 
@@ -209,6 +215,21 @@ export interface IModelSettings {
     access?: TModelAccessSettings;
     /** Authorization settings for this model (principal name, etc.). */
     authorize?: IModelAuthorizeSettings;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelTable`
+
+*interface*
+
+The table a model reads, as its entity states it: the SQL name and the schema (undefined for the default one).
+
+```ts
+export interface IModelTable {
+    readonly name: string;
+    readonly schema?: string;
 }
 ```
 
@@ -820,6 +841,25 @@ export interface ITransactionOptions {
 
 Source: `packages/kernel/src/base/datasources/common/types.ts`
 
+## `IVirtualColumn`
+
+*interface*
+
+A column the server computes: named by a client in `fields`, read only, never selected unless named.
+
+```ts
+export interface IVirtualColumn {
+    /** The expression, built with the model's own table; it is evaluated inside the query that reads the row. */
+    sql: (opts: {
+        table: Readonly<Record<string, unknown>>;
+    }) => unknown;
+    /** How the value is decoded; any other type is refused at boot. */
+    type: TVirtualColumnType;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
 ## `IWithReadRetry`
 
 *interface*
@@ -1403,42 +1443,3 @@ export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "
 ```
 
 Source: `packages/kernel/src/base/metadata/routes/rest.ts`
-
-## `PostgresErrorCodes`
-
-*const*
-
-PostgreSQL SQLSTATE codes representing a CLIENT error (HTTP 400) - caused by the request/data, not a server fault. @see https://www.postgresql.org/docs/current/errcodes-appendix.html
-
-```ts
-export declare const PostgresErrorCodes: {
-    readonly DATA_EXCEPTION: "22000";
-    readonly STRING_DATA_TOO_LONG: "22001";
-    readonly NUMERIC_VALUE_OUT_OF_RANGE: "22003";
-    readonly NULL_VALUE_NOT_ALLOWED: "22004";
-    readonly INVALID_DATETIME_FORMAT: "22007";
-    readonly DATETIME_FIELD_OVERFLOW: "22008";
-    readonly INVALID_TIME_ZONE_DISPLACEMENT_VALUE: "22009";
-    readonly SUBSTRING_ERROR: "22011";
-    readonly DIVISION_BY_ZERO: "22012";
-    readonly INVALID_PARAMETER_VALUE: "22023";
-    readonly INVALID_ESCAPE_SEQUENCE: "22025";
-    readonly STRING_DATA_LENGTH_MISMATCH: "22026";
-    readonly DUPLICATE_JSON_OBJECT_KEY_VALUE: "22030";
-    readonly INVALID_JSON_TEXT: "22032";
-    readonly FLOATING_POINT_EXCEPTION: "22P01";
-    readonly INVALID_TEXT_REPRESENTATION: "22P02";
-    readonly INVALID_BINARY_REPRESENTATION: "22P03";
-    readonly UNTRANSLATABLE_CHARACTER: "22P05";
-    readonly INTEGRITY_CONSTRAINT_VIOLATION: "23000";
-    readonly RESTRICT_VIOLATION: "23001";
-    readonly NOT_NULL_VIOLATION: "23502";
-    readonly FOREIGN_KEY_VIOLATION: "23503";
-    readonly UNIQUE_VIOLATION: "23505";
-    readonly CHECK_VIOLATION: "23514";
-    readonly EXCLUSION_VIOLATION: "23P01";
-    readonly WITH_CHECK_OPTION_VIOLATION: "44000";
-};
-```
-
-Source: `packages/kernel/src/base/middlewares/app-error/definition.ts`
