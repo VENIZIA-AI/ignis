@@ -1046,8 +1046,10 @@ The authorize settings of the registered models: which model declares which prin
 ```ts
 export declare class ModelAuthorization {
     private readonly models;
-    constructor(models: {
-        list(): ReadonlyMap<string, IModelRegistryEntry>;
+    constructor(opts: {
+        models: {
+            list(): ReadonlyMap<string, IModelRegistryEntry>;
+        };
     });
     /** Principals across all models that declare an authorize setting, in registry order. */
     principals(opts: {
@@ -1056,6 +1058,10 @@ export declare class ModelAuthorization {
     principals(opts: {
         format: typeof AuthorizeModelFormats.RECORD;
     }): Record<string, string>;
+    /** A format read from config: refused with an error when it is neither `array` nor `record`. */
+    principals(opts: {
+        format: TAuthorizeModelFormat;
+    }): string[] | Record<string, string>;
     /** The authorize setting of every model that declares one, with its registry entry, in registry order. */
     settings(opts: {
         format: typeof AuthorizeModelFormats.ARRAY;
@@ -1067,6 +1073,16 @@ export declare class ModelAuthorization {
     settings(opts: {
         format: typeof AuthorizeModelFormats.RECORD;
     }): Record<string, {
+        authorize: IModelAuthorizeSettings;
+        entry: IModelRegistryEntry;
+    }>;
+    settings(opts: {
+        format: TAuthorizeModelFormat;
+    }): Array<{
+        name: string;
+        authorize: IModelAuthorizeSettings;
+        entry: IModelRegistryEntry;
+    }> | Record<string, {
         authorize: IModelAuthorizeSettings;
         entry: IModelRegistryEntry;
     }>;
@@ -1420,39 +1436,6 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
     description?: string;
     required?: boolean;
     headers?: H;
-};
-```
-
-Source: `packages/kernel/src/base/models/common/schemas.ts`
-
-## `OpenApiSchemas`
-
-*class*
-
-OpenAPI schema builders for the parts of a route that every controller repeats.
-
-```ts
-export declare class OpenApiSchemas {
-    /** The path params `{ id }` of a route; `idType` types `id`. */
-    static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
-        idType: T;
-    }): z.ZodObject<{
-        id: {
-            readonly string: z.ZodString;
-            readonly number: z.ZodNumber;
-        }[T];
-    }, z.core.$strip>;
-    static requiredString(opts?: {
-        min?: number;
-        max?: number;
-        fixed?: number;
-    }): z.ZodString;
-}
-
-/** The `id` path param of each id type. */
-declare const ID_SCHEMAS: {
-    readonly string: z.ZodString;
-    readonly number: z.ZodNumber;
 };
 ```
 

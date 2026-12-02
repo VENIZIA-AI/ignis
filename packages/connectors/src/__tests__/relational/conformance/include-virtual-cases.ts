@@ -435,7 +435,7 @@ export const defineIncludeVirtualCases = ({ context }: { context: IIncludeWiring
 
     afterAll(() => {
       for (const name of probeNames) {
-        MetadataRegistry.getInstance().models.remove({ name: name });
+        MetadataRegistry.getInstance().models.remove({ name });
       }
     });
 

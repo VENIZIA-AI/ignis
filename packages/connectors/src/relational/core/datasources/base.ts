@@ -235,6 +235,6 @@ export abstract class BaseRelationalDataSource<
 }
 
 // Runs once this module loads. Every engine (postgres, sqlite) extends `BaseRelationalDataSource`, and `discoverSchema()`
-// above is the sole caller of `resolveModelRelations()`, so this is the one place guaranteed to load with it.
+// above is the sole caller of `models.relations()`, so this is the one place guaranteed to load with it.
 // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the factory is registered under the connector-neutral builder type, which does not name Drizzle
 RelationBuilderRegistry.set({ builder: RelationsFactory.create as TRelationBuilder });

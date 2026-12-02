@@ -203,7 +203,7 @@ Source: `packages/kernel/src/base/auth/authorize/common/constants/binding-keys.t
 
 *class*
 
-The `format` of `getAuthorizeModelPrincipals` and `getAuthorizeModelSettings`: ARRAY or RECORD.
+The `format` of `models.authorize.principals` and `models.authorize.settings`: ARRAY or RECORD.
 
 ```ts
 export declare class AuthorizeModelFormats extends ConstClass {

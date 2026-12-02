@@ -199,14 +199,14 @@ describe('two model classes on one table', () => {
     expect(ScopeThroughLink.entryOf({ schema: named })).toBeUndefined();
   });
 
-  test('an abstract entity registered by hand is unaffected', () => {
+  test('a model class registered by hand, with no schema, is unaffected', () => {
     registry.models.register({
       target: class Manual extends AbstractEntity {
         getSchema<T = unknown>(): T {
           return {} as T;
         }
       },
-      metadata: {} as never,
+      metadata: { type: 'entity' },
     });
 
     expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();

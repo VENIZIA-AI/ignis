@@ -12,7 +12,7 @@ import type {
 } from '../common/types';
 import { ModelRegistry } from '../registries';
 
-/** Owns the `models` registry; every other member is a deprecated flat delegate to it, removed with the other flat members. */
+/** Owns the `models` registry; every other member is a deprecated flat delegate to it. */
 export const ModelMetadataMixin = <BaseClass extends TMixinTarget<_MetadataRegistry>>(
   baseClass: BaseClass,
 ) => {
@@ -69,9 +69,17 @@ export const ModelMetadataMixin = <BaseClass extends TMixinTarget<_MetadataRegis
       format: typeof AuthorizeModelFormats.RECORD;
     }): Record<string, string>;
     getAuthorizeModelPrincipals(opts: { format: TAuthorizeModelFormat }) {
-      return opts.format === AuthorizeModelFormats.ARRAY
-        ? this.models.authorize.principals({ format: AuthorizeModelFormats.ARRAY })
-        : this.models.authorize.principals({ format: AuthorizeModelFormats.RECORD });
+      switch (opts.format) {
+        case AuthorizeModelFormats.ARRAY: {
+          return this.models.authorize.principals({ format: opts.format });
+        }
+        case AuthorizeModelFormats.RECORD: {
+          return this.models.authorize.principals({ format: opts.format });
+        }
+        default: {
+          return this.models.authorize.principals(opts);
+        }
+      }
     }
 
     /** @deprecated Use `models.authorize.settings`. */
@@ -84,9 +92,17 @@ export const ModelMetadataMixin = <BaseClass extends TMixinTarget<_MetadataRegis
       format: typeof AuthorizeModelFormats.RECORD;
     }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
     getAuthorizeModelSettings(opts: { format: TAuthorizeModelFormat }) {
-      return opts.format === AuthorizeModelFormats.ARRAY
-        ? this.models.authorize.settings({ format: AuthorizeModelFormats.ARRAY })
-        : this.models.authorize.settings({ format: AuthorizeModelFormats.RECORD });
+      switch (opts.format) {
+        case AuthorizeModelFormats.ARRAY: {
+          return this.models.authorize.settings({ format: opts.format });
+        }
+        case AuthorizeModelFormats.RECORD: {
+          return this.models.authorize.settings({ format: opts.format });
+        }
+        default: {
+          return this.models.authorize.settings(opts);
+        }
+      }
     }
 
     /** @deprecated Use `models.relations`. */

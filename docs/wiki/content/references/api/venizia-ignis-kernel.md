@@ -817,7 +817,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `OpenApiSchemas`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischemas)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#openapischemas)
 
 ## `OrderBySchema`
 

@@ -22,7 +22,7 @@ export class ScopeThroughLink {
     const { schema } = opts;
     const registry = MetadataRegistry.getInstance();
 
-    if (registry.models.isShared({ schema: schema })) {
+    if (registry.models.isShared({ schema })) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
         message: `[ScopeThroughLink][include] An include through table '${getTableName(schema)}' is refused | Several models share this table, so the hidden columns and the row scope of the related rows are unknown | Give the table one model`,

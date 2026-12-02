@@ -17,11 +17,17 @@ import { ModelName } from '../mixins/model-name';
 
 /** The authorize settings of the registered models: which model declares which principal. */
 export class ModelAuthorization {
-  constructor(private readonly models: { list(): ReadonlyMap<string, IModelRegistryEntry> }) {}
+  private readonly models: { list(): ReadonlyMap<string, IModelRegistryEntry> };
+
+  constructor(opts: { models: { list(): ReadonlyMap<string, IModelRegistryEntry> } }) {
+    this.models = opts.models;
+  }
 
   /** Principals across all models that declare an authorize setting, in registry order. */
   principals(opts: { format: typeof AuthorizeModelFormats.ARRAY }): string[];
   principals(opts: { format: typeof AuthorizeModelFormats.RECORD }): Record<string, string>;
+  /** A format read from config: refused with an error when it is neither `array` nor `record`. */
+  principals(opts: { format: TAuthorizeModelFormat }): string[] | Record<string, string>;
   principals(opts: { format: TAuthorizeModelFormat }) {
     const principals: Array<{ name: string; principal: string }> = [];
 
@@ -63,6 +69,11 @@ export class ModelAuthorization {
   settings(opts: {
     format: typeof AuthorizeModelFormats.RECORD;
   }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
+  settings(opts: {
+    format: TAuthorizeModelFormat;
+  }):
+    | Array<{ name: string; authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>
+    | Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
   settings(opts: { format: TAuthorizeModelFormat }) {
     const items: Array<{
       name: string;
@@ -114,7 +125,7 @@ export class ModelRegistry {
   /** Schemas two model classes have claimed: no model answers for them, and a later class cannot take the claim back. */
   private shared = new WeakSet<object>();
 
-  readonly authorize = new ModelAuthorization(this);
+  readonly authorize = new ModelAuthorization({ models: this });
 
   /** Registers a model (called by @model) - relations are stored as a resolver, not resolved immediately, so circular references between models resolve lazily in `datasources.schema`. */
   register<Model extends AbstractEntity = AbstractEntity>(opts: {

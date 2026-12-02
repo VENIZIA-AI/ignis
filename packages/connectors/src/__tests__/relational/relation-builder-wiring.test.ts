@@ -42,7 +42,7 @@ class RelationWiringParentDataSource extends BasePostgresDataSource {
 }
 
 /**
- * The wiring this test protects: `RepositoryMetadataMixin.resolveModelRelations()` never imports
+ * The wiring this test protects: `ModelRegistry.relations()` never imports
  * `drizzle-orm` itself - it calls whatever `RelationBuilderRegistry.resolve()` returns. The concrete
  * builder (`RelationsFactory.create`) is installed only by loading `connectors/relational/datasources/base.ts`.
  * Every existing test that reaches `buildSchema()`/`getModels()` exercises the zero-relations case

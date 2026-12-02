@@ -30,8 +30,9 @@ const register = (opts: {
     target: opts.target,
     metadata: {
       name: opts.name,
+      type: 'entity',
       settings: opts.withScopeFilter ? { access: { resolve: () => null } } : {},
-    } as never,
+    },
   });
 };
 
@@ -108,8 +109,9 @@ describe('ScopeFilterUtility.assertScopeFilterSupported - the write guard settin
       target: GuardedOrder,
       metadata: {
         name: 'GuardedOrder',
+        type: 'entity',
         settings: { access: { resolve: () => null, ...access } },
-      } as never,
+      },
     });
   };
 

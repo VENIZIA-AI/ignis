@@ -139,8 +139,8 @@ export const RepositoryMetadataMixin = <
 
       const rs = Array.from(modelClasses)
         .map((modelClass) => {
-          // Read straight off the class: a class -> name -> modelRegistry round-trip collapses two
-          // same-named models onto one entry, silently swapping schemas. `modelRegistry` stays
+          // Read straight off the class: a class -> name -> registry round-trip collapses two
+          // same-named models onto one entry, silently swapping schemas. The model registry stays
           // name-keyed for the by-name APIs that need it.
           const statics: TStaticReadableModelClass = modelClass;
           const entry: Pick<IModelRegistryEntry, 'schema' | 'relationsResolver'> = {
@@ -170,7 +170,7 @@ export const RepositoryMetadataMixin = <
      * has no pgTable to resolve.
      */
     getModelClasses(opts: { dataSource: string | TClass<IDataSource> }): Array<TClass<unknown>> {
-      // Straight from the stored class refs: a name round-trip through the shared modelRegistry
+      // Straight from the stored class refs: a name round-trip through the shared model registry
       // would hand back whichever same-named class registered last.
       return Array.from(this.getDataSourceModelClasses({ dataSource: opts.dataSource }));
     }
