@@ -268,7 +268,7 @@ if (response.status === HTTP.ResultCodes.RS_4.UnprocessableEntity) {
 
 **Cause:** Two models reference each other's schema. With a cycle, one module is still mid-evaluation when the other reads its exports, so `User.schema` is `undefined`.
 
-**Solution:** `relations` accepts a resolver function. Use it - the framework calls it in `buildSchema()`, after every model has finished loading:
+**Solution:** `relations` accepts a resolver function. Use it - the framework calls it in `datasources.schema()`, after every model has finished loading:
 
 ```typescript
 import { User } from './user.model';

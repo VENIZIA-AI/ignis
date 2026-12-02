@@ -330,7 +330,7 @@ When a model is bound via `@repository({ model: YourModel, dataSource: YourDataS
 
 1. Registers the model-datasource binding in `MetadataRegistry`
 2. When `getSchema()` is called and `this.schema` is not already set, calls `discoverSchema()`
-3. `discoverSchema()` queries `MetadataRegistry.buildSchema({ dataSource })` for every model bound to this datasource and merges their tables and relations into a single schema object
+3. `discoverSchema()` queries `MetadataRegistry.getInstance().datasources.schema({ dataSource })` for every model bound to this datasource and merges their tables and relations into a single schema object
 
 This means tables and relations never need to be manually merged in the datasource constructor.
 
@@ -507,7 +507,7 @@ The base class wires the driver and Drizzle connector from `@datasource({ driver
 |---|---|
 | `discoverSchema()` | Builds one schema from every `@repository` binding that targets this datasource |
 
-`discoverSchema()` queries `MetadataRegistry`, then calls `registry.buildSchema()` to merge tables and relations. It returns `{}` when `autoDiscovery: false`.
+`discoverSchema()` queries `MetadataRegistry`, then calls `datasources.schema()` to merge tables and relations. It returns `{}` when `autoDiscovery: false`.
 
 ## Driver interface
 

@@ -252,25 +252,25 @@ returns success while that commit can still go on to fail.
 
 ## Relation building crosses the kernel boundary through a registry
 
-`RepositoryMetadataMixin` builds Drizzle relations but must never import Drizzle: one value import
+`ModelRegistry` builds Drizzle relations but must never import Drizzle: one value import
 of `RelationsFactory` drags `drizzle-orm` into every graph that uses `@repository`. The seam is
 `RelationBuilderRegistry` (`packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`), a
 class with static `set`/`resolve` whose `TRelationBuilder` signature is typed in `unknown`s, so the
-kernel names no engine type. `resolveModelRelations()` calls `RelationBuilderRegistry.resolve()`,
-and the mixin has zero `drizzle-orm` imports.
+kernel names no engine type. `models.relations()` calls `RelationBuilderRegistry.resolve()`,
+and the registry has zero `drizzle-orm` imports.
 
 The concrete builder is installed from the **module body** of
 `relational/core/datasources/base.ts` - its last line - not from
 `relational/core/models/relation-factory.ts`, which it deep-imports rather than reaching
 through a barrel. Both choices are about packaging: a `sideEffects: false` bundler drops a module
 reached only through an unused `export *` re-export, and
-`discoverSchema()` in that same file is the sole production caller of `resolveModelRelations()`, so
+`discoverSchema()` in that same file is the sole production caller of `models.relations()`, so
 this is the one module guaranteed to load whenever relations are actually needed.
 
-A model that declares relations with no builder installed makes `resolveModelRelations()` throw a
+A model that declares relations with no builder installed makes `models.relations()` throw a
 named `getError` rather than emit an empty `with` clause that would surface much later. Falsified by
 `__tests__/relational/relation-builder-wiring.test.ts` and
-`packages/core-server/src/__tests__/mixins/repository-mixin-imports.test.ts`.
+`packages/core-server/src/__tests__/metadata/registry-imports.test.ts`.
 
 ## Rotation drains by capability, not by class
 

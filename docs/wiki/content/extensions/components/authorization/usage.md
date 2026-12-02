@@ -444,13 +444,13 @@ import { MetadataRegistry } from '@venizia/ignis';
 
 const registry = MetadataRegistry.getInstance();
 
-registry.getAuthorizeModelPrincipals({ format: 'array' });
+registry.models.authorize.principals({ format: 'array' });
 // ['article', 'user', 'configuration']
 
-registry.getAuthorizeModelPrincipals({ format: 'record' });
+registry.models.authorize.principals({ format: 'record' });
 // { Article: 'article', User: 'user', Configuration: 'configuration' }
 
-registry.getAuthorizeModelSettings({ format: 'array' });
+registry.models.authorize.settings({ format: 'array' });
 // [{ name: 'Article', authorize: { principal: 'article' }, entry: IModelRegistryEntry }]
 ```
 

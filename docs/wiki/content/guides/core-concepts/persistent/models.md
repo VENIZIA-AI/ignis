@@ -353,7 +353,7 @@ IGNIS generates no migrations. `drizzle-kit` reads the schema file you give it (
 import { MetadataRegistry } from '@venizia/ignis';
 import '@/models/entities'; // importing the models registers them
 
-const migrated = [...MetadataRegistry.getInstance().getAllModels()]
+const migrated = [...MetadataRegistry.getInstance().models.list()]
   .filter(([, entry]) => entry.metadata?.migration?.use !== false)
   .map(([tableName]) => tableName);
 
