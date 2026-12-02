@@ -552,6 +552,29 @@ export declare class AuthorizeComponent extends BaseComponent {
 
 Source: `packages/core-server/src/components/auth/authorize/component.ts`
 
+## `AuthorizeReadChecker`
+
+*class*
+
+Answers a read's question "may the caller read these models?" with the rules of the route middleware: the skip flag,
+the always-allow roles, then the default enforcer's `read` decision on each model's principal. The rules are built
+once per request and each model is evaluated once, whatever the number of reads the request makes.
+
+```ts
+export declare class AuthorizeReadChecker implements IReadPermissionChecker {
+    private static readonly ACTION;
+    private readonly answers;
+    static install(): void;
+    assertRead(opts: {
+        subjects: ReadonlyArray<string>;
+    }): Promise<void>;
+    private decide;
+    private static denied;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authorize/read-permission.checker.ts`
+
 ## `BaseApplication`
 
 *class*

@@ -186,6 +186,28 @@ export declare abstract class ReadableCrudController<TEntity extends AbstractEnt
 
 Source: `packages/kernel/src/base/controllers/factory/crud/readable.ts`
 
+## `ReadPermissionRegistry`
+
+*class*
+
+The slot where an authorization component installs its read check. The data layer asks it once per read, for the
+models an include reaches, and never imports the authorization code. An empty slot means no check.
+
+```ts
+export declare class ReadPermissionRegistry {
+    static readonly SINGLETON_REAL_KEY = "read-permission";
+    /** Realm-anchored like the other cross-package registries: the component and the data layer may be different copies of this package. */
+    private static slot;
+    static set(opts: {
+        checker: IReadPermissionChecker;
+    }): void;
+    static clear(): void;
+    static resolve(): IReadPermissionChecker | undefined;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/read-permission.registry.ts`
+
 ## `RelationBuilderRegistry`
 
 *class*

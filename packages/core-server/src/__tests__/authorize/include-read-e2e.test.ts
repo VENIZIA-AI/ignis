@@ -1,0 +1,315 @@
+// Import order guard: see route-registration.test.ts.
+import '@/base/applications';
+
+import { BaseApplication } from '@/base/applications';
+import type { IApplicationConfigs } from '@/base/applications';
+import { controller, model, repository } from '@/base/metadata';
+import { AppErrorMiddleware } from '@/base/middlewares';
+import { AuthorizeComponent } from '@/components/auth/authorize/component';
+import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
+import { PGlite } from '@electric-sql/pglite';
+import {
+  BasePostgresDataSource,
+  BasePostgresEntity,
+  DefaultCRUDRepository,
+} from '@venizia/ignis-connectors/postgres';
+import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
+import type { TRelationConfig } from '@venizia/ignis-connectors';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  Authentication,
+  AuthorizationEnforcerRegistry,
+  AuthorizationEnforcerTypes,
+  AuthorizeBindingKeys,
+  CasbinEnforcerModelDrivers,
+  CrudControllerFactory,
+  CrudRoutes,
+  datasource,
+  MetadataRegistry,
+  ReadPermissionRegistry,
+  RelationTypes,
+  type IApplicationInfo,
+  type TAnyDataSourceSchema,
+} from '@venizia/ignis-kernel';
+import type { OpenAPIHono } from '@hono/zod-openapi';
+import type { FilteredAdapter, Model } from 'casbin';
+import { integer, pgTable, text } from 'drizzle-orm/pg-core';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+
+/**
+ * Phat's example end to end: GET /orders?filter={"include":[{"relation":"invoices"}]} through a CRUD controller, with the real
+ * AuthorizeComponent and a Casbin enforcer. Sales may read orders and nothing else, so the request is a 403 and the
+ * database sees no statement; granted the right to read invoices, it is a 200 with the invoices.
+ */
+const MODEL = `
+[request_definition]
+r = sub, obj, act
+
+[policy_definition]
+p = sub, obj, act, eft
+
+[role_definition]
+g = _, _
+
+[policy_effect]
+e = some(where (p.eft == allow)) && !some(where (p.eft == deny))
+
+[matchers]
+m = g(r.sub, p.sub) && r.obj == p.obj && r.act == p.act
+`;
+
+const ordersTable = pgTable('IncludeReadOrder', {
+  id: integer('id').primaryKey(),
+  title: text('title').notNull(),
+});
+const invoicesTable = pgTable('IncludeReadInvoice', {
+  id: integer('id').primaryKey(),
+  orderId: integer('order_id').notNull(),
+  amount: integer('amount').notNull(),
+});
+
+const orderRelations: TRelationConfig[] = [
+  {
+    name: 'invoices',
+    type: RelationTypes.MANY,
+    schema: invoicesTable,
+    metadata: { relationName: 'order' },
+  },
+];
+const invoiceRelations: TRelationConfig[] = [
+  {
+    name: 'order',
+    type: RelationTypes.ONE,
+    schema: ordersTable,
+    metadata: { fields: [invoicesTable.orderId], references: [ordersTable.id] },
+  },
+];
+
+@model({ type: 'entity', settings: { authorize: { principal: 'order' } } })
+class IncludeReadOrder extends BasePostgresEntity<typeof ordersTable> {
+  static override schema = ordersTable;
+  static override relations = () => orderRelations;
+}
+
+@model({ type: 'entity', settings: { authorize: { principal: 'invoice' } } })
+class IncludeReadInvoice extends BasePostgresEntity<typeof invoicesTable> {
+  static override schema = invoicesTable;
+  static override relations = () => invoiceRelations;
+}
+
+let client: PGlite;
+
+@datasource({ driver: PGliteDriver })
+class IncludeReadDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite> {
+  constructor() {
+    super({ name: IncludeReadDataSource.name, config: {} });
+  }
+
+  override async configure(): Promise<void> {
+    client = new PGlite();
+    await client.waitReady;
+    await client.exec(
+      'CREATE TABLE "IncludeReadOrder" (id integer PRIMARY KEY, title text NOT NULL);' +
+        'CREATE TABLE "IncludeReadInvoice" (id integer PRIMARY KEY, order_id integer NOT NULL, amount integer NOT NULL);' +
+        'INSERT INTO "IncludeReadOrder" VALUES (1, \'first\');' +
+        'INSERT INTO "IncludeReadInvoice" VALUES (10, 1, 500);',
+    );
+    this.client = client;
+  }
+
+  override getConnectionString(): string {
+    return 'pglite://memory';
+  }
+}
+
+@repository({ model: IncludeReadOrder, dataSource: IncludeReadDataSource })
+class IncludeReadOrderRepository extends DefaultCRUDRepository<typeof ordersTable> {}
+
+@repository({ model: IncludeReadInvoice, dataSource: IncludeReadDataSource })
+class IncludeReadInvoiceRepository extends DefaultCRUDRepository<typeof invoicesTable> {}
+
+const OrderCrudController = CrudControllerFactory.build({
+  repository: IncludeReadOrderRepository,
+  routes: CrudRoutes.READ,
+  authorize: { action: 'read', resource: 'order' },
+});
+
+@controller({ path: '/orders' })
+class IncludeReadOrderController extends OrderCrudController {}
+
+/** The policy lines the enforcer loads for whoever asks; each test sets what sales may read. */
+let policy: string[] = [];
+
+class PolicyAdapter implements FilteredAdapter {
+  async loadPolicy(): Promise<void> {}
+
+  async loadFilteredPolicy(casbinModel: Model): Promise<void> {
+    const { Helper } = await import('casbin');
+
+    for (const line of policy) {
+      Helper.loadPolicyLine(line, casbinModel);
+    }
+  }
+
+  isFiltered(): boolean {
+    return true;
+  }
+
+  async savePolicy(): Promise<boolean> {
+    return true;
+  }
+
+  async addPolicy(): Promise<void> {}
+  async removePolicy(): Promise<void> {}
+  async removeFilteredPolicy(): Promise<void> {}
+}
+
+class IncludeReadApplication extends BaseApplication {
+  constructor() {
+    super({
+      scope: 'IncludeReadApplication',
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        path: { base: '/', isStrict: false },
+      } as IApplicationConfigs,
+    });
+  }
+
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
+    return { name: 'include-read', version: '0.0.0', description: '' };
+  }
+
+  staticConfigure(): void {}
+
+  preConfigure(): void {
+    this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue({ defaultDecision: 'deny' });
+    this.dataSource(IncludeReadDataSource);
+    this.repository(IncludeReadOrderRepository);
+    this.repository(IncludeReadInvoiceRepository);
+    this.controller(IncludeReadOrderController);
+    this.component(AuthorizeComponent);
+  }
+
+  postConfigure(): void {}
+  setupMiddlewares(): void {}
+}
+
+const SELECTS = ['query', 'exec', 'execute', 'transaction'] as const;
+
+describe('an include through a CRUD controller asks the read permission of the related model', () => {
+  let application: IncludeReadApplication;
+  let server: OpenAPIHono;
+
+  beforeAll(async () => {
+    AuthorizationEnforcerRegistry.getInstance().reset();
+    ReadPermissionRegistry.clear();
+    application = new IncludeReadApplication();
+    application.init();
+    AuthorizationEnforcerRegistry.getInstance().register({
+      container: application,
+      enforcers: [
+        {
+          enforcer: CasbinAuthorizationEnforcer,
+          name: AuthorizationEnforcerTypes.CASBIN,
+          type: AuthorizationEnforcerTypes.CASBIN,
+          options: {
+            model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: MODEL },
+            adapter: new PolicyAdapter(),
+            cached: { use: false },
+          },
+        },
+      ],
+    });
+    MetadataRegistry.getInstance().setInjectMetadata({
+      target: CasbinAuthorizationEnforcer,
+      index: 0,
+      metadata: {
+        key: AuthorizeBindingKeys.enforcerOptions(AuthorizationEnforcerTypes.CASBIN),
+        index: 0,
+        isOptional: false,
+      },
+    });
+    await application.initialize();
+
+    server = application.getServer() as OpenAPIHono;
+    server.onError(new AppErrorMiddleware({ logger: application.logger }).value());
+    server.use('*', async (context, next) => {
+      context.set(Authentication.CURRENT_USER, { userId: 1, principalType: 'User' });
+      await next();
+    });
+    server.route('/', application.getRootRouter());
+  });
+
+  afterAll(async () => {
+    ReadPermissionRegistry.clear();
+    await application.stop();
+  });
+
+  const statements: string[] = [];
+
+  beforeEach(() => {
+    statements.length = 0;
+
+    for (const name of SELECTS) {
+      const original: unknown = Reflect.get(client, name);
+
+      if (typeof original === 'function') {
+        Reflect.set(client, name, (...args: unknown[]) => {
+          statements.push(`${name}: ${String(args[0]).slice(0, 80)}`);
+
+          return Reflect.apply(original, client, args);
+        });
+      }
+    }
+  });
+
+  const include = `/orders?filter=${encodeURIComponent(JSON.stringify({ include: [{ relation: 'invoices' }] }))}`;
+
+  test('sales may read orders only: 403, naming the model, and no statement reaches the database', async () => {
+    policy = ['p, User_1, order, read, allow'];
+
+    const response = await server.request(include);
+    const result = await response.json();
+    const body = JSON.stringify(result);
+
+    expect(response.status).toBe(403);
+    expect(body).toContain('resource: invoice');
+    expect(body).not.toContain('first');
+    expect(statements.join(',')).toBe('');
+  });
+
+  test('a plain read of orders is still a 200: the route itself is granted', async () => {
+    policy = ['p, User_1, order, read, allow'];
+
+    const response = await server.request('/orders');
+
+    expect(response.status).toBe(200);
+    expect(statements.length).toBeGreaterThan(0);
+  });
+
+  test('with the right to read invoices the same request is a 200 with the invoices', async () => {
+    policy = ['p, User_1, order, read, allow', 'p, User_1, invoice, read, allow'];
+
+    const response = await server.request(include);
+    const result2 = await response.json();
+    const body = JSON.stringify(result2);
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('500');
+    expect(statements.length).toBeGreaterThan(0);
+  });
+
+  test('a rule that denies invoice wins over a grant', async () => {
+    policy = [
+      'p, User_1, order, read, allow',
+      'p, User_1, invoice, read, allow',
+      'p, User_1, invoice, read, deny',
+    ];
+
+    const response = await server.request(include);
+
+    expect(response.status).toBe(403);
+    expect(statements).toEqual([]);
+  });
+});

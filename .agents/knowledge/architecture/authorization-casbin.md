@@ -18,6 +18,7 @@ tags: [architecture, authorization, casbin, rbac, scoped]
 - [Evaluation is per-request on a pooled enforcer](#evaluation-is-per-request-on-a-pooled-enforcer)
 - [Domain hierarchy edges reach all three axes through one overlay](#domain-hierarchy-edges-reach-all-three-axes-through-one-overlay)
 - [The request path](#the-request-path)
+- [Reads with include](#reads-with-include)
 - [Related](#related)
 <!-- okf:generated:contents end -->
 
@@ -261,6 +262,10 @@ Because these edges are ordinary per-principal, per-request state, freshness is 
 ## The request path
 
 `authorize({ spec, enforcerName })` wraps `AuthorizationProvider`. Per request: skip flag -> require an authenticated user (401 otherwise) -> `alwaysAllowRoles` / `spec.allowedRoles` bypass -> voters (`ALLOW` short-circuits, `DENY` throws 403, `ABSTAIN` continues) -> **if no enforcers are registered, this fails closed**: `defaultDecision: 'allow'` proceeds (logged as a warning), anything else - including unset, which defaults to `deny` - throws `ENFORCER_NOT_REGISTERED` (403), naming the missing enforcer rather than a generic denial -> resolve the enforcer from `AuthorizationEnforcerRegistry` -> resolve the request domain (only when `spec.domain` or a configured `domainResolver` is in play, to avoid an unnecessary DB hit) -> build rules -> evaluate. A `DENY` logs the deciding policy rule, or `<none - default-deny>` when nothing matched. The role bypass runs BEFORE the voters: a principal holding an `alwaysAllowRoles` or `spec.allowedRoles` role is let through and no voter can deny it, so a service principal (SERVICE strategy, `callerService` on the user) must hold no bypass role - give each caller its own principal and grant its routes with an explicit role and policy or a voter that returns `ALLOW`.
+
+## Reads with include
+
+For agents: the registry sits in the kernel (`ReadPermissionRegistry`), the checker is `AuthorizeReadChecker` (core-server). `IncludeQuery.prepare` collects the subjects; `ReadableRelationalRepository.prepareInclude` awaits `assertRead` before `findMany`/`findFirst`. A Query API range read gets its data before its count, so a refusal runs no count. Decision order: the always-allow roles and the skip flag allow, `defaultDecision` applies to an abstain and when no enforcer is registered. Known gap: a model reached only by a relation path in a where filter is not checked.
 
 ## Related
 

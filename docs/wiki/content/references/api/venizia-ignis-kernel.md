@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-367 exports, 367 with TSDoc. 93 more are re-exported from other entries (listed at the end).
+370 exports, 370 with TSDoc. 93 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -310,6 +310,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `EventHandlerTypes`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#eventhandlertypes)
+
+## `extractUserRoles`
+
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-3#extractuserroles)
 
 ## `FieldsSchema`
 
@@ -643,6 +647,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iqueryhandleroptions)
 
+## `IReadPermissionChecker`
+
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#ireadpermissionchecker)
+
 ## `IReadRetryOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#ireadretryoptions)
@@ -846,6 +854,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `ReadableCrudController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#readablecrudcontroller)
+
+## `ReadPermissionRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#readpermissionregistry)
 
 ## `RelationBuilderRegistry`
 

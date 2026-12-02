@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1031 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1034 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -46,6 +46,10 @@ The declarations are on 4 pages; each export below links to its own.
 ## `AuthorizeComponent`
 
 *class* - [Declaration](/references/api/venizia-ignis--part-1#authorizecomponent)
+
+## `AuthorizeReadChecker`
+
+*class* - [Declaration](/references/api/venizia-ignis--part-1#authorizereadchecker)
 
 ## `BaseApplication`
 
@@ -682,6 +686,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `EventHandlerTypes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `Execution` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ExecutionModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `extractUserRoles` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `FC` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `FetchRequestContext` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `FetchSchemaError` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -897,6 +902,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IQueryStringOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IQueueCallback` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `IReadableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `IReadPermissionChecker` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IReadRetryOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IRecursiveTreeOptions` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `IRedisClusterHelperOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
@@ -1089,6 +1095,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `QueueStatuses` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ReadableCrudController` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ReadableRepository` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
+- `ReadPermissionRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RecursiveTreeDirections` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RecursiveTreeSql` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `REDACTED` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)

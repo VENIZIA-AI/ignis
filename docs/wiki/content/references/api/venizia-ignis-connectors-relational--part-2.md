@@ -692,7 +692,10 @@ export declare class ReadableRelationalRepository<EntitySchema extends TTableSch
         filter: TFilter<DataObject>;
         options?: ExtraOptions;
     }): Promise<Array<R>>;
-    /** The built query with includes as the executor runs it: checked, with hidden columns left out at every level. */
+    /**
+     * The built query with includes as the executor runs it: checked, with hidden columns left out at every level. The
+     * installed read-permission checker is asked about the related models first, so a refusal comes before any statement.
+     */
     private prepareInclude;
     /**
      * A built query with nothing included runs through the Core `select`; a key `select` cannot take is refused. A

@@ -97,7 +97,6 @@ export declare class AuthorizationProvider extends BaseHelper implements IProvid
     private hasPrincipalType;
     value(): TAuthorizeFn;
     private createAuthorizeMiddleware;
-    private extractUserRoles;
 }
 ```
 

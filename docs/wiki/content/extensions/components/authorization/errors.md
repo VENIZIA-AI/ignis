@@ -232,6 +232,20 @@ this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
 });
 ```
 
+### "[include] Authorization denied | action: read | resource: ..."
+
+**What it means.** When `AuthorizeComponent` is registered, a read with `include` asks the default enforcer for action `read` on the principal of every related model, at every level of the include, before any SQL runs. Each model is asked once. The refusal is 403 with code `core.authorization.denied`; the message names the principal only, never data.
+
+**Why a request that worked before now gives 403.**
+- The `include` reaches a model whose principal the signed-in role has no `read` rule on.
+- The component was registered, so related models are checked even if the base model passes.
+- A background job read with no request is 403 in a scoped frame.
+- A model with no principal is not checked; one with a principal is.
+
+**How to fix it.**
+- Give the role a `read` rule on the named principal. Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}` with principal `order` on `Order` and `invoice` on `Invoice` returns 403 for a sales role with a rule on `order` only; add a rule on `invoice` and it returns 200 with the invoices.
+- For a job with no request, run it in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason).
+
 ### "[AuthorizationEnforcerRegistry] Duplicate enforcer name(s): ..."
 
 **Cause:** Two or more enforcers in the same `register()` call have the same name.

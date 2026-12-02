@@ -15,7 +15,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 44 | 44 |
 | [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint) | 30 | 30 |
 | [`@venizia/dev-configs/testing`](/references/api/venizia-dev-configs-testing) | 5 | 5 |
-| [`@venizia/ignis`](/references/api/venizia-ignis) | 121 | 121 |
+| [`@venizia/ignis`](/references/api/venizia-ignis) | 122 | 122 |
 | [`@venizia/ignis-boot`](/references/api/venizia-ignis-boot) | 0 | 0 |
 | [`@venizia/ignis-boot/auto`](/references/api/venizia-ignis-boot-auto) | 1 | 1 |
 | [`@venizia/ignis-boot/build-info`](/references/api/venizia-ignis-boot-build-info) | 3 | 3 |
@@ -58,7 +58,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-helpers/uuid`](/references/api/venizia-ignis-helpers-uuid) | 0 | 0 |
 | [`@venizia/ignis-helpers/winston`](/references/api/venizia-ignis-helpers-winston) | 9 | 9 |
 | [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion) | 72 | 72 |
-| [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel) | 367 | 367 |
+| [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel) | 370 | 370 |
 | [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata) | 28 | 28 |
 | [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository) | 35 | 35 |
 | [`@venizia/ignis-kernel/statuses`](/references/api/venizia-ignis-kernel-statuses) | 2 | 2 |

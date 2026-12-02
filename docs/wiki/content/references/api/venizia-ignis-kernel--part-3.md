@@ -597,6 +597,20 @@ export declare class EventHandlerTypes extends ConstClass {
 
 Source: `packages/kernel/src/base/events/common/constants.ts`
 
+## `extractUserRoles`
+
+*const*
+
+The role names of a user, whether its roles are strings or objects with an identifier, a name or an id.
+
+```ts
+export declare const extractUserRoles: (opts: {
+    user: IAuthUser;
+}) => string[];
+```
+
+Source: `packages/kernel/src/base/auth/authorize/providers/user-roles.ts`
+
 ## `FieldsSchema`
 
 *const*
