@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-365 exports, 365 with TSDoc. 86 more are re-exported from other entries (listed at the end).
+364 exports, 364 with TSDoc. 87 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -38,10 +38,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `ArtifactIndexFields`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-1#artifactindexfields)
-
-## `ArtifactRegistry`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-1#artifactregistry)
 
 ## `authenticate`
 
@@ -121,7 +117,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `AuthorizationPolicyBuilder`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#authorizationpolicybuilder)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-1#authorizationpolicybuilder)
 
 ## `AuthorizationPolicyVariants`
 
@@ -1478,6 +1474,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `AbstractRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `ArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `ArtifactRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactTypes` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `AuditFields` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `Binding` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)

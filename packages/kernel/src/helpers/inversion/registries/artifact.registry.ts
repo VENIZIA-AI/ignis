@@ -20,9 +20,13 @@ export class ArtifactRegistry {
   }): void {
     const { target, metadata } = opts;
     Reflect.defineMetadata(MetadataKeys.ARTIFACT, metadata, target);
+    this.discover({ target });
+  }
 
-    if (!this.discovered.includes(target)) {
-      this.discovered.push(target);
+  /** @internal For the deprecated flat `addDiscoveredArtifact`, which discovers a class without recording options; goes with it. */
+  discover<Target extends object = object>(opts: { target: Target }): void {
+    if (!this.discovered.includes(opts.target)) {
+      this.discovered.push(opts.target);
     }
   }
 

@@ -1,6 +1,6 @@
-import { BindingKeys } from '@/helpers/inversion';
-import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
+import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
 import { service } from '@/base/metadata';
+import { ArtifactTypes, BindingKeys, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { describe, expect, test } from 'bun:test';
 
 describe('MetadataRegistry.artifacts', () => {
@@ -43,10 +43,11 @@ describe('MetadataRegistry.artifacts', () => {
       },
     });
 
+    const ours: ReadonlyArray<object> = [A, B, C, D];
     const services = artifacts.list({ type: ArtifactTypes.SERVICE });
-    expect(services.filter((t) => [A, C, D].includes(t as never))).toEqual([A, C, D]);
+    expect(services.filter((target) => ours.includes(target))).toEqual([A, C, D]);
     expect(
-      artifacts.list({ namespace: 'services' }).filter((t) => [A, B, C, D].includes(t as never)),
+      artifacts.list({ namespace: 'services' }).filter((target) => ours.includes(target)),
     ).toEqual([A, C]);
     expect(artifacts.list({ namespace: 'registryProbeWorkers' })).toEqual([D]);
     expect(
@@ -109,5 +110,76 @@ describe('MetadataRegistry.artifacts', () => {
 
     expect(registry.artifacts.get({ target: Shared })?.type).toBe(ArtifactTypes.SERVICE);
     expect(registry.getDiscoveredArtifacts()).toEqual(registry.artifacts.list());
+  });
+
+  test('getInstance refuses a registry made by a copy without artifacts', () => {
+    const anchor = Symbol.for(`@venizia/ignis-kernel:${MetadataRegistry.SINGLETON_REAL_KEY}`);
+    const real = Reflect.get(globalThis, anchor);
+    Reflect.set(globalThis, anchor, {});
+
+    try {
+      expect(() => MetadataRegistry.getInstance()).toThrow('Two versions of @venizia/ignis-kernel');
+    } finally {
+      Reflect.set(globalThis, anchor, real);
+    }
+
+    expect(MetadataRegistry.getInstance().artifacts).toBeDefined();
+  });
+
+  test('addDiscoveredArtifact discovers a class that has no metadata of its own', () => {
+    class Bare {}
+    const registry = MetadataRegistry.getInstance();
+    registry.addDiscoveredArtifact({ target: Bare });
+    registry.addDiscoveredArtifact({ target: Bare });
+
+    expect(registry.getDiscoveredArtifacts().filter((target) => target === Bare)).toHaveLength(1);
+    expect(registry.artifacts.has({ target: Bare })).toBe(false);
+  });
+
+  test('getDiscoveredArtifacts returns a copy, and clearDiscoveredArtifacts empties the list', () => {
+    class Held {}
+    const registry = MetadataRegistry.getInstance();
+    const before: ReadonlyArray<object> = registry.getDiscoveredArtifacts();
+
+    try {
+      registry.addDiscoveredArtifact({ target: Held });
+      expect(registry.getDiscoveredArtifacts()).not.toBe(registry.getDiscoveredArtifacts());
+
+      const snapshot = registry.getDiscoveredArtifacts();
+      registry.clearDiscoveredArtifacts();
+      expect(registry.getDiscoveredArtifacts()).toEqual([]);
+      expect(snapshot).toContain(Held);
+    } finally {
+      registry.clearDiscoveredArtifacts();
+      before.forEach((target) => registry.addDiscoveredArtifact({ target }));
+    }
+  });
+
+  test('the discovered index lists custom types in the order their first class was decorated', () => {
+    const first = ArtifactTypes.define({
+      type: 'registry-probe-first',
+      namespace: 'registryProbeFirst',
+      scope: BindingScopes.SINGLETON,
+    });
+    const second = ArtifactTypes.define({
+      type: 'registry-probe-second',
+      namespace: 'registryProbeSecond',
+      scope: BindingScopes.SINGLETON,
+    });
+
+    @second()
+    class SecondClass {}
+
+    @first()
+    class FirstClass {}
+
+    const custom = ArtifactIndexHelper.getInstance().buildDiscoveredIndex().custom ?? {};
+    const ours = Object.keys(custom).filter((type) => type.startsWith('registry-probe-'));
+
+    expect(ours.indexOf('registry-probe-second')).toBeLessThan(
+      ours.indexOf('registry-probe-first'),
+    );
+    expect(custom['registry-probe-second']).toContain(SecondClass);
+    expect(custom['registry-probe-first']).toContain(FirstClass);
   });
 });

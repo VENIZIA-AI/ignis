@@ -69,7 +69,7 @@ A hand-written `this.controller(Ctor)` therefore already honours `@controller({ 
    `@provide` key. Registration binds only: configurations are constructed at
    `registerConfigurations`, datasources at `registerDataSources`, components at
    `registerComponents` (all after `preConfigure`), repositories and services on first `get`.
-   Artifact metadata is own metadata (`Reflect.getOwnMetadata`, `artifact.mixin.ts`), so an
+   Artifact metadata is own metadata (`Reflect.getOwnMetadata`, `registries/artifact.registry.ts`), so an
    undecorated subclass is invisible to the generator; repository metadata (`model`, `dataSource`)
    is read through the prototype chain and is inherited. A bare `@repository()` on the subclass (no
 argument) copies the parent's `model`, `dataSource` and `operationScope` into own metadata and

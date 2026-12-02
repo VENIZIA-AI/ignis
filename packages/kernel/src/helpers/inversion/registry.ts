@@ -1,10 +1,16 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
 import { SingletonRealm } from '../singleton-realm';
 import { MetadataKeys } from './common/keys';
-import type { IArtifactMetadata, IProvideMetadata } from './common/types';
+import type {
+  IArtifactMetadata,
+  IModelRegistryEntry,
+  IProvideMetadata,
+  IRepositoryBinding,
+} from './common/types';
 import { ArtifactRegistry } from './registries';
-import type { IModelRegistryEntry, IRepositoryBinding } from './common/types';
 import {
   ControllerMetadataMixin,
   DatasourceMetadataMixin,
@@ -40,10 +46,21 @@ export class MetadataRegistry extends BaseRegistry {
   }
 
   static getInstance(): MetadataRegistry {
-    return SingletonRealm.resolve({
+    const instance = SingletonRealm.resolve({
       key: MetadataRegistry.SINGLETON_REAL_KEY,
       create: () => new MetadataRegistry(),
     });
+
+    // A copy of the kernel from before `artifacts` created the shared instance: it would keep writing to its own flat store while this copy reads `artifacts`, and discovery would split without a sign.
+    if (!Reflect.has(instance, 'artifacts')) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message:
+          '[MetadataRegistry][getInstance] Two versions of @venizia/ignis-kernel are loaded: the registry in this process was created by an older one | Install one version of @venizia/ignis-kernel',
+      });
+    }
+
+    return instance;
   }
 
   clearAll(): void {
@@ -55,13 +72,9 @@ export class MetadataRegistry extends BaseRegistry {
     this.datasourceModels.clear();
   }
 
-  /** @deprecated Use `artifacts.register`. Discovers a class that already has artifact metadata. Removed with the other flat members. */
+  /** @deprecated Use `artifacts.register`. Removed with the other flat members. */
   addDiscoveredArtifact<Target extends object = object>(opts: { target: Target }): void {
-    const metadata = this.artifacts.get(opts);
-
-    if (metadata) {
-      this.artifacts.register({ target: opts.target, metadata });
-    }
+    this.artifacts.discover(opts);
   }
 
   /** @deprecated Use `artifacts.list`. */

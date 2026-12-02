@@ -43,23 +43,21 @@ export class ArtifactIndexHelper extends BaseHelper {
     const index: Record<string, TClass<unknown>[]> = {};
     const custom: Record<string, TClass<unknown>[]> = {};
 
-    for (const [type, field] of Object.entries(ArtifactIndexHelper.INDEX_FIELD_BY_TYPE)) {
-      const classes = artifacts
-        .list({ type })
-        .filter((target) => ResolverUtility.isClass<unknown>(target));
-
-      if (classes.length > 0) {
-        index[field] = classes;
+    for (const target of artifacts.list()) {
+      if (!ResolverUtility.isClass<unknown>(target)) {
+        continue;
       }
-    }
 
-    for (const type of ArtifactTypes.definedTypes()) {
-      const classes = artifacts
-        .list({ type })
-        .filter((target) => ResolverUtility.isClass<unknown>(target));
+      const type = artifacts.get({ target })?.type;
+      const field = type ? ArtifactIndexHelper.INDEX_FIELD_BY_TYPE[type] : undefined;
 
-      if (classes.length > 0) {
-        custom[type] = classes;
+      if (type && !field && ArtifactTypes.definitionOf({ type })) {
+        custom[type] = [...(custom[type] ?? []), target];
+        continue;
+      }
+
+      if (field) {
+        index[field] = [...(index[field] ?? []), target];
       }
     }
 
