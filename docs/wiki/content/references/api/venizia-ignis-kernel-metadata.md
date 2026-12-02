@@ -81,7 +81,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `model`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-1#model)
+*const* - [Declaration](/references/api/venizia-ignis-kernel-metadata--part-2#model)
 
 ## `provide`
 

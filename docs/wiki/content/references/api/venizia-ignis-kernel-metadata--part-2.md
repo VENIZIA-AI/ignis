@@ -9,6 +9,30 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 Part 2 of 2 of [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata).
 
+## `model`
+
+*const*
+
+Registers a model class with its static schema and relations.
+
+**Example**
+```typescript
+import { model } from '@venizia/ignis';
+import { ModelFactory } from '@venizia/ignis-connectors/postgres';
+import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+
+const noteTable = pgTable('Note', { id: serial('id').primaryKey(), body: text('body') });
+
+export @model({ settings: { query: { limit: { default: 20 } } } })
+class Note extends ModelFactory.defineEntity({ table: noteTable }) {}
+```
+
+```ts
+export declare const model: (input?: IModelMetadata) => ClassDecorator;
+```
+
+Source: `packages/kernel/src/base/metadata/persistents/model.ts`
+
 ## `provide`
 
 *const*

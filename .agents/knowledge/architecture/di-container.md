@@ -134,8 +134,8 @@ is how tests stay isolated.
 process-global `metadataRegistry`; the framework's `Container`
 (`packages/kernel/src/helpers/inversion/container.ts`) overrides it to return
 `MetadataRegistry.getInstance()` - the mixin-composed singleton in
-`packages/kernel/src/helpers/inversion/registry.ts` that also carries `modelRegistry`,
-`repositoryBindings` and `datasourceModels`. `AbstractApplication` extends *that* `Container`, and
+`packages/kernel/src/helpers/inversion/registry.ts` that also carries the `artifacts`, `models`,
+`datasources` and `repositories` registries. `AbstractApplication` extends *that* `Container`, and
 `@venizia/ignis` exports the kernel `Container` and `MetadataRegistry` under those names rather than
 inversion's - so two distinct classes share each name, and reading "extends `Container`" in
 `packages/inversion` finds the wrong one. Decorator metadata survives the split because storage is

@@ -831,6 +831,18 @@ export type TDataSourceOpenMode = TConstValue<typeof DataSourceOpenModes>;
 
 Source: `packages/kernel/src/base/datasources/common/types.ts`
 
+## `TDataSourceRef`
+
+*type*
+
+A datasource named by its class, or by the string a repository named it with.
+
+```ts
+export type TDataSourceRef = string | TClass<IDataSource>;
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/datasource.registry.ts`
+
 ## `TDecoratorModelTarget`
 
 *type*
@@ -1632,17 +1644,3 @@ export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationSc
 ```
 
 Source: `packages/kernel/src/base/repositories/common/constants.ts`
-
-## `TRepositoryPersistObject`
-
-*type*
-
-Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
-
-```ts
-export type TRepositoryPersistObject<Repository> = Repository extends {
-    $inferPersist?: infer TPersist;
-} ? TPersist extends object ? TPersist : object : object;
-```
-
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`

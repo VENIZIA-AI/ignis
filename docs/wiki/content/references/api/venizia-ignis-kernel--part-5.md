@@ -9,6 +9,58 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 5 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
+## `IModelAccessThroughSettings`
+
+*interface*
+
+Row access for a child model that has no scope columns of its own: it inherits the scope of the parent a `one`
+relation points at. A parent that resolves no scope always denies the child: `onMissing` is not offered here, because
+`'allow'` would show the child's rows of every tenant while the parent shows none.
+
+**Example**
+```typescript
+import { model, ScopeThrough } from '@venizia/ignis';
+import { ModelFactory, one } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', {
+  id: serial('id').primaryKey(),
+  productId: integer('product_id').references(() => productTable.id),
+});
+const VariantBase = ModelFactory.defineEntity({ table: variantTable, relations: () => ({ product: one(productTable) }) });
+export @model({ settings: { access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) } } })
+class Variant extends VariantBase {}
+```
+
+**Example**
+```typescript
+// A hand-written entity declares the same relation by hand.
+import { ScopeThrough } from '@venizia/ignis';
+import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', { id: serial('id').primaryKey(), productId: integer('product_id').references(() => productTable.id) });
+const relations = { product: one(productTable) };
+class VariantBase extends BaseEntity<typeof variantTable> {
+  static override schema = variantTable;
+  static readonly relationDefinitions = relations;
+  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+}
+const through = ScopeThrough.of({ entity: VariantBase, relation: 'product' });
+```
+
+```ts
+export interface IModelAccessThroughSettings {
+    through: ScopeThrough;
+    onMissing?: never;
+    resolve?: never;
+    columns?: never;
+    write?: never;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
 ## `IModelAccessWriteSettings`
 
 *interface*
@@ -185,7 +237,7 @@ export interface IModelRegistryEntry<Model extends AbstractEntity = AbstractEnti
     table?: IModelTable;
     /** Lazy resolver to avoid circular deps. Resolved when DataSource builds schema. */
     relationsResolver?: TValueOrResolver<Array<unknown>>;
-    /** Cache populated on first buildSchema() call. */
+    /** Cache populated on first `datasources.schema()` call. */
     _builtRelations?: unknown;
 }
 ```
@@ -1224,219 +1276,3 @@ export declare const OffsetSchema: z.ZodOptional<z.ZodNumber>;
 ```
 
 Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
-
-## `OpenApiResponses`
-
-*class*
-
-OpenAPI response builders: the JSON and HTML bodies of a route, and the error bodies every route shares.
-
-```ts
-export declare class OpenApiResponses {
-    /** Creates HTML content configuration for OpenAPI documentation. */
-    static htmlContent(opts: {
-        description: string;
-        required?: boolean;
-    }): {
-        description: string;
-        content: {
-            'text/html': {
-                schema: z.ZodString;
-            };
-        };
-        required: boolean;
-    };
-    /** Creates HTML response configuration for OpenAPI documentation. */
-    static htmlResponse(opts: {
-        description: string;
-        required?: boolean;
-    }): {
-        '4XX': {
-            description: string;
-            content: {
-                "application/json": {
-                    schema: z.ZodObject<{
-                        statusCode: z.ZodOptional<z.ZodNumber>;
-                        message: z.ZodString;
-                        normalized: z.ZodOptional<z.ZodObject<{
-                            text: z.ZodString;
-                            code: z.ZodString;
-                            args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                        }, z.core.$strip>>;
-                        extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        requestId: z.ZodOptional<z.ZodString>;
-                        details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                    }, z.core.$strip>;
-                };
-            };
-            required: boolean | undefined;
-        };
-        '5XX': {
-            description: string;
-            content: {
-                "application/json": {
-                    schema: z.ZodObject<{
-                        statusCode: z.ZodOptional<z.ZodNumber>;
-                        message: z.ZodString;
-                        normalized: z.ZodOptional<z.ZodObject<{
-                            text: z.ZodString;
-                            code: z.ZodString;
-                            args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                        }, z.core.$strip>>;
-                        extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        requestId: z.ZodOptional<z.ZodString>;
-                        details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                    }, z.core.$strip>;
-                };
-            };
-            required: boolean | undefined;
-        };
-        200: {
-            description: string;
-            content: {
-                'text/html': {
-                    schema: z.ZodString;
-                };
-            };
-            required: boolean;
-        };
-    };
-    static jsonContent<T extends z.ZodType>(opts: {
-        schema: T;
-        description: string;
-        required?: boolean;
-    }): {
-        description: string;
-        content: {
-            "application/json": {
-                schema: T;
-            };
-        };
-        required: boolean | undefined;
-    };
-    /** The JSON error body of a route, under `4XX` and `5XX` - the range keys OpenAPI accepts. */
-    static errorResponses(): {
-        '4XX': {
-            description: string;
-            content: {
-                "application/json": {
-                    schema: z.ZodObject<{
-                        statusCode: z.ZodOptional<z.ZodNumber>;
-                        message: z.ZodString;
-                        normalized: z.ZodOptional<z.ZodObject<{
-                            text: z.ZodString;
-                            code: z.ZodString;
-                            args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                        }, z.core.$strip>>;
-                        extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        requestId: z.ZodOptional<z.ZodString>;
-                        details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                    }, z.core.$strip>;
-                };
-            };
-            required: boolean | undefined;
-        };
-        '5XX': {
-            description: string;
-            content: {
-                "application/json": {
-                    schema: z.ZodObject<{
-                        statusCode: z.ZodOptional<z.ZodNumber>;
-                        message: z.ZodString;
-                        normalized: z.ZodOptional<z.ZodObject<{
-                            text: z.ZodString;
-                            code: z.ZodString;
-                            args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                        }, z.core.$strip>>;
-                        extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        requestId: z.ZodOptional<z.ZodString>;
-                        details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                    }, z.core.$strip>;
-                };
-            };
-            required: boolean | undefined;
-        };
-    };
-    static jsonResponse<ContentSchema extends z.ZodType, HeaderSchema extends TResponseHeaders | undefined = undefined>(opts: TJsonResponseOpts<ContentSchema, HeaderSchema>): {
-        '4XX': {
-            description: string;
-            content: {
-                "application/json": {
-                    schema: z.ZodObject<{
-                        statusCode: z.ZodOptional<z.ZodNumber>;
-                        message: z.ZodString;
-                        normalized: z.ZodOptional<z.ZodObject<{
-                            text: z.ZodString;
-                            code: z.ZodString;
-                            args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                        }, z.core.$strip>>;
-                        extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        requestId: z.ZodOptional<z.ZodString>;
-                        details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                    }, z.core.$strip>;
-                };
-            };
-            required: boolean | undefined;
-        };
-        '5XX': {
-            description: string;
-            content: {
-                "application/json": {
-                    schema: z.ZodObject<{
-                        statusCode: z.ZodOptional<z.ZodNumber>;
-                        message: z.ZodString;
-                        normalized: z.ZodOptional<z.ZodObject<{
-                            text: z.ZodString;
-                            code: z.ZodString;
-                            args: z.ZodRecord<z.ZodString, z.ZodAny>;
-                        }, z.core.$strip>>;
-                        extra: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                        requestId: z.ZodOptional<z.ZodString>;
-                        details: z.ZodOptional<z.ZodRecord<z.ZodString, z.ZodAny>>;
-                    }, z.core.$strip>;
-                };
-            };
-            required: boolean | undefined;
-        };
-        200: {
-            description: string;
-            content: {
-                "application/json": {
-                    schema: ContentSchema;
-                };
-            };
-            required: boolean | undefined;
-        } | {
-            headers: NonNullable<HeaderSchema>;
-            description: string;
-            content: {
-                "application/json": {
-                    schema: ContentSchema;
-                };
-            };
-            required: boolean | undefined;
-        };
-    };
-}
-
-/** Map of header names to Header Objects */
-type TResponseHeaders = Record<string, THeaderObject>;
-
-/** OpenAPI Header Object format */
-type THeaderObject = {
-    description?: string;
-    schema: {
-        type: string;
-        examples?: Array<string>;
-    };
-};
-
-type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefined> = {
-    schema: T;
-    description?: string;
-    required?: boolean;
-    headers?: H;
-};
-```
-
-Source: `packages/kernel/src/base/models/common/schemas.ts`

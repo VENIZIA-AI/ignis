@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-366 exports, 366 with TSDoc. 87 more are re-exported from other entries (listed at the end).
+370 exports, 370 with TSDoc. 87 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -283,6 +283,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#datasourceopenmodes)
 
+## `DatasourceRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-3#datasourceregistry)
+
 ## `DefaultRequestHeadersSchema`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-3#defaultrequestheadersschema)
@@ -353,19 +357,19 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IArtifactTypeDefinition`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iartifacttypedefinition)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iartifacttypedefinition)
 
 ## `IAuthenticateOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthenticateoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthenticateoptions)
 
 ## `IAuthenticationStrategy`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthenticationstrategy)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthenticationstrategy)
 
 ## `IAuthorizationDomainSource`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationdomainsource)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationdomainsource)
 
 ## `IAuthorizationEnforcer`
 
@@ -581,7 +585,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessThroughSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccessthroughsettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccessthroughsettings)
 
 ## `IModelAccessWriteSettings`
 
@@ -813,7 +817,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `OpenApiResponses`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapiresponses)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#openapiresponses)
 
 ## `OpenApiSchemas`
 
@@ -866,6 +870,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `RepositoryErrors`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#repositoryerrors)
+
+## `RepositoryRegistry`
+
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#repositoryregistry)
 
 ## `REQUEST_ID_KEY`
 
@@ -1143,6 +1151,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tdatasourceopenmode)
 
+## `TDataSourceRef`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tdatasourceref)
+
 ## `TDecoratorModelTarget`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tdecoratormodeltarget)
@@ -1357,7 +1369,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRepositoryPersistObject`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trepositorypersistobject)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trepositorypersistobject)
 
 ## `TRequestContextResolver`
 
@@ -1438,6 +1450,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `TSignUpRequest`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tsignuprequest)
+
+## `TStoredRepositoryMetadata`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#tstoredrepositorymetadata)
 
 ## `TSubsetGrantMetadata`
 

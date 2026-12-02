@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1024 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1028 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -638,6 +638,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `DataSourceDrivers` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DataSourceOpenDefaults` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DataSourceOpenModes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `DatasourceRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `DataSourceRoot` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `DataTypes` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `DayjsTemporalAdapter` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
@@ -1109,6 +1110,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `RepositoryErrorCodes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RepositoryErrors` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RepositoryOperationScopes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `RepositoryRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RepositoryTypes` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `REQUEST_ID_KEY` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RequestContextRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -1240,6 +1242,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TDataSourceDriver` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TDataSourceDriverClass` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TDataSourceOpenMode` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `TDataSourceRef` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TDataTypeEnricherOptions` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
 - `TDataWithRange` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TDecoratorModelTarget` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -1437,6 +1440,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TSortDirection` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TSqlFragment` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TStorageType` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
+- `TStoredRepositoryMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TStringConstValue` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TSubsetGrantMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TTableColumns` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)

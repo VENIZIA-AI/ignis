@@ -9,6 +9,20 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 9 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
+## `TRepositoryPersistObject`
+
+*type*
+
+Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
+
+```ts
+export type TRepositoryPersistObject<Repository> = Repository extends {
+    $inferPersist?: infer TPersist;
+} ? TPersist extends object ? TPersist : object : object;
+```
+
+Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+
 ## `TRequestContextResolver`
 
 *type*
@@ -316,6 +330,20 @@ export type TSignUpRequest = z.infer<typeof SignUpRequestSchema>;
 ```
 
 Source: `packages/kernel/src/base/auth/models/requests/sign-up.schema.ts`
+
+## `TStoredRepositoryMetadata`
+
+*type*
+
+What `@repository` stores on a class: its declaration and what it resolved to.
+
+```ts
+export type TStoredRepositoryMetadata<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource> = TRepositoryMetadata<Model, DataSource> & {
+    _resolved?: IResolvedRepositoryMetadata<Model, DataSource>;
+};
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/repository.registry.ts`
 
 ## `TSubsetGrantMetadata`
 
