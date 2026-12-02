@@ -16,7 +16,7 @@ tags: [architecture, repositories, drizzle, connectors]
 - [Hidden fields are excluded at query time](#hidden-fields-are-excluded-at-query-time)
 - [No mixins](#no-mixins)
 - [`@repository` auto-injects the DataSource](#repository-auto-injects-the-datasource)
-- [The `@repository` mixin never imports the connector](#the-repository-mixin-never-imports-the-connector)
+- [The metadata registries never import the connector](#the-metadata-registries-never-import-the-connector)
 - [Related](#related)
 <!-- okf:generated:contents end -->
 
@@ -201,11 +201,11 @@ and it is strict:
   chain, so a repository extending another `@repository` class would otherwise see the base class's
   injection at param[0], skip its own auto-injection, and silently resolve the base's datasource.
 
-## The `@repository` mixin never imports the connector
+## The metadata registries never import the connector
 
-Building Drizzle relations needs the relational connector, but the mixin that resolves them lives in
+Building Drizzle relations needs the relational connector, but the model registry that resolves them lives in
 the browser-pure kernel. `RelationBuilderRegistry`
-(`packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`) is the seam: the mixin only
+(`packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`) is the seam: the registry only
 calls `resolve()`, and `BaseRelationalDataSource`'s module body calls
 `set({ builder: RelationsFactory.create })` on load. One value import the other way drags `drizzle-orm` into
 every graph that uses `@repository`.
@@ -215,7 +215,7 @@ The install runs from `packages/connectors/src/relational/core/datasources/base.
 rather than a barrel - a `sideEffects: false` bundler drops an unused export's module body even when
 it is reachable through a barrel `export *` chain. A model that declares relations with no builder
 installed throws at resolve time instead of silently producing an empty `with` clause, and
-`__tests__/mixins/repository-mixin-imports.test.ts` pins the mixin to the registry call.
+`packages/core-server/src/__tests__/metadata/registry-imports.test.ts` pins the registries to the builder-registry call.
 
 ## Related
 

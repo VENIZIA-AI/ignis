@@ -2754,22 +2754,22 @@ registry-namespaces:
       registry.artifacts.get({ target });
       registry.artifacts.addProvide({ target, metadata });
       registry.artifacts.provides({ target });
-      registry.artifacts.register({ target, metadata });
+      registry.artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } });
       registry.artifacts.list();
       registry.artifacts.reset();
     steps:
-      - "Replace each call by the line at the same position in the second block; the options object is the same, only the home of the call changes. The compiler lists every call that is left."
-      - "getModelMetadata({ target }) is models.metadata({ target }); models.get({ name })?.metadata is the same record read by name."
-      - "setArtifactMetadata did not discover the class and artifacts.register does; addDiscoveredArtifact has no replacement: a class is discovered when its options are registered, so a test that adds a class with no options registers it with its options (for example { type: ArtifactTypes.SERVICE })."
+      - "Replace each call with the line at the same position in the second block. The options object is the same, except resolveModelRelations(entry) is models.relations({ entry }). getModelAuthorizeSettings({ name }) has no member of its own: read models.get({ name })?.metadata.settings?.authorize. The compiler lists every call that is left."
+      - "`getModelMetadata({ target })` is `models.metadata({ target })`; `models.get({ name })?.metadata` is the record of the class registered under that name; `models.metadata({ target })` reads the class's own metadata, and an undecorated subclass inherits its parent's record."
+      - "`artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } })` registers a discovered class; `setArtifactMetadata` does not. `addDiscoveredArtifact({ target })` is `artifacts.register`: a class is discovered when its options are registered. `metadata.type` is required. To keep existing options, use `artifacts.get({ target }) ?? { type: ArtifactTypes.SERVICE }`; register replaces them."
       - "In a test that restored the discovered list with addDiscoveredArtifact, read each class's options with artifacts.get and register them again."
-      - "AuthorizeModelFormats values are the same; a format that is neither array nor record throws in models.authorize.principals and models.authorize.settings."
+      - "`AuthorizeModelFormats` values unchanged; a non-array/non-record format throws in `models.authorize.principals` and `models.authorize.settings`."
   downgrade:
     steps:
       - Pin @venizia/ignis-kernel (and @venizia/ignis) to the release before this one, which has the flat members and no namespaces.
-  data: Nothing stored changes. clearAll() is unchanged and empties the models, the repository bindings and the datasource links.
+  data: Nothing stored changes. clearAll(), unchanged, empties models, repository bindings, datasource links.
 
 registry-stores-removed:
-  symbols: [modelRegistry, modelsBySchema, ambiguousSchemas, repositoryBindings, repositoryBindingsByClass, datasourceModels, ArtifactRegistry.discover]
+  symbols: [modelRegistry, modelsBySchema, ambiguousSchemas, repositoryBindings, repositoryBindingsByClass, datasourceModels, discoveredArtifacts, ArtifactRegistry.discover]
   upgrade:
     before: |-
       registry.modelRegistry.get(name);
@@ -2778,6 +2778,7 @@ registry-stores-removed:
       registry.repositoryBindings.get(repositoryClass.name);
       registry.repositoryBindingsByClass.get(repositoryClass);
       registry.datasourceModels.get(dataSourceClass);
+      registry.discoveredArtifacts;
       registry.artifacts.discover({ target });
     after: |-
       registry.models.get({ name });
@@ -2786,10 +2787,11 @@ registry-stores-removed:
       registry.repositories.binding({ name: repositoryClass.name });
       registry.repositories.binding({ target: repositoryClass });
       registry.datasources.modelClasses({ dataSource: dataSourceClass });
+      registry.artifacts.list();
       registry.artifacts.register({ target, metadata });
     steps:
-      - "Read the namespace member instead of the store; the stores were public fields, so a read compiles on the old version and is undefined on this one."
-      - "Do not write to a store: nothing in the registry reads them any more."
+      - "Read the namespace member, not the store: stores were public fields, so a read compiles on the old version and is undefined on this one."
+      - "Nothing reads a store. Do not write to one."
   downgrade:
     steps:
       - Pin @venizia/ignis-kernel to the release before this one.
@@ -2807,8 +2809,8 @@ registry-return-types:
       registry.models.remove({ name: 'Account' });
       const owned: Array<TClass<unknown>> = registry.datasources.modelClasses({ dataSource: 'PgDataSource' });
     steps:
-      - "models.list() is typed ReadonlyMap: set, delete and clear no longer compile. It is the registry's own map at run time, so read it, do not change it; models.remove({ name }) and models.reset() are for tests."
-      - "datasources.modelClasses returns an array that is a copy: changing it never changes the registry. getDataSourceModelClasses with a string key returned the registry's own Set before."
+      - "`models.list()` is a `ReadonlyMap`: `set`, `delete`, `clear` no longer compile. Read only; `models.remove({ name })` and `models.reset()` are for tests."
+      - "`datasources.modelClasses` is a copy, so changing it never changes the registry. Before, `getDataSourceModelClasses` with a string key returned the registry's own `Set`."
   downgrade:
     steps:
       - Pin @venizia/ignis-kernel to the release before this one.
@@ -2820,20 +2822,22 @@ registry-errors-and-guards:
     before: |-
       // [buildSchema] The model name 'X' is held by two different tables | ...
       // [RepositoryMetadataMixin][resolveModelRelations] Model declares relations but no relation builder is registered | ...
+      // [getAuthorizeModelPrincipals] Invalid format | [getAuthorizeModelSettings] Invalid format
       // getInstance() refused a registry made by an older kernel copy only when it had no artifacts
       registry.registerModel({ target: () => undefined, metadata }); // accepted
       spyOn(MetadataRegistry.getInstance(), 'buildSchema');
     after: |-
       // [DatasourceRegistry][schema] The model name 'X' is held by two different tables | ...
       // [ModelRegistry][relations] Model declares relations but no relation builder is registered | ...
+      // [ModelAuthorization][principals] Invalid format | [ModelAuthorization][settings] Invalid format
       // getInstance() refuses a registry that lacks any namespace, naming it: 500, Two versions of @venizia/ignis-kernel are loaded | Missing: controllers
       registry.models.register({ target: () => undefined, metadata }); // 500: [@model] The target is not a class
       spyOn(MetadataRegistry.getInstance().datasources, 'schema');
     steps:
-      - "Update a test or a log filter that matches the old message prefix. The status codes are unchanged (500)."
-      - "If getInstance() throws Two versions of @venizia/ignis-kernel are loaded, install one version of @venizia/ignis-kernel: a nested second copy is in the install."
-      - "A spy or a mock on a flat member never fires now, because IGNIS calls the namespaces itself and the member no longer exists: spy on the namespace member."
-      - "A class decorator never passes anything but a class, so a model declared with @model is not affected by the refusal of a non-class."
+      - "Update any test or log filter matching the old message prefix. Status codes are unchanged (500)."
+      - "If `getInstance()` throws `Two versions of @venizia/ignis-kernel are loaded`, install one version: a nested second copy is in the install. An older copy can't name it and fails with a `TypeError` such as `getRepositoryBinding is not a function`."
+      - "Spy on the namespace member: IGNIS calls namespaces itself, so a spy or mock on a flat member never fires — the member is gone."
+      - "A class decorator passes only a class. A model with @model is unaffected by the refusal of a non-class."
   downgrade:
     steps:
       - Pin @venizia/ignis-kernel to the release before this one.

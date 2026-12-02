@@ -110,7 +110,7 @@ describe('MetadataRegistry.models', () => {
   });
 });
 
-describe('RepositoryMetadataMixin', () => {
+describe('MetadataRegistry.repositories and datasources', () => {
   test('a binding registered with plain classes is discoverable', () => {
     registry.models.register({
       target: RegistryTestAlphaEntity,

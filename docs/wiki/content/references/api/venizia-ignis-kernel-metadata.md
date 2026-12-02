@@ -638,7 +638,7 @@ Central metadata registry: one property per concern, each the single home of its
 export declare class MetadataRegistry extends _MetadataRegistry {
     static readonly SINGLETON_REAL_KEY = "metadata-registry";
     /** Every namespace a registry made by this copy carries; `getInstance` refuses a shared registry that lacks one. */
-    private static readonly NAMESPACES;
+    static readonly NAMESPACES: readonly ["artifacts", "models", "datasources", "repositories", "controllers"];
     /** Every artifact a stereotype decorated: discovery, registration options and `@provide` methods, built-in and custom types alike. */
     readonly artifacts: ArtifactRegistry;
     /** Every registered model: entries by name and by table schema, shared schemas, `@model` metadata, relations and authorize settings. */

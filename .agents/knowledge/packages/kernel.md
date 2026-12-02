@@ -181,9 +181,9 @@ operating system for an ephemeral port.
 ## Container and MetadataRegistry
 
 The kernel's `Container` extends the one from `inversion` and overrides `getMetadataRegistry()` to
-return the kernel `MetadataRegistry` singleton, which is `inversion`'s registry with the datasource,
-model, repository, controller, REST-controller, and gRPC-controller metadata mixins composed on. That
-is where the model registry, the repository bindings, and datasource auto-discovery live.
+return the kernel `MetadataRegistry` singleton, which is `inversion`'s registry plus five namespace
+objects: `artifacts`, `models`, `datasources`, `repositories` and `controllers`. That is where the
+model registry, the repository bindings, and datasource auto-discovery live.
 
 Artifacts have one home: `MetadataRegistry.getInstance().artifacts` (`ArtifactRegistry`, `src/helpers/inversion/registries/artifact.registry.ts`) holds the discovery list, the registration options and the `@provide` methods, for built-in and `ArtifactTypes.define` types alike: `register`, `get`, `has`, `list({ type?, namespace? })`, `provides`, `addProvide`, `types`, `reset`. `list({ namespace })` matches the namespace a class binds under (its own `binding.namespace`, else its type's). The decorators and `ArtifactIndexHelper` read it. A class is discovered when `register` records its options; there is no separate discover step. The flat `getArtifactMetadata`, `getDiscoveredArtifacts` and their kin are removed.
 
