@@ -1,5 +1,6 @@
 /** The include wiring cases on libsql. */
 import { createClient } from '@libsql/client';
+import { rm } from 'node:fs/promises';
 import { customType, integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
@@ -23,9 +24,8 @@ defineIncludeWiringCases({
     Repository: DefaultSqliteRepository,
     open: async ({ setup, encoding }) => {
       // A file database, so that a transaction sees the same data.
-      const client = createClient({
-        url: `file:${process.env.TMPDIR}/wire-${crypto.randomUUID()}.db`,
-      });
+      const path = `${process.env.TMPDIR}/wire-${crypto.randomUUID()}.db`;
+      const client = createClient({ url: `file:${path}` });
 
       if (encoding) {
         await client.execute(`pragma encoding = '${encoding}'`);
@@ -35,7 +35,19 @@ defineIncludeWiringCases({
         await client.execute(statement);
       }
 
-      return { client, close: async () => client.close() };
+      return {
+        client,
+        close: async () => {
+          client.close();
+
+          // Only the files this database made.
+          await Promise.all(
+            ['', '-wal', '-shm', '-journal'].map((suffix) =>
+              rm(`${path}${suffix}`, { force: true }),
+            ),
+          );
+        },
+      };
     },
   },
 });
