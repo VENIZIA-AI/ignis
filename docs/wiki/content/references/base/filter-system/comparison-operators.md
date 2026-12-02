@@ -99,7 +99,7 @@ Compares a field against a value: equality, inequality, and ordering.
 
 ## SQL operands
 
-In server code, a value of `eq` (or an item of `in`) can be a Drizzle `sql` fragment. The comparison is written inside its own brackets, so an operand that holds `or`, a trailing `--` comment or another operator stays one condition beside the other keys of the `where`. A plain value, a column and a parameter are written as they were. A request cannot send SQL: this applies to filters your own code builds.
+In server code, an `eq` value or an `in` item can be a Drizzle `sql` fragment. Its comparison is written inside its own brackets, so an operand holding `or`, a trailing `--` comment or another operator stays one condition beside the other keys of the `where`. A plain value, a column and a parameter are written as they were. A request cannot send SQL: this applies to filters your own code builds.
 
 ## See also
 

@@ -143,7 +143,7 @@ When the `@model` decorator is applied:
 
 1. If `settings.query.limit.default` or `settings.query.limit.max` is provided, each is validated to be a positive integer - otherwise the decorator throws at decoration (boot) time.
 2. If `settings.authorize.principal` is given and not empty, and `AUTHORIZATION_SUBJECT` is not already an own property of the class, it defines `AUTHORIZATION_SUBJECT` with the principal. It is defined, not assigned, so it goes over the getter an entity base answers. Without a principal it does nothing: the model inherits its parent's value, or the base answers the class name.
-3. The model is registered in the `MetadataRegistry` model registry, keyed by `metadata.name`, else the class name. A class that still sets `tableName`, or a static `TABLE_NAME`, throws here (a 500 at boot) and the message names `@model({ name })`. The entry also gets `table: { name, schema? }`, read from the Drizzle table once; it is `undefined` when the entity has no Drizzle table.
+3. The model registers in the `MetadataRegistry`, keyed by `metadata.name`, else the class name. A class still setting `tableName` or static `TABLE_NAME` throws here (a 500 at boot); the message names `@model({ name })`. The entry also gets `table: { name, schema? }`, read from the Drizzle table once, `undefined` when the entity has no Drizzle table.
 4. The static `relations` property is stored as a resolver (not immediately resolved) to avoid circular dependency issues between models.
 
 ## Virtual columns
@@ -390,7 +390,7 @@ It ships from `@venizia/ignis-connectors/postgres` and from `@venizia/ignis-conn
 
 ### The returned class
 
-The model name is the class name unless `@model({ name })` says otherwise. It is no longer the SQL table name: a `schema` you build by hand for a datasource uses the model name as its key (a datasource built from the registry is unaffected).
+The model name is the class name unless `@model({ name })` says otherwise. It is no longer the SQL table name: a `schema` built by hand for a datasource keys on the model name; a registry-built datasource is unaffected.
 
 `TDefinedEntityClass<Schema, Relations>` is `typeof BaseRelationalEntity<Schema>` plus these statics, typed precisely:
 

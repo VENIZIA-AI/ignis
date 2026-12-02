@@ -31,7 +31,7 @@ const user = await userRepository.findOne({
 ```
 
 > [!NOTE]
-> An `include` reads the main rows and every related level in one SQL statement, built by IGNIS as a Drizzle Core select; related rows travel as JSON. A read with `fields` and no `include` is one Core select too. `canUseCoreAPI` in `ReadableRelationalRepository` still picks the plain path for a read with neither. See [Performance Optimization](./advanced#performance-optimization).
+> An `include` builds one SQL statement with a Drizzle Core select: main rows plus every related level, with related rows as JSON. A read with `fields` and no `include` is also one Core select. `canUseCoreAPI` in `ReadableRelationalRepository` picks the plain path when a read has neither. See [Performance Optimization](./advanced#performance-optimization).
 
 ## `TInclusion` options
 
@@ -73,7 +73,7 @@ Register all tables before the first read, and register the exact table object t
 | Rows with equal sort values, unless the order includes a column that tells them apart | No; any order |
 | An order that is raw SQL, a JSON path, or a node the application built itself | Not guaranteed on a related level |
 
-Order by a column, not by a position (`order by 3`): a position can mean something else than it does in a read without `include`. An application must not change an order node IGNIS built; build a new one.
+Order by a column, not a position: `order by 3`. A position may mean something else in a read without `include`. Never change an order node IGNIS built; build a new one.
 
 ### Column types on related rows
 
