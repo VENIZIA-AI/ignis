@@ -285,7 +285,7 @@ export class FakeSearchDataSource extends TypesenseDataSource {
 /** Shared fixture entity - `isActive: true` default filter + a `secret` hidden field. */
 @model({
   type: 'entity',
-  tableName: 'products',
+  name: 'products',
   settings: {
     properties: { hidden: ['secret'] },
     query: { filter: { where: { isActive: true } } },
@@ -310,7 +310,7 @@ export type TProductDocument = NonNullable<ProductDocument['$inferData']>;
 /** Same shape as `ProductDocument` but with no `defaultFilter` - for truncate-path tests. */
 @model({
   type: 'entity',
-  tableName: 'products_no_default_filter',
+  name: 'products_no_default_filter',
   settings: {
     properties: { hidden: ['secret'] },
   },
@@ -336,7 +336,7 @@ export class ProductDocumentNoDefaultFilter extends BaseSearchEntity {
  */
 @model({
   type: 'entity',
-  tableName: 'products_with_default_query_by',
+  name: 'products_with_default_query_by',
 })
 export class ProductDocumentWithDefaultQueryBy extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({
@@ -354,7 +354,7 @@ export class ProductDocumentWithDefaultQueryBy extends BaseSearchEntity {
 /** Same shape as `ProductDocument` but with an explicit `defaultLimit`. */
 @model({
   type: 'entity',
-  tableName: 'products_with_default_limit',
+  name: 'products_with_default_limit',
   settings: {
     query: { limit: { default: 5 } },
   },

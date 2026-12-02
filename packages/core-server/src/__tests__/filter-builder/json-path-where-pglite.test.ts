@@ -24,9 +24,8 @@ const table = pgTable(TABLE_NAME, {
 
 type TRow = typeof table.$inferSelect;
 
-@model({ type: 'entity' })
+@model({ name: TABLE_NAME, type: 'entity' })
 class JsonPathWhereEntity extends BasePostgresEntity<typeof table> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = table;
 }
 

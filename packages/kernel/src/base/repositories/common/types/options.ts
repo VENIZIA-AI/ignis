@@ -18,6 +18,8 @@ export type TDrizzleQueryOptions = Partial<{
   where: SQL;
   with: Record<string, true | TDrizzleQueryOptions>;
   columns: Record<string, boolean>;
+  /** Computed columns: only expressions IGNIS built for a virtual column are read; any other entry is refused. */
+  extras: Record<string, unknown>;
 }>;
 
 /** Configuration for repository operation logging. */

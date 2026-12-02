@@ -65,6 +65,7 @@ const ProductBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: PRODUCT_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -91,6 +92,7 @@ const VariantBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: VARIANT_TABLE,
   type: 'entity',
   settings: {
     access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) },

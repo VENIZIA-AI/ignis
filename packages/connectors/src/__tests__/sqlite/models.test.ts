@@ -52,12 +52,10 @@ const withTimeZone = <T>(opts: { timeZone: string; handler: () => T }): T => {
 };
 
 class Note extends BaseSqliteEntity<typeof numberIdTable> {
-  static override TABLE_NAME = 'notes';
   static override schema = numberIdTable;
 }
 
 class SqliteDocument extends BaseSqliteEntity<typeof stringIdTable> {
-  static override TABLE_NAME = 'documents';
   static override schema = stringIdTable;
 }
 

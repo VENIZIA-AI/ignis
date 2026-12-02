@@ -41,14 +41,22 @@ const PostBase = ModelFactory.defineEntity({
   table: postTable,
   relations: () => ({ comments: many(commentTable, { relationName: 'post' }) }),
 });
-@model({ type: 'entity', settings: { query: { filter: { where: { deletedAt: null } } } } })
+@model({
+  name: 'nof_post',
+  type: 'entity',
+  settings: { query: { filter: { where: { deletedAt: null } } } },
+})
 class NofPost extends PostBase {}
 
 const CommentBase = ModelFactory.defineEntity({
   table: commentTable,
   relations: () => ({ post: one(postTable) }),
 });
-@model({ type: 'entity', settings: { query: { filter: { where: { isDeleted: false } } } } })
+@model({
+  name: 'nof_comment',
+  type: 'entity',
+  settings: { query: { filter: { where: { isDeleted: false } } } },
+})
 class NofComment extends CommentBase {}
 
 const relationsOf = (

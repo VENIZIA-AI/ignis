@@ -1,5 +1,4 @@
 import type { TValueOrResolver } from '@venizia/ignis-helpers/common';
-import { getTableName } from 'drizzle-orm';
 import type { TRelationConfig, TRelationDefinitions, TTableSchemaWithId } from './common';
 import { BaseRelationalEntity } from './base';
 import { RelationDeclarations } from './relations';
@@ -13,7 +12,6 @@ export type TDefinedEntityClass<
   Schema extends TTableSchemaWithId,
   Relations extends TRelationDefinitions,
 > = typeof BaseRelationalEntity<Schema> & {
-  readonly TABLE_NAME: string;
   readonly schema: Schema;
   /** Undefined when the entity declares no relations. */
   readonly relationDefinitions: Relations | undefined;
@@ -61,7 +59,6 @@ export class ModelFactory {
     };
 
     class DefinedEntity extends BaseRelationalEntity<Schema> {
-      static override readonly TABLE_NAME: string = getTableName(table);
       static override readonly schema: Schema = table;
 
       static get relationDefinitions(): Relations | undefined {

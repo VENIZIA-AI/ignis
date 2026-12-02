@@ -1,26 +1,26 @@
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { RelationBuilderRegistry, type TRelationBuilder } from '@venizia/ignis-kernel';
-import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { ILogger } from '@venizia/ignis-helpers/core';
-import { getError } from '@venizia/ignis-helpers/core';
-import type { IDataSource, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-// Deep import, not a barrel: `discoverSchema()` below is the only production call site that needs
-// `RelationsFactory.create`, so the install runs from here rather than `models/relation-factory.ts` - nothing else
-// value-imports that file's `RelationsFactory` export, and a `sideEffects: false` bundler drops an
-// unused export's module body even when it is reachable through a barrel `export *` chain (verified
-// with `bun build --target=browser`, the tool `make purity` uses).
-import { RelationsFactory } from '@/relational/core/models/relation-factory';
-import { CommitOutcomes } from '@/relational/core/drivers';
 import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
+import { CommitOutcomes } from '@/relational/core/drivers';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
 } from '@/relational/core/query/common';
+import { VirtualColumns } from '@/relational/core/query/virtual-columns';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { ILogger } from '@venizia/ignis-helpers/core';
+import { getError } from '@venizia/ignis-helpers/core';
+import type { IDataSource, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+import {
+  MetadataRegistry,
+  RelationBuilderRegistry,
+  type TRelationBuilder,
+} from '@venizia/ignis-kernel';
+import { is, Table } from 'drizzle-orm';
 import { AbstractRelationalDataSource } from './abstract';
 import type {
   IRelationalDataSource,
-  TRelationalDataSourceOpening,
   IRelationalTransaction,
+  TRelationalDataSourceOpening,
   TRelationalTransactionOptions,
 } from './common';
 import { RelationPairing } from './relation-pairing';
@@ -125,10 +125,9 @@ export abstract class BaseRelationalDataSource<
       return {} as Schema;
     }
 
-    const { schema, relations } = registry.buildSchema({
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
-      dataSource: this.constructor as TClass<IDataSource>,
-    });
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
+    const dataSource = this.constructor as TClass<IDataSource>;
+    const { schema, relations } = registry.buildSchema({ dataSource });
 
     const models = Object.keys(schema);
     this.logger
@@ -139,6 +138,20 @@ export abstract class BaseRelationalDataSource<
         models.length,
         models,
       );
+
+    // A model reached only through an include is not checked by the repository of another model.
+    for (const modelClass of registry.getModelClasses({ dataSource })) {
+      const entry = registry.getModelEntry({ name: registry.resolveModelKey({ modelClass }) });
+
+      if (is(entry?.schema, Table)) {
+        VirtualColumns.assertEntry({
+          model: registry.resolveModelKey({ modelClass }),
+          virtual: entry.metadata.settings?.properties?.virtual,
+          table: entry.schema,
+          relationsResolver: entry.relationsResolver,
+        });
+      }
+    }
 
     const discovered = { ...schema, ...relations };
 

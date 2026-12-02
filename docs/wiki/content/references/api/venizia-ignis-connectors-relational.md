@@ -101,11 +101,11 @@ The declarations are on 3 pages; each export below links to its own.
 
 ## `IRelationalQueryExecutor`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#irelationalqueryexecutor)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#irelationalqueryexecutor)
 
 ## `IRelationalQueryOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#irelationalqueryoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#irelationalqueryoptions)
 
 ## `IRelationalTransaction`
 

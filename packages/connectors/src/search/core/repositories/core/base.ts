@@ -1,4 +1,5 @@
 import type { IRequestFilterJudge, ITransaction, TRequestFilterPart } from '@venizia/ignis-kernel';
+import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import { RequestFilterParts } from '@venizia/ignis-kernel/repository';
 import type { TFields, TFilter, TLockOptions, TWhere } from '@venizia/ignis-kernel';
 import { AbstractRepository } from '@venizia/ignis-kernel/repository';
@@ -7,6 +8,7 @@ import { SearchErrors } from '@/search/core/common';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import type { AbstractSearchDataSource } from '@/search/core/datasources';
 import type { BaseSearchEntity } from '@/search/core/models';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import type {
   ISearchQuery,
@@ -32,6 +34,19 @@ export abstract class SearchBaseRepository<
     opts?: { scope?: string; entityClass?: TClass<BaseSearchEntity> },
   ) {
     super(dataSource, opts);
+
+    // A search repository never reads `virtual`: a model that declares one would silently return none of them.
+    // The model comes from `entityClass` or from the `@repository` binding; a repository with neither has no model to read.
+    const hasModel =
+      opts?.entityClass !== undefined ||
+      MetadataRegistry.getInstance().getRepositoryBinding({ target: new.target }) !== undefined;
+
+    if (hasModel && this.modelSettings?.properties?.virtual) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: `[${this.constructor.name}] The model '${this.entity.name}' declares virtual columns, which only a relational model reads`,
+      });
+    }
   }
 
   override get dataSource(): TDataSource {

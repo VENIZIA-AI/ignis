@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 
 import type { AbstractEntity } from '@/base/models';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TMixinTarget } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { MetadataRegistry as _MetadataRegistry } from '@venizia/ignis-inversion';
@@ -13,7 +14,7 @@ import type {
   TDecoratorModelTarget,
   TModelClass,
 } from '../common/types';
-import { StaticTableName } from './static-table-name';
+import { ModelName } from './model-name';
 
 /** Registered models that declare an authorize setting, in registry order. */
 const collectAuthorizeEntries = (opts: {
@@ -92,39 +93,51 @@ export const ModelMetadataMixin = <BaseClass extends TMixinTarget<_MetadataRegis
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a decorator target is the model class itself; the decorator types it wider
       const modelClass = target as TModelClass<Model>;
 
-      // Table name precedence: explicit metadata > static TABLE_NAME > class name.
-      const staticName = StaticTableName.read({ modelClass });
-      const tableName = [metadata.tableName, staticName].find(Boolean) ?? modelClass.name;
+      ModelName.assertCurrent({ modelClass, metadata });
+
+      const name = ModelName.of({ modelClass, metadata });
 
       // Resolver, not resolved value - executed lazily in buildSchema() once all models are loaded
       const relationsResolver = modelClass.relations;
 
-      // Another class already holds this table name: the registry keeps only the last one, so it is marked, and a boot check
-      // can refuse an `access` that a lookup by table could not tell from its twin.
-      const previous = this.modelRegistry.get(tableName);
-      const isShared = previous !== undefined && previous.target !== modelClass;
-      const hasAccess = (item: { metadata?: IModelMetadata } | undefined) =>
-        item?.metadata?.settings?.access !== undefined;
-      // One of the classes on the table has an `access`: a lookup of the table that picks another one leaves its rows unscoped.
-      const sharesAccess =
-        isShared &&
-        (hasAccess(previous) || previous?.sharesAccess === true || hasAccess({ metadata }));
+      const previous = this.modelRegistry.get(name);
+
+      // A name is one model. A class that extends the one holding it, on the same schema, takes its place (the override pattern): its entry is then
+      // the only one, so the settings of the parent and the child cannot split between a root read and an include. Any other class is refused.
+      if (
+        previous !== undefined &&
+        previous.target !== modelClass &&
+        !(
+          ModelName.extendsHolder({ modelClass, holder: previous.target }) &&
+          previous.schema === modelClass.schema
+        )
+      ) {
+        throw getError({
+          statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+          message: `[@model] The name '${name}' is held by ${ModelName.describe({ holder: previous.target })} and cannot also be given to ${modelClass.name} | Give one of them @model({ name: '...' }); a subclass takes the name over only on the same schema`,
+        });
+      }
+
       const entry: IModelRegistryEntry = {
         target: modelClass,
         metadata,
         schema: modelClass.schema,
+        ...(modelClass.table ? { table: modelClass.table } : {}),
         relationsResolver,
-        ...(isShared ? { isShared: true as const } : {}),
-        ...(sharesAccess ? { sharesAccess: true as const } : {}),
       };
-      this.modelRegistry.set(tableName, entry);
+      this.modelRegistry.set(name, entry);
 
       const { schema } = modelClass;
 
       if (schema && typeof schema === 'object') {
         const claimed = this.modelsBySchema.get(schema);
+        // The class this one replaces held the schema alone: the override takes it over, it is not a second claim.
+        const isReplaced = claimed !== undefined && claimed.target === previous?.target;
 
-        if ((claimed && claimed.target !== modelClass) || this.ambiguousSchemas.has(schema)) {
+        if (
+          (claimed && claimed.target !== modelClass && !isReplaced) ||
+          this.ambiguousSchemas.has(schema)
+        ) {
           // Two classes on one schema: neither is the model of it, and a third must not become it.
           this.modelsBySchema.delete(schema);
           this.ambiguousSchemas.add(schema);

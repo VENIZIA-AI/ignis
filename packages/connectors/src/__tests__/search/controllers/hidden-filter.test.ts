@@ -35,7 +35,7 @@ class HiddenFilterProductRepository extends DefaultSearchRepository<TProductDocu
 // A model that hides one nested field of a dotted document (`meta.pin`), as an engine with nested fields reads it.
 @model({
   type: 'entity',
-  tableName: 'hidden_filter_nested_docs',
+  name: 'hidden_filter_nested_docs',
   settings: { properties: { hidden: ['meta.pin'] } },
 })
 class HiddenFilterNestedDocument extends BaseSearchEntity {

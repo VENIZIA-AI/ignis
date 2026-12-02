@@ -18,7 +18,7 @@ import { FakeSearchDataSource } from '../repositories/fake-search-connector';
 // A model that names its schema, so the document type carries its field names.
 @model({
   type: 'entity',
-  tableName: 'query_type_products',
+  name: 'query_type_products',
   settings: { properties: { hidden: ['secret'] } },
 })
 class QueryTypeProduct extends BaseSearchEntity<typeof QueryTypeProduct.schema> {

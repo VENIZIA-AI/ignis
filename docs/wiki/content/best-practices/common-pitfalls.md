@@ -171,31 +171,24 @@ await userRepository.updateBy({
 
 **Error Message:**
 ```
-[UserRepository] Schema key mismatch | Entity name 'User' not found in connector.query | Available keys: [users, Post] | Ensure the model's TABLE_NAME matches the schema registration key
+[UserRepository] Schema key mismatch | Entity name 'User' not found in connector.query | Available keys: [users, Post] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key
 ```
 
-**Cause:** Two keys are resolved by *different* rules:
-
-| Key | Rule |
-|-----|------|
-| Schema registration key | `@model({ tableName })` > `static TABLE_NAME` > class name |
-| Repository lookup key (`entity.name`) | `static TABLE_NAME` > class name |
-
-`@model({ tableName })` moves the registration key but not the lookup key. Setting it alone is what breaks:
+**Cause:** The repository looks its entity up by the model's name: `@model({ name })`, else the class name. The datasource's schema is keyed the same way when it is built from the registry. A schema you wrote by hand under another key (the SQL table name, for example) is not found.
 
 ```typescript
 export const userTable = pgTable('users', { /* ... */ });
 
-// ❌ BAD - registered under 'user_accounts', looked up as 'users'
-@model({ tableName: 'user_accounts' })
-export class User extends ModelFactory.defineEntity({ table: userTable }) {}
+// ❌ BAD - the model is named 'User', the hand-written schema key is 'users'
+const schema = { users: userTable };
 
-// ✅ GOOD - set no `tableName`; both keys are the table's name, 'users'
-@model()
+// ✅ GOOD - the key is the model name
+@model() // named 'User', the class name
 export class User extends ModelFactory.defineEntity({ table: userTable }) {}
+const schema = { User: userTable };
 ```
 
-`ModelFactory.defineEntity` reads `TABLE_NAME` off the table, so it already moves both keys together. Leave `tableName` out of `@model`.
+The SQL table name is never part of the key: `User.getTableConfig().name` gives it. `@model({ tableName })` and `static TABLE_NAME` are refused when the class is decorated.
 
 ## 8. Validation Error Response Structure
 

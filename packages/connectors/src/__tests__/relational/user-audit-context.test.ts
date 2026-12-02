@@ -181,15 +181,13 @@ const sqliteRouteTable = sqliteTable(SQLITE_ROUTE_TABLE, {
   ...SqliteUserAuditEnricher.generateColumnDefs(buildColumnOpts({ allowAnonymous: true })),
 });
 
-@model({ type: 'entity' })
+@model({ name: POSTGRES_ROUTE_TABLE, type: 'entity' })
 class PostgresRouteRow extends BasePostgresEntity<typeof postgresRouteTable> {
-  static override TABLE_NAME = POSTGRES_ROUTE_TABLE;
   static override schema = postgresRouteTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: SQLITE_ROUTE_TABLE, type: 'entity' })
 class SqliteRouteRow extends BaseSqliteEntity<typeof sqliteRouteTable> {
-  static override TABLE_NAME = SQLITE_ROUTE_TABLE;
   static override schema = sqliteRouteTable;
 }
 

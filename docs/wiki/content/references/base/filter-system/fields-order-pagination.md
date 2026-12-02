@@ -149,7 +149,7 @@ import { sql } from 'drizzle-orm';
 const queryDialect = dataSource.getQueryDialect();
 
 const orderBy = queryDialect.toOrderBy({
-  tableName: 'item',
+  tableName: 'item', // the SQL table name this method takes, not a model name
   schema: itemTable,
   order: ['groupLabel ASC', 'displayName DESC'],
   expressions: {

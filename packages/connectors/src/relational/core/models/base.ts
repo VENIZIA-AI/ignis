@@ -1,5 +1,5 @@
-import type { TIdSchemaType, TSchemaType } from '@venizia/ignis-kernel';
-import { AbstractEntity, SchemaTypes } from '@venizia/ignis-kernel';
+import type { IModelTable, TIdSchemaType, TSchemaType } from '@venizia/ignis-kernel';
+import { AbstractEntity, MetadataRegistry, SchemaTypes } from '@venizia/ignis-kernel';
 import type {
   TRelationConfig,
   IEntity,
@@ -12,6 +12,8 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { createSchemaFactory } from 'drizzle-zod';
 import type { Table } from 'drizzle-orm';
 import { RelationalEntityUtility } from './entity-utility';
+import type { TPgTableConfig, TSqliteTableConfig, TTableConfigOf } from './table-config';
+import { TableConfig } from './table-config';
 
 /** Lazy singleton, shared by every entity. */
 let schemaFactory: ReturnType<typeof createSchemaFactory> | undefined;
@@ -28,8 +30,6 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
   // Phantom type carriers (no runtime value; `declare` emits nothing).
   declare readonly $inferData?: TTableObject<Schema>;
   declare readonly $inferPersist?: TTableInsert<Schema>;
-
-  static TABLE_NAME?: string;
 
   /**
    * What an authorization rule names this model by: the `authorize.principal` of `@model`, else the model's name (the class
@@ -59,9 +59,32 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
   static schema: Table;
   static relations?: TValueOrResolver<Array<TRelationConfig>>;
 
+  /** Drizzle's own config of the entity's table (its name, schema, columns, indexes, policies), the one every other reading of the table comes from. */
+  static getTableConfig<Entity extends { schema: Table }>(
+    this: Entity,
+  ): TTableConfigOf<Entity['schema']>;
+  static getTableConfig(this: { schema: Table }): TPgTableConfig | TSqliteTableConfig | undefined {
+    return TableConfig.of({ schema: this.schema });
+  }
+
+  /** The table the model registry holds for this entity, read from `getTableConfig`. */
+  static get table(): IModelTable | undefined {
+    return TableConfig.tableOf({ schema: this.schema });
+  }
+
+  /** A subclass that declares `static table = ...` is compiled to an assignment: this setter makes it the class's own value, as for `AUTHORIZATION_SUBJECT`. */
+  static set table(value: IModelTable | undefined) {
+    Object.defineProperty(this, 'table', {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+
   constructor(opts?: { name?: string; schema?: Schema }) {
     const ctor = new.target;
-    const name = opts?.name ?? ctor.TABLE_NAME ?? ctor.name;
+    const name = opts?.name ?? MetadataRegistry.getInstance().resolveModelKey({ modelClass: ctor });
 
     super({ name });
 

@@ -31,13 +31,13 @@ const conformanceTable = sqliteTable(TABLE_NAME, {
   metadata: text('metadata', { mode: 'json' }),
 });
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
 class ConformanceEntity extends BaseSqliteEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_ScopedConformanceEntity`,
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
@@ -45,7 +45,6 @@ class ConformanceEntity extends BaseSqliteEntity {
   },
 })
 class ScopedConformanceEntity extends BaseSqliteEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
@@ -60,7 +59,7 @@ class ConformanceSqliteDataSource extends BaseSqliteDataSource<
     super({
       name: ConformanceSqliteDataSource.name,
       config: { url: ':memory:' },
-      schema: { [ConformanceEntity.TABLE_NAME]: conformanceTable },
+      schema: { [TABLE_NAME]: conformanceTable },
     });
 
     this.client = opts.client;

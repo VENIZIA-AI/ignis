@@ -87,7 +87,6 @@ export interface IUniqueKey<Schema extends TTableSchemaWithId = TTableSchemaWith
 
 /** Static schema + relations contract every entity model implements. */
 export interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-  TABLE_NAME?: string;
   schema: Schema;
   relations?: TValueOrResolver<Array<TRelationConfig>>;
 }

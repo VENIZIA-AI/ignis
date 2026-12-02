@@ -127,8 +127,10 @@ describe('@model - an untyped caller loses the runtime error', () => {
       return Untyped;
     };
 
-    expect(declare).not.toThrow();
-    const entry = registry.getModelMetadata({ target: declare() });
+    const target = declare();
+    const entry = registry.getModelMetadata({ target });
+
+    registry.getAllModels().delete('Untyped');
 
     expect(entry?.migration).toBeUndefined();
     expect(entry?.settings?.query).toBeUndefined();

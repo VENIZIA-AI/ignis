@@ -40,6 +40,7 @@ let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = ()
 });
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     access: {
@@ -53,12 +54,12 @@ let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = ()
   },
 })
 class ReadWiderEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
 /** The zero-argument resolver an existing model declares. It never reads its parameter. */
 @model({
+  name: `${TABLE_NAME}_ZeroArgEntity`,
   type: 'entity',
   settings: {
     access: { resolve: () => ({ merchantId: ME }) },
@@ -66,12 +67,12 @@ class ReadWiderEntity extends BasePostgresEntity<typeof scopeTable> {
   },
 })
 class ZeroArgEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
 /** Shared rows are writable, so the scope is no longer narrowed on a write. */
 @model({
+  name: `${TABLE_NAME}_SharedRowsEntity`,
   type: 'entity',
   settings: {
     access: {
@@ -82,7 +83,6 @@ class ZeroArgEntity extends BasePostgresEntity<typeof scopeTable> {
   },
 })
 class SharedRowsEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 

@@ -26,52 +26,63 @@ const itemsTable = pgTable('write_guard_items', {
 let scope: TNullable<TWhere> | typeof ScopeFilters.UNRESTRICTED = { merchantId: 'm-a' };
 const resolve = () => scope;
 
-@model({ type: 'entity', settings: { access: { resolve } } })
+@model({ name: 'write_guard_items', type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseRelationalEntity<typeof itemsTable> {
   static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
-}
-
-@model({ type: 'entity', settings: { access: { resolve, write: { mode: 'assign' } } } })
-class AssignItem extends BaseRelationalEntity<typeof itemsTable> {
-  static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
-}
-
-@model({ type: 'entity', settings: { access: { resolve, write: { sharedRows: true } } } })
-class SharedItem extends BaseRelationalEntity<typeof itemsTable> {
-  static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
-}
-
-@model({ type: 'entity', settings: { access: { resolve, columns: ['merchantId'] } } })
-class DeclaredItem extends BaseRelationalEntity<typeof itemsTable> {
-  static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
-}
-
-@model({ type: 'entity' })
-class PlainItem extends BaseRelationalEntity<typeof itemsTable> {
-  static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
 }
 
 @model({
+  name: 'write_guard_items_AssignItem',
+  type: 'entity',
+  settings: { access: { resolve, write: { mode: 'assign' } } },
+})
+class AssignItem extends BaseRelationalEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: 'write_guard_items_SharedItem',
+  type: 'entity',
+  settings: { access: { resolve, write: { sharedRows: true } } },
+})
+class SharedItem extends BaseRelationalEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: 'write_guard_items_DeclaredItem',
+  type: 'entity',
+  settings: { access: { resolve, columns: ['merchantId'] } },
+})
+class DeclaredItem extends BaseRelationalEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({ name: 'write_guard_items_PlainItem', type: 'entity' })
+class PlainItem extends BaseRelationalEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: 'write_guard_items_SoftItem',
   type: 'entity',
   settings: { access: { resolve }, query: { filter: { where: { deletedAt: null } } } },
 })
 class SoftItem extends BaseRelationalEntity<typeof itemsTable> {
   static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
-}
-
-@model({ type: 'entity', settings: { query: { filter: { where: { deletedAt: null } } } } })
-class FilterOnlyItem extends BaseRelationalEntity<typeof itemsTable> {
-  static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
 }
 
 @model({
+  name: 'write_guard_items_FilterOnlyItem',
+  type: 'entity',
+  settings: { query: { filter: { where: { deletedAt: null } } } },
+})
+class FilterOnlyItem extends BaseRelationalEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: 'write_guard_items_SoftSharedItem',
   type: 'entity',
   settings: {
     access: { resolve, write: { sharedRows: true } },
@@ -80,7 +91,6 @@ class FilterOnlyItem extends BaseRelationalEntity<typeof itemsTable> {
 })
 class SoftSharedItem extends BaseRelationalEntity<typeof itemsTable> {
   static override schema = itemsTable;
-  static override TABLE_NAME = 'write_guard_items';
 }
 
 type TItemEntityClass = TClass<BaseRelationalEntity<typeof itemsTable>>;

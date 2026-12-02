@@ -1,4 +1,4 @@
-import type { AbstractEntity, TModelType } from '@/base/models';
+import type { AbstractEntity, TModelType, TVirtualColumnType } from '@/base/models';
 import type {
   ScopeFilters,
   ScopeThrough,
@@ -190,10 +190,22 @@ export interface IModelQuerySettings {
   };
 }
 
+/** A column the server computes: named by a client in `fields`, read only, never selected unless named. */
+export interface IVirtualColumn {
+  /** The expression, built with the model's own table; it is evaluated inside the query that reads the row. */
+  sql: (opts: { table: Readonly<Record<string, unknown>> }) => unknown;
+
+  /** How the value is decoded; any other type is refused at boot. */
+  type: TVirtualColumnType;
+}
+
 /** Property groups of `@model` settings. */
 export interface IModelProperties {
   /** Properties excluded from all query results at SQL level. */
   hidden?: string[];
+
+  /** Computed columns by name. A client reads one by naming it in `fields`; it cannot filter or order by it. */
+  virtual?: Record<string, IVirtualColumn>;
 
   /**
    * Properties the server fills on every write, which a generated create or update body leaves out.
@@ -243,7 +255,14 @@ export interface IModelMetadata extends IArtifactRegistrationOptions {
    * @default ModelTypes.ENTITY
    */
   type?: TModelType;
-  tableName?: string;
+
+  /**
+   * The key of the model in the registry, and the name of its entity. The SQL table name and schema are not named here: they
+   * are read from the entity's Drizzle table (`entry.table`).
+   *
+   * @default the class name
+   */
+  name?: string;
 
   /** Migration marker for consumer tooling that reads the public registry. */
   migration?: IModelMigrationSettings;
@@ -251,9 +270,16 @@ export interface IModelMetadata extends IArtifactRegistrationOptions {
   settings?: IModelSettings;
 }
 
-/** Static members an entity class carries: its `schema` and its `relations` (value or resolver). */
+/** The table a model reads, as its entity states it: the SQL name and the schema (undefined for the default one). */
+export interface IModelTable {
+  readonly name: string;
+  readonly schema?: string;
+}
+
+/** Static members an entity class carries: its `schema`, its `table` and its `relations` (value or resolver). */
 export interface IEntityStatics {
   schema?: unknown;
+  table?: IModelTable;
   relations?: TValueOrResolver<Array<unknown>>;
 }
 
@@ -272,15 +298,12 @@ export interface IModelRegistryEntry<Model extends AbstractEntity = AbstractEnti
   metadata: IModelMetadata;
   schema: unknown;
 
+  /** The table of the entity, read once when the model registers; undefined when the entity has no Drizzle table. */
+  table?: IModelTable;
+
   /** Lazy resolver to avoid circular deps. Resolved when DataSource builds schema. */
   relationsResolver?: TValueOrResolver<Array<unknown>>;
 
   /** Cache populated on first buildSchema() call. */
   _builtRelations?: unknown;
-
-  /** Another model class was registered under the same table name; the registry holds only the last one. */
-  isShared?: true;
-
-  /** `isShared`, and at least one of the model classes on the table declares an `access`. */
-  sharesAccess?: true;
 }

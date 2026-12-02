@@ -186,7 +186,7 @@ const item = await repository.findOne({
 `noWait` and `skipLocked` are mutually exclusive at the type level (`TLockConfig`).
 
 > [!WARNING] Requires a transaction, incompatible with `include`/`fields`
-> Row-level locking needs a transaction and cannot combine with `include`/`fields` in the filter - both force the Drizzle Query API, which has no `.for()`.
+> Row-level locking needs a transaction and cannot combine with `include`/`fields` in the filter - neither can carry a `FOR UPDATE` clause, so a read with either is refused.
 >
 > ```typescript
 > // Error - no transaction
@@ -195,7 +195,7 @@ const item = await repository.findOne({
 >   options: { lock: { strength: 'update' } },
 > });
 >
-> // Error - include forces the Query API
+> // Error - an include cannot be locked
 > await repository.findOne({
 >   filter: { where: { id: '123' }, include: [{ relation: 'posts' }] },
 >   options: { transaction: tx, lock: { strength: 'update' } },
@@ -288,7 +288,7 @@ const user = await userRepository.findById({ id: '123' });
 
 ### Core API for flat queries
 
-A query with no `include`/`fields` runs on Drizzle's Core API, which is faster than the Query API a relation forces:
+A query with no `include`/`fields` runs as a plain Drizzle Core select, which is faster than the statement an include builds:
 
 ```typescript
 // Automatically optimized - uses Core API
@@ -297,18 +297,18 @@ const users = await repository.find({
 });
 // db.select().from(table).where(...).orderBy(...).limit(10)
 
-// Has a relation - uses Query API
+// Has a relation - one statement, related rows as JSON
 const usersWithPosts = await repository.find({
   filter: { where: { status: 'active' }, include: [{ relation: 'posts' }] },
 });
-// db.query.tableName.findMany({ with: { posts: true }, ... })
+// one select with a nested JSON column for `posts` (see Relations & Includes)
 ```
 
 | Filter options | API used | Performance |
 |---|---|---|
-| `where`, `limit`, `order`, `offset`/`skip` only | Core API | ~15-20% faster |
-| Has `include` (relations) | Query API | Standard |
-| Has `fields` selection | Query API | Standard |
+| `where`, `limit`, `order`, `offset`/`skip` only | Plain Core select | ~15-20% faster |
+| Has `include` (relations) | One Core select built by IGNIS | Standard |
+| Has `fields` selection | Core select with the chosen columns | Standard |
 
 ### Always set a limit
 
@@ -422,13 +422,13 @@ await repository.create({
 
 ### Query interface validation
 
-The repository validates schema registration the first time it touches the Query API. A mismatch fails with a pointer to the problem instead of a raw Drizzle error:
+The repository validates schema registration the first time it reads with `include` or `fields`. A mismatch fails with a pointer to the problem instead of a raw Drizzle error:
 
 ```
 Error: [UserRepository] Schema key mismatch
 | Entity name 'User' not found in connector.query
 | Available keys: [Configuration, Post]
-| Ensure the model's TABLE_NAME matches the schema registration key
+| Ensure the model's name (@model({ name }), else the class name) matches the schema registration key
 ```
 
 ## Safety Features

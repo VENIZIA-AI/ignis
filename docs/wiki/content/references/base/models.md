@@ -33,8 +33,8 @@ A `@repository` binds this model to a datasource, and the datasource auto-discov
 
 ## How it works
 
-- **Table first.** The table is a plain Drizzle table (`pgTable`, `pgSchema(...).table` or `sqliteTable`), exported so drizzle-kit sees it. `defineEntity` reads `TABLE_NAME` off it, so the name is written once.
-- **Registration.** The `@model` decorator registers the class in the framework's metadata registry, keyed by table name (resolved as `tableName` > static `TABLE_NAME` > class name).
+- **Table first.** The table is a plain Drizzle table (`pgTable`, `pgSchema(...).table` or `sqliteTable`), exported so drizzle-kit sees it. The SQL table name and schema come from this table; the model's own name is `@model({ name })`, else the class name.
+- **Registration.** The `@model` decorator registers the class in the framework's metadata registry, keyed by the model name (`@model({ name })`, else the class name). `entry.table` holds the SQL `{ name, schema? }`, read once from the Drizzle table.
 - **Validation at decoration time.** It validates `settings.query.limit.default` and, when you declare an authorization principal, copies it onto the static `AUTHORIZATION_SUBJECT` property.
 - **Enrichers.** `PostgresIdEnricher.generateColumnDefs` and its siblings return column definitions you spread into the table, so common columns (id, timestamps, audit, principal) stay standardized across models.
 - **Zod on demand.** The entity generates Zod schemas from the table via `getSchema({ type })` - `'select'`, `'create'`, and `'update'` variants for validating query results, inserts, and updates.

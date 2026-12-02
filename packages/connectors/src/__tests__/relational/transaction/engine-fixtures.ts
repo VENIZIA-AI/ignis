@@ -100,9 +100,8 @@ export const POSTGRES_TABLE_DDL = `CREATE TABLE ${POSTGRES_TABLE_NAME} (id seria
 
 const postgresSchema = { [POSTGRES_TABLE_NAME]: postgresItemTable };
 
-@model({ type: 'entity' })
+@model({ name: POSTGRES_TABLE_NAME, type: 'entity' })
 export class PostgresTransactionEntity extends BasePostgresEntity<typeof postgresItemTable> {
-  static override TABLE_NAME = POSTGRES_TABLE_NAME;
   static override schema = postgresItemTable;
 }
 
@@ -158,9 +157,8 @@ export const SQLITE_TABLE_DDL = `CREATE TABLE ${SQLITE_TABLE_NAME} (id integer p
 
 const sqliteSchema = { [SQLITE_TABLE_NAME]: sqliteItemTable };
 
-@model({ type: 'entity' })
+@model({ name: SQLITE_TABLE_NAME, type: 'entity' })
 export class SqliteTransactionEntity extends BaseSqliteEntity<typeof sqliteItemTable> {
-  static override TABLE_NAME = SQLITE_TABLE_NAME;
   static override schema = sqliteItemTable;
 }
 

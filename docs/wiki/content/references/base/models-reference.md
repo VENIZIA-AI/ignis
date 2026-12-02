@@ -66,7 +66,7 @@ Marks a class as a database entity and configures its behavior.
 ```typescript
 @model({
   type?: 'entity',
-  tableName?: string,
+  name?: string,
   migration?: { use?: boolean },
   settings?: {
     properties?: { hidden?: string[]; stamped?: ReadonlyArray<string> | ReadonlySet<string> },
@@ -88,9 +88,10 @@ Marks a class as a database entity and configures its behavior.
 | Option | Type | Description |
 |--------|------|-------------|
 | `type` | `ModelTypes` (`'entity'`) | Optional. `ModelTypes.ENTITY` is the only value and the default |
-| `tableName` | `string` | Optional custom table name. Resolution order: `tableName` > static `TABLE_NAME` > class name |
+| `name` | `string` | Optional model name and registry key. Default: the class name. Not the SQL table name (see `getTableConfig()`) |
 | `migration.use` | `boolean` | Default `true`. `false` marks the model as one your migration tooling leaves alone |
 | `settings.properties.hidden` | `string[]` | Property names excluded from all repository query results (at SQL level) |
+| `settings.properties.virtual` | `Record<string, { sql, type }>` | Columns the server computes; see [Virtual columns](#virtual-columns) |
 | `settings.properties.stamped` | `ReadonlyArray<string> \| ReadonlySet<string>` | Property names the server fills, left out of the generated create and update bodies |
 | `settings.query.filter` | `TFilter` | Filter applied to all repository queries, see [Default Filter](/references/base/filter-system/default-filter) |
 | `settings.access` | `TModelAccessSettings` | Row scope resolved per query, ANDed into every read and write. Relational repositories only |
@@ -142,8 +143,43 @@ When the `@model` decorator is applied:
 
 1. If `settings.query.limit.default` or `settings.query.limit.max` is provided, each is validated to be a positive integer - otherwise the decorator throws at decoration (boot) time.
 2. If `settings.authorize.principal` is given and not empty, and `AUTHORIZATION_SUBJECT` is not already an own property of the class, it defines `AUTHORIZATION_SUBJECT` with the principal. It is defined, not assigned, so it goes over the getter an entity base answers. Without a principal it does nothing: the model inherits its parent's value, or the base answers the class name.
-3. The model is registered in the `MetadataRegistry` model registry, keyed by table name (resolved as `metadata.tableName` > static `TABLE_NAME` > class name).
+3. The model is registered in the `MetadataRegistry` model registry, keyed by `metadata.name`, else the class name. A class that still sets `tableName`, or a static `TABLE_NAME`, throws here (a 500 at boot) and the message names `@model({ name })`. The entry also gets `table: { name, schema? }`, read from the Drizzle table once; it is `undefined` when the entity has no Drizzle table.
 4. The static `relations` property is stored as a resolver (not immediately resolved) to avoid circular dependency issues between models.
+
+## Virtual columns
+
+A virtual column is a value the server computes inside the query that reads the row. Declare it in `settings.properties.virtual`: each entry has an `sql` function that takes `{ table }` (the model's own columns) and returns SQL built with Drizzle's `sql` tag, and a `type` that says how the value is read: `text`, `integer`, `real`, `boolean` or `json`.
+
+```typescript
+@model({
+  type: 'entity',
+  settings: {
+    properties: {
+      virtual: {
+        fullName: { sql: ({ table }) => sql`${table.first} || ' ' || ${table.last}`, type: 'text' },
+        itemCount: {
+          sql: ({ table }) => sql`(select count(*) from items i where i.owner_id = ${table.id})`,
+          type: 'integer',
+        },
+      },
+    },
+  },
+})
+export class Owner extends ModelFactory.defineEntity({ table: ownerTable }) {}
+```
+
+| Rule | What happens |
+|---|---|
+| Default read | No virtual column is selected. A caller names the ones it wants in `fields`, for example `fields: { id: true, fullName: true }` |
+| `where` or `order` on a virtual column | 400, "read-only". A column that is in `properties.hidden` answers as an unknown name instead |
+| A name | Must not be a column of the table, a relation of the model, or start with `__ignis_`; the repository refuses it when it is built |
+| A value that does not fit its `type` | 500, not a wrong value |
+| A search model | A search model that declares `virtual` is refused |
+| `extras` in a query | Still refused when the application writes them, at every level of an include. Only the entries IGNIS builds from a declaration are accepted |
+| Scope | The SQL of a virtual column is not scoped: IGNIS does not add the row scope, default filter or soft-delete condition to a subquery you write, so write them into it (`itemCount` below counts every `items` row of the owner) |
+| Generated controllers | Each visible virtual column is an optional, nullable, typed property of the select schema in the OpenAPI document |
+
+A virtual column also works in an `include`: name it in the related level's `fields`.
 
 ## `BaseEntity` (`BaseRelationalEntity`)
 
@@ -158,7 +194,7 @@ Relational entity class, wrapping a Drizzle ORM schema. Extends the neutral `Abs
 | Schema encapsulation | Holds the Drizzle `pgTable` schema for consistent repository access |
 | Metadata | Works with the `@model` decorator to mark database entities |
 | Schema generation | Uses `drizzle-zod` to generate Zod schemas (`select`, `create`, `update`) |
-| Static properties | Supports static `schema`, `relations`, `TABLE_NAME`, and `AUTHORIZATION_SUBJECT` |
+| Static properties | Supports static `schema`, `relations`, `getTableConfig()`, `table` and `AUTHORIZATION_SUBJECT` |
 | Convenience | Inherits `toObject()` and `toJSON()` from `AbstractEntity` |
 
 ### Static properties
@@ -167,7 +203,8 @@ Relational entity class, wrapping a Drizzle ORM schema. Extends the neutral `Abs
 |----------|------|-------------|
 | `schema` | `Table` | The Drizzle table, typed `Table` on the base |
 | `relations` | `TValueOrResolver<Array<TRelationConfig>>` | Relation definitions (can be a function for lazy loading to avoid circular deps) |
-| `TABLE_NAME` | `string \| undefined` | Optional table name (defaults to class name if not set) |
+| `table` | `{ name: string; schema?: string } \| undefined` | The SQL name and, on PostgreSQL, the schema |
+| `getTableConfig()` | method | Drizzle's own table config, cached per table. Only PostgreSQL's has `schema` and `policies` |
 | `AUTHORIZATION_SUBJECT` | `string` | Authorization principal name: `@model` `settings.authorize.principal`; without it the parent's value, else the class name (a getter on the base; a minified build renames classes, so give the principal to any model a rule names). A class may declare its own |
 
 The static `schema` is typed `Table` on the base so a factory-built class can carry its precise table; a subclass that assigns its own keeps the precise type. The instance `schema` is the typed contract.
@@ -188,7 +225,6 @@ Models implementing static properties conform to `IEntity`:
 
 ```typescript
 interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-  TABLE_NAME?: string;
   schema: Schema;
   relations?: TValueOrResolver<Array<TRelationConfig>>;
 }
@@ -232,7 +268,6 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
   declare readonly $inferData?: TTableObject<Schema>;
   declare readonly $inferPersist?: TTableInsert<Schema>;
 
-  static TABLE_NAME?: string;
   static get AUTHORIZATION_SUBJECT(): string {
     return this.name;
   }
@@ -249,7 +284,7 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
 }
 ```
 
-The listing shows the declarations only. The name is `opts.name`, else `TABLE_NAME`, else the class name, and the schema is `opts.schema`, else the static `schema`. `getSchema` builds the Zod schema through the shared lazy `drizzle-zod` factory and throws on a type other than `create`, `update` or `select`. The bodies narrow the Drizzle and `drizzle-zod` values to the caller's type with casts that stay inside the framework; an application never writes them.
+The listing shows the declarations only. The name is `opts.name`, else the model name the registry resolves (`@model({ name })`, else the class name), and the schema is `opts.schema`, else the static `schema`. `getSchema` builds the Zod schema through the shared lazy `drizzle-zod` factory and throws on a type other than `create`, `update` or `select`. The bodies narrow the Drizzle and `drizzle-zod` values to the caller's type with casts that stay inside the framework; an application never writes them.
 
 ## Definition patterns
 
@@ -292,7 +327,6 @@ export const userTable = pgTable('User', {
 @model()
 export class User extends BaseEntity<typeof User.schema> {
   static override schema = userTable;
-  static override TABLE_NAME = 'User';
 
   // A resolver returning a plain array of relation configs (lazy - avoids circular imports).
   static override relations = (): TRelationConfig[] => [
@@ -356,11 +390,12 @@ It ships from `@venizia/ignis-connectors/postgres` and from `@venizia/ignis-conn
 
 ### The returned class
 
+The model name is the class name unless `@model({ name })` says otherwise. It is no longer the SQL table name: a `schema` you build by hand for a datasource uses the model name as its key (a datasource built from the registry is unaffected).
+
 `TDefinedEntityClass<Schema, Relations>` is `typeof BaseRelationalEntity<Schema>` plus these statics, typed precisely:
 
 | Static | Type | Value |
 |---|---|---|
-| `TABLE_NAME` | `string` | `getTableName(table)` |
 | `schema` | `Schema` | The table you passed |
 | `relationDefinitions` | `Relations \| undefined` | The keyed relations - `undefined` when there are none |
 | `relations` | `TValueOrResolver<Array<TRelationConfig>>` | The array form the query dialect reads, built once |

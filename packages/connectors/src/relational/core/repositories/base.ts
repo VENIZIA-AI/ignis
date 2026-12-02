@@ -1,9 +1,11 @@
 import type {
   IdType,
   IExtraOptions,
+  IModelRegistryEntry,
   IPersistableRepository,
   IRequestFilterJudge,
   IModelAccessThroughSettings,
+  IVirtualColumn,
   TRequestFilterPart,
   TModelAccessSettings,
   ITransaction,
@@ -25,6 +27,7 @@ import type {
 import {
   AbstractRepository,
   LockStrengths,
+  MetadataRegistry,
   RequestFilterParts,
   ScopeFilterMissingBehaviors,
   ScopeFilters,
@@ -55,6 +58,7 @@ import type {
   IRelationalQueryExecutor,
 } from '@/relational/core/query/common';
 import type { TRelationConfig } from '@/relational/core/models/common';
+import { VirtualColumns } from '@/relational/core/query/virtual-columns';
 import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
 import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 
@@ -93,6 +97,9 @@ export abstract class RelationalBaseRepository<
   /** Memoized Drizzle column-selection map derived from hidden fields. `null` = not yet computed; `undefined` = computed, no hidden fields. */
   private _visibleColumns: TNullable<Record<string, AnyColumn>> = null;
 
+  /** Set once the virtual columns the model declares have passed their boot check. */
+  private _isVirtualChecked = false;
+
   constructor(
     dataSource?: TDataSource,
     opts?: {
@@ -102,6 +109,11 @@ export abstract class RelationalBaseRepository<
     },
   ) {
     super(dataSource, opts);
+
+    // A model named by the class is checked when the repository is made; one resolved from `@repository` is checked at its first read.
+    if (opts?.entityClass) {
+      this.getVirtualColumns();
+    }
   }
 
   override get dataSource(): TDataSource {
@@ -151,14 +163,20 @@ export abstract class RelationalBaseRepository<
    * order `build` reads them (order, where, include), and a piece the query refuses on its own is refused with the query's error.
    */
   protected override createRequestFilterJudge(): IRequestFilterJudge {
-    return this.judgeSchema({ schema: this.entity.schema, hidden: this.getHiddenProperties() });
+    return this.judgeSchema({
+      schema: this.entity.schema,
+      hidden: this.getHiddenProperties(),
+      modelEntry: this.getModelEntry(),
+    });
   }
 
   private judgeSchema(opts: {
     schema: TTableSchemaWithId;
     hidden: ReadonlySet<string>;
+    /** The model of the root table; a related table is found by its schema. */
+    modelEntry?: IModelRegistryEntry;
   }): IRequestFilterJudge {
-    const { schema, hidden } = opts;
+    const { schema, hidden, modelEntry } = opts;
     const dialect = this.queryDialect;
 
     return {
@@ -181,7 +199,7 @@ export abstract class RelationalBaseRepository<
                 // A known relation is read; its scope is judged key by key.
                 dialect.resolveInclusion({
                   inclusion: value,
-                  relations: dialect.resolveRelations({ schema }),
+                  relations: dialect.resolveRelations({ schema, modelEntry }),
                 });
                 break;
               }
@@ -192,7 +210,7 @@ export abstract class RelationalBaseRepository<
           },
         }),
       relation: ({ relation }) => {
-        const relations = dialect.resolveRelations({ schema });
+        const relations = dialect.resolveRelations({ schema, modelEntry });
         const config: TRelationConfig | undefined = Object.hasOwn(relations, relation)
           ? relations[relation]
           : undefined;
@@ -259,6 +277,11 @@ export abstract class RelationalBaseRepository<
     this._visibleColumns = visibleProperties;
 
     return this._visibleColumns;
+  }
+
+  /** The registry entry of this repository's model, found by its name: a name is one model, so a table that several models share still answers for this one. */
+  getModelEntry(): IModelRegistryEntry | undefined {
+    return MetadataRegistry.getInstance().getModelEntry({ name: this.entity.name });
   }
 
   getDefaultFilter(): TFilter | undefined {
@@ -591,11 +614,36 @@ export abstract class RelationalBaseRepository<
     }
   }
 
-  /** Builds Drizzle query options from a filter, excluding hidden properties. */
+  /** The virtual columns of this model, by name, checked once. */
+  getVirtualColumns(): Record<string, IVirtualColumn> | undefined {
+    if (!this._isVirtualChecked) {
+      VirtualColumns.assertEntry({
+        model: this.entity.name,
+        virtual: this.modelSettings?.properties?.virtual,
+        table: this.entity.schema,
+        relationsResolver: Reflect.get(this.entity.constructor, 'relations'),
+      });
+      this._isVirtualChecked = true;
+    }
+
+    return this.modelSettings?.properties?.virtual;
+  }
+
+  /** Builds Drizzle query options from a filter, excluding hidden properties; a virtual column it names becomes an `extras` entry. */
   buildQuery(opts: { filter: TFilter<DataObject> }): TDrizzleQueryOptions {
+    return VirtualColumns.split({
+      query: this.buildVisibleQuery(opts),
+      virtual: this.getVirtualColumns(),
+      hidden: this.getHiddenProperties(),
+      table: this.entity.schema,
+    });
+  }
+
+  private buildVisibleQuery(opts: { filter: TFilter<DataObject> }): TDrizzleQueryOptions {
     const result = this.queryDialect.build({
       tableName: this.entity.name,
       schema: this.entity.schema,
+      modelEntry: this.getModelEntry(),
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the dialect reads the filter against the table object; `DataObject` is the same row
       filter: opts.filter as TFilter,
     });

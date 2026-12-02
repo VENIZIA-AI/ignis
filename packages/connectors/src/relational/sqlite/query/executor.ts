@@ -1,4 +1,3 @@
-import { ObjectUtility } from '@venizia/ignis-helpers/common';
 import type {
   ICountOptions,
   IInsertOptions,
@@ -10,10 +9,13 @@ import type {
   IWriteResult,
 } from '@/relational/core/query/common';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import { IncludeStatement } from '@/relational/core/query/include-statement';
+import { VirtualColumns } from '@/relational/core/query/virtual-columns';
 import type { AnyColumn } from 'drizzle-orm';
-import { is, SQL } from 'drizzle-orm';
+import { is, SQL, sql } from 'drizzle-orm';
 import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 /**
@@ -25,6 +27,8 @@ import { SQLiteColumn } from 'drizzle-orm/sqlite-core';
  */
 export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConnector> {
   readonly supportsRowLock = false;
+  private readonly utf8Connectors = new WeakSet<TSqliteConnector>();
+  private readonly orderedAggregates = new WeakMap<TSqliteConnector, boolean>();
 
   async select<R>(opts: ISelectOptions<TSqliteConnector>): Promise<Array<R>> {
     const { connector, table, columns, where, orderBy, limit, offset, lock } = opts;
@@ -69,25 +73,101 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   }
 
   async findMany<R>(opts: IRelationalQueryOptions<TSqliteConnector>): Promise<Array<R>> {
-    const queryInterface = this.getQueryInterface(opts);
+    this.assertRegistered(opts);
 
-    // Same drizzle-relational-query-versus-caller-generic boundary as `findFirst` below.
-    const rows = await queryInterface.findMany(opts.query);
+    const { connector, entityName, query } = opts;
+    const isOrderInAggregate = await this.hasOrderedAggregate({ connector });
+    const statement = IncludeStatement.build({
+      engine: 'sqlite',
+      connector,
+      tableKey: entityName,
+      config: query,
+      isOrderInAggregate,
+    });
+    await this.assertUtf8({ connector });
+    const rows = await connector
+      .select(IncludeStatement.toSelection({ statement }))
+      .from(statement.from)
+      .orderBy(...statement.orderBy)
+      .$withCache(false);
 
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Drizzle's relational query types its rows from the schema, not from the caller's `R`
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the statement's rows follow the query, not the caller's `R`
     return rows as Array<R>;
   }
 
   async findFirst<R>(opts: IRelationalQueryOptions<TSqliteConnector>): Promise<TNullable<R>> {
-    const queryInterface = this.getQueryInterface(opts);
+    const rows = await this.findMany<R>({ ...opts, query: { ...opts.query, limit: 1 } });
 
-    // Drizzle's `findFirst` config type structurally forbids `limit` - it always fetches one row.
-    // This is the only place that knows that, so the strip happens here whatever the caller passed.
-    const queryOptions = ObjectUtility.omit({ source: opts.query, keys: ['limit'] });
-    const result = await queryInterface.findFirst(queryOptions);
+    return rows[0] ?? null;
+  }
 
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Drizzle's relational query types its row from the schema, not from the caller's `R`
-    return (result ?? null) as TNullable<R>;
+  /**
+   * Whether the server reads an order inside `json_group_array`, asked once for each connector with a statement that reads no table.
+   * Only a syntax error means no: any other error goes to the caller and is not remembered. The version number is not asked, because
+   * a server may report a version that has the syntax and still refuse it.
+   */
+  async hasOrderedAggregate(opts: { connector: TSqliteConnector }): Promise<boolean> {
+    const { connector } = opts;
+    const known = this.orderedAggregates.get(connector);
+
+    if (known !== undefined) {
+      return known;
+    }
+
+    let isAccepted = true;
+
+    try {
+      await connector.all(
+        sql`select json_group_array(x order by x) as ordered from (select 1 as x)`,
+      );
+    } catch (error) {
+      if (!SqliteQueryExecutor.isSyntaxError({ error })) {
+        throw error;
+      }
+
+      isAccepted = false;
+    }
+
+    this.orderedAggregates.set(connector, isAccepted);
+
+    return isAccepted;
+  }
+
+  /** Drizzle wraps the driver's error: the text is looked for along the whole chain of causes. */
+  private static isSyntaxError(opts: { error: unknown }): boolean {
+    let current: unknown = opts.error;
+
+    for (let depth = 0; depth < 5 && current instanceof Error; depth += 1) {
+      if (/syntax error/i.test(current.message)) {
+        return true;
+      }
+
+      current = current.cause;
+    }
+
+    return false;
+  }
+
+  /** Included rows are read as text: a UTF-16 database would give other values. Only a passed check is remembered. */
+  private async assertUtf8(opts: { connector: TSqliteConnector }) {
+    const { connector } = opts;
+
+    if (this.utf8Connectors.has(connector)) {
+      return;
+    }
+
+    const [row] = await connector.all<{ bytes: number }>(
+      sql`select length(cast('a' as blob)) as bytes`,
+    );
+
+    if (row?.bytes !== 1) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: '[SqliteQueryExecutor] A UTF-16 SQLite database cannot be read with include',
+      });
+    }
+
+    this.utf8Connectors.add(connector);
   }
 
   async insert<R>(opts: IInsertOptions<TSqliteConnector>): Promise<IWriteResult<R>> {
@@ -169,10 +249,10 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   }
 
   /**
-   * Gets the Drizzle relational-query interface, validating schema registration. The error wording
+   * Validates schema registration. The error wording
    * names the entity and lists the available keys, and a test asserts it word for word.
    */
-  private getQueryInterface(opts: IRelationalQueryOptions<TSqliteConnector>) {
+  private assertRegistered(opts: IRelationalQueryOptions<TSqliteConnector>) {
     const { connector, entityName } = opts;
     const scope = opts.scope ?? this.constructor.name;
 
@@ -182,16 +262,12 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
       });
     }
 
-    const queryInterface = connector.query[entityName];
-
-    if (!queryInterface) {
+    if (!connector.query[entityName]) {
       const availableKeys = Object.keys(connector.query);
       throw getError({
-        message: `[${scope}] Schema key mismatch | Entity name '${entityName}' not found in connector.query | Available keys: [${availableKeys.join(', ')}] | Ensure the model's TABLE_NAME matches the schema registration key`,
+        message: `[${scope}] Schema key mismatch | Entity name '${entityName}' not found in connector.query | Available keys: [${availableKeys.join(', ')}] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key`,
       });
     }
-
-    return queryInterface;
   }
 
   /**
@@ -205,6 +281,14 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
     const fields: Record<string, SQLiteColumn | SQL | SQL.Aliased> = {};
 
     for (const [key, value] of Object.entries(opts.columns)) {
+      const mark = VirtualColumns.find({ node: value });
+
+      // A virtual column is read as its declared type says.
+      if (mark && is(value, SQL.Aliased)) {
+        fields[key] = VirtualColumns.selectionOf({ engine: 'sqlite', node: value, mark });
+        continue;
+      }
+
       if (!is(value, SQLiteColumn) && !is(value, SQL) && !is(value, SQL.Aliased)) {
         throw getError({
           message: `[toSelectedFields] Invalid column selection | '${key}' must be a SQLite column or an SQL expression`,

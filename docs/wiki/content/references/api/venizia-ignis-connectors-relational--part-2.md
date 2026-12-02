@@ -9,6 +9,47 @@ description: "Every export of @venizia/ignis-connectors/relational, from the bui
 
 Part 2 of 3 of [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational).
 
+## `IRelationalQueryExecutor`
+
+*interface*
+
+Every Drizzle call the shared repository tier makes, behind one engine-supplied port obtained via `dataSource.getQueryExecutor()`. Stateless: the connector is passed per call because the repository resolves a transaction-bound connector per operation.
+
+```ts
+export interface IRelationalQueryExecutor<TConnector> {
+    /** Whether `select` takes a row lock. SQLite locks the whole database, so it does not, and a lock there throws. */
+    readonly supportsRowLock: boolean;
+    select<R>(opts: ISelectOptions<TConnector>): Promise<Array<R>>;
+    count(opts: ICountOptions<TConnector>): Promise<number>;
+    findMany<R>(opts: IRelationalQueryOptions<TConnector>): Promise<Array<R>>;
+    findFirst<R>(opts: IRelationalQueryOptions<TConnector>): Promise<TNullable<R>>;
+    insert<R>(opts: IInsertOptions<TConnector>): Promise<IWriteResult<R>>;
+    update<R>(opts: IUpdateOptions<TConnector>): Promise<IWriteResult<R>>;
+    remove<R>(opts: IRemoveOptions<TConnector>): Promise<IWriteResult<R>>;
+}
+```
+
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
+
+## `IRelationalQueryOptions`
+
+*interface*
+
+Input of a relational (`findMany`/`findFirst` style) query on the query executor, run through Drizzle's relational query interface.
+
+```ts
+export interface IRelationalQueryOptions<TConnector> {
+    connector: TConnector;
+    /** Schema registration key - the entity's name (`@model({ name })`, else the class name), used to reach Drizzle's relational query interface. */
+    entityName: string;
+    query: TDrizzleQueryOptions;
+    /** The calling repository's class name, so a thrown error names the class that failed rather than the executor. Falls back to the executor's own name when absent. */
+    scope?: string;
+}
+```
+
+Source: `packages/connectors/src/relational/core/query/common/executor.ts`
+
 ## `IRelationalTransaction`
 
 *interface*
@@ -651,6 +692,13 @@ export declare class ReadableRelationalRepository<EntitySchema extends TTableSch
         filter: TFilter<DataObject>;
         options?: ExtraOptions;
     }): Promise<Array<R>>;
+    /** The built query with includes as the executor runs it: checked, with hidden columns left out at every level. */
+    private prepareInclude;
+    /**
+     * A built query with nothing included runs through the Core `select`; a key `select` cannot take is refused. A
+     * selection of no column runs as the relational query with `columns: {}`, which Drizzle refuses before any statement.
+     */
+    private planBuiltQuery;
     /**
      * Returns the rows matching `filter`; `options.shouldQueryRange` returns them with their range.
      * @example

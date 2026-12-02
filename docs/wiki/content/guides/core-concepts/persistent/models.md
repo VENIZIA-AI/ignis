@@ -31,7 +31,7 @@ export type TUser = TEntityObject<typeof User>;
 **Key points:**
 
 - The table is a plain, exported drizzle table - drizzle-kit reads it for migrations
-- `TABLE_NAME` is read off the table, so the name `'User'` is written once
+- The SQL table name and schema are read from the table; the model's name is the class name unless `@model({ name })` is given
 - The id is a UUID v7 text key, from `PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })`
 - `TEntityObject<typeof User>` is the row type
 
@@ -334,7 +334,7 @@ The `@model` decorator accepts the following metadata:
 | Field | Type | Description |
 | :--- | :--- | :--- |
 | `type` | `'entity'` | Optional; `ModelTypes.ENTITY` is the only value and the default |
-| `tableName` | `string` | Optional explicit table name |
+| `name` | `string` | Optional model name (default: the class name). Not the SQL table name |
 | `migration.use` | `boolean` | Default `true`. `false` marks the model for your migration tooling to skip (see [Migrations](#migrations)) |
 | `settings.properties.hidden` | `string[]` | Properties excluded from all query results |
 | `settings.properties.stamped` | `ReadonlyArray<string> \| ReadonlySet<string>` | Properties the generated create and update bodies leave out (see below) |

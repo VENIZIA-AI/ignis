@@ -204,10 +204,16 @@ export class RecursiveTreeSql {
       idIdentifier,
       parentIdentifier,
     });
-    const bothTerms = filter ? sql` AND (${filter})` : sql``;
+    const bothTerms = filter
+      ? sql` AND (${filter}
+)`
+      : sql``;
     // The anchor names the table by the alias `t` only when `filter` is given, so a fragment written once with `t.` is valid in both terms; without it the anchor's text is what it always was.
     const anchorTable = filter ? sql`${tableIdentifier} t` : tableIdentifier;
-    const anchorExtraFilter = anchorFilter ? sql` AND (${anchorFilter})` : sql``;
+    const anchorExtraFilter = anchorFilter
+      ? sql` AND (${anchorFilter}
+)`
+      : sql``;
     const baseCase = sql`SELECT ${baseColumnList}, ${depthCast} AS depth${basePathColumns} FROM ${anchorTable} WHERE ${rootCondition}${bothTerms}${anchorExtraFilter}`;
 
     // DOWN walks parent -> children (t.parentColumn = r.idColumn); UP walks child -> parent (t.idColumn = r.parentColumn).
@@ -219,7 +225,10 @@ export class RecursiveTreeSql {
     // `NOT r.is_cycle` stops expanding a row already flagged cyclic - the row itself stays in the
     // result set with is_cycle = true, only its own children are cut off.
     const cycleGuard = trackPath ? sql` AND NOT r.is_cycle` : sql``;
-    const extraFilter = recursiveFilter ? sql` AND (${recursiveFilter})` : sql``;
+    const extraFilter = recursiveFilter
+      ? sql` AND (${recursiveFilter}
+)`
+      : sql``;
 
     const recursiveCase = sql`SELECT ${recursiveColumnList}, r.depth + 1${recursivePathColumns} FROM ${tableIdentifier} t JOIN ${cteIdentifier} r ON ${joinCondition} WHERE r.depth + 1 <= ${maxDepth}${cycleGuard}${bothTerms}${extraFilter}`;
 

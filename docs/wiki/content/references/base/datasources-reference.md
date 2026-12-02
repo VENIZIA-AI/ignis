@@ -439,8 +439,9 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
       },
       // Manually provide schema using spread syntax.
       schema: {
-        [User.TABLE_NAME]: userTable,
-        [Configuration.TABLE_NAME]: configurationTable,
+        // The key is the model's name: `@model({ name })`, else the class name.
+        User: userTable,
+        Configuration: configurationTable,
         ...userRelations.relations,
         ...configurationRelations.relations,
       },

@@ -1,13 +1,13 @@
 ---
-title: "@venizia/ignis-connectors/postgres (1 of 1)"
+title: "@venizia/ignis-connectors/postgres (1 of 2)"
 description: "Every export of @venizia/ignis-connectors/postgres, from the built declarations (generated)."
 ---
 
-# `@venizia/ignis-connectors/postgres (1 of 1)`
+# `@venizia/ignis-connectors/postgres (1 of 2)`
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-Part 1 of 1 of [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres).
+Part 1 of 2 of [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres).
 
 ## `AbstractPostgresDataSource`
 
@@ -83,7 +83,6 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
     schema: Schema;
     readonly $inferData?: TTableObject<Schema>;
     readonly $inferPersist?: TTableInsert<Schema>;
-    static TABLE_NAME?: string;
     /**
      * What an authorization rule names this model by: the `authorize.principal` of `@model`, else the model's name (the class
      * name, which a minified build changes: give the principal to any model a rule names). `@model` defines the principal on
@@ -100,6 +99,14 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
     /** A carrier, deliberately widened to `Table`: a factory-built entity knows its table precisely, and a narrower static would reject that precise type. The CONTRACT stays on the instance, typed `Schema`. */
     static schema: Table;
     static relations?: TValueOrResolver<Array<TRelationConfig>>;
+    /** Drizzle's own config of the entity's table (its name, schema, columns, indexes, policies), the one every other reading of the table comes from. */
+    static getTableConfig<Entity extends {
+        schema: Table;
+    }>(this: Entity): TTableConfigOf<Entity['schema']>;
+    /** The table the model registry holds for this entity, read from `getTableConfig`. */
+    static get table(): IModelTable | undefined;
+    /** A subclass that declares `static table = ...` is compiled to an assignment: this setter makes it the class's own value, as for `AUTHORIZATION_SUBJECT`. */
+    static set table(value: IModelTable | undefined);
     constructor(opts?: {
         name?: string;
         schema?: Schema;
@@ -164,7 +171,6 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
     schema: Schema;
     readonly $inferData?: TTableObject<Schema>;
     readonly $inferPersist?: TTableInsert<Schema>;
-    static TABLE_NAME?: string;
     /**
      * What an authorization rule names this model by: the `authorize.principal` of `@model`, else the model's name (the class
      * name, which a minified build changes: give the principal to any model a rule names). `@model` defines the principal on
@@ -181,6 +187,14 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
     /** A carrier, deliberately widened to `Table`: a factory-built entity knows its table precisely, and a narrower static would reject that precise type. The CONTRACT stays on the instance, typed `Schema`. */
     static schema: Table;
     static relations?: TValueOrResolver<Array<TRelationConfig>>;
+    /** Drizzle's own config of the entity's table (its name, schema, columns, indexes, policies), the one every other reading of the table comes from. */
+    static getTableConfig<Entity extends {
+        schema: Table;
+    }>(this: Entity): TTableConfigOf<Entity['schema']>;
+    /** The table the model registry holds for this entity, read from `getTableConfig`. */
+    static get table(): IModelTable | undefined;
+    /** A subclass that declares `static table = ...` is compiled to an assignment: this setter makes it the class's own value, as for `AUTHORIZATION_SUBJECT`. */
+    static set table(value: IModelTable | undefined);
     constructor(opts?: {
         name?: string;
         schema?: Schema;
@@ -276,7 +290,6 @@ Static schema + relations contract every entity model implements.
 
 ```ts
 export interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-    TABLE_NAME?: string;
     schema: Schema;
     relations?: TValueOrResolver<Array<TRelationConfig>>;
 }
@@ -452,6 +465,11 @@ export declare class PostgresFilterBuilder extends FilterBuilder {
         columns: TTableColumns;
         tableName: string;
     }): SQL;
+    protected buildJsonOrderValue(opts: {
+        key: string;
+        columns: TTableColumns;
+        tableName: string;
+    }): Pick<IOrderRecord, 'column' | 'expression'>;
 }
 ```
 
@@ -596,10 +614,10 @@ export declare class PostgresQueryExecutor implements IRelationalQueryExecutor<T
     update<R>(opts: IUpdateOptions<TRelationalConnector>): Promise<IWriteResult<R>>;
     remove<R>(opts: IRemoveOptions<TRelationalConnector>): Promise<IWriteResult<R>>;
     /**
-     * Gets the Drizzle relational-query interface, validating schema registration. The error wording
+     * Validates schema registration. The error wording
      * names the entity and lists the available keys, and a test asserts it word for word.
      */
-    private getQueryInterface;
+    private assertRegistered;
     /** The conflict target, narrowed to Postgres columns; a column of another engine cannot name a Postgres key. */
     private toConflictTarget;
     /**
@@ -1135,51 +1153,3 @@ export type TUserAuditEnricherOptions = {
 ```
 
 Source: `packages/connectors/src/relational/postgres/models/common/types/enrichers.ts`
-
-## `TUserAuditEnricherResult`
-
-*type*
-
-The column definitions with `createdBy` and `modifiedBy` user columns added.
-
-```ts
-export type TUserAuditEnricherResult<ColumnDefinitions extends TColumnDefinitions = TColumnDefinitions> = ColumnDefinitions & {
-    createdBy: PgIntegerBuilderInitial<string> | PgTextBuilderInitial<string, [string, ...string[]]>;
-    modifiedBy: PgIntegerBuilderInitial<string> | PgTextBuilderInitial<string, [string, ...string[]]>;
-};
-```
-
-Source: `packages/connectors/src/relational/postgres/models/enrichers/user-audit.enricher.ts`
-
-## `UpdateBuilder`
-
-*class*
-
-Composes nested JSON path updates as chained `jsonb_set` calls.
-The neutral base owns the split and the path validation.
-
-```ts
-export declare class UpdateBuilder extends RelationalUpdateBuilder {
-    private static readonly SOURCE_TABLE;
-    private static readonly DOCUMENT_COLUMN;
-    private static readonly SOURCE_DOCUMENT;
-    constructor();
-    /**
-     * The path and the value are RAW, not bound: `jsonb_set` takes a `text[]` and a `jsonb`, and a
-     * bound parameter arrives as untyped text. Safe only because the base has already run every path
-     * component through `JsonPathUtility.validateJsonPathComponents`, whose pattern admits no quote.
-     */
-    protected composeJsonSet(opts: {
-        target: SQL;
-        path: string[];
-        value: unknown;
-    }): SQL;
-    private toPathLiteral;
-    /** The document at `path`: `{}` when missing, NULL when it is a scalar nothing can be set inside. */
-    private toParentNode;
-    /** Serializes a JavaScript value to a PostgreSQL JSONB literal. */
-    private serializeJsonValue;
-}
-```
-
-Source: `packages/connectors/src/relational/postgres/query/update.ts`

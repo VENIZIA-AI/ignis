@@ -4,6 +4,7 @@ import type { IAuthorizationSpec } from '@/base/auth/authorize/common/types';
 import type { AbstractEntity } from '@/base/models';
 import { AuditFields, SchemaTypes } from '@/base/models/common/constants';
 import type { TAnyObjectSchema } from '@/base/controllers/common/schema-builders';
+import { VirtualSchema } from './virtual-schema';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, MetadataRegistry } from '@/helpers/inversion';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -111,7 +112,11 @@ export class CrudControllerFactory extends BaseHelper {
       authorize,
       routes,
       schema: {
-        select: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.SELECT }),
+        select: VirtualSchema.extend({
+          schema: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.SELECT }),
+          virtual: settings?.properties?.virtual,
+          hidden: settings?.properties?.hidden,
+        }),
         create: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.CREATE }),
         update: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.UPDATE }),
       },

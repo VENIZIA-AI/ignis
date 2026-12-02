@@ -141,9 +141,15 @@ export abstract class AbstractRepository<
       return this._modelSettings;
     }
 
-    this._modelSettings = MetadataRegistry.getInstance().getModelMetadata({
-      target: this.entity.constructor,
-    })?.settings;
+    const registry = MetadataRegistry.getInstance();
+    const target = this.entity.constructor;
+
+    // The registered entry is the one model of its name: a parent whose name a subclass took over reads the subclass's settings, as an include does.
+    const entry = registry.getModelEntry({
+      name: registry.resolveModelKey({ modelClass: target }),
+    });
+
+    this._modelSettings = (entry?.metadata ?? registry.getModelMetadata({ target }))?.settings;
 
     return this._modelSettings;
   }

@@ -96,31 +96,31 @@ const resolveScope = (state: TScopeState) => {
 };
 
 @model({
+  name: MERCHANT_TABLE,
   type: 'entity',
   settings: { access: { resolve: () => resolveScope(currentMerchantScope) } },
 })
 class ScopeUnrestrictedMerchantEntity extends BasePostgresEntity<typeof merchantTable> {
-  static override TABLE_NAME = MERCHANT_TABLE;
   static override schema = merchantTable;
   static override relations = (): TRelationConfig[] => merchantRelationsConfig;
 }
 
 @model({
+  name: PRODUCT_TABLE,
   type: 'entity',
   settings: { access: { resolve: () => resolveScope(currentProductScope) } },
 })
 class ScopeUnrestrictedProductEntity extends BasePostgresEntity<typeof productTable> {
-  static override TABLE_NAME = PRODUCT_TABLE;
   static override schema = productTable;
   static override relations = (): TRelationConfig[] => productRelationsConfig;
 }
 
 @model({
+  name: REVIEW_TABLE,
   type: 'entity',
   settings: { access: { resolve: () => resolveScope(currentReviewScope) } },
 })
 class ScopeUnrestrictedReviewEntity extends BasePostgresEntity<typeof reviewTable> {
-  static override TABLE_NAME = REVIEW_TABLE;
   static override schema = reviewTable;
   static override relations = (): TRelationConfig[] => reviewRelationsConfig;
 }

@@ -30,9 +30,8 @@ const eventTable = sqliteTable(TIMESTAMP_TABLE, {
   label: text('label'),
 });
 
-@model({ type: 'entity' })
+@model({ name: TIMESTAMP_TABLE, type: 'entity' })
 class TimestampEvent extends BaseSqliteEntity<typeof eventTable> {
-  static override TABLE_NAME = TIMESTAMP_TABLE;
   static override schema = eventTable;
 }
 

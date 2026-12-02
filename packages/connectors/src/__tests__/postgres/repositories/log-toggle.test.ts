@@ -14,7 +14,6 @@ const table = pgTable('log_toggle_fixture', {
 
 class LogToggleFixtureEntity extends BasePostgresEntity {
   static override schema = table;
-  static override TABLE_NAME = 'log_toggle_fixture';
 }
 
 const buildRepository = () => {

@@ -82,7 +82,8 @@ export class ScopeFilterUtility {
    * a context-less one returns none: with no execution runner installed there is no request to read.
    */
   static assertScopeFilterSupported(opts: { logger?: ILogger }): void {
-    const models = MetadataRegistry.getInstance().getAllModels();
+    const registry = MetadataRegistry.getInstance();
+    const models = registry.getAllModels();
 
     const sharedTables: string[] = [];
     const unfoundByTable: string[] = [];
@@ -92,13 +93,14 @@ export class ScopeFilterUtility {
     const invalidThrough: string[] = [];
 
     for (const [name, entry] of models) {
-      // The registry keeps one model per table, and an `include` or a `through` finds a model by its table: two classes on a
-      // table with an `access` among them leave that lookup with the wrong one, or none, and the relation reads every row.
-      if (entry.sharesAccess) {
-        sharedTables.push(name);
+      if (!entry.metadata?.settings?.access) {
+        continue;
       }
 
-      if (!entry.metadata?.settings?.access) {
+      // An `include` or a `through` finds a model by its table's schema object: two classes on one table, with an `access` on
+      // either, leave that lookup with none, and the relation would apply no scope.
+      if (is(entry.schema, Table) && registry.ambiguousSchemas.has(entry.schema)) {
+        sharedTables.push(`${name} (table ${getTableName(entry.schema)})`);
         continue;
       }
 
@@ -109,13 +111,12 @@ export class ScopeFilterUtility {
         continue;
       }
 
-      // The model an `include` or a `through` finds for this model's table must be this model. Two classes on one drizzle table
-      // under different registry names leave no mark on the registry, yet the lookup by table name answers the other one.
+      // The model an `include` or a `through` finds for this model's table must be this model.
       const entrySchema = entry.schema;
 
       if (
         is(entrySchema, Table) &&
-        ScopeThroughLink.entryOf({ schema: entrySchema })?.target !== entry.target
+        registry.getModelEntryBySchema({ schema: entrySchema })?.target !== entry.target
       ) {
         unfoundByTable.push(`${name} (table ${getTableName(entrySchema)})`);
       }

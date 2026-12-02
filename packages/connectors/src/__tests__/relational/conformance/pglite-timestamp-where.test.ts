@@ -30,9 +30,8 @@ const eventTable = pgTable(TIMESTAMP_TABLE, {
   onDay: date('on_day', { mode: 'date' }),
 });
 
-@model({ type: 'entity' })
+@model({ name: TIMESTAMP_TABLE, type: 'entity' })
 class TimestampEvent extends BasePostgresEntity<typeof eventTable> {
-  static override TABLE_NAME = TIMESTAMP_TABLE;
   static override schema = eventTable;
 }
 

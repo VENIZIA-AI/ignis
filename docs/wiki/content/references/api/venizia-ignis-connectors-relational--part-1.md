@@ -178,7 +178,6 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
     schema: Schema;
     readonly $inferData?: TTableObject<Schema>;
     readonly $inferPersist?: TTableInsert<Schema>;
-    static TABLE_NAME?: string;
     /**
      * What an authorization rule names this model by: the `authorize.principal` of `@model`, else the model's name (the class
      * name, which a minified build changes: give the principal to any model a rule names). `@model` defines the principal on
@@ -195,6 +194,14 @@ export declare class BaseRelationalEntity<Schema extends TTableSchemaWithId = TT
     /** A carrier, deliberately widened to `Table`: a factory-built entity knows its table precisely, and a narrower static would reject that precise type. The CONTRACT stays on the instance, typed `Schema`. */
     static schema: Table;
     static relations?: TValueOrResolver<Array<TRelationConfig>>;
+    /** Drizzle's own config of the entity's table (its name, schema, columns, indexes, policies), the one every other reading of the table comes from. */
+    static getTableConfig<Entity extends {
+        schema: Table;
+    }>(this: Entity): TTableConfigOf<Entity['schema']>;
+    /** The table the model registry holds for this entity, read from `getTableConfig`. */
+    static get table(): IModelTable | undefined;
+    /** A subclass that declares `static table = ...` is compiled to an assignment: this setter makes it the class's own value, as for `AUTHORIZATION_SUBJECT`. */
+    static set table(value: IModelTable | undefined);
     constructor(opts?: {
         name?: string;
         schema?: Schema;
@@ -293,14 +300,18 @@ export declare abstract class FilterBuilder extends BaseHelper {
     /** Two values that are the same scalar: equal primitives (`null` included) or the same instant. Operator objects and lists are never "the same": they compose. */
     private isSameScalar;
     /**
-     * Resolves hidden properties from the relation's SCHEMA object, falling back to its SQL table name -
-     * `toInclude` has the schema and no class reference. A table claimed by two models answers by name
-     * only, since the schema no longer names one of them.
+     * Resolves hidden properties from the relation's SCHEMA object - `toInclude` has the schema and no class reference.
+     * A table claimed by two models is refused, since the schema names neither; a caller that knows its model passes `modelEntry`.
      */
     resolveHiddenProperties(opts: {
         schema: TTableSchemaWithId;
         modelEntry?: TResolvedModelEntry;
     }): Set<string>;
+    /** The virtual columns the model of a schema declares, by name. A hidden one is left out, so it is an unknown name like any other. */
+    resolveVirtual(opts: {
+        schema: TTableSchemaWithId;
+        modelEntry?: TResolvedModelEntry;
+    }): Record<string, IVirtualColumn> | undefined;
     /** Resolves default filter for a schema from MetadataRegistry. */
     resolveDefaultFilter(opts: {
         schema: TTableSchemaWithId;
@@ -356,6 +367,7 @@ export declare abstract class FilterBuilder extends BaseHelper {
     /** Resolves relation configurations for a schema from MetadataRegistry. Memoized per schema. */
     resolveRelations(opts: {
         schema: TTableSchemaWithId;
+        modelEntry?: TResolvedModelEntry;
     }): Record<string, TRelationConfig>;
     private resolveRelationsUncached;
     /** Builds Drizzle query options from a filter object. */
@@ -363,6 +375,8 @@ export declare abstract class FilterBuilder extends BaseHelper {
         tableName: string;
         schema: Schema;
         filter: TFilter<TTableObject<Schema>>;
+        /** The model the schema is read as; a table that several models share has no model of its own to find. */
+        modelEntry?: TResolvedModelEntry;
     }): TDrizzleQueryOptions;
     /** Converts fields selection to Drizzle columns format. */
     toColumns(opts: {
@@ -451,6 +465,15 @@ export declare abstract class FilterBuilder extends BaseHelper {
         column: AnyColumn | SQL;
         value: unknown;
     }): SQL;
+    /**
+     * A comparison whose operand holds SQL stays one condition beside the others: it is bracketed whole. The newline ends
+     * a trailing line comment. Every other comparison is written as it is.
+     */
+    private toGroupedCondition;
+    /** The condition an operator gave, grouped as `toGroupedCondition` says; a subquery operator already stands in its own brackets. */
+    private toOperatorCondition;
+    /** Whether an operand, or an item of a list at any depth, is SQL rather than a value, a column or a parameter. */
+    private holdsSql;
     protected buildOperatorConditions(opts: {
         column: AnyColumn | SQL;
         value: Record<string, unknown>;
@@ -532,6 +555,15 @@ export declare abstract class FilterBuilder extends BaseHelper {
         columns: TTableColumns;
         tableName: string;
     }): SQL;
+    /**
+     * The extraction `buildJsonOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
+     * lets an include repeat the order outside a level; one that does not has its JSON orders left unrecorded.
+     */
+    protected buildJsonOrderValue(_opts: {
+        key: string;
+        columns: TTableColumns;
+        tableName: string;
+    }): Pick<IOrderRecord, 'column' | 'expression'> | undefined;
 }
 
 /** What one registry lookup yields - named so the three setting readers can accept an already-resolved entry instead of each repeating the lookup. */
@@ -606,7 +638,6 @@ Static schema + relations contract every entity model implements.
 
 ```ts
 export interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-    TABLE_NAME?: string;
     schema: Schema;
     relations?: TValueOrResolver<Array<TRelationConfig>>;
 }
@@ -863,6 +894,8 @@ export interface IRelationalQueryDialect {
     /** The relations a schema declares, by name. */
     resolveRelations(opts: {
         schema: TTableSchemaWithId;
+        /** The model the schema is read as, for a table that several models share. */
+        modelEntry?: IModelRegistryEntry;
     }): Record<string, TRelationConfig>;
     /** The relation one `include` entry names; throws the query's refusal of a malformed entry or an undeclared relation. */
     resolveInclusion(opts: {
@@ -881,7 +914,13 @@ export interface IRelationalQueryDialect {
     /** The fields the model of a schema hides. */
     resolveHiddenProperties(opts: {
         schema: TTableSchemaWithId;
+        modelEntry?: IModelRegistryEntry;
     }): Set<string>;
+    /** The virtual columns the model of a schema declares, by name; a dialect that does not answer has none. */
+    resolveVirtual?(opts: {
+        schema: TTableSchemaWithId;
+        modelEntry?: IModelRegistryEntry;
+    }): Record<string, IVirtualColumn> | undefined;
     /** The engine's update transform; an engine without one leaves it out. */
     readonly updateBuilder?: RelationalUpdateBuilder;
     mergeFilter<T>(opts: {
@@ -896,6 +935,8 @@ export interface IRelationalQueryDialect {
         tableName: string;
         schema: Schema;
         filter: TFilter<TTableObject<Schema>>;
+        /** The model the schema is read as, for a table that several models share. */
+        modelEntry?: IModelRegistryEntry;
     }): TDrizzleQueryOptions;
     toWhere<Schema extends TTableSchemaWithId>(opts: {
         tableName: string;
@@ -946,44 +987,3 @@ export interface IRelationalQueryDialect {
 ```
 
 Source: `packages/connectors/src/relational/core/query/common/dialect.ts`
-
-## `IRelationalQueryExecutor`
-
-*interface*
-
-Every Drizzle call the shared repository tier makes, behind one engine-supplied port obtained via `dataSource.getQueryExecutor()`. Stateless: the connector is passed per call because the repository resolves a transaction-bound connector per operation.
-
-```ts
-export interface IRelationalQueryExecutor<TConnector> {
-    /** Whether `select` takes a row lock. SQLite locks the whole database, so it does not, and a lock there throws. */
-    readonly supportsRowLock: boolean;
-    select<R>(opts: ISelectOptions<TConnector>): Promise<Array<R>>;
-    count(opts: ICountOptions<TConnector>): Promise<number>;
-    findMany<R>(opts: IRelationalQueryOptions<TConnector>): Promise<Array<R>>;
-    findFirst<R>(opts: IRelationalQueryOptions<TConnector>): Promise<TNullable<R>>;
-    insert<R>(opts: IInsertOptions<TConnector>): Promise<IWriteResult<R>>;
-    update<R>(opts: IUpdateOptions<TConnector>): Promise<IWriteResult<R>>;
-    remove<R>(opts: IRemoveOptions<TConnector>): Promise<IWriteResult<R>>;
-}
-```
-
-Source: `packages/connectors/src/relational/core/query/common/executor.ts`
-
-## `IRelationalQueryOptions`
-
-*interface*
-
-Input of a relational (`findMany`/`findFirst` style) query on the query executor, run through Drizzle's relational query interface.
-
-```ts
-export interface IRelationalQueryOptions<TConnector> {
-    connector: TConnector;
-    /** Schema registration key - the entity's `TABLE_NAME`, used to reach Drizzle's relational query interface. */
-    entityName: string;
-    query: TDrizzleQueryOptions;
-    /** The calling repository's class name, so a thrown error names the class that failed rather than the executor. Falls back to the executor's own name when absent. */
-    scope?: string;
-}
-```
-
-Source: `packages/connectors/src/relational/core/query/common/executor.ts`

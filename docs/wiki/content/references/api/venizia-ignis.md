@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-121 exports, 121 with TSDoc. 1017 more are re-exported from other entries (listed at the end).
+121 exports, 121 with TSDoc. 1021 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -852,6 +852,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IModelQuerySettings` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IModelRegistryEntry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IModelSettings` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `IModelTable` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `INativeFetchNetworkRequestOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `INativeFetchRequestOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `InclusionSchema` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -981,6 +982,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IUrlSafetyPolicy` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IUrlTrustedHosts` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IUuidInspection` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `IVirtualColumn` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IWalkAsyncOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IWalkOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IWebSocket` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
@@ -1465,6 +1467,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TValueOrPromise` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TValueOrResolver` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TVaultAuthMethod` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
+- `TVirtualColumnType` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TWebSocketAuthenticateFn` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `TWebSocketAuthOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `TWebSocketClientConnectedFn` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
@@ -1504,6 +1507,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `ValueOptional` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ValueOptionalExcept` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `VaultAuthMethods` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
+- `VirtualColumnTypes` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `WebSocketChannels` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `WebSocketClientStates` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `WebSocketDefaults` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)

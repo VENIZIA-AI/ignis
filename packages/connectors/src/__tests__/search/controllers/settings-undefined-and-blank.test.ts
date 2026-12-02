@@ -9,7 +9,7 @@ import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/
 import { DefaultSearchRepository } from '@/search/typesense/repositories';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector';
 
-@model({ type: 'entity', tableName: 'settings_value_documents' })
+@model({ type: 'entity', name: 'settings_value_documents' })
 class SettingsDocument extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({
     name: 'settings_value_documents',

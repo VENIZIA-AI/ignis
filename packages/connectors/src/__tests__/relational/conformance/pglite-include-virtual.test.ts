@@ -1,0 +1,34 @@
+/** The virtual column cases on a real Postgres engine (PGlite). */
+import { PGlite } from '@electric-sql/pglite';
+import { customType, integer, pgTable, text } from 'drizzle-orm/pg-core';
+import { BasePostgresDataSource } from '@/relational/postgres/datasources';
+import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
+import { BasePostgresEntity } from '@/relational/postgres/models';
+import { PGliteDefaultRepository } from './pglite-repositories';
+import { defineIncludeVirtualCases } from './include-virtual-cases';
+
+defineIncludeVirtualCases({
+  context: {
+    engine: 'postgres',
+    tableOf: pgTable,
+    integer,
+    text,
+    custom: ({ name, fromDriver }) =>
+      customType<{ data: unknown; driverData: unknown }>({ dataType: () => 'text', fromDriver })(
+        name,
+      ),
+    Entity: BasePostgresEntity,
+    DataSource: BasePostgresDataSource,
+    driver: PGliteDriver,
+    Repository: PGliteDefaultRepository,
+    open: async ({ setup }) => {
+      const client = new PGlite();
+
+      for (const statement of setup) {
+        await client.exec(statement);
+      }
+
+      return { client, close: () => client.close() };
+    },
+  },
+});

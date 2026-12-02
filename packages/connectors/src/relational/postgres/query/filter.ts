@@ -4,6 +4,7 @@ import type { TTableColumns } from '@/relational/core/models/common';
 import { FilterBuilder } from '@/relational/core/query/filter';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
+import type { IOrderRecord } from '@/relational/core/query/order-records';
 import { sql, StringChunk } from 'drizzle-orm';
 import { PostgresQueryOperators } from './operators';
 import { PostgresJsonPathUtility } from './json-path';
@@ -99,6 +100,22 @@ export class PostgresFilterBuilder extends FilterBuilder {
         ` #> '{${PostgresJsonPathUtility.toPostgresJsonPathElements({ path })}}' ${SORT_KEYWORDS[direction]}`,
       ),
     ]);
+  }
+
+  protected override buildJsonOrderValue(opts: {
+    key: string;
+    columns: TTableColumns;
+    tableName: string;
+  }): Pick<IOrderRecord, 'column' | 'expression'> {
+    const { column, path } = this.validateJsonColumn({ ...opts, methodName: 'buildJsonOrderBy' });
+
+    return {
+      column,
+      expression: sql.fromList([
+        column,
+        new StringChunk(` #> '{${PostgresJsonPathUtility.toPostgresJsonPathElements({ path })}}'`),
+      ]),
+    };
   }
 }
 

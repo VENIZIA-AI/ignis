@@ -23,7 +23,7 @@ import { FakeSearchDataSource } from './fake-search-connector';
  * because the engine refuses it. This only bounds the capability the branch adds.
  */
 
-@model({ type: 'entity', tableName: 'ceiling_default' })
+@model({ type: 'entity', name: 'ceiling_default' })
 class DefaultCeilingDocument extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({
     name: 'ceiling_default',
@@ -34,7 +34,7 @@ class DefaultCeilingDocument extends BaseSearchEntity {
 /** A model that genuinely needs bigger pages says so, and is taken at its word. */
 @model({
   type: 'entity',
-  tableName: 'ceiling_raised',
+  name: 'ceiling_raised',
   settings: { query: { limit: { max: 5000 } } },
 })
 class RaisedCeilingDocument extends BaseSearchEntity {
@@ -47,7 +47,7 @@ class RaisedCeilingDocument extends BaseSearchEntity {
 /** The override goes DOWN as readily as up - a model may be stricter than the framework default. */
 @model({
   type: 'entity',
-  tableName: 'ceiling_lowered',
+  name: 'ceiling_lowered',
   settings: { query: { limit: { max: 25 } } },
 })
 class LoweredCeilingDocument extends BaseSearchEntity {

@@ -31,6 +31,8 @@ export declare abstract class RelationalBaseRepository<EntitySchema extends TTab
     private _hiddenPropertySet;
     /** Memoized Drizzle column-selection map derived from hidden fields. `null` = not yet computed; `undefined` = computed, no hidden fields. */
     private _visibleColumns;
+    /** Set once the virtual columns the model declares have passed their boot check. */
+    private _isVirtualChecked;
     constructor(dataSource?: TDataSource, opts?: {
         scope?: string;
         entityClass?: TClass<BaseRelationalEntity<EntitySchema>>;
@@ -63,6 +65,8 @@ export declare abstract class RelationalBaseRepository<EntitySchema extends TTab
     hasHiddenProperties(): boolean;
     /** Drizzle select/returning column map excluding hidden properties. Undefined if none hidden. Memoized. */
     getVisibleProperties(): Record<string, AnyColumn> | undefined;
+    /** The registry entry of this repository's model, found by its name: a name is one model, so a table that several models share still answers for this one. */
+    getModelEntry(): IModelRegistryEntry | undefined;
     getDefaultFilter(): TFilter | undefined;
     getDefaultLimit(): number | undefined;
     hasDefaultFilter(): boolean;
@@ -137,10 +141,13 @@ export declare abstract class RelationalBaseRepository<EntitySchema extends TTab
     private resolveEndedByExecute;
     /** A rollback failure is only logged: the caller needs the error that made the rollback necessary. */
     private rollbackOwnedTransaction;
-    /** Builds Drizzle query options from a filter, excluding hidden properties. */
+    /** The virtual columns of this model, by name, checked once. */
+    getVirtualColumns(): Record<string, IVirtualColumn> | undefined;
+    /** Builds Drizzle query options from a filter, excluding hidden properties; a virtual column it names becomes an `extras` entry. */
     buildQuery(opts: {
         filter: TFilter<DataObject>;
     }): TDrizzleQueryOptions;
+    private buildVisibleQuery;
     /** Copy of a Drizzle column selection with hidden properties dropped. */
     private omitHiddenColumns;
     /**
@@ -753,7 +760,6 @@ consumer's declaration output can reference it.
 
 ```ts
 export type TDefinedEntityClass<Schema extends TTableSchemaWithId, Relations extends TRelationDefinitions> = typeof BaseRelationalEntity<Schema> & {
-    readonly TABLE_NAME: string;
     readonly schema: Schema;
     /** Undefined when the entity declares no relations. */
     readonly relationDefinitions: Relations | undefined;

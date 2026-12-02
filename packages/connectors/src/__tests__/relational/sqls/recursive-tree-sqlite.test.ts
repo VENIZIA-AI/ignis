@@ -142,7 +142,7 @@ describe('RecursiveTreeSql.walk - shape (SQLite)', () => {
       }),
     );
 
-    expect(sqlText).toContain('AND (t.label is not null)');
+    expect(sqlText).toContain('AND (t.label is not null\n)');
   });
 });
 

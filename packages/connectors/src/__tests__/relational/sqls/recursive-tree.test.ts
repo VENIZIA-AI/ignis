@@ -122,7 +122,7 @@ describe('RecursiveTreeSql.walk - shape', () => {
       }),
     );
 
-    expect(sqlText).toContain('AND (t.label is not null)');
+    expect(sqlText).toContain('AND (t.label is not null\n)');
   });
 });
 
@@ -356,7 +356,7 @@ describe('RecursiveTreeSql.walk - Postgres SQL is unchanged after adding SQLite 
         'ARRAY["id"] AS path, false AS is_cycle FROM "tree_nodes" WHERE "id" = $2 UNION ALL SELECT ' +
         't."id", t."parent_id", t."label", t."weight", r.depth + 1, r.path || t."id" AS path, ' +
         't."id" = ANY(r.path) AS is_cycle FROM "tree_nodes" t JOIN "walked" r ON t."parent_id" = r."id" ' +
-        'WHERE r.depth + 1 <= $3 AND NOT r.is_cycle AND (t.label is not null))',
+        'WHERE r.depth + 1 <= $3 AND NOT r.is_cycle AND (t.label is not null\n))',
     );
     expect(compiled.params).toEqual([2, 'root-1', 10]);
   });

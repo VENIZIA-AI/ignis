@@ -1,4 +1,3 @@
-import { ObjectUtility } from '@venizia/ignis-helpers/common';
 import type {
   ICountOptions,
   IInsertOptions,
@@ -12,6 +11,8 @@ import type {
 import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
+import { IncludeStatement } from '@/relational/core/query/include-statement';
+import { VirtualColumns } from '@/relational/core/query/virtual-columns';
 import type { AnyColumn } from 'drizzle-orm';
 import { is, SQL } from 'drizzle-orm';
 import type { PgTable } from 'drizzle-orm/pg-core';
@@ -66,25 +67,29 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
   }
 
   async findMany<R>(opts: IRelationalQueryOptions<TRelationalConnector>): Promise<Array<R>> {
-    const queryInterface = this.getQueryInterface(opts);
+    this.assertRegistered(opts);
 
-    // Same drizzle-relational-query-versus-caller-generic boundary as `findFirst` below.
-    const rows = await queryInterface.findMany(opts.query);
+    const { connector, entityName, query } = opts;
+    const statement = IncludeStatement.build({
+      engine: 'postgres',
+      connector,
+      tableKey: entityName,
+      config: query,
+    });
+    const rows = await connector
+      .select(IncludeStatement.toSelection({ statement }))
+      .from(statement.from)
+      .orderBy(...statement.orderBy)
+      .$withCache(false);
 
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Drizzle's relational query types its rows from the schema, not from the caller's `R`
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the statement's rows follow the query, not the caller's `R`
     return rows as Array<R>;
   }
 
   async findFirst<R>(opts: IRelationalQueryOptions<TRelationalConnector>): Promise<TNullable<R>> {
-    const queryInterface = this.getQueryInterface(opts);
+    const rows = await this.findMany<R>({ ...opts, query: { ...opts.query, limit: 1 } });
 
-    // Drizzle's `findFirst` config type structurally forbids `limit` - it always fetches one row.
-    // This is the only place that knows that, so the strip happens here whatever the caller passed.
-    const queryOptions = ObjectUtility.omit({ source: opts.query, keys: ['limit'] });
-    const result = await queryInterface.findFirst(queryOptions);
-
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Drizzle's relational query types its row from the schema, not from the caller's `R`
-    return (result ?? null) as TNullable<R>;
+    return rows[0] ?? null;
   }
 
   async insert<R>(opts: IInsertOptions<TRelationalConnector>): Promise<IWriteResult<R>> {
@@ -155,10 +160,10 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
   }
 
   /**
-   * Gets the Drizzle relational-query interface, validating schema registration. The error wording
+   * Validates schema registration. The error wording
    * names the entity and lists the available keys, and a test asserts it word for word.
    */
-  private getQueryInterface(opts: IRelationalQueryOptions<TRelationalConnector>) {
+  private assertRegistered(opts: IRelationalQueryOptions<TRelationalConnector>) {
     const { connector, entityName } = opts;
     const scope = opts.scope ?? this.constructor.name;
 
@@ -168,16 +173,12 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
       });
     }
 
-    const queryInterface = connector.query[entityName];
-
-    if (!queryInterface) {
+    if (!connector.query[entityName]) {
       const availableKeys = Object.keys(connector.query);
       throw getError({
-        message: `[${scope}] Schema key mismatch | Entity name '${entityName}' not found in connector.query | Available keys: [${availableKeys.join(', ')}] | Ensure the model's TABLE_NAME matches the schema registration key`,
+        message: `[${scope}] Schema key mismatch | Entity name '${entityName}' not found in connector.query | Available keys: [${availableKeys.join(', ')}] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key`,
       });
     }
-
-    return queryInterface;
   }
 
   /** The conflict target, narrowed to Postgres columns; a column of another engine cannot name a Postgres key. */
@@ -204,6 +205,14 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
     const fields: Record<string, PgColumn | SQL | SQL.Aliased> = {};
 
     for (const [key, value] of Object.entries(opts.columns)) {
+      const mark = VirtualColumns.find({ node: value });
+
+      // A virtual column is read as its declared type says.
+      if (mark && is(value, SQL.Aliased)) {
+        fields[key] = VirtualColumns.selectionOf({ engine: 'postgres', node: value, mark });
+        continue;
+      }
+
       if (!is(value, PgColumn) && !is(value, SQL) && !is(value, SQL.Aliased)) {
         throw getError({
           message: `[toSelectedFields] Invalid column selection | '${key}' must be a Postgres column or an SQL expression`,

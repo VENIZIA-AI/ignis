@@ -11,7 +11,7 @@ import { FakeSearchDataSource } from './fake-search-connector';
 /** A `properties.hidden` name may be a nested path: field lists and results follow it. */
 @model({
   type: 'entity',
-  tableName: 'nested_setting_documents',
+  name: 'nested_setting_documents',
   settings: { properties: { hidden: ['meta.internal'] } },
 })
 class NestedDocument extends BaseSearchEntity {

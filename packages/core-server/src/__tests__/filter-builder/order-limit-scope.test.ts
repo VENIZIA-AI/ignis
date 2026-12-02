@@ -88,8 +88,8 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
     // MetadataRegistry has a private constructor and a large mixin-composed surface; only
     // getModelEntry is exercised, so this is a fixture-boundary cast.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
-      getModelEntryBySchema: () => undefined,
-      getModelEntry: () => ({
+      ambiguousSchemas: new WeakSet(),
+      getModelEntryBySchema: () => ({
         metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
       }),
     } as any);
@@ -104,8 +104,8 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
   test('explicit scope limit still overrides the model defaultLimit', () => {
     // Fixture-boundary cast - see comment on the first mock in this describe block.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
-      getModelEntryBySchema: () => undefined,
-      getModelEntry: () => ({
+      ambiguousSchemas: new WeakSet(),
+      getModelEntryBySchema: () => ({
         metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
       }),
     } as any);
@@ -119,8 +119,8 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
   test('falls back to DEFAULT_LIMIT when relation model has no defaultLimit', () => {
     // Fixture-boundary cast - see comment on the first mock in this describe block.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
-      getModelEntryBySchema: () => undefined,
-      getModelEntry: () => ({ metadata: { type: 'entity', settings: {} } }),
+      ambiguousSchemas: new WeakSet(),
+      getModelEntryBySchema: () => ({ metadata: { type: 'entity', settings: {} } }),
     } as any);
 
     const result = builder.toInclude({ include: [{ relation: 'categories' }], relations });

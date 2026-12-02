@@ -73,15 +73,16 @@ const SETTINGS = {
 };
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: { ...SETTINGS, access: { resolve: (context) => resolver(context) } },
 })
 class UpsertLiteItem extends BaseSqliteEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_UpsertLiteAssignItem`,
   type: 'entity',
   settings: {
     ...SETTINGS,
@@ -92,7 +93,6 @@ class UpsertLiteItem extends BaseSqliteEntity<typeof itemTable> {
   },
 })
 class UpsertLiteAssignItem extends BaseSqliteEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 

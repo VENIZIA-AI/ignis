@@ -2595,3 +2595,77 @@ id-column-name-never:
     steps:
       - "Pin the packages to the release before this one. Nothing else changes."
   data: Nothing stored changes.
+
+model-name-table:
+  symbols: [model, IModelMetadata.name, ModelFactory.defineEntity, BaseRelationalEntity.getTableConfig, BaseRelationalEntity.table, IModelRegistryEntry.table, IModelTable]
+  upgrade:
+    before: |-
+      @model({ type: 'entity', tableName: 'user_accounts' })
+      export class User extends BasePostgresEntity<typeof userTable> {
+        static override TABLE_NAME = 'user_accounts';
+        static override schema = userTable;
+      }
+
+      // a hand-keyed schema, keyed by the SQL table name
+      schema: { [User.TABLE_NAME]: userTable }
+    after: |-
+      @model({ type: 'entity', name: 'user_accounts' }) // optional: the class name when left out
+      export class User extends BasePostgresEntity<typeof userTable> {
+        static override schema = userTable;
+      }
+
+      User.getTableConfig(); // Drizzle's own config; the SQL name is User.table.name
+
+      // a hand-keyed schema, keyed by the model name
+      schema: { user_accounts: userTable }
+    steps:
+      - "Replace @model({ tableName: 'x' }) with @model({ name: 'x' }), or drop it to name the model by its class. Delete every static TABLE_NAME; both are refused when the class is decorated."
+      - "A model built with ModelFactory.defineEntity used to be named by its SQL table. It is now named by its class, unless @model({ name }) says otherwise: add name: '<table name>' to keep the old registry key and entity name."
+      - "A datasource schema you wrote by hand ({ [tableName]: table }) must be keyed by the model name. A datasource built from the registry needs no change."
+      - "Give every model a name of its own. Two classes with one name are refused when the second is decorated (500, naming the key and both classes). The one exception is a subclass of a model with the same Drizzle schema: it takes the name over and replaces its parent everywhere (registry, repositories, controllers, OpenAPI). A subclass with a different schema and the same name is refused."
+      - "Read the SQL table name with Model.table.name or Model.getTableConfig().name instead of TABLE_NAME. Names written into code that looked a model up by its table name (the registry, resolveModelKey) need the model name."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one, rename name back to tableName and add static TABLE_NAME where it was set."
+  data: Nothing stored changes. The model name is a code-level key; the SQL table and its migrations are the same.
+
+include-one-statement:
+  symbols: [IncludeStatement, IncludeQuery, SqliteQueryExecutor, PostgresQueryExecutor]
+  upgrade:
+    before: |-
+      // read through Drizzle's relational query API
+      await repository.find({ filter: { include: [{ relation: 'posts' }], order: ['id'] } });
+    after: |-
+      // the same call is read by one Core select; order by a column, not a position
+      await repository.find({ filter: { include: [{ relation: 'posts', scope: { order: ['createdAt DESC'] } }] } });
+    steps:
+      - "Register every table before the first read, with the exact table objects the relations use; do not change a schema object after its first read."
+      - "Check each relation: key lists not empty and equal in length, key columns on the relation's own table objects, related table registered."
+      - "Keep names that start with __ignis_ free for IGNIS, and keep the columns and relations on each level below the main table at 100 or fewer."
+      - "On PostgreSQL, do not select a column of an unsupported type on related rows (for example a two-dimensional array, money, int4range): read it in a separate query."
+      - "Replace an order by position with an order by column."
+      - "SQLite: IGNIS asks each connector once, with a tiny statement that touches no table, whether its parser accepts an order inside json_group_array. If it does, a level's order stays inside the aggregate; if not, a numbered column is added and the reader sorts by it. Each transaction's connector asks once for itself. Only a syntax error means no; any other error reaches the caller. The result rows are the same; do not depend on the form."
+      - "Remove any extras you give to an include level or a find: an entry that IGNIS did not build for a virtual column is refused, at every level, with a 500. Before, Drizzle's relational query accepted it."
+      - "On SQLite, check the version is at least 3.38.0 (window functions arrived in 3.25.0, the built-in JSON functions in 3.38.0). The version of remote and embedded builds is not confirmed."
+      - "Check the values that can differ from a plain read: PGlite bytea and custom int8, postgres-js null elements of a text array, SQLite -0.0. An application's own driver parsers are not applied to related values."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+include-shared-table-refused:
+  symbols: [FilterBuilder.toInclude, ScopeThroughLink.entryOf]
+  upgrade:
+    before: |-
+      // two models over one Drizzle table, included from a third
+      include: [{ relation: 'sharedItems' }]
+    after: |-
+      // one model per table
+      include: [{ relation: 'items' }]
+    steps:
+      - "Give each table that an include reaches one model. If two models must share a table, read one of them with its own query."
+      - "A model is found for an included table by its schema only; there is no look-up by the SQL table name any more. A schema you wrote by hand with two table objects for one SQL table is refused at every level of an include, a leaf too."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.

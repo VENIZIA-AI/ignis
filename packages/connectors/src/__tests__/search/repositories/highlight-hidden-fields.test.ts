@@ -15,7 +15,7 @@ import { PersistableSearchRepository } from '@/search/typesense/repositories';
  */
 @model({
   type: 'entity',
-  tableName: 'highlight_documents',
+  name: 'highlight_documents',
   settings: { properties: { hidden: ['secret'] } },
 })
 class HighlightDocument extends BaseSearchEntity {

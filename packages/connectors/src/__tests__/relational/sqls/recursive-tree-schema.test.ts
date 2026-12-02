@@ -68,8 +68,8 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
       }),
     );
 
-    expect(sqlText).toContain('WHERE "id" = $2 AND (deleted_at IS NULL) UNION ALL');
-    expect(sqlText).toContain('AND (t.deleted_at IS NULL)');
+    expect(sqlText).toContain('WHERE "id" = $2 AND (deleted_at IS NULL\n) UNION ALL');
+    expect(sqlText).toContain('AND (t.deleted_at IS NULL\n)');
     expect(sqlText.match(/deleted_at IS NULL/g)).toHaveLength(2);
   });
 
@@ -103,7 +103,7 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
       }),
     );
 
-    expect(sqlText).toContain('WHERE "id" = ? AND (deleted_at IS NULL) UNION ALL');
+    expect(sqlText).toContain('WHERE "id" = ? AND (deleted_at IS NULL\n) UNION ALL');
   });
 });
 

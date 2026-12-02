@@ -3,6 +3,9 @@ import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { PGlite } from '@electric-sql/pglite';
+import { drizzle } from 'drizzle-orm/pglite';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 
 const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -75,34 +78,10 @@ const createFakeConnector = () => {
   };
 };
 
-/** Fake `connector.query[entityName]` interface, recording the config object each call receives. */
-const createFakeQueryConnector = (opts: {
-  entries: Record<string, unknown>;
-  findManyResult?: unknown[];
-  findFirstResult?: unknown;
-}) => {
-  const calls: { findMany?: unknown; findFirst?: unknown } = {};
-  const query: Record<string, unknown> = {};
-
-  const entriesKeys = Object.keys(opts.entries);
-
-  for (const entityName of entriesKeys) {
-    query[entityName] = {
-      findMany: (config: unknown) => {
-        calls.findMany = config;
-
-        return Promise.resolve(opts.findManyResult ?? []);
-      },
-      findFirst: (config: unknown) => {
-        calls.findFirst = config;
-
-        return Promise.resolve(opts.findFirstResult ?? null);
-      },
-    };
-  }
-
-  return { calls, connector: { query } };
-};
+/** Fake connector whose `query` only lists the registered entities: the executors check that list and read nothing else of it. */
+const createFakeQueryConnector = (opts: { entries: Record<string, unknown> }) => ({
+  connector: { query: { ...opts.entries } },
+});
 
 describe('PostgresQueryExecutor', () => {
   test('select applies where, orderBy, limit and offset in order', async () => {
@@ -276,41 +255,51 @@ describe('PostgresQueryExecutor', () => {
     expect(result).toEqual({ count: 3, rows: [] });
   });
 
-  test('findMany reaches connector.query[entityName].findMany with the query passed through', async () => {
-    const { connector, calls } = createFakeQueryConnector({
-      entries: { users: {} },
-      findManyResult: [{ id: 1 }],
-    });
-    const query = { where: sql`1 = 1`, limit: 5 };
+  /** A real connector over two users: the read runs the statement the executor builds. */
+  const withUsers = async <Result>(
+    task: (connector: TRelationalConnector) => Promise<Result>,
+  ): Promise<Result> => {
+    const client = new PGlite();
+    await client.exec(
+      "create table users (id serial primary key, email varchar(255) not null); insert into users values (1, 'a'), (2, 'b')",
+    );
 
-    const postgresQueryExecutor = new PostgresQueryExecutor();
-    const rows = await postgresQueryExecutor.findMany({
-      connector: connector as never,
-      entityName: 'users',
-      query,
-    });
+    try {
+      const result2 = await task(drizzle({ client, schema: { users: usersTable } }));
 
-    expect(calls.findMany).toBe(query);
-    expect(rows).toEqual([{ id: 1 }]);
+      return result2;
+    } finally {
+      await client.close();
+    }
+  };
+
+  test('findMany runs the query as one Core select of the registered table', async () => {
+    const query = { orderBy: [sql`id desc`], limit: 5 };
+    const rows = await withUsers((connector) =>
+      new PostgresQueryExecutor().findMany({ connector, entityName: 'users', query }),
+    );
+
+    expect(rows).toEqual([
+      { id: 2, email: 'b' },
+      { id: 1, email: 'a' },
+    ]);
   });
 
-  test('findFirst strips limit before reaching connector.query[entityName].findFirst', async () => {
-    const { connector, calls } = createFakeQueryConnector({
-      entries: { users: {} },
-      findFirstResult: { id: 1 },
-    });
-    const where = sql`1 = 1`;
+  test('findFirst reads one row whatever limit the query holds, or null', async () => {
+    const results = await withUsers(async (connector) => {
+      const executor = new PostgresQueryExecutor();
+      const query = { orderBy: [sql`id asc`], limit: 5 };
+      const first = await executor.findFirst({ connector, entityName: 'users', query });
+      const none = await executor.findFirst({
+        connector,
+        entityName: 'users',
+        query: { where: sql`false` },
+      });
 
-    const postgresQueryExecutor = new PostgresQueryExecutor();
-    const result = await postgresQueryExecutor.findFirst({
-      connector: connector as never,
-      entityName: 'users',
-      query: { where, limit: 1 },
+      return [first, none];
     });
 
-    expect(calls.findFirst).toEqual({ where });
-    expect(Object.keys(calls.findFirst as object)).not.toContain('limit');
-    expect(result).toEqual({ id: 1 });
+    expect(results).toEqual([{ id: 1, email: 'a' }, null]);
   });
 
   test('findMany throws a schema key mismatch error naming the entity and available keys', async () => {
@@ -323,7 +312,7 @@ describe('PostgresQueryExecutor', () => {
         query: {},
       }),
       message:
-        "[PostgresQueryExecutor] Schema key mismatch | Entity name 'users' not found in connector.query | Available keys: [articles] | Ensure the model's TABLE_NAME matches the schema registration key",
+        "[PostgresQueryExecutor] Schema key mismatch | Entity name 'users' not found in connector.query | Available keys: [articles] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key",
     });
   });
 

@@ -14,7 +14,6 @@ const table = pgTable('single_build_fixture', {
 
 class SingleBuildFixtureEntity extends BasePostgresEntity {
   static override schema = table;
-  static override TABLE_NAME = 'single_build_fixture';
 }
 
 const buildSetup = (opts: { result: unknown }) => {

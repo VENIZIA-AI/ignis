@@ -53,6 +53,7 @@ export const itemShape: [
 let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = () => ({});
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     access: { resolve: (context) => resolver(context) },
@@ -60,19 +61,16 @@ let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = ()
   },
 })
 class ScopedItem extends BaseSqliteEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: `${TABLE_NAME}_OpenItem`, type: 'entity' })
 class OpenItem extends BaseSqliteEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: `${TABLE_NAME}_PlainItem`, type: 'entity' })
 class PlainItem extends BaseSqliteEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 

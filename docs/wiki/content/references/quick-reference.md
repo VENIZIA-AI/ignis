@@ -177,7 +177,7 @@ export type TUser = TEntityObject<typeof User>;
 ```
 
 **Key Properties:**
-- `static TABLE_NAME` - Database table name, read off the table
+- `static getTableConfig()` - Drizzle's table config (SQL name, and the schema on PostgreSQL), read off the table
 - `static schema` - The Drizzle table
 - `static relations` - Relations resolver, built from the `relations` option (`one` and `many`)
 - `static AUTHORIZATION_SUBJECT` - Authorization subject, a `string` (`@model` settings `authorize.principal`, else the parent's value or the class name)

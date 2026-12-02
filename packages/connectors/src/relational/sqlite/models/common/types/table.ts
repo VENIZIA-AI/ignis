@@ -39,7 +39,6 @@ export type TTableInsert<T extends TTableSchemaWithId> = T['$inferInsert'];
 
 /** Static schema + relations contract every entity model implements. */
 export interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-  TABLE_NAME?: string;
   schema: Schema;
   relations?: TValueOrResolver<Array<TRelationConfig>>;
 }

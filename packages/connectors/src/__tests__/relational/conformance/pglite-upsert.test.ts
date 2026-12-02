@@ -94,15 +94,16 @@ const SETTINGS = {
 };
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: { ...SETTINGS, access: { resolve: (context) => resolver(context) } },
 })
 class UpsertItem extends BasePostgresEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_UpsertAssignItem`,
   type: 'entity',
   settings: {
     ...SETTINGS,
@@ -113,13 +114,11 @@ class UpsertItem extends BasePostgresEntity<typeof itemTable> {
   },
 })
 class UpsertAssignItem extends BasePostgresEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: NND_TABLE, type: 'entity' })
 class UpsertNnd extends BasePostgresEntity<typeof nndTable> {
-  static override TABLE_NAME = NND_TABLE;
   static override schema = nndTable;
 }
 

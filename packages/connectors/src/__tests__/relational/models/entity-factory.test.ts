@@ -294,8 +294,8 @@ class StrayDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
 class StrayOwnerRepository extends PGliteRepository<typeof StrayOwnerTable, StrayDataSource> {}
 
 describe('ModelFactory.defineEntity - the class', () => {
-  test('takes TABLE_NAME from the table, so the name is stated once', () => {
-    expect(EntityPolicy.TABLE_NAME).toBe('EntityPolicy');
+  test('reads the table from Drizzle, so it is stated once', () => {
+    expect(EntityPolicy.getTableConfig().name).toBe('EntityPolicy');
     expect(getTableName(EntityPolicy.schema)).toBe('EntityPolicy');
     expect(new EntityPolicy().name).toBe('EntityPolicy');
   });
