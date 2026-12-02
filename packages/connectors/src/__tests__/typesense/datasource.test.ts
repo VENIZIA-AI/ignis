@@ -53,7 +53,7 @@ class FakeTypesenseConnector {
 const asTypesenseConnector = (fake: FakeTypesenseConnector): TypesenseConnector => fake as any;
 
 // Prefixed, and every fixture datasource name in this package must stay unique: the registry keys
-// `datasources` by the CLASS NAME and the whole suite shares one realm-anchored
+// `datasources` also under a string equal to the CLASS NAME, and the whole suite shares one realm-anchored
 // MetadataRegistry, so a same-named class in another test file merges its models into this one's
 // set. `AppSearchDataSource` did exactly that with search/repositories/integration-wiring.test.ts.
 class TypesenseAppSearchDataSource extends TypesenseDataSource {}

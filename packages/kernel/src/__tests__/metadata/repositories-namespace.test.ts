@@ -13,7 +13,7 @@ class Item extends AbstractEntity {
   static schema = { table: 'items' };
 
   getSchema<T = unknown>(): T {
-    return {} as T;
+    return JSON.parse('{}');
   }
 }
 
@@ -21,7 +21,7 @@ class Other extends AbstractEntity {
   static schema = { table: 'others' };
 
   getSchema<T = unknown>(): T {
-    return {} as T;
+    return JSON.parse('{}');
   }
 }
 

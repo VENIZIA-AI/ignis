@@ -22,7 +22,7 @@ class Widget extends AbstractEntity {
   static relations = () => ['widget-relation'];
 
   getSchema<T = unknown>(): T {
-    return {} as T;
+    return JSON.parse('{}');
   }
 }
 
@@ -30,7 +30,7 @@ class Gadget extends AbstractEntity {
   static schema = { table: 'gadgets' };
 
   getSchema<T = unknown>(): T {
-    return {} as T;
+    return JSON.parse('{}');
   }
 }
 
@@ -39,13 +39,13 @@ class Titled extends AbstractEntity {
   static relations = () => ['titled-relation'];
 
   getSchema<T = unknown>(): T {
-    return {} as T;
+    return JSON.parse('{}');
   }
 }
 
 class SchemaLess extends AbstractEntity {
   getSchema<T = unknown>(): T {
-    return {} as T;
+    return JSON.parse('{}');
   }
 }
 

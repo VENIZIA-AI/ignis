@@ -135,7 +135,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
       expect(schema['Product']).toBeUndefined();
     });
 
-    // `datasources` keeps its models by the datasource CLASS NAME, so a same-named class in another
+    // `datasources` also finds the models attached under a string equal to the datasource's name, so a same-named class in another
     // test file merges its models into this one's set - and the whole suite shares one
     // realm-anchored MetadataRegistry. An exact set, not a spot check: a spot check stays green
     // through a merge and leaves the collision to be discovered by whichever assertion the next
