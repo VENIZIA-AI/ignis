@@ -241,11 +241,11 @@ this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
 - The principal is the model's `@model({ settings: { authorize: { principal: '...' } } })` value. A model with no principal is not checked.
 - The resource named in the message is the principal only, never data.
 - Includes are always judged by the default enforcer, even on a route using a non-default `enforcerName`.
-- With `domainResolver` set, the domain is resolved once per request as the route middleware does; the per-route `spec.domain` does not apply to includes, because an include has no route spec.
+- With `domainResolver` set, the domain is resolved once per request, as the route middleware does. The per-route `spec.domain` does not apply to includes, because an include has no route spec. With a per-route `spec.domain` and no global resolver, the include is judged system-wide, so a tenant-only grant is refused.
 
 **Why a request that worked before now gives 403**
 
-- AuthorizeComponent is now registered: before, the include fetched related models with no check.
+- Requests that include related models may now return 403: this release checks includes, while before, related models were fetched with no check.
 - Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}`, `Order` principal `order`, `Invoice` principal `invoice`. A sales role with a read rule on `order` only gets 403; with a read rule on `invoice` too, 200 with the invoices.
 - Not checked yet: a model reached only by a relation path in a where filter.
 

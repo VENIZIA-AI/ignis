@@ -280,7 +280,7 @@ The refusal is 403 with code `core.authorization.denied` and a message like `[in
 | Rule | Behavior |
 | --- | --- |
 | Rules used | The ones the route middleware uses: the always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered |
-| Rule building | Rules built for the route are reused, otherwise built once per request |
+| Rule building | Rules the route built are reused only when the route uses the default enforcer. Otherwise the include builds its own rules once per request. |
 | Rule building under concurrency | Built once per request even when two reads of the request run at the same time (one shared build per enforcer) |
 | `evaluate` | Runs once per distinct model |
 | No request, scoped frame | 403 |
@@ -288,7 +288,7 @@ The refusal is 403 with code `core.authorization.denied` and a message like `[in
 
 ### Domain
 
-When the global `domainResolver` option is set, it is resolved once per request exactly as the route middleware does and passed to `evaluate` (a multi-tenant app grants read in the tenant's domain). The per-route `spec.domain` does not apply to includes, because an include has no route spec. With no `domainResolver`, no domain is passed.
+When the global `domainResolver` option is set, it is resolved once per request, the same way the route middleware does, and passed to `evaluate`. A per-route `spec.domain` does not apply to includes, because an include has no route spec. With a per-route `spec.domain` and no global `domainResolver`, the include is judged with no domain, which scoped Casbin treats as system-wide, so a grant that holds only in a tenant is refused with 403, not leaked. With no `domainResolver`, no domain is passed.
 
 ### Enforcer
 

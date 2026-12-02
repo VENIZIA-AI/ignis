@@ -281,9 +281,9 @@ Because these edges are ordinary per-principal, per-request state, freshness is 
 |Action|`read`, asked of the default enforcer for every related model, at every include level, before any SQL runs|
 |Subjects|Each model is asked once; `evaluate` runs once per distinct model|
 |Principal|The model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value; a model with no principal is not checked|
-|Rules|Same as the route middleware: always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered; route rules are reused, otherwise built once per request (one shared build per enforcer, even for two concurrent reads)|
+|Rules|Same as the route middleware: always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered; route rules are reused only when the route uses the default enforcer, otherwise built once per request (one shared build per enforcer, even for two concurrent reads)|
 |Enforcer|Always the default enforcer, even for a route on a non-default `enforcerName`|
-|Domain|With a global `domainResolver`, resolved once per request exactly as the route does and passed to `evaluate`; the per-route `spec.domain` does not apply (an include has no route spec); with no `domainResolver`, no domain is passed|
+|Domain|With a global `domainResolver`, the domain is resolved once per request as the route does and passed to `evaluate`; the resolver runs again for the include, so when a route is authorized too it runs twice per request: it must be cheap and pure. The per-route `spec.domain` does not apply. With a per-route `spec.domain` and no global resolver, the include is judged system-wide, so a tenant-only grant is refused. With no `domainResolver`, no domain is passed.|
 |No signed-in user|401|
 |No request (background job)|403 in a scoped frame; allowed in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason); a read outside every frame is also 403|
 |Ranged read (`shouldQueryRange`)|No statement runs if any included model is refused, count included|

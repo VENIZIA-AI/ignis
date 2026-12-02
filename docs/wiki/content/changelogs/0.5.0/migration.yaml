@@ -2854,10 +2854,10 @@ include-read-permission:
     steps:
       - "A request that worked before may now get 403: the include check requires a read rule for the principal of every model clients include."
       - "Add a read rule for the principal of every included model, in the tenant domain when a domainResolver is set."
-      - "Only a background job with no request runs in a SYSTEM frame, never client reads: a read with no request is 403 in a scoped frame and allowed only in a SYSTEM frame."
+      - "A read with no request, such as a background job, is 403 in a scoped frame. Run only such a job in a SYSTEM frame (Execution.run with mode ExecutionModes.SYSTEM and a reason), never a client read."
       - "A model without a principal in its @model authorize settings is not checked."
       - "A model reached only by a relation path in a where filter is not checked yet."
   downgrade:
     steps:
-      - Pin kernel, connectors and ignis to the release before this one.
+      - Pin @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one.
   data: Nothing stored changes.

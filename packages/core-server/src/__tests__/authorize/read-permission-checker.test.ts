@@ -17,6 +17,7 @@ import {
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
 import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { Context } from 'hono';
 import { createFreshRegistry, createMockContext, TestAuthorizationEnforcer } from './helpers';
 
 /**
@@ -49,11 +50,18 @@ const setup = (opts: { options?: Partial<IAuthorizeOptions>; withEnforcer?: bool
   AuthorizeReadChecker.install();
 };
 
-const held = { context: undefined };
+let held: Context | undefined;
 
-const asRequest = (context: ReturnType<typeof createMockContext>) => {
-  Reflect.set(held, 'context', context);
-  RequestContextRegistry.setResolver({ resolver: () => Reflect.get(held, 'context') });
+/** A real Hono context carrying what the mock context holds, so the registry resolver is typed as it is in production. */
+const asRequest = (mock: ReturnType<typeof createMockContext>) => {
+  const context = new Context(new Request('http://localhost/test'));
+
+  for (const [key, value] of mock._store) {
+    context.set(key, value);
+  }
+
+  held = context;
+  RequestContextRegistry.setResolver({ resolver: () => held });
 };
 
 const rejection = async (task: () => Promise<unknown>): Promise<unknown> => {
