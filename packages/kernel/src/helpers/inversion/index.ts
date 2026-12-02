@@ -16,4 +16,5 @@ export {
 
 export * from './common';
 export * from './container';
+export * from './registries';
 export * from './registry';

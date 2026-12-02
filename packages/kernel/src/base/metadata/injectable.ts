@@ -29,11 +29,9 @@ export const injectable = <ApplicationType = unknown>(
     }
 
     const registry = MetadataRegistry.getInstance();
-    registry.setArtifactMetadata({ target, metadata: opts });
-
     // Discovery happens HERE, at import time. A boot-time filesystem scan cannot see a compiled
     // single-file binary, and a class exists at run time only because something imported it.
-    registry.addDiscoveredArtifact({ target });
+    registry.artifacts.register({ target, metadata: opts });
 
     // The key this class WOULD get; `registerArtifact` overwrites it with the one actually bound.
     registry.setBindingKey({
@@ -115,7 +113,7 @@ export const configuration = <ApplicationType = unknown>(
 /** Marks a component method as the provider of `key`. `registerArtifacts` binds the key to a lazy provider that resolves the component and calls the method; SINGLETON unless `scope` says otherwise. */
 export const provide = (opts: { key: TBindingKey; scope?: TBindingScope }): MethodDecorator => {
   return (target, propertyKey) => {
-    MetadataRegistry.getInstance().addProvideMetadata({
+    MetadataRegistry.getInstance().artifacts.addProvide({
       target: target.constructor,
       metadata: {
         methodName: propertyKey,

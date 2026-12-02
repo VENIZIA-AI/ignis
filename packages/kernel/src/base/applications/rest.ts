@@ -575,7 +575,7 @@ export abstract class RestApplication<
     opts?: TMixinOpts;
   }): Binding<Base> {
     const { target, namespace, defaultScope, caller } = opts;
-    const declared = MetadataRegistry.getInstance().getArtifactMetadata({ target });
+    const declared = MetadataRegistry.getInstance().artifacts.get({ target });
 
     if (
       this.runningApplicationHook &&
@@ -776,13 +776,13 @@ export abstract class RestApplication<
           targets.map((target) => ({
             target,
             namespace,
-            binding: registry.getArtifactMetadata({ target })?.binding,
+            binding: registry.artifacts.get({ target })?.binding,
           })),
         ),
         ...custom.map(({ target, definition }) => ({
           target,
           namespace: definition.namespace,
-          binding: registry.getArtifactMetadata({ target })?.binding,
+          binding: registry.artifacts.get({ target })?.binding,
         })),
       ],
     });
@@ -868,13 +868,13 @@ export abstract class RestApplication<
   private bindProvidedKeys(opts: { target: TClass<unknown> }): void {
     const { target } = opts;
     const registry = MetadataRegistry.getInstance();
-    const provides = registry.getProvideMetadata({ target });
+    const provides = registry.artifacts.provides({ target });
 
     if (provides.length === 0) {
       return;
     }
 
-    const declared = registry.getArtifactMetadata({ target });
+    const declared = registry.artifacts.get({ target });
     const defaultNamespace = declared?.type
       ? ArtifactNamespaces.resolve({ type: declared.type })
       : BindingNamespaces.COMPONENT;
