@@ -16,7 +16,7 @@ import { FakeSearchDataSource } from './repositories/fake-search-connector';
  */
 @model({
   type: 'entity',
-  tableName: 'first_refusal_documents',
+  name: 'first_refusal_documents',
   settings: { properties: { hidden: ['secret'] } },
 })
 class FirstRefusalDocument extends BaseSearchEntity {

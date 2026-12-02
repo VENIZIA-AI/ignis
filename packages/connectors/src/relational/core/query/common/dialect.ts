@@ -1,5 +1,7 @@
 import type {
   IModelAccessThroughSettings,
+  IModelRegistryEntry,
+  IVirtualColumn,
   ScopeFilters,
   TDrizzleQueryOptions,
   TFilter,
@@ -22,7 +24,11 @@ import type { ITransformedUpdateData } from './update';
 /** The engine-neutral query-dialect surface a repository consumes via `dataSource.getQueryDialect()`, never constructed inside the repository. */
 export interface IRelationalQueryDialect {
   /** The relations a schema declares, by name. */
-  resolveRelations(opts: { schema: TTableSchemaWithId }): Record<string, TRelationConfig>;
+  resolveRelations(opts: {
+    schema: TTableSchemaWithId;
+    /** The model the schema is read as, for a table that several models share. */
+    modelEntry?: IModelRegistryEntry;
+  }): Record<string, TRelationConfig>;
   /** The relation one `include` entry names; throws the query's refusal of a malformed entry or an undeclared relation. */
   resolveInclusion(opts: { inclusion: unknown; relations: Record<string, TRelationConfig> }): {
     relationName: string;
@@ -35,7 +41,15 @@ export interface IRelationalQueryDialect {
     tableName: string;
   }): Error;
   /** The fields the model of a schema hides. */
-  resolveHiddenProperties(opts: { schema: TTableSchemaWithId }): Set<string>;
+  resolveHiddenProperties(opts: {
+    schema: TTableSchemaWithId;
+    modelEntry?: IModelRegistryEntry;
+  }): Set<string>;
+  /** The virtual columns the model of a schema declares, by name; a dialect that does not answer has none. */
+  resolveVirtual?(opts: {
+    schema: TTableSchemaWithId;
+    modelEntry?: IModelRegistryEntry;
+  }): Record<string, IVirtualColumn> | undefined;
   /** The engine's update transform; an engine without one leaves it out. */
   readonly updateBuilder?: RelationalUpdateBuilder;
   mergeFilter<T>(opts: { defaultFilter?: TFilter<T>; userFilter?: TFilter<T> }): TFilter<T>;
@@ -44,6 +58,8 @@ export interface IRelationalQueryDialect {
     tableName: string;
     schema: Schema;
     filter: TFilter<TTableObject<Schema>>;
+    /** The model the schema is read as, for a table that several models share. */
+    modelEntry?: IModelRegistryEntry;
   }): TDrizzleQueryOptions;
   toWhere<Schema extends TTableSchemaWithId>(opts: {
     tableName: string;

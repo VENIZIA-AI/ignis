@@ -148,6 +148,7 @@ let currentReviewTenant: TTenantState = 'tenant-a';
 let includeCalls: Array<unknown> = [];
 
 @model({
+  name: MERCHANT_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -164,12 +165,12 @@ let includeCalls: Array<unknown> = [];
   },
 })
 class ScopeIncludeMerchantEntity extends BasePostgresEntity<typeof merchantTable> {
-  static override TABLE_NAME = MERCHANT_TABLE;
   static override schema = merchantTable;
   static override relations = (): TRelationConfig[] => merchantRelationsConfig;
 }
 
 @model({
+  name: PRODUCT_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -190,20 +191,19 @@ class ScopeIncludeMerchantEntity extends BasePostgresEntity<typeof merchantTable
   },
 })
 class ScopeIncludeProductEntity extends BasePostgresEntity<typeof productTable> {
-  static override TABLE_NAME = PRODUCT_TABLE;
   static override schema = productTable;
   static override relations = (): TRelationConfig[] => productRelationsConfig;
 }
 
 /** No `settings.access` at all - the control group for "a child with no access is unaffected". */
-@model({ type: 'entity' })
+@model({ name: PRODUCT_OPEN_TABLE, type: 'entity' })
 class ScopeIncludeProductOpenEntity extends BasePostgresEntity<typeof productOpenTable> {
-  static override TABLE_NAME = PRODUCT_OPEN_TABLE;
   static override schema = productOpenTable;
   static override relations = (): TRelationConfig[] => productOpenRelationsConfig;
 }
 
 @model({
+  name: PRODUCT_ALLOW_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -216,12 +216,12 @@ class ScopeIncludeProductOpenEntity extends BasePostgresEntity<typeof productOpe
   },
 })
 class ScopeIncludeProductAllowEntity extends BasePostgresEntity<typeof productAllowTable> {
-  static override TABLE_NAME = PRODUCT_ALLOW_TABLE;
   static override schema = productAllowTable;
   static override relations = (): TRelationConfig[] => productAllowRelationsConfig;
 }
 
 @model({
+  name: REVIEW_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -236,7 +236,6 @@ class ScopeIncludeProductAllowEntity extends BasePostgresEntity<typeof productAl
   },
 })
 class ScopeIncludeReviewEntity extends BasePostgresEntity<typeof reviewTable> {
-  static override TABLE_NAME = REVIEW_TABLE;
   static override schema = reviewTable;
   static override relations = (): TRelationConfig[] => [];
 }

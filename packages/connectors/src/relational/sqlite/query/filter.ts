@@ -4,6 +4,7 @@ import type { TTableColumns } from '@/relational/core/models/common';
 import { FilterBuilder } from '@/relational/core/query/filter';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import type { SQL } from 'drizzle-orm';
+import type { IOrderRecord } from '@/relational/core/query/order-records';
 import { sql, StringChunk } from 'drizzle-orm';
 import { SqliteJsonPathUtility } from './json-path';
 import { SqliteQueryOperators } from './operators';
@@ -106,5 +107,20 @@ export class SqliteFilterBuilder extends FilterBuilder {
     chunks.push(SORT_DIRECTIONS[direction]);
 
     return sql.fromList(chunks);
+  }
+
+  protected override buildJsonOrderValue(opts: {
+    key: string;
+    columns: TTableColumns;
+    tableName: string;
+  }): Pick<IOrderRecord, 'column' | 'expression'> {
+    const { column, path } = this.validateJsonColumn({ ...opts, methodName: 'buildJsonOrderBy' });
+
+    return {
+      column,
+      expression: sql.fromList(
+        SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path }),
+      ),
+    };
   }
 }

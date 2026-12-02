@@ -1,7 +1,10 @@
-import type { TRequestFilterClause } from '@venizia/ignis-kernel';
+import type { IVirtualColumn, TRequestFilterClause } from '@venizia/ignis-kernel';
 import { EchoUtility } from '@/common/internal';
 import { ScopeThroughLink } from '@/relational/core/scope/through';
 import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
+import { OrderRecords } from './order-records';
+import { VirtualColumns } from './virtual-columns';
+import type { IOrderRecord } from './order-records';
 import type {
   TDrizzleQueryOptions,
   TFields,
@@ -30,7 +33,7 @@ import type {
   TRelationConfig,
   TTableColumns,
 } from '@/relational/core/models/common';
-import { type MetadataRegistry } from '@venizia/ignis-kernel';
+import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
@@ -43,10 +46,14 @@ import {
   inArray,
   is,
   isNull,
+  isSQLWrapper,
   not,
   or,
+  Param,
+  Placeholder,
   sql,
   Column,
+  Table,
   type AnyColumn,
   type SQL,
   type SQLWrapper,
@@ -116,10 +123,7 @@ export abstract class FilterBuilder extends BaseHelper {
    * Per-schema memo of resolved relations. `@model` settings are
    * immutable after boot, so the lookup and resolver run once per schema.
    */
-  private readonly _relationsCache = new WeakMap<
-    TTableSchemaWithId,
-    Record<string, TRelationConfig>
-  >();
+  private readonly _relationsCache = new WeakMap<object, Record<string, TRelationConfig>>();
 
   /** `asc`/`desc` allocate an SQL node (~75 ns) that drizzle never mutates - built once per column or expression. */
   private readonly _orderNodeCache = new WeakMap<AnyColumn | SQLWrapper, { asc: SQL; desc: SQL }>();
@@ -297,9 +301,8 @@ export abstract class FilterBuilder extends BaseHelper {
   }
 
   /**
-   * Resolves hidden properties from the relation's SCHEMA object, falling back to its SQL table name -
-   * `toInclude` has the schema and no class reference. A table claimed by two models answers by name
-   * only, since the schema no longer names one of them.
+   * Resolves hidden properties from the relation's SCHEMA object - `toInclude` has the schema and no class reference.
+   * A table claimed by two models is refused, since the schema names neither; a caller that knows its model passes `modelEntry`.
    */
   resolveHiddenProperties(opts: {
     schema: TTableSchemaWithId;
@@ -308,6 +311,36 @@ export abstract class FilterBuilder extends BaseHelper {
     const modelEntry = opts.modelEntry ?? ScopeThroughLink.entryOf({ schema: opts.schema });
 
     return new Set(modelEntry?.metadata?.settings?.properties?.hidden ?? []);
+  }
+
+  /** The virtual columns the model of a schema declares, by name. A hidden one is left out, so it is an unknown name like any other. */
+  resolveVirtual(opts: {
+    schema: TTableSchemaWithId;
+    modelEntry?: TResolvedModelEntry;
+  }): Record<string, IVirtualColumn> | undefined {
+    // A table several models share has no virtual columns to name without its model: the key is then an unknown one, as for any other refusal.
+    const isShared = MetadataRegistry.getInstance().ambiguousSchemas.has(opts.schema);
+    const entry =
+      opts.modelEntry ?? (isShared ? undefined : ScopeThroughLink.entryOf({ schema: opts.schema }));
+    const declared = entry?.metadata?.settings?.properties?.virtual;
+
+    if (!declared) {
+      return undefined;
+    }
+
+    // A schema the app gave by hand skips discovery, so a level of an include is checked here, once.
+    if (entry && is(opts.schema, Table)) {
+      VirtualColumns.assertEntry({
+        model: entry.target.name,
+        virtual: declared,
+        table: opts.schema,
+        relationsResolver: entry.relationsResolver,
+      });
+    }
+
+    const hidden = this.resolveHiddenProperties({ schema: opts.schema, modelEntry: entry });
+
+    return Object.fromEntries(Object.entries(declared).filter(([name]) => !hidden.has(name)));
   }
 
   /** Resolves default filter for a schema from MetadataRegistry. */
@@ -488,26 +521,30 @@ export abstract class FilterBuilder extends BaseHelper {
   }
 
   /** Resolves relation configurations for a schema from MetadataRegistry. Memoized per schema. */
-  resolveRelations(opts: { schema: TTableSchemaWithId }): Record<string, TRelationConfig> {
-    const { schema } = opts;
+  resolveRelations(opts: {
+    schema: TTableSchemaWithId;
+    modelEntry?: TResolvedModelEntry;
+  }): Record<string, TRelationConfig> {
+    const { schema, modelEntry } = opts;
+    const key = modelEntry ?? schema;
 
-    const cached = this._relationsCache.get(schema);
+    const cached = this._relationsCache.get(key);
 
     if (cached) {
       return cached;
     }
 
-    const resolved = this.resolveRelationsUncached({ schema });
-    this._relationsCache.set(schema, resolved);
+    const resolved = this.resolveRelationsUncached({ schema, modelEntry });
+    this._relationsCache.set(key, resolved);
 
     return resolved;
   }
 
   private resolveRelationsUncached(opts: {
     schema: TTableSchemaWithId;
+    modelEntry?: TResolvedModelEntry;
   }): Record<string, TRelationConfig> {
-    const { schema } = opts;
-    const modelEntry = ScopeThroughLink.entryOf({ schema });
+    const modelEntry = opts.modelEntry ?? ScopeThroughLink.entryOf({ schema: opts.schema });
 
     if (!modelEntry?.relationsResolver) {
       return {};
@@ -521,6 +558,8 @@ export abstract class FilterBuilder extends BaseHelper {
     tableName: string;
     schema: Schema;
     filter: TFilter<TTableObject<Schema>>;
+    /** The model the schema is read as; a table that several models share has no model of its own to find. */
+    modelEntry?: TResolvedModelEntry;
   }): TDrizzleQueryOptions {
     if (!opts.filter) {
       return {};
@@ -542,7 +581,10 @@ export abstract class FilterBuilder extends BaseHelper {
       ...(order && { orderBy: this.toOrderBy({ tableName, schema, order }) }),
       ...(where && { where: this.toWhere({ tableName, schema, where }) }),
       ...(include && {
-        with: this.toInclude({ include, relations: this.resolveRelations({ schema }) }),
+        with: this.toInclude({
+          include,
+          relations: this.resolveRelations({ schema, modelEntry: opts.modelEntry }),
+        }),
       }),
     };
   }
@@ -636,7 +678,13 @@ export abstract class FilterBuilder extends BaseHelper {
     const column = Object.hasOwn(columns, key) ? columns[key] : undefined;
 
     if (!column) {
-      throw this.columnNotFoundError({ clause: 'where', key, tableName });
+      throw (
+        VirtualColumns.readOnlyError({
+          virtual: this.resolveVirtual({ schema }),
+          key,
+          clause: 'where',
+        }) ?? this.columnNotFoundError({ clause: 'where', key, tableName })
+      );
     }
 
     const operand = DateOperandUtility.isDateColumn({ column })
@@ -759,14 +807,27 @@ export abstract class FilterBuilder extends BaseHelper {
       }
 
       if (JsonPathUtility.isJsonPath({ key })) {
-        orderBy.push(this.buildJsonOrderBy({ key, direction, columns, tableName }));
+        const node = this.buildJsonOrderBy({ key, direction, columns, tableName });
+        const extraction = this.buildJsonOrderValue({ key, columns, tableName });
+
+        if (extraction) {
+          OrderRecords.addNode({ node, record: { ...extraction, direction } });
+        }
+
+        orderBy.push(node);
         continue;
       }
 
       const column = Object.hasOwn(columns, key) ? columns[key] : undefined;
 
       if (!column) {
-        throw this.columnNotFoundError({ clause: 'order', key, tableName });
+        throw (
+          VirtualColumns.readOnlyError({
+            virtual: this.resolveVirtual({ schema }),
+            key,
+            clause: 'order',
+          }) ?? this.columnNotFoundError({ clause: 'order', key, tableName })
+        );
       }
 
       namesId ||= column === idColumn;
@@ -808,6 +869,7 @@ export abstract class FilterBuilder extends BaseHelper {
     if (!pair) {
       pair = { asc: asc(target), desc: desc(target) };
       this._orderNodeCache.set(target, pair);
+      OrderRecords.add({ target, pair });
     }
 
     return direction === Sorts.DESC ? pair.desc : pair.asc;
@@ -1014,11 +1076,46 @@ export abstract class FilterBuilder extends BaseHelper {
       }
 
       // Same overload split as `eq` below: `inArray` types a `Column` and an SQL fragment separately, and no overload takes the union.
-      return is(column, Column) ? inArray(column, value) : inArray(column, value);
+      const membership = is(column, Column) ? inArray(column, value) : inArray(column, value);
+
+      return this.toGroupedCondition({ operand: value, condition: membership });
     }
 
     // Drizzle types a `Column` and an SQL fragment as separate overloads, and no overload takes the union.
-    return is(column, Column) ? eq(column, value) : eq(column, value);
+    const condition = is(column, Column) ? eq(column, value) : eq(column, value);
+
+    return this.toGroupedCondition({ operand: value, condition });
+  }
+
+  /**
+   * A comparison whose operand holds SQL stays one condition beside the others: it is bracketed whole. The newline ends
+   * a trailing line comment. Every other comparison is written as it is.
+   */
+  private toGroupedCondition(opts: { operand: unknown; condition: SQL }): SQL {
+    const { operand, condition } = opts;
+
+    return this.holdsSql({ value: operand }) ? sql`(${condition}\n)` : condition;
+  }
+
+  /** The condition an operator gave, grouped as `toGroupedCondition` says; a subquery operator already stands in its own brackets. */
+  private toOperatorCondition(opts: { op: string; operand: unknown; condition: SQL }): SQL {
+    const { op, operand, condition } = opts;
+    const isSubquery = op === QueryOperators.IN_SQL || op === QueryOperators.NOT_IN_SQL;
+
+    return isSubquery ? condition : this.toGroupedCondition({ operand, condition });
+  }
+
+  /** Whether an operand, or an item of a list at any depth, is SQL rather than a value, a column or a parameter. */
+  private holdsSql(opts: { value: unknown }): boolean {
+    const { value } = opts;
+
+    if (Array.isArray(value)) {
+      return value.some((item) => this.holdsSql({ value: item }));
+    }
+
+    return (
+      isSQLWrapper(value) && !is(value, Column) && !is(value, Param) && !is(value, Placeholder)
+    );
   }
 
   protected buildOperatorConditions(opts: {
@@ -1047,7 +1144,7 @@ export abstract class FilterBuilder extends BaseHelper {
       const result = opFn({ column, value: value[op] });
 
       if (result) {
-        conditions.push(result);
+        conditions.push(this.toOperatorCondition({ op, operand: value[op], condition: result }));
       }
     }
 
@@ -1282,7 +1379,7 @@ export abstract class FilterBuilder extends BaseHelper {
       const result = opFn({ column: extraction, value: operand });
 
       if (result) {
-        conditions.push(result);
+        conditions.push(this.toOperatorCondition({ op, operand, condition: result }));
       }
     }
 
@@ -1299,4 +1396,16 @@ export abstract class FilterBuilder extends BaseHelper {
     columns: TTableColumns;
     tableName: string;
   }): SQL;
+
+  /**
+   * The extraction `buildJsonOrderBy` sorts by, without its direction, and the column it reads. An engine that gives it
+   * lets an include repeat the order outside a level; one that does not has its JSON orders left unrecorded.
+   */
+  protected buildJsonOrderValue(_opts: {
+    key: string;
+    columns: TTableColumns;
+    tableName: string;
+  }): Pick<IOrderRecord, 'column' | 'expression'> | undefined {
+    return undefined;
+  }
 }

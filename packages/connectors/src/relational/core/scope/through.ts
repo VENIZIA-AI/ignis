@@ -1,4 +1,4 @@
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry, RelationTypes } from '@venizia/ignis-kernel';
 import type { IModelRegistryEntry } from '@venizia/ignis-kernel';
@@ -13,14 +13,23 @@ export class ScopeThroughLink {
   /** Hops a `through` chain may have. The boot check refuses a longer one, and a resolution that reaches it throws. */
   static readonly MAX_DEPTH = 5;
 
-  /** The model of a table: by schema first (`@model` registers the class name unless TABLE_NAME matches the table), then by table name. */
+  /**
+   * The model of a table, by its schema object. A table no model claims has none (it has no settings to apply); a table that
+   * several models claim is refused, because no model's hidden columns, scope or default filter can be picked. There is no
+   * lookup by SQL table name: a model's name is not its table's.
+   */
   static entryOf(opts: { schema: Table }): IModelRegistryEntry | undefined {
+    const { schema } = opts;
     const registry = MetadataRegistry.getInstance();
 
-    return (
-      registry.getModelEntryBySchema({ schema: opts.schema }) ??
-      registry.getModelEntry({ name: getTableName(opts.schema) })
-    );
+    if (registry.ambiguousSchemas.has(schema)) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: `[ScopeThroughLink][include] An include through table '${getTableName(schema)}' is refused | Several models share this table, so the hidden columns and the row scope of the related rows are unknown | Give the table one model`,
+      });
+    }
+
+    return registry.getModelEntryBySchema({ schema });
   }
 
   /**

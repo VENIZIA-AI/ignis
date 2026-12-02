@@ -7,8 +7,8 @@ import { ScopeThroughLink } from '@/relational/core/scope/through';
 import { useExecutionRunner } from '../testing/execution-runner';
 
 /**
- * Two `@model` classes on one table: the registry keeps one entry per table name, and a lookup by schema answers for
- * neither. A relation to the table then finds the wrong model, or none, and reads every row. The boot refuses it.
+ * Two `@model` classes on one table, each under its own name: a lookup by schema answers for neither, so a relation to the
+ * table cannot be told to one model. The boot refuses it, and an include through it is refused.
  */
 const sharedTable = pgTable('shared_table_items', {
   id: serial('id').primaryKey(),
@@ -30,34 +30,30 @@ describe('two model classes on one table', () => {
     @model({ type: 'entity', settings: scoped })
     class First extends BaseRelationalEntity<typeof sharedTable> {
       static override schema = sharedTable;
-      static override TABLE_NAME = 'shared_table_items';
     }
 
     @model({ type: 'entity' })
     class Second extends BaseRelationalEntity<typeof sharedTable> {
       static override schema = sharedTable;
-      static override TABLE_NAME = 'shared_table_items';
     }
 
-    const entry = registry.getModelEntry({ name: 'shared_table_items' });
-
-    expect(entry?.target).toBe(Second);
-    expect(entry?.isShared).toBe(true);
-    expect(entry?.sharesAccess).toBe(true);
+    expect(registry.getModelEntry({ name: 'First' })?.target).toBe(First);
+    expect(registry.getModelEntry({ name: 'Second' })?.target).toBe(Second);
     expect(registry.getModelEntryBySchema({ schema: sharedTable })).toBeUndefined();
-    expect(First.name).toBe('First');
+    expect(registry.ambiguousSchemas.has(sharedTable)).toBe(true);
+    expect(() => ScopeThroughLink.entryOf({ schema: sharedTable })).toThrow(
+      /An include through table 'shared_table_items' is refused/,
+    );
   });
 
   test('a third class cannot take the claim back', () => {
     for (const label of ['A', 'B', 'C']) {
-      @model({ type: 'entity' })
+      @model({ name: `shared_${label}`, type: 'entity' })
       class Entry extends BaseRelationalEntity<typeof sharedTable> {
         static override schema = sharedTable;
-        static override TABLE_NAME = 'shared_table_items';
       }
 
       expect(Entry.name).toBe('Entry');
-      expect(label.length).toBe(1);
     }
 
     expect(registry.getModelEntryBySchema({ schema: sharedTable })).toBeUndefined();
@@ -67,13 +63,11 @@ describe('two model classes on one table', () => {
     @model({ type: 'entity', settings: scoped })
     class Owner extends BaseRelationalEntity<typeof sharedTable> {
       static override schema = sharedTable;
-      static override TABLE_NAME = 'shared_table_items';
     }
 
     @model({ type: 'entity' })
     class Twin extends BaseRelationalEntity<typeof sharedTable> {
       static override schema = sharedTable;
-      static override TABLE_NAME = 'shared_table_items';
     }
 
     expect(Owner.name).toBe('Owner');
@@ -87,13 +81,11 @@ describe('two model classes on one table', () => {
     @model({ type: 'entity' })
     class Plain1 extends BaseRelationalEntity<typeof sharedTable> {
       static override schema = sharedTable;
-      static override TABLE_NAME = 'shared_table_items';
     }
 
     @model({ type: 'entity' })
     class Plain2 extends BaseRelationalEntity<typeof sharedTable> {
       static override schema = sharedTable;
-      static override TABLE_NAME = 'shared_table_items';
     }
 
     expect(Plain1.name).toBe('Plain1');
@@ -105,7 +97,6 @@ describe('two model classes on one table', () => {
     @model({ type: 'entity', settings: scoped })
     class Alone extends BaseRelationalEntity<typeof sharedTable> {
       static override schema = sharedTable;
-      static override TABLE_NAME = 'shared_table_items';
     }
 
     expect(ScopeThroughLink.entryOf({ schema: sharedTable })?.target).toBe(Alone);
@@ -116,17 +107,16 @@ describe('two model classes on one table', () => {
     const product = pgTable('Product', { id: serial('id').primaryKey(), name: text('name') });
 
     const declarePlain = () => {
-      @model({ type: 'entity' })
+      @model({ name: 'Product', type: 'entity' })
       class Product extends BaseRelationalEntity<typeof product> {
         static override schema = product;
-        static override TABLE_NAME = 'Product';
       }
 
       return Product;
     };
 
     const declareScoped = () => {
-      @model({ type: 'entity', tableName: 'MerchantProduct', settings: scoped })
+      @model({ type: 'entity', name: 'MerchantProduct', settings: scoped })
       class MerchantProduct extends BaseRelationalEntity<typeof product> {
         static override schema = product;
       }
@@ -142,9 +132,8 @@ describe('two model classes on one table', () => {
         expect(declare().name.length).toBeGreaterThan(0);
       }
 
-      expect(registry.getModelEntry({ name: 'Product' })?.isShared).toBeUndefined();
       expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
-        /is not the model its table resolves to.*MerchantProduct/s,
+        /two model classes share a table.*MerchantProduct/s,
       );
     });
 
@@ -153,6 +142,61 @@ describe('two model classes on one table', () => {
 
       expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).not.toThrow();
     });
+  });
+
+  test('the same name on two classes is refused at registration, not at boot', () => {
+    @model({ name: 'twin_name', type: 'entity' })
+    class Held extends BaseRelationalEntity<typeof sharedTable> {
+      static override schema = sharedTable;
+    }
+
+    const declare = () => {
+      @model({ name: 'twin_name', type: 'entity' })
+      class Taker extends BaseRelationalEntity<typeof sharedTable> {
+        static override schema = sharedTable;
+      }
+
+      return Taker;
+    };
+
+    expect(declare).toThrow(
+      "The name 'twin_name' is held by Held and cannot also be given to Taker",
+    );
+    expect(registry.getModelEntry({ name: 'twin_name' })?.target).toBe(Held);
+  });
+
+  test('a model whose access names its table, and a class of another name on it, must not boot', () => {
+    const posts = pgTable('shared_posts', { id: serial('id').primaryKey() });
+
+    @model({ name: 'posts', type: 'entity', settings: scoped })
+    class Scoped extends BaseRelationalEntity<typeof posts> {
+      static override schema = posts;
+    }
+
+    @model({ type: 'entity' })
+    class PostAdmin extends BaseRelationalEntity<typeof posts> {
+      static override schema = posts;
+    }
+
+    expect(Scoped.name).toBe('Scoped');
+    expect(PostAdmin.name).toBe('PostAdmin');
+    expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
+      'two model classes share a table, and one has settings.access | tables: posts (table shared_posts)',
+    );
+  });
+
+  test('a table that no model claims has no entry, and a table named like a model does not borrow its entry', () => {
+    const lonely = pgTable('lonely_table', { id: serial('id').primaryKey() });
+    const named = pgTable('named_like', { id: serial('id').primaryKey() });
+
+    @model({ name: 'named_like', type: 'entity', settings: scoped })
+    class Elsewhere extends BaseRelationalEntity<typeof sharedTable> {
+      static override schema = sharedTable;
+    }
+
+    expect(Elsewhere.name).toBe('Elsewhere');
+    expect(ScopeThroughLink.entryOf({ schema: lonely })).toBeUndefined();
+    expect(ScopeThroughLink.entryOf({ schema: named })).toBeUndefined();
   });
 
   test('an abstract entity registered by hand is unaffected', () => {

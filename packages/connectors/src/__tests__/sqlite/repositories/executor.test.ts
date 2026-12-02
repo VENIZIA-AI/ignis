@@ -224,7 +224,7 @@ describe('SqliteQueryExecutor - against a real in-memory libsql database', () =>
     await RejectionUtility.expectRejection({
       task: executor.findMany({ connector, entityName: 'articles', query: {} }),
       message:
-        "[SqliteQueryExecutor] Schema key mismatch | Entity name 'articles' not found in connector.query | Available keys: [users] | Ensure the model's TABLE_NAME matches the schema registration key",
+        "[SqliteQueryExecutor] Schema key mismatch | Entity name 'articles' not found in connector.query | Available keys: [users] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key",
     });
   });
 

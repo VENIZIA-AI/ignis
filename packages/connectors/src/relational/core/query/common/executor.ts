@@ -29,7 +29,7 @@ export interface ICountOptions<TConnector> {
 /** Input of a relational (`findMany`/`findFirst` style) query on the query executor, run through Drizzle's relational query interface. */
 export interface IRelationalQueryOptions<TConnector> {
   connector: TConnector;
-  /** Schema registration key - the entity's `TABLE_NAME`, used to reach Drizzle's relational query interface. */
+  /** Schema registration key - the entity's name (`@model({ name })`, else the class name), used to reach Drizzle's relational query interface. */
   entityName: string;
   query: TDrizzleQueryOptions;
   /** The calling repository's class name, so a thrown error names the class that failed rather than the executor. Falls back to the executor's own name when absent. */

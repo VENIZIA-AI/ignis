@@ -22,16 +22,14 @@ const accountTable = pgTable(TABLE_NAME, {
   secret: text('secret').notNull(),
 });
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
 class SharedTableAccount extends BasePostgresEntity<typeof accountTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = accountTable;
 }
 
 /** Registered after, under another name, with no settings - the one that used to win. */
-@model({ type: 'entity', tableName: `${TABLE_NAME}_public` })
+@model({ type: 'entity', name: `${TABLE_NAME}_public` })
 class SharedTableAccountPublic extends BasePostgresEntity<typeof accountTable> {
-  static override TABLE_NAME = `${TABLE_NAME}_public`;
   static override schema = accountTable;
 }
 
@@ -115,9 +113,10 @@ describe('a table claimed by two models keeps the settings of the model that nam
   });
 
   // The path that reads the schema map: an included relation is known by its table object alone.
-  test("hidden properties resolved from the schema object are still the naming model's", () => {
-    const hidden = new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
+  test('a lookup by the schema object is refused, not answered by one of the two', () => {
+    const resolve = () =>
+      new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
 
-    expect([...hidden]).toEqual(['secret']);
+    expect(resolve).toThrow(/An include through table 'shared_table_account' is refused/);
   });
 });
