@@ -4,6 +4,7 @@ import { inject } from '@venizia/ignis-kernel';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { AuthorizeReadChecker } from './read-permission.checker';
 import {
   AuthorizationEnforcerRegistry,
   AuthorizeBindingKeys,
@@ -39,6 +40,7 @@ export class AuthorizeComponent extends BaseComponent {
     // The registry otherwise finds options only through a registered enforcer's container, so
     // `defaultDecision` would be unreadable in the one case it decides: no enforcer registered.
     AuthorizationEnforcerRegistry.getInstance().setOptions({ options });
+    AuthorizeReadChecker.install();
 
     this.logger.for(this.binding.name).info('Authorization configured');
   }

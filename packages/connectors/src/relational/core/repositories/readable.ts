@@ -17,6 +17,7 @@ import type {
   TWhere,
 } from '@venizia/ignis-kernel';
 import {
+  ReadPermissionRegistry,
   DataRangeUtility,
   DEFAULT_LIMIT,
   DEFAULT_MAX_LIMIT,
@@ -183,17 +184,24 @@ export class ReadableRelationalRepository<
       return this.queryExecutor.select<R>({ ...plan.select, connector });
     }
 
+    const included = await this.prepareInclude({ query: plan.relational, connector });
+
     return this.queryExecutor.findMany<R>({
       connector,
       entityName: this.entity.name,
-      query: this.prepareInclude({ query: plan.relational, connector }),
+      query: included,
       scope: this.constructor.name,
     });
   }
 
-  /** The built query with includes as the executor runs it: checked, with hidden columns left out at every level. */
-  private prepareInclude(opts: { query: TDrizzleQueryOptions; connector: unknown }) {
-    return IncludeQuery.prepare({
+  /**
+   * The built query with includes as the executor runs it: checked, with hidden columns left out at every level. The
+   * installed read-permission checker is asked about the related models first, so a refusal comes before any statement.
+   */
+  private async prepareInclude(opts: { query: TDrizzleQueryOptions; connector: unknown }) {
+    const subjects = new Set<string>();
+    const prepared = IncludeQuery.prepare({
+      subjects,
       query: opts.query,
       connector: opts.connector,
       schema: this.entity.schema,
@@ -203,6 +211,12 @@ export class ReadableRelationalRepository<
       scope: this.constructor.name,
       dialect: this.queryDialect,
     });
+
+    if (subjects.size > 0) {
+      await ReadPermissionRegistry.resolve()?.assertRead({ subjects: [...subjects] });
+    }
+
+    return prepared;
   }
 
   /**
@@ -346,6 +360,7 @@ export class ReadableRelationalRepository<
     }
 
     // A transaction connector wraps a single client, so running data and count in parallel would reuse it while still busy - parallel is only safe outside a transaction.
+    // A read with an include under an installed read-permission checker waits for its data first as well: the check comes before the data statement, and a refused read must not have run the count.
     // `mergedFilter.where` already carries the row scope; `count()` re-applies it (a harmless
     // AND-composed repeat, since `count()` stays a public override point read-retry/range test
     // doubles rely on stubbing entirely).
@@ -355,7 +370,10 @@ export class ReadableRelationalRepository<
     let data: Array<TRow<DataObject, R, F>>;
     let total: number;
 
-    if (effectiveOptions.transaction) {
+    const isChecked =
+      ReadPermissionRegistry.resolve() !== undefined && Boolean(mergedFilter.include?.length);
+
+    if (effectiveOptions.transaction || isChecked) {
       const result = await dataPromise;
       data = result;
       const counted = await countPromise();
@@ -563,10 +581,12 @@ export class ReadableRelationalRepository<
       return rows[0] ?? null;
     }
 
+    const result = await this.prepareInclude({ query: plan.relational, connector });
+
     return this.queryExecutor.findFirst<TRow<DataObject, R, F>>({
       connector,
       entityName: this.entity.name,
-      query: this.prepareInclude({ query: plan.relational, connector }),
+      query: result,
       scope: this.constructor.name,
     });
   }

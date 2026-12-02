@@ -361,6 +361,22 @@ export interface IQueryHandlerOptions<T = unknown> {
 
 Source: `packages/kernel/src/base/repositories/common/types/query.ts`
 
+## `IReadPermissionChecker`
+
+*interface*
+
+What a read asks before it runs: may the current caller read the models named by these subjects? Throws when not.
+
+```ts
+export interface IReadPermissionChecker {
+    assertRead(opts: {
+        subjects: ReadonlyArray<string>;
+    }): Promise<void>;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/read-permission.registry.ts`
+
 ## `IReadRetryOptions`
 
 *interface*

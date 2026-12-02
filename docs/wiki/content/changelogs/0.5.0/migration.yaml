@@ -2842,3 +2842,22 @@ registry-errors-and-guards:
     steps:
       - Pin @venizia/ignis-kernel to the release before this one.
   data: Nothing stored changes.
+
+include-read-permission:
+  symbols: [ReadPermissionRegistry, IReadPermissionChecker, AuthorizeReadChecker, extractUserRoles, AuthorizeComponent]
+  upgrade:
+    before: |-
+      // A read with include returned related models without checking read permission on each related model's principal.
+    after: |-
+      // A read with include asks the default enforcer for action 'read' on the principal of every related model at every level of the include, before any SQL runs. Each model is checked once.
+      // Refusal is 403 with code core.authorization.denied and a message like "[include] Authorization denied | action: read | resource: invoice".
+    steps:
+      - "A request that worked before may now get 403: the include check requires a read rule for the principal of every model clients include."
+      - "Add a read rule for the principal of every included model, in the tenant domain when a domainResolver is set."
+      - "A read with no request, such as a background job, is 403 in a scoped frame. Run only such a job in a SYSTEM frame (Execution.run with mode ExecutionModes.SYSTEM and a reason), never a client read."
+      - "A model without a principal in its @model authorize settings is not checked."
+      - "A model reached only by a relation path in a where filter is not checked yet."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one.
+  data: Nothing stored changes.

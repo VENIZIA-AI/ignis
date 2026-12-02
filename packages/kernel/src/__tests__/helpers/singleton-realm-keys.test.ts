@@ -4,6 +4,7 @@ import {
   AuthorizationEnforcerRegistry,
   GrantBuilder,
   MetadataRegistry,
+  ReadPermissionRegistry,
   RelationBuilderRegistry,
   RequestContextRegistry,
 } from '@/index';
@@ -16,6 +17,7 @@ import {
 const HOLDERS = [
   { name: 'MetadataRegistry', key: MetadataRegistry.SINGLETON_REAL_KEY },
   { name: 'RelationBuilderRegistry', key: RelationBuilderRegistry.SINGLETON_REAL_KEY },
+  { name: 'ReadPermissionRegistry', key: ReadPermissionRegistry.SINGLETON_REAL_KEY },
   {
     name: 'AuthenticationStrategyRegistry',
     key: AuthenticationStrategyRegistry.SINGLETON_REAL_KEY,
@@ -54,6 +56,7 @@ describe('realm keys - one holder, one key', () => {
       'authorization-enforcer-registry',
       'grant-builder',
       'metadata-registry',
+      'read-permission',
       'relation-builder',
       'request-context-resolver',
     ]);

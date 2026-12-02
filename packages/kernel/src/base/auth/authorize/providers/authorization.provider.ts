@@ -9,6 +9,7 @@ import type { IAuthorizationSpec, TAuthorizeFn } from '../common';
 import { Authorization, AuthorizationDecisions, AuthorizationErrors } from '../common';
 import { AuthorizationEnforcerRegistry } from '../enforcers/enforcer-registry';
 import { RequestDomainResolver } from './request-domain';
+import { extractUserRoles } from './user-roles';
 
 /** Provides the `TAuthorizeFn` that builds the per-route authorization middleware: skip flag, always-allow and allowed roles, voters, then the enforcer decision. */
 export class AuthorizationProvider extends BaseHelper implements IProvider<TAuthorizeFn> {
@@ -56,7 +57,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
         Boolean(options?.alwaysAllowRoles?.length) || Boolean(spec.allowedRoles?.length);
 
       if (needsRoleCheck) {
-        const userRoles = this.extractUserRoles({ user });
+        const userRoles = extractUserRoles({ user });
 
         if (
           options?.alwaysAllowRoles?.length &&
@@ -199,23 +200,6 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
       }
 
       await next();
-    });
-  }
-
-  private extractUserRoles(opts: { user: IAuthUser }): string[] {
-    const { user } = opts;
-    const roles = user.roles;
-
-    if (!Array.isArray(roles)) {
-      return [];
-    }
-
-    return roles.map((r: string | { identifier?: string; name?: string; id?: unknown }) => {
-      if (typeof r === 'string') {
-        return r;
-      }
-
-      return r.identifier ?? r.name ?? String(r.id ?? '');
     });
   }
 }

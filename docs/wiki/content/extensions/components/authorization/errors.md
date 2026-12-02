@@ -232,6 +232,35 @@ this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
 });
 ```
 
+### "[include] Authorization denied | action: read | resource: ..."
+
+**What it means**
+
+- A read with `include` was refused by the default enforcer.
+- Every related model in the include is checked for action `read` on its principal before any SQL runs, at every level. Each model is asked once.
+- The principal is the model's `@model({ settings: { authorize: { principal: '...' } } })` value. A model with no principal is not checked.
+- The resource named in the message is the principal only, never data.
+- Includes are always judged by the default enforcer, even on a route using a non-default `enforcerName`.
+- With `domainResolver` set, the domain is resolved once per request, as the route middleware does. The per-route `spec.domain` does not apply to includes, because an include has no route spec. With a per-route `spec.domain` and no global resolver, the include is judged system-wide, so a tenant-only grant is refused.
+
+**Why a request that worked before now gives 403**
+
+- Requests that include related models may now return 403: this release checks includes, while before, related models were fetched with no check.
+- Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}`, `Order` principal `order`, `Invoice` principal `invoice`. A sales role with a read rule on `order` only gets 403; with a read rule on `invoice` too, 200 with the invoices.
+- Not checked yet: a model reached only by a relation path in a where filter.
+
+**How to fix it**
+
+- Grant a read rule on the named principal, in the right domain for a multi-tenant app.
+- A background job with no request runs in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) and is allowed. Without a request it is 403 in a scoped frame, and the message lists every subject, joined with a comma.
+- A request with no signed-in user is 401.
+- Never wrap client reads in a SYSTEM frame to get past the check.
+
+**Other refusals on includes**
+
+- No enforcer registered and `defaultDecision` not `allow`: 403 `core.authorization.denied`. The route check would give `ENFORCER_NOT_REGISTERED` instead.
+- Voters and `spec.allowedRoles` do not apply to includes; the always-allow roles and the skip flag do.
+
 ### "[AuthorizationEnforcerRegistry] Duplicate enforcer name(s): ..."
 
 **Cause:** Two or more enforcers in the same `register()` call have the same name.

@@ -256,6 +256,58 @@ routes: {
 
 Per-route config is typed `TRouteAuthorizeConfig = { skip: true } | IAuthorizationSpec | IAuthorizationSpec[]`. See the [API Reference](./api#crud-factory-authorization) for the full resolver signature.
 
+## Reading related models with include
+
+When `AuthorizeComponent` is registered, a read with `include` asks the default enforcer for action `read` on the principal of every related model, at every level of the include, before any SQL runs. Each model is asked once.
+
+The principal is the model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value. A model with no principal is not checked.
+
+Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `order` and `Invoice` has principal `invoice`.
+
+| Signed-in sales role has | Result |
+| --- | --- |
+| A read rule on `order` only | 403 |
+| A read rule on `invoice` too | 200 with the invoices |
+
+A request with no signed-in user is 401.
+
+### The refusal
+
+The refusal is 403 with code `core.authorization.denied` and a message like `[include] Authorization denied | action: read | resource: invoice`. It names the principal only, never data.
+
+### How the rules apply
+
+| Rule | Behavior |
+| --- | --- |
+| Rules used | The ones the route middleware uses: the always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered |
+| Rule building | Rules the route built are reused only when the route uses the default enforcer. Otherwise the include builds its own rules once per request. |
+| Rule building under concurrency | Built once per request even when two reads of the request run at the same time (one shared build per enforcer) |
+| `evaluate` | Runs once per distinct model |
+| No request, scoped frame | 403 |
+| No request, SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) | Allowed |
+
+### Domain
+
+When the global `domainResolver` option is set, it is resolved once per request, the same way the route middleware does, and passed to `evaluate`. A per-route `spec.domain` does not apply to includes, because an include has no route spec. With a per-route `spec.domain` and no global `domainResolver`, the include is judged with no domain, which scoped Casbin treats as system-wide, so a grant that holds only in a tenant is refused with 403, not leaked. With no `domainResolver`, no domain is passed.
+
+### Enforcer
+
+Includes are always judged by the default enforcer. A route on a non-default enforcer (`enforcerName`) still has its include judged by the default enforcer.
+
+### Differences from a route check
+
+| Difference | Include | Route |
+| --- | --- | --- |
+| No enforcer registered and `defaultDecision` not `allow` | 403 `core.authorization.denied` | `ENFORCER_NOT_REGISTERED` |
+| Voters and `spec.allowedRoles` | Do not apply (always-allow roles do) | Apply |
+| Read with no request | Message lists every subject, joined with a comma; a read outside every frame is also 403 | N/A |
+
+### Limits
+
+- Not checked yet: a model reached only by a relation path in a where filter.
+- Without `AuthorizeComponent` nothing changes.
+- The check is installed by the component through `ReadPermissionRegistry` (kernel), whose checker is `AuthorizeReadChecker`.
+
 ## Dynamic skip authorization
 
 Set `Authorization.SKIP_AUTHORIZATION` from an earlier middleware to bypass authorization for that one request (pipeline step 1). This is useful for trusted service-to-service calls.

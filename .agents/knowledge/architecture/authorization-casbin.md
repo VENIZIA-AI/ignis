@@ -18,6 +18,7 @@ tags: [architecture, authorization, casbin, rbac, scoped]
 - [Evaluation is per-request on a pooled enforcer](#evaluation-is-per-request-on-a-pooled-enforcer)
 - [Domain hierarchy edges reach all three axes through one overlay](#domain-hierarchy-edges-reach-all-three-axes-through-one-overlay)
 - [The request path](#the-request-path)
+- [Reads with include](#reads-with-include)
 - [Related](#related)
 <!-- okf:generated:contents end -->
 
@@ -261,6 +262,57 @@ Because these edges are ordinary per-principal, per-request state, freshness is 
 ## The request path
 
 `authorize({ spec, enforcerName })` wraps `AuthorizationProvider`. Per request: skip flag -> require an authenticated user (401 otherwise) -> `alwaysAllowRoles` / `spec.allowedRoles` bypass -> voters (`ALLOW` short-circuits, `DENY` throws 403, `ABSTAIN` continues) -> **if no enforcers are registered, this fails closed**: `defaultDecision: 'allow'` proceeds (logged as a warning), anything else - including unset, which defaults to `deny` - throws `ENFORCER_NOT_REGISTERED` (403), naming the missing enforcer rather than a generic denial -> resolve the enforcer from `AuthorizationEnforcerRegistry` -> resolve the request domain (only when `spec.domain` or a configured `domainResolver` is in play, to avoid an unnecessary DB hit) -> build rules -> evaluate. A `DENY` logs the deciding policy rule, or `<none - default-deny>` when nothing matched. The role bypass runs BEFORE the voters: a principal holding an `alwaysAllowRoles` or `spec.allowedRoles` role is let through and no voter can deny it, so a service principal (SERVICE strategy, `callerService` on the user) must hold no bypass role - give each caller its own principal and grant its routes with an explicit role and policy or a voter that returns `ALLOW`.
+
+## Reads with include
+
+`IncludeQuery.prepare` collects the subjects to check, then `ReadableRelationalRepository.prepareInclude` awaits `assertRead` before `findMany` or `findFirst` runs.
+
+### Where the check sits
+
+|Part|Where|
+|---|---|
+|`ReadPermissionRegistry`|kernel|
+|`AuthorizeReadChecker`|core-server, installed by `AuthorizeComponent`|
+
+### How it decides
+
+|Rule|Behavior|
+|---|---|
+|Action|`read`, asked of the default enforcer for every related model, at every include level, before any SQL runs|
+|Subjects|Each model is asked once; `evaluate` runs once per distinct model|
+|Principal|The model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value; a model with no principal is not checked|
+|Rules|Same as the route middleware: always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered; route rules are reused only when the route uses the default enforcer, otherwise built once per request (one shared build per enforcer, even for two concurrent reads)|
+|Enforcer|Always the default enforcer, even for a route on a non-default `enforcerName`|
+|Domain|With a global `domainResolver`, the domain is resolved once per request as the route does and passed to `evaluate`; the resolver runs again for the include, so when a route is authorized too it runs twice per request: it must be cheap and pure. The per-route `spec.domain` does not apply. With a per-route `spec.domain` and no global resolver, the include is judged system-wide, so a tenant-only grant is refused. With no `domainResolver`, no domain is passed.|
+|No signed-in user|401|
+|No request (background job)|403 in a scoped frame; allowed in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason); a read outside every frame is also 403|
+|Ranged read (`shouldQueryRange`)|No statement runs if any included model is refused, count included|
+|No user rules on the principal|403, code `core.authorization.denied`, message like `[include] Authorization denied | action: read | resource: invoice`; names the principal only, never data|
+
+### Example
+
+`GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `'order'` and `Invoice` has principal `'invoice'`:
+
+|Rules held|Result|
+|---|---|
+|Read on `'order'` only|403|
+|Read on `'order'` and `'invoice'`|200 with the invoices|
+
+### Differences from the route check
+
+|Difference|Include|Route|
+|---|---|---|
+|No enforcer, `defaultDecision` not `'allow'`|403 `core.authorization.denied`|`ENFORCER_NOT_REGISTERED`|
+|Voters and `spec.allowedRoles`|Do not apply|Apply|
+|Read with no request|Message lists every subject, joined with a comma|N/A|
+
+### Known gap
+
+A model reached only by a relation path in a where filter is not checked yet.
+
+### Without the component
+
+Without `AuthorizeComponent` nothing changes.
 
 ## Related
 

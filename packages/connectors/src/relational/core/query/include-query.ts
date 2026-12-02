@@ -4,6 +4,7 @@ import { getTableColumns, getTableUniqueName } from 'drizzle-orm';
 import type { IModelRegistryEntry, TDrizzleQueryOptions } from '@venizia/ignis-kernel';
 import type { TTableSchemaWithId } from '@/relational/core/models/common';
 import { VirtualColumns } from './virtual-columns';
+import { ScopeThroughLink } from '../scope/through';
 import type { IRelationalQueryDialect } from './common';
 import type { IBuildIncludeOptions } from './include-statement';
 
@@ -24,6 +25,8 @@ export class IncludeQuery {
       scope: string;
       dialect: IRelationalQueryDialect;
       connector: unknown;
+      /** Gets the authorization subject of every related model that declares one, at every level. */
+      subjects?: Set<string>;
     },
   ): TDrizzleQueryOptions {
     const { query, schema, hidden, tableKey, scope, dialect, connector, modelEntry } = opts;
@@ -80,6 +83,13 @@ export class IncludeQuery {
       }
 
       const childKey = relational.tableNamesMap[getTableUniqueName(referenced)];
+      const principal = ScopeThroughLink.entryOf({ schema: known })?.metadata.settings?.authorize
+        ?.principal;
+
+      if (principal) {
+        opts.subjects?.add(principal);
+      }
+
       const childHidden = dialect.resolveHiddenProperties({ schema: known });
       const child = IncludeQuery.prepare({
         ...opts,
