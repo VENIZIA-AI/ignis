@@ -200,7 +200,7 @@ describe('discoverArtifacts is opt-in, and composes with a declared index', () =
 
 describe('the registry records what the decorators saw', () => {
   test('every decorated class is on the discovered list, in decoration order', () => {
-    const discovered = MetadataRegistry.getInstance().getDiscoveredArtifacts();
+    const discovered = MetadataRegistry.getInstance().artifacts.list();
 
     expect(discovered).toContain(DiscoveredService);
     expect(discovered).toContain(DiscoveredComponent);

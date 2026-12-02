@@ -49,11 +49,9 @@ describe('@repository() on a subclass inherits the parent metadata', () => {
     @repository()
     class CustomKeyChild extends CustomKeyParent {}
 
-    expect(registry.getArtifactMetadata({ target: CustomKeyChild })?.type).toBe('repository');
-    expect(registry.getArtifactMetadata({ target: CustomKeyChild })?.binding).toBeUndefined();
-    expect(registry.getArtifactMetadata({ target: CustomKeyParent })?.binding?.key).toBe(
-      'CustomKey',
-    );
+    expect(registry.artifacts.get({ target: CustomKeyChild })?.type).toBe('repository');
+    expect(registry.artifacts.get({ target: CustomKeyChild })?.binding).toBeUndefined();
+    expect(registry.artifacts.get({ target: CustomKeyParent })?.binding?.key).toBe('CustomKey');
   });
 
   test('a bare @repository() with no decorated parent fails at decoration and names the class', () => {

@@ -86,7 +86,7 @@ describe(`@repository({ type: ${RepositoryTypes.REMOTE} }) - no model`, () => {
     expect(registry.repositories.metadata({ target: RemoteProbeRepository })?.type).toBe(
       RepositoryTypes.REMOTE,
     );
-    expect(registry.getArtifactMetadata({ target: RemoteProbeRepository })?.type).toBe(
+    expect(registry.artifacts.get({ target: RemoteProbeRepository })?.type).toBe(
       ArtifactTypes.REPOSITORY,
     );
   });

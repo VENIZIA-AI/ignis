@@ -203,7 +203,7 @@ describe('MetadataRegistry - models, repositories, schema', () => {
     expect(registry.models.get({ name: 'registry_account' })).toBeUndefined();
   });
 
-  test('registerModel twice for the same class does not duplicate the entry', () => {
+  test('models.register twice for the same class does not duplicate the entry', () => {
     const before = registry.models.list().size;
 
     model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })(RegistryAccount);

@@ -108,7 +108,7 @@ export class DatasourceRegistry {
         if (Object.hasOwn(rs.schema, model.name) && rs.schema[model.name] !== model.schema) {
           throw getError({
             statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-            message: `[buildSchema] The model name '${model.name}' is held by two different tables | Give one of the models @model({ name: '...' })`,
+            message: `[DatasourceRegistry][schema] The model name '${model.name}' is held by two different tables | Give one of the models @model({ name: '...' })`,
           });
         }
 
