@@ -36,6 +36,7 @@ import {
   RelationTypes,
   ScopeThrough,
   type IApplicationInfo,
+  type IAuthorizeOptions,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
 import { BaseGrpcController } from '@/base/controllers/grpc/base';
@@ -245,6 +246,7 @@ class PolicyAdapter implements FilteredAdapter {
 }
 
 let application: IncludeReadApplication;
+let authorizeOptions: IAuthorizeOptions = { defaultDecision: 'deny' };
 
 const orders = () =>
   application.get<IncludeReadOrderRepository>({
@@ -323,7 +325,7 @@ class IncludeReadApplication extends BaseApplication {
   staticConfigure(): void {}
 
   preConfigure(): void {
-    this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue({ defaultDecision: 'deny' });
+    this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue(authorizeOptions);
     this.dataSource(IncludeReadDataSource);
     this.repository(IncludeReadOrderRepository);
     this.repository(IncludeReadInvoiceRepository);
@@ -344,50 +346,59 @@ class IncludeReadApplication extends BaseApplication {
 
 const SELECTS = ['query', 'exec', 'execute', 'transaction'] as const;
 
+/** Boots the application with `authorize` as its authorize options; requests carry user 1 unless `x-anonymous: 1`. */
+const boot = async (opts: { authorize: IAuthorizeOptions }) => {
+  authorizeOptions = opts.authorize;
+  AuthorizationEnforcerRegistry.getInstance().reset();
+  ReadPermissionRegistry.clear();
+  application = new IncludeReadApplication();
+  application.init();
+  AuthorizationEnforcerRegistry.getInstance().register({
+    container: application,
+    enforcers: [
+      {
+        enforcer: CasbinAuthorizationEnforcer,
+        name: AuthorizationEnforcerTypes.CASBIN,
+        type: AuthorizationEnforcerTypes.CASBIN,
+        options: {
+          model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: MODEL },
+          adapter: new PolicyAdapter(),
+          cached: { use: false },
+        },
+      },
+    ],
+  });
+  MetadataRegistry.getInstance().setInjectMetadata({
+    target: CasbinAuthorizationEnforcer,
+    index: 0,
+    metadata: {
+      key: AuthorizeBindingKeys.enforcerOptions(AuthorizationEnforcerTypes.CASBIN),
+      index: 0,
+      isOptional: false,
+    },
+  });
+  await application.initialize();
+
+  const server = application.getServer();
+  server.onError(new AppErrorMiddleware({ logger: application.logger }).value());
+  server.use('*', async (context, next) => {
+    if (context.req.header('x-anonymous') !== '1') {
+      context.set(Authentication.CURRENT_USER, { userId: 1, principalType: 'User' });
+    }
+
+    await next();
+  });
+  server.route('/', application.getRootRouter());
+
+  return server;
+};
+
 describe('an include through a CRUD controller asks the read permission of the related model', () => {
-  let server: ReturnType<IncludeReadApplication['getServer']>;
+  let server: Awaited<ReturnType<typeof boot>>;
 
   beforeAll(async () => {
-    AuthorizationEnforcerRegistry.getInstance().reset();
-    ReadPermissionRegistry.clear();
-    application = new IncludeReadApplication();
-    application.init();
-    AuthorizationEnforcerRegistry.getInstance().register({
-      container: application,
-      enforcers: [
-        {
-          enforcer: CasbinAuthorizationEnforcer,
-          name: AuthorizationEnforcerTypes.CASBIN,
-          type: AuthorizationEnforcerTypes.CASBIN,
-          options: {
-            model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: MODEL },
-            adapter: new PolicyAdapter(),
-            cached: { use: false },
-          },
-        },
-      ],
-    });
-    MetadataRegistry.getInstance().setInjectMetadata({
-      target: CasbinAuthorizationEnforcer,
-      index: 0,
-      metadata: {
-        key: AuthorizeBindingKeys.enforcerOptions(AuthorizationEnforcerTypes.CASBIN),
-        index: 0,
-        isOptional: false,
-      },
-    });
-    await application.initialize();
-
-    server = application.getServer();
-    server.onError(new AppErrorMiddleware({ logger: application.logger }).value());
-    server.use('*', async (context, next) => {
-      if (context.req.header('x-anonymous') !== '1') {
-        context.set(Authentication.CURRENT_USER, { userId: 1, principalType: 'User' });
-      }
-
-      await next();
-    });
-    server.route('/', application.getRootRouter());
+    const booted = await boot({ authorize: { defaultDecision: 'deny' } });
+    server = booted;
   });
 
   afterAll(async () => {
@@ -622,5 +633,49 @@ describe('an include through a CRUD controller asks the read permission of the r
 
     expect(response.status).toBe(200);
     expect(rows).toEqual({ count: 1, data: [{ id: 100, shopId: 1 }] });
+  });
+});
+
+describe('authorize options includeCheck { use: false }: the include is read without its own check', () => {
+  let server: Awaited<ReturnType<typeof boot>>;
+
+  beforeAll(async () => {
+    const booted = await boot({
+      authorize: { defaultDecision: 'deny', includeCheck: { use: false } },
+    });
+    server = booted;
+  });
+
+  afterAll(async () => {
+    authorizeOptions = { defaultDecision: 'deny' };
+    await application.stop();
+  });
+
+  const include = `/orders?filter=${encodeURIComponent(JSON.stringify({ include: [{ relation: 'invoices' }] }))}`;
+
+  test('no checker is installed after boot', () => {
+    expect(ReadPermissionRegistry.resolve()).toBeUndefined();
+  });
+
+  test('a role granted the route only reads the include: 200 with the invoices', async () => {
+    policy = ['p, User_1, order, read, allow'];
+
+    const response = await server.request(include);
+    const result = await response.json();
+    const body = JSON.stringify(result);
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('500');
+  });
+
+  test('the route itself is still authorized: no route grant is a 403', async () => {
+    policy = ['p, User_1, invoice, read, allow'];
+
+    const response = await server.request(include);
+    const result = await response.json();
+    const body = JSON.stringify(result);
+
+    expect(response.status).toBe(403);
+    expect(body).toContain('resource: order');
   });
 });

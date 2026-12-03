@@ -283,6 +283,14 @@ The include read check follows the route. The authorize middleware marks the req
 | Read with no request (jobs, consumers, root frames) | Refused: 403 |
 | SYSTEM frame (`Execution.run` with `ExecutionModes.SYSTEM` and a reason) | Allowed |
 
+### Turning the check off
+
+Setting `includeCheck: { use: false }` turns off only the include read check: a read with `include` no longer asks `read` on the related model's principal. The route's own authorize stays in place, so a request without the route grant is still 403, and row scope (`access`) is unaffected. Use it for role models where a grant on the route is meant to cover the related data the route includes, so roles hold no grant on each related model's principal.
+
+```typescript
+this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue({ defaultDecision: 'deny', includeCheck: { use: false } });
+```
+
 ### The refusal
 
 The refusal is 403 with code `core.authorization.denied` and a message like `[include] Authorization denied | action: read | resource: invoice`. It names the principal only, never data.

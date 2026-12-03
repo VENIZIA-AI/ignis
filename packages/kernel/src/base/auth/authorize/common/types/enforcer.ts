@@ -1,6 +1,6 @@
 import type { TContext } from '@/base/controllers/common/types';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { type IRedisHelper } from '@venizia/ignis-helpers/core';
+import { type IRedisHelper, type TToggle } from '@venizia/ignis-helpers/core';
 import type { Adapter } from 'casbin';
 import type { Env } from 'hono';
 import { type MiddlewareHandler } from 'hono';
@@ -152,4 +152,11 @@ export interface IAuthorizeOptions {
   alwaysAllowRoles?: string[];
   /** Fallback domain resolver used when a route's spec has no `domain`. */
   domainResolver?: TAuthorizationDomainResolver;
+  /**
+   * The read check on `include`: a read that includes a model with an `authorize.principal` asks `read` on it.
+   * `{ use: false }` turns off that check only; the route's own authorize and every row scope still apply.
+   *
+   * @default { use: true }
+   */
+  includeCheck?: TToggle;
 }

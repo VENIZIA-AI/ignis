@@ -126,6 +126,13 @@ export interface IAuthorizeOptions {
     alwaysAllowRoles?: string[];
     /** Fallback domain resolver used when a route's spec has no `domain`. */
     domainResolver?: TAuthorizationDomainResolver;
+    /**
+     * The read check on `include`: a read that includes a model with an `authorize.principal` asks `read` on it.
+     * `{ use: false }` turns off that check only; the route's own authorize and every row scope still apply.
+     *
+     * @default { use: true }
+     */
+    includeCheck?: TToggle;
 }
 ```
 

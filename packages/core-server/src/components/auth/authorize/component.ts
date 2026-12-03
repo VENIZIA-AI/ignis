@@ -2,16 +2,17 @@ import type { BaseApplication } from '@/base/applications/base';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { CoreBindings } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { AuthorizeReadChecker } from './read-permission.checker';
 import {
   AuthorizationEnforcerRegistry,
   AuthorizeBindingKeys,
   type IAuthorizeOptions,
+  ReadPermissionRegistry,
 } from '@venizia/ignis-kernel';
 
-/** Registers authorization from the options bound under `AuthorizeBindingKeys.OPTIONS`. Throws at binding time when no options are bound. */
+/** Registers authorization from the options bound under `AuthorizeBindingKeys.OPTIONS`, and the include read check unless `includeCheck` is `{ use: false }`. Throws at binding time when no options are bound. */
 export class AuthorizeComponent extends BaseComponent {
   constructor(
     @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication,
@@ -35,12 +36,22 @@ export class AuthorizeComponent extends BaseComponent {
       });
     }
 
+    const isIncludeChecked = Toggle.isUsed(options.includeCheck ?? { use: true }, {
+      name: '[AuthorizeComponent] includeCheck',
+    });
+
     this.bindAlwaysAllowRoles({ options });
 
     // The registry otherwise finds options only through a registered enforcer's container, so
     // `defaultDecision` would be unreadable in the one case it decides: no enforcer registered.
     AuthorizationEnforcerRegistry.getInstance().setOptions({ options });
-    AuthorizeReadChecker.install();
+
+    if (isIncludeChecked) {
+      AuthorizeReadChecker.install();
+    } else {
+      // Cleared, not left alone: a checker an earlier binding installed would otherwise keep checking.
+      ReadPermissionRegistry.clear();
+    }
 
     this.logger.for(this.binding.name).info('Authorization configured');
   }
