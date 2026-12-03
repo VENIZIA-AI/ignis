@@ -202,7 +202,14 @@ export class WebSocketComponent extends BaseComponent {
         try {
           await wsHelper.configure();
         } catch (error) {
-          await wsHelper.shutdown();
+          try {
+            await wsHelper.shutdown();
+          } catch (shutdownError) {
+            logger.error(
+              'WebSocket shutdown after a failed configure also failed | error: %s',
+              shutdownError,
+            );
+          }
 
           throw error;
         }

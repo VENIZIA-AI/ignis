@@ -29,8 +29,16 @@ class FakeRedisClient extends EventEmitter {
   unsubscribe = () => Promise.resolve();
   punsubscribe = () => Promise.resolve();
   publish = () => Promise.resolve(0);
-  quit = () => Promise.resolve('OK');
+  quitCalls = 0;
+  quit = () => {
+    this.quitCalls += 1;
+
+    return Promise.resolve('OK');
+  };
 }
+
+/** Every client a helper duplicated, so a test can see each one quit. */
+const duplicatedClients: FakeRedisClient[] = [];
 
 const toRedisClient = (client: FakeRedisClient): TRedisClient => {
   const isRedisClient = (value: unknown): value is TRedisClient => value instanceof EventEmitter;
@@ -48,7 +56,10 @@ class FakeRedisHelper extends AbstractRedisHelper {
   }
 
   override duplicateClient(): TRedisClient {
-    return toRedisClient(new FakeRedisClient());
+    const client = new FakeRedisClient();
+    duplicatedClients.push(client);
+
+    return toRedisClient(client);
   }
 }
 
@@ -208,8 +219,9 @@ describe('a socket component whose helper fails to configure', () => {
     ['websocket', WebSocketServerHelper.prototype],
     ['socket-io', SocketIOServerHelper.prototype],
   ] as const)(
-    '%s: start() rejects with its error and the helper is shut down',
+    '%s: start() rejects with its error and the helper quits its Redis clients',
     async (transport, prototype) => {
+      duplicatedClients.length = 0;
       const configure = spyOn(prototype, 'configure').mockRejectedValue(
         getError({ message: 'configure failed' }),
       );
@@ -232,6 +244,44 @@ describe('a socket component whose helper fails to configure', () => {
       expect(failure).toBeInstanceOf(Error);
       expect(failure).toMatchObject({ message: expect.stringContaining('configure failed') });
       expect(shutdown).toHaveBeenCalledTimes(1);
+      expect(duplicatedClients.length).toBeGreaterThan(0);
+      expect(duplicatedClients.map((client) => client.quitCalls)).toEqual(
+        duplicatedClients.map(() => 1),
+      );
+
+      await application.stop();
+    },
+  );
+
+  test.each([
+    ['websocket', WebSocketServerHelper.prototype],
+    ['socket-io', SocketIOServerHelper.prototype],
+  ] as const)(
+    '%s: a shutdown that also fails does not hide the configure error',
+    async (transport, prototype) => {
+      const configure = spyOn(prototype, 'configure').mockRejectedValue(
+        getError({ message: 'configure failed' }),
+      );
+      const shutdown = spyOn(prototype, 'shutdown').mockRejectedValue(
+        getError({ message: 'shutdown failed' }),
+      );
+      restores.push(
+        () => configure.mockRestore(),
+        () => shutdown.mockRestore(),
+      );
+      const application = new SocketApplication(transport);
+      application.init();
+
+      let failure: unknown;
+
+      try {
+        await application.start();
+      } catch (error) {
+        failure = error;
+      }
+
+      expect(failure).toMatchObject({ message: expect.stringContaining('configure failed') });
+      expect(failure).not.toMatchObject({ message: expect.stringContaining('shutdown failed') });
 
       await application.stop();
     },

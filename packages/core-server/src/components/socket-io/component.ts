@@ -122,7 +122,14 @@ export class SocketIOComponent extends BaseComponent {
         try {
           await socketIOHelper.configure();
         } catch (error) {
-          await socketIOHelper.shutdown();
+          try {
+            await socketIOHelper.shutdown();
+          } catch (shutdownError) {
+            logger.error(
+              'SocketIO shutdown after a failed configure also failed | error: %s',
+              shutdownError,
+            );
+          }
 
           throw error;
         }
