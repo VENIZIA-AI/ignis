@@ -273,14 +273,14 @@ On a route that runs the authorize middleware, a request with no signed-in user 
 
 ### Which requests are checked
 
-The include read check now follows the route. The authorize middleware marks the request as guarded when it runs (`Authorization.GUARDED`, `@venizia/ignis-kernel`), and `AuthorizeReadChecker` checks includes only on a guarded request. A route without the middleware reads includes unchecked, with or without a user. For routes that do run it, the check is unchanged from before: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal.
+The include read check follows the route. The authorize middleware marks the request as guarded when it runs (`Authorization.GUARDED`, `@venizia/ignis-kernel`), and `AuthorizeReadChecker` checks includes only on a guarded request. A route without the middleware reads includes unchecked, with or without a user. On a route that declares authorize, reads with include are checked only once the authorize middleware has run, so reads in the route handler are checked while a read inside an authentication strategy or an app-level middleware is not, because it runs before the mark is set. For reads in the handler, the check is unchanged: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal.
 
 | Route | Includes |
 |---|---|
 | Route that runs the authorize middleware (CRUD factory, custom REST, gRPC, ConnectRPC, static assets, array specs) | Checked: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal |
 | Public route (no authorize spec) | Unchecked, with or without a user |
 | `authorize { skip: true }` or `authenticate { skip: true }` | Unchecked, with or without a user |
-| Read with no request (jobs, consumers, root frames) | Checked: still 403 |
+| Read with no request (jobs, consumers, root frames) | Refused: 403 |
 | SYSTEM frame (`Execution.run` with `ExecutionModes.SYSTEM` and a reason) | Allowed |
 
 ### The refusal
