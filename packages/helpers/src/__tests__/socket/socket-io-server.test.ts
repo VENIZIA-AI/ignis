@@ -799,6 +799,25 @@ describe('SocketIOServerHelper | shutdown', () => {
     }
   });
 
+  test('a second call resolves and closes and quits nothing again', async () => {
+    const { helper, io, redisClients } = createHelper();
+    const socket = createMockSocket('client-a');
+
+    helper.onClientConnect({ socket });
+    await authenticate({ socket });
+
+    await Promise.all([helper.shutdown(), helper.shutdown()]);
+    await helper.shutdown();
+    helpers.pop();
+
+    expect(socket.disconnect).toHaveBeenCalledTimes(1);
+    expect(io.close).toHaveBeenCalledTimes(1);
+
+    for (const client of redisClients) {
+      expect(client.quit).toHaveBeenCalledTimes(1);
+    }
+  });
+
   test('still quits redis when configure() never ran', async () => {
     const { helper, redisClients } = createHelper();
     Reflect.set(helper, 'io', undefined);

@@ -378,7 +378,7 @@ send({ destination, payload: { topic, data } })
 
 ### Graceful shutdown
 
-The component registers a post-stop hook once its helper is ready, so `shutdown()` runs by itself during `stop()` and you do not call it. The hook runs among the post-stop hooks, after those registered before the server started, and always before the server cuts the connections still open; `stop()` waits for it. A WebSocket client is closed with code 1001 at once, and the helper quits its own Redis clients. The component's hook runs once per application, so an app that also calls `wsHelper.shutdown()` itself on stop must remove that call or the second call's Redis quit fails and `stop()` logs "Post-stop hook failed".
+The component registers a post-stop hook once its helper is ready, so `shutdown()` runs by itself during `stop()` and you do not call it. The hook runs among the post-stop hooks, after those registered before the server started, and always before the server cuts the connections still open; `stop()` waits for it. A WebSocket client is closed with code 1001 at once, and the helper quits its own Redis clients. The component's hook runs once per application, and `wsHelper.shutdown()` is idempotent, so an app that also calls it itself on stop can keep the call; removing it is optional.
 
 `wsHelper.shutdown()`:
 

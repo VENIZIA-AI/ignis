@@ -1940,6 +1940,24 @@ describe('WebSocketServerHelper', () => {
       expect(redisSub.quit).toHaveBeenCalled();
     });
 
+    test('a second call resolves and closes and quits nothing again', async () => {
+      const socket = createMockSocket('client-1');
+      helper.onClientConnect({ clientId: 'client-1', socket });
+      const redisClients = mockRedisHelper.mockClient.duplicate.mock.results
+        .map((result) => result.value)
+        .filter((value) => value instanceof MockRedisClient);
+
+      await Promise.all([helper.shutdown(), helper.shutdown()]);
+      await helper.shutdown();
+
+      expect(socket.close).toHaveBeenCalledTimes(1);
+      expect(redisClients).toHaveLength(2);
+
+      for (const client of redisClients) {
+        expect(client.quit).toHaveBeenCalledTimes(1);
+      }
+    });
+
     test('should handle socket.close() throwing during shutdown', async () => {
       const socket = createMockSocket('client-1');
       socket.close = mock(() => {

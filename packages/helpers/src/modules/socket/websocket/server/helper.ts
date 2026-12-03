@@ -1123,7 +1123,16 @@ export class WebSocketServerHelper<
     }
   }
 
-  async shutdown() {
+  /** Set by the first call; a later call returns it, so the sockets close and Redis quits once. */
+  private shutdownRun?: Promise<void>;
+
+  shutdown(): Promise<void> {
+    this.shutdownRun ??= this.runShutdown();
+
+    return this.shutdownRun;
+  }
+
+  private async runShutdown() {
     const logger = this.logger.for(this.shutdown.name);
     logger.info('Shutting down WebSocket server...');
 

@@ -569,7 +569,7 @@ Both handlers parse the payload defensively: `const { rooms = [] } = payload || 
 
 ### Graceful shutdown
 
-The component registers a post-stop hook once its helper is ready, so `shutdown()` runs by itself during `stop()` and you do not call it. The hook runs among the post-stop hooks, after those registered before the server started, and always before the server cuts the connections still open; `stop()` waits for it. A Socket.IO client is disconnected by the server with reason `io server disconnect` at once, and the helper quits its own Redis clients. The component's hook runs once per application, so an app that also calls `socketIOHelper.shutdown()` itself on stop must remove that call or the second call's Redis quit fails and `stop()` logs "Post-stop hook failed".
+The component registers a post-stop hook once its helper is ready, so `shutdown()` runs by itself during `stop()` and you do not call it. The hook runs among the post-stop hooks, after those registered before the server started, and always before the server cuts the connections still open; `stop()` waits for it. A Socket.IO client is disconnected by the server with reason `io server disconnect` at once, and the helper quits its own Redis clients. The component's hook runs once per application, and `socketIOHelper.shutdown()` is idempotent, so an app that also calls it itself on stop can keep the call; removing it is optional.
 
 `socketIOHelper.shutdown()` runs the 4 steps under [Shutdown](#shutdown) above. `clientHelper.shutdown()` does the client-side equivalent: remove listeners, disconnect if connected, reset state.
 
