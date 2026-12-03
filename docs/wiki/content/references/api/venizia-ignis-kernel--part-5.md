@@ -368,7 +368,7 @@ Source: `packages/kernel/src/base/repositories/common/types/query.ts`
 `RepositoryTypes.RAW` - the datasource's own queries, such as SQL on a SQL-only engine: a datasource and no model.
 
 ```ts
-export interface IRawRepositoryMetadata<DataSource extends IDataSource = IDataSource> extends IRepositoryMetadataBase<DataSource> {
+export interface IRawRepositoryMetadata<DataSource extends IDataSource = IDataSource> extends IBaseRepositoryMetadata<DataSource> {
     type: typeof RepositoryTypes.RAW;
     model?: never;
 }
@@ -432,7 +432,7 @@ Source: `packages/kernel/src/base/repositories/common/types/options.ts`
 `RepositoryTypes.REMOTE` - data behind another service's API: a datasource and no model.
 
 ```ts
-export interface IRemoteRepositoryMetadata<DataSource extends IDataSource = IDataSource> extends IRepositoryMetadataBase<DataSource> {
+export interface IRemoteRepositoryMetadata<DataSource extends IDataSource = IDataSource> extends IBaseRepositoryMetadata<DataSource> {
     type: typeof RepositoryTypes.REMOTE;
     model?: never;
 }
@@ -463,25 +463,10 @@ Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`
 `RepositoryTypes.MODEL` - a model this application declares.
 
 ```ts
-export interface IRepositoryMetadata<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource> extends IRepositoryMetadataBase<DataSource> {
+export interface IRepositoryMetadata<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource> extends IBaseRepositoryMetadata<DataSource> {
     /** @default RepositoryTypes.MODEL */
     type?: typeof RepositoryTypes.MODEL;
     model: TValueOrResolver<TClass<Model>>;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`
-
-## `IRepositoryMetadataBase`
-
-*interface*
-
-Members every repository type shares.
-
-```ts
-export interface IRepositoryMetadataBase<DataSource extends IDataSource = IDataSource> extends IArtifactRegistrationOptions {
-    dataSource: string | TValueOrResolver<TClass<DataSource>>;
-    operationScope?: TRepositoryOperationScope;
 }
 ```
 
@@ -496,7 +481,7 @@ Mixin contract for registering datasources and repositories on the application.
 ```ts
 export interface IRepositoryMixin {
     dataSource<Base extends IDataSource<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
+    repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }
 ```
 
@@ -601,7 +586,7 @@ Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
 Interface for a repository that can undo a soft delete.
 
 ```ts
-export interface IRestorableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
+export interface IRestorableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     restoreById<R = TDataObject>(opts: {
         id: IdType;
         options?: ExtraOptions & {

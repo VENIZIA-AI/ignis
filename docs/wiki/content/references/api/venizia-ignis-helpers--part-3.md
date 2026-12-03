@@ -409,13 +409,13 @@ Source: `packages/helpers/src/modules/storage/common/types.ts`
 Registers the process environment as the provider; it takes no `config`.
 
 ```ts
-export interface ISystemEnvsSecretsRegistration extends ISecretsRegistrationBase {
+export interface ISystemEnvsSecretsRegistration extends IBaseSecretsRegistration {
     provider: typeof SecretProviders.SYSTEM_ENVS;
     config?: undefined;
 }
 
 /** What every registration carries, whatever its provider. */
-interface ISecretsRegistrationBase {
+interface IBaseSecretsRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**

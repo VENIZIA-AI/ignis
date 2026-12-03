@@ -597,7 +597,7 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
     /** SINGLETON like `component()`: `RestComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
     controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
+    repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     dataSource<Base extends IDataSource<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
     /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
     registerArtifacts(index: TArtifactIndexInput): Promise<void>;

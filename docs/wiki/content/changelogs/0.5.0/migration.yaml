@@ -2863,18 +2863,18 @@ include-read-permission:
   data: Nothing stored changes.
 
 repository-base-constraint:
-  symbols: [IRepositoryBase, IRepositoryMixin]
+  symbols: [IBaseRepository, IRepositoryMixin]
   upgrade:
     before: |-
       override repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts) {
         return super.repository(target, opts);
       }
     after: |-
-      override repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts) {
+      override repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts) {
         return super.repository(target, opts);
       }
     steps:
-      - "Only a class that overrides repository() or implements IRepositoryMixin needs this: change its constraint from Base extends IRepository to Base extends IRepositoryBase, imported from the same place."
+      - "Only a class that overrides repository() or implements IRepositoryMixin needs this: change its constraint from Base extends IRepository to Base extends IBaseRepository, imported from the same place."
       - "Run your typecheck."
   downgrade:
     steps:
@@ -2916,10 +2916,25 @@ capability-contracts-no-entity:
     steps:
       - "If a variable typed as one of the five capability interfaces reads `.entity` or calls `getEntity()`, intersect the interface you use with `IRepository` (for example `IReadableRepository<T> & IRepository`), or type it `IPersistableRepository`."
       - "If code reads `httpRepository.entity` or calls `httpRepository.getEntity()`, drop it; an `HttpRepository` subclass that needs the resource name reads the protected `resource` field. From JavaScript the old reads give `undefined` or throw a `TypeError`."
-      - "Where an `HttpRepository` fills a slot typed `IRepository` or `TClass<IRepository>`, type that slot `IRepositoryBase`."
+      - "Where an `HttpRepository` fills a slot typed `IRepository` or `TClass<IRepository>`, type that slot `IBaseRepository`."
       - "A class implementing a capability interface may now drop its `entity` and `getEntity()` members; keeping them still compiles, so no change is required there."
       - "Run your typecheck."
   downgrade:
     steps:
       - "Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the release before this one, and give back `entity` and `getEntity()` to any class that implements a capability interface and dropped them."
+  data: Nothing stored changes.
+
+base-interface-names:
+  symbols: [IBaseRepositoryMetadata]
+  upgrade:
+    before: |-
+      import type { IRepositoryMetadataBase } from '@venizia/ignis-kernel';
+    after: |-
+      import type { IBaseRepositoryMetadata } from '@venizia/ignis-kernel';
+    steps:
+      - "Replace every import and usage of `IRepositoryMetadataBase` with `IBaseRepositoryMetadata`, keeping the existing import from `@venizia/ignis-kernel` or `@venizia/ignis`."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Rename the type back to `IRepositoryMetadataBase` in code that must compile against the older version; no alias is provided in either direction."
   data: Nothing stored changes.

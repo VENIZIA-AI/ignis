@@ -279,6 +279,21 @@ export interface IBaseMiddlewareOptions {
 
 Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
 
+## `IBaseRepositoryMetadata`
+
+*interface*
+
+Members every repository type shares.
+
+```ts
+export interface IBaseRepositoryMetadata<DataSource extends IDataSource = IDataSource> extends IArtifactRegistrationOptions {
+    dataSource: string | TValueOrResolver<TClass<DataSource>>;
+    operationScope?: TRepositoryOperationScope;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`
+
 ## `IBindRouteOptions`
 
 *interface*

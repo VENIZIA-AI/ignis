@@ -4,7 +4,7 @@ import type { IApplication, TArtifactIndexInput } from '../../applications';
 import type { BaseComponent } from '../../components';
 import type { BaseConfiguration } from '../../configurations';
 import type { IDataSource } from '../../datasources';
-import type { IRepositoryBase } from '../../repositories';
+import type { IBaseRepository } from '../../repositories';
 import type { IService } from '../../services';
 
 /** Options of the registration itself, never of the artifact - what the artifact needs goes on its class. */
@@ -59,7 +59,7 @@ export interface IRepositoryMixin {
     target: TClass<Base>,
     opts?: TMixinOpts<Options>,
   ): Binding<Base>;
-  repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
+  repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }
 /** Mixin contract for registering services on the application. */
 export interface IServiceMixin {

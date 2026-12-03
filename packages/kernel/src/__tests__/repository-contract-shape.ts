@@ -8,7 +8,7 @@
  * - `AbstractRepository` demands TWELVE abstract members, so a read-only resource would have to stub
  *   `create`/`updateById`/`deleteById`. Implementing `IReadableRepository` is the lighter path.
  * - `find` is an OVERLOAD with a range variant. One signature does not satisfy it.
- * - The capability contracts need only `dataSource` (`IRepositoryBase`): a remote resource has no
+ * - The capability contracts need only `dataSource` (`IBaseRepository`): a remote resource has no
  *   local model, so it declares no `entity`.
  * - `AbstractDataSource` declares `name`/`settings`/`schema` as fields with no constructor to set
  *   them; a subclass assigns them itself.

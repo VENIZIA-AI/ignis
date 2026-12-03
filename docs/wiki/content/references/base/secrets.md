@@ -105,7 +105,7 @@ An application opts in by overriding `registerSecrets()` on its `BaseApplication
 
 ```typescript
 // What every registration carries
-interface ISecretsRegistrationBase {
+interface IBaseSecretsRegistration {
   hydrate?: Array<{                       // static KV -> merged into AppEnvs at boot
     path: string;
     prefix?: string;                      // prepend to every merged key

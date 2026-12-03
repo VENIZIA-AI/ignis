@@ -3,7 +3,7 @@ import type { TClass } from '@venizia/ignis-helpers/common';
 import type { BaseComponent } from '../../../components';
 import type { BaseConfiguration } from '../../../configurations';
 import type { IDataSource } from '../../../datasources';
-import type { IRepositoryBase } from '../../../repositories';
+import type { IBaseRepository } from '../../../repositories';
 import type { IService } from '../../../services';
 
 /** The shape `@venizia/ignis-boot`'s generator emits and `registerArtifacts()` consumes. Fields are registered in this order. */
@@ -11,7 +11,7 @@ export interface IArtifactIndex {
   configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
   dataSources?: ReadonlyArray<TClass<IDataSource>>;
   components?: ReadonlyArray<TClass<BaseComponent>>;
-  repositories?: ReadonlyArray<TClass<IRepositoryBase>>;
+  repositories?: ReadonlyArray<TClass<IBaseRepository>>;
   services?: ReadonlyArray<TClass<IService>>;
   controllers?: ReadonlyArray<TClass<unknown>>;
   /** The classes of the types the application declared with `ArtifactTypes.define`, by type name. Registered after the services and before the controllers; a type with no loaded definition is an error. */

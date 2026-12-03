@@ -648,13 +648,13 @@ Source: `packages/helpers/src/modules/storage/disk/helper.ts`
 Registers a dotenv vault file; `config` is optional.
 
 ```ts
-export interface IDotenvSecretsRegistration extends ISecretsRegistrationBase {
+export interface IDotenvSecretsRegistration extends IBaseSecretsRegistration {
     provider: typeof SecretProviders.DOTENV_VAULT;
     config?: TRegistrationConfig<IDotenvVaultHelperOptions>;
 }
 
 /** What every registration carries, whatever its provider. */
-interface ISecretsRegistrationBase {
+interface IBaseSecretsRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
@@ -750,13 +750,13 @@ Source: `packages/helpers/src/modules/secrets/common/types/helper.ts`
 Registers HashiCorp Vault; `config` carries the endpoint and the auth.
 
 ```ts
-export interface IHashiCorpSecretsRegistration extends ISecretsRegistrationBase {
+export interface IHashiCorpSecretsRegistration extends IBaseSecretsRegistration {
     provider: typeof SecretProviders.HASHICORP_VAULT;
     config: TRegistrationConfig<IHashiCorpVaultHelperOptions>;
 }
 
 /** What every registration carries, whatever its provider. */
-interface ISecretsRegistrationBase {
+interface IBaseSecretsRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
