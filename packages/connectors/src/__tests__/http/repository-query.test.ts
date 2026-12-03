@@ -28,7 +28,7 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string }) => {
 
 type TRow = { id: string };
 
-const build = (opts?: { defaultLimit?: number; countPath?: string }) =>
+const build = (opts?: { defaultLimit?: number; paths?: { count?: string } }) =>
   new HttpRepository<TRow>({
     dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
@@ -67,10 +67,10 @@ describe('an extra query rides beside the filter', () => {
     expect(calls.map((call) => call.url.searchParams.get('scope'))).toEqual(['s', 's', 's', 's']);
   });
 
-  test('count on a countPath carries it beside where', async () => {
+  test('count on paths.count carries it beside where', async () => {
     const calls = stubFetch({ body: { count: 2 } });
 
-    await build({ countPath: 'count' }).count({ where: { id: 'a' }, query: { scope: 's' } });
+    await build({ paths: { count: 'count' } }).count({ where: { id: 'a' }, query: { scope: 's' } });
 
     expect(calls[0].url.pathname).toBe('/tickets/count');
     expect(calls[0].url.searchParams.get('scope')).toBe('s');

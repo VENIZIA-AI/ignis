@@ -2880,3 +2880,20 @@ repository-base-constraint:
     steps:
       - "Change the constraint back to Base extends IRepository, and give every repository you register an entity and getEntity()."
   data: Nothing stored changes.
+
+http-repository-paths:
+  symbols: [HttpRepository]
+  upgrade:
+    before: |-
+      super({ dataSource, resource: 'products', countPath: 'count', findOnePath: 'find-one' });
+    after: |-
+      super({ dataSource, resource: 'products', paths: { count: 'count', findOne: 'find-one' } });
+    steps:
+      - "Move `countPath`, `findOnePath` and `searchPath` from the constructor options into `paths.count`, `paths.findOne` and `paths.search`."
+      - "In HttpRepository subclasses, replace reads of the protected fields `this.countPath`, `this.findOnePath` and `this.searchPath` with `this.paths.count`, `this.paths.findOne` and `this.paths.search`."
+      - "If you call from JavaScript, check any caller that passed the old option names, because they are ignored silently instead of erroring."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Move `paths.count`, `paths.findOne` and `paths.search` back to the flat options `countPath`, `findOnePath` and `searchPath`, and restore subclass reads of the old protected fields."
+  data: Nothing stored changes.

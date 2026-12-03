@@ -23,12 +23,11 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string; status?: numbe
   return urls;
 };
 
-const build = (opts?: { countPath?: string; findOnePath?: string }) =>
+const build = (paths?: { count?: string; findOne?: string }) =>
   new HttpRepository<{ id: string }>({
     dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
-    countPath: opts?.countPath,
-    findOnePath: opts?.findOnePath,
+    paths,
   });
 
 describe('the total comes from the header, not from the page', () => {
@@ -132,11 +131,11 @@ describe('no header means no total, and it says so', () => {
   });
 });
 
-describe('countPath is opt-in convention', () => {
+describe('paths.count is opt-in convention', () => {
   test('when named, the count route is asked instead', async () => {
     const urls = stubFetch({ body: { count: 42 } });
 
-    const result = await build({ countPath: 'count' }).count({ where: {} });
+    const result = await build({ count: 'count' }).count({ where: {} });
     expect(result).toEqual({ count: 42 });
     expect(urls[0]).toContain('/tickets/count');
   });
@@ -150,11 +149,11 @@ describe('countPath is opt-in convention', () => {
   });
 });
 
-describe('findOnePath is opt-in convention', () => {
+describe('paths.findOne is opt-in convention', () => {
   test('when named, the find-one route is asked and its row comes back bare', async () => {
     const urls = stubFetch({ body: { id: 'a' } });
 
-    const result = await build({ findOnePath: 'find-one' }).findOne({
+    const result = await build({ findOne: 'find-one' }).findOne({
       filter: { where: { id: 'a' } },
     });
     expect(result).toEqual({
@@ -168,7 +167,7 @@ describe('findOnePath is opt-in convention', () => {
   test('a missing row is a 200 with a null body, and answers null', async () => {
     stubFetch({ body: null });
 
-    const result = await build({ findOnePath: 'find-one' }).findOne({ filter: {} });
+    const result = await build({ findOne: 'find-one' }).findOne({ filter: {} });
     expect(result).toBeNull();
   });
 
@@ -254,7 +253,7 @@ describe('a body that is not a list, and a count route that answers no count', (
     stubFetch({ body: { total: 42 } });
 
     await RejectionUtility.expectRejection({
-      task: build({ countPath: 'count' }).count({ where: {} }),
+      task: build({ count: 'count' }).count({ where: {} }),
       message: /no numeric count/,
     });
   });
