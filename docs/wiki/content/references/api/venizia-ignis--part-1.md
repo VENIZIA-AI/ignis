@@ -539,7 +539,7 @@ Source: `packages/core-server/src/components/auth/models/entities/columns.ts`
 
 *class*
 
-Registers authorization from the options bound under `AuthorizeBindingKeys.OPTIONS`. Throws at binding time when no options are bound.
+Registers authorization from the options bound under `AuthorizeBindingKeys.OPTIONS`, and the include read check unless `includeCheck` is `{ use: false }`. Throws at binding time when no options are bound.
 
 ```ts
 export declare class AuthorizeComponent extends BaseComponent {
