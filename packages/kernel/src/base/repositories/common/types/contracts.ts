@@ -23,7 +23,7 @@ export interface IRepository extends IRepositoryBase {
 export interface IReadableRepository<
   TDataObject extends object = object,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IRepositoryBase {
   count(opts: { where: TWhere<TDataObject>; options?: ExtraOptions }): Promise<TCount>;
   existsWith(opts: { where: TWhere<TDataObject>; options?: ExtraOptions }): Promise<boolean>;
 
@@ -54,7 +54,7 @@ export interface ICreatableRepository<
   TDataObject extends object = object,
   TPersistObject extends object = TDataObject,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IRepositoryBase {
   create(opts: {
     data: TPersistObject;
     options: ExtraOptions & { shouldReturn: false };
@@ -81,7 +81,7 @@ export interface IUpdatableRepository<
   TDataObject extends object = object,
   TPersistObject extends object = TDataObject,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IRepositoryBase {
   updateById(opts: {
     id: IdType;
     data: Partial<TPersistObject>;
@@ -111,7 +111,7 @@ export interface IUpdatableRepository<
 export interface IDeletableRepository<
   TDataObject extends object = object,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IRepositoryBase {
   deleteById(opts: {
     id: IdType;
     options: ExtraOptions & { shouldReturn: false };
@@ -137,7 +137,7 @@ export interface IDeletableRepository<
 export interface IRestorableRepository<
   TDataObject extends object = object,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IRepositoryBase {
   restoreById<R = TDataObject>(opts: {
     id: IdType;
     options?: ExtraOptions & { shouldReturn?: boolean };
@@ -156,6 +156,7 @@ export interface IPersistableRepository<
   ExtraOptions extends IExtraOptions = IExtraOptions,
 >
   extends
+    IRepository,
     IReadableRepository<TDataObject, ExtraOptions>,
     ICreatableRepository<TDataObject, TPersistObject, ExtraOptions>,
     IUpdatableRepository<TDataObject, TPersistObject, ExtraOptions>,

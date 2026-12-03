@@ -2897,3 +2897,29 @@ http-repository-paths:
     steps:
       - "Move `paths.count`, `paths.findOne` and `paths.search` back to the flat options `countPath`, `findOnePath` and `searchPath`, and restore subclass reads of the old protected fields."
   data: Nothing stored changes.
+
+capability-contracts-no-entity:
+  symbols: [IReadableRepository, ICreatableRepository, IUpdatableRepository, IDeletableRepository, IRestorableRepository, HttpRepository]
+  upgrade:
+    before: |-
+      class TicketRepository extends HttpRepository<TTicket> {
+        describe() {
+          return this.getEntity().name;
+        }
+      }
+    after: |-
+      class TicketRepository extends HttpRepository<TTicket> {
+        describe() {
+          return this.resource;
+        }
+      }
+    steps:
+      - "If a variable typed as one of the five capability interfaces reads `.entity` or calls `getEntity()`, intersect the interface you use with `IRepository` (for example `IReadableRepository<T> & IRepository`), or type it `IPersistableRepository`."
+      - "If code reads `httpRepository.entity` or calls `httpRepository.getEntity()`, drop it; an `HttpRepository` subclass that needs the resource name reads the protected `resource` field. From JavaScript the old reads give `undefined` or throw a `TypeError`."
+      - "Where an `HttpRepository` fills a slot typed `IRepository` or `TClass<IRepository>`, type that slot `IRepositoryBase`."
+      - "A class implementing a capability interface may now drop its `entity` and `getEntity()` members; keeping them still compiles, so no change is required there."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the release before this one, and give back `entity` and `getEntity()` to any class that implements a capability interface and dropped them."
+  data: Nothing stored changes.

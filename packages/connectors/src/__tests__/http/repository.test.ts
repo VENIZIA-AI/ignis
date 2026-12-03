@@ -275,3 +275,12 @@ describe('a body that is not a list, and a count route that answers no count', (
     expect(result).toBe(false);
   });
 });
+
+describe('a remote resource has no local model', () => {
+  test('the repository carries no entity and no getEntity', () => {
+    const repository = build();
+
+    expect('entity' in repository).toBe(false);
+    expect('getEntity' in repository).toBe(false);
+  });
+});

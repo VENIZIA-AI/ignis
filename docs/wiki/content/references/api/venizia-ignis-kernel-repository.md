@@ -526,7 +526,7 @@ Source: `packages/kernel/src/base/repositories/common/extra-request.ts`
 Interface for create operations.
 
 ```ts
-export interface ICreatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface ICreatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
     create(opts: {
         data: TPersistObject;
         options: ExtraOptions & {
@@ -615,7 +615,7 @@ Source: `packages/kernel/src/base/datasources/common/types.ts`
 Interface for delete operations.
 
 ```ts
-export interface IDeletableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface IDeletableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
     deleteById(opts: {
         id: IdType;
         options: ExtraOptions & {
@@ -662,7 +662,7 @@ Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
 Interface for full CRUD repository operations - reads plus create, update, and delete.
 
 ```ts
-export interface IPersistableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IReadableRepository<TDataObject, ExtraOptions>, ICreatableRepository<TDataObject, TPersistObject, ExtraOptions>, IUpdatableRepository<TDataObject, TPersistObject, ExtraOptions>, IDeletableRepository<TDataObject, ExtraOptions> {
+export interface IPersistableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository, IReadableRepository<TDataObject, ExtraOptions>, ICreatableRepository<TDataObject, TPersistObject, ExtraOptions>, IUpdatableRepository<TDataObject, TPersistObject, ExtraOptions>, IDeletableRepository<TDataObject, ExtraOptions> {
 }
 ```
 
@@ -675,7 +675,7 @@ Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
 Interface for read-only repository operations. `TDataObject` is the row/document shape itself.
 
 ```ts
-export interface IReadableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface IReadableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
     count(opts: {
         where: TWhere<TDataObject>;
         options?: ExtraOptions;
@@ -809,7 +809,7 @@ Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
 Interface for update operations.
 
 ```ts
-export interface IUpdatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface IUpdatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
     updateById(opts: {
         id: IdType;
         data: Partial<TPersistObject>;

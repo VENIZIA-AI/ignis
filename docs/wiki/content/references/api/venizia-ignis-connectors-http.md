@@ -147,7 +147,6 @@ defaults. There is no `createAll`: the IGNIS REST contract has no bulk-create ro
 ```ts
 export declare class HttpRepository<E extends object = object, P extends object = Partial<E>> implements IReadableRepository<E, THttpRepositoryOptions>, IUpdatableRepository<E, P, THttpRepositoryOptions>, IDeletableRepository<E, THttpRepositoryOptions> {
     dataSource: HttpDataSource;
-    entity: AbstractEntity;
     protected resource: string;
     /** The route segments after the resource. */
     protected paths: {
@@ -174,7 +173,6 @@ export declare class HttpRepository<E extends object = object, P extends object 
         };
         defaultLimit?: number;
     });
-    getEntity(): AbstractEntity;
     /**
      * The query string of a read: the caller's extra `query` with the call's own `params` (`filter`,
      * `where`) over it. `method` names the repository verb, so a subclass can reshape one route - a

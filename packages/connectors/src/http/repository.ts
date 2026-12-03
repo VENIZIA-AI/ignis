@@ -12,10 +12,9 @@ import type {
   TFields,
   TFilter,
   TRow,
-  TSchemaType,
   TWhere,
 } from '@venizia/ignis-kernel/repository';
-import { AbstractEntity, DataRangeUtility } from '@venizia/ignis-kernel/repository';
+import { DataRangeUtility } from '@venizia/ignis-kernel/repository';
 import type { TSearchInput } from '../search/core/repositories/common/constants';
 import type {
   IHttpCallOptions,
@@ -37,14 +36,6 @@ type THttpRepositoryOptions = NonNullable<
 > &
   IHttpCallOptions;
 
-/** A remote resource has a name but no local schema. */
-class HttpResourceEntity extends AbstractEntity {
-  getSchema<T = unknown>(_opts: { type: TSchemaType }): T {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a remote resource has no schema: an empty object stands for whatever type the caller asks
-    return {} as T;
-  }
-}
-
 /**
  * One remote resource, read and written through the IGNIS CRUD routes, in the `@venizia/ignis-filter`
  * vocabulary. `P` is what a write sends - a partial row by default, since the server fills ids and
@@ -57,7 +48,6 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     IDeletableRepository<E, THttpRepositoryOptions>
 {
   dataSource: HttpDataSource;
-  entity: AbstractEntity;
 
   protected resource: string;
   /** The route segments after the resource. */
@@ -96,11 +86,6 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     this.resource = opts.resource;
     this.paths = { ...opts.paths, search: opts.paths?.search ?? 'search' };
     this.defaultLimit = defaultLimit;
-    this.entity = new HttpResourceEntity({ name: opts.resource });
-  }
-
-  getEntity(): AbstractEntity {
-    return this.entity;
   }
 
   /**
