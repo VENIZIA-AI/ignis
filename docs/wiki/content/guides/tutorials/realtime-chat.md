@@ -973,7 +973,6 @@ import { AppEnvs, RedisSingleHelper, Parser } from '@venizia/ignis-helpers';
 // Socket.IO symbols are sub-path only - the root barrel does not re-export them.
 import {
   type ISocketIOServerBaseOptions,
-  SocketIOServerHelper,
   type TSocketIOClientConnectedFn,
 } from '@venizia/ignis-helpers/socket-io';
 import { ChatService } from './services/chat.service';
@@ -1087,28 +1086,14 @@ export class ChatApp extends BaseApplication {
     //    - Redis adapter + emitter setup (automatic)
     //    - Binding SocketIOServerHelper to SOCKET_IO_INSTANCE
     this.component(SocketIOComponent);
-  }
 
-  // ---------------------------------------------------------------------------
-  override async stop(): Promise<void> {
-    this.logger.info('[stop] Shutting down chat application...');
-
-    // 1. Shutdown Socket.IO (disconnects all clients, closes IO server, quits Redis)
-    const socketIOHelper = this.get<SocketIOServerHelper>({
-      key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
-      isOptional: true,
+    // 6. SocketIOComponent shuts down its server helper on stop; disconnect the Redis helper you created.
+    this.registerPostStopHook({
+      identifier: 'redis.disconnect',
+      hook: async () => {
+        await this.redisHelper.disconnect();
+      },
     });
-
-    if (socketIOHelper) {
-      await socketIOHelper.shutdown();
-    }
-
-    // 2. Disconnect Redis helper
-    if (this.redisHelper) {
-      await this.redisHelper.disconnect();
-    }
-
-    await super.stop();
   }
 }
 ```
