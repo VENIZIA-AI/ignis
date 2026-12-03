@@ -126,6 +126,11 @@ export class SocketIOComponent extends BaseComponent {
           return;
         }
 
+        // Registered with no await since the check above: a stop either took that path or runs this hook, never both.
+        this.application.registerPostStopHook({
+          identifier: 'socket-io-shutdown',
+          hook: () => socketIOHelper.shutdown(),
+        });
         this.application
           .bind({ key: SocketIOBindingKeys.SOCKET_IO_INSTANCE })
           .toValue(socketIOHelper);

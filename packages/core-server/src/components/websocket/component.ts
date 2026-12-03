@@ -207,6 +207,11 @@ export class WebSocketComponent extends BaseComponent {
           return;
         }
 
+        // Registered with no await since the check above: a stop either took that path or runs this hook, never both.
+        this.application.registerPostStopHook({
+          identifier: 'websocket-shutdown',
+          hook: () => wsHelper.shutdown(),
+        });
         this.application.bind({ key: WebSocketBindingKeys.WEBSOCKET_INSTANCE }).toValue(wsHelper);
 
         const wsPath = serverOptions.path ?? WebSocketDefaults.PATH;

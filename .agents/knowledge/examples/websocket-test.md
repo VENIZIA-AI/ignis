@@ -22,8 +22,8 @@ registering the component; `src/controllers/chat.controller.ts` is the one REST 
   Redis clients (pub, sub) and connects them itself during `configure()`.
 - **`WebSocketServerHelper` is resolved lazily** - `WEBSOCKET_INSTANCE` binds only after the server
   starts, the same lazy-getter pattern `socket-io-test` uses for `SocketIOServerHelper`.
-- **A graceful shutdown hook** - `registerPostStopHook` fetches `WebSocketServerHelper` (`isOptional:
-  true`), calls `shutdown()`, then disconnects the Redis helper.
+- **A post-stop hook disconnects the Redis helper** - the component shuts the WebSocket helper down
+  on stop; the example's post-stop hook only disconnects its own Redis helper.
 
 ## How to run it
 

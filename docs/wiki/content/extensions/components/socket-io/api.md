@@ -569,28 +569,7 @@ Both handlers parse the payload defensively: `const { rooms = [] } = payload || 
 
 ### Graceful shutdown
 
-Shut down Socket.IO before stopping the application:
-
-```typescript
-override async stop(): Promise<void> {
-  // 1. Shut down Socket.IO (disconnects all clients, closes the IO server, quits Redis)
-  const socketIOHelper = this.get<SocketIOServerHelper>({
-    key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
-    isOptional: true,
-  });
-  if (socketIOHelper) {
-    await socketIOHelper.shutdown();
-  }
-
-  // 2. Disconnect the Redis helper
-  if (this.redisHelper) {
-    await this.redisHelper.disconnect();
-  }
-
-  // 3. Stop the HTTP/Bun server
-  await super.stop();
-}
-```
+The component registers a post-stop hook once its helper is ready, so `shutdown()` runs by itself during `stop()` and you do not call it. The hook runs among the post-stop hooks, after those registered before the server started, and always before the server cuts the connections still open; `stop()` waits for it. A Socket.IO client is disconnected by the server with reason `io server disconnect` at once, and the helper quits its own Redis clients. The component's hook runs once per application, and `socketIOHelper.shutdown()` is idempotent, so an app that also calls it itself on stop can keep the call; removing it is optional.
 
 `socketIOHelper.shutdown()` runs the 4 steps under [Shutdown](#shutdown) above. `clientHelper.shutdown()` does the client-side equivalent: remove listeners, disconnect if connected, reset state.
 
