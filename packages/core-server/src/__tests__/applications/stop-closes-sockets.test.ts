@@ -150,16 +150,19 @@ describe('stop() closes the sockets of a started socket component', () => {
 
         client.onerror = () => reject(getError({ message: 'client failed to connect' }));
       });
-      const closed = new Promise<{ code: number; at: number }>((resolve) => {
-        client.onclose = (event) => resolve({ code: event.code, at: performance.now() });
+      const closed = new Promise<{ code: number; reason: string; at: number }>((resolve) => {
+        client.onclose = (event) =>
+          resolve({ code: event.code, reason: event.reason, at: performance.now() });
       });
 
       const stopStartedAt = performance.now();
       await application.stop();
       await application.stop();
-      const { code, at } = await closed;
+      const { code, reason, at } = await closed;
 
       expect(code).toBe(1001);
+      // Only WebSocketServerHelper.shutdown() sends this reason; the server's cut also closes with 1001.
+      expect(reason).toBe('Server shutting down');
       expect(at - stopStartedAt).toBeLessThan(CLOSED_WITHIN_MS);
       expect(shutdown).toHaveBeenCalledTimes(1);
     },
