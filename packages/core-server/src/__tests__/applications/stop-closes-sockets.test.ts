@@ -202,3 +202,38 @@ describe('stop() closes the sockets of a started socket component', () => {
     SHUTDOWN_TIMEOUT_MS * 3,
   );
 });
+
+describe('a socket component whose helper fails to configure', () => {
+  test.each([
+    ['websocket', WebSocketServerHelper.prototype],
+    ['socket-io', SocketIOServerHelper.prototype],
+  ] as const)(
+    '%s: start() rejects with its error and the helper is shut down',
+    async (transport, prototype) => {
+      const configure = spyOn(prototype, 'configure').mockRejectedValue(
+        getError({ message: 'configure failed' }),
+      );
+      const shutdown = spyOn(prototype, 'shutdown');
+      restores.push(
+        () => configure.mockRestore(),
+        () => shutdown.mockRestore(),
+      );
+      const application = new SocketApplication(transport);
+      application.init();
+
+      let failure: unknown;
+
+      try {
+        await application.start();
+      } catch (error) {
+        failure = error;
+      }
+
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).toMatchObject({ message: expect.stringContaining('configure failed') });
+      expect(shutdown).toHaveBeenCalledTimes(1);
+
+      await application.stop();
+    },
+  );
+});

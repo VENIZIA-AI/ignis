@@ -1123,7 +1123,10 @@ export class WebSocketServerHelper<
     }
   }
 
-  /** Set by the first call; a later call returns it, so the sockets close and Redis quits once. */
+  /**
+   * Set by the first call; a later call returns it, so the sockets close and Redis quits once. A
+   * failed shutdown is not retried: later calls return the same rejection.
+   */
   private shutdownRun?: Promise<void>;
 
   shutdown(): Promise<void> {
