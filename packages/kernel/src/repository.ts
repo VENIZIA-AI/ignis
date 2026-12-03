@@ -24,6 +24,7 @@ export type {
   IPersistableRepository,
   IReadableRepository,
   IRepository,
+  IRepositoryBase,
   IUpdatableRepository,
 } from '@/base/repositories/common/types/contracts';
 

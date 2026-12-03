@@ -2861,3 +2861,22 @@ include-read-permission:
     steps:
       - Pin @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one.
   data: Nothing stored changes.
+
+repository-base-constraint:
+  symbols: [IRepositoryBase, IRepositoryMixin]
+  upgrade:
+    before: |-
+      override repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts) {
+        return super.repository(target, opts);
+      }
+    after: |-
+      override repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts) {
+        return super.repository(target, opts);
+      }
+    steps:
+      - "Only a class that overrides repository() or implements IRepositoryMixin needs this: change its constraint from Base extends IRepository to Base extends IRepositoryBase, imported from the same place."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Change the constraint back to Base extends IRepository, and give every repository you register an entity and getEntity()."
+  data: Nothing stored changes.

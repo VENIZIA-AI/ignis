@@ -85,3 +85,5 @@ Register the datasource and the service [like any other](../application/bootstra
 - **Transactions.** `getCapabilities()` returns `{ transactions: false }`, and `beginTransaction()` rejects with NotSupported.
 - **Opening.** The engine opens when the application starts. `open: { on: 'first-use' }` is refused at boot.
 - **A full SQL engine** has a connection string, a query dialect, an executor and transactions. It extends `BaseRelationalDataSource` instead. See [Connectors](/references/base/connectors).
+
+A repository of type `RepositoryTypes.RAW` can hold those queries too; see [a RAW repository](/references/base/repositories/#run-the-datasource-s-own-queries).

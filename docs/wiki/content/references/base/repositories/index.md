@@ -27,7 +27,7 @@ That's it - `UserRepository` already has `find`, `findOne`, `findById`, `create`
 
 - **Engine-neutral contract, relational implementation.** `AbstractRepository` (engine-neutral, `@venizia/ignis-kernel`) declares the CRUD contract - no SQL, no Drizzle. The relational tier implements it as a chain of classes, each layer adding one capability (see table below).
 - **Datasource is auto-injected.** `@repository({ model, dataSource })` auto-injects the datasource at constructor param[0] and lazily resolves the entity class from its own metadata. A plain `extends DefaultCRUDRepository<...> {}` needs no constructor at all.
-- **Two repository types.** `type` defaults to `RepositoryTypes.MODEL`, which requires `model`. `RepositoryTypes.REMOTE` takes no `model` - see [Read another service's API](#read-and-write-another-service-s-api).
+- **Three repository types.** `type` defaults to `RepositoryTypes.MODEL`, which requires `model`. `RepositoryTypes.REMOTE` and `RepositoryTypes.RAW` take no `model` - see [Read another service's API](#read-and-write-another-service-s-api) and [Run the datasource's own queries](#run-the-datasource-s-own-queries).
 - **One options object per verb.** Reads and updates carry a `filter` (`where`, `fields`, `include`, `order`, `limit`, `offset`). Writes carry `data`. Every verb also accepts an `options` bag for `transaction` and `shouldSkipDefaultFilter`; `shouldReturn` is a write-only option, and `retry`/`shouldQueryRange` are read-only ones.
 
 **The relational class chain, and the Postgres binding of each rung**
@@ -145,6 +145,27 @@ const user = await userRepository.findById({
 
 Full options and rules: [Advanced Features - Read Retry](./advanced#read-retry-replica-lag).
 
+### Run the datasource's own queries
+
+A repository of type `RepositoryTypes.RAW` has a datasource and no model. It runs the datasource's own queries, such as SQL on an engine that only runs SQL.
+
+```typescript
+import { repository, RepositoryTypes } from '@venizia/ignis';
+
+@repository({ type: RepositoryTypes.RAW, dataSource: AnalyticsDataSource })
+export class RevenueRepository {
+  constructor(readonly dataSource: AnalyticsDataSource) {}
+
+  readDaily() {
+    return this.dataSource.getConnector().execute({ statement: 'select day, sum(total) from revenue group by day' });
+  }
+}
+```
+
+To write a datasource that runs its own queries for a raw repository, see [Run raw SQL](/guides/core-concepts/persistent/raw-sql).
+
+The datasource is injected at constructor parameter 0 by its class. No model binding is registered, so the datasource discovers no schema through the repository. A `model` is refused: a type error in TypeScript, and an error at decoration for a JavaScript caller.
+
 ### Read and write another service's API
 
 Data behind another service has no local model, so `@repository` would have nothing to put in `model`. Declare the repository `RepositoryTypes.REMOTE` and give it the datasource only:
@@ -176,8 +197,9 @@ The datasource is still injected at constructor param[0] - by its class, so a da
 |---|---|---|---|
 | `RepositoryTypes.MODEL` (default) | `'model'` | Required | Model binding + datasource injection |
 | `RepositoryTypes.REMOTE` | `'remote'` | Refused | Datasource injection only |
+| `RepositoryTypes.RAW` | `'raw'` | Refused | Datasource injection only |
 
-TypeScript rejects a `MODEL` repository without `model` and a `REMOTE` one with it. A JavaScript caller gets the same answer at decoration time, as does an unknown `type`.
+TypeScript rejects a `MODEL` repository without `model` and a `REMOTE` or `RAW` one with it. A JavaScript caller gets the same answer at decoration time, as does an unknown `type`.
 
 `findOne` asks the list route for one row. Pass `findOnePath: 'find-one'` to the constructor to call `GET /products/find-one` instead, the route `CrudControllerFactory.build` generates when `findOne` is listed; it answers a missing row with HTTP 200 and no row, so `findOne` returns `null`. `countPath` does the same for the count route.
 

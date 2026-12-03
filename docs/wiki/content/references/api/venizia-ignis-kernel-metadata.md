@@ -533,7 +533,7 @@ export interface IArtifactIndex {
     configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
     dataSources?: ReadonlyArray<TClass<IDataSource>>;
     components?: ReadonlyArray<TClass<BaseComponent>>;
-    repositories?: ReadonlyArray<TClass<IRepository>>;
+    repositories?: ReadonlyArray<TClass<IRepositoryBase>>;
     services?: ReadonlyArray<TClass<IService>>;
     controllers?: ReadonlyArray<TClass<unknown>>;
     /** The classes of the types the application declared with `ArtifactTypes.define`, by type name. Registered after the services and before the controllers; a type with no loaded definition is an error. */

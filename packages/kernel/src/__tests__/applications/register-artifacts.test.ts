@@ -3,7 +3,7 @@ import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/
 import { BaseComponent } from '@/base/components';
 import type { IDataSource } from '@/base/datasources';
 import { component, provide, service } from '@/base/metadata';
-import type { IRepository } from '@/base/repositories';
+import type { IRepositoryBase } from '@/base/repositories';
 import type { IService } from '@/base/services';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes } from '@/helpers/inversion';
@@ -38,7 +38,7 @@ class RecordingApplication extends RestApplication {
     return super.component(target);
   }
 
-  override repository<Base extends IRepository>(target: TClass<Base>) {
+  override repository<Base extends IRepositoryBase>(target: TClass<Base>) {
     this.calls.push(`repository:${target.name}`);
 
     return super.repository(target);

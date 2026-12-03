@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/repository, from the built d
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-35 exports, 35 with TSDoc. 7 more are re-exported from other entries (listed at the end).
+36 exports, 36 with TSDoc. 7 more are re-exported from other entries (listed at the end).
 
 ## `AbstractDataSource`
 
@@ -714,10 +714,23 @@ Base repository interface shared by every engine - engine-specific accessors (po
 `getEntitySchema()`/`getConnector()`) stay on the connector's own repository tier.
 
 ```ts
-export interface IRepository {
-    dataSource: DataSourceRoot;
+export interface IRepository extends IRepositoryBase {
     entity: AbstractEntity;
     getEntity(): AbstractEntity;
+}
+```
+
+Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+
+## `IRepositoryBase`
+
+*interface*
+
+The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs.
+
+```ts
+export interface IRepositoryBase {
+    dataSource: DataSourceRoot;
 }
 ```
 
@@ -860,12 +873,13 @@ Source: `packages/kernel/src/base/repositories/common/constants.ts`
 
 *class*
 
-What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model.
+What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model; RAW, the datasource's own queries, with no model.
 
 ```ts
 export declare class RepositoryTypes extends ConstClass {
     static readonly MODEL = "model";
     static readonly REMOTE = "remote";
+    static readonly RAW = "raw";
 }
 ```
 

@@ -361,6 +361,21 @@ export interface IQueryHandlerOptions<T = unknown> {
 
 Source: `packages/kernel/src/base/repositories/common/types/query.ts`
 
+## `IRawRepositoryMetadata`
+
+*interface*
+
+`RepositoryTypes.RAW` - the datasource's own queries, such as SQL on a SQL-only engine: a datasource and no model.
+
+```ts
+export interface IRawRepositoryMetadata<DataSource extends IDataSource = IDataSource> extends IRepositoryMetadataBase<DataSource> {
+    type: typeof RepositoryTypes.RAW;
+    model?: never;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`
+
 ## `IReadPermissionChecker`
 
 *interface*
@@ -481,7 +496,7 @@ Mixin contract for registering datasources and repositories on the application.
 ```ts
 export interface IRepositoryMixin {
     dataSource<Base extends IDataSource<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
-    repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
+    repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }
 ```
 

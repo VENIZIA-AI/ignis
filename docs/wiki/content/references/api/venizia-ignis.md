@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1034 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1036 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -901,6 +901,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IQueryHandlerOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IQueryStringOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IQueueCallback` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
+- `IRawRepositoryMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IReadableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IReadPermissionChecker` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IReadRetryOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -929,6 +930,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IRelationalQueryDialect` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `IRemoteRepositoryMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `IRepositoryBase` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRepositoryBinding` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IRepositoryMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IRepositoryMetadataBase` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

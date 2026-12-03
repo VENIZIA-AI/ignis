@@ -5,12 +5,16 @@ import type { TNullable } from '@venizia/ignis-helpers/common';
 import type { IExtraOptions, TFindOneOptions, TFindOptions, TFindRangeOptions } from './options';
 import type { TCount, TDataWithRange } from './results';
 
+/** The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs. */
+export interface IRepositoryBase {
+  dataSource: DataSourceRoot;
+}
+
 /**
  * Base repository interface shared by every engine - engine-specific accessors (postgres's
  * `getEntitySchema()`/`getConnector()`) stay on the connector's own repository tier.
  */
-export interface IRepository {
-  dataSource: DataSourceRoot;
+export interface IRepository extends IRepositoryBase {
   entity: AbstractEntity;
   getEntity(): AbstractEntity;
 }

@@ -24,7 +24,7 @@ import { OPENING_HANDLES } from '../datasources/opening-handles';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
 import { notFoundHandler } from '../middlewares/not-found/not-found.middleware';
 import type { TMixinOpts } from '../mixins/common';
-import type { IRepository } from '../repositories';
+import type { IRepositoryBase } from '../repositories';
 import type { IService } from '../services';
 import { AbstractApplication } from './abstract';
 import { BodyLimits } from './body-limit';
@@ -719,7 +719,7 @@ export abstract class RestApplication<
     });
   }
 
-  repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
+  repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
     return this.registerArtifact({
       target,
       namespace: BindingNamespaces.REPOSITORY,

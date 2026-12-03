@@ -282,9 +282,12 @@ metadata type is a union discriminated on it (`TRepositoryMetadata`):
   binding and the datasource injection are registered.
 - `REMOTE` refuses `model`. Only the datasource injection is registered, so no model binding
   exists and the datasource discovers no schema through it. `HttpRepository` subclasses use it.
+- `RAW` takes the same path as `REMOTE`, for a repository that runs the datasource's own queries
+  (SQL on a SQL-only engine). A model-less repository only needs `IRepositoryBase` (`{ dataSource }`),
+  which `application.repository()` and `artifacts.repositories` accept; `IRepository` extends it.
 - `validateRepositoryMetadata` (`base/metadata/persistents/repository/validate.ts`) mirrors the union for JavaScript
   callers, unknown `type` included. A bare `@repository()` on a subclass inherits the parent's `type`.
-- Keep the two values only in `RepositoryTypes`. Tests and messages reference the constant, never
+- Keep the values only in `RepositoryTypes`. Tests and messages reference the constant, never
   the literal.
 
 `CrudControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`
