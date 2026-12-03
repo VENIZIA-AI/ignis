@@ -36,9 +36,9 @@ export class AuthorizeComponent extends BaseComponent {
       });
     }
 
-    const isIncludeChecked = Toggle.isUsed(options.includeCheck ?? { use: true }, {
-      name: '[AuthorizeComponent] includeCheck',
-    });
+    const isIncludeChecked =
+      options.includeCheck === undefined ||
+      Toggle.isUsed(options.includeCheck, { name: '[AuthorizeComponent] includeCheck' });
 
     this.bindAlwaysAllowRoles({ options });
 

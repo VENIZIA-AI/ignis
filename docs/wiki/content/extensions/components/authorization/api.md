@@ -274,6 +274,7 @@ When the fallback applies, `deny` (the default) throws a named 403 and `allow` p
 | 1 | Resolve `IAuthorizeOptions` from the container via `AuthorizeBindingKeys.OPTIONS` | Throws `[AuthorizeComponent] No authorize options found` |
 | 2 | `bindAlwaysAllowRoles()` - binds `alwaysAllowRoles` to `AuthorizeBindingKeys.ALWAYS_ALLOW_ROLES` if present | Skipped if no roles configured |
 | 3 | `AuthorizationEnforcerRegistry.getInstance().setOptions({ options })` | - |
+| 4 | If `includeCheck` is absent or `{ use: true }`, call `AuthorizeReadChecker.install()`; if `{ use: false }`, call `ReadPermissionRegistry.clear()` | A value other than `{ use: true }` or `{ use: false }` throws a 500 error naming `[AuthorizeComponent] includeCheck`; since the value is validated right after step 1, nothing gets bound |
 
 Step 3 matters in exactly one case. The registry otherwise finds options only through a registered enforcer's container, so `defaultDecision` would be unreadable when no enforcer is registered - which is the one situation where it decides the request.
 
@@ -323,6 +324,7 @@ Global settings, bound before registering `AuthorizeComponent`.
 | `defaultDecision` | `TAuthorizationDecision` | - | **Required.** Decision applied when the enforcer returns `ABSTAIN` |
 | `alwaysAllowRoles` | `string[]` | `[]` | Roles that bypass all authorization checks (global) |
 | `domainResolver` | `TAuthorizationDomainResolver` | - | Fallback domain resolver, used when a route sets no `spec.domain` |
+| `includeCheck` | `TToggle` | `{ use: true }` | With `{ use: false }`, the include read check is skipped for every read, in a route handler and in a read with no request, while the route's own authorize, row scope (`access`) and hidden columns still apply. |
 
 The resolver returns `{ type, id }`, or `null` for `SYSTEM_WIDE`.
 
@@ -331,6 +333,7 @@ interface IAuthorizeOptions {
   defaultDecision: TAuthorizationDecision;
   alwaysAllowRoles?: string[];
   domainResolver?: TAuthorizationDomainResolver;
+  includeCheck?: TToggle;
 }
 ```
 

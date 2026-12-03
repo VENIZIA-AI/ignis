@@ -77,15 +77,17 @@ describe('AuthorizeComponent.binding()', () => {
     ReadPermissionRegistry.clear();
   });
 
-  test('an includeCheck that is not { use: boolean } fails the binding', () => {
-    ReadPermissionRegistry.clear();
-    const { application } = createFakeApplication({
-      raw: { defaultDecision: 'deny', includeCheck: { use: 'false' } },
-    });
+  for (const includeCheck of [{ use: 'false' }, null]) {
+    test(`an includeCheck of ${JSON.stringify(includeCheck)} fails the binding`, () => {
+      ReadPermissionRegistry.clear();
+      const { application } = createFakeApplication({
+        raw: { defaultDecision: 'deny', includeCheck },
+      });
 
-    expect(() => new AuthorizeComponent(application).binding()).toThrow(/includeCheck/);
-    expect(ReadPermissionRegistry.resolve()).toBeUndefined();
-  });
+      expect(() => new AuthorizeComponent(application).binding()).toThrow(/includeCheck/);
+      expect(ReadPermissionRegistry.resolve()).toBeUndefined();
+    });
+  }
 
   test('throws getError when no options are bound', () => {
     const { application } = createFakeApplication({ options: undefined });

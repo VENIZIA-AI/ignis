@@ -285,7 +285,7 @@ The include read check follows the route. The authorize middleware marks the req
 
 ### Turning the check off
 
-Setting `includeCheck: { use: false }` turns off only the include read check: a read with `include` no longer asks `read` on the related model's principal. The route's own authorize stays in place, so a request without the route grant is still 403, and row scope (`access`) is unaffected. Use it for role models where a grant on the route is meant to cover the related data the route includes, so roles hold no grant on each related model's principal.
+Pass `includeCheck: { use: false }` in the options bound under `AuthorizeBindingKeys.OPTIONS` to disable the include read check for every read. A read with `include` no longer asks `read` on the related model's principal, both in route handlers and in reads with no request such as jobs and consumers, which are no longer refused for their includes. The component does not install the checker and clears any checker already installed. The route's own authorize still applies, so a request without the route grant is still `403`, and row scope (`access`) and hidden columns still apply. Because the caller chooses the include and nested relations at any depth, a route grant with the check off exposes every related model the include reaches, limited only by row scope and hidden columns. This fits permission setups where roles are granted per route and a grant on a route is meant to cover the related data that route includes. Any other value, such as `{ use: 'false' }` or `null`, fails the component's binding at boot with status `500`, before anything is bound.
 
 ```typescript
 this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue({ defaultDecision: 'deny', includeCheck: { use: false } });

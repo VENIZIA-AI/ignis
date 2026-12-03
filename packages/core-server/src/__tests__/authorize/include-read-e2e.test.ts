@@ -662,10 +662,11 @@ describe('authorize options includeCheck { use: false }: the include is read wit
 
     const response = await server.request(include);
     const result = await response.json();
-    const body = JSON.stringify(result);
 
     expect(response.status).toBe(200);
-    expect(body).toContain('500');
+    expect(result).toMatchObject({
+      data: [{ id: 1, invoices: [{ id: 10, orderId: 1, amount: 500 }] }],
+    });
   });
 
   test('the route itself is still authorized: no route grant is a 403', async () => {
