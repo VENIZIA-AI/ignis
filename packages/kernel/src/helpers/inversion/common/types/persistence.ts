@@ -54,11 +54,22 @@ export interface IRemoteRepositoryMetadata<
   model?: never;
 }
 
+/** `RepositoryTypes.RAW` - the datasource's own queries, such as SQL on a SQL-only engine: a datasource and no model. */
+export interface IRawRepositoryMetadata<
+  DataSource extends IDataSource = IDataSource,
+> extends IRepositoryMetadataBase<DataSource> {
+  type: typeof RepositoryTypes.RAW;
+  model?: never;
+}
+
 /** What `@repository` accepts, discriminated on `type`. */
 export type TRepositoryMetadata<
   Model extends AbstractEntity = AbstractEntity,
   DataSource extends IDataSource = IDataSource,
-> = IRepositoryMetadata<Model, DataSource> | IRemoteRepositoryMetadata<DataSource>;
+> =
+  | IRepositoryMetadata<Model, DataSource>
+  | IRemoteRepositoryMetadata<DataSource>
+  | IRawRepositoryMetadata<DataSource>;
 
 /** Resolved repository metadata after lazy evaluation. */
 export interface IResolvedRepositoryMetadata<

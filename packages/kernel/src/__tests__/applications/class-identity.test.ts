@@ -225,13 +225,7 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     @repository({ type: RepositoryTypes.REMOTE, dataSource: zz })
     class yy {
-      entity = new IdentityModel({ name: 'remote' });
-
       constructor(readonly dataSource: zz) {}
-
-      getEntity() {
-        return this.entity;
-      }
     }
 
     const application = buildApplication();
@@ -259,13 +253,7 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     @repository({ type: RepositoryTypes.REMOTE, dataSource: zz })
     class ww {
-      entity = new IdentityModel({ name: 'remote' });
-
       constructor(readonly dataSource: zz) {}
-
-      getEntity() {
-        return this.entity;
-      }
     }
 
     const application = buildApplication();
@@ -290,13 +278,7 @@ describe('@repository injects its datasource by the class, so a pinned key survi
 
     @repository({ type: RepositoryTypes.REMOTE, dataSource: RawDataSource })
     class RawRepository {
-      entity = new IdentityModel({ name: 'remote' });
-
       constructor(readonly dataSource: RawDataSource) {}
-
-      getEntity() {
-        return this.entity;
-      }
     }
 
     const application = buildApplication();

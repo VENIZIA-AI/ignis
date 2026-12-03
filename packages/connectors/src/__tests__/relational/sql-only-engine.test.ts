@@ -1,5 +1,11 @@
 import { describe, expect, spyOn, test } from 'bun:test';
-import { BindingKeys, MetadataRegistry, RestApplication } from '@venizia/ignis-kernel';
+import {
+  BindingKeys,
+  MetadataRegistry,
+  repository,
+  RepositoryTypes,
+  RestApplication,
+} from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { captureRejection } from './fixtures/fake-engine.fixture';
 import type { IRelationalDataSource } from '@/relational/core';
@@ -76,6 +82,16 @@ class RevenueService {
   }
 }
 // ---- the example ends here ----
+
+/** Runs the datasource's own queries: no model, no entity. */
+@repository({ type: RepositoryTypes.RAW, dataSource: GizmoDataSource })
+class RevenueRepository {
+  constructor(readonly dataSource: GizmoDataSource) {}
+
+  readDaily() {
+    return this.dataSource.getConnector().execute({ statement: 'select day from revenue' });
+  }
+}
 
 @datasource({ driver: GizmoDriver, open: { on: 'first-use' } })
 class FirstUseGizmoDataSource extends GizmoDataSource {}
@@ -161,5 +177,42 @@ describe('an engine that only runs SQL extends AbstractRelationalDataSource', ()
     const dataSource = new NoSchemaDataSource({ name: NoSchemaDataSource.name, config: {} });
 
     expect(() => dataSource.configure()).toThrow('Schema not initialized');
+  });
+});
+
+describe(`a ${RepositoryTypes.RAW} repository over a SQL-only datasource`, () => {
+  const readThrough = async (application: GizmoApplication) => {
+    await application.registerDataSources();
+    const revenue = application.get({
+      key: BindingKeys.build<RevenueRepository>({ key: 'repositories.RevenueRepository' }),
+    });
+    const rows = await revenue.readDaily();
+    await application.stop();
+
+    return { revenue, rows };
+  };
+
+  test('registered with application.repository(), it is injected and runs the connector', async () => {
+    const application = buildApplication();
+    application.dataSource(GizmoDataSource);
+    application.repository(RevenueRepository);
+
+    const { revenue, rows } = await readThrough(application);
+
+    expect(revenue.dataSource).toBeInstanceOf(GizmoDataSource);
+    expect(rows).toEqual([{ url: 'gizmo://analytics', statement: 'select day from revenue' }]);
+  });
+
+  test('registered through artifacts.repositories, it is injected and runs the connector', async () => {
+    const application = buildApplication();
+    await application.registerArtifacts({
+      dataSources: [GizmoDataSource],
+      repositories: [RevenueRepository],
+    });
+
+    const { revenue, rows } = await readThrough(application);
+
+    expect(revenue.dataSource).toBeInstanceOf(GizmoDataSource);
+    expect(rows).toEqual([{ url: 'gizmo://analytics', statement: 'select day from revenue' }]);
   });
 });

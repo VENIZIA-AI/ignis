@@ -28,9 +28,9 @@ export const validateRepositoryMetadata = <
     });
   }
 
-  if (type === RepositoryTypes.REMOTE && metadata.model) {
+  if (type !== RepositoryTypes.MODEL && metadata.model) {
     throw getError({
-      message: `[validateRepositoryMetadata][@repository][${target.name}] Invalid metadata | A '${RepositoryTypes.REMOTE}' repository takes no 'model'`,
+      message: `[validateRepositoryMetadata][@repository][${target.name}] Invalid metadata | A '${type}' repository takes no 'model'`,
     });
   }
 

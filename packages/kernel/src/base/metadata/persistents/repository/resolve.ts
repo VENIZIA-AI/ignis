@@ -36,7 +36,7 @@ const resolveRepositoryMetadata = <
   }
 
   // No model, so no binding: the datasource owns no schema through this repository.
-  if (metadata.type === RepositoryTypes.REMOTE) {
+  if (metadata.type === RepositoryTypes.REMOTE || metadata.type === RepositoryTypes.RAW) {
     registerDataSourceInjection({
       target,
       registry,
@@ -45,7 +45,7 @@ const resolveRepositoryMetadata = <
     });
 
     return {
-      type: RepositoryTypes.REMOTE,
+      type: metadata.type,
       dataSource: resolvedDataSource,
       operationScope: metadata.operationScope,
     };
@@ -88,7 +88,7 @@ export const inheritRepositoryMetadata = (opts: {
     });
   }
 
-  if (inherited.type === RepositoryTypes.REMOTE) {
+  if (inherited.type === RepositoryTypes.REMOTE || inherited.type === RepositoryTypes.RAW) {
     const { type, dataSource, operationScope } = inherited;
 
     return { type, dataSource, operationScope };

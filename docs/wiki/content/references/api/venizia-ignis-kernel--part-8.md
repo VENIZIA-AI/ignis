@@ -1628,7 +1628,7 @@ Source: `packages/kernel/src/base/repositories/common/types/options.ts`
 What `@repository` accepts, discriminated on `type`.
 
 ```ts
-export type TRepositoryMetadata<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource> = IRepositoryMetadata<Model, DataSource> | IRemoteRepositoryMetadata<DataSource>;
+export type TRepositoryMetadata<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource> = IRepositoryMetadata<Model, DataSource> | IRemoteRepositoryMetadata<DataSource> | IRawRepositoryMetadata<DataSource>;
 ```
 
 Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`

@@ -714,8 +714,7 @@ Base repository interface shared by every engine - engine-specific accessors (po
 `getEntitySchema()`/`getConnector()`) stay on the connector's own repository tier.
 
 ```ts
-export interface IRepository {
-    dataSource: DataSourceRoot;
+export interface IRepository extends IRepositoryBase {
     entity: AbstractEntity;
     getEntity(): AbstractEntity;
 }
@@ -860,12 +859,13 @@ Source: `packages/kernel/src/base/repositories/common/constants.ts`
 
 *class*
 
-What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model.
+What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model; RAW, the datasource's own queries, with no model.
 
 ```ts
 export declare class RepositoryTypes extends ConstClass {
     static readonly MODEL = "model";
     static readonly REMOTE = "remote";
+    static readonly RAW = "raw";
 }
 ```
 

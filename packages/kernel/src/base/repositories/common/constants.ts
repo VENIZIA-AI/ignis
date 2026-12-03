@@ -28,10 +28,11 @@ export class RepositoryOperationScopes extends ConstClass {
 /** Valid repository operation scope values. */
 export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationScopes>;
 
-/** What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model. */
+/** What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model; RAW, the datasource's own queries, with no model. */
 export class RepositoryTypes extends ConstClass {
   static readonly MODEL = 'model';
   static readonly REMOTE = 'remote';
+  static readonly RAW = 'raw';
 }
 
 /** Valid repository type values. */

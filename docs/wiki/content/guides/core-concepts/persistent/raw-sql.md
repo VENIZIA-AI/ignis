@@ -80,6 +80,8 @@ class RevenueService {
 
 Register the datasource and the service [like any other](../application/bootstrapping). The example has no values to bind. When yours does, pass them through your engine's client, never by joining strings.
 
+A repository of type `RepositoryTypes.RAW` can hold those queries too; see [a RAW repository](/references/base/repositories/#run-the-datasource-s-own-queries).
+
 - **Schema.** Pass `schema: {}`. Nothing is discovered, and without a schema the driver cannot be wired.
 - **Lifecycle.** `close()` ends the engine once, through the driver. A secret rotation opens a new client, swaps the connector and drains the old client. If that fails, the old client keeps serving and the settings are restored.
 - **Transactions.** `getCapabilities()` returns `{ transactions: false }`, and `beginTransaction()` rejects with NotSupported.
