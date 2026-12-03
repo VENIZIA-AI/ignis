@@ -8,19 +8,18 @@
  * - `AbstractRepository` demands TWELVE abstract members, so a read-only resource would have to stub
  *   `create`/`updateById`/`deleteById`. Implementing `IReadableRepository` is the lighter path.
  * - `find` is an OVERLOAD with a range variant. One signature does not satisfy it.
- * - `IRepository` names `dataSource`, `entity` and `getEntity`, so `AbstractEntity` has to be
- *   reachable - it is exported from `@venizia/ignis-kernel/repository` for exactly this.
+ * - The capability contracts need only `dataSource` (`IRepositoryBase`): a remote resource has no
+ *   local model, so it declares no `entity`.
  * - `AbstractDataSource` declares `name`/`settings`/`schema` as fields with no constructor to set
  *   them; a subclass assigns them itself.
  */
-import { AbstractDataSource, AbstractEntity } from '@/repository';
+import { AbstractDataSource } from '@/repository';
 import type {
   IReadableRepository,
   TByIdFilter,
   TCount,
   TDataWithRange,
   TFilter,
-  TSchemaType,
   TWhere,
 } from '@/repository';
 
@@ -38,27 +37,11 @@ class HttpDataSource extends AbstractDataSource<{ baseUrl: string }> {
   async configure(): Promise<void> {}
 }
 
-/** The entity. Engine-neutral: a name and a schema accessor. */
-class TicketEntity extends AbstractEntity {
-  constructor() {
-    super({ name: 'Ticket' });
-  }
-
-  getSchema<T = unknown>(_opts: { type: TSchemaType }): T {
-    return {} as T;
-  }
-}
-
 type TTicket = { id: string; title: string };
 
 /** The repository, on the READ contract rather than the 12-member abstract class. */
 class TicketApi implements IReadableRepository<TTicket, {}> {
   dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com' });
-  entity = new TicketEntity();
-
-  getEntity(): AbstractEntity {
-    return this.entity;
-  }
 
   async count(_opts: { where: TWhere<TTicket>; options?: {} }): Promise<TCount> {
     return { count: 0 };
@@ -97,4 +80,4 @@ class TicketApi implements IReadableRepository<TTicket, {}> {
   }
 }
 
-export { HttpDataSource, TicketApi, TicketEntity };
+export { HttpDataSource, TicketApi };

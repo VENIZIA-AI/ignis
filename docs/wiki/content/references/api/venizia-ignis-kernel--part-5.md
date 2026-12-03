@@ -601,7 +601,7 @@ Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
 Interface for a repository that can undo a soft delete.
 
 ```ts
-export interface IRestorableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface IRestorableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
     restoreById<R = TDataObject>(opts: {
         id: IdType;
         options?: ExtraOptions & {

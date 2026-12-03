@@ -284,7 +284,7 @@ metadata type is a union discriminated on it (`TRepositoryMetadata`):
   exists and the datasource discovers no schema through it. `HttpRepository` subclasses use it.
 - `RAW` takes the same path as `REMOTE`, for a repository that runs the datasource's own queries
   (SQL on a SQL-only engine). A model-less repository only needs `IRepositoryBase` (`{ dataSource }`),
-  which `application.repository()` and `artifacts.repositories` accept; `IRepository` extends it.
+  which `application.repository()` and `artifacts.repositories` accept and the capability contracts (`IReadableRepository` and the other single-capability interfaces) extend; `IRepository` extends it too.
 - `validateRepositoryMetadata` (`base/metadata/persistents/repository/validate.ts`) mirrors the union for JavaScript
   callers, unknown `type` included. A bare `@repository()` on a subclass inherits the parent's `type`.
 - Keep the values only in `RepositoryTypes`. Tests and messages reference the constant, never

@@ -226,7 +226,7 @@ component<Base extends BaseComponent<Options>, Options extends object = {}>(
 ): Binding<Base>
 controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>
 service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>
-repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>
+repository<Base extends IRepositoryBase>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>
 dataSource<Base extends IDataSource<Options>, Options extends object = {}>(
   target: TClass<Base>,
   opts?: TMixinOpts<Options>,
@@ -446,7 +446,7 @@ interface IArtifactIndex {
   configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
   dataSources?: ReadonlyArray<TClass<IDataSource>>;
   components?: ReadonlyArray<TClass<BaseComponent>>;
-  repositories?: ReadonlyArray<TClass<IRepository>>;
+  repositories?: ReadonlyArray<TClass<IRepositoryBase>>;
   services?: ReadonlyArray<TClass<IService>>;
   controllers?: ReadonlyArray<TClass<unknown>>;
 }

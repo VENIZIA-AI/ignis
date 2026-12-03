@@ -266,7 +266,7 @@ interface IArtifactIndex {
   configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
   dataSources?: ReadonlyArray<TClass<IDataSource>>;
   components?: ReadonlyArray<TClass<BaseComponent>>;
-  repositories?: ReadonlyArray<TClass<IRepository>>;
+  repositories?: ReadonlyArray<TClass<IRepositoryBase>>;
   services?: ReadonlyArray<TClass<IService>>;
   controllers?: ReadonlyArray<TClass<unknown>>;
   custom?: Readonly<Record<string, ReadonlyArray<TClass<unknown>>>>; // the application's own types, by type name

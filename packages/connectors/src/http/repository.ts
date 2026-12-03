@@ -12,10 +12,9 @@ import type {
   TFields,
   TFilter,
   TRow,
-  TSchemaType,
   TWhere,
 } from '@venizia/ignis-kernel/repository';
-import { AbstractEntity, DataRangeUtility } from '@venizia/ignis-kernel/repository';
+import { DataRangeUtility } from '@venizia/ignis-kernel/repository';
 import type { TSearchInput } from '../search/core/repositories/common/constants';
 import type {
   IHttpCallOptions,
@@ -37,14 +36,6 @@ type THttpRepositoryOptions = NonNullable<
 > &
   IHttpCallOptions;
 
-/** A remote resource has a name but no local schema. */
-class HttpResourceEntity extends AbstractEntity {
-  getSchema<T = unknown>(_opts: { type: TSchemaType }): T {
-    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a remote resource has no schema: an empty object stands for whatever type the caller asks
-    return {} as T;
-  }
-}
-
 /**
  * One remote resource, read and written through the IGNIS CRUD routes, in the `@venizia/ignis-filter`
  * vocabulary. `P` is what a write sends - a partial row by default, since the server fills ids and
@@ -57,29 +48,30 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     IDeletableRepository<E, THttpRepositoryOptions>
 {
   dataSource: HttpDataSource;
-  entity: AbstractEntity;
 
   protected resource: string;
-  /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
-  protected countPath?: string;
-  /** The segment after the resource that names the IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
-  protected findOnePath?: string;
+  /** The route segments after the resource. */
+  protected paths: {
+    /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
+    count?: string;
+    /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
+    findOne?: string;
+    /**
+     * The IGNIS search route.
+     *
+     * @default 'search'
+     */
+    search: string;
+  };
+
   /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
   protected defaultLimit?: number;
-  /**
-   * The segment after the resource that names the IGNIS search route.
-   *
-   * @default 'search'
-   */
-  protected searchPath: string;
 
   constructor(opts: {
     dataSource: HttpDataSource;
     resource: string;
-    countPath?: string;
-    findOnePath?: string;
+    paths?: { count?: string; findOne?: string; search?: string };
     defaultLimit?: number;
-    searchPath?: string;
   }) {
     const { defaultLimit } = opts;
 
@@ -92,15 +84,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
     this.dataSource = opts.dataSource;
     this.resource = opts.resource;
-    this.countPath = opts.countPath;
-    this.findOnePath = opts.findOnePath;
+    this.paths = { ...opts.paths, search: opts.paths?.search ?? 'search' };
     this.defaultLimit = defaultLimit;
-    this.searchPath = opts.searchPath ?? 'search';
-    this.entity = new HttpResourceEntity({ name: opts.resource });
-  }
-
-  getEntity(): AbstractEntity {
-    return this.entity;
   }
 
   /**
@@ -125,9 +110,9 @@ export class HttpRepository<E extends object = object, P extends object = Partia
       : { ...filter, limit: this.defaultLimit };
   }
 
-  /** `<resource>/<searchPath>`; override to move the route. */
+  /** `<resource>/<paths.search>`; override to move the route. */
   protected getSearchPaths(): Array<string> {
-    return [this.resource, this.searchPath];
+    return [this.resource, this.paths.search];
   }
 
   /** No header and an unreadable one (`/*`) have different fixes, so different messages. */
@@ -147,15 +132,15 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     });
   }
 
-  /** From `Content-Range`, or `countPath`. No total throws rather than reporting the page size. */
+  /** From `Content-Range`, or `paths.count`. No total throws rather than reporting the page size. */
   async count(opts: {
     where: TWhere<E>;
     query?: THttpExtraQuery;
     options?: THttpRepositoryOptions;
   }): Promise<TCount> {
-    if (this.countPath) {
+    if (this.paths.count) {
       const rs = await this.dataSource.read<{ count: number }>({
-        paths: [this.resource, this.countPath],
+        paths: [this.resource, this.paths.count],
         query: this.buildQuery({
           method: 'count',
           query: opts.query,
@@ -194,7 +179,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
       throw this.getMissingTotalError({
         method: 'count',
         contentRange: rs.contentRange,
-        noHeader: `The response carried no Content-Range, so there is no total to report - answering with the page size would claim ${rs.dataLength}. Cross-origin, the server must list Content-Range in Access-Control-Expose-Headers; otherwise give this repository a countPath if the API publishes a count route.`,
+        noHeader: `The response carried no Content-Range, so there is no total to report - answering with the page size would claim ${rs.dataLength}. Cross-origin, the server must list Content-Range in Access-Control-Expose-Headers; otherwise set paths.count if the API publishes a count route.`,
       });
     }
 
@@ -310,9 +295,9 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     query?: THttpExtraQuery;
     options?: THttpRepositoryOptions;
   }): Promise<TRow<E, R, F> | null> {
-    if (this.findOnePath) {
+    if (this.paths.findOne) {
       const one = await this.dataSource.read<TRow<E, R, F> | null>({
-        paths: [this.resource, this.findOnePath],
+        paths: [this.resource, this.paths.findOne],
         query: this.buildQuery({
           method: 'findOne',
           query: opts.query,

@@ -87,8 +87,8 @@ ends speaking its own.
 The load-bearing decision is that a list with no `Content-Range` has NO total, reported as such
 rather than folded into the page length - a count of 1 for a table of 7000 reads healthy everywhere
 it is consumed. Generated CRUD routes always send the header; a hand-written `respond()` need not,
-which is when it fires. `countPath` is opt-in for an API that publishes a count route, because one
-publishes `/count`, another `/search/count`, and another deleted it. `findOnePath` is opt-in for the same reason: `CrudControllerFactory.build` generates `GET /find-one` when `findOne` is listed, which answers a missing row with HTTP 200 and no row (the connector always sends `x-request-count-data: false`, so the body is the bare row or `null`), and the connector reads it with `shape: 'one'` and returns `rs.data ?? null`; without it `findOne` asks the list route with `limit: 1`.
+which is when it fires. `paths.count` is opt-in for an API that publishes a count route, because one
+publishes `/count`, another `/search/count`, and another deleted it. `paths.findOne` is opt-in for the same reason: `CrudControllerFactory.build` generates `GET /find-one` when `findOne` is listed, which answers a missing row with HTTP 200 and no row (the connector always sends `x-request-count-data: false`, so the body is the bare row or `null`), and the connector reads it with `shape: 'one'` and returns `rs.data ?? null`; without it `findOne` asks the list route with `limit: 1`.
 
 An empty page is `records */N` - the total present, the range absent - and reads as that total; the
 start comes from the filter's `skip`/`offset`, the rule the server used. Missing it made `count()`
@@ -104,7 +104,7 @@ package saw it and is passed through as it stands. The connector OWNS `x-request
 construction, and it always goes out `false`. Under the envelope a record read answers
 `{ count, data }`, which `shape: 'one'` would return as the record (measured on a real server).
 
-`count` with a `countPath` throws when that route answers no numeric count, and a list body that is
+`count` with a `paths.count` throws when that route answers no numeric count, and a list body that is
 neither an array nor the `{ count, data }` envelope throws rather than counting as one row (which is
 how `existsWith` answered true for an empty result). A header with no readable total (`records 0-24/*`) throws a message naming that header - distinct
 from the no-header one, because the fix is the server's count, not a missing header. A filter travels
@@ -147,7 +147,7 @@ The 401 retry rebuilds headers through the SAME builder: a second header-buildin
 `x-auth-provider` would be set unguarded, and `fetch` turns an `undefined` value into the literal
 string "undefined".
 
-Reads take an extra `query` (`THttpExtraQuery`) beside `filter`/`where`, and every read builds its query string in the protected `buildQuery({ method, query, params })` - `params` (`filter`, `where`) win - so a subclass reshapes one verb. `defaultLimit` (constructor, a positive integer or a 500) is added to a `find` filter that names no `limit`; `findOne`/`count`/`existsWith` keep their own limit of 1. `search({ input, query?, options? })` POSTs a `TSearchInput` to `getSearchPaths()` (`[resource, searchPath ?? 'search']`) - the route `SearchControllerFactory` generates - and answers `{ found, isFoundExact, hits }`; anything else throws a 502. IGNIS has `POST /search` and `POST /multi-search` and NO `search/count` route (a search's total is `found`), so the HTTP repository has no `searchCount` (the engine repositories do); `multi-search` is cross-collection and stays a `dataSource.request` call. A server whose search is `GET <resource>/search` with its own params is not this route.
+Reads take an extra `query` (`THttpExtraQuery`) beside `filter`/`where`, and every read builds its query string in the protected `buildQuery({ method, query, params })` - `params` (`filter`, `where`) win - so a subclass reshapes one verb. `defaultLimit` (constructor, a positive integer or a 500) is added to a `find` filter that names no `limit`; `findOne`/`count`/`existsWith` keep their own limit of 1. `search({ input, query?, options? })` POSTs a `TSearchInput` to `getSearchPaths()` (`[resource, paths.search]`, `'search'` unless the constructor was given one) - the route `SearchControllerFactory` generates - and answers `{ found, isFoundExact, hits }`; anything else throws a 502. IGNIS has `POST /search` and `POST /multi-search` and NO `search/count` route (a search's total is `found`), so the HTTP repository has no `searchCount` (the engine repositories do); `multi-search` is cross-collection and stays a `dataSource.request` call. A server whose search is `GET <resource>/search` with its own params is not this route.
 
 12.8 KB gzipped against the root barrel's 144.2 KB, with no drizzle and no zod - guarded by
 `__tests__/http/weight.test.ts`.

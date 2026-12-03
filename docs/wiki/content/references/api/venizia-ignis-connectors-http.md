@@ -147,29 +147,32 @@ defaults. There is no `createAll`: the IGNIS REST contract has no bulk-create ro
 ```ts
 export declare class HttpRepository<E extends object = object, P extends object = Partial<E>> implements IReadableRepository<E, THttpRepositoryOptions>, IUpdatableRepository<E, P, THttpRepositoryOptions>, IDeletableRepository<E, THttpRepositoryOptions> {
     dataSource: HttpDataSource;
-    entity: AbstractEntity;
     protected resource: string;
-    /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
-    protected countPath?: string;
-    /** The segment after the resource that names the IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
-    protected findOnePath?: string;
+    /** The route segments after the resource. */
+    protected paths: {
+        /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
+        count?: string;
+        /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
+        findOne?: string;
+        /**
+         * The IGNIS search route.
+         *
+         * @default 'search'
+         */
+        search: string;
+    };
     /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
     protected defaultLimit?: number;
-    /**
-     * The segment after the resource that names the IGNIS search route.
-     *
-     * @default 'search'
-     */
-    protected searchPath: string;
     constructor(opts: {
         dataSource: HttpDataSource;
         resource: string;
-        countPath?: string;
-        findOnePath?: string;
+        paths?: {
+            count?: string;
+            findOne?: string;
+            search?: string;
+        };
         defaultLimit?: number;
-        searchPath?: string;
     });
-    getEntity(): AbstractEntity;
     /**
      * The query string of a read: the caller's extra `query` with the call's own `params` (`filter`,
      * `where`) over it. `method` names the repository verb, so a subclass can reshape one route - a
@@ -184,7 +187,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     protected resolveFindFilter(opts: {
         filter?: TFilter<E>;
     }): TFilter<E>;
-    /** `<resource>/<searchPath>`; override to move the route. */
+    /** `<resource>/<paths.search>`; override to move the route. */
     protected getSearchPaths(): Array<string>;
     /** No header and an unreadable one (`/*`) have different fixes, so different messages. */
     protected getMissingTotalError(opts: {
@@ -192,7 +195,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
         contentRange?: string;
         noHeader: string;
     }): import("@venizia/ignis-inversion").ApplicationError;
-    /** From `Content-Range`, or `countPath`. No total throws rather than reporting the page size. */
+    /** From `Content-Range`, or `paths.count`. No total throws rather than reporting the page size. */
     count(opts: {
         where: TWhere<E>;
         query?: THttpExtraQuery;
