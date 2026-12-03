@@ -11,13 +11,15 @@ type TBindCall = { key: string; value: unknown };
 
 const createFakeApplication = (opts: {
   options?: IAuthorizeOptions;
+  /** Options as a config file may hold them, unchecked by the type. */
+  raw?: unknown;
 }): { application: BaseApplication; binds: TBindCall[] } => {
   const binds: TBindCall[] = [];
 
   const application = {
     get<T>(getOpts: { key: string; isOptional?: boolean }): T | undefined {
       if (getOpts.key === AuthorizeBindingKeys.OPTIONS) {
-        return opts.options as T;
+        return (opts.raw ?? opts.options) as T;
       }
 
       return undefined;
@@ -49,6 +51,43 @@ describe('AuthorizeComponent.binding()', () => {
     expect(ReadPermissionRegistry.resolve()).toBeDefined();
     ReadPermissionRegistry.clear();
   });
+
+  test('includeCheck { use: false } installs no checker and clears one already installed', async () => {
+    ReadPermissionRegistry.set({ checker: { assertRead: async () => {} } });
+
+    const { application } = createFakeApplication({
+      options: { defaultDecision: 'deny', includeCheck: { use: false } },
+    });
+    const component = new AuthorizeComponent(application);
+    await component.binding();
+
+    expect(ReadPermissionRegistry.resolve()).toBeUndefined();
+  });
+
+  test('includeCheck { use: true } installs the checker, as an absent one does', async () => {
+    ReadPermissionRegistry.clear();
+
+    const { application } = createFakeApplication({
+      options: { defaultDecision: 'deny', includeCheck: { use: true } },
+    });
+    const component = new AuthorizeComponent(application);
+    await component.binding();
+
+    expect(ReadPermissionRegistry.resolve()).toBeDefined();
+    ReadPermissionRegistry.clear();
+  });
+
+  for (const includeCheck of [{ use: 'false' }, null]) {
+    test(`an includeCheck of ${JSON.stringify(includeCheck)} fails the binding`, () => {
+      ReadPermissionRegistry.clear();
+      const { application } = createFakeApplication({
+        raw: { defaultDecision: 'deny', includeCheck },
+      });
+
+      expect(() => new AuthorizeComponent(application).binding()).toThrow(/includeCheck/);
+      expect(ReadPermissionRegistry.resolve()).toBeUndefined();
+    });
+  }
 
   test('throws getError when no options are bound', () => {
     const { application } = createFakeApplication({ options: undefined });

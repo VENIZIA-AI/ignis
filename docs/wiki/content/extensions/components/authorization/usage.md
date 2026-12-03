@@ -283,6 +283,14 @@ The include read check follows the route. The authorize middleware marks the req
 | Read with no request (jobs, consumers, root frames) | Refused: 403 |
 | SYSTEM frame (`Execution.run` with `ExecutionModes.SYSTEM` and a reason) | Allowed |
 
+### Turning the check off
+
+Pass `includeCheck: { use: false }` in the options bound under `AuthorizeBindingKeys.OPTIONS` to disable the include read check for every read. A read with `include` no longer asks `read` on the related model's principal, both in route handlers and in reads with no request such as jobs and consumers, which are no longer refused for their includes. The component does not install the checker and clears any checker already installed. The route's own authorize still applies, so a request without the route grant is still `403`, and row scope (`access`) and hidden columns still apply. Because the caller chooses the include and nested relations at any depth, a route grant with the check off exposes every related model the include reaches, limited only by row scope and hidden columns. This fits permission setups where roles are granted per route and a grant on a route is meant to cover the related data that route includes. Any other value, such as `{ use: 'false' }` or `null`, fails the component's binding at boot with status `500`, before anything is bound.
+
+```typescript
+this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue({ defaultDecision: 'deny', includeCheck: { use: false } });
+```
+
 ### The refusal
 
 The refusal is 403 with code `core.authorization.denied` and a message like `[include] Authorization denied | action: read | resource: invoice`. It names the principal only, never data.
