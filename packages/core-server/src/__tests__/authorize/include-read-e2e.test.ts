@@ -12,6 +12,8 @@ import {
   BasePostgresDataSource,
   BasePostgresEntity,
   DefaultCRUDRepository,
+  ModelFactory,
+  one,
 } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
 import type { TRelationConfig } from '@venizia/ignis-connectors';
@@ -32,6 +34,7 @@ import {
   MetadataRegistry,
   ReadPermissionRegistry,
   RelationTypes,
+  ScopeThrough,
   type IApplicationInfo,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
@@ -40,6 +43,7 @@ import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { FilteredAdapter, Model } from 'casbin';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
+import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 
 /**
@@ -103,6 +107,43 @@ class IncludeReadInvoice extends BasePostgresEntity<typeof invoicesTable> {
   static override relations = () => invoiceRelations;
 }
 
+/** A shop is scoped to its owner; an item has no owner of its own and is scoped through its shop. */
+const shopsTable = pgTable('IncludeReadShop', {
+  id: integer('id').primaryKey(),
+  ownerId: integer('owner_id').notNull(),
+});
+const shopItemsTable = pgTable('IncludeReadShopItem', {
+  id: integer('id').primaryKey(),
+  shopId: integer('shop_id')
+    .notNull()
+    .references((): AnyPgColumn => shopsTable.id),
+});
+
+@model({
+  type: 'entity',
+  settings: {
+    authorize: { principal: 'shop' },
+    access: { resolve: () => ({ ownerId: 1 }) },
+  },
+})
+class IncludeReadShop extends BasePostgresEntity<typeof shopsTable> {
+  static override schema = shopsTable;
+}
+
+const ShopItemBase = ModelFactory.defineEntity({
+  table: shopItemsTable,
+  relations: () => ({ shop: one(shopsTable) }),
+});
+
+@model({
+  type: 'entity',
+  settings: {
+    authorize: { principal: 'shop-item' },
+    access: { through: ScopeThrough.of({ entity: ShopItemBase, relation: 'shop' }) },
+  },
+})
+class IncludeReadShopItem extends ShopItemBase {}
+
 let client: PGlite;
 
 @datasource({ driver: PGliteDriver })
@@ -118,7 +159,11 @@ class IncludeReadDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSch
       'CREATE TABLE "IncludeReadOrder" (id integer PRIMARY KEY, title text NOT NULL);' +
         'CREATE TABLE "IncludeReadInvoice" (id integer PRIMARY KEY, order_id integer NOT NULL, amount integer NOT NULL);' +
         'INSERT INTO "IncludeReadOrder" VALUES (1, \'first\');' +
-        'INSERT INTO "IncludeReadInvoice" VALUES (10, 1, 500);',
+        'INSERT INTO "IncludeReadInvoice" VALUES (10, 1, 500);' +
+        'CREATE TABLE "IncludeReadShop" (id integer PRIMARY KEY, owner_id integer NOT NULL);' +
+        'CREATE TABLE "IncludeReadShopItem" (id integer PRIMARY KEY, shop_id integer NOT NULL);' +
+        'INSERT INTO "IncludeReadShop" VALUES (1, 1), (2, 2);' +
+        'INSERT INTO "IncludeReadShopItem" VALUES (100, 1), (200, 2);',
     );
     this.client = client;
   }
@@ -133,6 +178,20 @@ class IncludeReadOrderRepository extends DefaultCRUDRepository<typeof ordersTabl
 
 @repository({ model: IncludeReadInvoice, dataSource: IncludeReadDataSource })
 class IncludeReadInvoiceRepository extends DefaultCRUDRepository<typeof invoicesTable> {}
+
+@repository({ model: IncludeReadShop, dataSource: IncludeReadDataSource })
+class IncludeReadShopRepository extends DefaultCRUDRepository<typeof shopsTable> {}
+
+@repository({ model: IncludeReadShopItem, dataSource: IncludeReadDataSource })
+class IncludeReadShopItemRepository extends DefaultCRUDRepository<typeof shopItemsTable> {}
+
+/** Items are read with the right to read items; the shop's own `read` is never asked. */
+@controller({ path: '/shop-items' })
+class IncludeReadShopItemController extends CrudControllerFactory.build({
+  repository: IncludeReadShopItemRepository,
+  routes: CrudRoutes.READ,
+  authorize: { action: 'read', resource: 'shop-item' },
+}) {}
 
 const OrderCrudController = CrudControllerFactory.build({
   repository: IncludeReadOrderRepository,
@@ -268,9 +327,12 @@ class IncludeReadApplication extends BaseApplication {
     this.dataSource(IncludeReadDataSource);
     this.repository(IncludeReadOrderRepository);
     this.repository(IncludeReadInvoiceRepository);
+    this.repository(IncludeReadShopRepository);
+    this.repository(IncludeReadShopItemRepository);
     this.controller(IncludeReadOrderController);
     this.controller(IncludeReadPublicOrderController);
     this.controller(IncludeReadSkipOrderController);
+    this.controller(IncludeReadShopItemController);
     this.controller(IncludeReadGuardedRpcController);
     this.controller(IncludeReadPublicRpcController);
     this.component(AuthorizeComponent);
@@ -507,5 +569,58 @@ describe('an include through a CRUD controller asks the read permission of the r
 
     expect(result.status).toBe(200);
     expect(result.body).toContain('500');
+  });
+
+  const filterOf = (filter: object) => `filter=${encodeURIComponent(JSON.stringify(filter))}`;
+  const relationWheres = [
+    { name: 'a relation name', where: { invoices: { amount: 500 } } },
+    { name: 'a dotted path into a relation', where: { 'invoices.amount': 500 } },
+  ];
+  const routes = [
+    { name: 'find', url: (where: object) => `/orders?${filterOf({ where })}` },
+    { name: 'findOne', url: (where: object) => `/orders/find-one?${filterOf({ where })}` },
+    {
+      name: 'count',
+      url: (where: object) => `/orders/count?where=${encodeURIComponent(JSON.stringify(where))}`,
+    },
+  ];
+
+  for (const route of routes) {
+    for (const relationWhere of relationWheres) {
+      test(`a where on ${route.name} naming ${relationWhere.name} is a 400 before any statement`, async () => {
+        policy = ['p, User_1, order, read, allow', 'p, User_1, invoice, read, allow'];
+
+        const response = await server.request(route.url(relationWhere.where));
+
+        expect(response.status).toBe(400);
+        expect(statements).toEqual([]);
+      });
+    }
+  }
+
+  for (const relationWhere of [
+    { name: 'a relation name', where: { order: { title: 'first' } } },
+    { name: 'a dotted path into a relation', where: { 'order.title': 'first' } },
+  ]) {
+    test(`an include's own where naming ${relationWhere.name} is a 400 before any statement`, async () => {
+      policy = ['p, User_1, order, read, allow', 'p, User_1, invoice, read, allow'];
+
+      const response = await server.request(
+        `/orders?${filterOf({ include: [{ relation: 'invoices', scope: { where: relationWhere.where } }] })}`,
+      );
+
+      expect(response.status).toBe(400);
+      expect(statements).toEqual([]);
+    });
+  }
+
+  test("a read scoped by access.through is not a read of the parent: no shop grant, only the visible shop's items", async () => {
+    policy = ['p, User_1, shop-item, read, allow'];
+
+    const response = await server.request('/shop-items');
+    const rows: unknown = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(rows).toEqual({ count: 1, data: [{ id: 100, shopId: 1 }] });
   });
 });
