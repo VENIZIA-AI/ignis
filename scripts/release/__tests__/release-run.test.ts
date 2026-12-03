@@ -856,6 +856,26 @@ describe('ReleaseRun.execute: a stable and a prerelease', () => {
     );
   });
 
+  test('each release commit carries bun.lock with the version of its own package, written after the bump', async () => {
+    const world = new FakeWorld();
+    const plan = prereleased(world);
+
+    await execute({ world, plan, mode: 'patch' });
+
+    for (const commit of world.commits) {
+      const write = indexOfCall(
+        world,
+        `bun scripts/release/lock-version.ts --dir ${commit.dir} --version ${commit.version}`,
+      );
+      const commitCall = world.calls.indexOf(`[${commit.dir}] git commit -m ${commit.subject}`);
+
+      expect(write).toBeGreaterThan(world.calls.indexOf(`[${commit.dir}] git add package.json`));
+      expect(commitCall).toBeGreaterThan(write);
+      expect(commit.staged).toEqual(['bun.lock']);
+    }
+    expect(world.commits.map((commit) => commit.dir)).toEqual(['helpers', 'kernel', 'connectors']);
+  });
+
   test('a stable dates its version folder in the release commit of core-server, and in no other', async () => {
     const world = new FakeWorld();
     const plan = prereleased(world, '0.4.6-1', WITH_CORE);
@@ -865,9 +885,9 @@ describe('ReleaseRun.execute: a stable and a prerelease', () => {
 
     expect(world.stamped).toEqual([DATE]);
     expect(world.commits.map((commit) => [commit.dir, commit.staged])).toEqual([
-      ['helpers', []],
-      ['kernel', []],
-      ['core-server', ['/work/docs/changelogs/0.4.6/log.md']],
+      ['helpers', ['bun.lock']],
+      ['kernel', ['bun.lock']],
+      ['core-server', ['bun.lock', '/work/docs/changelogs/0.4.6/log.md']],
     ]);
   });
 
@@ -898,7 +918,7 @@ describe('ReleaseRun.execute: a stable and a prerelease', () => {
     await execute({ world, plan, mode: 'patch' });
 
     expect(world.calls.some((call) => call.includes('stamp-release.ts'))).toBe(false);
-    expect(world.commits.every((commit) => commit.staged.length === 0)).toBe(true);
+    expect(world.commits.every((commit) => commit.staged.join() === 'bun.lock')).toBe(true);
   });
 
   test('a project with no folder for the version adds nothing: the stamp prints no path', async () => {
@@ -907,8 +927,10 @@ describe('ReleaseRun.execute: a stable and a prerelease', () => {
 
     await execute({ world, plan, mode: 'patch' });
 
-    expect(world.calls.some((call) => call.startsWith('git add --'))).toBe(false);
-    expect(world.commits.every((commit) => commit.staged.length === 0)).toBe(true);
+    expect(
+      world.calls.some((call) => call.startsWith('git add --') && call !== 'git add -- bun.lock'),
+    ).toBe(false);
+    expect(world.commits.every((commit) => commit.staged.join() === 'bun.lock')).toBe(true);
   });
 
   test('a prerelease dates nothing', async () => {
@@ -955,6 +977,7 @@ describe('ReleaseRun.execute: a stable and a prerelease', () => {
 
     expect(world.stamped).toEqual([DATE]);
     expect(world.commits.find((commit) => commit.dir === 'core-server')?.staged).toEqual([
+      'bun.lock',
       '/work/docs/changelogs/0.4.6/log.md',
     ]);
   });

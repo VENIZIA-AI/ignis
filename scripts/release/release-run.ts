@@ -571,6 +571,10 @@ export class ReleaseRun {
 
       const subject = `${issue ? `[#${issue}] ` : ''}chore(${dir}): release v${version} [${mode}]`;
       await ports.run({ command: ['git', 'add', 'package.json'], cwd });
+      await ports.run({
+        command: ['bun', 'scripts/release/lock-version.ts', '--dir', dir, '--version', version],
+      });
+      await ports.run({ command: ['git', 'add', '--', 'bun.lock'] });
 
       if (stampDate !== undefined) {
         // It prints the path of the log it dated, and nothing when the project keeps no folder for the version.
