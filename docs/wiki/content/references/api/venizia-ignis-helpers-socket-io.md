@@ -182,7 +182,10 @@ export declare class SocketIOServerHelper extends BaseHelper {
         callback?: () => void;
     }): void;
     private close;
-    /** Set by the first call; a later call returns it, so the sockets close and Redis quits once. */
+    /**
+     * Set by the first call; a later call returns it, so the sockets close and Redis quits once. A
+     * failed shutdown is not retried: later calls return the same rejection.
+     */
     private shutdownRun?;
     shutdown(): Promise<void>;
     private runShutdown;

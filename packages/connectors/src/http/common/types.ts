@@ -112,3 +112,17 @@ export interface IHttpSearchResult<R> {
   isFoundExact: boolean;
   hits: Array<{ document: R; score?: number; highlight?: unknown; highlights?: Array<unknown> }>;
 }
+
+/** The route segments after the resource. */
+export type THttpRepositoryPaths = {
+  /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
+  count?: string;
+  /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
+  findOne?: string;
+  /**
+   * The IGNIS search route.
+   *
+   * @default 'search'
+   */
+  search?: string;
+};

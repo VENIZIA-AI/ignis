@@ -22,6 +22,7 @@ import type {
   IHttpWriteResult,
   THttpBody,
   THttpExtraQuery,
+  THttpRepositoryPaths,
   TExtraRequest,
   TExtraResult,
 } from './common/types';
@@ -51,18 +52,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
   protected resource: string;
   /** The route segments after the resource. */
-  protected paths: {
-    /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
-    count?: string;
-    /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
-    findOne?: string;
-    /**
-     * The IGNIS search route.
-     *
-     * @default 'search'
-     */
-    search: string;
-  };
+  protected paths: THttpRepositoryPaths & { search: string };
 
   /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
   protected defaultLimit?: number;
@@ -70,7 +60,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
   constructor(opts: {
     dataSource: HttpDataSource;
     resource: string;
-    paths?: { count?: string; findOne?: string; search?: string };
+    paths?: THttpRepositoryPaths;
     defaultLimit?: number;
   }) {
     const { defaultLimit } = opts;
