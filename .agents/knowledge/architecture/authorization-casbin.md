@@ -307,9 +307,9 @@ Because these edges are ordinary per-principal, per-request state, freshness is 
 |Voters and `spec.allowedRoles`|Do not apply|Apply|
 |Read with no request|Message lists every subject, joined with a comma|N/A|
 
-### Known gap
+### What the include check does not cover
 
-A model reached only by a relation path in a where filter is not checked yet.
+A request `where` may only name columns of the model being read, or a JSON path into one of its columns. A relation name, or a dotted path into a relation such as `invoices.amount`, in a request `where` is a 400 before any SQL runs, for `find`, `findOne` and `count` and for the `where` inside an include's `scope`. So a `where` cannot reach a related model, which is why the read check covers only `include`; a read of a child model scoped by `access.through` is not a read of the parent, since the parent's `read` permission is not checked and the row scope (the parent's `access`) is the guard.
 
 ### Without the component
 
