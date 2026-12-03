@@ -411,6 +411,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#ibasemiddlewareoptions)
 
+## `IBaseRepositoryMetadata`
+
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#ibaserepositorymetadata)
+
 ## `IBindRouteOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#ibindrouteoptions)
@@ -670,10 +674,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `IRepositoryMetadata`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irepositorymetadata)
-
-## `IRepositoryMetadataBase`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#irepositorymetadatabase)
 
 ## `IRepositoryMixin`
 
@@ -1526,6 +1526,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `IArtifactIndex` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactRegistrationOptions` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `IBaseRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IBindingTag` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `ICreatableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `ICrudRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
@@ -1538,7 +1539,6 @@ The declarations are on 9 pages; each export below links to its own.
 - `IProvider` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `IReadableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
-- `IRepositoryBase` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRequestFilterJudge` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRequestFilterShape` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IUpdatableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)

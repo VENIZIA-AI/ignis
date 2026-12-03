@@ -29,7 +29,7 @@ export interface IDataSourceMetadata extends IArtifactRegistrationOptions {
 }
 
 /** Members every repository type shares. */
-export interface IRepositoryMetadataBase<
+export interface IBaseRepositoryMetadata<
   DataSource extends IDataSource = IDataSource,
 > extends IArtifactRegistrationOptions {
   dataSource: string | TValueOrResolver<TClass<DataSource>>;
@@ -40,7 +40,7 @@ export interface IRepositoryMetadataBase<
 export interface IRepositoryMetadata<
   Model extends AbstractEntity = AbstractEntity,
   DataSource extends IDataSource = IDataSource,
-> extends IRepositoryMetadataBase<DataSource> {
+> extends IBaseRepositoryMetadata<DataSource> {
   /** @default RepositoryTypes.MODEL */
   type?: typeof RepositoryTypes.MODEL;
   model: TValueOrResolver<TClass<Model>>;
@@ -49,7 +49,7 @@ export interface IRepositoryMetadata<
 /** `RepositoryTypes.REMOTE` - data behind another service's API: a datasource and no model. */
 export interface IRemoteRepositoryMetadata<
   DataSource extends IDataSource = IDataSource,
-> extends IRepositoryMetadataBase<DataSource> {
+> extends IBaseRepositoryMetadata<DataSource> {
   type: typeof RepositoryTypes.REMOTE;
   model?: never;
 }
@@ -57,7 +57,7 @@ export interface IRemoteRepositoryMetadata<
 /** `RepositoryTypes.RAW` - the datasource's own queries, such as SQL on a SQL-only engine: a datasource and no model. */
 export interface IRawRepositoryMetadata<
   DataSource extends IDataSource = IDataSource,
-> extends IRepositoryMetadataBase<DataSource> {
+> extends IBaseRepositoryMetadata<DataSource> {
   type: typeof RepositoryTypes.RAW;
   model?: never;
 }

@@ -519,6 +519,20 @@ export declare class HttpExtraRequest {
 
 Source: `packages/kernel/src/base/repositories/common/extra-request.ts`
 
+## `IBaseRepository`
+
+*interface*
+
+The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs.
+
+```ts
+export interface IBaseRepository {
+    dataSource: DataSourceRoot;
+}
+```
+
+Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+
 ## `ICreatableRepository`
 
 *interface*
@@ -526,7 +540,7 @@ Source: `packages/kernel/src/base/repositories/common/extra-request.ts`
 Interface for create operations.
 
 ```ts
-export interface ICreatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
+export interface ICreatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     create(opts: {
         data: TPersistObject;
         options: ExtraOptions & {
@@ -615,7 +629,7 @@ Source: `packages/kernel/src/base/datasources/common/types.ts`
 Interface for delete operations.
 
 ```ts
-export interface IDeletableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
+export interface IDeletableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     deleteById(opts: {
         id: IdType;
         options: ExtraOptions & {
@@ -675,7 +689,7 @@ Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
 Interface for read-only repository operations. `TDataObject` is the row/document shape itself.
 
 ```ts
-export interface IReadableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
+export interface IReadableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     count(opts: {
         where: TWhere<TDataObject>;
         options?: ExtraOptions;
@@ -714,23 +728,9 @@ Base repository interface shared by every engine - engine-specific accessors (po
 `getEntitySchema()`/`getConnector()`) stay on the connector's own repository tier.
 
 ```ts
-export interface IRepository extends IRepositoryBase {
+export interface IRepository extends IBaseRepository {
     entity: AbstractEntity;
     getEntity(): AbstractEntity;
-}
-```
-
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
-
-## `IRepositoryBase`
-
-*interface*
-
-The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs.
-
-```ts
-export interface IRepositoryBase {
-    dataSource: DataSourceRoot;
 }
 ```
 
@@ -809,7 +809,7 @@ Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
 Interface for update operations.
 
 ```ts
-export interface IUpdatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepositoryBase {
+export interface IUpdatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     updateById(opts: {
         id: IdType;
         data: Partial<TPersistObject>;

@@ -18,7 +18,7 @@ export interface ISecretLeaseEntry {
 }
 
 /** What every registration carries, whatever its provider. */
-interface ISecretsRegistrationBase {
+interface IBaseSecretsRegistration {
   hydrate?: Array<ISecretHydrateEntry>;
   lease?: Array<ISecretLeaseEntry>;
   /**
@@ -42,19 +42,19 @@ type TRegistrationConfig<Options> = Omit<
 >;
 
 /** Registers the process environment as the provider; it takes no `config`. */
-export interface ISystemEnvsSecretsRegistration extends ISecretsRegistrationBase {
+export interface ISystemEnvsSecretsRegistration extends IBaseSecretsRegistration {
   provider: typeof SecretProviders.SYSTEM_ENVS;
   config?: undefined;
 }
 
 /** Registers HashiCorp Vault; `config` carries the endpoint and the auth. */
-export interface IHashiCorpSecretsRegistration extends ISecretsRegistrationBase {
+export interface IHashiCorpSecretsRegistration extends IBaseSecretsRegistration {
   provider: typeof SecretProviders.HASHICORP_VAULT;
   config: TRegistrationConfig<IHashiCorpVaultHelperOptions>;
 }
 
 /** Registers a dotenv vault file; `config` is optional. */
-export interface IDotenvSecretsRegistration extends ISecretsRegistrationBase {
+export interface IDotenvSecretsRegistration extends IBaseSecretsRegistration {
   provider: typeof SecretProviders.DOTENV_VAULT;
   config?: TRegistrationConfig<IDotenvVaultHelperOptions>;
 }

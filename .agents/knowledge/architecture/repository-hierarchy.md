@@ -44,7 +44,7 @@ while every concrete connector chain stays in `@venizia/ignis`. The public impor
 
 Repository contracts are split by need. The capability interfaces `IReadableRepository`,
 `ICreatableRepository`, `IUpdatableRepository`, `IDeletableRepository` and `IRestorableRepository`
-extend only `IRepositoryBase`, which carries `dataSource`. They do not require an entity, because a
+extend only `IBaseRepository`, which carries `dataSource`. They do not require an entity, because a
 repository can be useful without a local model; a remote or raw repository has none.
 `IPersistableRepository` (and its alias `ICrudRepository`) still extends `IRepository`, so full CRUD
 repositories such as `AbstractRepository` and the relational and search repositories keep `entity`
