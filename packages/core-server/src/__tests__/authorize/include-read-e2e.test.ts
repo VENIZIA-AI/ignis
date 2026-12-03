@@ -35,6 +35,9 @@ import {
   type IApplicationInfo,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
+import { BaseGrpcController } from '@/base/controllers/grpc/base';
+import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
+import { GRPC } from '@venizia/ignis-helpers/common';
 import type { FilteredAdapter, Model } from 'casbin';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -182,11 +185,68 @@ class PolicyAdapter implements FilteredAdapter {
   async removeFilteredPolicy(): Promise<void> {}
 }
 
+let application: IncludeReadApplication;
+
+const orders = () =>
+  application.get<IncludeReadOrderRepository>({
+    key: BindingKeys.build({
+      namespace: BindingNamespaces.REPOSITORY,
+      key: IncludeReadOrderRepository.name,
+    }),
+  });
+
+/** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
+const GreeterService = serviceDesc(
+  fileDesc(
+    'Cg1ncmVldGVyLnByb3RvEgpncmVldGVyLnYxIh8KD1NheUhlbGxvUmVxdWVzdBIMCgRuYW1lGAEgASgJIiMKEFNheUhlbGxvUmVzcG9uc2USDwoHbWVzc2FnZRgBIAEoCTJXCg5HcmVldGVyU2VydmljZRJFCghTYXlIZWxsbxIbLmdyZWV0ZXIudjEuU2F5SGVsbG9SZXF1ZXN0GhwuZ3JlZXRlci52MS5TYXlIZWxsb1Jlc3BvbnNlYgZwcm90bzM',
+  ),
+  0,
+);
+
+/** The orders with their invoices, read in the RPC handler, as the reply message. */
+const readOrdersWithInvoices = async () => {
+  const rows = await orders().find({ filter: { include: [{ relation: 'invoices' }] } });
+
+  return { message: JSON.stringify(rows) };
+};
+
+@controller({ path: '/rpc-guarded', transport: ControllerTransports.GRPC, service: GreeterService })
+class IncludeReadGuardedRpcController extends BaseGrpcController {
+  constructor() {
+    super({ scope: 'IncludeReadGuardedRpcController' });
+  }
+
+  override binding() {
+    this.defineRoute({
+      configs: {
+        name: 'sayHello',
+        method: GRPC.Methods.UNARY,
+        authorize: { action: 'read', resource: 'order' },
+      },
+      handler: () => readOrdersWithInvoices(),
+    });
+  }
+}
+
+@controller({ path: '/rpc-public', transport: ControllerTransports.GRPC, service: GreeterService })
+class IncludeReadPublicRpcController extends BaseGrpcController {
+  constructor() {
+    super({ scope: 'IncludeReadPublicRpcController' });
+  }
+
+  override binding() {
+    this.defineRoute({
+      configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
+      handler: () => readOrdersWithInvoices(),
+    });
+  }
+}
+
 const CONFIGS: IApplicationConfigs = {
   host: '127.0.0.1',
   port: 0,
   path: { base: '/', isStrict: false },
-  transports: [ControllerTransports.REST],
+  transports: [ControllerTransports.REST, ControllerTransports.GRPC],
 };
 
 class IncludeReadApplication extends BaseApplication {
@@ -211,6 +271,8 @@ class IncludeReadApplication extends BaseApplication {
     this.controller(IncludeReadOrderController);
     this.controller(IncludeReadPublicOrderController);
     this.controller(IncludeReadSkipOrderController);
+    this.controller(IncludeReadGuardedRpcController);
+    this.controller(IncludeReadPublicRpcController);
     this.component(AuthorizeComponent);
   }
 
@@ -221,7 +283,6 @@ class IncludeReadApplication extends BaseApplication {
 const SELECTS = ['query', 'exec', 'execute', 'transaction'] as const;
 
 describe('an include through a CRUD controller asks the read permission of the related model', () => {
-  let application: IncludeReadApplication;
   let server: ReturnType<IncludeReadApplication['getServer']>;
 
   beforeAll(async () => {
@@ -303,14 +364,6 @@ describe('an include through a CRUD controller asks the read permission of the r
 
   const withInclude = `?filter=${encodeURIComponent(JSON.stringify({ include: [{ relation: 'invoices' }] }))}`;
   const include = `/orders${withInclude}`;
-
-  const orders = () =>
-    application.get<IncludeReadOrderRepository>({
-      key: BindingKeys.build({
-        namespace: BindingNamespaces.REPOSITORY,
-        key: IncludeReadOrderRepository.name,
-      }),
-    });
 
   test('sales may read orders only: 403, naming the model, and no statement reaches the database', async () => {
     policy = ['p, User_1, order, read, allow'];
@@ -417,5 +470,42 @@ describe('an include through a CRUD controller asks the read permission of the r
     });
 
     expect(JSON.stringify(rows)).toContain('500');
+  });
+
+  const callRpc = async (opts: { path: string; isAnonymous?: boolean }) => {
+    const headers: Record<string, string> = { 'content-type': 'application/json' };
+
+    if (opts.isAnonymous) {
+      headers['x-anonymous'] = '1';
+    }
+
+    const response = await server.request(`${opts.path}/greeter.v1.GreeterService/SayHello`, {
+      method: 'POST',
+      headers,
+      body: '{}',
+    });
+    const result = await response.json();
+
+    return { status: response.status, body: JSON.stringify(result) };
+  };
+
+  test('a guarded ConnectRPC method that reads an include without the grant is refused, and no statement runs', async () => {
+    policy = ['p, User_1, order, read, allow'];
+
+    const result = await callRpc({ path: '/rpc-guarded' });
+
+    expect(result.status).toBe(403);
+    expect(result.body).toContain('permission_denied');
+    expect(result.body).not.toContain('first');
+    expect(statements).toEqual([]);
+  });
+
+  test('a public ConnectRPC method reads the include unchecked, with no user', async () => {
+    policy = [];
+
+    const result = await callRpc({ path: '/rpc-public', isAnonymous: true });
+
+    expect(result.status).toBe(200);
+    expect(result.body).toContain('500');
   });
 });
