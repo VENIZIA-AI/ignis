@@ -80,6 +80,7 @@ describe('Authorization Constants', () => {
     test('should define context keys', () => {
       expect(Authorization.RULES).toBe('authorization.rules');
       expect(Authorization.SKIP_AUTHORIZATION).toBe('authorization.skip');
+      expect(Authorization.GUARDED).toBe('authorization.guarded');
       expect(Authorization.ENFORCER).toBe('authorization.enforcer');
     });
   });

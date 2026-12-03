@@ -894,4 +894,75 @@ describe('Enforcer Registry Middleware Flow', () => {
       }
     });
   });
+  describe('the guarded mark the read checker relies on', () => {
+    const exits: Array<{
+      name: string;
+      spec: IAuthorizationSpec;
+      context: () => ReturnType<typeof createMockContext>;
+      options?: Parameters<typeof setupMiddlewareTest>[0]['options'];
+    }> = [
+      {
+        name: 'skip flag',
+        spec: { action: 'read', resource: 'User' },
+        context: () => createMockContext({ isSkipAuthorize: true }),
+      },
+      {
+        name: 'always-allow role',
+        spec: { action: 'read', resource: 'User' },
+        options: { alwaysAllowRoles: ['root'] },
+        context: () => createMockContext({ user: { userId: '1', roles: ['root'] } }),
+      },
+      {
+        name: 'allowed role',
+        spec: { action: 'read', resource: 'User', allowedRoles: ['editor'] },
+        context: () => createMockContext({ user: { userId: '1', roles: ['editor'] } }),
+      },
+      {
+        name: 'voter allow',
+        spec: { action: 'read', resource: 'User', voters: [() => AuthorizationDecisions.ALLOW] },
+        context: () => createMockContext({ user: { userId: '1' } }),
+      },
+      {
+        name: 'enforcer allow',
+        spec: { action: 'read', resource: 'User' },
+        options: { rules: [{ action: 'read', resource: 'User', effect: 'allow' }] },
+        context: () => createMockContext({ user: { userId: '1' } }),
+      },
+      {
+        name: 'no user',
+        spec: { action: 'read', resource: 'User' },
+        context: () => createMockContext({}),
+      },
+      {
+        name: 'enforcer deny',
+        spec: { action: 'read', resource: 'User' },
+        context: () => createMockContext({ user: { userId: '1' } }),
+      },
+    ];
+
+    for (const exit of exits) {
+      test(`every exit marks the request as guarded: ${exit.name}`, async () => {
+        const { middleware } = setupMiddlewareTest({ spec: exit.spec, options: exit.options });
+        const context = exit.context();
+
+        await runMiddleware(middleware, context);
+
+        expect(context.get(Authorization.GUARDED)).toBe(true);
+      });
+    }
+
+    test('every exit marks the request as guarded: no enforcer, defaultDecision allow', async () => {
+      const registry = createFreshRegistry();
+      registry.setOptions({ options: { defaultDecision: AuthorizationDecisions.ALLOW } });
+      const context = createMockContext({ user: { userId: '1' } });
+
+      const { hasCalledNext } = await runMiddleware(
+        authorize({ spec: { action: 'read', resource: 'User' } }),
+        context,
+      );
+
+      expect(hasCalledNext).toBe(true);
+      expect(context.get(Authorization.GUARDED)).toBe(true);
+    });
+  });
 });

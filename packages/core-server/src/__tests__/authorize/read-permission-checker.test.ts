@@ -4,6 +4,7 @@ import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforce
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
 import type { FilteredAdapter, Model } from 'casbin';
 import {
+  Authorization,
   AuthorizationDecisions,
   AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
@@ -52,9 +53,13 @@ const setup = (opts: { options?: Partial<IAuthorizeOptions>; withEnforcer?: bool
 
 let held: Context | undefined;
 
-/** A real Hono context carrying what the mock context holds, so the registry resolver is typed as it is in production. */
+/**
+ * A real Hono context carrying what the mock context holds, so the registry resolver is typed as it is in production.
+ * Unless the mock says otherwise, the request passed an authorize middleware, as a guarded route's request does.
+ */
 const asRequest = (mock: ReturnType<typeof createMockContext>) => {
   const context = new Context(new Request('http://localhost/test'));
+  context.set(Authorization.GUARDED, true);
 
   for (const [key, value] of mock._store) {
     context.set(key, value);
@@ -179,6 +184,20 @@ describe('AuthorizeReadChecker', () => {
 
     const result = await rejection(() => read(['invoice']));
     expect(result).toMatchObject({ statusCode: 401 });
+  });
+
+  test('a request whose route runs no authorize middleware reads unchecked, with or without a user', async () => {
+    setup();
+    countingRules([]);
+
+    asRequest(createMockContext({ isGuarded: false }));
+    await read(['invoice']);
+
+    asRequest(createMockContext({ user: { userId: '7' }, isGuarded: false }));
+    await read(['invoice']);
+
+    expect(builds).toBe(0);
+    expect(evaluated).toEqual([]);
   });
 
   test('the skip flag allows without asking the enforcer', async () => {

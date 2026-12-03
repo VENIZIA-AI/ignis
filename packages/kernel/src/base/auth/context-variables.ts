@@ -16,5 +16,7 @@ declare module 'hono' {
      */
     [Authorization.RULES]: Map<string, unknown>;
     [Authorization.SKIP_AUTHORIZATION]: boolean;
+    /** Set by the authorize middleware on entry: the request's route runs authorization, so reads with include are checked. */
+    [Authorization.GUARDED]: boolean;
   }
 }

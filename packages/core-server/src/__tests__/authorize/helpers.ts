@@ -109,6 +109,8 @@ export class TestAuthorizationEnforcer
 export const createMockContext = (overrides?: {
   user?: (IAuthUser & { principalType?: string }) | undefined;
   isSkipAuthorize?: boolean;
+  /** Whether the request passed an authorize middleware; unset leaves the key absent. */
+  isGuarded?: boolean;
   rules?: unknown;
   /** Enforcer the seeded rules belong to; defaults to the name these tests register. */
   enforcerName?: string;
@@ -123,6 +125,10 @@ export const createMockContext = (overrides?: {
 
   if (overrides?.isSkipAuthorize) {
     store.set(Authorization.SKIP_AUTHORIZATION, true);
+  }
+
+  if (overrides?.isGuarded !== undefined) {
+    store.set(Authorization.GUARDED, overrides.isGuarded);
   }
 
   if (overrides?.rules !== undefined) {
