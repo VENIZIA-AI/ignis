@@ -247,9 +247,44 @@ export class ReleaseRun {
     // Phase 2: each published package, in release order, waits once for its tarball (a tag means installable), moves
     // the dist-tags, then gets its release commit, push and tag.
     await this.recordAll({ jobs: toRecord, ports });
+    await this.refreshLock({ mode, branch, issue, ports });
 
     ports.log(`✓ ${outcomes.length} package(s) of the plan are released`);
     return outcomes;
+  }
+
+  /**
+   * After the last release commit every package.json holds its new version, so one lockfile install writes the
+   * workspace versions of `bun.lock`; a lock that changed gets one more commit on the branch. The release commits
+   * before it carry no lock: nothing installs them.
+   */
+  private static async refreshLock(opts: {
+    mode: TReleaseMode;
+    branch: 'develop' | 'main';
+    issue?: string;
+    ports: IReleasePorts;
+  }): Promise<void> {
+    const { mode, issue, ports } = opts;
+
+    await ports.run({ command: ['bun', 'install', '--lockfile-only', '--ignore-scripts'] });
+    const { exitCode } = await ports.run({
+      command: ['git', 'diff', '--quiet', '--', 'bun.lock'],
+      allowFailure: true,
+    });
+    if (exitCode === 0) {
+      return;
+    }
+
+    await ports.run({ command: ['git', 'add', '--', 'bun.lock'] });
+    await ports.run({
+      command: [
+        'git',
+        'commit',
+        '-m',
+        `${issue ? `[#${issue}] ` : ''}chore(release): refresh bun.lock [${mode}]`,
+      ],
+    });
+    await ports.run({ command: ['git', 'push', 'origin', `HEAD:${opts.branch}`] });
   }
 
   /** Records the published packages one after another, in the order they were published: the first failure stops the run. */

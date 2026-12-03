@@ -38,6 +38,8 @@ class FakeWorld {
   highest = new Map<string, string>();
   /** How many `npm dist-tag add` calls of a package still fail (with a reason on stderr) before one answers. */
   distTagFailures = new Map<string, number>();
+  /** Whether `bun install --lockfile-only` changes bun.lock: `git diff --quiet -- bun.lock` then exits 1. */
+  lockChanges = false;
   /** What `sync-next-tag.ts` writes on stderr when it fails (exit 1); empty means it succeeds. */
   syncFailure = '';
   packed = new Map<string, Record<string, unknown>>();
@@ -241,6 +243,9 @@ class FakeWorld {
       const version = command[command.indexOf('--version') + 1];
       this.stamped.push(command[command.indexOf('--date') + 1]);
       return ok(this.folders.has(version) ? `/work/docs/changelogs/${version}/log.md` : '');
+    }
+    if (tool === 'git' && verb === 'diff' && command.at(-1) === 'bun.lock') {
+      return this.lockChanges ? { stdout: '', exitCode: 1 } : ok();
     }
     if (tool === 'git' && verb === 'add' && command[2] === '--') {
       this.staged.push(command[3]);
@@ -854,6 +859,41 @@ describe('ReleaseRun.execute: a stable and a prerelease', () => {
     expect(world.calls).toContain(
       'bun scripts/release/sync-next-tag.ts --published @venizia/ignis-kernel@0.4.6 --tag latest',
     );
+  });
+
+  test('after the last release commit, a lock the install changed gets one refresh commit, pushed to the branch', async () => {
+    const world = new FakeWorld();
+    const plan = prereleased(world);
+
+    world.lockChanges = true;
+    await execute({ world, plan, mode: 'patch' });
+
+    const lastRelease = world.calls.indexOf(
+      '[connectors] git commit -m [#638] chore(connectors): release v0.4.6 [patch]',
+    );
+    const install = world.calls.indexOf('bun install --lockfile-only --ignore-scripts');
+    const refresh = world.calls.indexOf(
+      'git commit -m [#638] chore(release): refresh bun.lock [patch]',
+    );
+
+    expect(lastRelease).toBeGreaterThan(-1);
+    expect(install).toBeGreaterThan(lastRelease);
+    expect(world.calls.slice(install + 1, refresh)).toEqual([
+      'git diff --quiet -- bun.lock',
+      'git add -- bun.lock',
+    ]);
+    expect(world.calls[refresh + 1]).toBe('git push origin HEAD:main');
+  });
+
+  test('a lock the install leaves unchanged gets no refresh commit', async () => {
+    const world = new FakeWorld();
+    const plan = prereleased(world);
+
+    await execute({ world, plan, mode: 'patch' });
+
+    expect(world.calls).toContain('bun install --lockfile-only --ignore-scripts');
+    expect(world.calls.some((call) => call.includes('refresh bun.lock'))).toBe(false);
+    expect(world.calls).not.toContain('git add -- bun.lock');
   });
 
   test('a stable dates its version folder in the release commit of core-server, and in no other', async () => {
