@@ -23,9 +23,10 @@ interface IRequestState {
 }
 
 /**
- * Answers a read's question "may the caller read these models?" the way the route middleware does: the skip flag, the
- * always-allow roles, then the default enforcer's `read` decision on each model's principal, in the domain the global
- * `domainResolver` gives. Rules are built once per request and each model is evaluated once, however many reads run.
+ * Answers a read's question "may the caller read these models?" the way the route middleware does, on a request whose
+ * route runs the authorize middleware; a request whose route does not (public, `{ skip: true }`) reads unchecked. Then
+ * the skip flag, the always-allow roles, then the default enforcer's `read` decision on each model's principal, in the
+ * domain the global `domainResolver` gives. Rules are built once per request and each model is evaluated once, however many reads run.
  */
 export class AuthorizeReadChecker implements IReadPermissionChecker {
   private static readonly ACTION = 'read';
@@ -46,6 +47,10 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
     // A read with no request has no caller to ask about, so it is not allowed to reach models that declare a subject.
     if (!context) {
       throw AuthorizeReadChecker.denied({ subjects: opts.subjects });
+    }
+
+    if (!context.get(Authorization.GUARDED)) {
+      return;
     }
 
     if (context.get(Authorization.SKIP_AUTHORIZATION)) {

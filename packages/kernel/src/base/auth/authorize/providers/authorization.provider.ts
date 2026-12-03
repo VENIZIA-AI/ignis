@@ -33,6 +33,9 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
     const logger = this.logger.for(this.createAuthorizeMiddleware.name);
 
     return createMiddleware(async (context, next) => {
+      // First, before any exit: reads with include are checked only on a request whose route runs this middleware.
+      context.set(Authorization.GUARDED, true);
+
       const registry = AuthorizationEnforcerRegistry.getInstance();
       const options = registry.resolveOptions();
 

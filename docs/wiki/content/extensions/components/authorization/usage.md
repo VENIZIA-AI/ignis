@@ -269,7 +269,19 @@ Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order
 | A read rule on `order` only | 403 |
 | A read rule on `invoice` too | 200 with the invoices |
 
-A request with no signed-in user is 401.
+On a route that runs the authorize middleware, a request with no signed-in user is 401.
+
+### Which requests are checked
+
+The include read check now follows the route. The authorize middleware marks the request as guarded when it runs (`Authorization.GUARDED`, `@venizia/ignis-kernel`), and `AuthorizeReadChecker` checks includes only on a guarded request. A route without the middleware reads includes unchecked, with or without a user. For routes that do run it, the check is unchanged from before: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal.
+
+| Route | Includes |
+|---|---|
+| Route that runs the authorize middleware (CRUD factory, custom REST, gRPC, ConnectRPC, static assets, array specs) | Checked: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal |
+| Public route (no authorize spec) | Unchecked, with or without a user |
+| `authorize { skip: true }` or `authenticate { skip: true }` | Unchecked, with or without a user |
+| Read with no request (jobs, consumers, root frames) | Checked: still 403 |
+| SYSTEM frame (`Execution.run` with `ExecutionModes.SYSTEM` and a reason) | Allowed |
 
 ### The refusal
 

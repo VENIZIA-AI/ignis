@@ -16,8 +16,11 @@ import {
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
 import type { TRelationConfig } from '@venizia/ignis-connectors';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import {
   Authentication,
+  BindingKeys,
+  BindingNamespaces,
   AuthorizationEnforcerRegistry,
   AuthorizationEnforcerTypes,
   AuthorizeBindingKeys,
@@ -137,6 +140,21 @@ const OrderCrudController = CrudControllerFactory.build({
 @controller({ path: '/orders' })
 class IncludeReadOrderController extends OrderCrudController {}
 
+/** No authorize at all: a public catalog. */
+@controller({ path: '/public-orders' })
+class IncludeReadPublicOrderController extends CrudControllerFactory.build({
+  repository: IncludeReadOrderRepository,
+  routes: CrudRoutes.READ,
+}) {}
+
+/** The controller authorizes reads, but `find` opts out with `{ skip: true }`. */
+@controller({ path: '/skip-orders' })
+class IncludeReadSkipOrderController extends CrudControllerFactory.build({
+  repository: IncludeReadOrderRepository,
+  routes: { ...CrudRoutes.READ, find: { authorize: { skip: true } } },
+  authorize: { action: 'read', resource: 'order' },
+}) {}
+
 /** The policy lines the enforcer loads for whoever asks; each test sets what sales may read. */
 let policy: string[] = [];
 
@@ -191,6 +209,8 @@ class IncludeReadApplication extends BaseApplication {
     this.repository(IncludeReadOrderRepository);
     this.repository(IncludeReadInvoiceRepository);
     this.controller(IncludeReadOrderController);
+    this.controller(IncludeReadPublicOrderController);
+    this.controller(IncludeReadSkipOrderController);
     this.component(AuthorizeComponent);
   }
 
@@ -238,7 +258,10 @@ describe('an include through a CRUD controller asks the read permission of the r
     server = application.getServer();
     server.onError(new AppErrorMiddleware({ logger: application.logger }).value());
     server.use('*', async (context, next) => {
-      context.set(Authentication.CURRENT_USER, { userId: 1, principalType: 'User' });
+      if (context.req.header('x-anonymous') !== '1') {
+        context.set(Authentication.CURRENT_USER, { userId: 1, principalType: 'User' });
+      }
+
       await next();
     });
     server.route('/', application.getRootRouter());
@@ -278,7 +301,16 @@ describe('an include through a CRUD controller asks the read permission of the r
     }
   });
 
-  const include = `/orders?filter=${encodeURIComponent(JSON.stringify({ include: [{ relation: 'invoices' }] }))}`;
+  const withInclude = `?filter=${encodeURIComponent(JSON.stringify({ include: [{ relation: 'invoices' }] }))}`;
+  const include = `/orders${withInclude}`;
+
+  const orders = () =>
+    application.get<IncludeReadOrderRepository>({
+      key: BindingKeys.build({
+        namespace: BindingNamespaces.REPOSITORY,
+        key: IncludeReadOrderRepository.name,
+      }),
+    });
 
   test('sales may read orders only: 403, naming the model, and no statement reaches the database', async () => {
     policy = ['p, User_1, order, read, allow'];
@@ -325,5 +357,65 @@ describe('an include through a CRUD controller asks the read permission of the r
 
     expect(response.status).toBe(403);
     expect(statements).toEqual([]);
+  });
+
+  test('a public route reads the include unchecked, with no user: 200 with the invoices', async () => {
+    policy = [];
+
+    const response = await server.request(`/public-orders${withInclude}`, {
+      headers: { 'x-anonymous': '1' },
+    });
+    const result = await response.json();
+    const body = JSON.stringify(result);
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('500');
+  });
+
+  test('a route with authorize { skip: true } reads the include unchecked, for a user with no grant', async () => {
+    policy = [];
+
+    const response = await server.request(`/skip-orders${withInclude}`);
+    const result = await response.json();
+    const body = JSON.stringify(result);
+
+    expect(response.status).toBe(200);
+    expect(body).toContain('500');
+  });
+
+  test('a guarded route with no user is still a 401', async () => {
+    policy = ['p, User_1, order, read, allow', 'p, User_1, invoice, read, allow'];
+
+    const response = await server.request(include, { headers: { 'x-anonymous': '1' } });
+
+    expect(response.status).toBe(401);
+    expect(statements).toEqual([]);
+  });
+
+  test('a read with include outside any request (a job) is still a 403', async () => {
+    policy = [];
+
+    let failure: unknown;
+
+    try {
+      await orders().find({ filter: { include: [{ relation: 'invoices' }] } });
+    } catch (error) {
+      failure = error;
+    }
+
+    expect(failure).toMatchObject({ statusCode: 403 });
+    expect(statements).toEqual([]);
+  });
+
+  test('the same read in a SYSTEM frame is allowed', async () => {
+    policy = [];
+
+    const rows = await Execution.run({
+      mode: ExecutionModes.SYSTEM,
+      reason: 'include read e2e: a job that reads every model',
+      task: () => orders().find({ filter: { include: [{ relation: 'invoices' }] } }),
+    });
+
+    expect(JSON.stringify(rows)).toContain('500');
   });
 });

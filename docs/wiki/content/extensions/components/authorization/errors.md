@@ -237,6 +237,8 @@ this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
 **What it means**
 
 - A read with `include` was refused by the default enforcer.
+- Requests to a route that runs the authorize middleware (no skip) and reads with an include get the error: 401 when no user is signed in, 403 `core.authorization.denied` when the user has no read grant on the related model's principal.
+- Requests to a route that runs no authorize middleware (public route, `authorize { skip: true }`, `authenticate { skip: true }`, or a custom route with no authorize spec) read includes unchecked, with or without a user, and never get this error from the include check.
 - Every related model in the include is checked for action `read` on its principal before any SQL runs, at every level. Each model is asked once.
 - The principal is the model's `@model({ settings: { authorize: { principal: '...' } } })` value. A model with no principal is not checked.
 - The resource named in the message is the principal only, never data.
@@ -253,7 +255,7 @@ this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
 
 - Grant a read rule on the named principal, in the right domain for a multi-tenant app.
 - A background job with no request runs in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) and is allowed. Without a request it is 403 in a scoped frame, and the message lists every subject, joined with a comma.
-- A request with no signed-in user is 401.
+- On a route that runs the authorize middleware, a request with no signed-in user is 401.
 - Never wrap client reads in a SYSTEM frame to get past the check.
 
 **Other refusals on includes**

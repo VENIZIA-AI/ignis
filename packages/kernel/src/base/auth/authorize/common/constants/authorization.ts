@@ -3,10 +3,11 @@ import { AuthorizationRole } from '../../models/authorization-role.model';
 import { CasbinRuleVariants } from './enforcer';
 import { ConstClass } from '@venizia/ignis-helpers/common';
 
-/** Keys of the authorization state on the Hono context (`RULES`, `SKIP_AUTHORIZATION`, `DOMAIN`) and the binding prefix for registered enforcers (`ENFORCER`). */
+/** Keys of the authorization state on the Hono context (`RULES`, `SKIP_AUTHORIZATION`, `GUARDED`, `DOMAIN`) and the binding prefix for registered enforcers (`ENFORCER`). `GUARDED` is set by every authorize middleware the request passes. */
 export class Authorization {
   static readonly RULES = 'authorization.rules';
   static readonly SKIP_AUTHORIZATION = 'authorization.skip';
+  static readonly GUARDED = 'authorization.guarded';
   static readonly ENFORCER = 'authorization.enforcer';
   static readonly DOMAIN = 'authorization.domain';
 }

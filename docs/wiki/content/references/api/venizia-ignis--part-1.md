@@ -556,9 +556,10 @@ Source: `packages/core-server/src/components/auth/authorize/component.ts`
 
 *class*
 
-Answers a read's question "may the caller read these models?" the way the route middleware does: the skip flag, the
-always-allow roles, then the default enforcer's `read` decision on each model's principal, in the domain the global
-`domainResolver` gives. Rules are built once per request and each model is evaluated once, however many reads run.
+Answers a read's question "may the caller read these models?" the way the route middleware does, on a request whose
+route runs the authorize middleware; a request whose route does not (public, `{ skip: true }`) reads unchecked. Then
+the skip flag, the always-allow roles, then the default enforcer's `read` decision on each model's principal, in the
+domain the global `domainResolver` gives. Rules are built once per request and each model is evaluated once, however many reads run.
 
 ```ts
 export declare class AuthorizeReadChecker implements IReadPermissionChecker {

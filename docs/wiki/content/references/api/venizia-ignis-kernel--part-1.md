@@ -610,12 +610,13 @@ Source: `packages/kernel/src/base/auth/authenticate/common/constants/authenticat
 
 *class*
 
-Keys of the authorization state on the Hono context (`RULES`, `SKIP_AUTHORIZATION`, `DOMAIN`) and the binding prefix for registered enforcers (`ENFORCER`).
+Keys of the authorization state on the Hono context (`RULES`, `SKIP_AUTHORIZATION`, `GUARDED`, `DOMAIN`) and the binding prefix for registered enforcers (`ENFORCER`). `GUARDED` is set by every authorize middleware the request passes.
 
 ```ts
 export declare class Authorization {
     static readonly RULES = "authorization.rules";
     static readonly SKIP_AUTHORIZATION = "authorization.skip";
+    static readonly GUARDED = "authorization.guarded";
     static readonly ENFORCER = "authorization.enforcer";
     static readonly DOMAIN = "authorization.domain";
 }
