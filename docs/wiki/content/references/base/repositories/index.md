@@ -162,6 +162,8 @@ export class RevenueRepository {
 }
 ```
 
+To write a datasource that runs its own queries for a raw repository, see [Run raw SQL](/guides/core-concepts/persistent/raw-sql).
+
 The datasource is injected at constructor parameter 0 by its class. No model binding is registered, so the datasource discovers no schema through the repository. A `model` is refused: a type error in TypeScript, and an error at decoration for a JavaScript caller.
 
 ### Read and write another service's API

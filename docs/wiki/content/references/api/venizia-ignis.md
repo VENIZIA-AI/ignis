@@ -930,7 +930,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IRelationalQueryDialect` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `IRemoteRepositoryMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
-- `IRepositoryBase` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `IRepositoryBase` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRepositoryBinding` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IRepositoryMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IRepositoryMetadataBase` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

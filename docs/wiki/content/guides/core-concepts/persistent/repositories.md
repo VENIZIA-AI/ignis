@@ -1,6 +1,6 @@
 # Repositories
 
-Repositories provide type-safe CRUD operations. Use `@repository` decorator with both `model` and `dataSource` for auto-discovery. A repository over another service's API has no model - declare it `type: RepositoryTypes.REMOTE` ([Read another service's API](/references/base/repositories/#read-and-write-another-service-s-api)).
+Repositories provide type-safe CRUD operations. Use `@repository` decorator with both `model` and `dataSource` for auto-discovery. A repository over another service's API has no model - declare it `type: RepositoryTypes.REMOTE` ([Read another service's API](/references/base/repositories/#read-and-write-another-service-s-api)). A repository that runs the datasource's own queries has none either - declare it `type: RepositoryTypes.RAW` ([Run the datasource's own queries](/references/base/repositories/#run-the-datasource-s-own-queries)).
 
 ## Pattern 1: Zero Boilerplate (Recommended)
 

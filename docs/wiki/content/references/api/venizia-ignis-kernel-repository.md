@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/repository, from the built d
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-35 exports, 35 with TSDoc. 7 more are re-exported from other entries (listed at the end).
+36 exports, 36 with TSDoc. 7 more are re-exported from other entries (listed at the end).
 
 ## `AbstractDataSource`
 
@@ -717,6 +717,20 @@ Base repository interface shared by every engine - engine-specific accessors (po
 export interface IRepository extends IRepositoryBase {
     entity: AbstractEntity;
     getEntity(): AbstractEntity;
+}
+```
+
+Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+
+## `IRepositoryBase`
+
+*interface*
+
+The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs.
+
+```ts
+export interface IRepositoryBase {
+    dataSource: DataSourceRoot;
 }
 ```
 

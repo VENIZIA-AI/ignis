@@ -5,7 +5,7 @@ import type { TNullable } from '@venizia/ignis-helpers/common';
 import type { IExtraOptions, TFindOneOptions, TFindOptions, TFindRangeOptions } from './options';
 import type { TCount, TDataWithRange } from './results';
 
-/** What every repository has, a `RepositoryTypes.REMOTE` or `RAW` one only this: its datasource. */
+/** The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs. */
 export interface IRepositoryBase {
   dataSource: DataSourceRoot;
 }

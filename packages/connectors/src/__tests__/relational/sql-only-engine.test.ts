@@ -83,7 +83,6 @@ class RevenueService {
 }
 // ---- the example ends here ----
 
-/** Runs the datasource's own queries: no model, no entity. */
 @repository({ type: RepositoryTypes.RAW, dataSource: GizmoDataSource })
 class RevenueRepository {
   constructor(readonly dataSource: GizmoDataSource) {}

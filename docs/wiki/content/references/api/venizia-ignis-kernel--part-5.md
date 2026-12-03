@@ -440,20 +440,6 @@ export interface IRemoteRepositoryMetadata<DataSource extends IDataSource = IDat
 
 Source: `packages/kernel/src/helpers/inversion/common/types/persistence.ts`
 
-## `IRepositoryBase`
-
-*interface*
-
-What every repository has, a `RepositoryTypes.REMOTE` or `RAW` one only this: its datasource.
-
-```ts
-export interface IRepositoryBase {
-    dataSource: DataSourceRoot;
-}
-```
-
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
-
 ## `IRepositoryBinding`
 
 *interface*
