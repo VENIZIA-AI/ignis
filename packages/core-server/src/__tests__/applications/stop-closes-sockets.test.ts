@@ -1,0 +1,201 @@
+import 'reflect-metadata';
+
+import { BaseApplication } from '@/base/applications';
+import { SocketIOBindingKeys, SocketIOComponent } from '@/components/socket-io';
+import { WebSocketBindingKeys, WebSocketComponent } from '@/components/websocket';
+import {
+  AbstractRedisHelper,
+  type TRedisClient,
+  WebSocketServerHelper,
+} from '@venizia/ignis-helpers';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
+import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
+import type { IApplicationInfo } from '@venizia/ignis-kernel';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { EventEmitter } from 'node:events';
+import { io as connectClient } from 'socket.io-client';
+
+/** Far above what a stop that closes its sockets takes: a stop this long means they were cut, not closed. */
+const SHUTDOWN_TIMEOUT_MS = 5_000;
+
+/** What the helpers and the Socket.IO Redis adapter call on a client, answered at once. */
+class FakeRedisClient extends EventEmitter {
+  status = 'ready';
+  connect = () => Promise.resolve();
+  duplicate = () => new FakeRedisClient();
+  subscribe = () => Promise.resolve();
+  psubscribe = () => Promise.resolve();
+  unsubscribe = () => Promise.resolve();
+  punsubscribe = () => Promise.resolve();
+  publish = () => Promise.resolve(0);
+  quit = () => Promise.resolve('OK');
+}
+
+const toRedisClient = (client: FakeRedisClient): TRedisClient => {
+  const isRedisClient = (value: unknown): value is TRedisClient => value instanceof EventEmitter;
+
+  if (!isRedisClient(client)) {
+    throw getError({ message: '[toRedisClient] The fake is not an event emitter' });
+  }
+
+  return client;
+};
+
+class FakeRedisHelper extends AbstractRedisHelper {
+  constructor() {
+    super({ scope: 'FakeRedis', identifier: 'fake', client: toRedisClient(new FakeRedisClient()) });
+  }
+
+  override duplicateClient(): TRedisClient {
+    return toRedisClient(new FakeRedisClient());
+  }
+}
+
+/** Resolved by the server once a Socket.IO client authenticated: its reply goes over the Redis emitter, which the fake does not relay. */
+let ioClientConnected = Promise.withResolvers<void>();
+
+class SocketApplication extends BaseApplication {
+  constructor(private readonly transport: 'websocket' | 'socket-io') {
+    super({
+      scope: 'SocketApplication',
+      config: {
+        host: '127.0.0.1',
+        port: 0,
+        path: { base: '/', isStrict: true },
+        server: { shutdownTimeout: SHUTDOWN_TIMEOUT_MS },
+      },
+    });
+  }
+
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
+    return { name: 'socket-app', version: '0.0.0', description: 'stop closes sockets' };
+  }
+
+  staticConfigure(): void {}
+
+  preConfigure(): void {
+    if (this.transport === 'websocket') {
+      this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION }).toValue(new FakeRedisHelper());
+      this.bind({ key: WebSocketBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => ({
+        userId: 'u',
+      }));
+      this.component(WebSocketComponent);
+
+      return;
+    }
+
+    this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(new FakeRedisHelper());
+    this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => true);
+    this.bind({ key: SocketIOBindingKeys.CLIENT_CONNECTED_HANDLER }).toValue(() => {
+      ioClientConnected.resolve();
+    });
+    this.component(SocketIOComponent);
+  }
+
+  postConfigure(): void {}
+
+  setupMiddlewares(): void {}
+
+  port() {
+    const instance = this.getServerInstance<Bun.Server<unknown>>();
+
+    if (!instance) {
+      throw getError({ message: '[SocketApplication] not started' });
+    }
+
+    return instance.port;
+  }
+}
+
+const restores: Array<() => void> = [];
+
+afterEach(() => {
+  for (const restore of restores.splice(0)) {
+    restore();
+  }
+});
+
+const boot = async (transport: 'websocket' | 'socket-io') => {
+  const application = new SocketApplication(transport);
+  application.init();
+  await application.start();
+
+  return application;
+};
+
+/** Far below `SHUTDOWN_TIMEOUT_MS`, so a close by the server's cut cannot pass for one by the component. */
+const CLOSED_WITHIN_MS = 1_000;
+
+describe('stop() closes the sockets of a started socket component', () => {
+  test(
+    'websocket: a connected client is closed with 1001 as stop() starts, and shutdown() runs once',
+    async () => {
+      const shutdown = spyOn(WebSocketServerHelper.prototype, 'shutdown');
+      restores.push(() => shutdown.mockRestore());
+      const application = await boot('websocket');
+
+      const client = new WebSocket(`ws://127.0.0.1:${application.port()}/ws`);
+      // Authenticated, so the helper's auth timeout cannot be what closes it.
+      await new Promise<void>((resolve, reject) => {
+        client.onopen = () => {
+          client.send(JSON.stringify({ event: 'authenticate', data: {} }));
+        };
+
+        client.onmessage = (message) => {
+          if (String(message.data).includes('"connected"')) {
+            resolve();
+          }
+        };
+
+        client.onerror = () => reject(getError({ message: 'client failed to connect' }));
+      });
+      const closed = new Promise<{ code: number; at: number }>((resolve) => {
+        client.onclose = (event) => resolve({ code: event.code, at: performance.now() });
+      });
+
+      const stopStartedAt = performance.now();
+      await application.stop();
+      await application.stop();
+      const { code, at } = await closed;
+
+      expect(code).toBe(1001);
+      expect(at - stopStartedAt).toBeLessThan(CLOSED_WITHIN_MS);
+      expect(shutdown).toHaveBeenCalledTimes(1);
+    },
+    SHUTDOWN_TIMEOUT_MS * 3,
+  );
+
+  test(
+    'socket.io: a connected client is disconnected by the server as stop() starts, and shutdown() runs once',
+    async () => {
+      const shutdown = spyOn(SocketIOServerHelper.prototype, 'shutdown');
+      restores.push(() => shutdown.mockRestore());
+      ioClientConnected = Promise.withResolvers<void>();
+      const application = await boot('socket-io');
+
+      const client = connectClient(`http://127.0.0.1:${application.port()}`, {
+        path: '/io',
+        transports: ['websocket'],
+        reconnection: false,
+      });
+      client.on('connect', () => client.emit('authenticate'));
+      client.on('connect_error', (error) => ioClientConnected.reject(error));
+      await ioClientConnected.promise;
+      const disconnected = new Promise<{ reason: string; at: number }>((resolve) => {
+        client.on('disconnect', (reason) => resolve({ reason, at: performance.now() }));
+      });
+
+      const stopStartedAt = performance.now();
+      await application.stop();
+      await application.stop();
+      const { reason, at } = await disconnected;
+      client.close();
+
+      expect(reason).toBe('io server disconnect');
+      expect(at - stopStartedAt).toBeLessThan(CLOSED_WITHIN_MS);
+      expect(shutdown).toHaveBeenCalledTimes(1);
+    },
+    SHUTDOWN_TIMEOUT_MS * 3,
+  );
+});

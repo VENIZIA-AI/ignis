@@ -70,16 +70,9 @@ export class Application extends BaseApplication {
 
     this.component(WebSocketComponent);
 
-    // WEBSOCKET_INSTANCE is only bound after the server starts, so it is resolved here rather than
-    // captured at registration time.
     this.registerPostStopHook({
-      identifier: 'websocket.shutdown',
+      identifier: 'redis.disconnect',
       hook: async () => {
-        const webSocketHelper = this.get({
-          key: WebSocketBindingKeys.WEBSOCKET_INSTANCE,
-          isOptional: true,
-        });
-        await webSocketHelper?.shutdown();
         await this.redisHelper?.disconnect();
       },
     });

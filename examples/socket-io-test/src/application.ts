@@ -55,16 +55,9 @@ export class Application extends BaseApplication {
 
     this.component(SocketIOComponent);
 
-    // SOCKET_IO_INSTANCE is only bound after the server starts, so it is resolved here rather than
-    // captured at registration time.
     this.registerPostStopHook({
-      identifier: 'socket-io.shutdown',
+      identifier: 'redis.disconnect',
       hook: async () => {
-        const socketIOHelper = this.get({
-          key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
-          isOptional: true,
-        });
-        await socketIOHelper?.shutdown();
         await this.redisHelper?.disconnect();
       },
     });

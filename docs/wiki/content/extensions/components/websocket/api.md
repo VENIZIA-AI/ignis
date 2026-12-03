@@ -378,30 +378,7 @@ send({ destination, payload: { topic, data } })
 
 ### Graceful shutdown
 
-`WebSocketServerHelper` has a real `shutdown()` method, but `WebSocketComponent` never calls it automatically. Components have no `stop()` lifecycle, and the component does not register a post-stop hook for you.
-
-To disconnect clients cleanly when your application stops, register your own hook with `registerPostStopHook()` - the same mechanism IGNIS's secrets provider uses internally:
-
-```typescript
-export class Application extends BaseApplication {
-  preConfigure(): TValueOrPromise<void> {
-    // ... bind REDIS_CONNECTION, AUTHENTICATE_HANDLER, register WebSocketComponent ...
-
-    this.registerPostStopHook({
-      identifier: 'websocket-shutdown',
-      hook: async () => {
-        const wsHelper = this.get<WebSocketServerHelper>({
-          key: WebSocketBindingKeys.WEBSOCKET_INSTANCE,
-          isOptional: true,
-        });
-        if (wsHelper) {
-          await wsHelper.shutdown();
-        }
-      },
-    });
-  }
-}
-```
+The component registers a post-stop hook once its helper is ready, so `shutdown()` runs by itself during `stop()` and you do not call it. The hook runs right after the server stops taking new connections and before it waits for or cuts the connections still open; `stop()` waits for it. A WebSocket client is closed with code 1001 at once, and the helper quits its own Redis clients. `shutdown()` runs once per application, so an app that calls `wsHelper.shutdown()` itself on stop must remove that call or the second call's Redis quit fails and `stop()` logs "Post-stop hook failed".
 
 `wsHelper.shutdown()`:
 
