@@ -1411,7 +1411,10 @@ export declare class WebSocketServerHelper<AuthDataType extends Record<string, u
     }): void;
     private startHeartbeatTimer;
     private heartbeatAll;
-    /** Set by the first call; a later call returns it, so the sockets close and Redis quits once. */
+    /**
+     * Set by the first call; a later call returns it, so the sockets close and Redis quits once. A
+     * failed shutdown is not retried: later calls return the same rejection.
+     */
     private shutdownRun?;
     shutdown(): Promise<void>;
     private runShutdown;

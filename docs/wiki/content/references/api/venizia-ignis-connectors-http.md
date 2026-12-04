@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-connectors/http, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-15 exports, 15 with TSDoc. 2 more are re-exported from other entries (listed at the end).
+16 exports, 16 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
 ## `HttpDataSource`
 
@@ -149,16 +149,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     dataSource: HttpDataSource;
     protected resource: string;
     /** The route segments after the resource. */
-    protected paths: {
-        /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
-        count?: string;
-        /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
-        findOne?: string;
-        /**
-         * The IGNIS search route.
-         *
-         * @default 'search'
-         */
+    protected paths: THttpRepositoryPaths & {
         search: string;
     };
     /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
@@ -166,11 +157,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     constructor(opts: {
         dataSource: HttpDataSource;
         resource: string;
-        paths?: {
-            count?: string;
-            findOne?: string;
-            search?: string;
-        };
+        paths?: THttpRepositoryPaths;
         defaultLimit?: number;
     });
     /**
@@ -647,6 +634,29 @@ export type THttpReadShape = TConstValue<typeof HttpReadShapes>;
 ```
 
 Source: `packages/connectors/src/http/common/constants.ts`
+
+## `THttpRepositoryPaths`
+
+*type*
+
+The route segments after the resource.
+
+```ts
+export type THttpRepositoryPaths = {
+    /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
+    count?: string;
+    /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
+    findOne?: string;
+    /**
+     * The IGNIS search route.
+     *
+     * @default 'search'
+     */
+    search?: string;
+};
+```
+
+Source: `packages/connectors/src/http/common/types.ts`
 
 ## Re-exported
 

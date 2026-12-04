@@ -118,7 +118,21 @@ export class SocketIOComponent extends BaseComponent {
           validateRoomFn,
           clientConnectedFn,
         });
-        await socketIOHelper.configure();
+
+        try {
+          await socketIOHelper.configure();
+        } catch (error) {
+          try {
+            await socketIOHelper.shutdown();
+          } catch (shutdownError) {
+            logger.error(
+              'SocketIO shutdown after a failed configure also failed | error: %s',
+              shutdownError,
+            );
+          }
+
+          throw error;
+        }
 
         if (stopping.aborted) {
           await socketIOHelper.shutdown();

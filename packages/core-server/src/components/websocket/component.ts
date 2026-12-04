@@ -198,7 +198,21 @@ export class WebSocketComponent extends BaseComponent {
           outboundTransformer,
           requireEncryption: serverOptions.requireEncryption,
         });
-        await wsHelper.configure();
+
+        try {
+          await wsHelper.configure();
+        } catch (error) {
+          try {
+            await wsHelper.shutdown();
+          } catch (shutdownError) {
+            logger.error(
+              'WebSocket shutdown after a failed configure also failed | error: %s',
+              shutdownError,
+            );
+          }
+
+          throw error;
+        }
 
         // `stop()` may have run while the server opened, with the application's closer already over.
         if (this.application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).aborted) {
