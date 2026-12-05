@@ -693,7 +693,7 @@ jobs:
 
       - name: Publish the atlas index of the tag
         if: ${{ steps.tag.outputs.tag != '' }}
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@8d9ecdfcdcad3ab373f604e96f6c235ffe66f1eb # vulcan-v0.5.0-16
+        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@ac2261cbfb651ff5b5103bba74476d07272e7411 # vulcan-v0.5.0-18
         with:
           ref: ${{ steps.tag.outputs.tag }}
         env:
