@@ -20,4 +20,4 @@ export const project = {
     { dir: 'docs-mcp', name: '@venizia/ignis-docs', aliases: ['docs'], retired: true },
     { dir: 'atlas', name: '@venizia/ignis-atlas', retired: true },
   ],
-} satisfies VulcanConfig.Project;
+} satisfies VulcanConfig.ProjectType;

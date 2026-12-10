@@ -37,4 +37,4 @@ export const knowledge = {
     // this is its public half, which a reader that declares IGNIS as a source trusts (a key list, so a key can rotate).
     index: { keys: ['sdcWZqtQ/X7Rb7IExhpLzX/YFQoPscMPQSEdGcGc77Q='] },
   },
-} satisfies VulcanConfig.Knowledge;
+} satisfies VulcanConfig.KnowledgeType;
