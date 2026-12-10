@@ -1,6 +1,7 @@
 {
   "name": "@venizia/ignis-docs",
   "version": "0.2.1-1",
+  "private": true,
   "description": "Interactive documentation site for the IGNIS Framework. Includes a VitePress-powered documentation site with guides, API references, and best practices.",
   "keywords": [
     "api-docs",
