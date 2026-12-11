@@ -84,7 +84,7 @@ examples-check:
 	for dir in examples/*/; do \
 	  name=$$(basename $$dir); \
 	  [ -f "$$dir/tsconfig.json" ] || continue; \
-	  if (cd $$dir && $(CURDIR)/node_modules/.bin/tsc --noEmit -p tsconfig.json && bun run lint && \
+	  if (cd $$dir && bun run typecheck && bun run lint && \
 	    $(CURDIR)/node_modules/.bin/eslint -c .configs/lints/eslint.config.mjs --max-warnings 0 .); then echo "  ok   $$name"; else echo "  FAIL $$name"; failed="$$failed $$name"; fi; \
 	done; \
 	if [ -n "$$failed" ]; then echo "❌ examples that do not type-check or lint:$$failed"; exit 1; fi
