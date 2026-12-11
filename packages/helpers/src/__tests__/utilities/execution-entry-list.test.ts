@@ -281,51 +281,51 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'internal bookkeeping',
   },
-  'helpers/modules/queue/kafka/base.ts | on(BROKER_CONNECT)': {
+  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_CONNECT)': {
     count: 1,
     reason: 'client events: not framed, no work of the application',
   },
-  'helpers/modules/queue/kafka/base.ts | on(BROKER_DISCONNECT)': {
+  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_DISCONNECT)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/base.ts | on(BROKER_FAILED)': {
+  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_FAILED)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(BROKER_DISCONNECT)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(BROKER_DISCONNECT)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(BROKER_FAILED)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(BROKER_FAILED)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(CONSUMER_GROUP_JOIN)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(CONSUMER_GROUP_JOIN)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(CONSUMER_GROUP_LEAVE)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(CONSUMER_GROUP_LEAVE)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(CONSUMER_GROUP_REBALANCE)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(CONSUMER_GROUP_REBALANCE)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(CONSUMER_HEARTBEAT_ERROR)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(CONSUMER_HEARTBEAT_ERROR)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(CONSUMER_LAG)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(CONSUMER_LAG)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(CONSUMER_LAG_ERROR)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(CONSUMER_LAG_ERROR)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/consumer.ts | on(STREAM_ERROR)': {
+  'helpers/modules/queue/kafka/consumer/consumer.ts | on(STREAM_ERROR)': {
     count: 2,
     reason: 'reported through reportStreamError, which frames the hook',
   },
@@ -369,15 +369,15 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'acknowledgement: logs only; an application frames its own message listener',
   },
-  'helpers/modules/redis/utility.ts | once(error)': {
+  'helpers/modules/redis/utility/utility.ts | once(error)': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/redis/utility.ts | once(ready)': {
+  'helpers/modules/redis/utility/utility.ts | once(ready)': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/redis/utility.ts | setTimeout()': {
+  'helpers/modules/redis/utility/utility.ts | setTimeout()': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
