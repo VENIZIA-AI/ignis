@@ -87,6 +87,9 @@ const MEMBERSHIP_OPERATORS = new Set<string>([
 ]);
 
 /** Operators whose one operand is a single value to compare. */
+/** Drizzle `dataType`s whose column value can itself be an object. */
+const OBJECT_DATA_TYPES: ReadonlySet<string> = new Set(['json', 'custom']);
+
 const DATE_SCALAR_OPERATORS = new Set<string>([
   QueryOperators.EQ,
   QueryOperators.NE,
@@ -671,6 +674,8 @@ export abstract class FilterBuilder extends BaseHelper {
     }
 
     if (JsonPathUtility.isJsonPath({ key })) {
+      this.assertKnownOperators({ value, key });
+
       return this.buildJsonWhereCondition({ key, value, columns, tableName });
     }
 
@@ -687,9 +692,18 @@ export abstract class FilterBuilder extends BaseHelper {
       );
     }
 
-    const operand = DateOperandUtility.isDateColumn({ column })
-      ? this.toDateOperand({ value, key, tableName })
-      : value;
+    const isDateColumn = DateOperandUtility.isDateColumn({ column });
+
+    // A date column refuses every such object itself, naming the forms it reads.
+    if (!isDateColumn) {
+      this.assertKnownOperators({
+        value,
+        key,
+        isObjectColumn: OBJECT_DATA_TYPES.has(column.dataType),
+      });
+    }
+
+    const operand = isDateColumn ? this.toDateOperand({ value, key, tableName }) : value;
 
     const operators = this.toOperatorObject({ value: operand });
 
@@ -698,6 +712,39 @@ export abstract class FilterBuilder extends BaseHelper {
     }
 
     return this.buildOperatorConditions({ column, value: operators });
+  }
+
+  /**
+   * Refuses an object condition that would be compared as a value although it was meant as operators: one that mixes
+   * operators with other keys, and one with no operator at all on a column that stores no objects. Follows `not`.
+   */
+  private assertKnownOperators(opts: {
+    value: unknown;
+    key: string;
+    isObjectColumn?: boolean;
+  }): void {
+    const { value, key, isObjectColumn = false } = opts;
+
+    if (!Parser.isPlainObject(value)) {
+      return;
+    }
+
+    const names = Object.keys(value);
+    const unknown = names.find((name) => !QueryOperators.isValid(name));
+
+    if (unknown === undefined) {
+      this.assertKnownOperators({ value: value[QueryOperators.NOT], key, isObjectColumn });
+
+      return;
+    }
+
+    if (isObjectColumn && !names.some((name) => QueryOperators.isValid(name))) {
+      return;
+    }
+
+    throw getError({
+      message: `[FilterBuilder][toWhere] Unknown query operator | operator: '${EchoUtility.toSafeEcho({ value: unknown })}' | column: '${EchoUtility.toSafeEcho({ value: key })}'`,
+    });
   }
 
   /**
