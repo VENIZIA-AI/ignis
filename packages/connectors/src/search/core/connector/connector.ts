@@ -1,7 +1,7 @@
 import type { ISynonym } from '@/search/core/models';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError, ApplicationError } from '@venizia/ignis-helpers/core';
-import { SearchConnectorInternal } from './internal';
+import { SearchConnectorInternal } from '../internal';
 
 /** Outcome of a bulk import: how many rows succeeded and failed, and the engine's per-row responses. */
 export interface IImportResult<TResponse = unknown> {

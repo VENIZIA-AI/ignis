@@ -146,7 +146,7 @@ export interface IMeilisearchIndexPlan {
 }
 ```
 
-Source: `packages/connectors/src/search/meilisearch/compiler.ts`
+Source: `packages/connectors/src/search/meilisearch/compiler/compiler.ts`
 
 ## `IMeilisearchPolledTask`
 
@@ -239,7 +239,7 @@ export declare class MeilisearchCollectionCompiler {
 }
 ```
 
-Source: `packages/connectors/src/search/meilisearch/compiler.ts`
+Source: `packages/connectors/src/search/meilisearch/compiler/compiler.ts`
 
 ## `MeilisearchConnector`
 
@@ -387,7 +387,7 @@ export declare class MeilisearchConnector extends BaseSearchConnector {
 }
 ```
 
-Source: `packages/connectors/src/search/meilisearch/connector.ts`
+Source: `packages/connectors/src/search/meilisearch/connector/connector.ts`
 
 ## `MeilisearchDataSource`
 
