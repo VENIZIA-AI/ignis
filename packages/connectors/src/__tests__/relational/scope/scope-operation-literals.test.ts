@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { ScopeOperations } from '@venizia/ignis-kernel';
 import { join } from 'node:path';
 
-const CONNECTORS_ROOT = join(import.meta.dir, '../../..');
+const CONNECTORS_ROOT = join(import.meta.dir, '../../../..');
 
 /** The row-scope code: every file that passes, receives or compares a scope operation. */
 const ROW_SCOPE_FILES = [

@@ -186,7 +186,7 @@ The parsed filter is assignable to `TFilter<Model>` and `TByIdFilter<Model>`: `w
 `string[]` still does not fit a model, and no `any` is added. The exported `FieldsSchema`, which the
 search filter reuses, is not branded. Pinned by
 `kernel/src/__tests__/repositories/filter-query-types.test.ts` and
-`connectors/src/__tests__/search/search-filter-types.test.ts`.
+`connectors/src/__tests__/search/filter/search-filter-types.test.ts`.
 
 The same file also composes the two **query wrapper schemas** every route reuses:
 `FilterQuerySchema` (`{ filter?: TFilter }`) and `WhereQuerySchema` (`{ where?: TWhere }`). They exist

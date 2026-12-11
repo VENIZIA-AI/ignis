@@ -6,7 +6,7 @@ import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers
 import { model } from '@venizia/ignis-kernel';
 import type { TDataWithRange } from '@venizia/ignis-kernel';
 import { RepositoryErrors } from '@venizia/ignis-kernel';
-import { StubDataSource } from './fixtures/stub-datasource.fixture';
+import { StubDataSource } from '../fixtures/stub-datasource.fixture';
 import type { TTableObject } from '@/relational/core/models';
 import { BaseRelationalEntity } from '@/relational/core/models';
 import type { RelationalBaseRepository } from '@/relational/core/repositories/base';

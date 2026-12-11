@@ -3,9 +3,9 @@ import { pgTable, text } from 'drizzle-orm/pg-core';
 import { BindingKeys, datasource, model, repository, RestApplication } from '@venizia/ignis-kernel';
 import type { IApplicationInfo, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, DefaultCRUDRepository, ModelFactory } from '@/relational/postgres';
-import type { IFakeSettings } from './fixtures/fake-engine.fixture';
-import { FakeClient, FakeDriver } from './fixtures/fake-engine.fixture';
-import { StubDataSource } from './fixtures/stub-datasource.fixture';
+import type { IFakeSettings } from '../fixtures/fake-engine.fixture';
+import { FakeClient, FakeDriver } from '../fixtures/fake-engine.fixture';
+import { StubDataSource } from '../fixtures/stub-datasource.fixture';
 
 @datasource({ driver: FakeDriver, when: () => true })
 class CustomDriverDataSource extends BasePostgresDataSource<

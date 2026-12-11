@@ -16,7 +16,8 @@ describe('datasource supplies both ports', () => {
    * while every JSON-path update silently broke.
    */
   test('the postgres datasource supplies a PostgresQueryDialect and a PostgresQueryExecutor', async () => {
-    const { PostgresDataSourceFixture } = await import('./fixtures/postgres-datasource.fixture.js');
+    const { PostgresDataSourceFixture } =
+      await import('../fixtures/postgres-datasource.fixture.js');
     const dataSource = new PostgresDataSourceFixture();
 
     expect(dataSource.getQueryDialect()).toBeInstanceOf(PostgresQueryDialect);
@@ -24,7 +25,7 @@ describe('datasource supplies both ports', () => {
   });
 
   test('both ports are memoized per class, not rebuilt per call', () => {
-    const { PostgresDataSourceFixture } = require('./fixtures/postgres-datasource.fixture.js');
+    const { PostgresDataSourceFixture } = require('../fixtures/postgres-datasource.fixture.js');
     const dataSource = new PostgresDataSourceFixture();
     expect(dataSource.getQueryDialect()).toBe(dataSource.getQueryDialect());
     expect(dataSource.getQueryExecutor()).toBe(dataSource.getQueryExecutor());

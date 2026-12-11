@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
 import { model } from '@venizia/ignis-kernel';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { StubDataSource } from './fixtures/stub-datasource.fixture';
+import { StubDataSource } from '../fixtures/stub-datasource.fixture';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { BaseRelationalEntity } from '@/relational/core/models';
 import { PersistableRelationalRepository } from '@/relational/core/repositories/persistable';

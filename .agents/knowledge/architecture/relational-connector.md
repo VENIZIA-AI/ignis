@@ -161,7 +161,7 @@ export type TTableSchemaWithId<TC extends TableConfig = TableConfig> = Table<TC>
 `$inferInsert` - `Table` is the real shared bound the repository tier needs, not a workaround.
 `TIdColumn` follows the same move: `AnyColumn<{ data: IdType }>` is drizzle's dialect-free twin of
 `AnyPgColumn<{ data: IdType }>`, a rename, not a widening. Pinned by
-`__tests__/relational/neutral-table-types.test.ts`: it asserts a `sqliteTable` satisfies
+`__tests__/relational/entity/neutral-table-types.test.ts`: it asserts a `sqliteTable` satisfies
 the bound and fails if it is narrowed back to `PgTable`.
 
 ## `buildBeginStatement` is abstract
@@ -173,7 +173,7 @@ picks a locking mode (`BEGIN DEFERRED`/`IMMEDIATE`/`EXCLUSIVE`). The neutral
 dedicated connection, running whatever statement `buildBeginStatement()` returns, building the
 `commit`/`rollback` closures with their discard-on-failure semantics - but the BEGIN text itself is
 declared `protected abstract`, because neutral code has no portable way to say it. Falsified by
-`__tests__/relational/begin-statement.test.ts`'s `SqliteShapedFixture`: a second
+`__tests__/relational/transaction/begin-statement.test.ts`'s `SqliteShapedFixture`: a second
 `BaseRelationalDataSource` subclass, no SQLite driver involved, that returns `'BEGIN IMMEDIATE'` and
 proves the seam is real rather than Postgres-only in disguise.
 
@@ -269,7 +269,7 @@ this is the one module guaranteed to load whenever relations are actually needed
 
 A model that declares relations with no builder installed makes `models.relations()` throw a
 named `getError` rather than emit an empty `with` clause that would surface much later. Falsified by
-`__tests__/relational/relation-builder-wiring.test.ts` and
+`__tests__/relational/contracts/relation-builder-wiring.test.ts` and
 `packages/core-server/src/__tests__/metadata/registry-imports.test.ts`.
 
 ## Rotation drains by capability, not by class
@@ -281,13 +281,13 @@ successful swap. All three go through `drainClient()`, which **probes for `end()
 Testing for a client class instead would name an engine from the neutral tier, and a client that
 matches neither verb is logged rather than silently skipped - an undrained PGlite keeps a WASM
 instance alive and an undrained libsql keeps a file handle open, so repeated rotations accumulate
-live instances. Falsified by `__tests__/relational/rotation-drain.test.ts`, whose fake
+live instances. Falsified by `__tests__/relational/datasource/rotation-drain.test.ts`, whose fake
 client offers `close()` only.
 
 `close()` does not use `drainClient()` first: it ends the driver, which also frees the PGlite and
 libsql slot and clears PGlite's host exit status. `drainClient()` is its fallback for a client no
 driver can wrap, and for a driver that has no `end()` - a hand-made one cast past `IRelationalDriver`,
-A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/datasource-close.test.ts`.
+A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/datasource/datasource-close.test.ts`.
 
 ## What stays Postgres-only
 
@@ -338,7 +338,7 @@ has to copy the base's own bare-value logic into its JSON override.
 Falsified twice. `__tests__/postgres/repositories/dialect-seam.test.ts` builds a
 `SqliteShapedDialect extends FilterBuilder` that emits `json_extract(..., '$.tier')` and its own
 operator table, with no SQLite driver involved, and asserts `PostgresQueryDialect` still emits
-exactly what a bare `PostgresFilterBuilder` does. `__tests__/sqlite/dialect.test.ts` runs
+exactly what a bare `PostgresFilterBuilder` does. `__tests__/sqlite/dialect/dialect.test.ts` runs
 the shipped `SqliteQueryDialect` through Drizzle's `SQLiteSyncDialect`: `SqliteFilterBuilder`
 overrides only `operators`, `jsonNeedsNumericCast`, `buildJsonWhereCondition` and `buildJsonOrderBy`.
 
@@ -448,7 +448,7 @@ differently, so each engine pins the answer it gives:
 Skipping a difference would prove nothing, so nothing is skipped. Add a third engine by adding one
 harness file.
 
-`__tests__/relational/no-engine-cycle.test.ts` walks the built `dist/esm` and asserts a family's `core/` reaches **no** engine adapter. A
+`__tests__/relational/contracts/no-engine-cycle.test.ts` walks the built `dist/esm` and asserts a family's `core/` reaches **no** engine adapter. A
 family is discovered, never named: any directory holding a `core/` subdirectory qualifies, and the
 adapters are that `core/`'s siblings. So `relational` and `search` are both walked today, a third
 paradigm is guarded the day its directory appears, and the forbidden set is every adapter in *any*

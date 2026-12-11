@@ -21,7 +21,7 @@ interface IMapping {
   keepsOptions?: boolean;
 }
 
-const REPOSITORY_ROOT = join(import.meta.dir, '../../../..');
+const REPOSITORY_ROOT = join(import.meta.dir, '../../../../..');
 
 const mappingModule: { CONNECTORS_MAPPINGS: ReadonlyArray<IMapping> } = await import(
   join(

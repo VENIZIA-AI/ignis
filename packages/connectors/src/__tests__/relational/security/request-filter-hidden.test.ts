@@ -10,7 +10,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import type { TRelationDefinitions, TTableSchemaWithId } from '@/relational/core/models';
-import { PGliteDefaultRepository } from './conformance/pglite-repositories';
+import { PGliteDefaultRepository } from '../conformance/pglite-repositories';
 
 /**
  * A filter that comes from a request cannot name a field its model hides: the repository answers `assertRequestFilter`, the generated

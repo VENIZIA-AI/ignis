@@ -6,8 +6,8 @@ import { ReadableSearchRepository } from '@/search/core/repositories';
 import { SearchModes } from '@/search/core/repositories/common';
 import { MeilisearchDataSource } from '@/search/meilisearch';
 import { MeilisearchConnector } from '@/search/meilisearch/connector';
-import { FakeMeilisearchClient } from '../meilisearch/connector/fake-client';
-import { FakeSearchDataSource } from './repositories/fake-search-connector';
+import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client';
+import { FakeSearchDataSource } from '../repositories/fake-search-connector';
 
 /**
  * A request filter that names a hidden field is refused exactly as the same filter with a missing name in its place: the
