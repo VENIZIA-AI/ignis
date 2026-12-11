@@ -580,7 +580,11 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
   }): Promise<Array<number | null> | number | null> {
     const { key, path, value } = opts;
 
-    return this.reply<Array<number | null> | number | null>('JSON.STRAPPEND', [key, path, value]);
+    return this.reply<Array<number | null> | number | null>('JSON.STRAPPEND', [
+      key,
+      path,
+      JSON.stringify(value),
+    ]);
   }
 
   jPush<T>(opts: {

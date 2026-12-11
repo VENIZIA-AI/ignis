@@ -474,3 +474,17 @@ describe('publish', () => {
     expect(Buffer.isBuffer(packet)).toBe(true);
   });
 });
+
+describe('AbstractRedisHelper.jStringAppend', () => {
+  it.each(['bar', '123', 'say "hi"'])('sends %p as a JSON string', async (value) => {
+    const { helper, mockClient } = buildHelper();
+
+    await helper.jStringAppend({ key: 'doc', path: '$.name', value });
+
+    expect(mockClient.call).toHaveBeenCalledWith('JSON.STRAPPEND', [
+      'doc',
+      '$.name',
+      JSON.stringify(value),
+    ]);
+  });
+});

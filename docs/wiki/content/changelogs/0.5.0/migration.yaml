@@ -2974,3 +2974,17 @@ winston-exit-on-uncaught:
     steps:
       - "Pin @venizia/ignis-helpers to the release before this one."
   data: Nothing stored changes.
+
+redis-string-append-json:
+  symbols: [IRedisHelper.jStringAppend]
+  upgrade:
+    before: |-
+      await redis.jStringAppend({ key: 'doc', path: '$.name', value: JSON.stringify('bar') });
+    after: |-
+      await redis.jStringAppend({ key: 'doc', path: '$.name', value: 'bar' });
+    steps:
+      - "Remove the `JSON.stringify` (or the hand-written quotes) around the value of every `jStringAppend` call."
+  downgrade:
+    steps:
+      - "Quote the value with `JSON.stringify` again."
+  data: A string appended with a quoted value after the upgrade holds the quotes; fix such values by hand.
