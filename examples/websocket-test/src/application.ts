@@ -40,19 +40,19 @@ export class Application extends BaseApplication {
     // duplicates.
     this.redisHelper = new RedisSingleHelper({
       name: 'websocket-redis',
-      host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
+      host: AppEnvs.get('APP_ENV_REDIS_HOST', { defaultValue: 'localhost' }),
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
         transform: (raw) => Parser.toNumber({ input: raw }),
         defaultValue: 16381,
       }),
-      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD') ?? '',
+      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD', { defaultValue: '' }),
       autoConnect: false,
     });
     this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION }).toValue(this.redisHelper);
 
     // A client sends this token in its `authenticate` message before it can join a room or
     // exchange messages - the handshake IGNIS requires regardless of transport.
-    const expectedToken = AppEnvs.get('APP_ENV_AUTH_TOKEN') ?? 'demo-token';
+    const expectedToken = AppEnvs.get('APP_ENV_AUTH_TOKEN', { defaultValue: 'demo-token' });
 
     const authenticateFn: TWebSocketAuthenticateFn = (data) => {
       const token = typeof data.token === 'string' ? data.token : undefined;

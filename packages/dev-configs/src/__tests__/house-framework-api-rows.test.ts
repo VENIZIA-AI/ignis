@@ -65,6 +65,38 @@ const lint = (
 };
 
 describe('@venizia/prefer-framework-api, rows outside React', () => {
+  const CONVERSION_MESSAGE =
+    "Convert and default inside the read, not around it: `AppEnvs.get(key, { defaultValue: 'localhost' })`, or for a number `AppEnvs.get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 })` (the defaults are examples): `import { Parser } from '@venizia/ignis-helpers/core';`";
+
+  test('a conversion or a literal fallback around an env read names the transform form', () => {
+    for (const code of [
+      "const a = Number(AppEnvs.get('APP_ENV_A'));",
+      "const a = Number(AppEnvs.get('APP_ENV_A') ?? 3000);",
+      "const a = Number.parseInt(AppEnvs.getRequired('APP_ENV_A'), 10);",
+      "const a = parseInt(applicationEnvironment.get('APP_ENV_A') || '3000', 10);",
+      "const a = ParseUtility.toNumber({ input: AppEnvs.get('APP_ENV_A') }) ?? 5_000;",
+      "const a = Parser.toInteger({ input: AppEnvs.get('APP_ENV_A') ?? 3 });",
+      "const a = AppEnvs.get('APP_ENV_A') ?? 'localhost';",
+      "const a = AppEnvs.get<string>('APP_ENV_A') ?? '';",
+    ]) {
+      expect({ code, messages: lint(code) }).toEqual({ code, messages: [CONVERSION_MESSAGE] });
+    }
+  });
+
+  test('a read that converts inside, or falls back to something computed, passes', () => {
+    for (const code of [
+      "const a = AppEnvs.get('APP_ENV_A', { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 1 });",
+      "const a = AppEnvs.get('APP_ENV_A', { defaultValue: 'localhost' });",
+      "const a = AppEnvs.get('APP_ENV_A') ?? AppEnvs.get('APP_ENV_B');",
+      "const a = AppEnvs.get('APP_ENV_A') ?? buildDefault();",
+      "const a = Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_A') });",
+      "const a = Number(cache.get('a') ?? 1);",
+      "const a = format(AppEnvs.get('APP_ENV_A'));",
+    ]) {
+      expect({ code, messages: lint(code) }).toEqual({ code, messages: [] });
+    }
+  });
+
   test('instanceof ApplicationError names ApplicationError.isApplicationError', () => {
     expect(lint('const is = error instanceof ApplicationError;')).toEqual([
       "Use `ApplicationError.isApplicationError(error)`, not `instanceof ApplicationError`, which fails across two installed copies: `import { ApplicationError } from '@venizia/ignis-helpers/core';`",
