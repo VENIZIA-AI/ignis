@@ -39,7 +39,7 @@ export class Application extends BaseApplication {
     this.bind({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
       standard: JOSEStandards.JWS,
       options: {
-        jwtSecret: AppEnvs.get('APP_ENV_JWT_SECRET') ?? '',
+        jwtSecret: AppEnvs.get('APP_ENV_JWT_SECRET', { defaultValue: '' }),
         // This server signs and verifies its own tokens: both claims name it.
         claims: { issuer: 'rpc-api-server', audience: 'rpc-api-server' },
         getTokenExpiresFn: () =>

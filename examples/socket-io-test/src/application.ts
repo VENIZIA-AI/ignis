@@ -36,19 +36,19 @@ export class Application extends BaseApplication {
     // race the duplicates.
     this.redisHelper = new RedisSingleHelper({
       name: 'socket-io-redis',
-      host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
+      host: AppEnvs.get('APP_ENV_REDIS_HOST', { defaultValue: 'localhost' }),
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
         transform: (raw) => Parser.toNumber({ input: raw }),
         defaultValue: 16380,
       }),
-      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD') ?? '',
+      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD', { defaultValue: '' }),
       autoConnect: false,
     });
     this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(this.redisHelper);
 
     // Every client must send this token as `Bearer <token>` before it can join a room or exchange
     // messages - the handshake IGNIS requires regardless of transport.
-    const expectedToken = AppEnvs.get('APP_ENV_AUTH_TOKEN') ?? 'demo-token';
+    const expectedToken = AppEnvs.get('APP_ENV_AUTH_TOKEN', { defaultValue: 'demo-token' });
     const authenticateFn: TSocketIOAuthenticateFn = (handshake) =>
       handshake.headers.authorization === `Bearer ${expectedToken}`;
     this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(authenticateFn);

@@ -20,6 +20,33 @@ export type TFrameworkApiMatch =
   /** Every node an ESLint selector matches. */
   | { type: 'selector'; selector: string };
 
+/** A read of the environment store, under either of its names. */
+const ENV_READ =
+  'CallExpression[callee.object.name=/^(AppEnvs|applicationEnvironment)$/][callee.property.name=/^(get|getRequired)$/]';
+
+/**
+ * An env read that is converted or defaulted around the call: the argument of `Number`, `parseInt`, `parseFloat`
+ * or a number parser (alone or before `??` / `||`), or the left of a `??` with a literal fallback. A computed
+ * fallback stays: `defaultValue` would evaluate it on every read.
+ */
+const ENV_READ_CONVERSIONS: string = [
+  'CallExpression[callee.name=/^(Number|parseInt|parseFloat)$/]',
+  'CallExpression[callee.object.name="Number"][callee.property.name=/^parse(Int|Float)$/]',
+]
+  .flatMap((call) => [`${call} > ${ENV_READ}`, `${call} > LogicalExpression > ${ENV_READ}.left`])
+  .concat(
+    [
+      'CallExpression[callee.object.name=/^(Parser|ParseUtility)$/][callee.property.name=/^to(Number|Integer|Int|Float)$/] > ObjectExpression > Property[key.name="input"]',
+    ].flatMap((input) => [
+      `${input} > ${ENV_READ}`,
+      `${input} > LogicalExpression > ${ENV_READ}.left`,
+    ]),
+    [
+      `LogicalExpression[operator="??"][right.type=/^(Literal|TemplateLiteral)$/] > ${ENV_READ}.left`,
+    ],
+  )
+  .join(', ');
+
 /** One hand-written form `@venizia/prefer-framework-api` reports anywhere in a file. */
 export interface IFrameworkApiPattern {
   /** The name `ignore` takes to switch the row off. */
@@ -73,6 +100,14 @@ export class FrameworkApiPatterns {
       },
       message:
         "Read a boolean setting with `AppEnvs.get(key, { transform: (raw) => (raw === undefined ? undefined : Parser.toBoolean({ input: raw, name: key })), defaultValue: false })` (`false` is an example default), not a comparison with `'true'` or `'false'`: `import { Parser } from '@venizia/ignis-helpers/core';`",
+      dependsOn: '@venizia/ignis',
+      owner: '@venizia/ignis-helpers',
+    },
+    {
+      id: 'env-read-conversion',
+      match: { type: 'selector', selector: ENV_READ_CONVERSIONS },
+      message:
+        "Convert and default inside the read, not around it: `AppEnvs.get(key, { defaultValue: 'localhost' })`, or for a number `AppEnvs.get(key, { transform: (raw) => Parser.toNumber({ input: raw }), defaultValue: 3000 })` (the defaults are examples): `import { Parser } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },

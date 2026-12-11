@@ -43,7 +43,7 @@ export const beConfigs: IApplicationConfigs = {
     defaultValue: 3000,
   }),
   path: {
-    base: AppEnvs.get('APP_ENV_SERVER_BASE_PATH') ?? '/v1/api',
+    base: AppEnvs.get('APP_ENV_SERVER_BASE_PATH', { defaultValue: '/v1/api' }),
     isStrict: true,
   },
   error: { rootKey: 'error' },
