@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
  * longer exported from any module the entry lists. The table is read from its source by path, not
  * through a package import.
  */
-const ROOT = resolve(import.meta.dir, '../../../..');
+const ROOT = resolve(import.meta.dir, '../../../../..');
 const MAPPING_FILE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/boot.ts',
@@ -28,8 +28,8 @@ const { BOOT_MAPPINGS } = mappingModule as { BOOT_MAPPINGS: ReadonlyArray<IMappi
 
 /** The src module behind each specifier of this package. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  '@venizia/ignis-boot': () => import('../index'),
-  '@venizia/ignis-boot/generator': () => import('../generator'),
+  '@venizia/ignis-boot': () => import('../../index'),
+  '@venizia/ignis-boot/generator': () => import('../../generator'),
 };
 
 describe('the boot entries of the namespace-functions table', () => {

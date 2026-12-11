@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 
-const WRITE_LINE = `${import.meta.dir}/../clis/write-line.ts`;
+const WRITE_LINE = `${import.meta.dir}/../../clis/write-line.ts`;
 const LINES = 20_000;
 
 describe('writeLine in a process of its own', () => {

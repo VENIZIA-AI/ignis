@@ -32,7 +32,7 @@ with no keys). `TRow<T, R, F>` is `R` when the caller named it (`find<MyRow>`), 
 abstract repository, the relational, soft-deletable and search repositories and `HttpRepository`
 share the `find<R = unknown, const F extends TFields<T>>` shape, so an override with the old
 `<R = E>` shape stops compiling and a generic caller (`findById<DataObject>`) needs a cast. A field
-list kept in a constant needs `as const`. Pinned by `kernel/src/__tests__/repository-typed-fields.ts`.
+list kept in a constant needs `as const`. Pinned by `kernel/src/__tests__/repositories/repository-typed-fields.ts`.
 
 `Sorts.parseEntry(opts: { entry: string }): TParsedOrderEntry` (`common/operators.ts`) - the one parser
 every relational and search dialect now shares for a `'field'`/`'field ASC|DESC'` order entry, and the
