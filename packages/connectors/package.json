@@ -118,7 +118,7 @@
     "hono": "^4.13.23",
     "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0",
     "pg": "^8.23.1",
-    "postgres": "^3.4.9",
+    "postgres": "^4.3.0",
     "typesense": "^3.2.0"
   },
   "peerDependenciesMeta": {

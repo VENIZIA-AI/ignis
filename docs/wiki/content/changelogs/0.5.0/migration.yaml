@@ -2988,3 +2988,22 @@ redis-string-append-json:
     steps:
       - "Quote the value with `JSON.stringify` again."
   data: A string appended with a quoted value after the upgrade holds the quotes; fix such values by hand.
+
+postgres-4:
+  symbols: [PostgresJsDriver, "sql.array", Sql, "sql.begin"]
+  upgrade:
+    before: |-
+      sql`select * from t where id = any(${ sql.array(ids) })`
+    after: |-
+      sql`select * from t where id = any(${ ids }::int[])`
+    steps:
+      - "Upgrade the optional peer dependency postgres from ^3.4.9 to ^4.3.0 if your app uses the postgres-js driver (PostgresJsDriver); apps using pg (node-postgres) are not affected."
+      - "Ensure your runtime supports ES-module-only postgres 4 (Node.js 20 or later, Bun, or Cloudflare Workers); CommonJS and Deno builds are removed, and require('postgres') requires Node 20.19 or 22.12 followed by .default."
+      - "Remove all sql.array() calls (which now throw ARRAY_REMOVED) and pass the array directly, adding a cast such as ${ ids }::int[] where the query does not decide the array type."
+      - "Review your app's own raw postgres-js queries for infer: false (the new default, where the server decides every parameter type): outside UTC, a Date written to or compared with a timestamp or date column is read as UTC instead of session local time, and a Date in an expression such as date_trunc('day', ${ date }) needs a cast (${ date }::timestamptz). Set infer: true to keep v3 behaviour."
+      - "Account for stricter transaction and protocol validation: a transaction rolled back by the server rejects with TRANSACTION_ROLLED_BACK, a query that cannot be serialized inside a transaction aborts it, begin outside sql.begin, a reserved connection, or max: 1 rejects with UNSAFE_TRANSACTION, and a NUL character in any protocol string rejects."
+      - "Update direct TypeScript imports to `import postgres, { type Sql } from 'postgres'`, and do not access options on reserved connections (which are now typed as narrower than Sql). PostgresJsDriver.acquire() sets the options itself, so callers using the driver need no change."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis and @venizia/ignis-connectors to the previous release, which accepts postgres 3.4 (^3.4.9), and downgrade postgres to ^3.4.9."
+  data: "No schema migration required. If raw postgres-js queries run outside UTC against timestamp or date columns, verify Date values under infer: false or set infer: true to preserve v3 behaviour."
