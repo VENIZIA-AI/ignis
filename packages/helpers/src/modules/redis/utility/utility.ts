@@ -2,7 +2,7 @@ import { HTTP } from '@/common';
 import { getError } from '@/modules/error';
 import type { ILogger } from '@/modules/logger';
 import { Execution } from '@/modules/execution';
-import type { TRedisClient } from './common';
+import type { TRedisClient } from '../common';
 
 const REDIS_READY_TIMEOUT = 30_000;
 

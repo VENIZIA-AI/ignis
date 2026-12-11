@@ -173,7 +173,7 @@ describe('BaseHelper.logger', () => {
 describe('BaseHelper.logger with no provider chosen in the whole import graph', () => {
   // A fresh process: a helper-only graph (a script, a connectors-only service) never loads more than base.ts.
   test('writes to the console, with no warning however many helpers log', () => {
-    const baseSource = path.resolve(PACKAGE_ROOT, 'src/modules/base.ts');
+    const baseSource = path.resolve(PACKAGE_ROOT, 'src/modules/base/base.ts');
     const script = `
       const warnings = [];
       const lines = [];

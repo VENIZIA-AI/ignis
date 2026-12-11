@@ -944,7 +944,7 @@ export declare abstract class BaseStorageHelper extends BaseHelper implements IS
 }
 ```
 
-Source: `packages/helpers/src/modules/storage/base.ts`
+Source: `packages/helpers/src/modules/storage/base/base.ts`
 
 ## `BaseWorkerBusHelper`
 

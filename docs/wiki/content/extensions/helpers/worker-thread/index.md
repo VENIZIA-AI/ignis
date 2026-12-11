@@ -146,5 +146,5 @@ Every constructor option, event-handler default, pre/post message hook, and erro
 - [`packages/helpers/src/modules/worker-thread/bus/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/bus/base.ts) - `BaseWorkerBusHelper`
 - [`packages/helpers/src/modules/worker-thread/bus/handler/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/bus/handler/abstract.ts) - `AbstractWorkerMessageBusHandlerHelper`
 - [`packages/helpers/src/modules/worker-thread/bus/handler/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/bus/handler/base.ts) - `BaseWorkerMessageBusHandlerHelper`
-- [`packages/helpers/src/modules/worker-thread/worker-pool.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/worker-pool.ts) - `WorkerPoolHelper`
+- [`packages/helpers/src/modules/worker-thread/worker-pool/worker-pool.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/worker-pool/worker-pool.ts) - `WorkerPoolHelper`
 - [`packages/helpers/src/modules/worker-thread/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/worker-thread/common/types.ts) - `IWorker`, `IWorkerThread`, `IWorkerBus`, `IWorkerMessageBusHandler`

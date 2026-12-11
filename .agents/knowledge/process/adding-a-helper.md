@@ -12,7 +12,7 @@ tags: [process, helper, helpers]
    `helper.ts` + `index.ts` (see `storage/disk/`); modules with several variants split into
    subdirectories with a shared `base.ts` (see `storage/base.ts` backing `disk/`,
    `bun-s3/`, `in-memory/`) or a shared `common/` for types/constants/interfaces (see `redis/common/`).
-2. The helper class extends `BaseHelper` (`packages/helpers/src/modules/base.ts`). Call `super({
+2. The helper class extends `BaseHelper` (`packages/helpers/src/modules/base/base.ts`). Call `super({
    scope: options.scope ?? YourHelper.name, identifier: options.identifier ?? YourHelper.name })`
    in the constructor - this is what scopes `this.logger`, an `ILogger` resolved on first read
    through the logger slot, never a provider class. Do not redeclare `logger` as a field in the

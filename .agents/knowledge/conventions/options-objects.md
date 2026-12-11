@@ -63,7 +63,7 @@ override create<R = DataObject>(opts: {
 The postgres-specific `PersistableRepository` is an empty subclass and inherits these overloads
 unchanged, so the engine-neutral relational tier is where the shape is defined.
 
-`BaseHelper` in `packages/helpers/src/modules/base.ts` follows the same rule for construction:
+`BaseHelper` in `packages/helpers/src/modules/base/base.ts` follows the same rule for construction:
 `constructor(opts: { scope: string; identifier?: string })`.
 
 ## The one place this is enforced strictly for DI

@@ -1,12 +1,12 @@
 import type { Consumer, Message, SendOptions } from '@platformatic/kafka';
 import { Producer } from '@platformatic/kafka';
-import { BaseKafkaHelper } from './base';
-import { KafkaDefaults } from './common/constants';
+import { BaseKafkaHelper } from '../base';
+import { KafkaDefaults } from '../common/constants';
 import type {
   IKafkaProducerOptions,
   IKafkaTransactionContext,
   TKafkaTransactionCallback,
-} from './common/types';
+} from '../common/types';
 
 /** Wrapper around `@platformatic/kafka` Producer with lifecycle management, health tracking, graceful shutdown, and a transaction helper; `runInTransaction` requires both `transactionalId` and `idempotent` set on the producer. */
 export class KafkaProducerHelper<

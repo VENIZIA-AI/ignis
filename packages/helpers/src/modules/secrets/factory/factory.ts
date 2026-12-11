@@ -1,12 +1,12 @@
 import { getError } from '@/modules/error';
 import { ModuleUtility } from '@/utilities/module.utility';
-import { SecretProviders, type ISecretsHelper, type TSecretsRegistration } from './common';
-import { DotenvVaultHelper } from './dotenv';
-import { HashiCorpVaultHelper } from './hashicorp';
-import { SystemEnvsHelper } from './system-envs';
+import { SecretProviders, type ISecretsHelper, type TSecretsRegistration } from '../common';
+import { DotenvVaultHelper } from '../dotenv';
+import { HashiCorpVaultHelper } from '../hashicorp';
+import { SystemEnvsHelper } from '../system-envs';
 
 // node-vault / @dotenvx/dotenvx are optional peers reached only via `ModuleUtility.load`: never eagerly loaded, invisible to bundlers. Compiled apps that use a provider must ship the peer in node_modules, inject the client via options, or register it with `ModuleUtility.register`.
-// The providers are imported statically on purpose: a dynamic `import('./x')` of our own module makes bun wrap every module it reaches in a lazy initializer, and the root barrel then exports `undefined` for them.
+// The providers are imported statically on purpose: a dynamic `import('../x')` of our own module makes bun wrap every module it reaches in a lazy initializer, and the root barrel then exports `undefined` for them.
 /** Builds the `ISecretsHelper` for a registration by its `provider`. Throws when the provider is unknown, or when the provider package is neither installed, registered, nor injected through the config. */
 export class SecretsHelperFactory {
   static async create(

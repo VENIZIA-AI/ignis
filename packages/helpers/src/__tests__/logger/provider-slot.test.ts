@@ -56,7 +56,7 @@ const runInFreshProcess = async (opts: {
 
   try {
     const script = path.join(directory, `${opts.name}.ts`);
-    const factoryPath = path.resolve(PACKAGE_ROOT, 'src/modules/logger/factory.ts');
+    const factoryPath = path.resolve(PACKAGE_ROOT, 'src/modules/logger/factory/factory.ts');
     const corePath = path.resolve(PACKAGE_ROOT, 'src/core.ts');
     await writeFile(
       script,

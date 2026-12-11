@@ -10,12 +10,13 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Package: [helpers](/packages/helpers.md).
 
-**46 helper classes across 20 modules, 6 utilities.**
+**47 helper classes across 21 modules, 6 utilities.**
 
 ## Modules
 
 | Module | Classes |
 |---|---|
+| `base/` | `BaseHelper` |
 | `cron/` | `CronHelper` |
 | `crypto/` | _(see source)_ |
 | `env/` | _(see source)_ |

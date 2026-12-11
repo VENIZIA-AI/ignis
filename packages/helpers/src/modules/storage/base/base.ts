@@ -26,8 +26,8 @@ import {
   type IUploadFile,
   type IUploadResult,
   type TUploadNaming,
-} from './common';
-import { StorageUtility, StorageConcurrency, StorageErrors, StorageLimits } from './common';
+} from '../common';
+import { StorageUtility, StorageConcurrency, StorageErrors, StorageLimits } from '../common';
 
 /** Shared base for storage helpers: MIME lookup, name and path validation, and upload naming. Concrete helpers implement the backend calls. */
 export abstract class BaseStorageHelper extends BaseHelper implements IStorageHelper {
