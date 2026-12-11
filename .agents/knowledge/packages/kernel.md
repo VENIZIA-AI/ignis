@@ -335,7 +335,7 @@ The public helper functions of the kernel are static methods of classes: `OpenAp
 `RouteConfigResolver` holds the route-config resolvers. The old function names are not exported:
 `devz codemod namespace-functions --write` moves a caller to the class form, from the table in
 `packages/dev-configs/src/cli/codemod/namespace-functions/mappings/kernel.ts`, and
-`src/__tests__/namespace-mapping.test.ts` fails if an old name comes back. The decorators, the middleware DSL
+`src/__tests__/package/namespace-mapping.test.ts` fails if an old name comes back. The decorators, the middleware DSL
 (`authenticate`, `authorize`, `notFoundHandler`) and the mixin
 factories stay functions. The datasource type guard is `DataSourceRoot.isDataSourceClass`.
 

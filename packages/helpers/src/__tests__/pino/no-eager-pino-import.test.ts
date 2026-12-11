@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { PACKAGE_ROOT } from '../package-root';
+import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /** `pino` is an optional peer behind the `/pino` sub-path - nothing reachable from the root or logger barrel may value-import it; a barrel re-export would still compile here but break consumers without pino installed. */

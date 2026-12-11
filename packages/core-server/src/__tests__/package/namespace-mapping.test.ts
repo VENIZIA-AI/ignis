@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * path for their old names (`mappings/core-server.ts`): every entry names a class method that exists, and the
  * old name is no longer exported from any entry the table lists.
  */
-const ROOT = join(__dirname, '../../../..');
+const ROOT = join(__dirname, '../../../../..');
 const MAPPING_SOURCE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/core-server.ts',
@@ -27,10 +27,10 @@ const CORE_SERVER_MAPPINGS = mappingModule.CORE_SERVER_MAPPINGS as ReadonlyArray
 
 /** Each module specifier the table names, mapped to the source entry that `exports` points at. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  '@venizia/ignis': () => import('../index'),
-  '@venizia/ignis/mail': () => import('../components/mail'),
-  '@venizia/ignis/static-asset': () => import('../components/static-asset'),
-  '@venizia/ignis/testing': () => import('../testing'),
+  '@venizia/ignis': () => import('../../index'),
+  '@venizia/ignis/mail': () => import('../../components/mail'),
+  '@venizia/ignis/static-asset': () => import('../../components/static-asset'),
+  '@venizia/ignis/testing': () => import('../../testing'),
 };
 
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {

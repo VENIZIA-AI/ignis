@@ -6,7 +6,7 @@ import { LogLevels, LoggerDebugGate } from '@/modules/logger/common';
 import type { TLogLevel } from '@/modules/logger/common';
 import type { ILogger, ILoggerProvider } from '@/modules/logger/common/types';
 import { LoggerFactory } from '@/modules/logger/factory';
-import { PACKAGE_ROOT } from '../package-root';
+import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 class ProbeHelper extends BaseHelper {
