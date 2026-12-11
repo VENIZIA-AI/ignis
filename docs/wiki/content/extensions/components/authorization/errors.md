@@ -45,17 +45,17 @@ flowchart TD
     S7 -->|ALLOW| OK4([Authorized])
     S7 -->|DENY / ABSTAIN-as-deny| E403b[/"403: Authorization denied"/]
 
-    style E401 fill:#f8d7da,stroke:#dc3545
-    style E403a fill:#f8d7da,stroke:#dc3545
-    style E403b fill:#f8d7da,stroke:#dc3545
-    style E403c fill:#f8d7da,stroke:#dc3545
-    style E400b fill:#fff3cd,stroke:#ffc107
-    style E400c fill:#fff3cd,stroke:#ffc107
-    style E400d fill:#fff3cd,stroke:#ffc107
-    style E400e fill:#fff3cd,stroke:#ffc107
-    style E400f fill:#fff3cd,stroke:#ffc107
-    style E400g fill:#fff3cd,stroke:#ffc107
-    style E400h fill:#fff3cd,stroke:#ffc107
+    style E401 fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E403a fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E403b fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E403c fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E400b fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400c fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400d fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400e fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400f fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400g fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400h fill:#fff3cd,stroke:#ffc107,color:#212529
 ```
 
 ## Complete Error Reference

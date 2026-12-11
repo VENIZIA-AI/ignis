@@ -20,9 +20,9 @@ graph TD
     Repo --> DataSource[DataSources]
     DataSource --> DB[(Database)]
 
-    style Service fill:#e1f5ff
-    style Repo fill:#fff4e1
-    style Controller fill:#ffe1f5
+    style Service fill:#e1f5ff,color:#212529
+    style Repo fill:#fff4e1,color:#212529
+    style Controller fill:#ffe1f5,color:#212529
 ```
 
 | Layer | Responsibility | Example |

@@ -468,7 +468,9 @@ const config = defineConfig({
     // mermaid pulls in dayjs/esm, whose extensionless imports break Node's native ESM resolver during
     // SSR. Bundle them through Vite (noExternal) so Vite's resolver handles the resolution.
     ssr: { noExternal: ['vitepress-plugin-mermaid', 'mermaid', 'dayjs'] },
-    optimizeDeps: { include: ['mermaid', 'dayjs'] },
+    // mermaid is a dependency of the plugin, not of the wiki, so it is named through the plugin. Without the
+    // pre-bundle the dev server serves dayjs's CommonJS file as it is, and no diagram renders.
+    optimizeDeps: { include: ['vitepress-plugin-mermaid > mermaid'] },
     build: {
       target: 'es2022',
       // Above the largest chunk, a generated API reference page, so the warning only fires for
