@@ -2954,6 +2954,27 @@ unknown-query-operator-is-refused:
       - "Pin @venizia/ignis-connectors to the release before this one; the `eq` wrapper keeps working there."
   data: Nothing stored changes.
 
+winston-exit-on-uncaught:
+  symbols: [WinstonLoggerFactory.defineCustomLogger]
+  upgrade:
+    before: |-
+      setInterval(() => poll(), 1000); // a throw was logged and the process went on
+    after: |-
+      setInterval(() => {
+        try {
+          poll();
+        } catch (error) {
+          logger.error('Poll failed | error: %s', error);
+        }
+      }, 1000);
+    steps:
+      - "Find callbacks and event listeners that can throw with nothing to catch them: such a throw now ends the process with exit code 1."
+      - "Make sure whatever runs the process restarts it after exit code 1."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.
+
 redis-string-append-json:
   symbols: [IRedisHelper.jStringAppend]
   upgrade:

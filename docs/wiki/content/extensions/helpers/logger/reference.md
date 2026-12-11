@@ -665,7 +665,8 @@ interface ICustomLoggerOptions {
 
 - **Both `info` and `error` transport groups support two optional transports:** `file` (DailyRotateFile) and `dgram` (UDP).
 - **A console transport is always included**, regardless of what is configured.
-- **Error file transports double as Winston exception handlers.**
+- **Error file transports double as Winston exception handlers.** The console and the `error` datagram transport do too.
+- **An uncaught error ends the process with exit code 1**, as it does with the console logger. Winston writes it to the exception handlers first, for at most 3 seconds.
 
 ## Debug Logging Behavior
 
