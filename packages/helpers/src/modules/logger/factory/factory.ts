@@ -1,7 +1,7 @@
-import { AbstractLogger } from './base/abstract';
-import { ConsoleLogger } from './base/console';
-import { LoggerDebugGate } from './common/debug-gate';
-import { type ILogger, type ILoggerProvider, LogLevels, type TLogLevel } from './common/types';
+import { AbstractLogger } from '../base/abstract';
+import { ConsoleLogger } from '../base/console';
+import { LoggerDebugGate } from '../common/debug-gate';
+import { type ILogger, type ILoggerProvider, LogLevels, type TLogLevel } from '../common/types';
 
 /**
  * Stable wrapper the factory hands out. The delegate is resolved on the first log call or by `use()`, never at

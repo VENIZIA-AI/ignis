@@ -1173,7 +1173,7 @@ export declare class LoggerFactory {
 }
 ```
 
-Source: `packages/helpers/src/modules/logger/factory.ts`
+Source: `packages/helpers/src/modules/logger/factory/factory.ts`
 
 ## `LogLevels`
 

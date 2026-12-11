@@ -10,15 +10,15 @@ import type {
   Offsets,
 } from '@platformatic/kafka';
 import { Consumer } from '@platformatic/kafka';
-import { HookUtility } from '../common';
-import { BaseKafkaHelper } from './base';
+import { HookUtility } from '../../common';
+import { BaseKafkaHelper } from '../base';
 import {
   KafkaBrokersDownReasons,
   KafkaClientEvents,
   KafkaDefaults,
   KafkaHealthStatuses,
   type TKafkaBrokersDownReason,
-} from './common/constants';
+} from '../common/constants';
 import type {
   IKafkaConsumeStartOptions,
   IKafkaConsumerOptions,
@@ -33,7 +33,7 @@ import type {
   TKafkaMessageErrorCallback,
   TKafkaReconnectErrorCallback,
   TKafkaStreamErrorCallback,
-} from './common/types';
+} from '../common/types';
 
 /**
  * Wrapper around `@platformatic/kafka` Consumer with lifecycle management, health tracking, graceful shutdown, message callbacks, and lag monitoring.

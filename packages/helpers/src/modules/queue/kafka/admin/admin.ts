@@ -1,7 +1,7 @@
 import { Admin } from '@platformatic/kafka';
-import { BaseKafkaHelper } from './base';
-import { KafkaHealthStatuses } from './common/constants';
-import type { IKafkaAdminOptions } from './common/types';
+import { BaseKafkaHelper } from '../base';
+import { KafkaHealthStatuses } from '../common/constants';
+import type { IKafkaAdminOptions } from '../common/types';
 
 /** Wrapper around `@platformatic/kafka` Admin with lifecycle management and health tracking; `getAdmin()` exposes the full Admin API directly. */
 export class KafkaAdminHelper extends BaseKafkaHelper<Admin> {

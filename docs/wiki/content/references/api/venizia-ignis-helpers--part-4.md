@@ -89,7 +89,7 @@ export declare class RedisUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/redis/utility.ts`
+Source: `packages/helpers/src/modules/redis/utility/utility.ts`
 
 ## `RequestUtility`
 
@@ -294,7 +294,7 @@ export declare class SecretsHelperFactory {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/factory.ts`
+Source: `packages/helpers/src/modules/secrets/factory/factory.ts`
 
 ## `SequentialQueueHelper`
 
@@ -1456,4 +1456,4 @@ export declare class WorkerPoolHelper extends BaseHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/worker-thread/worker-pool.ts`
+Source: `packages/helpers/src/modules/worker-thread/worker-pool/worker-pool.ts`

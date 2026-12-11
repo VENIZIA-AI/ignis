@@ -2,14 +2,14 @@ import { getError } from '@/modules/error';
 import { BaseHelper } from '@/modules/base';
 import { Execution } from '@/modules/execution';
 import type { Base, BaseOptions, ConnectionPoolEventPayload } from '@platformatic/kafka';
-import { HookUtility } from '../common';
+import { HookUtility } from '../../common';
 import {
   KafkaClientEvents,
   KafkaDefaults,
   KafkaHealthStatuses,
   type TKafkaHealthStatus,
-} from './common/constants';
-import type { IKafkaConnectionOptions, TKafkaBrokerEventCallback } from './common/types';
+} from '../common/constants';
+import type { IKafkaConnectionOptions, TKafkaBrokerEventCallback } from '../common/types';
 
 /** Options shared by the Kafka helpers. */
 export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
