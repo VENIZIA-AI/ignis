@@ -97,7 +97,7 @@ The declarations are on 3 pages; each export below links to its own.
 
 ## `IRelationalQueryDialect`
 
-*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-1#irelationalquerydialect)
+*interface* - [Declaration](/references/api/venizia-ignis-connectors-relational--part-2#irelationalquerydialect)
 
 ## `IRelationalQueryExecutor`
 
