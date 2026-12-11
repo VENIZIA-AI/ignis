@@ -26,7 +26,7 @@ binding the socket - `setupMiddlewares` is not itself a boot step.
 `configs.artifacts` index into the container. Not to be confused with a claude.ai Artifact. See
 [artifact registration](/architecture/boot-lifecycle.md).
 
-**BaseHelper** - `packages/helpers/src/modules/base.ts`. The base class every helper (and most
+**BaseHelper** - `packages/helpers/src/modules/base/base.ts`. The base class every helper (and most
 core/inversion classes) extends for a `scope`-tagged, per-method logger via `this.logger.for(...)`.
 See [helpers](/packages/helpers.md).
 

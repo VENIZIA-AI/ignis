@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package-root';
+import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /**
@@ -56,7 +56,7 @@ const runInFreshProcess = async (opts: {
 
   try {
     const script = path.join(directory, `${opts.name}.ts`);
-    const factoryPath = path.resolve(PACKAGE_ROOT, 'src/modules/logger/factory.ts');
+    const factoryPath = path.resolve(PACKAGE_ROOT, 'src/modules/logger/factory/factory.ts');
     const corePath = path.resolve(PACKAGE_ROOT, 'src/core.ts');
     await writeFile(
       script,

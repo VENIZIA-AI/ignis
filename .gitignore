@@ -127,3 +127,4 @@ docs/generate
 packages/connectors/src/__tests__/.type-probe-*/
 .agents/vulcan.local.json
 /.agents/tmp/
+/tmp/

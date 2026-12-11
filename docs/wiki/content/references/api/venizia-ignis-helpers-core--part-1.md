@@ -295,7 +295,7 @@ export declare class BaseHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/base.ts`
+Source: `packages/helpers/src/modules/base/base.ts`
 
 ## `BaseNetworkRequest`
 

@@ -157,7 +157,7 @@ export declare class TypesenseCollectionCompiler {
 }
 ```
 
-Source: `packages/connectors/src/search/typesense/compiler.ts`
+Source: `packages/connectors/src/search/typesense/compiler/compiler.ts`
 
 ## `TypesenseConnector`
 
@@ -382,7 +382,7 @@ export declare class TypesenseConnector extends BaseSearchConnector {
 }
 ````
 
-Source: `packages/connectors/src/search/typesense/connector.ts`
+Source: `packages/connectors/src/search/typesense/connector/connector.ts`
 
 ## `TypesenseDataSource`
 

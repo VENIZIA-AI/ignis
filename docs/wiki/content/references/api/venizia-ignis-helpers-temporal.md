@@ -326,7 +326,7 @@ export declare abstract class AbstractTemporalHelper extends BaseHelper implemen
 }
 ```
 
-Source: `packages/helpers/src/modules/temporal/abstract.ts`
+Source: `packages/helpers/src/modules/temporal/abstract/abstract.ts`
 
 ## `DayjsTemporalAdapter`
 
@@ -1150,7 +1150,7 @@ export declare class TemporalHelper extends AbstractTemporalHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/temporal/helper.ts`
+Source: `packages/helpers/src/modules/temporal/helper/helper.ts`
 
 ## `TemporalInclusivities`
 

@@ -1456,4 +1456,4 @@ export declare class RedisHelperFactory {
 }
 ```
 
-Source: `packages/helpers/src/modules/redis/factory.ts`
+Source: `packages/helpers/src/modules/redis/factory/factory.ts`

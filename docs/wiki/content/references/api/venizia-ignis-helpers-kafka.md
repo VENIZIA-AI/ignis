@@ -58,7 +58,7 @@ export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>>
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/base.ts`
+Source: `packages/helpers/src/modules/queue/kafka/base/base.ts`
 
 ## `IKafkaAdminOptions`
 
@@ -98,7 +98,7 @@ export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/base.ts`
+Source: `packages/helpers/src/modules/queue/kafka/base/base.ts`
 
 ## `IKafkaConnectionOptions`
 
@@ -330,7 +330,7 @@ export declare class KafkaAdminHelper extends BaseKafkaHelper<Admin> {
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/admin.ts`
+Source: `packages/helpers/src/modules/queue/kafka/admin/admin.ts`
 
 ## `KafkaBrokersDownReasons`
 
@@ -477,7 +477,7 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/consumer.ts`
+Source: `packages/helpers/src/modules/queue/kafka/consumer/consumer.ts`
 
 ## `KafkaDefaults`
 
@@ -561,7 +561,7 @@ export declare class KafkaProducerHelper<KeyType = string, ValueType = string, H
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/producer.ts`
+Source: `packages/helpers/src/modules/queue/kafka/producer/producer.ts`
 
 ## `KafkaSchemaRegistryHelper`
 

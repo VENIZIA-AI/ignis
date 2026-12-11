@@ -970,7 +970,7 @@ export declare class StaticAssetComponent<Schema extends TMetaLinkCompatibleSche
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/component.ts`
+Source: `packages/core-server/src/components/static-asset/component/component.ts`
 
 ## `StaticAssetContentTypes`
 

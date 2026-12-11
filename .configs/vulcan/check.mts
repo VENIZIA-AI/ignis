@@ -41,6 +41,16 @@ export const check = {
             'The JWKS host policy and the URL-safety guard name the private and link-local addresses they refuse, and the server comment shows the Docker container-link form it ignores.',
         },
         {
+          path: 'packages/helpers/src/modules/network/utilities/url-safety/policy.ts',
+          types: ['url-credentials'],
+          reason: 'A comment shows an origin with placeholder credentials.',
+        },
+        {
+          path: '{.agents/knowledge/architecture/authentication.md,packages/kernel/src/base/auth/authenticate/common/types/service.ts}',
+          types: ['ipv4'],
+          reason: 'A made-up private address as the example of a trusted JWKS origin.',
+        },
+        {
           path: '{examples/supabase/.env.example,examples/supabase/src/common/environments.ts,examples/vert/src/datasources/postgres.datasource.ts}',
           types: ['url-credentials'],
           reason:
