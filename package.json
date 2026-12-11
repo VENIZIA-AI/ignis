@@ -70,7 +70,7 @@
       "@types/pg": "^8.23.1",
       "drizzle-kit": "^0.31.11",
       "drizzle-orm": "^0.45.4",
-      "postgres": "^3.4.11",
+      "postgres": "^4.3.0",
       "socket.io": "^4.8.4",
       "socket.io-client": "^4.8.4",
       "oxlint": "1.97.0",

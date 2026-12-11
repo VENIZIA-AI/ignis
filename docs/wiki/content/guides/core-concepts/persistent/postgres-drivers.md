@@ -13,7 +13,7 @@ Supabase is unmodified PostgreSQL, so it is not a separate connector: it varies 
 >
 > ```bash
 > bun add pg                      # node-postgres
-> bun add postgres                # postgres-js (>= 3.4.0)
+> bun add postgres                # postgres-js (>= 4.3.0)
 > bun add @electric-sql/pglite    # PGlite
 > ```
 
@@ -137,7 +137,7 @@ interface IRelationalConnection<TConnector> {
 
 The Postgres tier narrows both: `TRelationalDriver<Schema, Client>` and `TRelationalConnection<Schema>` fill `TConnector` with `TRelationalConnector<Schema>`, so Postgres code keeps writing `Schema`.
 
-`acquire()` matters for transactions: `BEGIN` and `COMMIT` must land on the same backend. Each explicit transaction therefore gets a dedicated connection (`pool.connect()` for pg, `sql.reserve()` for postgres-js) - that's the reason for the `>= 3.4.0` floor.
+`acquire()` matters for transactions: `BEGIN` and `COMMIT` must land on the same backend. Each explicit transaction therefore gets a dedicated connection (`pool.connect()` for pg, `sql.reserve()` for postgres-js) - that's the reason for the `>= 4.3.0` floor.
 
 The connection is checked out of the pool before Drizzle is constructed on top of it. If that constructor throws - a malformed discovered schema, a drizzle mismatch - both drivers catch the error. They release the connection back to the pool first, and rethrow. Without this, every failed `acquire()` would strand a connection, and the pool would exhaust after enough of them.
 
