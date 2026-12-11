@@ -36,8 +36,8 @@ tags: [architecture, grpc]
   read when the signal arrives, so an install before `init()` sees what the boot binds.
   `native.shutdownTimeout` bounds the native port only.
 - An `abort` listener on `rpc.signal` that throws is an `uncaughtException` in Bun: `abort()` does not throw, so there
-  is no place to catch it. It ends the process unless handled; winston registers an exception handler only for an
-  exception transport.
+  is no place to catch it. It ends the process unless handled; the winston logger logs it and ends the process too
+  (`exitOnError: true`).
 - `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL` (bound in the `ServerApplication` constructor) aborts first thing in
   `stop()`, in a root frame; it aborts no request. `AbstractGrpcController.shutdownTimeoutSignal` is another
   signal: the per-port one that aborts at the timeout. A listener a request leaves on a composite of the application
