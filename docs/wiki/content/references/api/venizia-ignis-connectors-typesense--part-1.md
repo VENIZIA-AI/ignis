@@ -104,7 +104,7 @@ export declare abstract class BaseSearchConnector extends BaseHelper implements 
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `BaseSearchDataSource`
 
@@ -285,7 +285,7 @@ export interface IAliasInfo {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `IImportResult`
 
@@ -303,7 +303,7 @@ export interface IImportResult<TResponse = unknown> {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `IMultiSearchResult`
 
@@ -337,7 +337,7 @@ export interface ISearchAliasScoped {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchCollectionDefinition`
 
@@ -397,7 +397,7 @@ export interface ISearchCollectionScoped<CreateSchema = unknown, Schema = unknow
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchCompileCapabilities`
 
@@ -451,7 +451,7 @@ export interface ISearchConnector {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchConnectorCallbacks`
 
@@ -471,7 +471,7 @@ export interface ISearchConnectorCallbacks {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchDataSourceOptions`
 
@@ -555,7 +555,7 @@ export interface ISearchDocumentScoped {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchEmbedConfig`
 
@@ -613,7 +613,7 @@ export interface ISearchFacetCount {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchFacetStats`
 
@@ -631,7 +631,7 @@ export interface ISearchFacetStats {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchFacetValue`
 
@@ -647,7 +647,7 @@ export interface ISearchFacetValue {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchFieldDefinition`
 
@@ -813,7 +813,7 @@ export interface ISearchResult<DocumentType extends object = object, HighlightTy
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchSwapScoped`
 
@@ -829,7 +829,7 @@ export interface ISearchSwapScoped {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchSynonymScoped`
 
@@ -852,7 +852,7 @@ export interface ISearchSynonymScoped {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISearchSynonymSetScoped`
 
@@ -880,7 +880,7 @@ export interface ISearchSynonymSetScoped {
 }
 ```
 
-Source: `packages/connectors/src/search/core/connector.ts`
+Source: `packages/connectors/src/search/core/connector/connector.ts`
 
 ## `ISynonym`
 

@@ -2,7 +2,7 @@
 
 An analytics engine beside your main database (ClickHouse, DuckDB, BigQuery) only runs SQL text. Extend `AbstractRelationalDataSource`: it opens, closes and rotates your engine's client, and has no query dialect and no transactions to write. IGNIS ships no engine connector, so you write the connector and the driver. `@venizia/ignis-connectors/relational` needs `drizzle-orm`, `drizzle-zod`, `hono` and `@hono/zod-openapi` installed, even when the engine uses none of them.
 
-The engine below is made up. Replace its client and connector with yours. This code runs in the test suite, in [`sql-only-engine.test.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/__tests__/relational/sql-only-engine.test.ts).
+The engine below is made up. Replace its client and connector with yours. This code runs in the test suite, in [`sql-only-engine.test.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/__tests__/relational/contracts/sql-only-engine.test.ts).
 
 ```typescript
 import { datasource, inject, service } from '@venizia/ignis-kernel';

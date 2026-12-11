@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
 import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
-import { PACKAGE_ROOT } from '../package-root';
+import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 type TEnvironment = Record<string, string | undefined>;

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { PACKAGE_ROOT } from '../package-root';
+import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /** Guards against winston loading eagerly via a barrel `export * from './winston'` or a static import in `factory.ts` - the default provider is the console, so winston loads only when an application chooses it. */

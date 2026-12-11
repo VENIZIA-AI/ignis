@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { PACKAGE_ROOT } from '../package-root';
+import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /** axios is an OPTIONAL peer - nothing reachable from the root or network barrel may value-import it (AxiosFetcher/AxiosNetworkRequest live behind the `@venizia/ignis-helpers/axios` sub-path); a stray `export * from './axios-fetcher'` reintroduces the eager import silently. */
