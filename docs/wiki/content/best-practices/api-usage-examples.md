@@ -261,13 +261,13 @@ export class PageController extends BaseRestController {
 
 ## Custom Middleware
 
-Create reusable middleware using Hono's `createMiddleware` helper.
+Create reusable middleware using Hono's `defineMiddleware` helper.
 
 ### Basic Middleware Pattern
 
 ```typescript
 import { HTTP } from '@venizia/ignis-helpers';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono';
 
 // Simple middleware with options
@@ -275,7 +275,7 @@ export const rateLimiter = (opts: { maxRequests: number }): MiddlewareHandler =>
   const { maxRequests } = opts;
   const requests = new Map<string, number>();
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     const ip = context.req.header('x-forwarded-for') ?? 'unknown';
     const count = requests.get(ip) ?? 0;
 
@@ -296,12 +296,12 @@ server.use('/api/*', rateLimiter({ maxRequests: 100 }));
 
 ```typescript
 import { BaseHelper } from '@venizia/ignis-helpers';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 export const requestLogger = (): MiddlewareHandler => {
   const helper = new BaseHelper({ scope: 'RequestLogger' });
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     const start = performance.now();
     const method = context.req.method;
     const path = context.req.path;

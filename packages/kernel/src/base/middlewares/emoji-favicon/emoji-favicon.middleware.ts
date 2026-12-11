@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { MiddlewareHandler } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 /** Factory for a middleware that answers `/favicon.ico` with an emoji rendered as SVG. */
 export class EmojiFaviconMiddleware {
@@ -8,7 +8,7 @@ export class EmojiFaviconMiddleware {
   static create(opts: { icon: string }): MiddlewareHandler {
     const { icon } = opts;
 
-    const mw = createMiddleware(async (context, next) => {
+    const mw = defineMiddleware(async (context, next) => {
       if (context.req.path !== '/favicon.ico') {
         return next();
       }

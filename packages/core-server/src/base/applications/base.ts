@@ -30,7 +30,7 @@ import {
 } from '@venizia/ignis-helpers';
 import { RequestFrameMiddleware } from '../execution';
 import { AppErrorMiddleware, EmojiFaviconMiddleware } from '../middlewares';
-import { serveStatic } from 'hono/bun';
+import { serveStatic } from '@hono/bun';
 import { ServerLoggerStartup } from './common';
 import { ServerBootSteps } from './boot-steps';
 import { ServerApplication } from './server';

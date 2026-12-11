@@ -3,7 +3,7 @@ import { Environment } from '@venizia/ignis-helpers';
 import { BaseHelper, EnvironmentNames, getError } from '@venizia/ignis-helpers/core';
 import { HTTP, REDACTED } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono/types';
 import { BodyLimits, REQUEST_ID_KEY, RequestErrors, type TContext } from '@venizia/ignis-kernel';
 
@@ -53,6 +53,9 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
       if (contentType.includes(HTTP.HeaderValues.APPLICATION_JSON)) {
         const rs = await opts.req.json();
 
+        // Hono 5 parses the cached text again on every json() call: later readers (the validator, the handler) get this one parse.
+        Reflect.set(opts.req, 'json', () => Promise.resolve(rs));
+
         return rs;
       }
 
@@ -96,7 +99,7 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
 
   /** Returns a Hono middleware that logs request details and duration. */
   value() {
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       const t = performance.now();
       const { req } = context;
 
