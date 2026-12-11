@@ -5,7 +5,7 @@ import { builtinModules } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const CONNECTORS_ROOT = join(import.meta.dir, '../../..');
+const CONNECTORS_ROOT = join(import.meta.dir, '../../../..');
 
 /**
  * `node:module`'s own list rather than a hand-written one: a bare `import ... from 'fs'` bundles

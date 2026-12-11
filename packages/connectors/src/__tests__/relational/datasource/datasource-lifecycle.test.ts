@@ -5,7 +5,7 @@ import {
   FakeConnector,
   FakeDataSource,
   FakeDriver,
-} from './fixtures/fake-engine.fixture';
+} from '../fixtures/fake-engine.fixture';
 
 const configured = () => {
   const dataSource = new FakeDataSource();

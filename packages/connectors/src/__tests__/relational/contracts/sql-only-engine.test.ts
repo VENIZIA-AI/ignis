@@ -7,7 +7,7 @@ import {
   RestApplication,
 } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { captureRejection } from './fixtures/fake-engine.fixture';
+import { captureRejection } from '../fixtures/fake-engine.fixture';
 import type { IRelationalDataSource } from '@/relational/core';
 // ---- the example of docs/wiki/content/guides/core-concepts/persistent/raw-sql.md starts here ----
 import { datasource, inject, service } from '@venizia/ignis-kernel';

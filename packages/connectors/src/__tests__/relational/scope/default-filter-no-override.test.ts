@@ -11,11 +11,11 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import type { TRelationDefinitions, TTableSchemaWithId } from '@/relational/core/models';
-import { relatedOf } from './conformance/related-rows';
+import { relatedOf } from '../conformance/related-rows';
 import {
   PGliteDefaultRepository,
   PGliteSoftDeletableRepository,
-} from './conformance/pglite-repositories';
+} from '../conformance/pglite-repositories';
 
 /**
  * A caller's `where` can only narrow a model's default filter, never replace it: on every read, every write that selects rows,

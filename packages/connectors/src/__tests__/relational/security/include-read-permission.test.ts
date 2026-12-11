@@ -12,7 +12,7 @@ import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { captureRejection } from '../meilisearch/connector/test-helpers';
+import { captureRejection } from '../../meilisearch/connector/test-helpers';
 
 /**
  * An include reads related models, so the caller needs the right to read them too. The data layer asks the installed

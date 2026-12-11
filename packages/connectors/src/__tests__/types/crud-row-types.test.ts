@@ -17,7 +17,7 @@ import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
 import { SearchControllerFactory } from '@/search/core/controllers/factory';
 import { DefaultSearchRepository } from '@/search/typesense/repositories';
-import { FakeSearchDataSource } from './search/repositories/fake-search-connector';
+import { FakeSearchDataSource } from '../search/repositories/fake-search-connector';
 
 type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;

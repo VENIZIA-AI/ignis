@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { getError } from '@venizia/ignis-helpers/core';
 import { join } from 'node:path';
 
-const CONNECTORS_ROOT = join(import.meta.dir, '../../..');
+const CONNECTORS_ROOT = join(import.meta.dir, '../../../..');
 
 const ANSI_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
 
