@@ -4,9 +4,10 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { CheckCommand } from '../../cli/check';
 import { TestControlsCheck } from '../../checks/test-controls';
+import type { IControlEntry } from '../../checks/test-controls';
 import { DeadTestCodeCheck } from '../../checks/test-dead-code';
 import { TestMutateCheck } from '../../checks/test-mutate';
-import type { ILedgerLine } from '../../checks/test-mutate';
+import type { ILedger, ILedgerLine } from '../../checks/test-mutate';
 import { TestWeightCheck } from '../../checks/test-weight';
 
 const SCRATCH = join(__dirname, '../../../../../.agents/local/tmp');
@@ -464,4 +465,31 @@ describe('test-mutate', () => {
     const result3 = await CheckCommand.run({ root, args: ['test-mutate'] });
     expect(result3).toBe(2);
   }, 120_000);
+});
+
+describe('unknown values in the JSON input', () => {
+  test('test-controls reports an unknown type with the entry it came from', async () => {
+    const root = makeFolder({ 'x.test.ts': "test('unrelated', () => {});" });
+    const controls: IControlEntry[] = JSON.parse(
+      '[{ "gate": "typo", "file": "x.test.ts", "type": "fil" }]',
+    );
+
+    const report = await TestControlsCheck.run({ root, controls });
+
+    expect(report.problems).toHaveLength(1);
+    expect(report.problems[0].entry.gate).toBe('typo');
+    expect(report.problems[0].message).toContain("unknown type 'fil'");
+    expect(report.problems[0].message).toContain('x.test.ts');
+  });
+
+  test('test-mutate refuses an unknown expectCandidate, naming the line, before it runs anything', () => {
+    const ledger: ILedger = JSON.parse(
+      '{ "mutants": [{ "id": "L7", "candidate": "a.test.ts", "survivor": "b.test.ts", "mutant": { "file": "x.ts", "find": "a", "replace": "b" }, "expectCandidate": "vacous" }] }',
+    );
+    const root = makeFolder({});
+
+    expect(() => TestMutateCheck.replayLedger({ root, ledger })).toThrow(
+      "[test-mutate][L7] unknown expectCandidate 'vacous' | expected: red, vacuous",
+    );
+  });
 });

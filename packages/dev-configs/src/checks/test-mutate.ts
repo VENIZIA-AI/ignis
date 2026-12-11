@@ -78,6 +78,11 @@ export interface ILedgerResult {
   problem?: string;
 }
 
+const CANDIDATE_EXPECTATIONS: ReadonlySet<string> = new Set([
+  CandidateExpectations.RED,
+  CandidateExpectations.VACUOUS,
+]);
+
 const TEST_TIMEOUT_MILLISECONDS = 300_000;
 
 /** The one place this tool builds an `Error`: `getError` would make dev-configs depend on inversion, which depends on dev-configs. */
@@ -226,6 +231,15 @@ export class TestMutateCheck {
     const root = resolve(opts.root);
     const scratch = opts.scratch ?? join(root, '.agents/local/tmp');
     const results: ILedgerResult[] = [];
+
+    // Every line first: a typo in the last one must not cost the test runs of the others.
+    for (const { id, expectCandidate } of opts.ledger.mutants) {
+      if (expectCandidate !== undefined && !CANDIDATE_EXPECTATIONS.has(expectCandidate)) {
+        throw replayError(
+          `[test-mutate][${id}] unknown expectCandidate '${expectCandidate}' | expected: ${[...CANDIDATE_EXPECTATIONS].join(', ')}`,
+        );
+      }
+    }
 
     for (const line of opts.ledger.mutants) {
       const { survivorRed, candidateRed } = withMutants({

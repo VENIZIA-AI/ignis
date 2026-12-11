@@ -13,6 +13,8 @@ export class ControlEntryTypes {
 /** One of `ControlEntryTypes`. */
 export type TControlEntryType = TConstValue<typeof ControlEntryTypes>;
 
+const ENTRY_TYPES: ReadonlySet<string> = new Set([ControlEntryTypes.TEST, ControlEntryTypes.FILE]);
+
 /**
  * A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken
  * subject the check must catch. Deleting one makes the gate pass for the wrong reason, so the trim-tests
@@ -118,6 +120,15 @@ export class TestControlsCheck {
     const problems: IControlProblem[] = [];
 
     for (const entry of opts.controls) {
+      // The registry is JSON a person writes: its `type` is not what the type says until it is checked.
+      if (entry.type !== undefined && !ENTRY_TYPES.has(entry.type)) {
+        problems.push({
+          entry,
+          message: `unknown type '${entry.type}' of the entry for ${entry.file} | expected: ${[...ENTRY_TYPES].join(', ')}`,
+        });
+        continue;
+      }
+
       const path = join(opts.root, entry.file);
 
       if (!existsSync(path)) {
