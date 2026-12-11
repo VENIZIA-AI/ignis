@@ -19,13 +19,13 @@ import {
   TypesenseInternal,
   TypesenseMapper,
   TypesensePayloadReader,
-} from './internal';
+} from '../internal';
 import {
   MAX_HITS_PER_PAGE,
   MAX_MULTI_SEARCH_ENTRIES,
   TypesenseSearchWindows,
   type ISearchWindow,
-} from './internal/pagination-windows';
+} from '../internal/pagination-windows';
 import type {
   IMultiSearchResult,
   ITypesenseClientLike,
@@ -42,11 +42,11 @@ import type {
   TSearchParams,
   TTypesenseDirtyValue,
   TTypesenseImportAction,
-} from './common';
-import { TypesenseDirtyValues, TypesenseImportActions } from './common';
+} from '../common';
+import { TypesenseDirtyValues, TypesenseImportActions } from '../common';
 
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
-export type { ITypesenseClientLike } from './common';
+export type { ITypesenseClientLike } from '../common';
 
 /** Typesense engine connector - built/injected by TypesenseDataSource, which exposes the raw client via getClient(). */
 export class TypesenseConnector extends BaseSearchConnector {

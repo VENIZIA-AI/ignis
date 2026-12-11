@@ -20,21 +20,21 @@ import {
 } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { Meilisearch } from 'meilisearch';
-import type { IMeilisearchIndexPlan } from './compiler';
-import { MeilisearchInternal } from './internal';
+import type { IMeilisearchIndexPlan } from '../compiler';
+import { MeilisearchInternal } from '../internal';
 import type {
   IMeilisearchClientLike,
   IMeilisearchConnectorOptions,
   IMeilisearchPolledTask,
-} from './common';
+} from '../common';
 import {
   MEILISEARCH_DEFAULT_FETCH_PAGE_SIZE,
   MEILISEARCH_DEFAULT_UPDATE_BATCH_SIZE,
   MeilisearchTaskStatuses,
-} from './common';
+} from '../common';
 
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
-export type { IMeilisearchClientLike } from './common';
+export type { IMeilisearchClientLike } from '../common';
 
 const DEFAULT_TASK_TIMEOUT_MS = 5 * 60_000;
 const DEFAULT_TASK_INTERVAL_MS = 50;
