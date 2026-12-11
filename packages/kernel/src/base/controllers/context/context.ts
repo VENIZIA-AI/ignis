@@ -1,4 +1,4 @@
-import type { TContext } from './common/types';
+import type { TContext } from '../common/types';
 import type { Env } from 'hono';
 
 /** Casts of the Hono context that the types cannot prove. */
