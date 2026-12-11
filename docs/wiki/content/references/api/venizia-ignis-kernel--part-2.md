@@ -831,7 +831,7 @@ export declare class ContextUtility {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/context.ts`
+Source: `packages/kernel/src/base/controllers/context/context.ts`
 
 ## `controller`
 
