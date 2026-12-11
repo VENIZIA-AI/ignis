@@ -8,7 +8,7 @@ import {
   type IRestDataProviderOptions,
   type ValueOrPromise,
 } from '@minimaltech/ra-core-infra';
-import { BindingScopes } from '@venizia/ignis-inversion';
+import { BindingKeys, BindingScopes } from '@venizia/ignis-inversion';
 import type { I18nProvider } from 'ra-core';
 import { BFF_BASE_PATH } from '../bff';
 
@@ -16,6 +16,19 @@ const APPLICATION_INFO: IApplicationInfo = {
   name: 'browser-bff',
   version: '0.0.0',
   description: 'react-admin served by an IGNIS application inside a browser Worker',
+};
+
+/** `ra-core-infra` names its keys as plain strings; these are the same strings, typed with what is bound under them. */
+const APPLICATION_KEYS = {
+  info: BindingKeys.build<IApplicationInfo>({ key: CoreBindings.APPLICATION_INFO }),
+  restDataProviderOptions: BindingKeys.build<IRestDataProviderOptions>({
+    key: CoreBindings.REST_DATA_PROVIDER_OPTIONS,
+  }),
+  restDataProvider: BindingKeys.build<IDataProvider>({
+    key: CoreBindings.DEFAULT_REST_DATA_PROVIDER,
+  }),
+  authProvider: BindingKeys.build<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }),
+  i18nProvider: BindingKeys.build<I18nProvider>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }),
 };
 
 /**
@@ -32,6 +45,8 @@ const NO_AUTH_PROVIDER: IAuthProvider = {
   checkError: async () => undefined,
   getIdentity: async () => ({ id: 'anonymous' }),
   getPermissions: async () => undefined,
+  getRoles: async () => new Set<string>(),
+  refreshToken: async () => undefined,
 };
 
 /** `options._` is ra-core's own convention for the default text of a missing key. */
@@ -59,9 +74,9 @@ export class BrowserBffRaApplication extends BaseRaApplication {
   }
 
   bindContext(): ValueOrPromise<void> {
-    this.bind<IApplicationInfo>({ key: CoreBindings.APPLICATION_INFO }).toValue(APPLICATION_INFO);
+    this.bind({ key: APPLICATION_KEYS.info }).toValue(APPLICATION_INFO);
 
-    this.bind<IRestDataProviderOptions>({ key: CoreBindings.REST_DATA_PROVIDER_OPTIONS }).toValue({
+    this.bind({ key: APPLICATION_KEYS.restDataProviderOptions }).toValue({
       url: BFF_BASE_PATH,
       // Matched by EXACT resource name, not by path pattern - `['*']` is a literal, not a
       // wildcard, and every request would then demand a token the Worker never issues. The Worker
@@ -69,14 +84,12 @@ export class BrowserBffRaApplication extends BaseRaApplication {
       noAuthPaths: ['notes'],
     });
 
-    this.bind<IDataProvider>({ key: CoreBindings.DEFAULT_REST_DATA_PROVIDER })
+    this.bind({ key: APPLICATION_KEYS.restDataProvider })
       .toProvider(DefaultRestDataProvider)
       .setScope(BindingScopes.SINGLETON);
 
-    this.bind<IAuthProvider>({ key: CoreBindings.DEFAULT_AUTH_PROVIDER }).toValue(NO_AUTH_PROVIDER);
-    this.bind<I18nProvider>({ key: CoreBindings.DEFAULT_I18N_PROVIDER }).toValue(
-      PASSTHROUGH_I18N_PROVIDER,
-    );
+    this.bind({ key: APPLICATION_KEYS.authProvider }).toValue(NO_AUTH_PROVIDER);
+    this.bind({ key: APPLICATION_KEYS.i18nProvider }).toValue(PASSTHROUGH_I18N_PROVIDER);
   }
 
   override preConfigure(): ValueOrPromise<void> {
