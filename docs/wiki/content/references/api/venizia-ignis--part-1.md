@@ -435,7 +435,7 @@ export declare class AuthenticateComponent extends BaseComponent {
 }
 ```
 
-Source: `packages/core-server/src/components/auth/authenticate/component.ts`
+Source: `packages/core-server/src/components/auth/authenticate/component/component.ts`
 
 ## `AuthModelColumns`
 
@@ -550,7 +550,7 @@ export declare class AuthorizeComponent extends BaseComponent {
 }
 ```
 
-Source: `packages/core-server/src/components/auth/authorize/component.ts`
+Source: `packages/core-server/src/components/auth/authorize/component/component.ts`
 
 ## `AuthorizeReadChecker`
 
@@ -578,7 +578,7 @@ export declare class AuthorizeReadChecker implements IReadPermissionChecker {
 }
 ```
 
-Source: `packages/core-server/src/components/auth/authorize/read-permission.checker.ts`
+Source: `packages/core-server/src/components/auth/authorize/read-permission/read-permission.checker.ts`
 
 ## `BaseApplication`
 

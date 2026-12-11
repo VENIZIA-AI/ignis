@@ -13,7 +13,7 @@ import {
   TemporalUnits,
 } from '@/modules/temporal';
 import type { ITemporalAdapter, TTemporalUnit } from '@/modules/temporal';
-import { PACKAGE_ROOT } from '../package-root';
+import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 dayjs.extend(utc);
