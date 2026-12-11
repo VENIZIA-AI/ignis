@@ -1,0 +1,158 @@
+[
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/http/repository.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/relational/core/query/filter.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/relational/core/query/include-statement.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/relational/core/repositories/base.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/relational/core/repositories/persistable.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/relational/core/repositories/readable.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/relational/core/scope/write-guard.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/search/core/controllers/settings.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/search/meilisearch/connector/connector.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/search/meilisearch/repositories/dialect/query-dialect.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/search/typesense/connector/connector.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/connectors/src/search/typesense/repositories/dialect/query-dialect.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/core-server/src/base/applications/server.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/any-aliases.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/binding-keys.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/class-renames.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/const-classes.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/drop-redundant-casts.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/env-get.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/execution-scope.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/namespace-functions/rewriter.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/typed-route-context-satisfies.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/cli/codemod/typed-route-context.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/linters/house/prefer-framework-api.rule.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/dev-configs/src/linters/house/zod-schema-convention.rule.ts"
+  },
+  {
+    "rule": "mixed-folder",
+    "path": "packages/helpers/src"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/network/http-request/fetcher/base-fetcher.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/queue/kafka/consumer/consumer.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/redis/base/abstract.helper.ts"
+  },
+  {
+    "rule": "mixed-folder",
+    "path": "packages/helpers/src/modules/socket/socket-io"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/socket/socket-io/server/helper.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/socket/websocket/server/helper.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/storage/bun-s3/helper.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/temporal/abstract/abstract.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/helpers/src/modules/temporal/helper/helper.ts"
+  },
+  {
+    "rule": "mixed-folder",
+    "path": "packages/kernel/src"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/kernel/src/base/applications/rest.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/kernel/src/base/controllers/factory/definition.ts"
+  },
+  {
+    "rule": "long-file",
+    "path": "packages/kernel/src/base/middlewares/app-error/app-error.middleware.ts"
+  }
+]
