@@ -4,10 +4,13 @@ import { inject } from '@/base/metadata';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { Binding } from '@venizia/ignis-kernel';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { StaticAssetBindingKeys, type TStaticAssetComponentOptions } from './common';
-import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from './models';
-import { StaticAssetControllerFactory } from './controller';
-import { StaticAssetEntryUtility, type IStaticAssetResolvedEntry } from './utilities/entry.utility';
+import { StaticAssetBindingKeys, type TStaticAssetComponentOptions } from '../common';
+import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
+import { StaticAssetControllerFactory } from '../controller';
+import {
+  StaticAssetEntryUtility,
+  type IStaticAssetResolvedEntry,
+} from '../utilities/entry.utility';
 
 /** `Schema` is the MetaLink table the application binds. It has to live on the CLASS, not only on the options: `component(Ctor, { options })` infers the options from the class, so a class pinned to the shipped table can only carry options for that table. */
 export class StaticAssetComponent<

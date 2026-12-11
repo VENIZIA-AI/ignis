@@ -20,20 +20,20 @@ import {
   type TBasicTokenServiceOptions,
   type TJWKSTokenServiceOptions,
 } from '@venizia/ignis-kernel';
-import { AuthControllerFactory, JWKSController } from './controllers';
-import { ServiceCertsController } from './controllers/service-certs';
+import { AuthControllerFactory, JWKSController } from '../controllers';
+import { ServiceCertsController } from '../controllers/service-certs';
 import {
   AbstractBearerTokenService,
   BasicTokenService,
   JWKSIssuerTokenService,
   JWKSVerifierTokenService,
   JWSTokenService,
-} from './services';
-import { JoseLoader } from './services/jose-loader';
-import { JWKSUrlPolicy } from './services/jwks-url-policy';
-import { ServiceAssertionSignerService } from './services/service/signer.service';
-import { ServiceAssertionVerifierService } from './services/service/verifier.service';
-import { ServiceAuthenticationStrategy } from './strategies/service.strategy';
+} from '../services';
+import { JoseLoader } from '../services/jose-loader';
+import { JWKSUrlPolicy } from '../services/jwks-url-policy';
+import { ServiceAssertionSignerService } from '../services/service/signer.service';
+import { ServiceAssertionVerifierService } from '../services/service/verifier.service';
+import { ServiceAuthenticationStrategy } from '../strategies/service.strategy';
 
 const DEFAULT_SECRET = 'unknown_secret';
 

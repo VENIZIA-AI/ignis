@@ -796,7 +796,7 @@ export declare class MailComponent extends BaseComponent<TMailOptions> {
 }
 ```
 
-Source: `packages/core-server/src/components/mail/component.ts`
+Source: `packages/core-server/src/components/mail/component/component.ts`
 
 ## `MailDefaults`
 

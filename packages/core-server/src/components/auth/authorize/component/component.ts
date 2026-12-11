@@ -4,7 +4,7 @@ import { inject } from '@venizia/ignis-kernel';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { getError, Toggle } from '@venizia/ignis-helpers/core';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { AuthorizeReadChecker } from './read-permission.checker';
+import { AuthorizeReadChecker } from '../read-permission';
 import {
   AuthorizationEnforcerRegistry,
   AuthorizeBindingKeys,
