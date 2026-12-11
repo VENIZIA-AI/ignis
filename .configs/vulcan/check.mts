@@ -35,7 +35,7 @@ export const check = {
             'Code that names the Bearer scheme and builds an Authorization header from a variable; no literal credential.',
         },
         {
-          path: '{packages/core-server/src/components/auth/authenticate/services/jwks-url-policy.ts,packages/helpers/src/modules/network/utilities/url-safety/common/types.ts,packages/helpers/src/modules/network/utilities/url-safety/policy.ts,packages/kernel/src/base/auth/authenticate/common/types/jwt.ts,packages/core-server/src/base/applications/server.ts}',
+          path: '{packages/core-server/src/components/auth/authenticate/services/jwks-url-policy/jwks-url-policy.ts,packages/helpers/src/modules/network/utilities/url-safety/common/types.ts,packages/helpers/src/modules/network/utilities/url-safety/policy.ts,packages/kernel/src/base/auth/authenticate/common/types/jwt.ts,packages/core-server/src/base/applications/server.ts}',
           types: ['ipv4'],
           reason:
             'The JWKS host policy and the URL-safety guard name the private and link-local addresses they refuse, and the server comment shows the Docker container-link form it ignores.',
