@@ -39,9 +39,9 @@ flowchart LR
     VERIFY -->|"Valid"| USER["Set CURRENT_USER"]
     USER --> NEXT["Next middleware"]
 
-    style E401 fill:#f8d7da,stroke:#dc3545
-    style PASS fill:#d4edda,stroke:#28a745
-    style NEXT fill:#d4edda,stroke:#28a745
+    style E401 fill:#f8d7da,stroke:#dc3545,color:#212529
+    style PASS fill:#d4edda,stroke:#28a745,color:#212529
+    style NEXT fill:#d4edda,stroke:#28a745,color:#212529
 ```
 
 ## AuthenticateComponent (startup)
@@ -239,9 +239,9 @@ flowchart TB
         C3["Key/file I/O"]
     end
 
-    style S400 fill:#fff3cd,stroke:#ffc107
-    style S401 fill:#f8d7da,stroke:#dc3545
-    style S500 fill:#d1ecf1,stroke:#0dcaf0
+    style S400 fill:#fff3cd,stroke:#ffc107,color:#212529
+    style S401 fill:#f8d7da,stroke:#dc3545,color:#212529
+    style S500 fill:#d1ecf1,stroke:#0dcaf0,color:#212529
 ```
 
 ## See also
