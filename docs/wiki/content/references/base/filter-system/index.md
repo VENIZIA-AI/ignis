@@ -51,7 +51,7 @@ LIMIT 20
 ## How it works
 
 - **`TFilter` maps straight to SQL.** Every property corresponds to one clause of the generated query - see the table below.
-- **`where` takes a bare value or an operator object.** A bare value is implicit equality (`null` becomes `IS NULL`, an array becomes `IN`). An operator object keys into one of the operator families.
+- **`where` takes a bare value or an operator object.** A bare value is implicit equality (`null` becomes `IS NULL`, an array becomes `IN`). An operator object keys into one of the operator families. A relational column refuses an object with a key that is no operator with a `400` that names the key and the column. A JSON or custom-type column compares an object with no operator key as a value; to compare one that has a key such as `in` or `is`, write `{ eq: object }`.
 - **Multiple `where` keys are an implicit AND.** A dot-notation key (`'metadata.path'`) targets a JSON/JSONB column instead of a top-level column, and accepts the same operators. IGNIS casts the operand automatically when it's a number.
 - **A model's `settings.query.filter` merges into every query for that model** - see [Default filter](#default-filter) below.
 

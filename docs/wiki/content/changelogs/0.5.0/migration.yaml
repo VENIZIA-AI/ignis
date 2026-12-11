@@ -2939,6 +2939,21 @@ base-interface-names:
       - "Rename the type back to `IRepositoryMetadataBase` in code that must compile against the older version; no alias is provided in either direction."
   data: Nothing stored changes.
 
+unknown-query-operator-is-refused:
+  symbols: [FilterBuilder.toWhere]
+  upgrade:
+    before: |-
+      await repository.find({ filter: { where: { data: { in: 'north', zone: 2 } } } });
+    after: |-
+      await repository.find({ filter: { where: { data: { eq: { in: 'north', zone: 2 } } } } });
+    steps:
+      - "Fix any misspelt operator in a `where`: it is now a 400."
+      - "Where a JSON column is compared with an object whose keys include an operator name, wrap the object in `eq`."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors to the release before this one; the `eq` wrapper keeps working there."
+  data: Nothing stored changes.
+
 winston-exit-on-uncaught:
   symbols: [WinstonLoggerFactory.defineCustomLogger]
   upgrade:
