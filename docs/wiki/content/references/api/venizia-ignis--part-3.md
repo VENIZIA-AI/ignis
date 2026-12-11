@@ -341,7 +341,7 @@ export declare class JWKSUrlPolicy {
 }
 ```
 
-Source: `packages/core-server/src/components/auth/authenticate/services/jwks-url-policy.ts`
+Source: `packages/core-server/src/components/auth/authenticate/services/jwks-url-policy/jwks-url-policy.ts`
 
 ## `JWKSVerifierAuthenticationStrategy`
 

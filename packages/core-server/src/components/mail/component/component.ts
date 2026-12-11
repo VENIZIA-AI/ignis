@@ -6,17 +6,17 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { statSync } from 'node:fs';
 import { isAbsolute } from 'node:path';
-import type { TMailQueueExecutorConfig, TMailOptions } from './common';
-import { MailErrors, MailKeys, MailQueueExecutorTypes } from './common';
-import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from './providers';
-import { MailQueueExecutorProvider, MailTransportProvider } from './providers';
+import type { TMailQueueExecutorConfig, TMailOptions } from '../common';
+import { MailErrors, MailKeys, MailQueueExecutorTypes } from '../common';
+import type { TGetMailQueueExecutorFn, TGetMailTransportFn } from '../providers';
+import { MailQueueExecutorProvider, MailTransportProvider } from '../providers';
 import {
   DefaultVerificationDataGenerator,
   MailService,
   NumericCodeGenerator,
   RandomTokenGenerator,
   TemplateEngineService,
-} from './services';
+} from '../services';
 
 /** Registers the mail transport, queue executor, template engine, `MailService` and verification generators under `MailKeys`. Options come from `MailKeys.MAIL_OPTIONS` or from the options passed to `application.component`; boot throws when they are missing or when `attachmentRoot` or `maxAttachmentBytes` is invalid. */
 export class MailComponent extends BaseComponent<TMailOptions> {
