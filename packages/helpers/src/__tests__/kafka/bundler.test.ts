@@ -83,13 +83,13 @@ describe('platformaticRequirePlugin', () => {
     expect(result.hasInlinedModule).toBe(true);
   });
 
-  /** Since 2.17 the package loads `mnemonist/lru-cache.js` through a module-scope require(). When upstream drops it, this test fails and the docs that ask for the plugin can say so. */
-  test('a compiled binary without the plugin dies on @platformatic/kafka 2.20', () => {
+  /** 2.17 to 2.20 loaded `mnemonist/lru-cache.js` through a module-scope require(), which killed a compiled binary at boot; 2.21 wraps it and falls back. A regression flips this back. */
+  test('a compiled binary without the plugin boots on @platformatic/kafka >= 2.21', () => {
     const result = runProbe({ fixture: 'require-plugin-probe', args: ['--compile'] });
 
     expect(result.success).toBe(true);
-    expect(result.exitCode).not.toBe(0);
-    expect(result.stderr).toContain('mnemonist/lru-cache.js');
+    expect(result.stderr).not.toContain('mnemonist/lru-cache.js');
+    expect(result.exitCode).toBe(0);
   });
 
   test('a compiled binary with the plugin boots and validates a draft-06 schema', () => {

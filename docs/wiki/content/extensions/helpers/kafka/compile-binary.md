@@ -48,7 +48,7 @@ if (!built.success) {
 |---|---|
 | `ENOENT: no such file or directory, open '/$bunfs/dist/native.wasm'` | `PlatformaticKafkaPlugins.buildWasmPlugin()` |
 | `Cannot find module 'ajv-draft-04' from '/$bunfs/root/index.js'` (2.8, 2.9) | `PlatformaticKafkaPlugins.buildRequirePlugin()` |
-| `Cannot find module 'mnemonist/lru-cache.js'` (2.17 and later) | `PlatformaticKafkaPlugins.buildRequirePlugin()` |
+| `Cannot find module 'mnemonist/lru-cache.js'` (2.17 to 2.20) | `PlatformaticKafkaPlugins.buildRequirePlugin()` |
 
 Both fire while the module graph is still loading, before the IGNIS application boots. No log line, no lifecycle hook, and no error handler of yours ever runs.
 
@@ -92,7 +92,8 @@ The static import names the file the `require()` would load, so a sub-path a pac
 |---|---|---|
 | 2.8, 2.9 | `ajv-draft-04`, the draft-06 meta schema | dies at boot |
 | 2.10-2.16 (platformatic/kafka#378 removed those two) | none | boots |
-| 2.17 and later | `mnemonist/lru-cache.js` | dies at boot |
+| 2.17-2.20 | `mnemonist/lru-cache.js` | dies at boot |
+| 2.21 and later | `mnemonist/lru-cache.js`, wrapped: the package falls back when it is missing | boots |
 
 Keep `PlatformaticKafkaPlugins.build()` on every version: the wasm read above needs `buildWasmPlugin()` too.
 
