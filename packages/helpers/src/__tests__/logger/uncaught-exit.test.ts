@@ -60,10 +60,12 @@ ${body}
         });
         await Bun.sleep(100);
 
-        const file = (await readdir(directory)).find((name) => name.startsWith('probe-error-'));
+        const names = await readdir(directory);
+        const file = names.find((name) => name.startsWith('probe-error-'));
 
         expect(result.exitCode).toBe(1);
-        expect(await readFile(path.join(directory, file ?? ''), 'utf8')).toContain(MARK);
+        const logged = await readFile(path.join(directory, file ?? ''), 'utf8');
+        expect(logged).toContain(MARK);
         expect(received.join('\n')).toContain(MARK);
       } finally {
         udp.close();
