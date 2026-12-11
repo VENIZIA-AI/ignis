@@ -110,7 +110,8 @@ describe('gRPC adapter on the wire', () => {
     const response = await post({ body: '{"name":"cached"}', headers: { 'x-read-body': '1' } });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ message: 'hello cached' });
+    const body = await response.json();
+    expect(body).toEqual({ message: 'hello cached' });
   });
 
   test('an error answer keeps the headers of earlier middleware', async () => {
