@@ -213,6 +213,8 @@ const retries = AppEnvs.get(EnvironmentKeys.APP_ENV_MAX_RETRIES, {
 });
 ```
 
+`defaultValue` applies when a variable is unset or blank (`KEY=` or only spaces); `??` does not, so `AppEnvs.get(key) ?? 'x'` gives `''` for a blank value. Without a `defaultValue`, `get` returns `''` unchanged, and `'0'` and `'false'` are values, not blank. The `@venizia/prefer-framework-api` lint rule reports `??` fallbacks and number conversions around a read.
+
 ## See Also
 
 - [Naming Conventions](./naming-conventions) - Constant naming
