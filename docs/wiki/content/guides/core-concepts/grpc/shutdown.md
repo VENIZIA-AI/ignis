@@ -61,7 +61,7 @@ The limit is `server.shutdownTimeout` plus one second: 16 seconds unless you set
 
 A streaming client, such as one reading server-sent events, is cut at the limit like any request: it has to reconnect, which also covers a deployment.
 
-An `abort` listener you add to `rpc.signal` must not throw: it also runs when a client cancels, and IGNIS cannot catch its error. Bun raises it as an `uncaughtException`, which ends the process unless something handles it. The winston logger handles it, and logs it, only when it has an exception transport (file or datagram logging).
+An `abort` listener you add to `rpc.signal` must not throw: it also runs when a client cancels, and IGNIS cannot catch its error. Bun raises it as an `uncaughtException`, which ends the process unless something handles it. The winston logger logs it and then ends the process too.
 
 ## End long-lived streams at shutdown
 

@@ -114,7 +114,9 @@ export class WinstonLoggerFactory {
       levels,
       level,
       format: loggerFormat,
-      exitOnError: false,
+      // An uncaught error ends the process with code 1, as it does without winston: winston first writes it to the
+      // exception transports, for at most 3 seconds.
+      exitOnError: true,
       transports: transports.general,
       exceptionHandlers: transports.exception,
     });
