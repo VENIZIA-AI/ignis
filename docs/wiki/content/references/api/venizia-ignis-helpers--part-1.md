@@ -1109,7 +1109,7 @@ Source: `packages/helpers/src/modules/queue/common/constants.ts`
 Kept out of the `./common` barrel because `hono/jsx` types reach DOM-dependent JSX intrinsics; `hono` is an optional peer, so a Worker or hono-less consumer of `./common` must not have this file in its type graph. Re-exported directly from the root barrel (`src/index.ts`) instead, so `Child`/`FC`/`PropsWithChildren` stay publicly reachable from `@venizia/ignis-helpers`.
 
 ```ts
-type Child = string | Promise<string> | number | JSXNode | null | undefined | boolean | Child[]
+type Child = string | Promise<string> | number | JSXNode | null | undefined | boolean | SignalChild | Child[]
 ```
 
 ## `COMBINING_MARKS_PATTERN`

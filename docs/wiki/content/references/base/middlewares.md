@@ -794,16 +794,16 @@ interface IBaseMiddlewareOptions {
 
 ## Creating Custom Middleware
 
-IGNIS uses Hono's middleware system. Create custom middleware using the `createMiddleware` factory from `hono/factory`.
+IGNIS uses Hono's middleware system. Create custom middleware using the `defineMiddleware` factory from `hono/handler`.
 
 ### Basic Middleware
 
 ```typescript
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono';
 
 export const myMiddleware = (): MiddlewareHandler => {
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     // Before request handling
     console.log('Before:', context.req.path);
 
@@ -826,7 +826,7 @@ interface MyMiddlewareOptions {
 export const myMiddleware = (opts: MyMiddlewareOptions): MiddlewareHandler => {
   const { enabled, prefix = 'LOG' } = opts;
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     if (enabled) {
       console.log(`[${prefix}]`, context.req.path);
     }
@@ -842,7 +842,7 @@ For middleware requiring dependency injection, implement `IProvider<MiddlewareHa
 ```typescript
 import { BaseHelper } from '@venizia/ignis-helpers';
 import { IProvider } from '@venizia/ignis-inversion';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono';
 
 export class MyMiddleware extends BaseHelper implements IProvider<MiddlewareHandler> {
@@ -851,7 +851,7 @@ export class MyMiddleware extends BaseHelper implements IProvider<MiddlewareHand
   }
 
   value(): MiddlewareHandler {
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       this.logger.info('Processing request:', context.req.path);
       await next();
     });

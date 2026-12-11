@@ -4,7 +4,7 @@ import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
 import type { Env } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { IAuthUser, TAuthenticateFn, TAuthMode } from '../common';
 import { Authentication, AuthenticationErrors, AuthenticationModes } from '../common';
 import { AuthenticationStrategyRegistry } from '../strategies/strategy-registry';
@@ -32,7 +32,7 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
     const { strategies, mode = AuthenticationModes.ANY } = opts;
     const registry = AuthenticationStrategyRegistry.getInstance();
 
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       const isSkipAuthenticate = context.get(Authentication.SKIP_AUTHENTICATION);
 
       if (isSkipAuthenticate) {

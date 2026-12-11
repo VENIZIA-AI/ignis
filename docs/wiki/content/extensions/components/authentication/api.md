@@ -142,7 +142,7 @@ Bearer token service hierarchy:
 |------------|---------|
 | `jose` | JWT signing, verification and JWKS (see the note below) |
 | `@venizia/ignis-helpers` | `AES` payload encryption, `BaseHelper`/`BaseService`, `getError`, `HTTP` result codes |
-| Hono middleware | Route-level integration via `createMiddleware` from `hono/factory` |
+| Hono middleware | Route-level integration via `defineMiddleware` from `hono/handler` |
 | `node:fs/promises` | Async key file reads for JWKS |
 
 `jose` provides `SignJWT`, `jwtVerify`, `createRemoteJWKSet`, `exportJWK`, `importPKCS8`, `importSPKI` and `importJWK`. It is loaded once per process, never at import. With JWT or service authentication configured, the component loads it at boot, so a missing `jose` fails the boot.

@@ -405,7 +405,7 @@
         "@libsql/client": "^0.17.4",
         "drizzle-orm": "^0.45.4",
         "drizzle-zod": "^0.8.3",
-        "hono": "^4.13.23",
+        "hono": "^5.0.1",
         "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0",
         "pg": "^8.23.1",
         "postgres": "^3.4.9",
@@ -428,6 +428,7 @@
       "name": "@venizia/ignis",
       "version": "0.5.0-29",
       "dependencies": {
+        "@hono/bun": "^1.0.1",
         "@venizia/ignis-connectors": "workspace:*",
         "@venizia/ignis-filter": "workspace:*",
         "@venizia/ignis-helpers": "workspace:*",
@@ -474,7 +475,7 @@
         "casbin": "^5.51.1",
         "drizzle-orm": "^0.45.4",
         "drizzle-zod": "^0.8.3",
-        "hono": "^4.13.23",
+        "hono": "^5.0.1",
         "jose": "^6.2.13",
         "mailgun.js": "^14.1.0",
         "nodemailer": "^10.1.7",
@@ -518,7 +519,7 @@
       },
       "peerDependencies": {
         "@hono/zod-openapi": "^1.6.3",
-        "hono": "^4.13.23",
+        "hono": "^5.0.1",
       },
     },
     "packages/dev-configs": {
@@ -617,7 +618,7 @@
         "axios": "^1.21.1",
         "bullmq": "^6.4.0",
         "cron": "^4.4.0",
-        "hono": "^4.13.23",
+        "hono": "^5.0.1",
         "ioredis": "^6.0.0",
         "mqtt": "^5.16.1",
         "node-vault": "^0.13.0",
@@ -691,7 +692,7 @@
         "@hono/zod-openapi": "^1.6.3",
         "casbin": "^5.51.1",
         "drizzle-orm": "^0.45.4",
-        "hono": "^4.13.23",
+        "hono": "^5.0.1",
         "jose": "^6.2.13",
       },
       "optionalPeers": [
@@ -721,7 +722,7 @@
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
     "eslint": "^10.16.0",
-    "hono": "^4.13.24",
+    "hono": "^5.0.1",
     "ioredis": "^6.1.1",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
@@ -942,6 +943,8 @@
     "@grpc/grpc-js": ["@grpc/grpc-js@1.14.7", "", { "dependencies": { "@grpc/proto-loader": "^0.8.0", "@js-sdsl/ordered-map": "^4.4.2" } }, "sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ=="],
 
     "@grpc/proto-loader": ["@grpc/proto-loader@0.8.1", "", { "dependencies": { "lodash.camelcase": "^4.3.0", "long": "^5.0.0", "protobufjs": "^7.5.5", "yargs": "^17.7.2" }, "bin": { "proto-loader-gen-types": "build/bin/proto-loader-gen-types.js" } }, "sha512-wtF6h+DY6M3YaDBPAmvuuA6jV8Sif9MjtOI5euKFWRgCDl5PeDpPsHR9u2l6St5ceY8AZgoNDww5+HvEsXFsGg=="],
+
+    "@hono/bun": ["@hono/bun@1.0.1", "", { "peerDependencies": { "hono": ">=4.13.9 || ^5.0.0-0" } }, "sha512-74m9j/JY6sPhjOnZZSSPFDRWWRVqO8jI7cDTrcjXP+qnlCMOu0BCLnjq31LrKsWGWW7SsRWDzqrf9vDfnwtStA=="],
 
     "@hono/swagger-ui": ["@hono/swagger-ui@0.6.3", "", { "peerDependencies": { "hono": ">=4.0.0" } }, "sha512-shRXUV9E71kIdjF8+1xK/ocPrHNngy+mLA7ZlKmZ0wJxPeA2Lv60z1iIlV8fjJgz4qVtZty/Dzh5DolhmG//JA=="],
 
@@ -1925,7 +1928,7 @@
 
     "help-me": ["help-me@5.0.0", "", {}, "sha512-7xgomUX6ADmcYzFik0HzAxh/73YlKR9bmFzf51CZwR+b6YtzU2m0u49hQCqV6SvlqIqsaxovfwdvbnsw3b/zpg=="],
 
-    "hono": ["hono@4.13.24", "", {}, "sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg=="],
+    "hono": ["hono@5.0.1", "", {}, "sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw=="],
 
     "hookable": ["hookable@5.5.3", "", {}, "sha512-Yc+BQe8SvoXH1643Qez1zqLRmbA5rCL+sSmk6TVos0LWVfNIB7PGncdlId77WzLGSIB5KaWgTaNTs2lNVEI6VQ=="],
 

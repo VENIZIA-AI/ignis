@@ -494,7 +494,7 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
 
   /** Returns a Hono middleware that logs request details and duration. */
   value() {
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       const t = performance.now();
       const requestId = context.get(RequestSpyMiddleware.REQUEST_ID_KEY);
       // Best-effort: connection info, then x-real-ip / x-forwarded-for, then 'unknown'.

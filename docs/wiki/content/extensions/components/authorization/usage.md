@@ -334,9 +334,9 @@ Set `Authorization.SKIP_AUTHORIZATION` from an earlier middleware to bypass auth
 
 ```typescript
 import { Authorization } from '@venizia/ignis';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
-const conditionalAuthzMiddleware = createMiddleware(async (context, next) => {
+const conditionalAuthzMiddleware = defineMiddleware(async (context, next) => {
   if (context.req.header('X-Internal-Service') === 'trusted-key') {
     context.set(Authorization.SKIP_AUTHORIZATION, true);
   }

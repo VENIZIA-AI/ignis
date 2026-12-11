@@ -1,7 +1,7 @@
 import { ContextUtility } from '@/base/controllers/context';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { IAuthUser } from '../../authenticate/common/types';
 // Deep import (not the authenticate barrel): the barrel re-exports ./controllers, whose factory extends BaseRestController - a value import here forms the base/controllers <-> auth init cycle.
 import { Authentication } from '../../authenticate/common/constants';
@@ -32,7 +32,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
     const { spec, enforcerName } = opts;
     const logger = this.logger.for(this.createAuthorizeMiddleware.name);
 
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       // First, before any exit: reads with include are checked only on a request whose route runs this middleware.
       context.set(Authorization.GUARDED, true);
 

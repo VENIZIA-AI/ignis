@@ -1,6 +1,7 @@
 import { getError } from '@venizia/ignis-helpers/core';
 import type { Context, MiddlewareHandler } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
+import { matchedRoutes } from 'hono/route';
 import { RequestErrors } from '../middlewares/common/errors';
 
 /** Marks a middleware as the body limit of ONE route. A registry symbol, so two installed copies of this package still read each other's marks. */
@@ -76,14 +77,14 @@ export class BodyLimits {
 
   /** Whether the route this request matched reads its body itself (`BodyLimits.stream`). */
   static isStreamed(context: Context): boolean {
-    return context.req.matchedRoutes.some(
+    return matchedRoutes(context).some(
       (matched) => Reflect.get(matched.handler, STREAMED_BODY) !== undefined,
     );
   }
 
   /** Whether the route this request matched carries its own limit, so the default stands aside. */
   static hasRouteLimit(context: Context): boolean {
-    return context.req.matchedRoutes.some(
+    return matchedRoutes(context).some(
       (matched) => Reflect.get(matched.handler, ROUTE_BODY_LIMIT) !== undefined,
     );
   }
