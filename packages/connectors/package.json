@@ -115,7 +115,7 @@
     "@libsql/client": "^0.17.4",
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "meilisearch": "^0.62.0 || ^0.63.0",
     "pg": "^8.23.1",
     "postgres": "^3.4.9",

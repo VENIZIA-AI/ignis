@@ -341,12 +341,12 @@ Protect against brute force attacks and denial of service.
 **Basic Rate Limiter:**
 ```typescript
 import { HTTP } from '@venizia/ignis-helpers';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 const rateLimiter = (opts: { windowMs: number; max: number }) => {
   const requests = new Map<string, { count: number; resetAt: number }>();
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     const ip = context.req.header('x-forwarded-for') ?? context.req.header('x-real-ip') ?? 'unknown';
     const now = Date.now();
     const record = requests.get(ip);

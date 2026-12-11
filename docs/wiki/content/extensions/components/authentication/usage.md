@@ -102,9 +102,9 @@ export class SecureDataController extends BaseRestController {
 
 ```typescript
 import { Authentication } from '@venizia/ignis';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
-const conditionalAuthMiddleware = createMiddleware(async (context, next) => {
+const conditionalAuthMiddleware = defineMiddleware(async (context, next) => {
   if (context.req.header('X-API-Key') === 'valid-api-key') {
     context.set(Authentication.SKIP_AUTHENTICATION, true);
   }

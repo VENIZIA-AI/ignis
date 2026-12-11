@@ -134,6 +134,7 @@
     "force-update": "sh ../../scripts/build/force-update.sh"
   },
   "dependencies": {
+    "@hono/bun": "^1.0.1",
     "@venizia/ignis-connectors": "workspace:*",
     "@venizia/ignis-filter": "workspace:*",
     "@venizia/ignis-helpers": "workspace:*",
@@ -180,7 +181,7 @@
     "casbin": "^5.51.1",
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
-    "hono": "^4.13.23",
+    "hono": "^5.0.1",
     "jose": "^6.2.13",
     "mailgun.js": "^14.1.0",
     "nodemailer": "^10.1.7",

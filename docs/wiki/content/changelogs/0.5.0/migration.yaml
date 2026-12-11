@@ -2988,3 +2988,43 @@ redis-string-append-json:
     steps:
       - "Quote the value with `JSON.stringify` again."
   data: A string appended with a quoted value after the upgrade holds the quotes; fix such values by hand.
+
+hono-5:
+  symbols: ["@hono/bun", serveStatic, getConnInfo, matchedRoutes, createMiddleware, defineMiddleware, HonoRequest.json, HonoRequest.matchedRoutes]
+  upgrade:
+    before: |-
+      import { serveStatic } from 'hono/bun';
+      import { createMiddleware } from 'hono/factory';
+
+      const logRoute = createMiddleware(async (c, next) => {
+        const routes = c.req.matchedRoutes;
+        const body = await c.req.json();
+        await next();
+      });
+
+      app.use('/static/*', serveStatic({ root: './public' }));
+    after: |-
+      import { serveStatic } from '@hono/bun';
+      import { defineMiddleware } from 'hono/handler';
+      import { matchedRoutes } from 'hono/route';
+
+      const logRoute = defineMiddleware(async (c, next) => {
+        const routes = matchedRoutes(c);
+        const body = await c.req.json<{ name: string }>();
+        await next();
+      });
+
+      app.use('/static/*', serveStatic({ root: './public' }));
+    steps:
+      - "Upgrade hono to ^5.0.1 and remove or raise any overrides or resolutions entry that pins hono to 4.13.x."
+      - "Confirm the runtime is Bun or Node.js 22.12 or later (hono 5 is ESM-only) and TypeScript moduleResolution is bundler, node16 or nodenext."
+      - "Install the matching @hono/<runtime> package (such as @hono/bun) and move runtime adapter imports from hono/<runtime> to @hono/<runtime>; remove any use of hono/cloudflare-pages."
+      - "Add a type argument to c.req.json<T>() calls or use a validator because c.req.json() now returns Promise<unknown>, and handle string | undefined values from c.req.query() without a key."
+      - "Replace c.req.matchedRoutes with matchedRoutes(c) from hono/route, and replace deprecated createMiddleware from hono/factory with defineMiddleware from hono/handler."
+      - "Remove calls to c.json(undefined), which now throws a TypeError, and update onError handlers that expect non-Error thrown values (now wrapped in an Error with the original value in err.cause)."
+      - "Replace app.fire() with fire() from @hono/service-worker, replace app.mount() with mount() from hono/mount, and rewrite unsupported wildcard routes such as /x*y or /files/*/:name?."
+      - "Review CORS settings if you rely on default cors() Access-Control-Allow-Methods, which now includes QUERY unless allowMethods is set."
+  downgrade:
+    steps:
+      - "Pin the IGNIS packages to the previous release, which accepts hono 4."
+  data: "Signed cookies include the cookie name in the signature in hono 5. Cookies signed by hono 4 fail verification after the upgrade, so users are treated as signed out until the cookie is set again; the signing secret can stay."
