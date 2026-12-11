@@ -5,6 +5,7 @@ import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common'
 import { ModuleUtility } from '@venizia/ignis-helpers';
 import type { Context, Env, Schema } from 'hono';
 import { Hono } from 'hono';
+import { cloneRawRequest } from 'hono/request';
 import { BodyLimits, type TRouteContext } from '@venizia/ignis-kernel';
 import { AppErrorMiddleware } from '@/base/middlewares/app-error/app-error.middleware';
 import { StreamUtility } from '@/utilities/stream.utility';
@@ -380,14 +381,7 @@ export class GrpcRequestAdapter<
       return raw;
     }
 
-    const body = await opts.context.req.arrayBuffer();
-
-    return new Request(raw.url, {
-      method: raw.method,
-      headers: raw.headers,
-      body,
-      signal: raw.signal,
-    });
+    return cloneRawRequest(opts.context.req);
   }
 
   /**

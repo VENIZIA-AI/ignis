@@ -63,6 +63,14 @@ await controller.configure();
 const application = new Hono();
 application.use('*', requestId({ generator: () => 'rid-1' }));
 application.use('*', cors({ origin: 'https://app.example' }));
+// A middleware that reads the body first leaves it to Hono's cache: the adapter then rebuilds the request from it.
+application.use('*', async (context, next) => {
+  if (context.req.header('x-read-body')) {
+    await context.req.arrayBuffer();
+  }
+
+  await next();
+});
 application.route('/api/grpc', controller.getRouter());
 const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: application.fetch });
 
@@ -96,6 +104,13 @@ describe('gRPC adapter on the wire', () => {
     expect(seen.header).toBe('t1');
     expect(seen.contextHeader).toBe('t1');
     expect(seen.left).toBeUndefined();
+  });
+
+  test('a body an earlier middleware already read still reaches the handler', async () => {
+    const response = await post({ body: '{"name":"cached"}', headers: { 'x-read-body': '1' } });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ message: 'hello cached' });
   });
 
   test('an error answer keeps the headers of earlier middleware', async () => {
