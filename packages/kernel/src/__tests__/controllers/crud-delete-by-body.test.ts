@@ -1,9 +1,11 @@
 import { CrudControllerFactory } from '@/base/controllers/factory/controller';
+import { BaseAppErrorMiddleware } from '@/base/middlewares';
 import { controller, repository } from '@/base/metadata';
 import { AbstractEntity } from '@/base/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container } from '@/helpers/inversion';
 import { z } from '@hono/zod-openapi';
+import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
 import { answer, StubRepository } from './stub-repository';
@@ -52,6 +54,9 @@ const open = async () => {
     .toValue(repositoryInstance);
 
   const router = await container.resolve(DeleteByController).configure();
+  router.onError(
+    new BaseAppErrorMiddleware({ logger: LoggerFactory.getLogger(['DeleteByTest']) }).value(),
+  );
 
   return { router, repositoryInstance };
 };
@@ -98,6 +103,9 @@ describe('deleteBy reads the body it is given', () => {
       });
 
       expect(response.status).toBe(400);
+      expect(await response.json()).toMatchObject({
+        message: expect.stringContaining('{ where?: filter }'),
+      });
     }
 
     expect(repositoryInstance.deleted).toEqual([]);

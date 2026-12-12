@@ -192,10 +192,10 @@ export abstract class PersistableCrudController<
     const body = raw === undefined ? undefined : WhereQuerySchema.safeParse(raw);
 
     if (body && !body.success) {
-      return context.json(
-        { message: 'The request body must be JSON shaped { where?: filter }' },
-        HTTP.ResultCodes.RS_4.BadRequest,
-      );
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: '[deleteBy] The request body must be JSON shaped { where?: filter }',
+      });
     }
 
     const resolved = this.resolveBulkWhere({
