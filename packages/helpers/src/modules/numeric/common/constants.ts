@@ -1,0 +1,22 @@
+import { ConstClass } from '@/common/const-class';
+import type { TConstValue } from '@/common/types';
+
+/**
+ * How a value is rounded when a result has fewer digits than the exact answer. Only the last digit kept
+ * decides, so the modes differ on the discarded part alone:
+ *
+ * - `HALF_UP`: the nearest value, a tie goes toward +infinity (`2.5` is `3`, `-2.5` is `-2`): what `Math.round` does.
+ * - `HALF_AWAY_FROM_ZERO`: the nearest value, a tie goes away from zero (`-2.5` is `-3`): what PostgreSQL `numeric` does.
+ * - `HALF_EVEN`: the nearest value, a tie goes to the even last digit (banker's rounding).
+ * - `DOWN`: toward zero, the discarded part is cut off.
+ * - `UP`: away from zero, any discarded part adds one in the last digit.
+ */
+export class NumericRounding extends ConstClass {
+  static readonly HALF_UP = 'half-up';
+  static readonly HALF_AWAY_FROM_ZERO = 'half-away-from-zero';
+  static readonly HALF_EVEN = 'half-even';
+  static readonly DOWN = 'down';
+  static readonly UP = 'up';
+}
+
+export type TNumericRounding = TConstValue<typeof NumericRounding>;

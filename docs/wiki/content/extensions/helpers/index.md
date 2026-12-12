@@ -21,6 +21,7 @@ Every peer dependency below is optional. You install one only when you use the h
 | [Socket.IO](./socket-io/) | Socket.IO server | You build a custom real-time feature | `socket.io` |
 | [WebSocket](./websocket/) | WebSocket server | You build a custom real-time feature | None |
 | [Storage](./storage/) | File storage | You read/write files to S3 or disk directly | none - the S3 backend uses Bun's own client |
+| [Numeric](./numeric/) | Exact decimals | You add, round or split amounts and a float would drift | None |
 | [Temporal](./temporal/) | Dates in a time zone | You parse, format, or add a month to a date in a named zone | None - you pass in your own date library |
 | [UID](./uid/) | Snowflake IDs | You need unique, sortable IDs | None |
 | [Worker Thread](./worker-thread/) | Worker pools | You move CPU-heavy work off the main thread | None |
@@ -50,6 +51,7 @@ this package that are already browser-safe.
 |---|---|
 | `@venizia/ignis-helpers/common` | Constants and pure types: `HTTP`, `GRPC`, `TConstValue`, the duration and mime tables, the redaction helpers |
 | `@venizia/ignis-helpers/core` | Browser-safe runtime classes: `BaseHelper`, `RetryUtility`, `UrlPolicy`, `ECDH` and more (listed below the table) |
+| `@venizia/ignis-helpers/numeric` | `Numeric` and `NumericRounding` alone - see [Numeric](./numeric/) |
 | `@venizia/ignis-helpers/temporal` | `TemporalHelper` and its adapters alone |
 | `@venizia/ignis-helpers/uuid` | `UuidV4Generator`, `UuidV5Generator`, `UuidV7Generator` and `UuidHelper` alone - see [UID](./uid/) |
 
