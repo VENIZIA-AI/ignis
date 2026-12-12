@@ -107,20 +107,6 @@ export const CORE_SERVER_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     params: [{ key: 'message' }],
   },
   {
-    modules: ['@venizia/ignis/mail'],
-    oldName: 'getExpiryTime',
-    className: 'MailVerificationUtility',
-    method: 'getExpiryTime',
-    params: [{ key: 'minutes' }],
-  },
-  {
-    modules: ['@venizia/ignis/mail'],
-    oldName: 'getExpiryTimeInHours',
-    className: 'MailVerificationUtility',
-    method: 'getExpiryTimeInHours',
-    params: [{ key: 'hours' }],
-  },
-  {
     modules: ['@venizia/ignis/static-asset'],
     oldName: 'buildCommitToken',
     className: 'StaticAssetCommitTokenUtility',
