@@ -1,7 +1,7 @@
 import { TokenUidHelper, UidTokenEncodings } from '@venizia/ignis-helpers/core';
 import type { IMailAttachment, IMailMessage } from '../common';
 import { MailAddressUtility } from './address.utility';
-import { MailAttachmentUtility } from './attachment.utility';
+import { MailAttachment } from './attachment';
 import { MailHeaderUtility } from './header.utility';
 
 const CRLF = '\r\n';
@@ -269,8 +269,8 @@ const attachmentNameParams = (attribute: 'name' | 'filename', value: string): st
 };
 
 const attachmentPart = async (attachment: IMailAttachment, boundary: string): Promise<string> => {
-  // No root here: a `path` that did not go through `MailAttachmentUtility.resolve` is refused, never read.
-  const content = await MailAttachmentUtility.readContent({ attachment });
+  // No root here: a `path` that did not go through `MailAttachment.resolve` is refused, never read.
+  const content = await MailAttachment.readContent({ attachment });
   const contentType = attachment.contentType ?? 'application/octet-stream';
   MailHeaderUtility.assertValue({ field: 'attachment.contentType', value: contentType });
 
