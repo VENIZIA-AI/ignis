@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-371 exports, 371 with TSDoc. 94 more are re-exported from other entries (listed at the end).
+372 exports, 372 with TSDoc. 94 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -810,6 +810,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `notFoundHandler`
 
 *const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#notfoundhandler)
+
+## `notFoundLogger`
+
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#notfoundlogger)
 
 ## `NumberIdType`
 

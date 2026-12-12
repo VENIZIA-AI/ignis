@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1036 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1037 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -1058,6 +1058,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `NetworkUdpClient` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `NON_SLUG_CHARACTERS_PATTERN` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `notFoundHandler` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `notFoundLogger` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `NumberIdType` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `NumericUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ObjectUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
