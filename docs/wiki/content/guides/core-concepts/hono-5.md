@@ -24,7 +24,20 @@ Or answer `204` with `context.body(null, 204)` when there is nothing to say.
 
 ### Query values may be missing
 
-`context.req.query()` returns `Record<string, string | undefined>` and `context.req.queries()` returns `Record<string, string[] | undefined>`. Check a value before you use it as a string. A route with a query schema reads `context.req.valid('query')`, which is already checked.
+`context.req.query()` returns `Record<string, string | undefined>` and `context.req.queries()` returns `Record<string, string[] | undefined>`, so code that types the result as `Record<string, string>` no longer compiles. Check a value before you use it as a string. A route with a query schema reads `context.req.valid('query')`, which is already checked.
+
+### The route after `next()`
+
+After `await next()`, `routePath(context)` names the pattern of the middleware that called it (such as `/*`), not the handler that answered. A logger that runs after the handler reads the matched routes instead:
+
+```typescript
+import { matchedRoutes } from 'hono/route';
+
+await next();
+const route = matchedRoutes(context).find((match) => match.method !== 'ALL')?.path;
+```
+
+A handler registered with `all` has the method `ALL` too.
 
 ### The body is read once
 
