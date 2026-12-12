@@ -76,6 +76,7 @@ export type {
   IExecutionValues,
   TExecutionMode,
   TExecutionRunOptions,
+  TExecutionRunSyncOptions,
 } from './modules/execution';
 export { FormBodyUtility, RequestBodyErrors } from './utilities/form-body.utility';
 export { ProjectRootRegistry } from './registries/project-root.registry';

@@ -16,8 +16,8 @@ export interface IExecutionFrame {
   readonly values: Readonly<Partial<IExecutionValues>>;
 }
 
-/** What `Execution.run` takes: the parameters depend on `mode`. */
-export type TExecutionRunOptions<Result> =
+/** The parameters of a run, which depend on `mode`; `Task` is what the caller's `task` is. */
+type TExecutionRunShape<Task> =
   | {
       mode: typeof ExecutionModes.SCOPED;
       reason?: never;
@@ -25,7 +25,7 @@ export type TExecutionRunOptions<Result> =
       userId?: string | number | bigint;
       /** Start from nothing: no request, user or values of the caller. For a listener of your own. */
       isRoot?: boolean;
-      task: () => TValueOrPromise<Result>;
+      task: Task;
     }
   | {
       mode: typeof ExecutionModes.SYSTEM;
@@ -34,8 +34,14 @@ export type TExecutionRunOptions<Result> =
       /** A fixed sentence that names the work, for the log. A blank one is refused. */
       reason: string;
       userId?: string | number | bigint;
-      task: () => TValueOrPromise<Result>;
+      task: Task;
     };
+
+/** What `Execution.run` takes: the parameters depend on `mode`. */
+export type TExecutionRunOptions<Result> = TExecutionRunShape<() => TValueOrPromise<Result>>;
+
+/** What `Execution.runSync` takes: as `TExecutionRunOptions`, with a `task` whose value is answered as it is. */
+export type TExecutionRunSyncOptions<Result> = TExecutionRunShape<() => Result>;
 
 declare global {
   /** The installed runner: one per realm, whatever the number of copies of this package. `Execution` writes it. */
@@ -50,6 +56,8 @@ export interface IExecutionRunner {
   capture(): Pick<IExecutionFrame, 'userId' | 'values'>;
   /** Builds the frame of `Execution.run` from these options and the current one, then runs the task in it. */
   run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result>;
+  /** Builds the frame as `run` does, then runs the task in it and answers its value as it is: a synchronous throw included. */
+  runSync<Result>(opts: TExecutionRunSyncOptions<Result>): Result;
   /** Runs the task in exactly this frame. */
   runFrame<Result>(opts: { frame: IExecutionFrame; task: () => Result }): Result;
 }

@@ -82,6 +82,20 @@ await Execution.run({
 
 Don't wrap the whole boot in a system run: a listener or a timer your code starts inside it can stay system. Wrap only the reads that need it.
 
+## Run synchronously
+
+`Execution.runSync` is `run` for a caller that cannot await. It builds the frame the same way (mode, `values`, `userId`, `isRoot`, and what it inherits) and answers the value of the task as it is, not in a promise. A synchronous throw of the task is thrown at the call.
+
+```typescript
+const iterator = Execution.runSync({
+  mode: ExecutionModes.SCOPED,
+  values: { toolCallId },
+  task: () => stream[Symbol.asyncIterator](),
+});
+```
+
+A promise or an async iterator the task returns keeps the frame for the work it starts, as `AsyncLocalStorage.run` does. A later call on the iterator (`next`, `return`, `throw`) is made outside the frame unless you wrap it in `runSync` again with the same options. `runSync` needs a runner like `run`: without one it throws `[Execution] no runner`. A test that boots no application calls `ExecutionTestHarness.install()`, see [Tests that do not boot an application](#tests-that-do-not-boot-an-application).
+
 ## Web requests
 
 A server application (`BaseApplication`) opens a scoped frame for every request. You write no code for it:
@@ -421,7 +435,7 @@ The task's own error reaches the caller, and no frame is left once it returns.
 | Rule | Default | Reports |
 |---|---|---|
 | `@venizia/static-execution-reason` | On in `houseConfigs`, off in tests | A system run whose `reason` is not written in the code, or is blank |
-| `@venizia/restrict-execution-call-sites` | Off | `Execution.run` in a file you did not list |
+| `@venizia/restrict-execution-call-sites` | Off | `Execution.run` or `Execution.runSync` in a file you did not list |
 
 The reason can be a string, a template without expressions, a `const` of the file, or a `static readonly` field of a class of the file. A constant imported from another file is reported.
 
