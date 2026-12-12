@@ -92,6 +92,11 @@
     "typescript": "catalog:",
     "typescript-eslint": "catalog:"
   },
+  "overrides": {
+    "vitepress": {
+      "vite": "6.4.6"
+    }
+  },
   "engines": {
     "bun": ">=1.4"
   }
