@@ -1333,7 +1333,6 @@ delete-by-body-checked:
       - "Pin @venizia/ignis to the release before this one."
   data: Nothing stored changes.
 
-||||||| d487ed41b
 
 mail-verification-utility-removed:
   symbols: [MailVerificationUtility.getExpiryTime, MailVerificationUtility.getExpiryTimeInHours]
