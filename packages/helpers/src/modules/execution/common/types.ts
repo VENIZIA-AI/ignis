@@ -1,4 +1,3 @@
-import type { TValueOrPromise } from '@/common';
 import type { ExecutionModes, TExecutionMode } from './constants';
 
 /** The values a frame carries. An application declares its keys by module augmentation. */

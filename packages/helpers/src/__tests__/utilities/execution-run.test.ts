@@ -43,20 +43,13 @@ afterEach(() => {
   globalThis.ignisExecutionRunner = before;
 });
 
-const failureOf = async (call: () => Promise<unknown>) => {
-  const [outcome] = await Promise.allSettled([call()]);
-
-  return outcome.status === 'rejected' ? String(outcome.reason) : undefined;
-};
-
 describe('Execution without a runner', () => {
-  test('run refuses and names the fix, and current answers nothing', async () => {
+  test('run refuses and names the fix, and current answers nothing', () => {
     let isRun = false;
-    const failure = await failureOf(() =>
-      Execution.run({ mode: ExecutionModes.SCOPED, task: () => (isRun = true) }),
-    );
+    const failure = () =>
+      Execution.run({ mode: ExecutionModes.SCOPED, task: () => (isRun = true) });
 
-    expect(failure).toContain('ExecutionRunner.install()');
+    expect(failure).toThrow('ExecutionRunner.install()');
     expect(isRun).toBe(false);
     expect(Execution.current()).toBeUndefined();
     expect(ExecutionFrames.isInstalled()).toBe(false);
