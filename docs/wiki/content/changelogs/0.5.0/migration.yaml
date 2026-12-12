@@ -3115,3 +3115,19 @@ hono-5:
     steps:
       - "Pin the IGNIS packages to the previous release, which accepts hono 4."
   data: "Signed cookies include the cookie name in the signature in hono 5. Cookies signed by hono 4 fail verification after the upgrade, so users are treated as signed out until the cookie is set again; the signing secret can stay."
+
+not-found-handler-no-log:
+  symbols: [notFoundHandler, notFoundLogger]
+  upgrade:
+    before: |-
+      server.notFound(notFoundHandler({ logger }));
+    after: |-
+      server.use(notFoundLogger({ logger }));
+      server.notFound(notFoundHandler());
+    steps:
+      - "Call notFoundHandler() with no argument."
+      - "To keep the warning line, install notFoundLogger({ logger }) with server.use before the routes. An application on BaseApplication needs nothing: it installs both."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.

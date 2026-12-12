@@ -60,7 +60,7 @@ const answer = async (opts: { thrown: unknown; nodeEnv: 'production' | 'developm
     throw ApplicationError.fromUnknown({ error: opts.thrown });
   });
   application.onError(middleware.value());
-  application.notFound(notFoundHandler({ logger }));
+  application.notFound(notFoundHandler());
 
   const response = await application.request(new Request('http://ignis.internal/x'), undefined, {
     NODE_ENV: opts.nodeEnv,

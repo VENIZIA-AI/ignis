@@ -1142,12 +1142,25 @@ Source: `packages/kernel/src/base/models/common/utilities.ts`
 
 *const*
 
-Builds the application not-found handler: logs the miss at warn level on `logger` (console when omitted) and returns a 404 JSON body carrying the request id, path and url.
+Builds the application not-found handler: a 404 JSON body carrying the request id, path and url. It does not log; install {@link notFoundLogger}.
 
 ```ts
-export declare const notFoundHandler: (opts: {
+export declare const notFoundHandler: () => NotFoundHandler;
+```
+
+Source: `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`
+
+## `notFoundLogger`
+
+*const*
+
+Logs, at warn level on `logger` (console when omitted), a request that matched no route and whose final answer is still a 404.
+Install it before a middleware that may replace the 404 (a 405), so one request leaves one line.
+
+```ts
+export declare const notFoundLogger: (opts: {
     logger?: ILogger;
-}) => NotFoundHandler;
+}) => MiddlewareHandler;
 ```
 
 Source: `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`

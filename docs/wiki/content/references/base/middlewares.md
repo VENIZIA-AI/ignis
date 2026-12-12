@@ -69,7 +69,7 @@ protected async registerDefaultMiddlewares() {
   server.onError(new AppErrorMiddleware({ logger, rootKey }).value());
 
   // 4. Not-found handler
-  server.notFound(notFoundHandler({ logger }));
+  server.notFound(notFoundHandler());
 
   // Then what only a listening server adds:
   // 5. RequestTrackerComponent (RequestSpyMiddleware; the requestId it reads is already installed)
@@ -550,14 +550,14 @@ you.
 ### Signature
 
 ```typescript
-function notFoundHandler(opts: {
-  logger?: ILogger;
-}): NotFoundHandler
+function notFoundHandler(): NotFoundHandler
+
+function notFoundLogger(opts: { logger?: ILogger }): MiddlewareHandler
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `logger` | `ILogger \| undefined` | Logger instance (defaults to `console`) |
+| `logger` | `ILogger \| undefined` | `notFoundLogger` only: the logger (defaults to `console`) |
 
 ### Response Format
 
@@ -571,7 +571,7 @@ function notFoundHandler(opts: {
 }
 ```
 
-The handler logs the 404 at warn level with the request ID, path, and full URL. An unrouted path is a
+The handler only answers. `notFoundLogger` logs a final 404 at warn level with the request ID, path, and full URL; install it before any middleware that may replace the 404 (a 405), so one request leaves one line. An unrouted path is a
 client mistake, not a server fault - alerting tuned to error level should not fire on it.
 
 

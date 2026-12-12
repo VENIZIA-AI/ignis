@@ -24,7 +24,7 @@ import type { IDataSource, IDataSourceOpening } from '../datasources';
 import { DataSourceCloseDefaults, DataSourceOpenModes } from '../datasources';
 import { OPENING_HANDLES } from '../datasources/opening-handles';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
-import { notFoundHandler } from '../middlewares/not-found/not-found.middleware';
+import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-found.middleware';
 import type { TMixinOpts } from '../mixins/common';
 import type { IBaseRepository } from '../repositories';
 import type { IService } from '../services';
@@ -215,6 +215,9 @@ export abstract class RestApplication<
       }
     }
 
+    // The 404 is logged here, after the 405 check below had its say: a path another method serves is one 405 line, not a 404 and a 405.
+    server.use(notFoundLogger({ logger: this.logger }));
+
     // A known path called with another method answers 405 and Allow, not 404. It wraps every route
     // registered later; the error handler renders the thrown error as the JSON envelope of every other framework error.
     server.use(
@@ -232,7 +235,7 @@ export abstract class RestApplication<
     );
 
     server.onError(this.buildErrorMiddleware().value());
-    server.notFound(notFoundHandler({ logger: this.logger }));
+    server.notFound(notFoundHandler());
   }
 
   /** The configured `bodyLimit`, or the default one when none is configured. */
