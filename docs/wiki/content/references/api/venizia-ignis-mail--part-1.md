@@ -1251,25 +1251,6 @@ export declare class MailTypeUtility {
 
 Source: `packages/core-server/src/components/mail/utilities/type.utility.ts`
 
-## `MailVerificationUtility`
-
-*class*
-
-Computes expiry timestamps for verification data from now.
-
-```ts
-export declare class MailVerificationUtility {
-    static getExpiryTime(opts: {
-        minutes: number;
-    }): Date;
-    static getExpiryTimeInHours(opts: {
-        hours: number;
-    }): Date;
-}
-```
-
-Source: `packages/core-server/src/components/mail/utilities/verification.utility.ts`
-
 ## `NodemailerTransportHelper`
 
 *class*
@@ -1375,3 +1356,49 @@ export type TAmazonSesModule<TConfig = TAmazonSesConfig, TClient extends IAmazon
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
+
+## `TemplateEngineService`
+
+*class*
+
+In-memory template store and renderer. Templates registered here are lost on restart.
+
+```ts
+export declare class TemplateEngineService extends BaseService implements IMailTemplateEngine {
+    private templates;
+    constructor();
+    registerTemplate(opts: {
+        name: string;
+        content: string;
+        options?: Partial<ITemplate>;
+    }): void;
+    render(opts: {
+        templateData?: string;
+        templateName?: string;
+        data: Record<string, unknown>;
+        requireValidate?: boolean;
+        missing?: TMailTemplateMissing;
+        format?: TMailTemplateFormat;
+    }): string;
+    getTemplate(name: string): ITemplate | undefined;
+    listTemplates(): ITemplate[];
+    hasTemplate(name: string): boolean;
+    removeTemplate(name: string): boolean;
+    clearTemplates(): void;
+    validateTemplateData(opts: {
+        template: string;
+        data: Record<string, unknown>;
+    }): {
+        isValid: boolean;
+        missingKeys: string[];
+        allKeys: string[];
+    };
+    renderSimpleTemplate(template: string, data: Record<string, unknown>, opts?: {
+        requireValidate?: boolean;
+        missing?: TMailTemplateMissing;
+        format?: TMailTemplateFormat;
+    }): string;
+}
+```
+
+Source: `packages/core-server/src/components/mail/services/template.service.ts`

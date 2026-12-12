@@ -12,7 +12,7 @@ import { MailDefaults, MailErrorCodes, MailErrors, MailKeys, MailTemplateFormats
 import { inject } from '@/base/metadata';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Execution, Parser } from '@venizia/ignis-helpers';
-import { MailAttachmentUtility } from '../utilities/attachment.utility';
+import { MailAttachment } from '../utilities/attachment';
 import { MailBodyUtility } from '../utilities/body.utility';
 import { MailHeaderUtility } from '../utilities/header.utility';
 import { MailMimeUtility } from '../utilities/mime.utility';
@@ -44,7 +44,7 @@ export class MailService extends BaseService implements IMailService {
 
       // The one place the attachment policy applies: every transport receives bytes, never a path.
       if (message.attachments) {
-        const result2 = await MailAttachmentUtility.resolve({
+        const result2 = await MailAttachment.resolve({
           attachments: message.attachments,
           attachmentRoot: this.options.attachmentRoot,
           maxBytes: this.options.maxAttachmentBytes ?? MailDefaults.MAX_ATTACHMENT_BYTES,
@@ -66,7 +66,7 @@ export class MailService extends BaseService implements IMailService {
       return result;
     } catch (error) {
       this.logger.for(this.send.name).error('Error sending email: %s', error);
-      MailAttachmentUtility.release({ attachments: message.attachments });
+      MailAttachment.release({ attachments: message.attachments });
 
       // An error the framework already shaped carries its own status and message code; re-wrapping as 500 would report a caller mistake as a server fault.
       if (ApplicationError.isApplicationError(error)) {
