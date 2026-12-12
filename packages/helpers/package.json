@@ -115,6 +115,10 @@
       "types": "./dist/esm/uuid.d.ts",
       "default": "./dist/esm/uuid.js"
     },
+    "./numeric": {
+      "types": "./dist/esm/numeric.d.ts",
+      "default": "./dist/esm/numeric.js"
+    },
     "./temporal": {
       "types": "./dist/esm/temporal.d.ts",
       "default": "./dist/esm/temporal.js"
