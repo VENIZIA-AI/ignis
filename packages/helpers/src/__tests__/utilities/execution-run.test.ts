@@ -83,12 +83,12 @@ describe('ExecutionFrames.listener', () => {
 });
 
 describe('Execution with a runner', () => {
-  test('run, a framework frame and current go to the runner, and the first one installed stays', async () => {
+  test('run, a framework frame and current go to the runner, and the first one installed stays', () => {
     const calls: string[] = [];
     Execution.setRunner({ runner: buildRunner({ calls, userId: 1 }) });
     Execution.setRunner({ runner: buildRunner({ calls, userId: 2 }) });
 
-    await Execution.run({ mode: ExecutionModes.SCOPED, task: () => undefined });
+    Execution.run({ mode: ExecutionModes.SCOPED, task: () => undefined });
     ExecutionFrames.run({
       frame: { mode: ExecutionModes.SYSTEM, values: {} },
       task: () => undefined,
