@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1036 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1037 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -852,6 +852,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `ILuxonDateTime` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `ILuxonDateTimeFactory` from [`@venizia/ignis-helpers/temporal`](/references/api/venizia-ignis-helpers-temporal)
 - `IManyRelation` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
+- `IMethodNotAllowedOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IMiddlewareConfigs` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IModelAccessSettings` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IModelAccessThroughSettings` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

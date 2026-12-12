@@ -9,6 +9,58 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 5 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
+## `IModelAccessThroughSettings`
+
+*interface*
+
+Row access for a child model that has no scope columns of its own: it inherits the scope of the parent a `one`
+relation points at. A parent that resolves no scope always denies the child: `onMissing` is not offered here, because
+`'allow'` would show the child's rows of every tenant while the parent shows none.
+
+**Example**
+```typescript
+import { model, ScopeThrough } from '@venizia/ignis';
+import { ModelFactory, one } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', {
+  id: serial('id').primaryKey(),
+  productId: integer('product_id').references(() => productTable.id),
+});
+const VariantBase = ModelFactory.defineEntity({ table: variantTable, relations: () => ({ product: one(productTable) }) });
+export @model({ settings: { access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) } } })
+class Variant extends VariantBase {}
+```
+
+**Example**
+```typescript
+// A hand-written entity declares the same relation by hand.
+import { ScopeThrough } from '@venizia/ignis';
+import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', { id: serial('id').primaryKey(), productId: integer('product_id').references(() => productTable.id) });
+const relations = { product: one(productTable) };
+class VariantBase extends BaseEntity<typeof variantTable> {
+  static override schema = variantTable;
+  static readonly relationDefinitions = relations;
+  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+}
+const through = ScopeThrough.of({ entity: VariantBase, relation: 'product' });
+```
+
+```ts
+export interface IModelAccessThroughSettings {
+    through: ScopeThrough;
+    onMissing?: never;
+    resolve?: never;
+    columns?: never;
+    write?: never;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
 ## `IModelAccessWriteSettings`
 
 *interface*
@@ -1391,62 +1443,3 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 ```
 
 Source: `packages/kernel/src/base/models/common/schemas.ts`
-
-## `OpenApiSchemas`
-
-*class*
-
-OpenAPI schema builders for the parts of a route that every controller repeats.
-
-```ts
-export declare class OpenApiSchemas {
-    /** The path params `{ id }` of a route; `idType` types `id`. */
-    static idParams<T extends keyof typeof ID_SCHEMAS>(opts: {
-        idType: T;
-    }): z.ZodObject<{
-        id: {
-            readonly string: z.ZodString;
-            readonly number: z.ZodNumber;
-        }[T];
-    }, z.core.$strip>;
-    static requiredString(opts?: {
-        min?: number;
-        max?: number;
-        fixed?: number;
-    }): z.ZodString;
-}
-
-/** The `id` path param of each id type. */
-declare const ID_SCHEMAS: {
-    readonly string: z.ZodString;
-    readonly number: z.ZodNumber;
-};
-```
-
-Source: `packages/kernel/src/base/models/common/schemas.ts`
-
-## `OrderBySchema`
-
-*const*
-
-Sort order: an array of strings such as `'createdAt ASC'`.
-
-```ts
-export declare const OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
-```
-
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
-
-## `patch`
-
-*const*
-
-PATCH route decorator. Equivalent to @api but automatically sets method to 'patch'.
-
-```ts
-export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
