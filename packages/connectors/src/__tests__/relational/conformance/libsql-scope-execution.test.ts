@@ -123,7 +123,7 @@ beforeAll(async () => {
   globalThis.ignisExecutionRunner = {
     read: () => store.getStore(),
     capture: () => ({ values: {} }),
-    run: async (options) => options.task(),
+    run: (options) => options.task(),
     runFrame: (options) => store.run(options.frame, options.task),
   };
   client = createClient({ url: ':memory:' });

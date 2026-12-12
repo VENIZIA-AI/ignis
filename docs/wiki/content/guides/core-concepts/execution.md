@@ -82,6 +82,20 @@ await Execution.run({
 
 Don't wrap the whole boot in a system run: a listener or a timer your code starts inside it can stay system. Wrap only the reads that need it.
 
+## What run answers
+
+`Execution.run` answers what its `task` answers: the value of a synchronous task, the promise of an async one. A synchronous throw of the task is thrown at the call, not turned into a rejection. `await Execution.run(...)` works for both.
+
+```typescript
+const iterator = Execution.run({
+  mode: ExecutionModes.SCOPED,
+  values: { toolCallId },
+  task: () => stream[Symbol.asyncIterator](),
+});
+```
+
+A promise or an async iterator the task returns keeps the frame for the work it starts, as `AsyncLocalStorage.run` does. A later call on the iterator (`next`, `return`, `throw`) is made outside the frame unless you wrap it in `run` again with the same options. `run` needs a runner: without one it throws `[Execution] no runner` at the call, also for an async task. A test that boots no application calls `ExecutionTestHarness.install()`, see [Tests that do not boot an application](#tests-that-do-not-boot-an-application).
+
 ## Web requests
 
 A server application (`BaseApplication`) opens a scoped frame for every request. You write no code for it:
@@ -308,7 +322,7 @@ emitter.on('price-changed', (tenantId: string) =>
 );
 ```
 
-`run` returns a promise, and an emitter does not await it: `Execution.fireAndForget` logs its rejection.
+A `run` of an async task returns a promise, and an emitter does not await it: `Execution.fireAndForget` logs its rejection.
 
 ## Scripts and tests
 

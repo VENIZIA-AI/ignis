@@ -13,7 +13,7 @@ const failureOf = async (call: () => Promise<unknown>) => {
 
 describe('the frames of ExecutionRunner', () => {
   test('a scoped frame carries its mode, user and values, and ends with its task', async () => {
-    const frame = await Execution.run({
+    const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 7,
       task: () => Execution.current(),
@@ -26,7 +26,7 @@ describe('the frames of ExecutionRunner', () => {
   test('a nested frame inherits request, user and values, never the mode or the reason', async () => {
     // What the runner reads off a request: its variables.
     const request = { get: () => undefined };
-    const inner = await ExecutionFrames.run({
+    const inner = ExecutionFrames.run({
       frame: { mode: ExecutionModes.SYSTEM, reason: 'outer', request, userId: 1, values: {} },
       task: () => Execution.run({ mode: ExecutionModes.SCOPED, task: () => Execution.current() }),
     });
@@ -35,7 +35,7 @@ describe('the frames of ExecutionRunner', () => {
   });
 
   test('a system frame has its reason, and may name the user', async () => {
-    const frame = await Execution.run({
+    const frame = Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'reaper',
       userId: 'cron',
@@ -54,7 +54,7 @@ describe('the frames of ExecutionRunner', () => {
     let isRun = false;
 
     for (const reason of ['', '   ']) {
-      const failure = await failureOf(() =>
+      const failure = await failureOf(async () =>
         Execution.run({ mode: ExecutionModes.SYSTEM, reason, task: () => (isRun = true) }),
       );
 
@@ -113,13 +113,13 @@ describe('the frames of ExecutionRunner', () => {
       },
     };
     Reflect.set(options, 'values', mine);
-    await Execution.run(options);
+    Execution.run(options);
 
     expect(Object.isFrozen(mine.tags)).toBe(false);
   });
 
   test('a root frame inherits nothing', async () => {
-    const root = await ExecutionFrames.run({
+    const root = ExecutionFrames.run({
       frame: { mode: ExecutionModes.SCOPED, request: {}, userId: 1, values: {} },
       task: () =>
         Execution.run({
@@ -133,7 +133,7 @@ describe('the frames of ExecutionRunner', () => {
   });
 
   test('a frame cannot be changed by the task that reads it', async () => {
-    const frame = await Execution.run({
+    const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
       task: () => Execution.current(),
     });

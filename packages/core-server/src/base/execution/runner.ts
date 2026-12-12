@@ -77,7 +77,7 @@ export class ExecutionRunner extends BaseHelper implements IExecutionRunner {
     return ExecutionRunner.identityOf({ frame: this.read() });
   }
 
-  async run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result> {
+  run<Result>(opts: TExecutionRunOptions<Result>): Result {
     return this.runFrame({
       frame: this.buildFrame({ options: opts, parent: this.read() }),
       task: opts.task,

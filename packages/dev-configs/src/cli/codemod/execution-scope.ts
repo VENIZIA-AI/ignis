@@ -31,7 +31,7 @@ reference), and every system call lexically inside a scoped one, which would see
 wins". It does not follow calls across functions. A file that defines a mapped helper is not touched. Event
 handlers and queue consumers are listed as "review": they no longer inherit system rights.
 
-Execution.run always returns a promise: where a helper was synchronous, your typecheck and tests must confirm the call.
+Execution.run answers what its task answers: where a helper was synchronous and its task is too, the call now answers the value, so keep or drop its await as the lint rule says.
 
   --map             the JSON file of your helpers (required), relative to the working directory
   --write           write the changed files (without it, nothing is written); it needs a path, or --all

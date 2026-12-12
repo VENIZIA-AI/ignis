@@ -228,7 +228,7 @@ describe('access.through on SQLite', () => {
     globalThis.ignisExecutionRunner = {
       read: () => ({ mode: ExecutionModes.SYSTEM, reason: 'test', values: {} }),
       capture: () => ({ values: {} }),
-      run: async (run) => run.task(),
+      run: (run) => run.task(),
       runFrame: (run) => run.task(),
     };
     const [outcome] = await Promise.allSettled([

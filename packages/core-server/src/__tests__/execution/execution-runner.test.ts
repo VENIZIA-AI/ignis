@@ -45,12 +45,12 @@ class FrameApplication extends BaseApplication {
 
     server.get('/nested', async (context) => {
       context.set(Authentication.AUDIT_USER_ID, 3);
-      const system = await Execution.run({
+      const system = Execution.run({
         mode: ExecutionModes.SYSTEM,
         reason: 'nested probe',
         task: () => describeFrame(),
       });
-      const root = await Execution.run({
+      const root = Execution.run({
         mode: ExecutionModes.SCOPED,
         isRoot: true,
         task: () => describeFrame(),
@@ -154,7 +154,7 @@ describe('a web request is a frame', () => {
   });
 
   test('a run outside a request has a frame and still no request; its user is captured', async () => {
-    const frame = await Execution.run({
+    const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 'job-user',
       task: () => describeFrame(),

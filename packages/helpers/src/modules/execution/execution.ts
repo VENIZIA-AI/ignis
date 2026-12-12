@@ -33,11 +33,14 @@ export class Execution {
   }
 
   /**
-   * Runs `task` in a new frame and resolves with its result. The innermost frame wins: it takes its mode from this
-   * call alone, and inherits the request, the user and the values of the frame around it unless `isRoot` is set.
-   * `values` and `userId` are claims of the caller: never copy them from a request without checking them.
+   * Runs `task` in a new frame and answers what it answers: a value for a synchronous task, a promise for an
+   * asynchronous one, and a synchronous throw is thrown here. A promise or an async iterator the task returns keeps
+   * the frame for the work it starts, as `AsyncLocalStorage.run` does. The innermost frame wins: it takes its mode
+   * from this call alone, and inherits the request, the user and the values of the frame around it unless `isRoot`
+   * is set. `values` and `userId` are claims of the caller: never copy them from a request without checking them.
+   * Without a runner it throws: install one with `ExecutionRunner.install()`.
    */
-  static async run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result> {
+  static run<Result>(opts: TExecutionRunOptions<Result>): Result {
     const runner = globalThis.ignisExecutionRunner;
 
     if (!runner) {

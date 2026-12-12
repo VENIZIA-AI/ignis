@@ -1,4 +1,3 @@
-import type { TValueOrPromise } from '@/common';
 import type { ExecutionModes, TExecutionMode } from './constants';
 
 /** The values a frame carries. An application declares its keys by module augmentation. */
@@ -25,7 +24,7 @@ export type TExecutionRunOptions<Result> =
       userId?: string | number | bigint;
       /** Start from nothing: no request, user or values of the caller. For a listener of your own. */
       isRoot?: boolean;
-      task: () => TValueOrPromise<Result>;
+      task: () => Result;
     }
   | {
       mode: typeof ExecutionModes.SYSTEM;
@@ -34,7 +33,7 @@ export type TExecutionRunOptions<Result> =
       /** A fixed sentence that names the work, for the log. A blank one is refused. */
       reason: string;
       userId?: string | number | bigint;
-      task: () => TValueOrPromise<Result>;
+      task: () => Result;
     };
 
 declare global {
@@ -48,8 +47,8 @@ export interface IExecutionRunner {
   read(): IExecutionFrame | undefined;
   /** The identity a hand-off carries: the user (the request's when the frame names none) and the values. */
   capture(): Pick<IExecutionFrame, 'userId' | 'values'>;
-  /** Builds the frame of `Execution.run` from these options and the current one, then runs the task in it. */
-  run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result>;
+  /** Builds the frame of `Execution.run` from these options and the current one, then runs the task in it and answers its value as it is: a synchronous throw included. */
+  run<Result>(opts: TExecutionRunOptions<Result>): Result;
   /** Runs the task in exactly this frame. */
   runFrame<Result>(opts: { frame: IExecutionFrame; task: () => Result }): Result;
 }

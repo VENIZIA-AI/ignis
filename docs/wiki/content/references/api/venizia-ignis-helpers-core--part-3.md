@@ -9,6 +9,69 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 3 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
+## `OpaqueUidHelper`
+
+*class*
+
+Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUidHelper`.
+
+OPAQUE is the difference that matters, not the randomness. A Snowflake id is TRANSPARENT: its own
+`parseId()` reads back the exact millisecond it was minted and the worker that minted it. That is
+what you want in a log and not what you want on an invoice. Nothing can be read out of an id from
+here. The cost is the ordering, which a Snowflake gives an index for free.
+
+`length` counts the BODY only. A prefix and a delimiter sit in front of it, so the finished string
+is `prefix + delimiter + length` characters.
+
+Read {@link DEFAULT_UID_LENGTH} before accepting the default: six characters is an airline record
+locator, and it needs the same scoping and retry that airlines give one.
+
+```ts
+export declare class OpaqueUidHelper extends BaseHelper {
+    private readonly alphabet;
+    private readonly length;
+    private readonly prefix;
+    private readonly delimiter;
+    constructor(opts?: IOpaqueUidOptions);
+    /**
+     * `prefix` replaces the configured value for this call and turns the prefix on for it; the
+     * delimiter follows its own switch.
+     *
+     * `isAvailable` redraws until it accepts an id, up to `maxAttempts`. It LOWERS the collision rate,
+     * it does not remove it: against a database the check and the insert are two statements, and
+     * another request can take the id in between. The column still needs a unique index, and the
+     * insert still needs to regenerate on violation.
+     */
+    nextId(opts?: INextOpaqueUidOptions<boolean>): string;
+    nextId(opts: INextOpaqueUidOptions<Promise<boolean>>): Promise<string>;
+    nextId(opts: INextOpaqueUidOptions): TValueOrPromise<string>;
+    /** Entered only once a verdict came back pending; every later draw is awaited from here. */
+    private continueAsync;
+    private resolveHead;
+    private static resolveMaxAttempts;
+    /** Bounded rather than endless: repeated rejection means the space is full, and a caller waiting forever learns that far later than a caller holding this error. */
+    private buildExhaustedError;
+    /** The alphabet actually in use, after the case fold and every exclusion - what `length` is measured against. */
+    getAlphabet(): string;
+    private randomBody;
+    private static hasBothCases;
+    private static assertKnownCaseForm;
+    /**
+     * Folds case FIRST, then excludes, then de-duplicates - folding after sampling would misreport the
+     * entropy and undo the alphabet's own exclusions.
+     *
+     * Refuses to fold a two-case alphabet at all, because folding one puts back exactly what it took
+     * out: uppercasing `BASE58` turns its lowercase letters into `I` and `O`, the two it drops to keep
+     * `1` and `0` unambiguous, and lowercasing it brings back `l`. Measured - the result is 35
+     * characters, not the 33 an entropy calculation would predict. A single-case alphabet folds
+     * cleanly because there is nothing to collide with.
+     */
+    private static resolveAlphabet;
+}
+```
+
+Source: `packages/helpers/src/modules/uid/opaque.ts`
+
 ## `Parser`
 
 *namespace*
@@ -660,7 +723,7 @@ export type TExecutionRunOptions<Result> = {
     userId?: string | number | bigint;
     /** Start from nothing: no request, user or values of the caller. For a listener of your own. */
     isRoot?: boolean;
-    task: () => TValueOrPromise<Result>;
+    task: () => Result;
 } | {
     mode: typeof ExecutionModes.SYSTEM;
     values?: never;
@@ -668,7 +731,7 @@ export type TExecutionRunOptions<Result> = {
     /** A fixed sentence that names the work, for the log. A blank one is refused. */
     reason: string;
     userId?: string | number | bigint;
-    task: () => TValueOrPromise<Result>;
+    task: () => Result;
 };
 ```
 
@@ -1108,61 +1171,3 @@ export declare class UidTokenEncodings extends ConstClass {
 ```
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
-
-## `UrlBuilder`
-
-*class*
-
-Building the url of a request from a base and path segments, so a segment cannot leave the base.
-
-```ts
-export declare class UrlBuilder {
-    /** The origin of the page or Web Worker that runs this, or `undefined` on a server: the browser global `location` is not declared for a server build, so it is probed. */
-    static readLocationOrigin(): string | undefined;
-    /** The base is an absolute url or a path from the origin (`/api`), and carries no query or fragment. */
-    static assertBase(opts: {
-        baseUrl: string;
-        scope: string;
-    }): void;
-    /** The request paths name a place under the base path, so none may be a dot segment, hide one, or carry a separator the URL parser would read differently from a server. */
-    static assertPaths(opts: {
-        paths: ReadonlyArray<string>;
-        scope: string;
-    }): void;
-    /** `baseUrl` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
-    static toText(opts: {
-        baseUrl: string;
-        paths: ReadonlyArray<string>;
-    }): string;
-    /**
-     * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseUrl` by `join`, with its refusals.
-     * Only the path part is checked, as `join` checks a path: the query and the fragment pass as they were written. An empty
-     * path is the base itself, and a `//host/x` is a path under the base, never another host.
-     */
-    static resolve(opts: {
-        baseUrl: string;
-        url: string;
-        scope: string;
-    }): string;
-    /**
-     * The url of a request: the base and the paths, checked. A path may not be a dot segment, hide one, or carry a backslash
-     * or a control character; a relative base (`/api`) is resolved against `origin` (the page's, by default); and the result
-     * must be on the base's origin and under its path.
-     */
-    static join(opts: {
-        baseUrl: string;
-        paths: ReadonlyArray<string>;
-        scope: string;
-        origin?: string;
-    }): URL;
-    /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
-    static assertUnderBase(opts: {
-        url: URL;
-        baseUrl: string;
-        origin?: string;
-        scope: string;
-    }): void;
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`

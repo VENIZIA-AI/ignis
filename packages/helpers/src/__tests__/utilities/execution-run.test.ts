@@ -14,7 +14,7 @@ const buildRunner = (opts: { calls: string[]; userId: number }): IExecutionRunne
   return {
     read: () => frame,
     capture: () => ({ values: {} }),
-    run: async (options) => {
+    run: (options) => {
       opts.calls.push(`run ${options.mode}`);
 
       return options.task();
@@ -43,20 +43,13 @@ afterEach(() => {
   globalThis.ignisExecutionRunner = before;
 });
 
-const failureOf = async (call: () => Promise<unknown>) => {
-  const [outcome] = await Promise.allSettled([call()]);
-
-  return outcome.status === 'rejected' ? String(outcome.reason) : undefined;
-};
-
 describe('Execution without a runner', () => {
-  test('run refuses and names the fix, and current answers nothing', async () => {
+  test('run refuses and names the fix, and current answers nothing', () => {
     let isRun = false;
-    const failure = await failureOf(() =>
-      Execution.run({ mode: ExecutionModes.SCOPED, task: () => (isRun = true) }),
-    );
+    const failure = () =>
+      Execution.run({ mode: ExecutionModes.SCOPED, task: () => (isRun = true) });
 
-    expect(failure).toContain('ExecutionRunner.install()');
+    expect(failure).toThrow('ExecutionRunner.install()');
     expect(isRun).toBe(false);
     expect(Execution.current()).toBeUndefined();
     expect(ExecutionFrames.isInstalled()).toBe(false);
@@ -90,12 +83,12 @@ describe('ExecutionFrames.listener', () => {
 });
 
 describe('Execution with a runner', () => {
-  test('run, a framework frame and current go to the runner, and the first one installed stays', async () => {
+  test('run, a framework frame and current go to the runner, and the first one installed stays', () => {
     const calls: string[] = [];
     Execution.setRunner({ runner: buildRunner({ calls, userId: 1 }) });
     Execution.setRunner({ runner: buildRunner({ calls, userId: 2 }) });
 
-    await Execution.run({ mode: ExecutionModes.SCOPED, task: () => undefined });
+    Execution.run({ mode: ExecutionModes.SCOPED, task: () => undefined });
     ExecutionFrames.run({
       frame: { mode: ExecutionModes.SYSTEM, values: {} },
       task: () => undefined,
