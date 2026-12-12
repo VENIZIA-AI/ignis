@@ -3,7 +3,7 @@ name: Checks
 run-name: '${{ github.event.pull_request.title || github.ref_name }}'
 
 # Every pull request to develop or main, and on demand. There is no `push` trigger on purpose: these
-# gates are a full build, seven test suites, lint and the purity probe, and a push to develop includes
+# gates are a full build, the test suites, lint and the purity probe, and a push to develop includes
 # the release workflow's own commits, so a four-package release chain paid for four extra full runs.
 # A pull request is checked before it merges, which is where the release run's own gates would
 # otherwise be the first to see a defect. A red check does not block the merge: the ruleset has no
@@ -88,8 +88,9 @@ jobs:
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         run: bun scripts/checks/tmp-leak/cli.ts verify
 
-  build-and-test:
-    name: Build, test and lint
+  # Built once, then shared: every job below restores these dist folders.
+  build:
+    name: Build
     runs-on: ubuntu-26.04
 
     steps:
@@ -105,37 +106,170 @@ jobs:
           bun-version: '1.4.5'
 
       - name: Install
-        id: install
         run: bun install
 
-      - name: Build
-        id: build
-        run: make build-all
+      # `make build-all` without the wiki and its checks, which the Docs job runs.
+      - name: Build packages
+        run: make core core-worker boot
 
-      # Bun links a package bin only when its target exists, and the workspace bins (ignis-artifacts) point into dist - link them now that the build wrote it.
-      - name: Link workspace bins
-        run: bun install --frozen-lockfile
+      # A tar keeps the executable bit of the built bins.
+      - name: Pack the build
+        run: tar -cf dist.tar packages/*/dist
+
+      - name: Upload the build
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: dist.tar
+          retention-days: 1
+
+  docs:
+    name: Wiki and API pages
+    needs: build
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release table is generated from release commits; a shallow clone has none.
+          fetch-depth: 0
+
+      - name: Setup the built workspace
+        id: setup
+        uses: ./.github/actions/setup-built
+
+      - name: Wiki build, links, anchors and API pages
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: make docs wiki-links-check wiki-anchors-check api-check api-undocumented
+
+  test:
+    name: Test (${{ matrix.name }})
+    needs: build
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: connectors 1/2
+            targets: test-connectors
+            flags: --parallel=6 --shard=1/2
+          - name: connectors 2/2
+            targets: test-connectors
+            flags: --parallel=6 --shard=2/2
+          - name: core-server
+            targets: test-core-server
+          - name: other packages
+            targets: test-inversion test-filter test-helpers test-boot test-kernel test-core-worker test-dev-configs
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release table is generated from release commits; a shallow clone has none.
+          fetch-depth: 0
+
+      - name: Setup the built workspace
+        id: setup
+        uses: ./.github/actions/setup-built
+
+      # Every test below must leave nothing in the system temp or in .agents/local/tmp (verify step).
+      - name: Temp folders - snapshot
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        # The shared parent of the test temp folders: it stays after a run, so it must exist before the snapshot.
+        run: |
+          mkdir -p .agents/local/tmp/tests
+          bun scripts/checks/tmp-leak/cli.ts snapshot
+
+      # The make targets own the test flags (BUN_TEST_FLAGS, default --parallel=6, implies --isolate),
+      # so CI and a developer's `make test-<pkg>` run the very same command; a sharded leg adds --shard.
+      - name: Test
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        env:
+          TARGETS: ${{ matrix.targets }}
+          FLAGS: ${{ matrix.flags }}
+        run: |
+          failed=0
+          for target in $TARGETS; do
+            echo "::group::$target"
+            make "$target" ${FLAGS:+"BUN_TEST_FLAGS=$FLAGS"} || failed=1
+            echo "::endgroup::"
+          done
+          exit $failed
+
+      - name: Temp folders - verify
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: bun scripts/checks/tmp-leak/cli.ts verify
+
+  lint:
+    name: Lint, examples and browser purity
+    needs: build
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release table is generated from release commits; a shallow clone has none.
+          fetch-depth: 0
+
+      - name: Setup the built workspace
+        id: setup
+        uses: ./.github/actions/setup-built
+
+      - name: Lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: make lint-all
+
+      # One loop, no allowlist: connectors' known-impure engine clients are waived inside
+      # scripts/checks/purity/manifest.ts, where the release workflow's `make purity-<pkg>` sees them too.
+      # This step used to carry its own copy of that list, so the two gates could disagree - and did:
+      # `make purity-connectors` could never pass, which failed a connectors release outright.
+      - name: Browser purity
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: |
+          failed=0
+          for target in purity-inversion purity-filter purity-helpers purity-kernel purity-core-worker purity-connectors; do
+            make "$target" || failed=1
+          done
+          exit $failed
+
+      # Every example compiles against the built packages (a type a barrel forgot to export breaks one) and passes its lint.
+      - name: Examples type-check and lint
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: make examples-check
+
+  package:
+    name: Built package checks
+    needs: build
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The release table is generated from release commits; a shallow clone has none.
+          fetch-depth: 0
+
+      - name: Setup the built workspace
+        id: setup
+        uses: ./.github/actions/setup-built
 
       # A published map must resolve without src/ in the tarball, or a Vite app warns once per file; and every value a
       # package entry types must exist at runtime (a declaration with nothing behind it reads undefined in a consumer).
       - name: Built output checks
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: make build-checks
-
-      # Every example compiles against the built packages (a type a barrel forgot to export breaks one) and passes its lint.
-      - name: Examples type-check and lint
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make examples-check
 
       # The gRPC reference example, end to end on both ports.
       - name: gRPC example tests
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         working-directory: examples/grpc-test
         run: bun run test
 
       # A client that is not JavaScript against the native port, in clear text and over TLS. The release is pinned by checksum.
       - name: gRPC example with grpcurl
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         working-directory: examples/grpc-test
         env:
           GRPCURL_VERSION: '1.9.4'
@@ -162,75 +296,11 @@ jobs:
 
       # Creates an app from the PACKED @venizia/ignis preset in a temp folder and runs its checks.
       - name: VULCAN preset smoke
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: make preset-smoke
-
-      # Every test below must leave nothing in the system temp or in .agents/local/tmp (verify step).
-      - name: Temp folders - snapshot
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: bun scripts/checks/tmp-leak/cli.ts snapshot
-
-      # The make targets own the test flags (BUN_TEST_FLAGS, default --parallel=6, implies --isolate),
-      # so CI and a developer's `make test-<pkg>` run the very same command.
-      - name: Test - inversion
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-inversion
-
-      - name: Test - filter
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-filter
-
-      - name: Test - helpers
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-helpers
-
-      - name: Test - boot
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-boot
-
-      - name: Test - kernel
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-kernel
-
-      - name: Test - connectors
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-connectors
-
-      - name: Test - core-worker
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-core-worker
-
-      - name: Test - core-server
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-core-server
-
-      - name: Test - dev-configs
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make test-dev-configs
-
-      - name: Temp folders - verify
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: bun scripts/checks/tmp-leak/cli.ts verify
-
-      - name: Lint
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: make lint-all
-
-      # One loop, no allowlist: connectors' known-impure engine clients are waived inside
-      # scripts/checks/purity/manifest.ts, where the release workflow's `make purity-<pkg>` sees them too.
-      # This step used to carry its own copy of that list, so the two gates could disagree - and did:
-      # `make purity-connectors` could never pass, which failed a connectors release outright.
-      - name: Browser purity
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: |
-          failed=0
-          for target in purity-inversion purity-filter purity-helpers purity-kernel purity-core-worker purity-connectors; do
-            make "$target" || failed=1
-          done
-          exit $failed
 
       # Packed tarballs, an empty project, only the peers a sub-path is granted: the one place an
       # optional peer the workspace hoists is missing, as it is on a consumer's machine.
       - name: Clean install
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: make clean-install

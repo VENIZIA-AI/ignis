@@ -1,9 +1,17 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const PATH = join(ROOT, '.github/workflows/ci.yml');
+
+interface IJob {
+  needs?: string | string[];
+  strategy?: {
+    'fail-fast'?: boolean;
+    matrix?: { include?: { targets: string; flags?: string }[] };
+  };
+}
 
 interface IWorkflow {
   name?: string;
@@ -11,7 +19,7 @@ interface IWorkflow {
   on?: Record<string, unknown>;
   permissions?: Record<string, string>;
   concurrency?: { group?: string; 'cancel-in-progress'?: boolean | string };
-  jobs?: Record<string, unknown>;
+  jobs?: Record<string, IJob>;
 }
 
 // The Checks workflow gates a pull request. A release commit goes to develop without one, so a `push`
@@ -21,9 +29,66 @@ describe('ci.yml', () => {
   const workflow = existsSync(PATH) ? readFileSync(PATH, 'utf8') : '';
   const parsed = (workflow === '' ? {} : Bun.YAML.parse(workflow)) as IWorkflow;
 
-  test('the workflow exists and has the two gate jobs', () => {
+  test('the workflow exists and has its gate jobs, each one but the source gates waiting for the build', () => {
+    const jobs = parsed.jobs ?? {};
+
     expect(workflow.length).toBeGreaterThan(0);
-    expect(Object.keys(parsed.jobs ?? {}).sort()).toEqual(['build-and-test', 'gates']);
+    expect(Object.keys(jobs).sort()).toEqual(['build', 'docs', 'gates', 'lint', 'package', 'test']);
+    for (const name of ['docs', 'lint', 'package', 'test']) {
+      expect(jobs[name]?.needs).toBe('build');
+    }
+  });
+
+  test('every package has its suite in one test leg, and a sharded suite runs all its shards', () => {
+    const legs = parsed.jobs?.['test']?.strategy?.matrix?.include ?? [];
+    const packages = readdirSync(join(ROOT, 'packages'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name);
+    const runs = new Map<string, string[]>();
+    for (const leg of legs) {
+      for (const target of leg.targets.split(' ')) {
+        runs.set(target, [...(runs.get(target) ?? []), leg.flags ?? '']);
+      }
+    }
+
+    expect([...runs.keys()].sort()).toEqual(packages.map((name) => `test-${name}`).sort());
+    for (const flags of runs.values()) {
+      const shards = flags.map((value) => /--shard=(\d+)\/(\d+)/.exec(value));
+      if (shards.every((shard) => shard === null)) {
+        expect(flags.length).toBe(1);
+        continue;
+      }
+
+      expect(shards.map((shard) => shard?.[1]).sort()).toEqual(
+        shards.map((_, index) => String(index + 1)),
+      );
+      expect(shards.every((shard) => shard?.[2] === String(flags.length))).toBe(true);
+    }
+  });
+
+  test('no gate is dropped', () => {
+    const gates = [
+      'make controls-check',
+      'make catalog-check',
+      'make okf-check-strict',
+      'make changelog-check',
+      'make vulcan-sync vulcan-doctor',
+      'make purity-test',
+      'make test-scripts',
+      'make docs wiki-links-check wiki-anchors-check api-check api-undocumented',
+      'make build-checks',
+      'make examples-check',
+      'bun run test',
+      'sh scripts/grpcurl.sh',
+      'make preset-smoke',
+      'make lint-all',
+      'purity-inversion purity-filter purity-helpers purity-kernel purity-core-worker purity-connectors',
+      'make clean-install',
+      'tmp-leak/cli.ts snapshot',
+      'tmp-leak/cli.ts verify',
+    ];
+
+    expect(gates.filter((gate) => !workflow.includes(gate))).toEqual([]);
   });
 
   test('it runs on a pull request to develop or main and on a manual run, and on nothing else', () => {

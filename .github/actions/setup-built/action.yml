@@ -1,0 +1,28 @@
+name: Setup the built workspace
+description: Bun, the dependencies and the packages the Build job of this run built. The caller checks out first.
+
+runs:
+  using: composite
+  steps:
+    - name: Setup Bun
+      uses: oven-sh/setup-bun@v2
+      with:
+        bun-version: '1.4.5'
+
+    - name: Install
+      shell: bash
+      run: bun install
+
+    - name: Download the build
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: dist
+
+    # Bun links a package bin only when its target exists, and the workspace bins (ignis-artifacts) point into dist.
+    - name: Unpack it and link the workspace bins
+      shell: bash
+      run: |
+        # -m: the unpacked files must be newer than the checked-out sources, or the clean-install gate calls them stale.
+        tar -xmf dist.tar
+        rm dist.tar
+        bun install --frozen-lockfile
