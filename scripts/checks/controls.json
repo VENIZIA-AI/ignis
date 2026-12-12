@@ -27,7 +27,7 @@
     {
       "gate": "purity claims",
       "file": "scripts/checks/purity/__tests__/claims.test.ts",
-      "titlePattern": "^every entry point|^helpers claims its five",
+      "titlePattern": "^every entry point|^helpers claims its six",
       "min": 2
     },
     {
