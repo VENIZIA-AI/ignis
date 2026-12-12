@@ -416,7 +416,7 @@ export declare abstract class BaseRestController<RouteEnv extends Env = Env, Rou
     }>(opts: {
         context: RequestContext;
         payload: ResponseData;
-    }): TNullable<ResponseSchema> | ResponseData;
+    }): ResponseData | NonNullable<ResponseSchema> | null;
     /** `x-request-extra`, parsed: `name`, `-name` (a default switched off) and `name(key,key)`. */
     getRequestedExtras(opts: {
         context: TRouteContext<RouteEnv>;
@@ -484,10 +484,10 @@ export declare abstract class BaseRestController<RouteEnv extends Env = Env, Rou
             data?: TNullable<R>;
         };
         extra: Record<string, TResponseExtra>;
-    }): Promise<R | {
+    }): Promise<{
         count: number;
         data?: TNullable<R>;
-    } | {
+    } | NonNullable<R> | {
         count: number;
         data: TNullable<R>;
         extra: Record<string, unknown>;
@@ -495,7 +495,7 @@ export declare abstract class BaseRestController<RouteEnv extends Env = Env, Rou
         data: TNullable<R>;
         extra: Record<string, unknown>;
         count?: undefined;
-    } | null | undefined>;
+    } | null>;
     /** The list headers without the body, for a list whose body is not a `{ count, data }` envelope: `Content-Range`, `X-Response-Count` = rows in THIS response, `X-Response-Format: array`. Pass a `range`, or `offset` + `total` for an engine that reports those (a search page): the range is derived with the same inclusive-end rule. */
     setListHeaders(opts: {
         context: TRouteContext<RouteEnv>;

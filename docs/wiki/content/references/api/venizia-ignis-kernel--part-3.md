@@ -116,7 +116,7 @@ export declare class CrudControllerFactory extends BaseHelper {
             }>(opts: {
                 context: RequestContext;
                 payload: ResponseData;
-            }): ResponseData | import("@venizia/ignis-inversion").TNullable<ResponseSchema>;
+            }): ResponseData | NonNullable<ResponseSchema> | null;
             getRequestedExtras(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
             }): Array<import("../index.js").IRequestedExtra>;
@@ -171,10 +171,10 @@ export declare class CrudControllerFactory extends BaseHelper {
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
                 extra: Record<string, import("../index.js").TResponseExtra>;
-            }): Promise<R | {
+            }): Promise<{
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
-            } | {
+            } | NonNullable<R> | {
                 count: number;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
@@ -182,7 +182,7 @@ export declare class CrudControllerFactory extends BaseHelper {
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
                 count?: undefined;
-            } | null | undefined>;
+            } | null>;
             setListHeaders(opts: {
                 context: import("../index.js").TRouteContext<RouteEnv>;
                 count: number;
