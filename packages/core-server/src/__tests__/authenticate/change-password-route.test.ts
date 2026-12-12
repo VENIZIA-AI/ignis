@@ -3,7 +3,8 @@ import 'reflect-metadata';
 import { BaseApplication } from '@/base/applications';
 import { AppErrorMiddleware } from '@/base/middlewares';
 import { AuthControllerFactory } from '@/components/auth/authenticate/controllers';
-import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
+import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
+import type { Env } from 'hono';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   AuthenticationStrategyRegistry,
@@ -16,8 +17,11 @@ import {
   type IAuthService,
   type IAuthUser,
   type IAuthenticationStrategy,
+  SignInRequestSchema,
   type TChangePasswordRequest,
   type TContext,
+  type TDefineAuthControllerOpts,
+  type TSignInRequest,
 } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
@@ -66,12 +70,17 @@ class SignedInStrategy implements IAuthenticationStrategy {
 
 class RecordingAuthService implements IAuthService {
   readonly received: Array<Record<string, unknown>> = [];
+  readonly signCalls: string[] = [];
 
   async signIn(): Promise<Record<string, unknown>> {
+    this.signCalls.push('signIn');
+
     return {};
   }
 
   async signUp(): Promise<Record<string, unknown>> {
+    this.signCalls.push('signUp');
+
     return {};
   }
 
@@ -86,10 +95,11 @@ class RecordingAuthService implements IAuthService {
 }
 
 const mountAuthController = async (opts: {
-  service: RecordingAuthService;
+  service: IAuthService | RecordingAuthService;
   requireAuthenticatedSignUp?: boolean;
+  payload?: TDefineAuthControllerOpts['payload'];
 }): Promise<OpenAPIHono> => {
-  const { service, requireAuthenticatedSignUp } = opts;
+  const { service, requireAuthenticatedSignUp, payload } = opts;
 
   const application = new ChangePasswordApplication({
     scope: 'ChangePasswordApplication',
@@ -106,6 +116,7 @@ const mountAuthController = async (opts: {
   const AuthController = AuthControllerFactory.build({
     serviceKey: SERVICE_KEY,
     requireAuthenticatedSignUp,
+    payload,
   });
   application.controller(AuthController);
   await application.registerControllers();
@@ -144,6 +155,86 @@ describe('POST /auth/change-password', () => {
 
     expect(response.status).toBe(422);
     expect(service.received).toEqual([]);
+  });
+});
+
+describe('a malformed sign-in or sign-up body is refused before the service runs', () => {
+  afterEach(() => {
+    AuthenticationStrategyRegistry.getInstance().reset();
+  });
+
+  for (const path of ['/auth/sign-in', '/auth/sign-up']) {
+    test(`POST ${path}`, async () => {
+      const service = new RecordingAuthService();
+      const server = await mountAuthController({ service });
+
+      const response = await server.request(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ unexpected: true }),
+      });
+
+      expect(response.status).toBe(422);
+      expect(service.signCalls).toEqual([]);
+    });
+  }
+});
+
+describe('a custom request schema that adds fields to the base request', () => {
+  afterEach(() => {
+    AuthenticationStrategyRegistry.getInstance().reset();
+  });
+
+  test('compiles, and the extra field reaches a service typed with the wider request', async () => {
+    const WiderSignInSchema = SignInRequestSchema.extend({ tenant: z.string() });
+    type TWiderSignIn = z.infer<typeof WiderSignInSchema>;
+    const received: TWiderSignIn[] = [];
+
+    class WiderAuthService implements IAuthService<Env, TWiderSignIn> {
+      async signIn(_context: TContext, opts: TWiderSignIn): Promise<Record<string, unknown>> {
+        received.push(opts);
+
+        return {};
+      }
+
+      async signUp(): Promise<Record<string, unknown>> {
+        return {};
+      }
+
+      async changePassword(): Promise<Record<string, unknown>> {
+        return {};
+      }
+    }
+
+    const server = await mountAuthController({
+      service: new WiderAuthService(),
+      payload: {
+        signIn: {
+          request: { schema: WiderSignInSchema },
+          response: { schema: z.object({}) },
+        },
+      },
+    });
+    const body: TSignInRequest & { tenant: string } = {
+      identifier: { scheme: 'username', value: 'some_user' },
+      credential: { scheme: 'basic', value: 'some_password' },
+      tenant: 'acme',
+    };
+
+    const ok = await server.request('/auth/sign-in', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const withoutTenant = await server.request('/auth/sign-in', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ identifier: body.identifier, credential: body.credential }),
+    });
+
+    expect(ok.status).toBe(200);
+    expect(received).toEqual([body]);
+    expect(withoutTenant.status).toBe(422);
   });
 });
 

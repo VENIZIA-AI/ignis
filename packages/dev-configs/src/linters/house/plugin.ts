@@ -13,6 +13,7 @@ import { NoParentImportRule } from './no-parent-import.rule';
 import { NoReturnAwaitRule } from './no-return-await.rule';
 import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { NoSilentCatchRule } from './no-silent-catch.rule';
+import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
 import { NoUnbracedCaseRule } from './no-unbraced-case.rule';
 import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
 import { PreferHttpMethodRule } from './prefer-http-method.rule';
@@ -40,6 +41,7 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'no-return-await': NoReturnAwaitRule.RULE,
     'no-shadow-framework-type': NoShadowFrameworkTypeRule.RULE,
     'no-silent-catch': NoSilentCatchRule.RULE,
+    'no-typed-request-json': NoTypedRequestJsonRule.RULE,
     'no-unbraced-case': NoUnbracedCaseRule.RULE,
     'prefer-framework-api': PreferFrameworkApiRule.RULE,
     'prefer-http-method': PreferHttpMethodRule.RULE,

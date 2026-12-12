@@ -11,6 +11,7 @@ import { MaxParamsOwnRule } from './max-params-own.rule';
 import { NoAsyncHookCallbackRule } from './no-async-hook-callback.rule';
 import { NoLeakedRenderRule } from './no-leaked-render.rule';
 import { NoNewErrorRule } from './no-new-error.rule';
+import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
 import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
 import { PreferHttpMethodRule } from './prefer-http-method.rule';
@@ -47,6 +48,7 @@ const houseRuleConfigs: Linter.Config[] = [
     rules: {
       [MaxParamsOwnRule.NAME]: MaxParamsOwnRule.build(),
       [NoNewErrorRule.NAME]: NoNewErrorRule.build(),
+      [NoTypedRequestJsonRule.NAME]: NoTypedRequestJsonRule.build(),
       [NoShadowFrameworkTypeRule.NAME]: NoShadowFrameworkTypeRule.build(),
       [PreferTNullableRule.NAME]: PreferTNullableRule.build(),
       [PreferExecutionSleepRule.NAME]: PreferExecutionSleepRule.build(),

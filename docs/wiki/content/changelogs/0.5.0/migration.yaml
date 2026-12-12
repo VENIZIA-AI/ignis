@@ -1319,6 +1319,21 @@ execution-run-sync-value:
       - "Pin @venizia/ignis-helpers and @venizia/ignis to the release before this one."
   data: Nothing stored changes.
 
+delete-by-body-checked:
+  symbols: [deleteBy]
+  upgrade:
+    before: |-
+      DELETE /items   body: { "where": "everything" }   # passed on unchecked
+    after: |-
+      DELETE /items   body: { "where": { "status": "old" } }   # a { where? } filter, or no body and ?where=
+    steps:
+      - "Send the filter as { where: { ... } } in the body, or in the where query; a body that is not that shape answers 400."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+
 mail-verification-utility-removed:
   symbols: [MailVerificationUtility.getExpiryTime, MailVerificationUtility.getExpiryTimeInHours]
   upgrade:
