@@ -3,9 +3,14 @@ import { HTTP } from '@venizia/ignis-helpers/common';
 import type { MiddlewareHandler, NotFoundHandler } from 'hono';
 import { REQUEST_ID_KEY } from '../common';
 
+/** Set by {@link notFoundHandler} when no route matched, so {@link notFoundLogger} logs an unrouted path and not a route that answered 404 itself. */
+const UNROUTED_KEY = 'ignis.unrouted';
+
 /** Builds the application not-found handler: a 404 JSON body carrying the request id, path and url. It does not log; install {@link notFoundLogger}. */
 export const notFoundHandler = () => {
   const mw: NotFoundHandler = async (context) => {
+    context.set(UNROUTED_KEY, true);
+
     return context.json(
       {
         message: 'URL NOT FOUND',
@@ -22,7 +27,7 @@ export const notFoundHandler = () => {
 };
 
 /**
- * Logs, at warn level on `logger` (console when omitted), a request whose final answer is a 404, once the answer is final.
+ * Logs, at warn level on `logger` (console when omitted), a request that matched no route and whose final answer is still a 404.
  * Install it before a middleware that may replace the 404 (a 405), so one request leaves one line.
  */
 export const notFoundLogger = (opts: { logger?: ILogger }): MiddlewareHandler => {
@@ -34,7 +39,10 @@ export const notFoundLogger = (opts: { logger?: ILogger }): MiddlewareHandler =>
   return async (context, next) => {
     await next();
 
-    if (context.res.status === HTTP.ResultCodes.RS_4.NotFound) {
+    if (
+      context.get(UNROUTED_KEY) === true &&
+      context.res.status === HTTP.ResultCodes.RS_4.NotFound
+    ) {
       logger.warn(
         '[%s] URL NOT FOUND | path: %s | url: %s',
         context.get(REQUEST_ID_KEY),

@@ -2,6 +2,7 @@ import { RestApplication } from '@/base/applications/rest';
 import type { IApplicationInfo } from '@/base/applications/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, spyOn, test } from 'bun:test';
 
 class MethodNotAllowedApplication extends RestApplication {
@@ -42,6 +43,12 @@ const buildServer = async (opts?: { onWarn?: (line: string) => void }) => {
   const server = application.getServer();
   server.get('/items', (context) => context.json({ ok: true }));
   server.post('/items', (context) => context.json({ ok: true }));
+  server.get('/missing-record', () => {
+    throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'no such record' });
+  });
+  server.get('/returned-404', (context) =>
+    context.json({ gone: true }, HTTP.ResultCodes.RS_4.NotFound),
+  );
 
   return server;
 };
@@ -108,6 +115,18 @@ describe('one request, one log line', () => {
     expect(response.status).toBe(405);
     expect(lines).toHaveLength(1);
     expect(lines[0]).not.toContain('URL NOT FOUND');
+  });
+
+  test('a route that answers 404 itself is not logged as a URL that was not found', async () => {
+    const lines: string[] = [];
+    const server = await buildServer({ onWarn: (line) => lines.push(line) });
+
+    const thrown = await server.request('/missing-record');
+    const returned = await server.request('/returned-404');
+
+    expect(thrown.status).toBe(404);
+    expect(returned.status).toBe(404);
+    expect(lines.filter((line) => line.includes('URL NOT FOUND'))).toHaveLength(0);
   });
 
   test('an unknown path is logged once, as not found', async () => {
