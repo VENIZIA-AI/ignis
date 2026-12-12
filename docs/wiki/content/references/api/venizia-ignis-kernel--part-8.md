@@ -881,7 +881,7 @@ export type TDefineAuthControllerOpts = {
     payload?: {
         signIn?: {
             request: {
-                schema: TAnyObjectSchema;
+                schema: z.ZodType<TSignInRequest>;
             };
             response: {
                 schema: TAnyObjectSchema;
@@ -889,7 +889,7 @@ export type TDefineAuthControllerOpts = {
         };
         signUp?: {
             request: {
-                schema: TAnyObjectSchema;
+                schema: z.ZodType<TSignUpRequest>;
             };
             response: {
                 schema: TAnyObjectSchema;
@@ -897,7 +897,7 @@ export type TDefineAuthControllerOpts = {
         };
         changePassword?: {
             request: {
-                schema?: TAnyObjectSchema;
+                schema?: z.ZodType<TChangePasswordRequest>;
             };
             response: {
                 schema: TAnyObjectSchema;

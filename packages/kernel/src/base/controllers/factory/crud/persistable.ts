@@ -1,6 +1,7 @@
 import type { IdType } from '@/base/models';
 import type { AbstractEntity } from '@/base/models/base';
 import { RequestErrors } from '@/base/middlewares/common/errors';
+import { WhereQuerySchema } from '@/base/repositories/query-schemas';
 import type { TWhere } from '@venizia/ignis-filter';
 import type { TAnyObjectSchema } from '@/base/controllers/common/schema-builders';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -175,21 +176,31 @@ export abstract class PersistableCrudController<
   async deleteBy(opts: { context: TRouteContext<RouteEnv> }) {
     const { context } = opts;
     const { where: queryWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('query');
-    // Read, never validated: a declared body schema would gate the media type and answer 400 to a
-    // client that sends a content-type and no body. A body that is not JSON is simply not a `where`.
-    let body;
+    // Read here, not declared on the route: a declared body schema would gate the media type and answer
+    // 400 to a client that sends a content-type and no body. A body that is not JSON is simply not a `where`;
+    // a JSON body is checked, and one that is not `{ where? }` answers 400.
+    let raw: unknown;
 
     try {
-      const result = await context.req.json<{ where?: TWhere<TDataObject> }>();
-      body = result;
+      const parsed: unknown = await context.req.json();
+      raw = parsed;
       // eslint-disable-next-line @venizia/no-silent-catch -- a body that is not JSON is not a `where`; the bulk delete then relies on the query alone and nothing else is lost
     } catch {
-      body = undefined;
+      raw = undefined;
+    }
+
+    const body = raw === undefined ? undefined : WhereQuerySchema.safeParse(raw);
+
+    if (body && !body.success) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+        message: '[deleteBy] The request body must be JSON shaped { where?: filter }',
+      });
     }
 
     const resolved = this.resolveBulkWhere({
       context,
-      where: { fromQuery: queryWhere, fromBody: body?.where },
+      where: { fromQuery: queryWhere, fromBody: body?.data.where },
     });
 
     if (resolved.error !== undefined) {

@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-44 exports, 44 with TSDoc. 30 more are re-exported from other entries (listed at the end).
+45 exports, 45 with TSDoc. 30 more are re-exported from other entries (listed at the end).
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -127,6 +127,10 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nosilentcatchrule)
 
+## `NoTypedRequestJsonRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#notypedrequestjsonrule)
+
 ## `NoUnbracedCaseRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nounbracedcaserule)
@@ -141,7 +145,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `PreferFrameworkApiRule`
 
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#preferframeworkapirule)
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferframeworkapirule)
 
 ## `PreferHttpMethodRule`
 

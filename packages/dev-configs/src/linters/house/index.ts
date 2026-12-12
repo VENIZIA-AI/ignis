@@ -18,6 +18,7 @@ export * from './no-parent-import.rule';
 export * from './no-shadow-framework-type.rule';
 export * from './no-return-await.rule';
 export * from './no-silent-catch.rule';
+export * from './no-typed-request-json.rule';
 export * from './no-unbraced-case.rule';
 export * from './prefer-framework-api.rule';
 export * from './prefer-http-method.rule';
