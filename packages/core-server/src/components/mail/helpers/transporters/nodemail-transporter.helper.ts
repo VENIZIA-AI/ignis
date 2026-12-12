@@ -8,7 +8,7 @@ import type {
   TNodemailerConfig,
   TNodemailerModule,
 } from '../../common';
-import { MailAttachmentUtility } from '../../utilities/attachment.utility';
+import { MailAttachment } from '../../utilities/attachment';
 import { MailBodyUtility } from '../../utilities/body.utility';
 
 /** SMTP transport on `nodemailer`, with its file and URL access switched off. */
@@ -40,10 +40,10 @@ export class NodemailerTransportHelper extends BaseHelper implements IMailTransp
       MailBodyUtility.assertIsText({ message });
 
       // No root: MailService resolved paths already; one that reaches here is refused, not read.
-      let attachments: Awaited<ReturnType<typeof MailAttachmentUtility.resolve>> | undefined;
+      let attachments: Awaited<ReturnType<typeof MailAttachment.resolve>> | undefined;
 
       if (message.attachments) {
-        const resolved = await MailAttachmentUtility.resolve({ attachments: message.attachments });
+        const resolved = await MailAttachment.resolve({ attachments: message.attachments });
         attachments = resolved;
       }
 
@@ -73,7 +73,7 @@ export class NodemailerTransportHelper extends BaseHelper implements IMailTransp
       };
     } catch (error) {
       this.logger.for(this.send.name).error('Nodemailer send failed: %s', error);
-      MailAttachmentUtility.release({ attachments: message.attachments });
+      MailAttachment.release({ attachments: message.attachments });
 
       return {
         success: false,

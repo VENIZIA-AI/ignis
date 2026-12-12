@@ -162,7 +162,7 @@ const readConfinedFile = async (opts: {
   }
 };
 
-export class MailAttachmentUtility {
+export class MailAttachment {
   /**
    * Reads one attachment's bytes. A string `content` is raw text unless `encoding` says otherwise
    * (nodemailer's convention); `null` counts as absent. A `path` is read only inside
@@ -240,7 +240,7 @@ export class MailAttachmentUtility {
         });
       }
 
-      const bytes = await MailAttachmentUtility.readContent({
+      const bytes = await MailAttachment.readContent({
         attachment: { content, encoding, path },
         attachmentRoot,
         maxBytes,
@@ -284,7 +284,7 @@ export class MailAttachmentUtility {
         if (!content.locked) {
           content.cancel().catch((error) => {
             logger.warn(
-              '[MailAttachmentUtility.release] Cancelling a web stream failed | error: %s',
+              '[MailAttachment.release] Cancelling a web stream failed | error: %s',
               error,
             );
           });
