@@ -27,7 +27,7 @@ export class AuthenticateBindingKeys {
     CPRQ = TChangePasswordRequest,
   >(): TBindingKey<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>> {
     // A key built for `unknown` is the key of any `T`: the brand is bivariant. Same key text as `REST_OPTIONS`.
-    return BindingKeys.build<unknown>({ key: '@app/authenticate/rest-options' });
+    return BindingKeys.build<unknown>({ key: AuthenticateBindingKeys.REST_OPTIONS });
   }
 
   /** What an application binds for JWT or JWKS: the options with their `standard` (JWS or JWKS). */
