@@ -381,7 +381,7 @@
     },
     "packages/connectors": {
       "name": "@venizia/ignis-connectors",
-      "version": "0.5.0-28",
+      "version": "0.5.0-29",
       "dependencies": {
         "@venizia/ignis-filter": "workspace:*",
         "@venizia/ignis-helpers": "workspace:*",
@@ -426,7 +426,7 @@
     },
     "packages/core-server": {
       "name": "@venizia/ignis",
-      "version": "0.5.0-30",
+      "version": "0.5.0-31",
       "dependencies": {
         "@hono/bun": "^1.0.1",
         "@venizia/ignis-connectors": "workspace:*",
@@ -501,7 +501,7 @@
     },
     "packages/core-worker": {
       "name": "@venizia/ignis-worker",
-      "version": "0.5.0-26",
+      "version": "0.5.0-27",
       "dependencies": {
         "@venizia/ignis-helpers": "workspace:*",
         "@venizia/ignis-inversion": "workspace:*",
@@ -671,7 +671,7 @@
     },
     "packages/kernel": {
       "name": "@venizia/ignis-kernel",
-      "version": "0.5.0-26",
+      "version": "0.5.0-27",
       "dependencies": {
         "@venizia/ignis-filter": "workspace:*",
         "@venizia/ignis-helpers": "workspace:*",
