@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-372 exports, 372 with TSDoc. 94 more are re-exported from other entries (listed at the end).
+371 exports, 371 with TSDoc. 94 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -579,10 +579,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#ijwtverifyoptions)
 
-## `IMethodNotAllowedOptions`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imethodnotallowedoptions)
-
 ## `IMiddlewareConfigs`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imiddlewareconfigs)
@@ -593,7 +589,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessThroughSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccessthroughsettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccessthroughsettings)
 
 ## `IModelAccessWriteSettings`
 
@@ -829,15 +825,15 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `OpenApiSchemas`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#openapischemas)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#openapischemas)
 
 ## `OrderBySchema`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#orderbyschema)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#orderbyschema)
 
 ## `patch`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#patch)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#patch)
 
 ## `PersistableCrudController`
 

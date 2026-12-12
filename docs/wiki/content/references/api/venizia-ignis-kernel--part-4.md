@@ -1193,21 +1193,6 @@ export interface IJWTVerifyOptions {
 
 Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
 
-## `IMethodNotAllowedOptions`
-
-*interface*
-
-Options of the 405 middleware the framework installs after the body limit. Off unless `use` is `true`: a
-path that exists only under another method answers `404` as before.
-
-```ts
-export interface IMethodNotAllowedOptions {
-    use?: boolean;
-}
-```
-
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
-
 ## `IMiddlewareConfigs`
 
 *interface*
@@ -1225,8 +1210,6 @@ export interface IMiddlewareConfigs {
     csrf?: ICSRFOptions;
     /** Installed right after the request id, ahead of every other middleware, so none of them reads a body over it. */
     bodyLimit?: IBodyLimitOptions;
-    /** Off by default; `{ use: true }` installs Hono's `methodNotAllowed` after the body limit, so a known path called with the wrong method answers `405` with an `Allow` header. */
-    methodNotAllowed?: IMethodNotAllowedOptions;
     /** Typed only: the framework installs no ip restriction. Wire it in `setupMiddlewares()`. */
     ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
     [extra: string | symbol]: unknown;
@@ -1297,6 +1280,58 @@ export interface IModelAccessSettings {
     columns?: string[];
     /** What a restricted caller may write to the scope columns. See {@link IModelAccessWriteSettings}. */
     write?: IModelAccessWriteSettings;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
+
+## `IModelAccessThroughSettings`
+
+*interface*
+
+Row access for a child model that has no scope columns of its own: it inherits the scope of the parent a `one`
+relation points at. A parent that resolves no scope always denies the child: `onMissing` is not offered here, because
+`'allow'` would show the child's rows of every tenant while the parent shows none.
+
+**Example**
+```typescript
+import { model, ScopeThrough } from '@venizia/ignis';
+import { ModelFactory, one } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', {
+  id: serial('id').primaryKey(),
+  productId: integer('product_id').references(() => productTable.id),
+});
+const VariantBase = ModelFactory.defineEntity({ table: variantTable, relations: () => ({ product: one(productTable) }) });
+export @model({ settings: { access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) } } })
+class Variant extends VariantBase {}
+```
+
+**Example**
+```typescript
+// A hand-written entity declares the same relation by hand.
+import { ScopeThrough } from '@venizia/ignis';
+import { BaseEntity, one, RelationDeclarations } from '@venizia/ignis-connectors/postgres';
+import { integer, pgTable, serial } from 'drizzle-orm/pg-core';
+const productTable = pgTable('Product', { id: serial('id').primaryKey() });
+const variantTable = pgTable('Variant', { id: serial('id').primaryKey(), productId: integer('product_id').references(() => productTable.id) });
+const relations = { product: one(productTable) };
+class VariantBase extends BaseEntity<typeof variantTable> {
+  static override schema = variantTable;
+  static readonly relationDefinitions = relations;
+  static override relations = () => RelationDeclarations.toRelationConfigs({ relations });
+}
+const through = ScopeThrough.of({ entity: VariantBase, relation: 'product' });
+```
+
+```ts
+export interface IModelAccessThroughSettings {
+    through: ScopeThrough;
+    onMissing?: never;
+    resolve?: never;
+    columns?: never;
+    write?: never;
 }
 ```
 
