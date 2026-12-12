@@ -126,7 +126,7 @@ const probe = async (opts: {
     return new Response('unreachable');
   });
   application.onError(middleware.value());
-  application.notFound(notFoundHandler({ logger }));
+  application.notFound(notFoundHandler());
 
   const url = `http://ignis.internal${opts.path ?? REQUEST_PATH}`;
   const response = await application.request(new Request(url), undefined, opts.env);

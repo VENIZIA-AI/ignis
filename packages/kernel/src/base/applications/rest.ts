@@ -235,7 +235,7 @@ export abstract class RestApplication<
     );
 
     server.onError(this.buildErrorMiddleware().value());
-    server.notFound(notFoundHandler({ logger: this.logger, isLogged: false }));
+    server.notFound(notFoundHandler());
   }
 
   /** The configured `bodyLimit`, or the default one when none is configured. */
