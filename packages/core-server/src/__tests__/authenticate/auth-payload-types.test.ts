@@ -4,12 +4,15 @@ import { AuthControllerFactory } from '@/components/auth/authenticate/controller
 import { z } from '@hono/zod-openapi';
 import {
   AnyObjectSchema,
+  AuthenticateBindingKeys,
   BindingKeys,
+  Container,
   BindingNamespaces,
   type TAuthenticationRestOptions,
   type TChangePasswordRequest,
   type TDefineAuthControllerOpts,
   type TSignInRequest,
+  type TSignUpRequest,
 } from '@venizia/ignis-kernel';
 import { describe, expect, expectTypeOf, test } from 'bun:test';
 
@@ -61,7 +64,8 @@ describe('auth controller payload request schemas', () => {
     expect(typeof AuthController).toBe('function');
   });
 
-  test('the component option type carries the same body types', () => {
+  test('custom bodies bind and resolve through the container key', () => {
+    const container = new Container();
     const rest: TAuthenticationRestOptions<
       TSignInRequest,
       { username: string; credential: string },
@@ -79,7 +83,46 @@ describe('auth controller payload request schemas', () => {
       },
     };
 
-    expect(rest.useAuthController).toBe(true);
+    container
+      .bind<
+        TAuthenticationRestOptions<
+          TSignInRequest,
+          { username: string; credential: string },
+          TPinChangePassword
+        >
+      >({
+        key: AuthenticateBindingKeys.restOptions<
+          TSignInRequest,
+          { username: string; credential: string },
+          TPinChangePassword
+        >(),
+      })
+      .toValue(rest);
+
+    const resolved = container.get({
+      key: AuthenticateBindingKeys.restOptions<
+        TSignInRequest,
+        { username: string; credential: string },
+        TPinChangePassword
+      >(),
+    });
+
+    expect(resolved).toBe(rest);
+    expect(AuthenticateBindingKeys.restOptions()).toBe(AuthenticateBindingKeys.REST_OPTIONS);
+  });
+
+  test('the default key still rejects custom bodies', () => {
+    const container = new Container();
+    const rest: TAuthenticationRestOptions<TSignInRequest, TSignUpRequest, TPinChangePassword> = {
+      useAuthController: false,
+    };
+
+    container
+      .bind<TAuthenticationRestOptions<TSignInRequest, TSignUpRequest, TPinChangePassword>>({
+        // @ts-expect-error REST_OPTIONS names the built-in bodies; custom ones use restOptions<...>()
+        key: AuthenticateBindingKeys.REST_OPTIONS,
+      })
+      .toValue(rest);
   });
 
   test('a schema of the wrong body type is still rejected', () => {

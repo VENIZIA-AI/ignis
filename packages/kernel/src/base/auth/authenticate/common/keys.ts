@@ -1,4 +1,5 @@
-import { BindingKeys } from '@/helpers/inversion';
+import { BindingKeys, type TBindingKey } from '@/helpers/inversion';
+import type { TChangePasswordRequest, TSignInRequest, TSignUpRequest } from '../../models/requests';
 import type {
   IJWKSIssuerOptions,
   IJWKSVerifierOptions,
@@ -18,6 +19,16 @@ export class AuthenticateBindingKeys {
   static readonly REST_OPTIONS = BindingKeys.build<TAuthenticationRestOptions>({
     key: '@app/authenticate/rest-options',
   });
+
+  /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
+  static restOptions<
+    SIRQ = TSignInRequest,
+    SURQ = TSignUpRequest,
+    CPRQ = TChangePasswordRequest,
+  >(): TBindingKey<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>> {
+    // A key built for `unknown` is the key of any `T`: the brand is bivariant. Same key text as `REST_OPTIONS`.
+    return BindingKeys.build<unknown>({ key: AuthenticateBindingKeys.REST_OPTIONS });
+  }
 
   /** What an application binds for JWT or JWKS: the options with their `standard` (JWS or JWKS). */
   static readonly JWT_OPTIONS = BindingKeys.build<TJWTTokenServiceOptions>({
