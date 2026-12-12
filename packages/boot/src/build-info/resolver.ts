@@ -33,7 +33,8 @@ export class BuildInfoResolver extends BaseHelper {
 
   async resolve(opts?: { root?: string }): Promise<TBuildStamp> {
     const root = resolve(opts?.root ?? process.cwd());
-    const manifest = this.resolveManifest({ root });
+    const raw = this.readPackage({ file: resolve(root, 'package.json') });
+    const manifest = this.resolveManifest({ raw });
 
     // Independent processes; sequencing them would double the latency of the common case for nothing.
     const [gitCommit, gitBranch] = await Promise.all([
@@ -63,7 +64,7 @@ export class BuildInfoResolver extends BaseHelper {
       builtAt:
         this.resolveEnvironmentValue({ keys: BuildInfoEnvironmentKeys.BUILT_AT }) ??
         new Date().toISOString(),
-      frameworks: this.resolveFrameworks({ root }),
+      frameworks: this.resolveFrameworks({ root, raw }),
     };
   }
 
@@ -110,8 +111,11 @@ export class BuildInfoResolver extends BaseHelper {
   }
 
   /** `JSON.parse` promises nothing about the shape, so a manifest holding `{ "name": 42 }` must not become a numeric `service`. */
-  private resolveManifest(opts: { root: string }): { name?: string; version?: string } {
-    const manifest = this.readPackage({ file: resolve(opts.root, 'package.json') });
+  private resolveManifest(opts: { raw: Record<string, unknown> }): {
+    name?: string;
+    version?: string;
+  } {
+    const manifest = opts.raw;
 
     return {
       name: typeof manifest.name === 'string' ? manifest.name : undefined,
@@ -124,9 +128,11 @@ export class BuildInfoResolver extends BaseHelper {
    * read from the `package.json` of the nearest `node_modules/<name>` above `root` (a hoisted install sits in a
    * parent). A package that is not installed, or whose manifest has no version, is left out.
    */
-  private resolveFrameworks(opts: { root: string }): Record<string, string> {
-    const { root } = opts;
-    const manifest = this.readPackage({ file: resolve(root, 'package.json') });
+  private resolveFrameworks(opts: {
+    root: string;
+    raw: Record<string, unknown>;
+  }): Record<string, string> {
+    const { root, raw: manifest } = opts;
     const names = new Set<string>();
 
     for (const group of [manifest.dependencies, manifest.devDependencies]) {
