@@ -105,12 +105,58 @@ export class NumericDefinition {
 
     const units = NumericMath.rescale({ units: total, from: scale, to: digit, rounding });
 
-    return this.create({
-      units,
-      definition:
-        digit === this.digit
-          ? this
-          : new NumericDefinition({ digit, rounding: this.rounding, create: this.create }),
+    return this.create({ units, definition: this.atDigit({ digit }) });
+  }
+
+  /**
+   * Reads a float, the explicit lossy entry: the number's shortest decimal text (`0.1 + 0.2` is
+   * `'0.30000000000000004'`) is parsed and rounded once to `digit` with this definition's rounding.
+   * `NaN`, `Infinity` and anything that is not a number throw.
+   */
+  fromNumber(opts: { input: number }): Numeric {
+    const { input } = opts;
+
+    if (typeof input !== 'number' || !Number.isFinite(input)) {
+      throw getError({
+        error: NumericErrors.NUMBER_INVALID,
+        message: '[Numeric.fromNumber] input must be a finite number',
+      });
+    }
+
+    return this.parse({
+      input: NumericDefinition.toPlainText({ value: input }),
+      rounding: this.rounding,
     });
+  }
+
+  /** This definition when `digit` is its own, else one with the same rounding at `digit`. */
+  atDigit(opts: { digit: number }): NumericDefinition {
+    if (opts.digit === this.digit) {
+      return this;
+    }
+
+    return new NumericDefinition({
+      digit: opts.digit,
+      rounding: this.rounding,
+      create: this.create,
+    });
+  }
+
+  /** `String(number)` writes an exponent past 1e21 and below 1e-6, which `parse` refuses: this writes it out. */
+  private static toPlainText(opts: { value: number }): string {
+    const [mantissa = '', exponent = '0'] = String(opts.value).split('e');
+    const isNegative = mantissa.startsWith('-');
+    const [whole = '', fraction = ''] = (isNegative ? mantissa.slice(1) : mantissa).split('.');
+    const digits = `${whole}${fraction}`;
+    const point = whole.length + Number(exponent);
+    let text = `${digits.slice(0, point)}.${digits.slice(point)}`;
+
+    if (point <= 0) {
+      text = `0.${'0'.repeat(-point)}${digits}`;
+    } else if (point >= digits.length) {
+      text = `${digits}${'0'.repeat(point - digits.length)}`;
+    }
+
+    return isNegative ? `-${text}` : text;
   }
 }

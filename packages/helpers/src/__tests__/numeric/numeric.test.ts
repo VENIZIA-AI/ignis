@@ -68,6 +68,30 @@ describe('every refusal is an ApplicationError with a stable code and a 4xx', ()
       () => NumericMath.divide({ numerator: 1n, denominator: 0n, rounding: NumericRounding.DOWN }),
       'numeric.division_by_zero',
     ],
+    [
+      'a ratio over zero',
+      () =>
+        Money.parse({ input: '1' }).ratio({
+          num: Whole.parse({ input: '1' }),
+          den: Whole.parse({ input: '0' }),
+        }),
+      'numeric.division_by_zero',
+    ],
+    [
+      'a NaN to fromNumber',
+      () => Money.fromNumber({ input: Number.NaN }),
+      'numeric.number_invalid',
+    ],
+    [
+      'a step of zero',
+      () => Money.parse({ input: '1' }).roundToStep({ step: Money.parse({ input: '0' }) }),
+      'numeric.step_invalid',
+    ],
+    [
+      'a digit in round',
+      () => Money.parse({ input: '1' }).round({ digit: 129 }),
+      'numeric.digit_invalid',
+    ],
   ];
 
   for (const [name, task, code] of cases) {
@@ -303,5 +327,219 @@ describe('compare, eq, min, max', () => {
     expect(a.min({ other: c })).toBe(a);
     expect(a.max({ other: c })).toBe(c);
     expect(a.max({ other: c }).toString()).toBe('1.1001');
+  });
+});
+
+describe('mul', () => {
+  test('is the exact product, rounded once to the left digit', () => {
+    const a = Money.parse({ input: '1.2345' });
+    const b = Money.parse({ input: '2.5' });
+
+    expect(a.mul({ by: b }).toString()).toBe('3.0863');
+    expect(a.mul({ by: b, rounding: NumericRounding.DOWN }).toString()).toBe('3.0862');
+    expect(a.mul({ by: b, digit: 5 }).toString()).toBe('3.08625');
+    expect(a.mul({ by: b, digit: 5 }).digit).toBe(5);
+    expect(a.neg().mul({ by: b }).toString()).toBe('-3.0863');
+    expect(a.neg().mul({ by: b, rounding: NumericRounding.HALF_UP }).toString()).toBe('-3.0862');
+  });
+
+  test('operands of any digit, up to 128 each', () => {
+    const Wide = Numeric.define({ digit: 128, rounding: NumericRounding.HALF_EVEN });
+    const half = Wide.parse({ input: '0.5' });
+
+    expect(half.mul({ by: half }).toString()).toBe(`0.25${'0'.repeat(126)}`);
+    expect(
+      Whole.parse({ input: '3' })
+        .mul({ by: Money.parse({ input: '0.5' }) })
+        .toString(),
+    ).toBe('2');
+  });
+});
+
+describe('ratio', () => {
+  test('this * num / den in one rounding', () => {
+    const hundred = Money.parse({ input: '100' });
+    const one = Whole.parse({ input: '1' });
+    const two = Whole.parse({ input: '2' });
+    const three = Whole.parse({ input: '3' });
+
+    expect(hundred.ratio({ num: one, den: three }).toString()).toBe('33.3333');
+    expect(hundred.ratio({ num: two, den: three }).toString()).toBe('66.6667');
+    // Two roundings would give 3: 5 / 10 = 0.5 -> 1, then * 3.
+    expect(
+      Whole.parse({ input: '5' })
+        .ratio({ num: three, den: Whole.parse({ input: '10' }) })
+        .toString(),
+    ).toBe('2');
+  });
+
+  test('a negative den flips the sign, a zero den throws', () => {
+    const Cents = Numeric.define({ digit: 2, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
+
+    expect(
+      Cents.parse({ input: '10' })
+        .ratio({ num: Whole.parse({ input: '1' }), den: Whole.parse({ input: '-4' }) })
+        .toString(),
+    ).toBe('-2.50');
+    expect(
+      refusal(() =>
+        Cents.parse({ input: '0' }).ratio({
+          num: Whole.parse({ input: '0' }),
+          den: Cents.parse({ input: '0' }),
+        }),
+      ),
+    ).toContain('division by zero');
+  });
+
+  test('a percent and the tax inside a gross amount', () => {
+    const Cents = Numeric.define({ digit: 2, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
+    const hundredPercent = Whole.parse({ input: '100' });
+    const one = Whole.parse({ input: '1' });
+
+    expect(
+      Cents.parse({ input: '250' })
+        .ratio({ num: Money.parse({ input: '12.5' }), den: hundredPercent })
+        .toString(),
+    ).toBe('31.25');
+    expect(
+      Cents.parse({ input: '19.99' })
+        .ratio({ num: Money.parse({ input: '7.5' }), den: hundredPercent })
+        .toString(),
+    ).toBe('1.50');
+    expect(
+      Cents.parse({ input: '19.99' })
+        .ratio({
+          num: Money.parse({ input: '7.5' }),
+          den: hundredPercent,
+          rounding: NumericRounding.DOWN,
+        })
+        .toString(),
+    ).toBe('1.49');
+
+    const gross = Cents.parse({ input: '100' });
+    const rate = Cents.parse({ input: '0.08' });
+    const tax = gross.ratio({ num: rate, den: one.add({ other: rate, digit: 2 }) });
+
+    expect(tax.toString()).toBe('7.41');
+    expect(gross.sub({ other: tax }).toString()).toBe('92.59');
+    expect(
+      Cents.parse({ input: '110' })
+        .ratio({ num: Cents.parse({ input: '0.1' }), den: Cents.parse({ input: '1.1' }) })
+        .toString(),
+    ).toBe('10.00');
+  });
+});
+
+describe('round', () => {
+  test('rounds once to the named digit with the value rounding or the one passed', () => {
+    expect(Money.parse({ input: '1.2345' }).round({ digit: 2 }).toString()).toBe('1.23');
+    expect(Money.parse({ input: '1.2350' }).round({ digit: 2 }).toString()).toBe('1.24');
+    expect(
+      Money.parse({ input: '1.2250' })
+        .round({ digit: 2, rounding: NumericRounding.HALF_EVEN })
+        .toString(),
+    ).toBe('1.22');
+    expect(
+      Money.parse({ input: '1.2350' })
+        .round({ digit: 2, rounding: NumericRounding.HALF_EVEN })
+        .toString(),
+    ).toBe('1.24');
+    expect(Money.parse({ input: '-1.2350' }).round({ digit: 2 }).toString()).toBe('-1.24');
+    expect(Money.parse({ input: '1.2345' }).round({ digit: 6 }).toString()).toBe('1.234500');
+    expect(Money.parse({ input: '1.2345' }).round({ digit: 2 }).digit).toBe(2);
+    expect(refusal(() => Money.parse({ input: '1' }).round({ digit: -1 }))).toContain('digit');
+  });
+});
+
+describe('roundToStep', () => {
+  const Cents = Numeric.define({ digit: 2, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
+  const nickel = Cents.parse({ input: '0.05' });
+
+  test('rounds to the nearest multiple of the step at the value digit', () => {
+    expect(Cents.parse({ input: '12.37' }).roundToStep({ step: nickel }).toString()).toBe('12.35');
+    expect(Cents.parse({ input: '12.38' }).roundToStep({ step: nickel }).toString()).toBe('12.40');
+    expect(Cents.parse({ input: '-12.38' }).roundToStep({ step: nickel }).toString()).toBe(
+      '-12.40',
+    );
+    expect(Money.parse({ input: '12.375' }).roundToStep({ step: nickel }).toString()).toBe(
+      '12.4000',
+    );
+    expect(
+      Money.parse({ input: '12.375' })
+        .roundToStep({ step: nickel, rounding: NumericRounding.HALF_EVEN })
+        .toString(),
+    ).toBe('12.4000');
+    expect(
+      Money.parse({ input: '12.375' })
+        .roundToStep({ step: nickel, rounding: NumericRounding.DOWN })
+        .toString(),
+    ).toBe('12.3500');
+    expect(
+      Cents.parse({ input: '12.5' })
+        .roundToStep({ step: Whole.parse({ input: '1' }) })
+        .toString(),
+    ).toBe('13.00');
+  });
+
+  test('a step with zeros past the value digit is accepted', () => {
+    const step = Numeric.define({ digit: 3, rounding: NumericRounding.DOWN }).parse({
+      input: '0.050',
+    });
+
+    expect(Cents.parse({ input: '12.37' }).roundToStep({ step }).toString()).toBe('12.35');
+  });
+
+  test('a step not above zero, or finer than the value digit, is refused', () => {
+    const value = Cents.parse({ input: '12.37' });
+    const fine = Numeric.define({ digit: 3, rounding: NumericRounding.DOWN }).parse({
+      input: '0.005',
+    });
+
+    for (const step of [Cents.parse({ input: '0' }), Cents.parse({ input: '-0.05' }), fine]) {
+      expect(failureOf(() => value.roundToStep({ step })).normalized.code).toBe(
+        'numeric.step_invalid',
+      );
+    }
+  });
+});
+
+describe('fromNumber', () => {
+  test('reads the shortest decimal text of the number, rounded once with the definition rounding', () => {
+    expect(Money.fromNumber({ input: 0.1 + 0.2 }).toString()).toBe('0.3000');
+    expect(Money.fromNumber({ input: 1e21 }).toString()).toBe('1000000000000000000000.0000');
+    expect(Money.fromNumber({ input: 1.5e-7 }).toString()).toBe('0.0000');
+    expect(
+      Numeric.define({ digit: 8, rounding: NumericRounding.DOWN })
+        .fromNumber({ input: 1.5e-7 })
+        .toString(),
+    ).toBe('0.00000015');
+    expect(Money.fromNumber({ input: 5e-324 }).toString()).toBe('0.0000');
+    expect(Money.fromNumber({ input: -0 }).toString()).toBe('0.0000');
+    expect(Money.fromNumber({ input: -1.23456 }).toString()).toBe('-1.2346');
+    expect(
+      Numeric.define({ digit: 2, rounding: NumericRounding.HALF_AWAY_FROM_ZERO })
+        .fromNumber({ input: 123.456 })
+        .toString(),
+    ).toBe('123.46');
+    expect(
+      Numeric.define({ digit: 0, rounding: NumericRounding.HALF_EVEN })
+        .fromNumber({ input: 2.5 })
+        .toString(),
+    ).toBe('2');
+    expect(Whole.fromNumber({ input: -1.5e21 }).toString()).toBe('-1500000000000000000000');
+  });
+
+  test('NaN, Infinity and what is not a number are refused', () => {
+    for (const input of [
+      Number.NaN,
+      Number.POSITIVE_INFINITY,
+      Number.NEGATIVE_INFINITY,
+      '1' as never,
+      1n as never,
+    ]) {
+      expect(failureOf(() => Money.fromNumber({ input })).normalized.code).toBe(
+        'numeric.number_invalid',
+      );
+    }
   });
 });

@@ -37,8 +37,57 @@ export const NumericErrors = {
     statusCode: HTTP.ResultCodes.RS_4.BadRequest,
     category: ErrorScopes.VALIDATION,
   },
+  /** A division by zero: `ratio` with a zero `den`. */
   DIVISION_BY_ZERO: {
     message: { text: 'Division by zero', code: 'numeric.division_by_zero' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** `fromNumber` got something that is not a finite number: `NaN`, `Infinity` or another type. */
+  NUMBER_INVALID: {
+    message: { text: 'The input is not a finite number', code: 'numeric.number_invalid' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** A `step` is not above zero, or it has more decimals than the value it rounds. */
+  STEP_INVALID: {
+    message: { text: 'The step is not valid', code: 'numeric.step_invalid' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** `allocate` got a `tie` that is not one of `NumericAllocationTie`. */
+  TIE_INVALID: {
+    message: { text: 'The tie is not valid', code: 'numeric.tie_invalid' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** `allocate` got a negative weight. */
+  WEIGHT_INVALID: {
+    message: { text: 'A weight is negative', code: 'numeric.weight_invalid' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** `allocate` got a total that is not zero and no weight above zero to share it by. */
+  NO_WEIGHT: {
+    message: { text: 'No weight is above zero', code: 'numeric.no_weight' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** `settle` got a negative part. */
+  AMOUNT_INVALID: {
+    message: { text: 'A part is negative', code: 'numeric.amount_invalid' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** `settle` got a `start` that is not one value per part, each zero or above and a multiple of the step. */
+  START_INVALID: {
+    message: { text: 'The start is not valid', code: 'numeric.start_invalid' },
+    statusCode: HTTP.ResultCodes.RS_4.BadRequest,
+    category: ErrorScopes.VALIDATION,
+  },
+  /** `settle` got a target that is negative or not a multiple of the step, or one the parts cannot reach. */
+  TARGET_INVALID: {
+    message: { text: 'The target is not valid', code: 'numeric.target_invalid' },
     statusCode: HTTP.ResultCodes.RS_4.BadRequest,
     category: ErrorScopes.VALIDATION,
   },
