@@ -35,7 +35,7 @@ export declare class StaticAssetControllerFactory {
             }>(opts: {
                 context: RequestContext;
                 payload: ResponseData;
-            }): ResponseData | import("@venizia/ignis-inversion").TNullable<ResponseSchema>;
+            }): ResponseData | NonNullable<ResponseSchema> | null;
             getRequestedExtras(opts: {
                 context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
             }): Array<import("@venizia/ignis-kernel").IRequestedExtra>;
@@ -90,10 +90,10 @@ export declare class StaticAssetControllerFactory {
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
                 };
                 extra: Record<string, import("@venizia/ignis-kernel").TResponseExtra>;
-            }): Promise<R | {
+            }): Promise<{
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
-            } | {
+            } | NonNullable<R> | {
                 count: number;
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
@@ -101,7 +101,7 @@ export declare class StaticAssetControllerFactory {
                 data: import("@venizia/ignis-inversion").TNullable<R>;
                 extra: Record<string, unknown>;
                 count?: undefined;
-            } | null | undefined>;
+            } | null>;
             setListHeaders(opts: {
                 context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
                 count: number;

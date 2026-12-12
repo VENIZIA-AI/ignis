@@ -85,7 +85,7 @@ export class AuthControllerFactory {
             const body = context.req.valid('json');
             const rs = await this.service.signIn(context, body);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -113,7 +113,7 @@ export class AuthControllerFactory {
             const body = context.req.valid('json');
             const rs = await this.service.signUp(context, body);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -139,7 +139,7 @@ export class AuthControllerFactory {
             const body = context.req.valid('json');
             const rs = await this.service.changePassword(context, body);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -165,7 +165,7 @@ export class AuthControllerFactory {
 
             const rs = await this.service.refreshToken(context);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -218,7 +218,7 @@ export class AuthControllerFactory {
               rs = Object.assign({}, currentUser, { userInformation });
             }
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -243,7 +243,7 @@ export class AuthControllerFactory {
 
             const rs = await this.service.getUserInformation(context, {});
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
       }
