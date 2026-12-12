@@ -19,4 +19,5 @@ export class NumericRounding extends ConstClass {
   static readonly UP = 'up';
 }
 
+/** One of the `NumericRounding` values: `'half-up'`, `'half-away-from-zero'`, `'half-even'`, `'down'` or `'up'`. */
 export type TNumericRounding = TConstValue<typeof NumericRounding>;
