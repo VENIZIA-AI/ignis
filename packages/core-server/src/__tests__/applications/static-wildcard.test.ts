@@ -32,7 +32,8 @@ class StaticApplication extends BaseApplication {
 let folder = '';
 
 beforeAll(async () => {
-  folder = await mkdtemp(join(process.cwd(), '..', '..', 'tmp', 'static-wildcard-'));
+  const made = await mkdtemp(join(process.cwd(), '..', '..', 'tmp', 'static-wildcard-'));
+  folder = made;
   await mkdir(join(folder, 'a'), { recursive: true });
   await mkdir(join(folder, 'files', 'a'), { recursive: true });
   await Bun.write(join(folder, 'files', 'a', 'b.txt'), 'UNDER_FILES');
@@ -58,8 +59,13 @@ describe('static() with a wildcard path', () => {
   test("'/*' serves nested files and leaves a route registered after it reachable", async () => {
     const server = build({});
 
-    expect(await (await server.request('/a/b.txt')).text()).toBe('NESTED');
-    expect(await (await server.request('/api/ping')).json()).toEqual({ pong: true });
+    const nested = await server.request('/a/b.txt');
+    const ping = await server.request('/api/ping');
+    const nestedText = await nested.text();
+    const pingBody: unknown = await ping.json();
+
+    expect(nestedText).toBe('NESTED');
+    expect(pingBody).toEqual({ pong: true });
   });
 
   test("'/files/*' serves a nested path under the prefix and nothing outside it", async () => {
@@ -73,7 +79,9 @@ describe('static() with a wildcard path', () => {
     const outside = await server.request('/other/a/b.txt');
 
     // The folder is read under the full request path, so '/files/a/b.txt' is <folder>/files/a/b.txt.
-    expect(await nested.text()).toBe('UNDER_FILES');
+    const nestedText = await nested.text();
+
+    expect(nestedText).toBe('UNDER_FILES');
     expect(missing.status).toBe(404);
     expect(outside.status).toBe(404);
   });

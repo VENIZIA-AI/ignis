@@ -131,6 +131,8 @@ describe('an auth route whose service answers nothing', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toBeNull();
+    const payload: unknown = await response.json();
+
+    expect(payload).toBeNull();
   });
 });
