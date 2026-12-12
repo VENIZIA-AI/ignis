@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis/mail, from the built declarations (
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-77 exports, 77 with TSDoc.
+76 exports, 76 with TSDoc.
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -239,10 +239,6 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailtypeutility)
 
-## `MailVerificationUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailverificationutility)
-
 ## `NodemailerTransportHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#nodemailertransporthelper)
@@ -269,7 +265,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `TemplateEngineService`
 
-*class* - [Declaration](/references/api/venizia-ignis-mail--part-2#templateengineservice)
+*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#templateengineservice)
 
 ## `TGetMailQueueExecutorFn`
 
