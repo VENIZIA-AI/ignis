@@ -842,3 +842,36 @@ describe('MessageTemplate.render', () => {
     });
   });
 });
+
+/** Hono 5 hands `onError` an `Error` with the thrown value as its `cause`; a string is kept as the message. */
+describe('a thrown value that is not an Error', () => {
+  const SECRET = 'postgres://admin:hunter2@db.internal/orders';
+
+  test.each([
+    ['a string', () => SECRET],
+    ['a plain object', () => ({ dsn: SECRET, code: 'E_RAW' })],
+    ['null', () => null],
+    ['a number', () => 42],
+  ])(
+    '%s is the 500 envelope with nothing of it in the body, logged like any unexpected error',
+    async (_label, value) => {
+      const { status, contentType, body, logger } = await probe({
+        thrower: () => {
+          throw value();
+        },
+      });
+
+      expect(status).toBe(HTTP.ResultCodes.RS_5.InternalServerError);
+      expect(contentType).toContain(HTTP.HeaderValues.APPLICATION_JSON);
+      expect(body.message).toBe('Internal Server Error');
+      expect(body.requestId).toBe(REQUEST_ID);
+      expect(JSON.stringify(body)).not.toContain('hunter2');
+      expect(JSON.stringify(body)).not.toContain('E_RAW');
+      const baseline = await probe({ thrower: throwUnexpected });
+
+      expect(logger.lines.map((line) => line.sink)).toEqual(
+        baseline.logger.lines.map((line) => line.sink),
+      );
+    },
+  );
+});

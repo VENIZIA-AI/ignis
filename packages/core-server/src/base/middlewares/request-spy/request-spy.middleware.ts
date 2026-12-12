@@ -112,7 +112,7 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
       const clientIp = incomingIp ?? forwardedIp ?? 'unknown';
       // `code` and `state` are credentials in an OAuth callback and too common as plain names to mask everywhere.
       const query = Object.fromEntries(
-        Object.entries(req.query() ?? {}).map(([key, value]) => {
+        Object.entries(req.query()).map(([key, value]) => {
           return [
             key,
             RequestSpyMiddleware.CALLBACK_PARAMETERS.has(key.toLowerCase()) ? REDACTED : value,

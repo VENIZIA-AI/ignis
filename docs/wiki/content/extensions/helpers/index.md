@@ -51,7 +51,7 @@ this package that are already browser-safe.
 |---|---|
 | `@venizia/ignis-helpers/common` | Constants and pure types: `HTTP`, `GRPC`, `TConstValue`, the duration and mime tables, the redaction helpers |
 | `@venizia/ignis-helpers/core` | Browser-safe runtime classes: `BaseHelper`, `RetryUtility`, `UrlPolicy`, `ECDH` and more (listed below the table) |
-| `@venizia/ignis-helpers/numeric` | `Numeric` and `NumericRounding` alone - see [Numeric](./numeric/) |
+| `@venizia/ignis-helpers/numeric` | `Numeric`, `NumericRounding`, `NumericAllocation` and `NumericAllocationTie` alone - see [Numeric](./numeric/) |
 | `@venizia/ignis-helpers/temporal` | `TemporalHelper` and its adapters alone |
 | `@venizia/ignis-helpers/uuid` | `UuidV4Generator`, `UuidV5Generator`, `UuidV7Generator` and `UuidHelper` alone - see [UID](./uid/) |
 

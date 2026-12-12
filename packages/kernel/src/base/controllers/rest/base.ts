@@ -87,7 +87,8 @@ export abstract class BaseRestController<
       return payload;
     }
 
-    return payload.data;
+    // Hono 5 throws on `c.json(undefined)`; a missing row or a void write answers `null`.
+    return payload.data ?? null;
   }
 
   /** `x-request-extra`, parsed: `name`, `-name` (a default switched off) and `name(key,key)`. */

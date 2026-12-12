@@ -21,3 +21,15 @@ export class NumericRounding extends ConstClass {
 
 /** One of the `NumericRounding` values: `'half-up'`, `'half-away-from-zero'`, `'half-even'`, `'down'` or `'up'`. */
 export type TNumericRounding = TConstValue<typeof NumericRounding>;
+
+/**
+ * Which part takes a leftover unit in `NumericAllocation.allocate` when two remainders are equal: the
+ * earlier part (`FIRST`) or the later one (`LAST`).
+ */
+export class NumericAllocationTie extends ConstClass {
+  static readonly FIRST = 'first';
+  static readonly LAST = 'last';
+}
+
+/** One of the `NumericAllocationTie` values: `'first'` or `'last'`. */
+export type TNumericAllocationTie = TConstValue<typeof NumericAllocationTie>;

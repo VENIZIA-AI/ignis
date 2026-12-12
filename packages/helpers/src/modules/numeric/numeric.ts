@@ -1,5 +1,7 @@
+import { getError } from '../error';
 import { NumericDefinition } from './definition';
 import { type TNumericRounding } from './common/constants';
+import { NumericErrors } from './common/errors';
 import { NumericMath } from './common/math';
 
 /** What a single call may change: the digits of its result, and how the one rounding at the end goes. */
@@ -117,16 +119,97 @@ export class Numeric {
     return this.compare(opts) >= 0 ? this : opts.other;
   }
 
+  /** The exact product, rounded once. */
+  mul(opts: { by: Numeric } & TNumericOverrides): Numeric {
+    const { by } = opts;
+    const { digit, rounding } = this.resolve({ overrides: opts, scope: 'Numeric.mul' });
+    const units = NumericMath.rescale({
+      units: this.units * by.units,
+      from: this.digit + by.digit,
+      to: digit,
+      rounding,
+    });
+
+    return this.build({ units, digit });
+  }
+
+  /**
+   * `this * num / den`, rounded once: a share, a percent (`den` 100) or the tax inside a gross amount
+   * (`num` the rate, `den` 1 + the rate). A zero `den` throws.
+   */
+  ratio(opts: { num: Numeric; den: Numeric } & TNumericOverrides): Numeric {
+    const { num, den } = opts;
+    const { digit, rounding } = this.resolve({ overrides: opts, scope: 'Numeric.ratio' });
+    const units = NumericMath.divide({
+      numerator: this.units * num.units * NumericMath.pow10({ digit: den.digit + digit }),
+      denominator: den.units * NumericMath.pow10({ digit: this.digit + num.digit }),
+      rounding,
+    });
+
+    return this.build({ units, digit });
+  }
+
+  /** The value at `digit` decimals, rounded once with `rounding` (this value's by default). */
+  round(opts: { digit: number; rounding?: TNumericRounding }): Numeric {
+    const { digit, rounding } = this.resolve({ overrides: opts, scope: 'Numeric.round' });
+    const units = NumericMath.rescale({ units: this.units, from: this.digit, to: digit, rounding });
+
+    return this.build({ units, digit });
+  }
+
+  /**
+   * The nearest multiple of `step` by `rounding` (this value's by default), at this value's digit:
+   * `12.37` to a step of `0.05` is `12.35`. A step that is not above zero, or that has more decimals than
+   * this value can write, throws.
+   */
+  roundToStep(opts: { step: Numeric; rounding?: TNumericRounding }): Numeric {
+    const { step } = opts;
+    const { rounding } = this.resolve({ overrides: opts, scope: 'Numeric.roundToStep' });
+    const scale = Math.max(this.digit, step.digit);
+    const grain = NumericMath.pow10({ digit: scale - this.digit });
+    const size = step.units * NumericMath.pow10({ digit: scale - step.digit });
+
+    if (size <= 0n || size % grain !== 0n) {
+      throw getError({
+        error: NumericErrors.STEP_INVALID,
+        message: `[Numeric.roundToStep] step must be above zero and have at most ${this.digit} decimals`,
+      });
+    }
+
+    const count = NumericMath.divide({
+      numerator: this.units * grain,
+      denominator: size,
+      rounding,
+    });
+
+    return this.build({ units: (count * size) / grain, digit: this.digit });
+  }
+
+  private resolve(opts: { overrides: TNumericOverrides; scope: string }): {
+    digit: number;
+    rounding: TNumericRounding;
+  } {
+    const { overrides, scope } = opts;
+
+    return {
+      digit: NumericMath.assertDigit({ digit: overrides.digit ?? this.digit, scope }),
+      rounding: NumericMath.assertRounding({
+        rounding: overrides.rounding ?? this.rounding,
+        scope,
+      }),
+    };
+  }
+
+  private build(opts: { units: bigint; digit: number }): Numeric {
+    return new Numeric({
+      units: opts.units,
+      definition: this.definition.atDigit({ digit: opts.digit }),
+    });
+  }
+
   private combine(opts: { other: Numeric; sign: bigint; overrides: TNumericOverrides }): Numeric {
     const { other, sign, overrides } = opts;
-    const digit = NumericMath.assertDigit({
-      digit: overrides.digit ?? this.digit,
-      scope: 'Numeric',
-    });
-    const rounding = NumericMath.assertRounding({
-      rounding: overrides.rounding ?? this.rounding,
-      scope: 'Numeric',
-    });
+    const { digit, rounding } = this.resolve({ overrides, scope: 'Numeric' });
     const scale = Math.max(this.digit, other.digit);
     const mine = this.units * NumericMath.pow10({ digit: scale - this.digit });
     const theirs = other.units * NumericMath.pow10({ digit: scale - other.digit });
@@ -137,16 +220,6 @@ export class Numeric {
       rounding,
     });
 
-    return new Numeric({
-      units,
-      definition:
-        digit === this.digit
-          ? this.definition
-          : new NumericDefinition({
-              digit,
-              rounding: this.rounding,
-              create: this.definition.create,
-            }),
-    });
+    return this.build({ units, digit });
   }
 }
