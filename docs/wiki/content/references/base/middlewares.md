@@ -238,6 +238,10 @@ Raise `configs.server.maxRequestBodySize` to at least the largest route limit: B
 
 Over the limit, and with no `onError`, the request answers `413` with `core.request.body_too_large` (`RequestErrors.BODY_TOO_LARGE`). Every other `IMiddlewareConfigs` key - `compress`, `csrf`, `ipRestriction` - is a type only; wire it yourself in `setupMiddlewares()`, as in [User-Defined Middlewares](#user-defined-middlewares).
 
+## Method not allowed
+
+`RestApplication.registerDefaultMiddlewares()` always installs Hono's `hono/method-not-allowed` after the body limit. A path that exists only under another method answers `405` with an `Allow` header and the same JSON error envelope as the `404`; a path no route serves stays `404`. There is no option to switch it off.
+
 > [!WARNING]
 > `extra.maxBytes` on a static-asset upload route bounds a declared `Content-Length` early, and the route now also carries its own body limit (`maxFiles` files of `maxBytes` plus multipart framing), so a chunked request with none is counted too. Raise `configs.server.maxRequestBodySize` above the largest limit, or Bun's own limit (default 128 MiB) answers `413` first, with no IGNIS envelope and no `core.request.body_too_large` code. A route that streams a body through is held to the 5 MiB default: give it `BodyLimits.route({ maxSize })`, or `enable: false` for an application that must not limit.
 

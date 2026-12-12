@@ -4,6 +4,7 @@ import type { Binding, TBindingKey, TBindingScope } from '@/helpers/inversion';
 import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { BindingVerifier } from '@venizia/ignis-inversion';
 import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import {
   PerformanceUtility,
   getError,
@@ -12,6 +13,7 @@ import {
 } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
+import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
 import type { BaseComponent } from '../components';
 import { ArtifactBindingKeys } from '../metadata/artifact-keys';
@@ -212,6 +214,22 @@ export abstract class RestApplication<
         server.use(limiter);
       }
     }
+
+    // A known path called with another method answers 405 and Allow, not 404. It wraps every route
+    // registered later; the error handler renders the thrown error as the JSON envelope of every other framework error.
+    server.use(
+      methodNotAllowed({
+        app: server,
+        onMethodNotAllowed: (context, methods) => {
+          context.header('Allow', methods.join(', '));
+
+          throw getError({
+            statusCode: HTTP.ResultCodes.RS_4.MethodNotAllowed,
+            message: `Method ${context.req.method} is not allowed for ${context.req.path}`,
+          });
+        },
+      }),
+    );
 
     server.onError(this.buildErrorMiddleware().value());
     server.notFound(notFoundHandler({ logger: this.logger }));
