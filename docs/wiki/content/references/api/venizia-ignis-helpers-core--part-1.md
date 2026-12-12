@@ -691,11 +691,15 @@ export declare class Execution {
     /** The frame the caller runs in, or `undefined` outside every frame. */
     static current(): IExecutionFrame | undefined;
     /**
-     * Runs `task` in a new frame and resolves with its result. The innermost frame wins: it takes its mode from this
-     * call alone, and inherits the request, the user and the values of the frame around it unless `isRoot` is set.
-     * `values` and `userId` are claims of the caller: never copy them from a request without checking them.
+     * Runs `task` in a new frame and answers what it answers: a value for a synchronous task, a promise for an
+     * asynchronous one, and a synchronous throw is thrown here. A promise or an async iterator the task returns keeps
+     * the frame for the work it starts, as `AsyncLocalStorage.run` does. The innermost frame wins: it takes its mode
+     * from this call alone, and inherits the request, the user and the values of the frame around it unless `isRoot`
+     * is set. `values` and `userId` are claims of the caller: never copy them from a request without checking them.
+     * Without a runner it throws: install one with `ExecutionRunner.install()`.
      */
-    static run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result>;
+    static run<Result>(opts: TExecutionRunOptions<Result>): Result;
+    private static readRunner;
     static sleep(opts: {
         ms: number;
     }): Promise<void>;
@@ -1149,23 +1153,3 @@ export interface IBuildInfo {
 ```
 
 Source: `packages/helpers/src/registries/build-info.registry.ts`
-
-## `IBuildOptions`
-
-*interface*
-
-Options for building a tree from `rootValue` by repeatedly calling `getChildren`.
-
-```ts
-export interface IBuildOptions<T> {
-    rootValue: T;
-    getChildren: (value: T) => TValueOrPromise<T[]>;
-    /**
-     * Identity for detecting repeats across the whole build, not just the current branch. A repeated
-     * key skips that branch without throwing - legitimate diamonds (shared descendants) are not cycles.
-     */
-    getKey: (value: T) => unknown;
-}
-```
-
-Source: `packages/helpers/src/modules/tree/common/types.ts`

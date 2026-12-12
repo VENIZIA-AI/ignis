@@ -9,6 +9,26 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 2 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
+## `IBuildOptions`
+
+*interface*
+
+Options for building a tree from `rootValue` by repeatedly calling `getChildren`.
+
+```ts
+export interface IBuildOptions<T> {
+    rootValue: T;
+    getChildren: (value: T) => TValueOrPromise<T[]>;
+    /**
+     * Identity for detecting repeats across the whole build, not just the current branch. A repeated
+     * key skips that branch without throwing - legitimate diamonds (shared descendants) are not cycles.
+     */
+    getKey: (value: T) => unknown;
+}
+```
+
+Source: `packages/helpers/src/modules/tree/common/types.ts`
+
 ## `IECDHEncryptedPayload`
 
 *interface*
@@ -70,8 +90,8 @@ export interface IExecutionRunner {
     read(): IExecutionFrame | undefined;
     /** The identity a hand-off carries: the user (the request's when the frame names none) and the values. */
     capture(): Pick<IExecutionFrame, 'userId' | 'values'>;
-    /** Builds the frame of `Execution.run` from these options and the current one, then runs the task in it. */
-    run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result>;
+    /** Builds the frame of `Execution.run` from these options and the current one, then runs the task in it and answers its value as it is: a synchronous throw included. */
+    run<Result>(opts: TExecutionRunOptions<Result>): Result;
     /** Runs the task in exactly this frame. */
     runFrame<Result>(opts: {
         frame: IExecutionFrame;
@@ -1323,66 +1343,3 @@ export declare class NumericUidHelper extends BaseHelper {
 ```
 
 Source: `packages/helpers/src/modules/uid/numeric.ts`
-
-## `OpaqueUidHelper`
-
-*class*
-
-Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUidHelper`.
-
-OPAQUE is the difference that matters, not the randomness. A Snowflake id is TRANSPARENT: its own
-`parseId()` reads back the exact millisecond it was minted and the worker that minted it. That is
-what you want in a log and not what you want on an invoice. Nothing can be read out of an id from
-here. The cost is the ordering, which a Snowflake gives an index for free.
-
-`length` counts the BODY only. A prefix and a delimiter sit in front of it, so the finished string
-is `prefix + delimiter + length` characters.
-
-Read {@link DEFAULT_UID_LENGTH} before accepting the default: six characters is an airline record
-locator, and it needs the same scoping and retry that airlines give one.
-
-```ts
-export declare class OpaqueUidHelper extends BaseHelper {
-    private readonly alphabet;
-    private readonly length;
-    private readonly prefix;
-    private readonly delimiter;
-    constructor(opts?: IOpaqueUidOptions);
-    /**
-     * `prefix` replaces the configured value for this call and turns the prefix on for it; the
-     * delimiter follows its own switch.
-     *
-     * `isAvailable` redraws until it accepts an id, up to `maxAttempts`. It LOWERS the collision rate,
-     * it does not remove it: against a database the check and the insert are two statements, and
-     * another request can take the id in between. The column still needs a unique index, and the
-     * insert still needs to regenerate on violation.
-     */
-    nextId(opts?: INextOpaqueUidOptions<boolean>): string;
-    nextId(opts: INextOpaqueUidOptions<Promise<boolean>>): Promise<string>;
-    nextId(opts: INextOpaqueUidOptions): TValueOrPromise<string>;
-    /** Entered only once a verdict came back pending; every later draw is awaited from here. */
-    private continueAsync;
-    private resolveHead;
-    private static resolveMaxAttempts;
-    /** Bounded rather than endless: repeated rejection means the space is full, and a caller waiting forever learns that far later than a caller holding this error. */
-    private buildExhaustedError;
-    /** The alphabet actually in use, after the case fold and every exclusion - what `length` is measured against. */
-    getAlphabet(): string;
-    private randomBody;
-    private static hasBothCases;
-    private static assertKnownCaseForm;
-    /**
-     * Folds case FIRST, then excludes, then de-duplicates - folding after sampling would misreport the
-     * entropy and undo the alphabet's own exclusions.
-     *
-     * Refuses to fold a two-case alphabet at all, because folding one puts back exactly what it took
-     * out: uppercasing `BASE58` turns its lowercase letters into `I` and `O`, the two it drops to keep
-     * `1` and `0` unambiguous, and lowercasing it brings back `l`. Measured - the result is 35
-     * characters, not the 33 an entropy calculation would predict. A single-case alphabet folds
-     * cleanly because there is nothing to collide with.
-     */
-    private static resolveAlphabet;
-}
-```
-
-Source: `packages/helpers/src/modules/uid/opaque.ts`

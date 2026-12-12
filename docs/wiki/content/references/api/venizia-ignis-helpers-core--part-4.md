@@ -9,6 +9,64 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 4 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
+## `UrlBuilder`
+
+*class*
+
+Building the url of a request from a base and path segments, so a segment cannot leave the base.
+
+```ts
+export declare class UrlBuilder {
+    /** The origin of the page or Web Worker that runs this, or `undefined` on a server: the browser global `location` is not declared for a server build, so it is probed. */
+    static readLocationOrigin(): string | undefined;
+    /** The base is an absolute url or a path from the origin (`/api`), and carries no query or fragment. */
+    static assertBase(opts: {
+        baseUrl: string;
+        scope: string;
+    }): void;
+    /** The request paths name a place under the base path, so none may be a dot segment, hide one, or carry a separator the URL parser would read differently from a server. */
+    static assertPaths(opts: {
+        paths: ReadonlyArray<string>;
+        scope: string;
+    }): void;
+    /** `baseUrl` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
+    static toText(opts: {
+        baseUrl: string;
+        paths: ReadonlyArray<string>;
+    }): string;
+    /**
+     * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseUrl` by `join`, with its refusals.
+     * Only the path part is checked, as `join` checks a path: the query and the fragment pass as they were written. An empty
+     * path is the base itself, and a `//host/x` is a path under the base, never another host.
+     */
+    static resolve(opts: {
+        baseUrl: string;
+        url: string;
+        scope: string;
+    }): string;
+    /**
+     * The url of a request: the base and the paths, checked. A path may not be a dot segment, hide one, or carry a backslash
+     * or a control character; a relative base (`/api`) is resolved against `origin` (the page's, by default); and the result
+     * must be on the base's origin and under its path.
+     */
+    static join(opts: {
+        baseUrl: string;
+        paths: ReadonlyArray<string>;
+        scope: string;
+        origin?: string;
+    }): URL;
+    /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
+    static assertUnderBase(opts: {
+        url: URL;
+        baseUrl: string;
+        origin?: string;
+        scope: string;
+    }): void;
+}
+```
+
+Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`
+
 ## `UrlFetchError`
 
 *class*

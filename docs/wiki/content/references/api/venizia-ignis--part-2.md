@@ -198,7 +198,7 @@ export declare class ExecutionRunner extends BaseHelper implements IExecutionRun
     private static requestUserOf;
     read(): IExecutionFrame | undefined;
     capture(): Pick<IExecutionFrame, 'userId' | 'values'>;
-    run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result>;
+    run<Result>(opts: TExecutionRunOptions<Result>): Result;
     runFrame<Result>(opts: {
         frame: IExecutionFrame;
         task: () => Result;
