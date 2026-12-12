@@ -41,17 +41,13 @@ export class Execution {
    * Without a runner it throws: install one with `ExecutionRunner.install()`.
    */
   static run<Result>(opts: TExecutionRunOptions<Result>): Result {
-    return Execution.readRunner().run(opts);
-  }
-
-  private static readRunner(): IExecutionRunner {
     const runner = globalThis.ignisExecutionRunner;
 
     if (!runner) {
       throw getError({ message: '[Execution] no runner | call ExecutionRunner.install()' });
     }
 
-    return runner;
+    return runner.run(opts);
   }
 
   static sleep(opts: { ms: number }): Promise<void> {
