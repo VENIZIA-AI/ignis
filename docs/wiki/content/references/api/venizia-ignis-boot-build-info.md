@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-boot/build-info, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-3 exports, 3 with TSDoc.
+4 exports, 4 with TSDoc.
 
 ## `BuildInfoEnvironmentKeys`
 
@@ -44,7 +44,7 @@ export declare class BuildInfoResolver extends BaseHelper {
     static getInstance(): BuildInfoResolver;
     resolve(opts?: {
         root?: string;
-    }): Promise<TBuildInfoRecord>;
+    }): Promise<TBuildStamp>;
     private resolveEnvironmentValue;
     /**
      * `execFile` runs `git` without a shell, so no argument is ever parsed by one. A nonzero exit and
@@ -53,6 +53,15 @@ export declare class BuildInfoResolver extends BaseHelper {
     private resolveGitValue;
     /** `JSON.parse` promises nothing about the shape, so a manifest holding `{ "name": 42 }` must not become a numeric `service`. */
     private resolveManifest;
+    /**
+     * The installed version of each `@venizia/*` package the manifest names in `dependencies` or `devDependencies`,
+     * read from the `package.json` of the nearest `node_modules/<name>` above `root` (a hoisted install sits in a
+     * parent). A package that is not installed, or whose manifest has no version, is left out.
+     */
+    private resolveFrameworks;
+    private findInstalledVersion;
+    /** The parsed `package.json` at `file`, or an empty object when it is missing, unreadable or not an object. */
+    private readPackage;
 }
 ```
 
@@ -86,3 +95,18 @@ export declare class BuildInfoStamp {
 ```
 
 Source: `packages/boot/src/build-info/stamp.ts`
+
+## `TBuildStamp`
+
+*type*
+
+What `BuildInfoResolver.resolve()` returns and `BuildInfoStamp.define()` bakes in: the stamp the health check
+reports, plus `frameworks`, the installed version of each `@venizia/*` package the application depends on.
+
+```ts
+export type TBuildStamp = TBuildInfoRecord & {
+    frameworks: Record<string, string>;
+};
+```
+
+Source: `packages/boot/src/build-info/common/types.ts`

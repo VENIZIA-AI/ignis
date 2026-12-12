@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-boot, from the built declarations (
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-0 exports, 0 with TSDoc. 20 more are re-exported from other entries (listed at the end).
+0 exports, 0 with TSDoc. 21 more are re-exported from other entries (listed at the end).
 
 ## Re-exported
 
@@ -28,6 +28,7 @@ description: "Every export of @venizia/ignis-boot, from the built declarations (
 - `ScanSkipReasons` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `TArtifactIndexField` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `TArtifactType` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
+- `TBuildStamp` from [`@venizia/ignis-boot/build-info`](/references/api/venizia-ignis-boot-build-info)
 - `TGeneratedArtifactIndex` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `TGeneratedArtifactIndexInput` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
 - `TScanSkipReason` from [`@venizia/ignis-boot/generator`](/references/api/venizia-ignis-boot-generator)
