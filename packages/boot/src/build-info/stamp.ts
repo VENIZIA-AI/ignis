@@ -1,9 +1,10 @@
-import { BuildInfoRegistry, type TBuildInfoRecord } from '@venizia/ignis-helpers/core';
+import { BuildInfoRegistry } from '@venizia/ignis-helpers/core';
+import type { TBuildStamp } from './common';
 import { BuildInfoResolver } from './resolver';
 
 // A compile bakes the stamp in under this name (`define`); a run from source has no such name.
 // The identifier below must spell the same as `BuildInfoStamp.GLOBAL_NAME`.
-declare const IGNIS_BUILD_INFO: TBuildInfoRecord | undefined;
+declare const IGNIS_BUILD_INFO: TBuildStamp | undefined;
 
 /**
  * The build stamp, decided where it is cheap: a compile bakes it into the binary, a run from
@@ -29,7 +30,7 @@ export class BuildInfoStamp {
    * stay with the application's `getAppInfo()`, which the health reporter reads when they are absent.
    */
   static async register(): Promise<void> {
-    let stamp: TBuildInfoRecord;
+    let stamp: TBuildStamp;
 
     if (typeof IGNIS_BUILD_INFO !== 'undefined') {
       stamp = IGNIS_BUILD_INFO;

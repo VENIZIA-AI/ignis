@@ -53,6 +53,8 @@ never type it.
 `register()` sets `commit`, `branch` and `builtAt`. It leaves `service` and `version` to your
 application's `getAppInfo()`, so each application in a process keeps its own name and version.
 
+The baked record also holds `frameworks`: the installed version of each `@venizia/*` package in your `dependencies` and `devDependencies`, as `{ "@venizia/ignis": "0.5.0-29" }`. It is read from the `node_modules` above the package root, and a package that is not installed is left out. `register()` does not register it and `/health/stats` does not report it; read the record `BuildInfoResolver.getInstance().resolve()` returns, or the baked `IGNIS_BUILD_INFO`, for a tool that wants it.
+
 The registry is a `globalThis` slot keyed by `Symbol.for`, so two copies of the package in one
 process (say, two versions nested by a package manager) still see one stamp.
 
