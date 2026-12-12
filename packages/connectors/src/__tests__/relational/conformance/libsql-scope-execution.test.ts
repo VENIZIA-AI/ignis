@@ -124,6 +124,7 @@ beforeAll(async () => {
     read: () => store.getStore(),
     capture: () => ({ values: {} }),
     run: async (options) => options.task(),
+    runSync: (options) => options.task(),
     runFrame: (options) => store.run(options.frame, options.task),
   };
   client = createClient({ url: ':memory:' });

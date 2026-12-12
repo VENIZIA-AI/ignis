@@ -229,6 +229,7 @@ describe('access.through on SQLite', () => {
       read: () => ({ mode: ExecutionModes.SYSTEM, reason: 'test', values: {} }),
       capture: () => ({ values: {} }),
       run: async (run) => run.task(),
+      runSync: (run) => run.task(),
       runFrame: (run) => run.task(),
     };
     const [outcome] = await Promise.allSettled([
