@@ -26,7 +26,6 @@ Every binding key, configuration variant, interface, and internal mechanism of `
 - [`packages/core-server/src/components/mail/helpers/executors/internal-queue-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/internal-queue-executor.helper.ts)
 - [`packages/core-server/src/components/mail/helpers/executors/bull-mq-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/bull-mq-executor.helper.ts)
 - [`packages/core-server/src/components/mail/utilities/type.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/utilities/type.utility.ts)
-- [`packages/core-server/src/components/mail/utilities/verification.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/utilities/verification.utility.ts)
 
 ## Quick reference
 
@@ -919,12 +918,6 @@ interface IInternalQueueMailExecutorOpts {
 class MailTypeUtility {
   static isTransport(value: unknown): value is IMailTransport;
   static isValidOptions(options: unknown): options is TMailOptions;
-}
-
-// verification.utility.ts
-class MailVerificationUtility {
-  static getExpiryTime(opts: { minutes: number }): Date;       // Date `minutes` minutes from now
-  static getExpiryTimeInHours(opts: { hours: number }): Date;  // Date `hours` hours from now
 }
 
 // address.utility.ts, header.utility.ts, mime.utility.ts

@@ -12,7 +12,7 @@ import {
   type TAmazonSesModule,
 } from '../../common';
 import { MailAddressUtility, MailMimeUtility } from '../../utilities';
-import { MailAttachmentUtility } from '../../utilities/attachment.utility';
+import { MailAttachment } from '../../utilities/attachment';
 
 /** Amazon SES transport over the HTTPS API (`@aws-sdk/client-sesv2`), sending each message as a raw MIME body. */
 export class AmazonSesTransportHelper extends BaseHelper implements IMailTransport {
@@ -78,7 +78,7 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
         'Amazon SES send failed | error: %s',
         error instanceof Error ? error.message : error,
       );
-      MailAttachmentUtility.release({ attachments: message.attachments });
+      MailAttachment.release({ attachments: message.attachments });
 
       return {
         success: false,

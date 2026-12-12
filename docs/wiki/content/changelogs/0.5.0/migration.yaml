@@ -1333,6 +1333,27 @@ delete-by-body-checked:
       - "Pin @venizia/ignis to the release before this one."
   data: Nothing stored changes.
 
+||||||| d487ed41b
+
+mail-verification-utility-removed:
+  symbols: [MailVerificationUtility.getExpiryTime, MailVerificationUtility.getExpiryTimeInHours]
+  upgrade:
+    before: |-
+      import { MailVerificationUtility } from '@venizia/ignis/mail';
+
+      const expiresAt = MailVerificationUtility.getExpiryTime({ minutes: 10 });
+      const tokenExpiresAt = MailVerificationUtility.getExpiryTimeInHours({ hours: 24 });
+    after: |-
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      const tokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    steps:
+      - "Replace each call with the date it computed: now plus the minutes or hours."
+      - "Remove the MailVerificationUtility import."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
 http-namespace:
   symbols: [HTTP]
   upgrade:

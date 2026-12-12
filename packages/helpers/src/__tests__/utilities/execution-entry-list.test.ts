@@ -244,7 +244,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
   },
   'core-server/components/mail/helpers/executors/internal-queue-executor.helper.ts | setTimeout()':
     { count: 2, reason: 'feeds the sequential queue, which hands off' },
-  'core-server/components/mail/utilities/attachment.utility.ts | for await': {
+  'core-server/components/mail/utilities/attachment.ts | for await': {
     count: 1,
     reason: 'reads a stream the caller awaits',
   },
