@@ -281,18 +281,20 @@ internal are bound by the component from it, and a service injects them.
 
 ```ts
 export declare class AuthenticateBindingKeys {
-    static readonly REST_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<TAuthenticationRestOptions>;
+    static readonly REST_OPTIONS: TBindingKey<TAuthenticationRestOptions>;
+    /** The `REST_OPTIONS` key typed for your own request bodies: `bind<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>({ key: AuthenticateBindingKeys.restOptions<SIRQ, SURQ, CPRQ>() })`. */
+    static restOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(): TBindingKey<TAuthenticationRestOptions<SIRQ, SURQ, CPRQ>>;
     /** What an application binds for JWT or JWKS: the options with their `standard` (JWS or JWKS). */
-    static readonly JWT_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<TJWTTokenServiceOptions>;
+    static readonly JWT_OPTIONS: TBindingKey<TJWTTokenServiceOptions>;
     /** Internal. The inner options of a JWS setup, bound by the component from `JWT_OPTIONS` and injected by `JWSTokenService`. */
-    static readonly JWS_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IJWSTokenServiceOptions>;
+    static readonly JWS_OPTIONS: TBindingKey<IJWSTokenServiceOptions>;
     /** Internal. The options of a JWKS issuer, bound by the component from `JWT_OPTIONS` and injected by `JWKSIssuerTokenService`. */
-    static readonly JWKS_ISSUER_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IJWKSIssuerOptions>;
+    static readonly JWKS_ISSUER_OPTIONS: TBindingKey<IJWKSIssuerOptions>;
     /** Internal. The options of a JWKS verifier, bound by the component from `JWT_OPTIONS` and injected by `JWKSVerifierTokenService`. */
-    static readonly JWKS_VERIFIER_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IJWKSVerifierOptions>;
-    static readonly BASIC_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<TBasicTokenServiceOptions>;
-    static readonly SERVICE_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<IServiceAuthOptions<import("hono").Env>>;
-    static readonly SERVICE_CERTS_PATH: import("@venizia/ignis-inversion").TBindingKey<string>;
+    static readonly JWKS_VERIFIER_OPTIONS: TBindingKey<IJWKSVerifierOptions>;
+    static readonly BASIC_OPTIONS: TBindingKey<TBasicTokenServiceOptions>;
+    static readonly SERVICE_OPTIONS: TBindingKey<IServiceAuthOptions<import("hono").Env>>;
+    static readonly SERVICE_CERTS_PATH: TBindingKey<string>;
 }
 ```
 
