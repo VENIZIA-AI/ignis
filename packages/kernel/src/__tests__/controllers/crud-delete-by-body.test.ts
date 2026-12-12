@@ -103,7 +103,9 @@ describe('deleteBy reads the body it is given', () => {
       });
 
       expect(response.status).toBe(400);
-      expect(await response.json()).toMatchObject({
+      const payload: unknown = await response.json();
+
+      expect(payload).toMatchObject({
         message: expect.stringContaining('{ where?: filter }'),
       });
     }
