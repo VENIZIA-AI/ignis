@@ -3131,3 +3131,22 @@ not-found-handler-no-log:
     steps:
       - "Pin @venizia/ignis to the release before this one."
   data: Nothing stored changes.
+
+auth-service-parsed-body:
+  symbols: [IAuthService.signIn, IAuthService.signUp, IAuthService.changePassword]
+  upgrade:
+    before: |-
+      const SignUpRequestSchema = z.object({ username: z.string(), credential: z.string().trim() });
+      const SignInCredentialSchema = z.string();
+    after: |-
+      const CredentialSchema = z.string().trim();
+      const SignUpRequestSchema = z.object({ username: z.string(), credential: CredentialSchema });
+      const SignInCredentialSchema = CredentialSchema;
+    steps:
+      - "Declare in the route schema every key your service reads: an undeclared key no longer reaches it."
+      - "Give sign-up, sign-in and change-password the same transforms on the identifier and the credential, or none."
+      - "Check stored credentials if a schema already transformed one side only: what sign-up received raw before is now received transformed."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: A credential or identifier stored after the upgrade holds the transformed value; rows stored before hold the raw one.
