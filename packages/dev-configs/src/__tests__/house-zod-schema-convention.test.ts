@@ -84,7 +84,10 @@ describe('@venizia/zod-schema-convention: schema names', () => {
 
   test.each([
     ['z of hono', "import { z } from '@hono/zod-openapi';\nconst b = z.object({}).openapi({});"],
-    ['a refined z of hono', "import { z } from '@hono/zod-openapi';\nconst b = z.string().refine(isDate);"],
+    [
+      'a refined z of hono',
+      "import { z } from '@hono/zod-openapi';\nconst b = z.string().refine(isDate);",
+    ],
     ['zod/mini', "import * as z from 'zod/mini';\nconst b = z.object({});"],
     ['an alias', "import { z as s } from 'zod/v4';\nconst b = s.object({});"],
   ])('knows %s', (_, code) => {
