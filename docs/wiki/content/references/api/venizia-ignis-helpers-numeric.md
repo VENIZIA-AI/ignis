@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/numeric, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-6 exports, 6 with TSDoc.
+7 exports, 7 with TSDoc.
 
 ## `Numeric`
 
@@ -112,6 +112,72 @@ export declare class NumericDefinition {
 ```
 
 Source: `packages/helpers/src/modules/numeric/definition.ts`
+
+## `NumericErrors`
+
+*const*
+
+Codes a caller branches on when a `Numeric` call refuses its input: the caller's fault, so every one is a 4xx.
+
+```ts
+export declare const NumericErrors: {
+    /** `digit` is not an integer from 0 to `Numeric.MAX_DIGIT`. */
+    readonly DIGIT_INVALID: {
+        readonly message: {
+            readonly text: "The digit is not valid";
+            readonly code: "numeric.digit_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `rounding` is not one of `NumericRounding`. */
+    readonly ROUNDING_INVALID: {
+        readonly message: {
+            readonly text: "The rounding is not valid";
+            readonly code: "numeric.rounding_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `parse` got something that is not a decimal written as text. */
+    readonly INPUT_INVALID: {
+        readonly message: {
+            readonly text: "The input is not a decimal written as text";
+            readonly code: "numeric.input_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `parse` got more decimals than the digit holds, and no `rounding` to drop them. */
+    readonly TOO_MANY_DECIMALS: {
+        readonly message: {
+            readonly text: "The input has more decimals than the digit";
+            readonly code: "numeric.too_many_decimals";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `fromUnits` got something that is not a bigint. */
+    readonly UNITS_INVALID: {
+        readonly message: {
+            readonly text: "The units are not a bigint";
+            readonly code: "numeric.units_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    readonly DIVISION_BY_ZERO: {
+        readonly message: {
+            readonly text: "Division by zero";
+            readonly code: "numeric.division_by_zero";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+};
+```
+
+Source: `packages/helpers/src/modules/numeric/common/errors.ts`
 
 ## `NumericRounding`
 
