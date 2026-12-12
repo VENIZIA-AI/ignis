@@ -33,7 +33,7 @@ price.add({ other }).toString(); // '11.0000'
 | `value.toNumber()` | The nearest float: the explicit lossy exit |
 | `value.sign()` | `-1`, `0` or `1` |
 
-`digit` is a non-negative safe integer. `rounding` is one of the modes below.
+`digit` is an integer from 0 to `Numeric.MAX_DIGIT` (128), in `define` and in every per-call override; a larger one throws. `rounding` is one of the modes below.
 
 ## One rounding, at the end
 

@@ -111,6 +111,9 @@ export class NumericDefinition {
  * they are compared and added at their widest digit before the one rounding.
  */
 export class Numeric {
+  /** The most decimals a value may keep (128): `digit` in `define` and in every call must be an integer from 0 to this. */
+  static readonly MAX_DIGIT = NumericMath.MAX_DIGIT;
+
   readonly units: bigint;
   readonly definition: NumericDefinition;
 

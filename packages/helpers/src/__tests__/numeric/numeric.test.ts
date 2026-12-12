@@ -16,7 +16,11 @@ const refusal = (task: () => unknown): string => {
 
 describe('Numeric.define', () => {
   test('digit is a non-negative safe integer, rounding is one of the modes', () => {
-    for (const digit of [-1, 1.5, Number.NaN, 2 ** 53]) {
+    expect(Numeric.MAX_DIGIT).toBe(128);
+    expect(Numeric.define({ digit: 128, rounding: NumericRounding.DOWN }).digit).toBe(128);
+    expect(Numeric.define({ digit: 0, rounding: NumericRounding.DOWN }).digit).toBe(0);
+
+    for (const digit of [-1, 1.5, 129, Number.NaN, 2 ** 53]) {
       expect(refusal(() => Numeric.define({ digit, rounding: NumericRounding.DOWN }))).toContain(
         'digit',
       );
@@ -174,6 +178,9 @@ describe('add, sub, neg, abs, sign', () => {
     const value = Money.parse({ input: '1' });
 
     expect(refusal(() => value.add({ other: value, digit: -1 }))).toContain('digit');
+    expect(refusal(() => value.add({ other: value, digit: 129 }))).toContain('digit');
+    expect(value.add({ other: value, digit: 128 }).digit).toBe(128);
+    expect(refusal(() => Money.sum({ values: [value], digit: 129 }))).toContain('digit');
     expect(refusal(() => value.add({ other: value, rounding: 'x' as never }))).toContain(
       'rounding',
     );

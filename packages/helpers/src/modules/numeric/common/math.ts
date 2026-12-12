@@ -3,16 +3,26 @@ import { NumericRounding, type TNumericRounding } from './constants';
 
 /** The bigint arithmetic every `Numeric` operation is built from; it is not exported from the module. */
 export class NumericMath {
+  /** The most decimals a value may keep; a larger `digit` throws. */
+  static readonly MAX_DIGIT = 128;
+
   static pow10(opts: { digit: number }): bigint {
     return 10n ** BigInt(opts.digit);
   }
 
-  /** A digit is how many decimals a value keeps: a non-negative safe integer. */
+  /** A digit is how many decimals a value keeps: an integer from 0 to `MAX_DIGIT`. */
   static assertDigit(opts: { digit: unknown; scope: string }): number {
     const { digit, scope } = opts;
 
-    if (typeof digit !== 'number' || !Number.isSafeInteger(digit) || digit < 0) {
-      throw getError({ message: `[${scope}] digit must be a non-negative safe integer` });
+    if (
+      typeof digit !== 'number' ||
+      !Number.isInteger(digit) ||
+      digit < 0 ||
+      digit > NumericMath.MAX_DIGIT
+    ) {
+      throw getError({
+        message: `[${scope}] digit must be an integer from 0 to ${NumericMath.MAX_DIGIT}`,
+      });
     }
 
     return digit;
