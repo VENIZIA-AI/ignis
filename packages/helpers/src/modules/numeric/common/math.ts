@@ -1,13 +1,20 @@
 import { getError } from '../../error';
 import { NumericRounding, type TNumericRounding } from './constants';
+import { NumericErrors } from './errors';
 
 /** The bigint arithmetic every `Numeric` operation is built from; it is not exported from the module. */
 export class NumericMath {
   /** The most decimals a value may keep; a larger `digit` throws. */
   static readonly MAX_DIGIT = 128;
 
+  /** 10 ** 0 to 10 ** 128, built once: every operation indexes it instead of raising. */
+  private static readonly POWERS: readonly bigint[] = Object.freeze(
+    Array.from({ length: NumericMath.MAX_DIGIT + 1 }, (_, digit) => 10n ** BigInt(digit)),
+  );
+
+  /** A value read from long text can carry more than `MAX_DIGIT` decimals, so the table is a fast path, not a bound. */
   static pow10(opts: { digit: number }): bigint {
-    return 10n ** BigInt(opts.digit);
+    return NumericMath.POWERS[opts.digit] ?? 10n ** BigInt(opts.digit);
   }
 
   /** A digit is how many decimals a value keeps: an integer from 0 to `MAX_DIGIT`. */
@@ -21,6 +28,7 @@ export class NumericMath {
       digit > NumericMath.MAX_DIGIT
     ) {
       throw getError({
+        error: NumericErrors.DIGIT_INVALID,
         message: `[${scope}] digit must be an integer from 0 to ${NumericMath.MAX_DIGIT}`,
       });
     }
@@ -33,6 +41,7 @@ export class NumericMath {
 
     if (!NumericRounding.isValid(rounding)) {
       throw getError({
+        error: NumericErrors.ROUNDING_INVALID,
         message: `[${scope}] rounding must be one of ${NumericRounding.values().join(', ')}`,
       });
     }
@@ -49,7 +58,10 @@ export class NumericMath {
     const { rounding } = opts;
 
     if (opts.denominator === 0n) {
-      throw getError({ message: '[Numeric] division by zero' });
+      throw getError({
+        error: NumericErrors.DIVISION_BY_ZERO,
+        message: '[Numeric] division by zero',
+      });
     }
 
     const isFlipped = opts.denominator < 0n;

@@ -1,5 +1,6 @@
 import { getError } from '../error';
 import { NumericRounding, type TNumericRounding } from './common/constants';
+import { NumericErrors } from './common/errors';
 import { NumericMath } from './common/math';
 import type { Numeric, TNumericOverrides } from './numeric';
 
@@ -36,7 +37,10 @@ export class NumericDefinition {
     const match = typeof input === 'string' ? DECIMAL_TEXT.exec(input) : null;
 
     if (!match) {
-      throw getError({ message: '[Numeric.parse] input is not a decimal written as text' });
+      throw getError({
+        error: NumericErrors.INPUT_INVALID,
+        message: '[Numeric.parse] input is not a decimal written as text',
+      });
     }
 
     const [, sign, whole = '', fraction = ''] = match;
@@ -46,6 +50,7 @@ export class NumericDefinition {
 
     if (!isLossless && rounding === undefined) {
       throw getError({
+        error: NumericErrors.TOO_MANY_DECIMALS,
         message: `[Numeric.parse] input has more than ${this.digit} decimals | pass rounding to round it`,
       });
     }
@@ -66,7 +71,10 @@ export class NumericDefinition {
   /** The value whose last digit is one unit: at digit 4, `10_000n` is `1.0000`. */
   fromUnits(opts: { units: bigint }): Numeric {
     if (typeof opts.units !== 'bigint') {
-      throw getError({ message: '[Numeric.fromUnits] units must be a bigint' });
+      throw getError({
+        error: NumericErrors.UNITS_INVALID,
+        message: '[Numeric.fromUnits] units must be a bigint',
+      });
     }
 
     return this.create({ units: opts.units, definition: this });

@@ -1,4 +1,6 @@
 import { Numeric, NumericRounding } from '@/modules/numeric';
+import { NumericMath } from '@/modules/numeric/common/math';
+import { ApplicationError } from '@/modules/error';
 import { describe, expect, test } from 'bun:test';
 
 const Money = Numeric.define({ digit: 4, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
@@ -13,6 +15,70 @@ const refusal = (task: () => unknown): string => {
 
   return '';
 };
+
+/** The ApplicationError a call throws, so a test reads its code and status. */
+const failureOf = (task: () => unknown): ApplicationError => {
+  try {
+    task();
+  } catch (error) {
+    if (error instanceof ApplicationError) {
+      return error;
+    }
+  }
+
+  throw new Error('the call did not throw an ApplicationError');
+};
+
+describe('every refusal is an ApplicationError with a stable code and a 4xx', () => {
+  const cases: Array<[string, () => unknown, string]> = [
+    [
+      'digit in define',
+      () => Numeric.define({ digit: 129, rounding: NumericRounding.DOWN }),
+      'numeric.digit_invalid',
+    ],
+    [
+      'digit in a call',
+      () => Money.parse({ input: '1' }).add({ other: Money.parse({ input: '1' }), digit: -1 }),
+      'numeric.digit_invalid',
+    ],
+    [
+      'rounding in define',
+      () => Numeric.define({ digit: 2, rounding: 'x' as never }),
+      'numeric.rounding_invalid',
+    ],
+    [
+      'rounding in parse',
+      () => Money.parse({ input: '1.00001', rounding: 'x' as never }),
+      'numeric.rounding_invalid',
+    ],
+    ['input that is not text', () => Money.parse({ input: 1.5 as never }), 'numeric.input_invalid'],
+    ['input that is not a decimal', () => Money.parse({ input: '1e3' }), 'numeric.input_invalid'],
+    [
+      'more decimals than the digit',
+      () => Money.parse({ input: '1.00001' }),
+      'numeric.too_many_decimals',
+    ],
+    [
+      'units that are not a bigint',
+      () => Money.fromUnits({ units: 1 as never }),
+      'numeric.units_invalid',
+    ],
+    [
+      'a division by zero',
+      () => NumericMath.divide({ numerator: 1n, denominator: 0n, rounding: NumericRounding.DOWN }),
+      'numeric.division_by_zero',
+    ],
+  ];
+
+  for (const [name, task, code] of cases) {
+    test(name, () => {
+      const error = failureOf(task);
+
+      expect(error.normalized.code).toBe(code);
+      expect(error.statusCode).toBe(400);
+    });
+  }
+});
 
 describe('Numeric.define', () => {
   test('digit is a non-negative safe integer, rounding is one of the modes', () => {

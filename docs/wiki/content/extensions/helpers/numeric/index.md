@@ -35,6 +35,23 @@ price.add({ other }).toString(); // '11.0000'
 
 `digit` is an integer from 0 to `Numeric.MAX_DIGIT` (128), in `define` and in every per-call override; a larger one throws. `rounding` is one of the modes below.
 
+### Bound the text you parse
+
+Parsing costs time in proportion to the length of the input, and `digit` (at most 128) limits what a value keeps, not what `parse` reads. An app that parses text from a request bounds it in the schema first, for example `z.string().max(64)`.
+
+### Errors
+
+A refused call throws an `ApplicationError` with a stable code and status 400, because the caller's input is at fault:
+
+| Code | When |
+|---|---|
+| `numeric.digit_invalid` | `digit` is not an integer from 0 to 128 |
+| `numeric.rounding_invalid` | `rounding` is not one of the modes |
+| `numeric.input_invalid` | `parse` got something that is not a decimal written as text |
+| `numeric.too_many_decimals` | `parse` got more decimals than `digit` and no `rounding` |
+| `numeric.units_invalid` | `fromUnits` got something that is not a bigint |
+| `numeric.division_by_zero` | a division by zero |
+
 ## One rounding, at the end
 
 Every operation computes the exact answer, then rounds once to the digit of the **left** operand's definition with its rounding. A call passes `digit` or `rounding` to change either for that call only:
