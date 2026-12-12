@@ -36,6 +36,10 @@ price.add({ other }).toString(); // '11.0000'
 
 `digit` is an integer from 0 to `Numeric.MAX_DIGIT` (128), in `define` and in every per-call override; a larger one throws. `rounding` is one of the modes below.
 
+### Checked against PostgreSQL
+
+`mul`, `ratio` and `round` with `HALF_AWAY_FROM_ZERO` and `DOWN` are tested against the results of PostgreSQL 17's `round()` and `trunc()` on 360 generated cases (the expected values are committed as JSON, so the suite needs no database).
+
 ### Bound the text you parse
 
 Parsing costs time in proportion to the length of the input, and `digit` (at most 128) limits what a value keeps, not what `parse` reads. An app that parses text from a request bounds it in the schema first, for example `z.string().max(64)`.
