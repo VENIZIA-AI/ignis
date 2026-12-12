@@ -15,6 +15,9 @@ class MethodNotAllowedApplication extends RestApplication {
   setupMiddlewares(): void {}
 }
 
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
 const buildServer = async (opts: { middlewares?: IApplicationConfigs['middlewares'] }) => {
   const application = new MethodNotAllowedApplication({
     scope: MethodNotAllowedApplication.name,
@@ -65,14 +68,20 @@ describe('configs.middlewares.methodNotAllowed', () => {
     const body = await notAllowed.json();
     const notFoundBody = await notFound.json();
 
+    if (!isRecord(body) || !isRecord(notFoundBody)) {
+      throw new Error('an error answer must be a JSON object');
+    }
+
     expect(notAllowed.headers.get('content-type')).toContain('application/json');
     expect(notAllowed.headers.get('allow')).toContain('GET');
     expect(body.statusCode).toBe(HTTP.ResultCodes.RS_4.MethodNotAllowed);
     expect(typeof body.message).toBe('string');
     expect(typeof body.requestId).toBe('string');
-    expect(Object.keys(body).filter((key) => key in notFoundBody).sort()).toEqual(
-      ['message', 'requestId', 'statusCode'],
-    );
+    expect(
+      Object.keys(body)
+        .filter((key) => key in notFoundBody)
+        .sort(),
+    ).toEqual(['message', 'requestId', 'statusCode']);
   });
 
   test('use: true leaves a served method alone', async () => {
