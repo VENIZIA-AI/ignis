@@ -35,7 +35,7 @@ describe('Execution.run answers what its task answers', () => {
 
     expect(pending).toBeInstanceOf(Promise);
     expect(await pending).toBe(7);
-    await expect(
+    expect(
       scoped({
         task: async () => {
           throw new Error('late refusal');
@@ -64,7 +64,7 @@ describe('Execution.run answers what its task answers', () => {
   });
 
   test('inherits the values and the user of the frame around it, as run does', async () => {
-    await Execution.run({
+    Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 9,
       values: { requestCorrelationId: 'outer', toolCallId: 'outer-call' },
@@ -86,7 +86,7 @@ describe('Execution.run answers what its task answers', () => {
   });
 
   test('isRoot drops what the frame around it holds', async () => {
-    await Execution.run({
+    Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 9,
       values: { requestCorrelationId: 'outer' },
@@ -171,7 +171,7 @@ describe('Execution.run answers what its task answers', () => {
 
     const thrown = within(() => stream()[Symbol.asyncIterator]());
     await within(() => thrown.next());
-    await expect(within(() => thrown.throw(new Error('stop')))).rejects.toThrow('stop');
+    expect(within(() => thrown.throw(new Error('stop')))).rejects.toThrow('stop');
 
     expect(seen).toEqual(['call-3', 'call-3', 'call-3']);
     expect(cleaned).toEqual(['call-3', 'call-3']);

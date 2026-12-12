@@ -10,10 +10,10 @@ const asSystem = <Result>(task: () => Result) =>
 
 describe('a listener of the framework', () => {
   test('reads a root frame: no system rights, no identity of whoever registered or emitted', async () => {
-    const listener = await asSystem(() =>
+    const listener = asSystem(() =>
       ExecutionFrames.listener({ handler: () => Execution.current() }),
     );
-    const frame = await asSystem(() => listener());
+    const frame = asSystem(() => listener());
 
     expect(frame).toEqual({ mode: ExecutionModes.SCOPED, values: {} });
   });
@@ -56,8 +56,8 @@ describe('a listener of the framework', () => {
 
 describe('a hand-off', () => {
   test('carries the user and the values captured when it was made, and drops system rights', async () => {
-    const bound = await asSystem(() => ({ run: ExecutionFrames.handOff({ name: 'probe' }) }));
-    const frame = await Execution.run({
+    const bound = asSystem(() => ({ run: ExecutionFrames.handOff({ name: 'probe' }) }));
+    const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 'later',
       task: () => bound.run(() => Execution.current()),
