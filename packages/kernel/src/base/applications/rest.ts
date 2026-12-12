@@ -4,6 +4,7 @@ import type { Binding, TBindingKey, TBindingScope } from '@/helpers/inversion';
 import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { BindingVerifier } from '@venizia/ignis-inversion';
 import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import {
   PerformanceUtility,
   getError,
@@ -216,7 +217,20 @@ export abstract class RestApplication<
 
     // Opt-in: it rewrites a 404 for a path another method serves, so it wraps every route registered later.
     if (this.configs.middlewares?.methodNotAllowed?.use === true) {
-      server.use(methodNotAllowed({ app: server }));
+      // The error handler renders the 405 as the same JSON envelope as every other framework error.
+      server.use(
+        methodNotAllowed({
+          app: server,
+          onMethodNotAllowed: (context, methods) => {
+            context.header('Allow', methods.join(', '));
+
+            throw getError({
+              statusCode: HTTP.ResultCodes.RS_4.MethodNotAllowed,
+              message: `Method ${context.req.method} is not allowed for ${context.req.path}`,
+            });
+          },
+        }),
+      );
     }
 
     server.onError(this.buildErrorMiddleware().value());

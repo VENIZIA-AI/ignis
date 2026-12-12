@@ -57,6 +57,24 @@ describe('configs.middlewares.methodNotAllowed', () => {
     expect(response.headers.get('allow')?.split(', ').sort()).toEqual(['GET', 'HEAD', 'POST']);
   });
 
+  test('use: true answers 405 in the JSON envelope of the 404, with the Allow header kept', async () => {
+    const server = await buildServer({ middlewares: { methodNotAllowed: { use: true } } });
+
+    const notAllowed = await server.request('/items', { method: 'DELETE' });
+    const notFound = await server.request('/nowhere', { method: 'DELETE' });
+    const body = await notAllowed.json();
+    const notFoundBody = await notFound.json();
+
+    expect(notAllowed.headers.get('content-type')).toContain('application/json');
+    expect(notAllowed.headers.get('allow')).toContain('GET');
+    expect(body.statusCode).toBe(HTTP.ResultCodes.RS_4.MethodNotAllowed);
+    expect(typeof body.message).toBe('string');
+    expect(typeof body.requestId).toBe('string');
+    expect(Object.keys(body).filter((key) => key in notFoundBody).sort()).toEqual(
+      ['message', 'requestId', 'statusCode'],
+    );
+  });
+
   test('use: true leaves a served method alone', async () => {
     const server = await buildServer({ middlewares: { methodNotAllowed: { use: true } } });
 

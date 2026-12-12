@@ -30,6 +30,7 @@ const EXPECTED_REFUSALS = new Set<number>([
   HTTP.ResultCodes.RS_4.Unauthorized,
   HTTP.ResultCodes.RS_4.Forbidden,
   HTTP.ResultCodes.RS_4.NotFound,
+  HTTP.ResultCodes.RS_4.MethodNotAllowed,
 ]);
 
 /**
