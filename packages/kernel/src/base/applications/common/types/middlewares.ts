@@ -64,14 +64,6 @@ export interface IBodyLimitOptions extends IBaseMiddlewareOptions {
   onError?: (c: Context) => Response | Promise<Response>;
 }
 
-/**
- * Options of the 405 middleware the framework installs after the body limit. Off unless `use` is `true`: a
- * path that exists only under another method answers `404` as before.
- */
-export interface IMethodNotAllowedOptions {
-  use?: boolean;
-}
-
 /** Options of the request id middleware. Only the shared options apply. */
 export interface IRequestIdOptions extends IBaseMiddlewareOptions {}
 
@@ -86,8 +78,6 @@ export interface IMiddlewareConfigs {
   csrf?: ICSRFOptions;
   /** Installed right after the request id, ahead of every other middleware, so none of them reads a body over it. */
   bodyLimit?: IBodyLimitOptions;
-  /** Off by default; `{ use: true }` installs Hono's `methodNotAllowed` after the body limit, so a known path called with the wrong method answers `405` with an `Allow` header. */
-  methodNotAllowed?: IMethodNotAllowedOptions;
   /** Typed only: the framework installs no ip restriction. Wire it in `setupMiddlewares()`. */
   ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
   [extra: string | symbol]: unknown;

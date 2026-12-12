@@ -1,5 +1,5 @@
 import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
+import type { IApplicationInfo } from '@/base/applications/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
@@ -18,10 +18,10 @@ class MethodNotAllowedApplication extends RestApplication {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const buildServer = async (opts: { middlewares?: IApplicationConfigs['middlewares'] }) => {
+const buildServer = async () => {
   const application = new MethodNotAllowedApplication({
     scope: MethodNotAllowedApplication.name,
-    config: { path: { base: '/', isStrict: true }, middlewares: opts.middlewares },
+    config: { path: { base: '/', isStrict: true } },
   });
 
   await application['registerDefaultMiddlewares']();
@@ -33,26 +33,9 @@ const buildServer = async (opts: { middlewares?: IApplicationConfigs['middleware
   return server;
 };
 
-describe('configs.middlewares.methodNotAllowed', () => {
-  test('left out, a path under another method is a 404, as before', async () => {
-    const server = await buildServer({});
-
-    const response = await server.request('/items', { method: 'DELETE' });
-
-    expect(response.status).toBe(HTTP.ResultCodes.RS_4.NotFound);
-    expect(response.headers.get('allow')).toBeNull();
-  });
-
-  test('use: false is the same as left out', async () => {
-    const server = await buildServer({ middlewares: { methodNotAllowed: { use: false } } });
-
-    const response = await server.request('/items', { method: 'DELETE' });
-
-    expect(response.status).toBe(HTTP.ResultCodes.RS_4.NotFound);
-  });
-
-  test('use: true answers 405 with an Allow header for a path another method serves', async () => {
-    const server = await buildServer({ middlewares: { methodNotAllowed: { use: true } } });
+describe('the default 405', () => {
+  test('answers 405 with an Allow header for a path another method serves', async () => {
+    const server = await buildServer();
 
     const response = await server.request('/items', { method: 'DELETE' });
 
@@ -60,8 +43,8 @@ describe('configs.middlewares.methodNotAllowed', () => {
     expect(response.headers.get('allow')?.split(', ').sort()).toEqual(['GET', 'HEAD', 'POST']);
   });
 
-  test('use: true answers 405 in the JSON envelope of the 404, with the Allow header kept', async () => {
-    const server = await buildServer({ middlewares: { methodNotAllowed: { use: true } } });
+  test('answers 405 in the JSON envelope of the 404, with the Allow header kept', async () => {
+    const server = await buildServer();
 
     const notAllowed = await server.request('/items', { method: 'DELETE' });
     const notFound = await server.request('/nowhere', { method: 'DELETE' });
@@ -84,16 +67,16 @@ describe('configs.middlewares.methodNotAllowed', () => {
     ).toEqual(['message', 'requestId', 'statusCode']);
   });
 
-  test('use: true leaves a served method alone', async () => {
-    const server = await buildServer({ middlewares: { methodNotAllowed: { use: true } } });
+  test('leaves a served method alone', async () => {
+    const server = await buildServer();
 
     const response = await server.request('/items', { method: 'GET' });
 
     expect(response.status).toBe(HTTP.ResultCodes.RS_2.Ok);
   });
 
-  test('use: true keeps a path nothing serves a 404', async () => {
-    const server = await buildServer({ middlewares: { methodNotAllowed: { use: true } } });
+  test('keeps a path nothing serves a 404', async () => {
+    const server = await buildServer();
 
     const response = await server.request('/nowhere', { method: 'DELETE' });
 

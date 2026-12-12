@@ -1285,6 +1285,23 @@ crud-create-declares-201:
       - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one."
   data: Nothing stored changes.
 
+method-not-allowed-always:
+  symbols: [RestApplication.registerDefaultMiddlewares]
+  upgrade:
+    before: |-
+      // DELETE /items, only GET and POST are routed
+      expect(response.status).toBe(404);
+    after: |-
+      expect(response.status).toBe(405);
+      expect(response.headers.get('allow')).toBe('GET, HEAD, POST');
+    steps:
+      - "Update a client, a gateway rule or a test that treats 404 as 'wrong method': it now receives 405 with an Allow header and the JSON error envelope."
+      - "A path no route serves is still 404."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
 http-namespace:
   symbols: [HTTP]
   upgrade:

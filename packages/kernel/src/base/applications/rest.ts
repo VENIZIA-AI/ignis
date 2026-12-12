@@ -215,23 +215,21 @@ export abstract class RestApplication<
       }
     }
 
-    // Opt-in: it rewrites a 404 for a path another method serves, so it wraps every route registered later.
-    if (this.configs.middlewares?.methodNotAllowed?.use === true) {
-      // The error handler renders the 405 as the same JSON envelope as every other framework error.
-      server.use(
-        methodNotAllowed({
-          app: server,
-          onMethodNotAllowed: (context, methods) => {
-            context.header('Allow', methods.join(', '));
+    // A known path called with another method answers 405 and Allow, not 404. It wraps every route
+    // registered later; the error handler renders the thrown error as the JSON envelope of every other framework error.
+    server.use(
+      methodNotAllowed({
+        app: server,
+        onMethodNotAllowed: (context, methods) => {
+          context.header('Allow', methods.join(', '));
 
-            throw getError({
-              statusCode: HTTP.ResultCodes.RS_4.MethodNotAllowed,
-              message: `Method ${context.req.method} is not allowed for ${context.req.path}`,
-            });
-          },
-        }),
-      );
-    }
+          throw getError({
+            statusCode: HTTP.ResultCodes.RS_4.MethodNotAllowed,
+            message: `Method ${context.req.method} is not allowed for ${context.req.path}`,
+          });
+        },
+      }),
+    );
 
     server.onError(this.buildErrorMiddleware().value());
     server.notFound(notFoundHandler({ logger: this.logger }));
