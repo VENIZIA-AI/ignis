@@ -1154,7 +1154,7 @@ Source: `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`
 
 *const*
 
-Logs, at warn level on `logger` (console when omitted), a request whose final answer is a 404, once the answer is final.
+Logs, at warn level on `logger` (console when omitted), a request that matched no route and whose final answer is still a 404.
 Install it before a middleware that may replace the 404 (a 405), so one request leaves one line.
 
 ```ts
