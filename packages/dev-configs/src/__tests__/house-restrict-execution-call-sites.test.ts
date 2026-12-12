@@ -50,7 +50,6 @@ describe('restrict-execution-call-sites: calls of the framework', () => {
     ['a destructuring by a computed name', `${CORE}\nconst { [key]: run } = Execution;`],
     ['a non-null wrapper', `${CORE}\nExecution!.run({ task });`],
     ['a destructuring', `${CORE}\nconst { run } = Execution;`],
-    ['Execution.runSync', `${CORE}\nExecution.runSync({ mode: 'scoped', task });`],
     ['ExecutionFrames.run', `${FRAMES}\nExecutionFrames.run({ frame, task });`],
     ['ExecutionFrames.root', `${FRAMES}\nExecutionFrames.root({ task });`],
   ])('with no allow-list, reports %s', (_name, code) => {

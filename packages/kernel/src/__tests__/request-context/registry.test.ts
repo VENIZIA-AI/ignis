@@ -21,8 +21,7 @@ describe('RequestContextRegistry - an execution frame answers before the resolve
     globalThis.ignisExecutionRunner = {
       read: () => store.frame,
       capture: () => ({ values: {} }),
-      run: async (opts) => opts.task(),
-      runSync: (opts) => opts.task(),
+      run: (opts) => opts.task(),
       runFrame: (opts) => opts.task(),
     };
     RequestContextRegistry.setResolver({ resolver: () => buildContext({ marker: 'resolver' }) });

@@ -8,7 +8,6 @@ import {
   type IExecutionRunner,
   type IExecutionValues,
   type TExecutionRunOptions,
-  type TExecutionRunSyncOptions,
 } from '@venizia/ignis-helpers/core';
 import { Parser } from '@venizia/ignis-helpers/core';
 import { Authentication, RequestContextRegistry } from '@venizia/ignis-kernel';
@@ -78,11 +77,7 @@ export class ExecutionRunner extends BaseHelper implements IExecutionRunner {
     return ExecutionRunner.identityOf({ frame: this.read() });
   }
 
-  async run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result> {
-    return this.runSync(opts);
-  }
-
-  runSync<Result>(opts: TExecutionRunSyncOptions<Result>): Result {
+  run<Result>(opts: TExecutionRunOptions<Result>): Result {
     return this.runFrame({
       frame: this.buildFrame({ options: opts, parent: this.read() }),
       task: opts.task,
@@ -103,7 +98,7 @@ export class ExecutionRunner extends BaseHelper implements IExecutionRunner {
   }
 
   private buildFrame<Result>(opts: {
-    options: TExecutionRunSyncOptions<Result>;
+    options: TExecutionRunOptions<Result>;
     parent?: IExecutionFrame;
   }): IExecutionFrame {
     const { options, parent } = opts;

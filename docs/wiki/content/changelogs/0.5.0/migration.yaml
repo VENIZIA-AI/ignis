@@ -1302,6 +1302,23 @@ method-not-allowed-always:
       - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one."
   data: Nothing stored changes.
 
+execution-run-sync-value:
+  symbols: [Execution.run, IExecutionRunner.run, TExecutionRunOptions]
+  upgrade:
+    before: |-
+      Execution.run({ mode: ExecutionModes.SCOPED, task: () => compute() }).then(use);
+    after: |-
+      use(await Execution.run({ mode: ExecutionModes.SCOPED, task: () => compute() }));
+    steps:
+      - "Where you call .then, .catch or .finally on the result of Execution.run with a task that may be synchronous, await it or wrap it in Promise.resolve first."
+      - "An await of the result keeps working; drop it where a lint rule says the task is synchronous and the value is not a promise."
+      - "A runner of your own (IExecutionRunner) must return what the task returns from run, and a test double must not be async."
+      - "Call ExecutionTestHarness.install() in a test that boots no application: a call without a runner now throws at the call, also for an async task."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
 http-namespace:
   symbols: [HTTP]
   upgrade:

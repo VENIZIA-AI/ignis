@@ -14,13 +14,8 @@ const buildRunner = (opts: { calls: string[]; userId: number }): IExecutionRunne
   return {
     read: () => frame,
     capture: () => ({ values: {} }),
-    run: async (options) => {
+    run: (options) => {
       opts.calls.push(`run ${options.mode}`);
-
-      return options.task();
-    },
-    runSync: (options) => {
-      opts.calls.push(`runSync ${options.mode}`);
 
       return options.task();
     },

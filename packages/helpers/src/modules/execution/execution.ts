@@ -4,12 +4,7 @@ import { getError } from '@/modules/error';
 import type { ILogger } from '@/modules/logger';
 import { LoggerFactory } from '@/modules/logger/factory';
 import { Parser } from '@/modules/parser';
-import type {
-  IExecutionFrame,
-  IExecutionRunner,
-  TExecutionRunOptions,
-  TExecutionRunSyncOptions,
-} from './common/types';
+import type { IExecutionFrame, IExecutionRunner, TExecutionRunOptions } from './common/types';
 
 /** An async task as `Execution.withLimit` takes it. */
 export type TTask<T> = (...args: never[]) => Promise<T>;
@@ -38,22 +33,15 @@ export class Execution {
   }
 
   /**
-   * Runs `task` in a new frame and resolves with its result. The innermost frame wins: it takes its mode from this
-   * call alone, and inherits the request, the user and the values of the frame around it unless `isRoot` is set.
-   * `values` and `userId` are claims of the caller: never copy them from a request without checking them.
+   * Runs `task` in a new frame and answers what it answers: a value for a synchronous task, a promise for an
+   * asynchronous one, and a synchronous throw is thrown here. A promise or an async iterator the task returns keeps
+   * the frame for the work it starts, as `AsyncLocalStorage.run` does. The innermost frame wins: it takes its mode
+   * from this call alone, and inherits the request, the user and the values of the frame around it unless `isRoot`
+   * is set. `values` and `userId` are claims of the caller: never copy them from a request without checking them.
+   * Without a runner it throws: install one with `ExecutionRunner.install()`.
    */
-  static async run<Result>(opts: TExecutionRunOptions<Result>): Promise<Result> {
+  static run<Result>(opts: TExecutionRunOptions<Result>): Result {
     return Execution.readRunner().run(opts);
-  }
-
-  /**
-   * `run` for a caller that cannot await: the frame is built the same way, but the task's value comes back as it is,
-   * not in a promise, and a synchronous throw of the task is thrown here. A promise or an async iterator the task
-   * returns keeps the frame for the work it starts, as with `AsyncLocalStorage.run`. Without a runner it throws, as
-   * `run` rejects: install one with `ExecutionRunner.install()`. The same warnings of `run` apply to `values` and `userId`.
-   */
-  static runSync<Result>(opts: TExecutionRunSyncOptions<Result>): Result {
-    return Execution.readRunner().runSync(opts);
   }
 
   private static readRunner(): IExecutionRunner {

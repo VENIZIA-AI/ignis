@@ -13,24 +13,38 @@ declare module '@venizia/ignis' {
 const valuesNow = () => ({ ...Execution.current()?.values });
 
 const scoped = <Result>(opts: { task: () => Result; values?: { toolCallId?: string } }) =>
-  Execution.runSync({
+  Execution.run({
     mode: ExecutionModes.SCOPED,
     values: { requestCorrelationId: 'req-1', ...opts.values },
     task: opts.task,
   });
 
-describe('Execution.runSync', () => {
+describe('Execution.run answers what its task answers', () => {
   beforeAll(() => {
     ExecutionRunner.install();
   });
 
-  test('answers the value of the task, not a promise', () => {
+  test('answers the value of a synchronous task, not a promise', () => {
     const answer = scoped({ task: () => 42 });
 
     expect(answer).toBe(42);
   });
 
-  test('throws the throw of the task synchronously', () => {
+  test('answers the promise of an async task, and its rejection is a rejection', async () => {
+    const pending = scoped({ task: async () => 7 });
+
+    expect(pending).toBeInstanceOf(Promise);
+    expect(await pending).toBe(7);
+    await expect(
+      scoped({
+        task: async () => {
+          throw new Error('late refusal');
+        },
+      }),
+    ).rejects.toThrow('late refusal');
+  });
+
+  test('throws the throw of a synchronous task synchronously', () => {
     const failure = new Error('gate refused');
 
     expect(() =>
@@ -55,7 +69,7 @@ describe('Execution.runSync', () => {
       userId: 9,
       values: { requestCorrelationId: 'outer', toolCallId: 'outer-call' },
       task: () => {
-        const inner = Execution.runSync({
+        const inner = Execution.run({
           mode: ExecutionModes.SCOPED,
           values: { toolCallId: 'inner-call' },
           task: () => ({ ...valuesNow(), userId: Execution.current()?.userId }),
@@ -77,7 +91,7 @@ describe('Execution.runSync', () => {
       userId: 9,
       values: { requestCorrelationId: 'outer' },
       task: () => {
-        const inner = Execution.runSync({
+        const inner = Execution.run({
           mode: ExecutionModes.SCOPED,
           isRoot: true,
           task: () => ({ ...valuesNow(), userId: Execution.current()?.userId }),
@@ -88,12 +102,12 @@ describe('Execution.runSync', () => {
     });
   });
 
-  test('a system run needs a reason, as run does', () => {
+  test('a system run needs a reason', () => {
     expect(() =>
-      Execution.runSync({ mode: ExecutionModes.SYSTEM, reason: ' ', task: () => 1 }),
+      Execution.run({ mode: ExecutionModes.SYSTEM, reason: ' ', task: () => 1 }),
     ).toThrow('a system run needs a reason');
     expect(
-      Execution.runSync({ mode: ExecutionModes.SYSTEM, reason: 'test: read', task: () => 1 }),
+      Execution.run({ mode: ExecutionModes.SYSTEM, reason: 'test: read', task: () => 1 }),
     ).toBe(1);
   });
 
@@ -163,12 +177,15 @@ describe('Execution.runSync', () => {
     expect(cleaned).toEqual(['call-3', 'call-3']);
   });
 
-  test('without a runner it throws and names the fix, as run does', () => {
+  test('without a runner it throws at the call, for an async task too', () => {
     const runner = globalThis.ignisExecutionRunner;
     globalThis.ignisExecutionRunner = undefined;
 
     try {
-      expect(() => Execution.runSync({ mode: ExecutionModes.SCOPED, task: () => 1 })).toThrow(
+      expect(() => Execution.run({ mode: ExecutionModes.SCOPED, task: () => 1 })).toThrow(
+        'ExecutionRunner.install()',
+      );
+      expect(() => Execution.run({ mode: ExecutionModes.SCOPED, task: async () => 1 })).toThrow(
         'ExecutionRunner.install()',
       );
     } finally {

@@ -6,7 +6,7 @@ import { ExecutionSupport } from './execution-support';
 
 /**
  * `@venizia/restrict-execution-call-sites`. A scoped run takes the values its caller names, so an application lists
- * the files that may say who is running: `Execution.run`, `Execution.runSync`, `ExecutionFrames.run` and `ExecutionFrames.root` are
+ * the files that may say who is running: `Execution.run`, `ExecutionFrames.run` and `ExecutionFrames.root` are
  * reported everywhere else. `Execution.sleep` and the other methods are never reported.
  *
  * - `allow`: globs, relative to the working directory, of files that may call `Execution.run` without `isRoot`.
@@ -23,7 +23,6 @@ export class RestrictExecutionCallSitesRule {
   /** The restricted methods of each class, and whether the method opens a frame of any shape by itself. */
   private static readonly METHODS: ReadonlyMap<string, boolean> = new Map([
     ['Execution.run', false],
-    ['Execution.runSync', false],
     ['ExecutionFrames.run', true],
     ['ExecutionFrames.root', true],
   ]);
