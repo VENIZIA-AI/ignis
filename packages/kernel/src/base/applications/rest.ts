@@ -12,6 +12,7 @@ import {
 } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
+import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
 import type { BaseComponent } from '../components';
 import { ArtifactBindingKeys } from '../metadata/artifact-keys';
@@ -211,6 +212,11 @@ export abstract class RestApplication<
       } else {
         server.use(limiter);
       }
+    }
+
+    // Opt-in: it rewrites a 404 for a path another method serves, so it wraps every route registered later.
+    if (this.configs.middlewares?.methodNotAllowed?.use === true) {
+      server.use(methodNotAllowed({ app: server }));
     }
 
     server.onError(this.buildErrorMiddleware().value());

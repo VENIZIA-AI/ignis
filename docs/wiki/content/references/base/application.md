@@ -542,7 +542,7 @@ The same file declares three more mixin interfaces that `IRestApplication` does 
 ## Middleware Configuration Types
 
 Pass `middlewares` under `configs` to the constructor and the framework installs `cors` first and `bodyLimit` right after the
-request id, ahead of every other middleware - see [CORS](/references/base/middlewares#cors-configs-middlewares-cors) and [Body limit](/references/base/middlewares#body-limit-configs-middlewares-bodylimit).
+request id, ahead of every other middleware; `methodNotAllowed: { use: true }` adds `405` answers - see [CORS](/references/base/middlewares#cors-configs-middlewares-cors) and [Body limit](/references/base/middlewares#body-limit-configs-middlewares-bodylimit).
 Every other key below is a type only; read it from `this.configs.middlewares` inside your own
 `setupMiddlewares()`.
 
@@ -553,6 +553,7 @@ interface IMiddlewareConfigs {
   cors?: ICORSOptions;
   csrf?: ICSRFOptions;
   bodyLimit?: IBodyLimitOptions;
+  methodNotAllowed?: IMethodNotAllowedOptions; // { use?: boolean }, off unless use is true
   ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
   [extra: string | symbol]: unknown;
 }

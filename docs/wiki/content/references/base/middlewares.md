@@ -84,7 +84,7 @@ Steps 0 to 4 live on the kernel's `RestApplication`, so a browser Worker answers
 envelope. `BaseApplication` mounts the request frame, calls `super.registerDefaultMiddlewares()`, then adds steps 5 and 6.
 
 > [!NOTE]
-> `configs.middlewares.cors` and `configs.middlewares.bodyLimit` are the `IMiddlewareConfigs` keys the framework installs by itself - see [CORS](#cors-configs-middlewares-cors) and [Body limit](#body-limit-configs-middlewares-bodylimit) below. Every other key in `IMiddlewareConfigs` is a shape for your own `setupMiddlewares()` to read; the framework does not wire it.
+> `configs.middlewares.cors`, `configs.middlewares.bodyLimit` and `configs.middlewares.methodNotAllowed` are the `IMiddlewareConfigs` keys the framework installs by itself - see [CORS](#cors-configs-middlewares-cors), [Body limit](#body-limit-configs-middlewares-bodylimit) and [Method not allowed](#method-not-allowed-configs-middlewares-methodnotallowed) below. Every other key in `IMiddlewareConfigs` is a shape for your own `setupMiddlewares()` to read; the framework does not wire it.
 
 After `registerDefaultMiddlewares()`, the application calls user-defined `staticConfigure()`, `preConfigure()`, and so on. The user's `setupMiddlewares()` hook runs after `initialize()` but before the server starts.
 
@@ -237,6 +237,17 @@ this.defineRoute({
 Raise `configs.server.maxRequestBodySize` to at least the largest route limit: Bun's own limit (default 128 MiB) answers first when it is lower. The static-asset upload route sets its own limit from `extra.maxBytes`, see [the upload route](/extensions/components/static-asset/api).
 
 Over the limit, and with no `onError`, the request answers `413` with `core.request.body_too_large` (`RequestErrors.BODY_TOO_LARGE`). Every other `IMiddlewareConfigs` key - `compress`, `csrf`, `ipRestriction` - is a type only; wire it yourself in `setupMiddlewares()`, as in [User-Defined Middlewares](#user-defined-middlewares).
+
+## Method not allowed (`configs.middlewares.methodNotAllowed`)
+
+Off by default: a path that exists only under another method answers `404`. `{ use: true }` installs Hono's `hono/method-not-allowed` after the body limit, so such a request answers `405` with an `Allow` header. A path no route serves stays `404`. Like `cors`, set it in the constructor.
+
+```typescript
+const application = new MyApplication({
+  scope: 'MyApp',
+  config: { middlewares: { methodNotAllowed: { use: true } } },
+});
+```
 
 > [!WARNING]
 > `extra.maxBytes` on a static-asset upload route bounds a declared `Content-Length` early, and the route now also carries its own body limit (`maxFiles` files of `maxBytes` plus multipart framing), so a chunked request with none is counted too. Raise `configs.server.maxRequestBodySize` above the largest limit, or Bun's own limit (default 128 MiB) answers `413` first, with no IGNIS envelope and no `core.request.body_too_large` code. A route that streams a body through is held to the 5 MiB default: give it `BodyLimits.route({ maxSize })`, or `enable: false` for an application that must not limit.
@@ -776,6 +787,7 @@ interface IMiddlewareConfigs {
   cors?: ICORSOptions;
   csrf?: ICSRFOptions;
   bodyLimit?: IBodyLimitOptions;
+  methodNotAllowed?: IMethodNotAllowedOptions; // { use?: boolean }, off unless use is true
   ipRestriction?: IBaseMiddlewareOptions & IIPRestrictionRules;
   [extra: string | symbol]: unknown;
 }
