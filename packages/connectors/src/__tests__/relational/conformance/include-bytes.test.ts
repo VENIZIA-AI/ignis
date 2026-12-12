@@ -1,10 +1,10 @@
 /** Bytes of an included row decode where there is no global `Buffer`, as a browser build has none. */
-import { PGlite } from '@electric-sql/pglite';
 import { expect, test } from 'bun:test';
 import * as drizzle from 'drizzle-orm';
 import { customType, integer, pgTable } from 'drizzle-orm/pg-core';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { IncludeStatement } from '@/relational/core/query/include-statement';
+import { EmptyPGlite } from '../empty-pglite';
 
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => 'bytea' });
 const parent = pgTable('bytes_parent', { id: integer('id').primaryKey() });
@@ -23,7 +23,7 @@ const schema = {
 };
 
 test('an included bytea value is a Uint8Array without a global Buffer, as a plain read gives it', async () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   const connector = drizzlePglite({ client, schema });
   const config = { columns: {}, with: { children: { columns: { data: true } } } };
   const built = IncludeStatement.build({

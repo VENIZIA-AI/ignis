@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
@@ -21,6 +21,7 @@ import { isoTimestamp } from '@/relational/postgres/models/columns';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';
+import { EmptyPGlite } from '../empty-pglite';
 
 const eventTable = pgTable(TIMESTAMP_TABLE, {
   id: integer('id').primaryKey(),
@@ -73,7 +74,7 @@ class TimestampEventRepository extends DefaultCRUDRepository<
 let repository: TimestampEventRepository;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${TIMESTAMP_TABLE} (

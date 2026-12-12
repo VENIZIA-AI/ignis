@@ -8,7 +8,7 @@ import {
   type TSoftDeletableTableSchema,
 } from '@/relational/core/repositories/soft-deletable';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import {
   datasource,
   model,
@@ -24,6 +24,7 @@ import {
   type ISoftDeleteDataRow,
 } from './soft-delete-data-cases';
 import type { TSameShape } from './table-shape';
+import { EmptyPGlite } from '../empty-pglite';
 
 /** `deletedAt` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'soft_delete_data_pg';
@@ -94,7 +95,7 @@ class SoftDeleteDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSche
   }
 }
 
-const client = new PGlite();
+const client = EmptyPGlite.create();
 const dataSource = new SoftDeleteDataSource({ client });
 
 beforeAll(async () => {

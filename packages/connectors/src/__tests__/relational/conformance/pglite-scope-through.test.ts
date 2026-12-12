@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { isSQLWrapper } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -21,6 +21,7 @@ import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { relatedOf } from './related-rows';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * `access.through`: a child with only a foreign key is scoped by the parent's own `access`. Option goes
@@ -168,7 +169,7 @@ let variants: PGliteDefaultRepository<typeof variantTable>;
 let options: PGliteDefaultRepository<typeof optionTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE through_product (id serial primary key, merchant_id text not null, name text not null);

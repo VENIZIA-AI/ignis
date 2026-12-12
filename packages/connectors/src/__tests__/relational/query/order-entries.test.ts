@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
@@ -24,6 +24,7 @@ import {
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * `toOrderBy` reads each entry through `Sorts.parseEntry` and resolves its key against an optional
@@ -365,7 +366,7 @@ describe('toOrderBy - runtime order on PGlite', () => {
   };
 
   beforeAll(async () => {
-    client = new PGlite();
+    client = EmptyPGlite.create();
     await client.waitReady;
     driver = new PGliteDriver({ client });
 

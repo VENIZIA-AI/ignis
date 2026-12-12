@@ -1,5 +1,5 @@
 import type { TScopeResolution } from './scope-resolution';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -10,6 +10,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * `access.through` and the parent's `write.sharedRows`. The parent reads its own rows and the shared ones (merchant null);
@@ -141,7 +142,7 @@ let variants: PGliteDefaultRepository<typeof variantTable>;
 let options: PGliteDefaultRepository<typeof optionTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${PRODUCT_TABLE} (id serial primary key, merchant_id text, name text not null);

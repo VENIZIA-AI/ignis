@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import { type PGlite } from '@electric-sql/pglite';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { datasource, model, RestApplication, BindingKeys } from '@venizia/ignis-kernel';
@@ -14,6 +14,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
+import { EmptyPGlite } from '../empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 9.1 s here, in a parallel run on a small runner.
@@ -99,7 +100,7 @@ abstract class OpeningBaseDataSource extends BasePostgresDataSource<{}, {}, {}, 
   }
 
   override async configure(_options?: object, opening?: TOpening): Promise<void> {
-    const client = new PGlite();
+    const client = EmptyPGlite.create();
     Probe.clients.push(client);
     await client.waitReady;
     this.client = client;

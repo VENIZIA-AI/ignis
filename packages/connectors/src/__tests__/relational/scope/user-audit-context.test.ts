@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, describe, expect, spyOn, test } from 'bun:test';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { pgTable, text as pgText } from 'drizzle-orm/pg-core';
@@ -39,6 +39,7 @@ import {
   SqliteUserAuditEnricher,
 } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * A `Context` stand-in with only what the enricher touches. `userId: undefined` is the SECOND state -
@@ -291,7 +292,7 @@ const ROUTE_TIERS: IRouteTier[] = [
   {
     name: 'postgres (PGlite)',
     open: async () => {
-      const client = new PGlite();
+      const client = EmptyPGlite.create();
       await client.waitReady;
       await client.exec(`
         CREATE TABLE ${POSTGRES_ROUTE_TABLE} (

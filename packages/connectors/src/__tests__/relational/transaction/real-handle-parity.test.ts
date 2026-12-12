@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -12,6 +12,7 @@ import {
 } from './engine-fixtures';
 import { TransactionEndStatements, captureRejection, runTransactionParity } from './parity-suite';
 import { RecordingLogger } from './recording-logger';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * The real handle's end-of-transaction rules, pinned on both in-process engines. Green before the
@@ -24,7 +25,7 @@ let postgresDataSource: TransactionPostgresDataSource;
 let sqliteDataSource: TransactionSqliteDataSource;
 
 beforeAll(async () => {
-  pgliteClient = new PGlite();
+  pgliteClient = EmptyPGlite.create();
   await pgliteClient.waitReady;
   await pgliteClient.exec(POSTGRES_TABLE_DDL);
 

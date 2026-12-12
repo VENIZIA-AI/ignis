@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { datasource, model, repository, RelationTypes } from '@venizia/ignis-kernel';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { createTableRelationsHelpers, getTableName, is, One } from 'drizzle-orm';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
@@ -20,6 +20,7 @@ import type { TEntityObject } from '@/relational/postgres/models';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -700,7 +701,7 @@ describe('defineEntity end to end on PGlite', () => {
   let policyId: string;
 
   beforeAll(async () => {
-    client = new PGlite();
+    client = EmptyPGlite.create();
     await client.waitReady;
     await client.exec(`
       CREATE TABLE "EntityPolicy" (id text primary key, title text not null, secret text);

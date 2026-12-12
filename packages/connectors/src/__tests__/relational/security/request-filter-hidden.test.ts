@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { datasource, model, type TAnyDataSourceSchema, type TFilter } from '@venizia/ignis-kernel';
@@ -11,6 +11,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import type { TRelationDefinitions, TTableSchemaWithId } from '@/relational/core/models';
 import { PGliteDefaultRepository } from '../conformance/pglite-repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * A filter that comes from a request cannot name a field its model hides: the repository answers `assertRequestFilter`, the generated
@@ -95,7 +96,7 @@ let posts: PGliteDefaultRepository;
 let comments: PGliteDefaultRepository;
 
 beforeAll(async () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE rfh_post (id serial primary key, name text not null, secret_col text, meta jsonb);

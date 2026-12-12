@@ -8,10 +8,11 @@ import type {
 } from '@/relational/core/query/common';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { EmptyPGlite } from '../empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 10.1 s here, in a parallel run on a small runner.
@@ -115,7 +116,7 @@ class MemoryPGliteDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSc
   }
 
   override async configure(): Promise<void> {
-    const client = new PGlite();
+    const client = EmptyPGlite.create();
     await client.query('SELECT 1');
     this.client = client;
   }

@@ -8,10 +8,11 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteSoftDeletableRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * `updateEach`: one update per row, each with its own data, in one transaction. Run against a real
@@ -84,7 +85,7 @@ let dataSource: EachDataSource;
 let repository: RecordingRepository;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`

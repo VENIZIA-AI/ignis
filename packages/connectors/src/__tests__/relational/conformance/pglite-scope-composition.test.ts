@@ -1,5 +1,5 @@
 import type { TScopeResolution } from './scope-resolution';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
@@ -23,6 +23,7 @@ import {
   type IVariantRecord,
 } from './scope-composition-cases';
 import type { TSameShape } from './table-shape';
+import { EmptyPGlite } from '../empty-pglite';
 
 /** The access scope is ANDed with the caller's where on PGlite; the cases are shared with libsql. */
 const PRODUCT_TABLE = 'comp_product';
@@ -187,7 +188,7 @@ let notes: PGliteDefaultRepository<typeof noteTable>;
 let items: PGliteDefaultRepository<typeof itemTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${PRODUCT_TABLE} (id serial primary key, merchant_id text, region text not null, name text not null);

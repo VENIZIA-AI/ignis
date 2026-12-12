@@ -1,5 +1,5 @@
 import type { TScopeResolution } from './scope-resolution';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
@@ -23,6 +23,7 @@ import {
   type IUpsertRecord,
   type IUpsertRow,
 } from './upsert-cases';
+import { EmptyPGlite } from '../empty-pglite';
 
 /** `upsert` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'upsert_pg_item';
@@ -152,7 +153,7 @@ let assignItems: PGliteDefaultRepository<TTableSchemaWithId>;
 let nnd: PGliteDefaultRepository<typeof nndTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   // The database's arbiters come from this DDL, the repository's target from the Drizzle table: both declare the same keys.
   await client.exec(`

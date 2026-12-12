@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { createClient } from '@libsql/client';
 import type { Client } from '@libsql/client';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
@@ -14,6 +14,7 @@ import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { ModelFactory as SqliteModelFactory } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import { EmptyPGlite } from '../empty-pglite';
 
 /** An update that writes a JSON column and a path into it is refused before that row's write. */
 const TABLE = 'column_twice_item';
@@ -58,7 +59,7 @@ class LiteSource extends BaseSqliteDataSource<{ url: string }, TAnyDataSourceSch
   override configure(): void {}
 }
 
-const pg = new PGlite();
+const pg = EmptyPGlite.create();
 const lite = createClient({ url: ':memory:' });
 const rows = `DELETE FROM ${TABLE}; INSERT INTO ${TABLE} VALUES (1, 1, '{"keep":1}'), (2, 1, '{"keep":1}');`;
 

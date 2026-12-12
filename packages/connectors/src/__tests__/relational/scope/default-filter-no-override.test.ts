@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { datasource, model, type TAnyDataSourceSchema, type TWhere } from '@venizia/ignis-kernel';
@@ -16,6 +16,7 @@ import {
   PGliteDefaultRepository,
   PGliteSoftDeletableRepository,
 } from '../conformance/pglite-repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * A caller's `where` can only narrow a model's default filter, never replace it: on every read, every write that selects rows,
@@ -101,7 +102,7 @@ let posts: PGliteSoftDeletableRepository<typeof postTable>;
 let comments: PGliteDefaultRepository<typeof commentTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE nof_post (id serial primary key, name text not null, deleted_at timestamp);

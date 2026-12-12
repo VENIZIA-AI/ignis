@@ -3,12 +3,13 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteCRUDRepository } from '@/relational/postgres/repositories';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, pgTable, primaryKey, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import type { IFindEveryHarness } from './find-every-conformance';
 import { runFindEveryConformance } from './find-every-conformance';
+import { EmptyPGlite } from '../empty-pglite';
 
 const ITEMS = 'pglite_find_every_items';
 const COMPOSITE = 'pglite_find_every_composite';
@@ -89,7 +90,7 @@ class FindEveryDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
   }
 }
 
-const client = new PGlite();
+const client = EmptyPGlite.create();
 const dataSource = new FindEveryDataSource({ client });
 
 beforeAll(async () => {

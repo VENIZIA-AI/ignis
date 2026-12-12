@@ -1,5 +1,5 @@
 import type { TScopeResolution } from './scope-resolution';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
@@ -14,6 +14,7 @@ import {
   type IJsonScopeContext,
   type TJsonScopeMode,
 } from './scope-write-json-cases';
+import { EmptyPGlite } from '../empty-pglite';
 
 /** The write side of an access scope on a JSON member, on PGlite; the cases are shared with libsql. */
 const TABLE_NAME = 'json_scope_items';
@@ -85,7 +86,7 @@ const repositoryOf = (opts: { mode: TJsonScopeMode }) => {
 };
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(
     `CREATE TABLE ${TABLE_NAME} (id serial primary key, name text not null, meta jsonb)`,

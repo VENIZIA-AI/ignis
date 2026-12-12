@@ -3,9 +3,9 @@ import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { PGlite } from '@electric-sql/pglite';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { TRelationalConnector } from '@/relational/postgres/drivers';
+import { EmptyPGlite } from '../../relational/empty-pglite';
 
 const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),
@@ -259,7 +259,7 @@ describe('PostgresQueryExecutor', () => {
   const withUsers = async <Result>(
     task: (connector: TRelationalConnector) => Promise<Result>,
   ): Promise<Result> => {
-    const client = new PGlite();
+    const client = EmptyPGlite.create();
     await client.exec(
       "create table users (id serial primary key, email varchar(255) not null); insert into users values (1, 'a'), (2, 'b')",
     );
