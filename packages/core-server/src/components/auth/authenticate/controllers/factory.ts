@@ -82,7 +82,7 @@ export class AuthControllerFactory {
             }),
           },
           handler: async (context) => {
-            const body = context.req.valid<Parameters<IAuthService['signIn']>[1]>('json');
+            const body = context.req.valid('json');
             const rs = await this.service.signIn(context, body);
 
             return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
@@ -110,7 +110,7 @@ export class AuthControllerFactory {
             }),
           },
           handler: async (context) => {
-            const body = context.req.valid<Parameters<IAuthService['signUp']>[1]>('json');
+            const body = context.req.valid('json');
             const rs = await this.service.signUp(context, body);
 
             return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
@@ -136,7 +136,7 @@ export class AuthControllerFactory {
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
           handler: async (context) => {
-            const body = context.req.valid<Parameters<IAuthService['changePassword']>[1]>('json');
+            const body = context.req.valid('json');
             const rs = await this.service.changePassword(context, body);
 
             return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
