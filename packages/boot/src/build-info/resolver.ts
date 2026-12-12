@@ -1,15 +1,18 @@
 import { BaseHelper } from '@venizia/ignis-helpers';
-import { BuildInfoRegistry, type TBuildInfoRecord } from '@venizia/ignis-helpers/core';
+import { BuildInfoRegistry } from '@venizia/ignis-helpers/core';
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { promisify } from 'node:util';
-import { BuildInfoEnvironmentKeys } from './common';
+import { BuildInfoEnvironmentKeys, type TBuildStamp } from './common';
 
 const execFileAsync = promisify(execFile);
 
 /** Length of a short SHA; an env value already shorter is left alone. */
 const COMMIT_LENGTH = 12;
+
+/** The scope of the packages `frameworks` lists. */
+const FRAMEWORK_SCOPE = '@venizia/';
 
 /**
  * Resolves the stamp: environment first (CI knows the release tag), then `git`, then the
@@ -28,9 +31,10 @@ export class BuildInfoResolver extends BaseHelper {
     return (this.instance ??= new BuildInfoResolver());
   }
 
-  async resolve(opts?: { root?: string }): Promise<TBuildInfoRecord> {
+  async resolve(opts?: { root?: string }): Promise<TBuildStamp> {
     const root = resolve(opts?.root ?? process.cwd());
-    const manifest = this.resolveManifest({ root });
+    const raw = this.readPackage({ file: resolve(root, 'package.json') });
+    const manifest = this.resolveManifest({ raw });
 
     // Independent processes; sequencing them would double the latency of the common case for nothing.
     const [gitCommit, gitBranch] = await Promise.all([
@@ -60,6 +64,7 @@ export class BuildInfoResolver extends BaseHelper {
       builtAt:
         this.resolveEnvironmentValue({ keys: BuildInfoEnvironmentKeys.BUILT_AT }) ??
         new Date().toISOString(),
+      frameworks: this.resolveFrameworks({ root, raw }),
     };
   }
 
@@ -106,31 +111,89 @@ export class BuildInfoResolver extends BaseHelper {
   }
 
   /** `JSON.parse` promises nothing about the shape, so a manifest holding `{ "name": 42 }` must not become a numeric `service`. */
-  private resolveManifest(opts: { root: string }): { name?: string; version?: string } {
-    const manifest = resolve(opts.root, 'package.json');
+  private resolveManifest(opts: { raw: Record<string, unknown> }): {
+    name?: string;
+    version?: string;
+  } {
+    const manifest = opts.raw;
 
-    if (!existsSync(manifest)) {
-      this.logger.debug('No package.json at %s', opts.root);
+    return {
+      name: typeof manifest.name === 'string' ? manifest.name : undefined,
+      version: typeof manifest.version === 'string' ? manifest.version : undefined,
+    };
+  }
+
+  /**
+   * The installed version of each `@venizia/*` package the manifest names in `dependencies` or `devDependencies`,
+   * read from the `package.json` of the nearest `node_modules/<name>` above `root` (a hoisted install sits in a
+   * parent). A package that is not installed, or whose manifest has no version, is left out.
+   */
+  private resolveFrameworks(opts: {
+    root: string;
+    raw: Record<string, unknown>;
+  }): Record<string, string> {
+    const { root, raw: manifest } = opts;
+    const names = new Set<string>();
+
+    for (const group of [manifest.dependencies, manifest.devDependencies]) {
+      if (typeof group === 'object' && group !== null) {
+        Object.keys(group)
+          .filter((name) => name.startsWith(FRAMEWORK_SCOPE))
+          .forEach((name) => names.add(name));
+      }
+    }
+
+    const frameworks: Record<string, string> = {};
+
+    for (const name of [...names].sort()) {
+      const version = this.findInstalledVersion({ root, name });
+
+      if (version === undefined) {
+        this.logger.debug('%s is not installed above %s', name, root);
+
+        continue;
+      }
+
+      frameworks[name] = version;
+    }
+
+    return frameworks;
+  }
+
+  private findInstalledVersion(opts: { root: string; name: string }): string | undefined {
+    for (let dir = opts.root; ; dir = dirname(dir)) {
+      const { version } = this.readPackage({
+        file: resolve(dir, 'node_modules', opts.name, 'package.json'),
+      });
+
+      if (typeof version === 'string') {
+        return version;
+      }
+
+      if (dirname(dir) === dir) {
+        return undefined;
+      }
+    }
+  }
+
+  /** The parsed `package.json` at `file`, or an empty object when it is missing, unreadable or not an object. */
+  private readPackage(opts: { file: string }): Record<string, unknown> {
+    const { file } = opts;
+
+    if (!existsSync(file)) {
+      this.logger.debug('No package.json at %s', file);
 
       return {};
     }
 
     try {
-      const parsed: unknown = JSON.parse(readFileSync(manifest, 'utf8'));
+      const parsed: unknown = JSON.parse(readFileSync(file, 'utf8'));
 
-      if (typeof parsed !== 'object' || parsed === null) {
-        return {};
-      }
-
-      const name = 'name' in parsed ? parsed.name : undefined;
-      const version = 'version' in parsed ? parsed.version : undefined;
-
-      return {
-        name: typeof name === 'string' ? name : undefined,
-        version: typeof version === 'string' ? version : undefined,
-      };
+      return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)
+        ? Object.fromEntries(Object.entries(parsed))
+        : {};
     } catch (error) {
-      this.logger.debug('Unreadable package.json at %s | %s', manifest, error);
+      this.logger.debug('Unreadable package.json at %s | %s', file, error);
 
       return {};
     }

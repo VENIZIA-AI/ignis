@@ -1,5 +1,5 @@
 import { BuildInfoEnvironmentKeys, BuildInfoResolver } from '@/build-info';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
@@ -191,5 +191,88 @@ describe('BuildInfoResolver.resolve', () => {
 
     const result = await BuildInfoResolver.getInstance().resolve({ root });
     expect(result.builtAt).toBe('2026-01-01T00:00:00.000Z');
+  });
+});
+
+/** Writes `<dir>/node_modules/<name>/package.json`; `content` is written as it is when it is a string. */
+const install = (opts: { dir: string; name: string; content: unknown }) => {
+  const folder = join(opts.dir, 'node_modules', opts.name);
+  mkdirSync(folder, { recursive: true });
+  writeFileSync(
+    join(folder, 'package.json'),
+    typeof opts.content === 'string' ? opts.content : JSON.stringify(opts.content),
+  );
+};
+
+describe('BuildInfoResolver.resolve: frameworks', () => {
+  test('lists the installed version of each @venizia/* dependency and devDependency, in name order', async () => {
+    const root = makeRoot({ prefix: 'ignis-build-info-' });
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({
+        name: '@nx/sale',
+        dependencies: { '@venizia/ignis': '^0.5.0', hono: '^5.0.1' },
+        devDependencies: { '@venizia/dev-configs': '^0.5.0' },
+      }),
+    );
+    install({ dir: root, name: '@venizia/ignis', content: { version: '0.5.0-29' } });
+    install({ dir: root, name: '@venizia/dev-configs', content: { version: '0.5.0-17' } });
+    install({ dir: root, name: 'hono', content: { version: '5.0.1' } });
+
+    const info = await BuildInfoResolver.getInstance().resolve({ root });
+
+    expect(info.frameworks).toEqual({
+      '@venizia/dev-configs': '0.5.0-17',
+      '@venizia/ignis': '0.5.0-29',
+    });
+    expect(Object.keys(info.frameworks)).toEqual(['@venizia/dev-configs', '@venizia/ignis']);
+  });
+
+  test('finds a package a parent directory hoisted', async () => {
+    const parent = makeRoot({ prefix: 'ignis-build-info-' });
+    const root = join(parent, 'apps', 'sale');
+    mkdirSync(root, { recursive: true });
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({ name: '@nx/sale', dependencies: { '@venizia/ignis-boot': '^0.5.0' } }),
+    );
+    install({ dir: parent, name: '@venizia/ignis-boot', content: { version: '0.5.0-21' } });
+
+    const info = await BuildInfoResolver.getInstance().resolve({ root });
+
+    expect(info.frameworks).toEqual({ '@venizia/ignis-boot': '0.5.0-21' });
+  });
+
+  test('leaves out a package that is not installed or has no readable version, and never throws', async () => {
+    const root = makeRoot({ prefix: 'ignis-build-info-' });
+    writeFileSync(
+      join(root, 'package.json'),
+      JSON.stringify({
+        dependencies: {
+          '@venizia/missing': '^1.0.0',
+          '@venizia/broken': '^1.0.0',
+          '@venizia/numeric': '^1.0.0',
+          '@venizia/fine': '^1.0.0',
+        },
+      }),
+    );
+    install({ dir: root, name: '@venizia/broken', content: '{ not json' });
+    install({ dir: root, name: '@venizia/numeric', content: { version: 3 } });
+    install({ dir: root, name: '@venizia/fine', content: { version: '1.0.0' } });
+
+    const info = await BuildInfoResolver.getInstance().resolve({ root });
+
+    expect(info.frameworks).toEqual({ '@venizia/fine': '1.0.0' });
+  });
+
+  test('is empty without a manifest, or with a manifest that names no @venizia/ package', async () => {
+    const empty = makeRoot({ prefix: 'ignis-build-info-' });
+    const plain = manifestRoot({ name: '@nx/sale', version: '1.4.2' });
+
+    const withoutManifest = await BuildInfoResolver.getInstance().resolve({ root: empty });
+    const withoutFrameworks = await BuildInfoResolver.getInstance().resolve({ root: plain });
+
+    expect(withoutManifest.frameworks).toEqual({});
+    expect(withoutFrameworks.frameworks).toEqual({});
   });
 });
