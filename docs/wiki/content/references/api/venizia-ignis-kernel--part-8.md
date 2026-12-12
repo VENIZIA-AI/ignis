@@ -291,11 +291,11 @@ Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
 REST options of the authenticate component: `controllerOpts` is required when `useAuthController` is `true`.
 
 ```ts
-export type TAuthenticationRestOptions = {} & ({
+export type TAuthenticationRestOptions<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {} & ({
     useAuthController?: false | undefined;
 } | {
     useAuthController: true;
-    controllerOpts: TDefineAuthControllerOpts;
+    controllerOpts: TDefineAuthControllerOpts<SIRQ, SURQ, CPRQ>;
 });
 ```
 
@@ -872,16 +872,17 @@ Source: `packages/kernel/src/helpers/inversion/common/types/artifact.ts`
 *type*
 
 Options for defining the auth controller. `serviceKey` is the container key of the `IAuthService` it calls; each `payload` entry overrides the request or response schema of one route.
+`SIRQ`, `SURQ` and `CPRQ` are the sign-in, sign-up and change-password request bodies; they default to the built-in ones, and a custom schema must produce the body type your service takes.
 
 ```ts
-export type TDefineAuthControllerOpts = {
+export type TDefineAuthControllerOpts<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest> = {
     restPath?: string;
     serviceKey: TBindingKey<IAuthService>;
     requireAuthenticatedSignUp?: boolean;
     payload?: {
         signIn?: {
             request: {
-                schema: z.ZodType<TSignInRequest>;
+                schema: z.ZodType<SIRQ>;
             };
             response: {
                 schema: TAnyObjectSchema;
@@ -889,7 +890,7 @@ export type TDefineAuthControllerOpts = {
         };
         signUp?: {
             request: {
-                schema: z.ZodType<TSignUpRequest>;
+                schema: z.ZodType<SURQ>;
             };
             response: {
                 schema: TAnyObjectSchema;
@@ -897,7 +898,7 @@ export type TDefineAuthControllerOpts = {
         };
         changePassword?: {
             request: {
-                schema?: z.ZodType<TChangePasswordRequest>;
+                schema?: z.ZodType<CPRQ>;
             };
             response: {
                 schema: TAnyObjectSchema;

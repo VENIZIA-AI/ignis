@@ -232,7 +232,7 @@ Source: `packages/kernel/src/base/controllers/common/types/route.ts`
 The service behind the auth controller routes. `getUserInformation` and `refreshToken` are optional. The type parameters set each route's request and response types.
 
 ```ts
-export interface IAuthService<E extends Env = Env, SIRQ extends TSignInRequest = TSignInRequest, SIRS = Record<string, unknown>, SURQ extends TSignUpRequest = TSignUpRequest, SURS = Record<string, unknown>, CPRQ extends TChangePasswordRequest = TChangePasswordRequest, CPRS = Record<string, unknown>, UIRQ = Record<string, unknown>, UIRS = Record<string, unknown>, RTRS = Record<string, unknown>> {
+export interface IAuthService<E extends Env = Env, SIRQ = TSignInRequest, SIRS = Record<string, unknown>, SURQ = TSignUpRequest, SURS = Record<string, unknown>, CPRQ = TChangePasswordRequest, CPRS = Record<string, unknown>, UIRQ = Record<string, unknown>, UIRS = Record<string, unknown>, RTRS = Record<string, unknown>> {
     signIn(context: TContext<E>, opts: SIRQ): Promise<SIRS>;
     signUp(context: TContext<E>, opts: SURQ): Promise<SURS>;
     changePassword(context: TContext<E>, opts: CPRQ): Promise<CPRS>;
