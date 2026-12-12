@@ -66,12 +66,17 @@ class SignedInStrategy implements IAuthenticationStrategy {
 
 class RecordingAuthService implements IAuthService {
   readonly received: Array<Record<string, unknown>> = [];
+  readonly signCalls: string[] = [];
 
   async signIn(): Promise<Record<string, unknown>> {
+    this.signCalls.push('signIn');
+
     return {};
   }
 
   async signUp(): Promise<Record<string, unknown>> {
+    this.signCalls.push('signUp');
+
     return {};
   }
 
@@ -145,6 +150,28 @@ describe('POST /auth/change-password', () => {
     expect(response.status).toBe(422);
     expect(service.received).toEqual([]);
   });
+});
+
+describe('a malformed sign-in or sign-up body is refused before the service runs', () => {
+  afterEach(() => {
+    AuthenticationStrategyRegistry.getInstance().reset();
+  });
+
+  for (const path of ['/auth/sign-in', '/auth/sign-up']) {
+    test(`POST ${path}`, async () => {
+      const service = new RecordingAuthService();
+      const server = await mountAuthController({ service });
+
+      const response = await server.request(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ unexpected: true }),
+      });
+
+      expect(response.status).toBe(422);
+      expect(service.signCalls).toEqual([]);
+    });
+  }
 });
 
 describe('POST /auth/sign-up', () => {
