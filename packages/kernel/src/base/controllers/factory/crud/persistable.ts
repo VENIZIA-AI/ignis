@@ -182,7 +182,8 @@ export abstract class PersistableCrudController<
     let raw: unknown;
 
     try {
-      raw = await context.req.json();
+      const parsed: unknown = await context.req.json();
+      raw = parsed;
       // eslint-disable-next-line @venizia/no-silent-catch -- a body that is not JSON is not a `where`; the bulk delete then relies on the query alone and nothing else is lost
     } catch {
       raw = undefined;

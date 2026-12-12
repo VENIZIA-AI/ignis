@@ -51,7 +51,9 @@ const open = async () => {
     })
     .toValue(repositoryInstance);
 
-  return { router: await container.resolve(DeleteByController).configure(), repositoryInstance };
+  const router = await container.resolve(DeleteByController).configure();
+
+  return { router, repositoryInstance };
 };
 
 const QUERY = `?where=${encodeURIComponent(JSON.stringify({ title: 'from-query' }))}`;
