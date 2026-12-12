@@ -92,7 +92,9 @@ describe('a CRUD route whose repository answers no data', () => {
       });
 
       expect(response.status).toBe(200);
-      expect(await response.json()).toBeNull();
+      const payload: unknown = await response.json();
+
+      expect(payload).toBeNull();
     },
   );
 

@@ -69,7 +69,9 @@ class VoidAuthService implements IAuthService<
   async signUp(): Promise<void> {}
   async changePassword(): Promise<void> {}
   async getUserInformation(): Promise<void> {}
-  async refreshToken(): Promise<void> {}
+  async refreshToken(): Promise<Record<string, unknown>> {
+    return {};
+  }
 }
 
 const mount = async (): Promise<OpenAPIHono> => {
