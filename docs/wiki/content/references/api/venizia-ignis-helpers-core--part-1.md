@@ -699,7 +699,6 @@ export declare class Execution {
      * Without a runner it throws: install one with `ExecutionRunner.install()`.
      */
     static run<Result>(opts: TExecutionRunOptions<Result>): Result;
-    private static readRunner;
     static sleep(opts: {
         ms: number;
     }): Promise<void>;
