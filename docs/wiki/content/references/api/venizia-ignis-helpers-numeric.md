@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/numeric, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-7 exports, 7 with TSDoc.
+10 exports, 10 with TSDoc.
 
 ## `Numeric`
 
@@ -68,11 +68,106 @@ export declare class Numeric {
     max(opts: {
         other: Numeric;
     }): Numeric;
+    /** The exact product, rounded once. */
+    mul(opts: {
+        by: Numeric;
+    } & TNumericOverrides): Numeric;
+    /**
+     * `this * num / den`, rounded once: a share, a percent (`den` 100) or the tax inside a gross amount
+     * (`num` the rate, `den` 1 + the rate). A zero `den` throws.
+     */
+    ratio(opts: {
+        num: Numeric;
+        den: Numeric;
+    } & TNumericOverrides): Numeric;
+    /** The value at `digit` decimals, rounded once with `rounding` (this value's by default). */
+    round(opts: {
+        digit: number;
+        rounding?: TNumericRounding;
+    }): Numeric;
+    /**
+     * The nearest multiple of `step` by `rounding` (this value's by default), at this value's digit:
+     * `12.37` to a step of `0.05` is `12.35`. A step that is not above zero, or that has more decimals than
+     * this value can write, throws.
+     */
+    roundToStep(opts: {
+        step: Numeric;
+        rounding?: TNumericRounding;
+    }): Numeric;
+    private resolve;
+    private build;
     private combine;
 }
 ```
 
 Source: `packages/helpers/src/modules/numeric/numeric.ts`
+
+## `NumericAllocation`
+
+*class*
+
+Splits an amount into parts that add up to it exactly, unit for unit.
+
+```ts
+export declare class NumericAllocation {
+    /**
+     * Shares `total` by `weights` with the largest remainder method, in the digit of `total`'s definition: each
+     * part gets its exact share cut down to a unit, then the units left go one each to the largest remainders,
+     * `tie` deciding between equal ones. The parts add up to `total` exactly; a negative total is shared as its
+     * absolute value and every part negated. Weights may have any digit and must not be negative. All-zero
+     * weights share a zero total as zeros and refuse any other.
+     */
+    static allocate(opts: {
+        total: Numeric;
+        weights: readonly Numeric[];
+        tie: TNumericAllocationTie;
+    }): Numeric[];
+    /**
+     * Brings `parts` to multiples of `step` that add up to `target` exactly, in the digit of `step`'s
+     * definition and with its rounding. Each part is rounded to a multiple of `step`; the difference to
+     * `target` then goes to the largest part (by its exact value, the later one on a tie). A negative difference
+     * takes from the largest parts in that order, never below a part's `start` (zero by default); a positive
+     * one never goes to a part that is zero. `target` defaults to the exact sum of `parts` rounded to `step`.
+     *
+     * @param opts.parts - Values of any digit, none negative.
+     * @param opts.step - Above zero, in the digit the result has: a step of 1 at digit 4 is `10_000n` units.
+     * @param opts.start - One floor per part, each zero or above and a multiple of `step`; a part rounded below
+     *   its floor is raised to it.
+     */
+    static settle(opts: {
+        parts: readonly Numeric[];
+        step: Numeric;
+        target?: Numeric;
+        start?: readonly Numeric[];
+    }): Numeric[];
+    /** How many steps `units` at `digit` is, rounded once with the step's rounding. */
+    private static stepsIn;
+    /** How many steps `value` is exactly; `undefined` when it is not a whole number of steps. */
+    private static exactSteps;
+    private static exactSum;
+    private static targetSteps;
+    private static toFloors;
+    private static max;
+}
+```
+
+Source: `packages/helpers/src/modules/numeric/numeric-allocation.ts`
+
+## `NumericAllocationTie`
+
+*class*
+
+Which part takes a leftover unit in `NumericAllocation.allocate` when two remainders are equal: the
+earlier part (`FIRST`) or the later one (`LAST`).
+
+```ts
+export declare class NumericAllocationTie extends ConstClass {
+    static readonly FIRST = "first";
+    static readonly LAST = "last";
+}
+```
+
+Source: `packages/helpers/src/modules/numeric/common/constants.ts`
 
 ## `NumericDefinition`
 
@@ -108,6 +203,20 @@ export declare class NumericDefinition {
     sum(opts: {
         values: readonly Numeric[];
     } & TNumericOverrides): Numeric;
+    /**
+     * Reads a float, the explicit lossy entry: the number's shortest decimal text (`0.1 + 0.2` is
+     * `'0.30000000000000004'`) is parsed and rounded once to `digit` with this definition's rounding.
+     * `NaN`, `Infinity` and anything that is not a number throw.
+     */
+    fromNumber(opts: {
+        input: number;
+    }): Numeric;
+    /** This definition when `digit` is its own, else one with the same rounding at `digit`. */
+    atDigit(opts: {
+        digit: number;
+    }): NumericDefinition;
+    /** `String(number)` writes an exponent past 1e21 and below 1e-6, which `parse` refuses: this writes it out. */
+    private static toPlainText;
 }
 ```
 
@@ -166,10 +275,83 @@ export declare const NumericErrors: {
         readonly statusCode: 400;
         readonly category: "validation";
     };
+    /** A division by zero: `ratio` with a zero `den`. */
     readonly DIVISION_BY_ZERO: {
         readonly message: {
             readonly text: "Division by zero";
             readonly code: "numeric.division_by_zero";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `fromNumber` got something that is not a finite number: `NaN`, `Infinity` or another type. */
+    readonly NUMBER_INVALID: {
+        readonly message: {
+            readonly text: "The input is not a finite number";
+            readonly code: "numeric.number_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** A `step` is not above zero, or it has more decimals than the value it rounds. */
+    readonly STEP_INVALID: {
+        readonly message: {
+            readonly text: "The step is not valid";
+            readonly code: "numeric.step_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `allocate` got a `tie` that is not one of `NumericAllocationTie`. */
+    readonly TIE_INVALID: {
+        readonly message: {
+            readonly text: "The tie is not valid";
+            readonly code: "numeric.tie_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `allocate` got a negative weight. */
+    readonly WEIGHT_INVALID: {
+        readonly message: {
+            readonly text: "A weight is negative";
+            readonly code: "numeric.weight_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `allocate` got a total that is not zero and no weight above zero to share it by. */
+    readonly NO_WEIGHT: {
+        readonly message: {
+            readonly text: "No weight is above zero";
+            readonly code: "numeric.no_weight";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `settle` got a negative part. */
+    readonly AMOUNT_INVALID: {
+        readonly message: {
+            readonly text: "A part is negative";
+            readonly code: "numeric.amount_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `settle` got a `start` that is not one value per part, each zero or above and a multiple of the step. */
+    readonly START_INVALID: {
+        readonly message: {
+            readonly text: "The start is not valid";
+            readonly code: "numeric.start_invalid";
+        };
+        readonly statusCode: 400;
+        readonly category: "validation";
+    };
+    /** `settle` got a target that is negative or not a multiple of the step, or one the parts cannot reach. */
+    readonly TARGET_INVALID: {
+        readonly message: {
+            readonly text: "The target is not valid";
+            readonly code: "numeric.target_invalid";
         };
         readonly statusCode: 400;
         readonly category: "validation";
@@ -200,6 +382,18 @@ export declare class NumericRounding extends ConstClass {
     static readonly DOWN = "down";
     static readonly UP = "up";
 }
+```
+
+Source: `packages/helpers/src/modules/numeric/common/constants.ts`
+
+## `TNumericAllocationTie`
+
+*type*
+
+One of the `NumericAllocationTie` values: `'first'` or `'last'`.
+
+```ts
+export type TNumericAllocationTie = TConstValue<typeof NumericAllocationTie>;
 ```
 
 Source: `packages/helpers/src/modules/numeric/common/constants.ts`
