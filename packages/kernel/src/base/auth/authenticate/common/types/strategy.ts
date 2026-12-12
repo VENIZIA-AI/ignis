@@ -32,13 +32,13 @@ export type TAuthenticateFn<RouteEnv extends Env = Env> = (opts: {
 export interface IAuthService<
   E extends Env = Env,
   // SignIn types
-  SIRQ extends TSignInRequest = TSignInRequest,
+  SIRQ = TSignInRequest,
   SIRS = Record<string, unknown>,
   // SignUp types
-  SURQ extends TSignUpRequest = TSignUpRequest,
+  SURQ = TSignUpRequest,
   SURS = Record<string, unknown>,
   // ChangePassword types
-  CPRQ extends TChangePasswordRequest = TChangePasswordRequest,
+  CPRQ = TChangePasswordRequest,
   CPRS = Record<string, unknown>,
   // UserInformation types
   UIRQ = Record<string, unknown>,

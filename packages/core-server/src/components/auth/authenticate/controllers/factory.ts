@@ -14,8 +14,12 @@ import {
 import {
   Authentication,
   type IAuthService,
+  type TChangePasswordRequest,
   type TDefineAuthControllerOpts,
+  type TSignInRequest,
+  type TSignUpRequest,
 } from '@venizia/ignis-kernel';
+import type { Env } from 'hono';
 
 /** Zod schema of the JWT payload: `userId`, the `roles` (id, identifier, integer priority) and optional `clientId`, `provider` and `email`. */
 export const JWTTokenPayloadSchema = z.object({
@@ -34,7 +38,9 @@ export const JWTTokenPayloadSchema = z.object({
 
 /** Builds the decorated REST controller of the authentication routes (sign-in, sign-up, change-password, who-am-i). */
 export class AuthControllerFactory {
-  static build(opts: TDefineAuthControllerOpts) {
+  static build<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(
+    opts: TDefineAuthControllerOpts<SIRQ, SURQ, CPRQ>,
+  ) {
     const {
       restPath = '/auth',
       serviceKey,
@@ -42,11 +48,21 @@ export class AuthControllerFactory {
       payload = {},
     } = opts;
 
+    // The body types only shape the schema options; the service is resolved from the container, so the controller hands it the validated body as it is.
+    type TAuthService = IAuthService<
+      Env,
+      unknown,
+      Record<string, unknown>,
+      unknown,
+      Record<string, unknown>,
+      unknown
+    >;
+
     @controller({ path: restPath })
     class AuthController extends BaseRestController {
-      service: IAuthService;
+      service: TAuthService;
 
-      constructor(authService: IAuthService) {
+      constructor(authService: TAuthService) {
         super({
           scope: AuthController.name,
           path: restPath,

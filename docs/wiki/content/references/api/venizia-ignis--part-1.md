@@ -252,16 +252,16 @@ Builds the decorated REST controller of the authentication routes (sign-in, sign
 
 ```ts
 export declare class AuthControllerFactory {
-    static build(opts: TDefineAuthControllerOpts): {
-        new (authService: IAuthService): {
-            service: IAuthService;
+    static build<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(opts: TDefineAuthControllerOpts<SIRQ, SURQ, CPRQ>): {
+        new (authService: IAuthService<Env, unknown, Record<string, unknown>, unknown, Record<string, unknown>, unknown, Record<string, unknown>, Record<string, unknown>, Record<string, unknown>, Record<string, unknown>>): {
+            service: IAuthService<Env, unknown, Record<string, unknown>, unknown, Record<string, unknown>, unknown, Record<string, unknown>, Record<string, unknown>, Record<string, unknown>, Record<string, unknown>>;
             binding(): TValueOrPromise<void>;
             measure<R>(opts: {
                 scope: string;
                 args: unknown;
                 task: () => Promise<R>;
             }): Promise<R>;
-            normalizeCountData<ResponseSchema, RequestContext extends import("@venizia/ignis-kernel").TRouteContext<import("hono").Env> = import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>, ResponseData extends {
+            normalizeCountData<ResponseSchema, RequestContext extends import("@venizia/ignis-kernel").TRouteContext<Env> = import("@venizia/ignis-kernel").TRouteContext<Env>, ResponseData extends {
                 count: number;
                 data?: import("@venizia/ignis-inversion").TNullable<ResponseSchema>;
             } = {
@@ -272,10 +272,10 @@ export declare class AuthControllerFactory {
                 payload: ResponseData;
             }): ResponseData | NonNullable<ResponseSchema> | null;
             getRequestedExtras(opts: {
-                context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
+                context: import("@venizia/ignis-kernel").TRouteContext<Env>;
             }): Array<import("@venizia/ignis-kernel").IRequestedExtra>;
             respond<R>(opts: {
-                context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
+                context: import("@venizia/ignis-kernel").TRouteContext<Env>;
                 format: import("@venizia/ignis-kernel").TResponseFormat;
                 payload: {
                     count: number;
@@ -288,7 +288,7 @@ export declare class AuthControllerFactory {
                 data?: import("@venizia/ignis-inversion").TNullable<R>;
             }>;
             respond<R, Extra extends Record<string, import("@venizia/ignis-kernel").TResponseExtra>>(opts: {
-                context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
+                context: import("@venizia/ignis-kernel").TRouteContext<Env>;
                 format: import("@venizia/ignis-kernel").TResponseFormat;
                 payload: {
                     count: number;
@@ -305,7 +305,7 @@ export declare class AuthControllerFactory {
                 extra: Partial<Record<keyof Extra, unknown>>;
             }>>;
             respond<R>(opts: {
-                context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
+                context: import("@venizia/ignis-kernel").TRouteContext<Env>;
                 format: import("@venizia/ignis-kernel").TResponseFormat;
                 payload: {
                     count: number;
@@ -319,7 +319,7 @@ export declare class AuthControllerFactory {
                 extra?: Record<string, unknown>;
             }>>;
             respondWithExtra<R>(opts: {
-                context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
+                context: import("@venizia/ignis-kernel").TRouteContext<Env>;
                 payload: {
                     count: number;
                     data?: import("@venizia/ignis-inversion").TNullable<R>;
@@ -338,7 +338,7 @@ export declare class AuthControllerFactory {
                 count?: undefined;
             } | null>;
             setListHeaders(opts: {
-                context: import("@venizia/ignis-kernel").TRouteContext<import("hono").Env>;
+                context: import("@venizia/ignis-kernel").TRouteContext<Env>;
                 count: number;
             } & ({
                 range: import("@venizia/ignis-kernel").TDataRange;
@@ -347,36 +347,36 @@ export declare class AuthControllerFactory {
                 total: number;
             })): void;
             toHonoHandler<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig = import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
-                handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, import("hono").Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
-            }): import("hono").Handler<import("hono").Env, string, import("hono").Input, (Response | Promise<Response>) | (import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig> | Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>>)>;
+                handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+            }): import("hono").Handler<Env, string, import("hono").Input, (Response | Promise<Response>) | (import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig> | Promise<import("@hono/zod-openapi").RouteConfigToTypedResponse<import("@hono/zod-openapi").RouteConfig>>)>;
             bindRoute<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-            }): import("@venizia/ignis-kernel").IBindRouteOptions<RouteConfig, import("hono").Env, {}, "/">;
+            }): import("@venizia/ignis-kernel").IBindRouteOptions<RouteConfig, Env, {}, "/">;
             defineRoute<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-                handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, import("hono").Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
-                hook?: import("@hono/zod-openapi").Hook<any, import("hono").Env, string, any> | undefined;
-            }): import("@venizia/ignis-kernel").IDefineRouteOptions<RouteConfig, import("hono").Env, {}, "/">;
+                handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+                hook?: import("@hono/zod-openapi").Hook<any, Env, string, any> | undefined;
+            }): import("@venizia/ignis-kernel").IDefineRouteOptions<RouteConfig, Env, {}, "/">;
             defineJSXRoute<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
-                handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, import("hono").Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
-                hook?: import("@hono/zod-openapi").Hook<any, import("hono").Env, string, any> | undefined;
-            }): import("@venizia/ignis-kernel").IDefineRouteOptions<RouteConfig, import("hono").Env, {}, "/">;
+                handler: (context: import("@venizia/ignis-kernel").TContextOf<RouteConfig, Env>) => TValueOrPromise<Response | import("hono").TypedResponse<unknown>>;
+                hook?: import("@hono/zod-openapi").Hook<any, Env, string, any> | undefined;
+            }): import("@venizia/ignis-kernel").IDefineRouteOptions<RouteConfig, Env, {}, "/">;
             isConfigured: boolean;
-            router: import("@hono/zod-openapi").OpenAPIHono<import("hono").Env, {}, "/">;
+            router: import("@hono/zod-openapi").OpenAPIHono<Env, {}, "/">;
             path: string;
             definitions: Record<string, import("@venizia/ignis-kernel").IAuthRouteConfig>;
-            getRouter(): import("@hono/zod-openapi").OpenAPIHono<import("hono").Env, {}, "/">;
+            getRouter(): import("@hono/zod-openapi").OpenAPIHono<Env, {}, "/">;
             registerRoutesFromRegistry(opts?: {
                 paths?: import("@venizia/ignis-kernel").TRoutePathScope;
             }): void;
-            configure(opts?: {} | undefined): Promise<import("@hono/zod-openapi").OpenAPIHono<import("hono").Env, {}, "/">>;
+            configure(opts?: {} | undefined): Promise<import("@hono/zod-openapi").OpenAPIHono<Env, {}, "/">>;
             buildRouteMiddlewares<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
             }): {
                 restConfig: Omit<RouteConfig, "authenticate" | "authorize">;
                 security: Record<string, string[]>[];
-                mws: import("hono").MiddlewareHandler<import("hono").Env>[];
+                mws: import("hono").MiddlewareHandler<Env>[];
             };
             getRouteConfigs<RouteConfig extends import("@venizia/ignis-kernel").IAuthRouteConfig>(opts: {
                 configs: RouteConfig;
