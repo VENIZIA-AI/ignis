@@ -38,9 +38,9 @@ describe('auth controller payload request schemas', () => {
         }
       | undefined
     >();
-    expectTypeOf<
-      NonNullable<TOpts['changePassword']>['request']['schema']
-    >().toEqualTypeOf<z.ZodType<TChangePasswordRequest> | undefined>();
+    expectTypeOf<NonNullable<TOpts['changePassword']>['request']['schema']>().toEqualTypeOf<
+      z.ZodType<TChangePasswordRequest> | undefined
+    >();
   });
 
   test('a custom change-password body compiles with no cast and reaches the service type', () => {

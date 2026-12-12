@@ -50,7 +50,14 @@ export class AuthControllerFactory {
 
     @controller({ path: restPath })
     class AuthController extends BaseRestController {
-      service: IAuthService<Env, SIRQ, Record<string, unknown>, SURQ, Record<string, unknown>, CPRQ>;
+      service: IAuthService<
+        Env,
+        SIRQ,
+        Record<string, unknown>,
+        SURQ,
+        Record<string, unknown>,
+        CPRQ
+      >;
 
       constructor(
         authService: IAuthService<
