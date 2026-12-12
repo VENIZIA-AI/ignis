@@ -901,6 +901,26 @@ export declare class NoSilentCatchRule {
 
 Source: `packages/dev-configs/src/linters/house/no-silent-catch.rule.ts`
 
+## `NoTypedRequestJsonRule`
+
+*class*
+
+`@venizia/no-typed-request-json`. `req.json<T>()` types a body nobody checked: the type argument asserts a shape
+the client never promised. Declare the body schema on the route and read `context.req.valid('json')`, or
+validate what `req.json()` answers with zod. `req.json()` without a type argument is not reported.
+
+```ts
+export declare class NoTypedRequestJsonRule {
+    static readonly NAME = "@venizia/no-typed-request-json";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+    }): TRuleSeverity;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/no-typed-request-json.rule.ts`
+
 ## `NoUnbracedCaseRule`
 
 *class*
@@ -970,90 +990,3 @@ export declare class PreferExecutionSleepRule {
 ```
 
 Source: `packages/dev-configs/src/linters/house/prefer-execution-sleep.rule.ts`
-
-## `PreferFrameworkApiRule`
-
-*class*
-
-`@venizia/prefer-framework-api`. A browser API that `@venizia/ardor-react` wraps in a hook (`window.matchMedia`, a
-`ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm`...) is
-used through the hook, which owns the subscribe and cleanup. The rows are `BrowserApiPatterns.TABLE`; the message names
-the hook. The rule is for apps: the package that ships the hooks (the nearest `package.json` is named
-`@venizia/ardor-react`) is not reported.
-
-The rows of `FrameworkApiPatterns.TABLE` and of the `extra` option are not about React: they report anywhere in a file,
-with their own message, in a package their `dependsOn` and `owner` allow.
-
-For the hook rows, only a reference to the global is reported: a `window`, `navigator` or `document` the file binds itself is not. And only
-where a hook can be called: in a component (a PascalCase function that draws JSX) or a hook (`useX`), see `isInReact`. A
-module function, a class and an event handler making a one-off call are left alone. Hooks the author wants to bypass on
-purpose take an `eslint-disable-next-line` with the reason, or `ignore` lists pattern ids.
-
-```ts
-export declare class PreferFrameworkApiRule {
-    static readonly NAME = "@venizia/prefer-framework-api";
-    /** The dotted text of `a.b.c` (identifiers only), or `undefined` for anything else. */
-    private static pathOf;
-    /** `window.navigator.onLine` is `navigator.onLine`. */
-    private static withoutGlobalRoot;
-    /** Whether the root identifier of `path` is the global one: no scope of the file binds it. */
-    private static isGlobal;
-    private static readonly FUNCTIONS;
-    /** Whether a function has JSX anywhere in it: with a PascalCase name, that is a component. */
-    private static readonly jsxCache;
-    private static containsJsx;
-    /** The name a function is known by: its own, or the variable it is assigned to (through one `memo(...)` / `forwardRef(...)`). */
-    private static nameOf;
-    /** A hook (`useX`), or a component: a PascalCase function that draws JSX. */
-    private static isReactFunction;
-    /** Whether `fn` is an argument of a hook call (`useEffect(() => ...)`): the callback runs for the component or the hook. */
-    private static isHookCallback;
-    /**
-     * Whether `node` is in a component or a hook, which is where a hook can be called. A subscription (a listener, an
-     * observer) counts through any handler or helper on the way up: it belongs in a hook. A plain read (`window.innerWidth`,
-     * `window.confirm`) counts only in the body of the component or the hook, or in a callback it hands to a hook
-     * (`useEffect`, `useMemo`): inside an event handler, or outside every component (a module function, a class), it is a
-     * one-off call a hook cannot make.
-     */
-    private static isInReact;
-    /** A dev tool's own configuration: what it names never reaches a browser or a deployment (a dev server's proxy target). */
-    private static readonly DEV_TOOL_CONFIG;
-    /** The rows that apply in a file of this package: the table and `extra`, less the ignored ones. */
-    private static rowsFor;
-    /** The listeners the rows outside React need, by node type or selector. */
-    private static rowListeners;
-    /** The name of `a.name` or `a['name']`; empty for `a[name]`, whose name the file does not state. */
-    private static memberName;
-    /** The field each type of an `extra` row cannot do without. */
-    private static readonly ROW_FIELDS;
-    /** Whether an `extra` entry is a row this rule can run. The option schema refuses the others before it gets here. */
-    private static isRow;
-    /** The schema of the `match` of an `extra` row: one shape per type, each with its own field required. */
-    private static matchSchema;
-    /**
-     * Whether `node` is assigned to or deleted, rather than read. A member that a destructuring pattern writes
-     * (`[process.env.APP_ENV_A] = values`) counts as a read and is reported.
-     */
-    private static isWritten;
-    private static readonly FALLBACK_KEYS;
-    /** Whether `node` is the value used when another is missing. */
-    private static isFallback;
-    /** Whether an import declaration brings in types only. */
-    private static isTypeOnly;
-    /** One listener object: two rows that visit the same node both run. */
-    private static merge;
-    static readonly RULE: Rule.RuleModule;
-    /**
-     * `hooks: false` leaves out the rows of `BrowserApiPatterns`, for code that is not React: a `use...` function of another
-     * library reads as a hook. An entry that sets options replaces the earlier ones, so it states `hooks` again.
-     */
-    static build(opts?: {
-        severity?: TRuleSeverity;
-        hooks?: boolean;
-        ignore?: ReadonlyArray<string>;
-        extra?: ReadonlyArray<IFrameworkApiPattern>;
-    }): Linter.RuleEntry;
-}
-```
-
-Source: `packages/dev-configs/src/linters/house/prefer-framework-api.rule.ts`
