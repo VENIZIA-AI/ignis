@@ -22,6 +22,7 @@ runs:
     - name: Unpack it and link the workspace bins
       shell: bash
       run: |
-        tar -xf dist.tar
+        # -m: the unpacked files must be newer than the checked-out sources, or the clean-install gate calls them stale.
+        tar -xmf dist.tar
         rm dist.tar
         bun install --frozen-lockfile

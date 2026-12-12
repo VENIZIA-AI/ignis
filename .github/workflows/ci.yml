@@ -176,7 +176,10 @@ jobs:
       # Every test below must leave nothing in the system temp or in .agents/local/tmp (verify step).
       - name: Temp folders - snapshot
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
-        run: bun scripts/checks/tmp-leak/cli.ts snapshot
+        # The shared parent of the test temp folders: it stays after a run, so it must exist before the snapshot.
+        run: |
+          mkdir -p .agents/local/tmp/tests
+          bun scripts/checks/tmp-leak/cli.ts snapshot
 
       # The make targets own the test flags (BUN_TEST_FLAGS, default --parallel=6, implies --isolate),
       # so CI and a developer's `make test-<pkg>` run the very same command; a sharded leg adds --shard.
