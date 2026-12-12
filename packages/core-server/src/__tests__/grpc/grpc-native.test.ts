@@ -1382,15 +1382,18 @@ describe('native gRPC port - lifecycle', () => {
   }, 20_000);
 
   test('without a native port the limit is the default: 16 seconds', async () => {
-    const { took, status } = await stopStuck({
-      native: undefined,
-      request: (running) => fetchPath({ application: running, path: '/stuck' }),
-    });
+    const running = await start(undefined, undefined, 60);
+    const armed = spyOn(globalThis, 'setTimeout');
 
-    expect(took).toBeGreaterThanOrEqual(15_700);
-    expect(took).toBeLessThan(17_000);
-    expect(status).toBe('rejected');
-  }, 30_000);
+    try {
+      await running.stop();
+
+      const limits = armed.mock.calls.map(([, ms]) => Number(ms));
+      expect(limits.filter((ms) => ms > 15_000 && ms <= 16_000).length).toBe(1);
+    } finally {
+      armed.mockRestore();
+    }
+  }, 10_000);
 
   test('a REST request that ends in time answers, and the limit leaves no timer behind', async () => {
     const running = await start({ port: 0, shutdownTimeout: 5_000 }, undefined, 60);

@@ -78,17 +78,20 @@ describe('server.shutdownTimeout', () => {
     expect(result.status).toBe('rejected');
   }, 10_000);
 
-  test('is 15 s unless set, so a stuck request is cut after 16 s', async () => {
+  // The limit `stop()` arms (15 s plus a second of grace), not 16 s of waiting: cutting at it is covered above.
+  test('is 15 s unless set, so requests get 16 s before they are cut', async () => {
     const application = await start();
-    const request = Promise.allSettled([fetch(urlOf({ application, path: '/stuck' }))]);
-    await Execution.sleep({ ms: 100 });
+    const armed = spyOn(globalThis, 'setTimeout');
 
-    const took = await timed(() => application.stop());
+    try {
+      await application.stop();
 
-    expect(took).toBeGreaterThanOrEqual(15_700);
-    expect(took).toBeLessThan(17_000);
-    await request;
-  }, 30_000);
+      const limits = armed.mock.calls.map(([, ms]) => Number(ms));
+      expect(limits.filter((ms) => ms > 15_000 && ms <= 16_000).length).toBe(1);
+    } finally {
+      armed.mockRestore();
+    }
+  });
 
   test('a new request is refused as soon as stop() starts, while a hook still waits', async () => {
     const application = await start(2_000);
