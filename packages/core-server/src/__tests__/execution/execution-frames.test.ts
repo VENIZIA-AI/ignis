@@ -54,7 +54,7 @@ describe('the frames of ExecutionRunner', () => {
     let isRun = false;
 
     for (const reason of ['', '   ']) {
-      const failure = await failureOf(() =>
+      const failure = await failureOf(async () =>
         Execution.run({ mode: ExecutionModes.SYSTEM, reason, task: () => (isRun = true) }),
       );
 
