@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-helpers/numeric, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-5 exports, 5 with TSDoc.
+6 exports, 6 with TSDoc.
 
 ## `Numeric`
 
@@ -85,9 +85,11 @@ made through it remembers both, and an operation on that value uses them unless 
 export declare class NumericDefinition {
     readonly digit: number;
     readonly rounding: TNumericRounding;
+    readonly create: TNumericCreate;
     constructor(opts: {
         digit: number;
         rounding: TNumericRounding;
+        create: TNumericCreate;
     });
     /**
      * Reads a decimal written as text: an optional sign, digits, and an optional fraction (`'10.3333'`, `'-5'`).
@@ -109,7 +111,7 @@ export declare class NumericDefinition {
 }
 ```
 
-Source: `packages/helpers/src/modules/numeric/numeric.ts`
+Source: `packages/helpers/src/modules/numeric/definition.ts`
 
 ## `NumericRounding`
 
@@ -135,6 +137,21 @@ export declare class NumericRounding extends ConstClass {
 ```
 
 Source: `packages/helpers/src/modules/numeric/common/constants.ts`
+
+## `TNumericCreate`
+
+*type*
+
+How a definition builds the value it answers: given by `Numeric.define`, so this file never imports the class itself.
+
+```ts
+export type TNumericCreate = (opts: {
+    units: bigint;
+    definition: NumericDefinition;
+}) => Numeric;
+```
+
+Source: `packages/helpers/src/modules/numeric/definition.ts`
 
 ## `TNumericOverrides`
 
