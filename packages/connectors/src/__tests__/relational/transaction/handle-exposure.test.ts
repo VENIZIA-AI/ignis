@@ -3,7 +3,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { LogFormatUtility } from '@venizia/ignis-helpers';
@@ -17,6 +17,7 @@ import {
   postgresItemTable,
   sqliteItemTable,
 } from './engine-fixtures';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * A transaction handle travels inside options objects, and those get logged, inspected and
@@ -156,7 +157,7 @@ let sqliteDataSource: ExposureSqliteDataSource;
 setDefaultTimeout(30_000);
 
 beforeAll(async () => {
-  pgliteClient = new PGlite();
+  pgliteClient = EmptyPGlite.create();
   await pgliteClient.waitReady;
   await pgliteClient.exec(POSTGRES_TABLE_DDL);
 

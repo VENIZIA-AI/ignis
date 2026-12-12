@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import {
   datasource,
   MetadataRegistry,
@@ -12,6 +12,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 /** A class that takes a model's name over (the override pattern) is the one model: its settings hold for the parent's repository and for every include into the table. */
 const ownerTable = pgTable('override_owner', {
@@ -86,7 +87,7 @@ let parentRepository: PGliteDefaultRepository<typeof ownerTable>;
 let toyRepository: PGliteDefaultRepository<typeof toyTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE override_owner (id integer primary key, deleted_at text);

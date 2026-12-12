@@ -1,10 +1,10 @@
-import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { PgDialect, pgSchema, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { sqliteTable, SQLiteSyncDialect, text as sqliteText } from 'drizzle-orm/sqlite-core';
 import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
+import { EmptyPGlite } from '../empty-pglite';
 
 const commerce = pgSchema('commerce');
 
@@ -108,7 +108,7 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
 });
 
 describe('RecursiveTreeSql.walk - against a real Postgres (PGlite)', () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   const database = drizzle(client);
 
   const walkIds = async (opts: {

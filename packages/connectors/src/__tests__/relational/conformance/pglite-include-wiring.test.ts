@@ -1,11 +1,11 @@
 /** The include wiring cases on a real Postgres engine (PGlite). */
-import { PGlite } from '@electric-sql/pglite';
 import { customType, integer, pgTable, text } from 'drizzle-orm/pg-core';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { defineIncludeWiringCases } from './include-wiring-cases';
+import { EmptyPGlite } from '../empty-pglite';
 
 defineIncludeWiringCases({
   context: {
@@ -22,7 +22,7 @@ defineIncludeWiringCases({
     driver: PGliteDriver,
     Repository: PGliteDefaultRepository,
     open: async ({ setup }) => {
-      const client = new PGlite();
+      const client = EmptyPGlite.create();
 
       for (const statement of setup) {
         await client.exec(statement);

@@ -1,10 +1,11 @@
 import type { TWhere } from '@venizia/ignis-kernel';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { jsonb, pgTable, serial } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * Postgres reads an unquoted `NULL` element of an array literal as SQL NULL, so a JSON path built as
@@ -36,7 +37,7 @@ const selectIds = async (opts: { where?: TWhere; order?: string[] }): Promise<nu
 };
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${TABLE} (id serial primary key, metadata jsonb);

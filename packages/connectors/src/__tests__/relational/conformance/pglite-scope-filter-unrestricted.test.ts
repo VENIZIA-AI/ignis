@@ -3,10 +3,11 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * `ScopeFilters.UNRESTRICTED` is the third `resolve()` state, proven here against a real engine:
@@ -94,7 +95,7 @@ let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
 let controlRepository: PGliteDefaultRepository<typeof controlTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`

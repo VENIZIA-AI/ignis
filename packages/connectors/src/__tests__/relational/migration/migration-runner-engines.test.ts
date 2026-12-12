@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import { type PGlite } from '@electric-sql/pglite';
 import { createClient } from '@libsql/client';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
@@ -7,6 +7,7 @@ import { RelationalMigrationRunner } from '@/relational/core/migrations';
 import type { IMigration } from '@/relational/core/migrations';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
+import { EmptyPGlite } from '../empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 9.1 s here, in a parallel run on a small runner.
@@ -31,7 +32,7 @@ afterEach(async () => {
 });
 
 const openPglite = () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   const driver = new PGliteDriver({ client });
 
   closers.push(async () => {

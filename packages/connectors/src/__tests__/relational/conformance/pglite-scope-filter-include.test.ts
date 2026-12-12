@@ -15,10 +15,11 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * `@model` settings.access reaches every repository verb (see `pglite-scope-filter.test.ts`)
@@ -317,7 +318,7 @@ let dataSource: ScopeIncludeDataSource;
 let merchantRepository: PGliteDefaultRepository<typeof merchantTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`

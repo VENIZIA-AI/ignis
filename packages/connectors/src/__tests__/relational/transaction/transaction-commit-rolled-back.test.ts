@@ -4,12 +4,13 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { NodePostgresDriver } from '@/relational/postgres/drivers/node-postgres';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { PostgresJsDriver } from '@/relational/postgres/drivers/postgres-js';
-import { PGlite } from '@electric-sql/pglite';
+import { type PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createFakePool } from '../../postgres/drivers/fake-pg-client';
 import { createFakeSql } from '../../postgres/drivers/fake-postgres-js-client';
+import { EmptyPGlite } from '../empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 9.1 s here, in a parallel run on a small runner.
@@ -22,7 +23,7 @@ class MemoryDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, 
   }
 
   override async configure(): Promise<void> {
-    const client = new PGlite();
+    const client = EmptyPGlite.create();
     await client.query('CREATE TABLE ledger (id int PRIMARY KEY)');
     this.client = client;
   }
@@ -120,7 +121,7 @@ describe('the command tag each driver reports', () => {
   });
 
   test('PGlite: `command` of the query result', async () => {
-    const driver = new PGliteDriver({ client: new PGlite() });
+    const driver = new PGliteDriver({ client: EmptyPGlite.create() });
     const connection = await driver.acquire({ schema: {} });
 
     try {

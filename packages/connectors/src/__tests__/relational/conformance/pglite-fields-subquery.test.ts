@@ -1,5 +1,5 @@
 /** The shared subquery cases on a real Postgres engine (PGlite). */
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import {
   datasource,
   MetadataRegistry,
@@ -20,6 +20,7 @@ import {
   subqueryWhere,
   type TSubqueryForm,
 } from './fields-subquery-cases';
+import { EmptyPGlite } from '../empty-pglite';
 
 const columnsOf = () => ({
   id: integer('id').primaryKey(),
@@ -151,7 +152,7 @@ class SubqueryDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
     return 'pglite://memory';
   }
 }
-const client = new PGlite();
+const client = EmptyPGlite.create();
 
 const sourceOf = (name: string, schema: TAnyDataSourceSchema) =>
   new SubqueryDataSource({ client, name, schema });

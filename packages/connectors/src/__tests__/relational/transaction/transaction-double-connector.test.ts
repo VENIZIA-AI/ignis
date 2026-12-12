@@ -7,7 +7,7 @@ import {
   TransactionDouble,
   TransactionStates,
 } from '@/testing';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, expectTypeOf, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
@@ -15,6 +15,7 @@ import { integer, pgTable } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
 import { captureRejection } from './parity-suite';
+import { EmptyPGlite } from '../empty-pglite';
 
 const messageOf = async (opts: { task: Promise<unknown> }): Promise<string | undefined> => {
   const caught = await captureRejection(opts);
@@ -279,7 +280,7 @@ describe('PGlite shares the Postgres double', () => {
   let connector: PgliteDatabase<TSchema>;
 
   beforeAll(async () => {
-    client = new PGlite();
+    client = EmptyPGlite.create();
     await client.waitReady;
     connector = drizzle({ client, schema });
   });

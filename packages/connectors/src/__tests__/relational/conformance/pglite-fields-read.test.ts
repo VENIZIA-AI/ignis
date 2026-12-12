@@ -1,5 +1,5 @@
 /** The shared `fields` cases on a real Postgres engine (PGlite). */
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, spyOn } from 'bun:test';
 import { defineFieldsReadCases } from './fields-read-cases';
@@ -27,6 +27,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 const bytes = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' });
 const tagged = customType<{ data: { tag: string }; driverData: string }>({
@@ -161,7 +162,7 @@ class FieldsReadDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSche
     return 'pglite://memory';
   }
 }
-const client = new PGlite();
+const client = EmptyPGlite.create();
 const dataSource = new FieldsReadDataSource({ client });
 class NarrowedRepository extends PGliteDefaultRepository<typeof table> {
   override buildQuery(opts: Parameters<PGliteDefaultRepository<typeof table>['buildQuery']>[0]) {

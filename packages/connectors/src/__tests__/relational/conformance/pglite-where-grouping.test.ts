@@ -1,5 +1,5 @@
 /** The shared where grouping cases on a real Postgres engine (PGlite). */
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, RelationTypes, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, jsonb, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
@@ -10,6 +10,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
 import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases';
+import { EmptyPGlite } from '../empty-pglite';
 
 const GROUP_TABLE = 'where_grouping_group';
 const ITEM_TABLE = 'where_grouping_item';
@@ -124,7 +125,7 @@ const run = async ({ statement }: { statement: string }) => {
 };
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await run({ statement: `create table ${GROUP_TABLE} (id integer primary key)` });
   await run({
     statement: `create table ${ITEM_TABLE} (id integer primary key, group_id integer not null, tenant text not null, name text not null, data jsonb, deleted_at timestamp)`,

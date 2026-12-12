@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
@@ -8,6 +8,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { captureRejection } from '../../meilisearch/connector/test-helpers';
+import { EmptyPGlite } from '../empty-pglite';
 
 /** `findOne` and `findById` read the default `fields` and `include` as `find` does. A locked read does not. */
 const ownerTable = pgTable('one_defaults_owner', {
@@ -92,7 +93,7 @@ let withFields: PGliteDefaultRepository<typeof ownerTable>;
 let withInclude: PGliteDefaultRepository<typeof ownerTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE one_defaults_owner (id integer primary key, name text, deleted_at text);

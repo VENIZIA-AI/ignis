@@ -7,10 +7,11 @@ import { BasePostgresEntity } from '@/relational/postgres/models';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../empty-pglite';
 
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.
@@ -127,7 +128,7 @@ let ownerRepository: TRepository<typeof ownerTable>;
 let childRepository: TRepository<typeof childTable>;
 
 beforeAll(async () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${OWNER_TABLE} (id serial primary key, name text not null);

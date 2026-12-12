@@ -1,4 +1,4 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
@@ -14,6 +14,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
+import { EmptyPGlite } from '../empty-pglite';
 
 /**
  * A child that points at a parent column which is NOT unique (`code` repeats across merchants): the write check
@@ -121,7 +122,7 @@ let parents: PGliteDefaultRepository<typeof parentTable>;
 let children: PGliteDefaultRepository<typeof childTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${PARENT_TABLE} (id serial primary key, code text not null, merchant_id text not null);
