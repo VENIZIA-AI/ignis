@@ -34,7 +34,10 @@ describe('Execution.run answers what its task answers', () => {
     const pending = scoped({ task: async () => 7 });
 
     expect(pending).toBeInstanceOf(Promise);
-    expect(await pending).toBe(7);
+
+    const answer = await pending;
+
+    expect(answer).toBe(7);
     expect(
       scoped({
         task: async () => {
@@ -139,7 +142,10 @@ describe('Execution.run answers what its task answers', () => {
     });
 
     expect(Execution.current()).toBeUndefined();
-    expect(await pending).toEqual({ requestCorrelationId: 'req-1', toolCallId: 'call-2' });
+
+    const answer = await pending;
+
+    expect(answer).toEqual({ requestCorrelationId: 'req-1', toolCallId: 'call-2' });
   });
 
   test('an iterator opened inside the frame keeps it for next, return and throw', async () => {
@@ -162,12 +168,13 @@ describe('Execution.run answers what its task answers', () => {
       scoped({ values: { toolCallId: 'call-3' }, task });
 
     const returned = within(() => stream()[Symbol.asyncIterator]());
-    expect(await within(() => returned.next())).toEqual({ done: false, value: 1 });
-    expect(await within(() => returned.next())).toEqual({ done: false, value: 2 });
-    expect(await within(() => returned.return(undefined))).toEqual({
-      done: true,
-      value: undefined,
-    });
+    const first = await within(() => returned.next());
+    const second = await within(() => returned.next());
+    const closed = await within(() => returned.return(undefined));
+
+    expect(first).toEqual({ done: false, value: 1 });
+    expect(second).toEqual({ done: false, value: 2 });
+    expect(closed).toEqual({ done: true, value: undefined });
 
     const thrown = within(() => stream()[Symbol.asyncIterator]());
     await within(() => thrown.next());
