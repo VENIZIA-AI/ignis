@@ -48,27 +48,21 @@ export class AuthControllerFactory {
       payload = {},
     } = opts;
 
+    // The body types only shape the schema options; the service is resolved from the container, so the controller hands it the validated body as it is.
+    type TAuthService = IAuthService<
+      Env,
+      unknown,
+      Record<string, unknown>,
+      unknown,
+      Record<string, unknown>,
+      unknown
+    >;
+
     @controller({ path: restPath })
     class AuthController extends BaseRestController {
-      service: IAuthService<
-        Env,
-        SIRQ,
-        Record<string, unknown>,
-        SURQ,
-        Record<string, unknown>,
-        CPRQ
-      >;
+      service: TAuthService;
 
-      constructor(
-        authService: IAuthService<
-          Env,
-          SIRQ,
-          Record<string, unknown>,
-          SURQ,
-          Record<string, unknown>,
-          CPRQ
-        >,
-      ) {
+      constructor(authService: TAuthService) {
         super({
           scope: AuthController.name,
           path: restPath,

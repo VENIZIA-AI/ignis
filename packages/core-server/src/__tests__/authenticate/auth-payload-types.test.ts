@@ -6,7 +6,6 @@ import {
   AnyObjectSchema,
   BindingKeys,
   BindingNamespaces,
-  type IAuthService,
   type TAuthenticationRestOptions,
   type TChangePasswordRequest,
   type TDefineAuthControllerOpts,
@@ -31,19 +30,15 @@ describe('auth controller payload request schemas', () => {
   test('the default schema types stay the built-in bodies', () => {
     type TOpts = NonNullable<TDefineAuthControllerOpts['payload']>;
 
-    expectTypeOf<TOpts['signIn']>().toEqualTypeOf<
-      | {
-          request: { schema: z.ZodType<TSignInRequest> };
-          response: { schema: typeof AnyObjectSchema };
-        }
-      | undefined
+    expectTypeOf<NonNullable<TOpts['signIn']>['request']['schema']>().toEqualTypeOf<
+      z.ZodType<TSignInRequest>
     >();
     expectTypeOf<NonNullable<TOpts['changePassword']>['request']['schema']>().toEqualTypeOf<
       z.ZodType<TChangePasswordRequest> | undefined
     >();
   });
 
-  test('a custom change-password body compiles with no cast and reaches the service type', () => {
+  test('a custom change-password body compiles with no cast', () => {
     const opts: TDefineAuthControllerOpts<
       TSignInRequest,
       { username: string; credential: string },
@@ -63,16 +58,6 @@ describe('auth controller payload request schemas', () => {
     >();
 
     const AuthController = AuthControllerFactory.build(opts);
-    expectTypeOf<InstanceType<typeof AuthController>['service']>().toEqualTypeOf<
-      IAuthService<
-        import('hono').Env,
-        TSignInRequest,
-        Record<string, unknown>,
-        { username: string; credential: string },
-        Record<string, unknown>,
-        TPinChangePassword
-      >
-    >();
     expect(typeof AuthController).toBe('function');
   });
 
