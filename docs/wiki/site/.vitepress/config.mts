@@ -341,6 +341,7 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Full Reference', link: '/extensions/helpers/storage/api' },
         ],
       },
+      { text: 'Numeric', link: '/extensions/helpers/numeric/' },
       { text: 'Temporal', link: '/extensions/helpers/temporal/' },
       {
         text: 'Types',

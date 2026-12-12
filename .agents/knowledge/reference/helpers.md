@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Package: [helpers](/packages/helpers.md).
 
-**47 helper classes across 21 modules, 6 utilities.**
+**47 helper classes across 22 modules, 6 utilities.**
 
 ## Modules
 
@@ -24,6 +24,7 @@ generated:
 | `execution/` | _(see source)_ |
 | `logger/` | _(see source)_ |
 | `network/` | `AbstractNetworkFetchableHelper` |
+| `numeric/` | _(see source)_ |
 | `parser/` | _(see source)_ |
 | `pool/` | `AbstractPoolHelper` · `BasePoolHelper` |
 | `queue/` | `BaseKafkaHelper` · `BullMQHelper` · `HfQueueHelper` · `KafkaAdminHelper` · `KafkaConsumerHelper` · `KafkaProducerHelper` · `KafkaSchemaRegistryHelper` · `MQTTClientHelper` · `SequentialQueueHelper` |

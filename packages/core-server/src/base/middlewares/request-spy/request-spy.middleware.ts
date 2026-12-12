@@ -53,9 +53,6 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
       if (contentType.includes(HTTP.HeaderValues.APPLICATION_JSON)) {
         const rs = await opts.req.json();
 
-        // Hono 5 parses the cached text again on every json() call: later readers (the validator, the handler) get this one parse.
-        Reflect.set(opts.req, 'json', () => Promise.resolve(rs));
-
         return rs;
       }
 

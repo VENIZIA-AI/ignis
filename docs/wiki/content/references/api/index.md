@@ -51,6 +51,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-helpers/hashicorp-vault`](/references/api/venizia-ignis-helpers-hashicorp-vault) | 4 | 4 |
 | [`@venizia/ignis-helpers/kafka`](/references/api/venizia-ignis-helpers-kafka) | 40 | 40 |
 | [`@venizia/ignis-helpers/mqtt`](/references/api/venizia-ignis-helpers-mqtt) | 2 | 2 |
+| [`@venizia/ignis-helpers/numeric`](/references/api/venizia-ignis-helpers-numeric) | 7 | 7 |
 | [`@venizia/ignis-helpers/pino`](/references/api/venizia-ignis-helpers-pino) | 10 | 10 |
 | [`@venizia/ignis-helpers/socket-io`](/references/api/venizia-ignis-helpers-socket-io) | 12 | 12 |
 | [`@venizia/ignis-helpers/socket-io/client`](/references/api/venizia-ignis-helpers-socket-io-client) | 6 | 6 |
