@@ -58,7 +58,7 @@ The plan starts with a heading like "## @venizia/ignis: 0.4.8 to 0.5.0-32".
 | Lint reports `no-console` in `src/index.ts` after `@venizia/dev-configs` moves to `next` | Replace `console.error` with the logger line below the table, and import `LoggerFactory` from `@venizia/ignis-helpers`. |
 
 ```ts
-LoggerFactory.getLogger(['main']).error('Application start failed | Error: %o', error);
+LoggerFactory.getLogger(['main']).error('Application start failed | Error: %s', error);
 ```
 
 ## Next

@@ -69,7 +69,7 @@ export class PGliteDataSource extends BasePostgresDataSource<
   constructor() {
     super({
       name: PGliteDataSource.name,
-      config: { dataDir: AppEnvs.get('APP_ENV_PGLITE_DATA_DIR') ?? './app_data/pgdata' },
+      config: { dataDir: AppEnvs.get('APP_ENV_PGLITE_DATA_DIR', { defaultValue: './app_data/pgdata' }) },
     });
   }
 
