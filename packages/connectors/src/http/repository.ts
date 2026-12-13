@@ -427,6 +427,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     paths: Array<string>;
     method?: THttpMethod;
     body?: THttpBody;
+    query?: THttpExtraQuery;
     schema?: undefined;
     options?: THttpRepositoryOptions;
   }): Promise<void>;
@@ -434,6 +435,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     paths: Array<string>;
     method?: THttpMethod;
     body?: THttpBody;
+    query?: THttpExtraQuery;
     schema: S;
     options?: THttpRepositoryOptions;
   }): Promise<z.output<S>>;
@@ -441,14 +443,16 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     paths: Array<string>;
     method?: THttpMethod;
     body?: THttpBody;
+    query?: THttpExtraQuery;
     schema?: z.ZodType;
     options?: THttpRepositoryOptions;
   }): Promise<unknown> {
-    const { paths, method = HTTP.Methods.POST, body, schema, options } = opts;
+    const { paths, method = HTTP.Methods.POST, body, query, schema, options } = opts;
     const result = await this.dataSource.write<unknown>({
       paths,
       method,
       body,
+      query: this.buildQuery({ method: 'execute', query, params: {} }),
       ...this.toCallOptions({ options }),
     });
 

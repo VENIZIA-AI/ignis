@@ -70,6 +70,14 @@ class AuthRepository extends HttpRepository {
     return this.execute({ paths: ['auth', 'x'], schema: opts.schema });
   }
 
+  signUpFor(opts: { locale: string }) {
+    return this.execute({
+      paths: ['auth', 'sign-up'],
+      query: { locale: opts.locale },
+      schema: SignUpAnswer,
+    });
+  }
+
   transformed() {
     return this.execute({
       paths: ['auth', 'count'],
@@ -96,6 +104,25 @@ describe('HttpRepository.execute', () => {
     expect(calls[0]?.method).toBe('POST');
     expect(calls[0]?.url.pathname).toBe('/auth/sign-up');
     expect(calls[0]?.body).toEqual({ email: 'a@b.com' });
+  });
+
+  test('query goes on the URL, and the answer is still parsed by the schema', async () => {
+    const calls = stubFetch({ body: { id: 'u1', email: 'a@b.com' } });
+    const answer = await repository().signUpFor({ locale: 'vi VN' });
+
+    expect(answer.id).toBe('u1');
+    expect(calls[0]?.url.pathname).toBe('/auth/sign-up');
+    expect(calls[0]?.url.searchParams.get('locale')).toBe('vi VN');
+  });
+
+  test('a call with a query is refused by the schema like any other', async () => {
+    stubFetch({ body: { id: 7 } });
+
+    const error = await RejectionUtility.rejectionOf({
+      task: repository().signUpFor({ locale: 'vi' }),
+    });
+
+    expect(FetchSchemaError.is(error)).toBe(true);
   });
 
   test('a schema with a transform answers its output type', async () => {
