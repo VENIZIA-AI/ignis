@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { ReleaseWorkflowCheck, ReleaseWorkflowGuards } from '../release-workflow';
@@ -1209,9 +1209,8 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: '    permissions:\n      contents: write\n    # Each run uploads',
-          replace:
-            '    permissions:\n      contents: write\n      id-token: write\n    # Each run uploads',
+          find: '    permissions:\n      contents: write\n\n    steps:',
+          replace: '    permissions:\n      contents: write\n      id-token: write\n    steps:',
         },
       ],
     },
@@ -1219,9 +1218,8 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: '    permissions:\n      contents: write\n    # Each run uploads',
-          replace:
-            '    permissions:\n      contents: write\n      packages: write\n    # Each run uploads',
+          find: '    permissions:\n      contents: write\n\n    steps:',
+          replace: '    permissions:\n      contents: write\n      packages: write\n    steps:',
         },
       ],
     },
@@ -1266,37 +1264,9 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: '      max-parallel: 1\n',
-          replace: '      max-parallel: 4\n',
-        },
-      ],
-    },
-    {
-      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
-      edits: [
-        {
-          find: "      # The action runs the project's installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        run: bun install\n",
+          find: "      # The publish step runs the project's installed atlas.\n      - name: Install\n        run: bun install\n",
           replace:
-            "      # The action runs the project's installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        env:\n          ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}\n        run: bun install\n",
-        },
-      ],
-    },
-    {
-      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
-      edits: [
-        {
-          find: '          ref: ${{ steps.tag.outputs.tag }}\n        env:',
-          replace:
-            '          ref: ${{ steps.tag.outputs.tag }}\n          key-env: ATLAS_INDEX_KEY\n        env:',
-        },
-      ],
-    },
-    {
-      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
-      edits: [
-        {
-          find: "        if: ${{ steps.tag.outputs.tag != '' }}\n",
-          replace: '',
+            "      # The publish step runs the project's installed atlas.\n      - name: Install\n        env:\n          ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}\n        run: bun install\n",
         },
       ],
     },
@@ -1317,24 +1287,6 @@ describe('one mutation per guard: removing the guard from a copy fails the check
           find: '  BUILD_MODE: ${{ github.event.inputs.build_mode }}\n',
           replace:
             '  BUILD_MODE: ${{ github.event.inputs.build_mode }}\n  OTHER: ${{ secrets.ATLAS_INDEX_KEY }}\n',
-        },
-      ],
-    },
-    {
-      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
-      edits: [
-        {
-          find: '      fail-fast: false\n      max-parallel: 1\n',
-          replace: '      fail-fast: true\n      max-parallel: 1\n',
-        },
-      ],
-    },
-    {
-      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
-      edits: [
-        {
-          find: '        package: ${{ fromJSON(needs.plan.outputs.matrix).package }}\n',
-          replace: '        package: ${{ fromJSON(needs.plan.outputs.matrix).other }}\n',
         },
       ],
     },
@@ -1382,9 +1334,9 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: '          ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}\n',
+          find: '          exit "$FAILED"\n',
           replace:
-            '          ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}\n\n      - name: After the key\n        run: echo done\n',
+            '          exit "$FAILED"\n\n      - name: After the key\n        run: echo done\n',
         },
       ],
     },
@@ -1392,9 +1344,9 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: "      # The action runs the project's installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        run: bun install\n",
+          find: "      # The publish step runs the project's installed atlas.\n      - name: Install\n        run: bun install\n",
           replace:
-            "      # The action runs the project's installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        env:\n          K: ${{ secrets['ATLAS_INDEX_KEY'] }}\n        run: bun install\n",
+            "      # The publish step runs the project's installed atlas.\n      - name: Install\n        env:\n          K: ${{ secrets['ATLAS_INDEX_KEY'] }}\n        run: bun install\n",
         },
       ],
     },
@@ -1402,9 +1354,9 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: "      # The action runs the project's installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        run: bun install\n",
+          find: "      # The publish step runs the project's installed atlas.\n      - name: Install\n        run: bun install\n",
           replace:
-            "      # The action runs the project's installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        env:\n          K: ${{ toJSON(secrets) }}\n        run: bun install\n",
+            "      # The publish step runs the project's installed atlas.\n      - name: Install\n        env:\n          K: ${{ toJSON(secrets) }}\n        run: bun install\n",
         },
       ],
     },
@@ -1412,9 +1364,9 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: "      # The action runs the project's installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        run: bun install\n",
+          find: "      # The publish step runs the project's installed atlas.\n      - name: Install\n        run: bun install\n",
           replace:
-            '      # The action runs the project\'s installed atlas (`vulcan atlas index publish`).\n      - name: Install\n        run: bun install && echo "PATH=/x" >> "$GITHUB_PATH"\n',
+            '      # The publish step runs the project\'s installed atlas.\n      - name: Install\n        run: bun install && echo "PATH=/x" >> "$GITHUB_PATH"\n',
         },
       ],
     },
@@ -1422,9 +1374,9 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: '    permissions:\n      contents: write\n    # Each run uploads',
+          find: '    permissions:\n      contents: write\n\n    steps:',
           replace:
-            '    env:\n      X: value\n    permissions:\n      contents: write\n    # Each run uploads',
+            '    env:\n      X: value\n    permissions:\n      contents: write\n\n    steps:',
         },
       ],
     },
@@ -1432,9 +1384,9 @@ describe('one mutation per guard: removing the guard from a copy fails the check
       guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
       edits: [
         {
-          find: '    permissions:\n      contents: write\n    # Each run uploads',
+          find: '    permissions:\n      contents: write\n\n    steps:',
           replace:
-            '    container: ubuntu:latest\n    permissions:\n      contents: write\n    # Each run uploads',
+            '    container: ubuntu:latest\n    permissions:\n      contents: write\n\n    steps:',
         },
       ],
     },
@@ -1445,6 +1397,61 @@ describe('one mutation per guard: removing the guard from a copy fails the check
           find: '  BUILD_MODE: ${{ github.event.inputs.build_mode }}\n',
           replace:
             '  BUILD_MODE: ${{ github.event.inputs.build_mode }}\n  OTHER: ${{ SECRETS.ATLAS_INDEX_KEY }}\n',
+        },
+      ],
+    },
+    {
+      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
+      edits: [
+        {
+          find: '          GITHUB_TOKEN: ${{ github.token }}\n',
+          replace: '',
+        },
+      ],
+    },
+    {
+      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
+      edits: [
+        {
+          find: '          GITHUB_TOKEN: ${{ github.token }}\n',
+          replace: '          GITHUB_TOKEN: ${{ github.event.inputs.build_mode }}\n',
+        },
+      ],
+    },
+    {
+      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
+      edits: [
+        {
+          find: '--key-env ATLAS_INDEX_KEY --ref "$TAG" || FAILED=1',
+          replace: '--key-env ATLAS_INDEX_KEY || FAILED=1',
+        },
+      ],
+    },
+    {
+      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
+      edits: [
+        {
+          find: '          exit "$FAILED"\n',
+          replace: '          exit 0\n',
+        },
+      ],
+    },
+    {
+      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
+      edits: [
+        {
+          find: '      - name: Publish the atlas index of each tag\n',
+          replace: '      - name: Publish the atlas index of each tag\n        shell: bash\n',
+        },
+      ],
+    },
+    {
+      guard: ReleaseWorkflowGuards.ATLAS_INDEX_JOB_CONFINED,
+      edits: [
+        {
+          find: '    runs-on: ubuntu-26.04\n    continue-on-error: true\n',
+          replace:
+            '    runs-on: ubuntu-26.04\n    continue-on-error: true\n    strategy:\n      matrix:\n        package: [kernel]\n',
         },
       ],
     },
@@ -1691,27 +1698,23 @@ describe('release-run.ts plan, run as the plan job runs it', () => {
 
 describe('the atlas pair of each release tag', () => {
   const parsed = Bun.YAML.parse(WORKFLOW) as {
-    jobs: Record<
-      string,
-      {
-        steps?: Array<{
-          id?: string;
-          name?: string;
-          run?: string;
-          uses?: string;
-          with?: Record<string, unknown>;
-        }>;
-      }
-    >;
+    jobs: Record<string, { steps?: Array<{ name?: string; run?: string }> }>;
   };
-  const steps = parsed.jobs['atlas-index']?.steps ?? [];
-  const nameTheTag = steps.find((step) => step.id === 'tag')?.run ?? '';
-  const publishStep = steps.find((step) => step.uses?.includes('actions/atlas-index@'));
+  const publishRun =
+    parsed.jobs['atlas-index']?.steps?.find(
+      (step) => step.name === 'Publish the atlas index of each tag',
+    )?.run ?? '';
 
-  const runTagStep = (opts: { tags: string[]; targets: string; released: string }) => {
+  /** Runs the step in a repository with `tags`, with a `bun` that records its arguments and fails for `failing`. */
+  const runStep = (opts: { tags: string[]; targets: string; failing?: string }) => {
     const repository = mkdtempSync(join(tmpdir(), 'ignis-atlas-tag-'));
     try {
-      const output = join(repository, 'github-output');
+      const calls = join(repository, 'calls');
+      writeFileSync(
+        join(repository, 'bun'),
+        `#!/bin/sh\necho "$*" >> ${calls}\ncase "$*" in *"--ref ${opts.failing ?? 'none'}") exit 1 ;; esac\n`,
+        { mode: 0o755 },
+      );
       const git = (args: string[]) =>
         Bun.spawnSync({ cmd: ['git', ...args], cwd: repository, stdout: 'pipe', stderr: 'pipe' });
       git(['init', '-q']);
@@ -1732,91 +1735,55 @@ describe('the atlas pair of each release tag', () => {
       }
 
       const result = Bun.spawnSync({
-        cmd: ['bash', '-e', '-c', nameTheTag],
+        cmd: ['bash', '-e', '-c', publishRun],
         cwd: repository,
-        env: {
-          PATH: process.env.PATH ?? '',
-          GITHUB_OUTPUT: output,
-          RELEASED_PACKAGE: opts.released,
-          TARGETS: opts.targets,
-        },
+        env: { PATH: `${repository}:${process.env.PATH ?? ''}`, TARGETS: opts.targets },
         stdout: 'pipe',
         stderr: 'pipe',
       });
 
       return {
         exitCode: result.exitCode,
-        written: existsSync(output) ? readFileSync(output, 'utf8').trim() : '',
+        calls: existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n') : [],
       };
     } finally {
       rmSync(repository, { recursive: true, force: true });
     }
   };
 
-  test('a package of the plan gets the tag release-run.ts makes for it, when that tag exists', () => {
+  const publishCall = (tag: string) =>
+    `node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref ${tag}`;
+
+  test('every package of the plan whose tag release-run.ts made is published, the others are skipped', () => {
     expect(RUNNER).toContain('`${dir}-v${version}`');
 
-    const run = runTagStep({
+    const run = runStep({
       tags: ['boot-v0.4.7-5', 'core-server-v0.4.7-5'],
-      targets: 'dev-configs=0.4.7-5,boot=0.4.7-5,core-server=0.4.7-5',
-      released: 'boot',
+      targets: 'boot=0.4.7-5,helpers=0.4.7-5,core-server=0.4.7-5',
     });
 
-    expect(run).toEqual({ exitCode: 0, written: 'tag=boot-v0.4.7-5' });
+    expect(run).toEqual({
+      exitCode: 0,
+      calls: [publishCall('boot-v0.4.7-5'), publishCall('core-server-v0.4.7-5')],
+    });
   });
 
-  test('a package whose tag is not there (a publish that stopped before it) gets no pair and does not fail', () => {
-    const run = runTagStep({
-      tags: ['boot-v0.4.7-5'],
+  test('a tag that fails does not stop the others, and the step then fails', () => {
+    const run = runStep({
+      tags: ['boot-v0.4.7-5', 'core-server-v0.4.7-5'],
       targets: 'boot=0.4.7-5,core-server=0.4.7-5',
-      released: 'core-server',
+      failing: 'boot-v0.4.7-5',
     });
-
-    expect(run).toEqual({ exitCode: 0, written: 'tag=' });
-  });
-
-  test('a package that is not in the plan targets is an error', () => {
-    const run = runTagStep({ tags: [], targets: 'boot=0.4.7-5', released: 'helpers' });
 
     expect(run.exitCode).not.toBe(0);
+    expect(run.calls).toHaveLength(2);
   });
 
-  test('the action step runs only when a tag was found, with that tag as its only input', () => {
-    expect(publishStep?.with).toEqual({ ref: '${{ steps.tag.outputs.tag }}' });
-  });
-
-  test('the action is pinned at the commit deploy-docs.yml pins, and passes inputs the action declares', () => {
-    const deployDocs = readFileSync(resolve(ROOT, '.github/workflows/deploy-docs.yml'), 'utf8');
-    const pin = (text: string) =>
-      /uses: (VENIZIA-AI\/vulcan\/\.github\/actions\/atlas-index@[0-9a-f]{40}) # (\S+)/
-        .exec(text)
-        ?.slice(1, 3);
-    // Recorded from action.yml at that commit (read by hand): it declares exactly `key-env` and `ref`; the release job
-    // passes `ref` only. A bump of the pin is a deliberate pull request that re-reads it.
-    const declared = ['key-env', 'ref'];
-
-    expect(pin(WORKFLOW)).toBeDefined();
-    expect(pin(WORKFLOW)).toEqual(pin(deployDocs));
-    expect(Object.keys(publishStep?.with ?? {}).every((name) => declared.includes(name))).toBe(
-      true,
-    );
-  });
-
-  test('the installed atlas accepts the flags the action passes, offline, and uploads nothing', () => {
+  test('the installed atlas accepts the line the step runs, offline, and uploads nothing', () => {
+    const [call = ''] = runStep({ tags: ['boot-v0.0.0'], targets: 'boot=0.0.0' }).calls;
     const publish = (env: Record<string, string>) =>
       Bun.spawnSync({
-        cmd: [
-          'bun',
-          resolve(ROOT, 'node_modules', '.bin', 'vulcan'),
-          'x',
-          'atlas',
-          'index',
-          'publish',
-          '--key-env',
-          'ATLAS_INDEX_KEY',
-          '--ref',
-          'boot-v0.0.0',
-        ],
+        cmd: ['bun', ...call.split(' ')],
         cwd: ROOT,
         env: {
           PATH: process.env.PATH ?? '',
@@ -1829,7 +1796,7 @@ describe('the atlas pair of each release tag', () => {
         stderr: 'pipe',
       }).stdout.toString();
 
-    // A manual run with no key publishes nothing; a push refuses a ref. Both prove the flag is read.
+    // A manual run with no key publishes nothing; a push refuses a ref. Both prove the flags are read.
     expect(publish({ GITHUB_EVENT_NAME: 'workflow_dispatch', ATLAS_INDEX_KEY: '' })).toContain(
       'ATLAS_INDEX_KEY is empty',
     );

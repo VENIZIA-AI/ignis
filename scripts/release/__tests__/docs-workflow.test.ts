@@ -87,12 +87,11 @@ describe('deploy-docs.yml', () => {
     expect(inputs?.['ref']).toMatchObject({ type: 'string', default: '' });
   });
 
-  test('the atlas action gets the ref input and nothing else, and the input is never checked out', () => {
-    const publish = (atlas?.steps ?? []).find((step) =>
-      step.uses?.includes('actions/atlas-index@'),
-    );
+  test('the publish step gets the ref input through env, and the input is never checked out', () => {
+    const publish = (atlas?.steps ?? []).find((step) => step.name === 'Publish the atlas index');
 
-    expect(publish?.with).toEqual({ ref: '${{ inputs.ref }}' });
+    expect(publish?.env?.['ATLAS_REF']).toBe('${{ inputs.ref }}');
+    expect(publish?.run).not.toContain('${{');
     expect(
       JSON.stringify(atlas?.steps?.filter((step) => step.uses?.startsWith('actions/checkout@'))),
     ).not.toContain('inputs');
@@ -183,28 +182,23 @@ describe('deploy-docs.yml', () => {
     );
 
     expect(withKey).toHaveLength(1);
-    expect(withKey[0]?.uses).toStartWith('VENIZIA-AI/vulcan/.github/actions/atlas-index@');
-    expect(withKey[0]?.env).toEqual({ ATLAS_INDEX_KEY: '${{ secrets.ATLAS_INDEX_KEY }}' });
+    expect(withKey[0]?.run).toContain('bun node_modules/.bin/vulcan atlas index publish');
+    expect(withKey[0]?.env).toMatchObject({
+      ATLAS_INDEX_KEY: '${{ secrets.ATLAS_INDEX_KEY }}',
+      GITHUB_TOKEN: '${{ github.token }}',
+    });
     expect(
       [...workflow.matchAll(/secrets\.(\w+)/g)].every((match) => match[1] === 'ATLAS_INDEX_KEY'),
     ).toBe(true);
   });
 
-  test('every action of the atlas job is pinned by its full commit with the tag in a comment, VULCAN at the commit of the installed release', () => {
+  test('every action of the atlas job is pinned by its full commit with the tag in a comment', () => {
     const uses = [...atlasText.matchAll(/^\s+uses: (.+)$/gm)].map((match) => match[1] ?? '');
-    const vulcanVersion: string = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
-      .devDependencies['@venizia/vulcan'];
 
-    expect(uses.length).toBe(3);
+    expect(uses.length).toBe(2);
     expect(
-      uses.every((value) =>
-        /^[\w.-]+\/[\w.\/-]+@[0-9a-f]{40} # (vulcan-)?v\d+(\.\d+)*(-\d+)?$/.test(value),
-      ),
+      uses.every((value) => /^[\w.-]+\/[\w.\/-]+@[0-9a-f]{40} # v\d+(\.\d+)*$/.test(value)),
     ).toBe(true);
-    // VULCAN names its tags `vulcan-v<version>` from 0.4.8 on (`v<version>` before).
-    expect(uses.find((value) => value.startsWith('VENIZIA-AI/vulcan/'))).toMatch(
-      new RegExp(`# (vulcan-)?v${vulcanVersion.replaceAll('.', '\\.')}$`),
-    );
   });
 
   test('the checkout of the atlas job has the whole history and its bun is exact', () => {
