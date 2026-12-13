@@ -145,7 +145,7 @@
     {
       "gate": "release driver waits for every tarball",
       "file": "scripts/release/__tests__/release-tarballs.test.ts",
-      "titlePattern": "keeps asking through two 404s",
+      "titlePattern": "polls with a query until the file answers",
       "min": 1
     },
     {

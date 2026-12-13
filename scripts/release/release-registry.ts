@@ -3,6 +3,8 @@
  * version of a package) can lag a publish by minutes, and a tarball can lag the packument, so "is this version
  * out" has two witnesses: the packument lists it, or its tarball answers 200. Either one counts as out.
  */
+import { ReleaseTarballs } from './release-tarballs';
+
 const REGISTRY = 'https://registry.npmjs.org';
 
 type TFetch = (
@@ -16,12 +18,6 @@ type TPackumentRead =
   | { outcome: 'error'; message: string };
 
 export class ReleaseRegistry {
-  /** `https://registry.npmjs.org/@scope/name/-/name-1.2.3.tgz`: the file is named by the unscoped name. */
-  static tarballUrl(opts: { packageName: string; version: string }): string {
-    const unscoped = opts.packageName.split('/').pop() ?? opts.packageName;
-    return `${REGISTRY}/${opts.packageName}/-/${unscoped}-${opts.version}.tgz`;
-  }
-
   /** What reading the packument gave: its versions, an HTTP refusal, or a network error. */
   private static async readVersions(opts: {
     packageName: string;
@@ -54,7 +50,9 @@ export class ReleaseRegistry {
     }
 
     try {
-      const response = await fetchFn(this.tarballUrl({ packageName, version }), { method: 'HEAD' });
+      // A query of its own: a 404 on the plain URL is cached for 300 s and would delay the wait after the publish.
+      const url = ReleaseTarballs.getProbeUrl({ packageName, version });
+      const response = await fetchFn(url, { method: 'HEAD' });
       return response.ok;
     } catch {
       return false;
