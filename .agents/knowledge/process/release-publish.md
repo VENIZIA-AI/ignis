@@ -63,8 +63,9 @@ prerelease, or when there is none).
 - Release a prerelease from `develop` through `bun scripts/release/release.ts` (`--dry-run` first): it plans the packages, prints
   the plan as a ready `--plan` value and dispatches this workflow ONCE, with the plan. The workflow releases the packages
   in dependency order (dev-configs, inversion, filter, helpers, boot, kernel, connectors, core-worker, core-server) in
-  that one run. The script refuses an unpushed or non-`develop` checkout because the workflow releases the commit it was
-  dispatched on, and it names `--ref` on every dispatch (`develop` for a prerelease, `main` for a stable; the default branch is not where a release runs). It
+  that one run. The script reads versions, preset templates and changes from the fetched `origin/<branch>`, never from the
+  checkout it starts in (`scripts/release/release-source.ts`), because the workflow releases the branch on the
+  remote: any branch, dirty or behind, plans the same, and the script leaves the checkout as it is. It names `--ref` on every dispatch (`develop` for a prerelease, `main` for a stable; the default branch is not where a release runs). It
   watches the run with no time limit (`scripts/release/release-watch.ts`), reads one line per package of the plan from the log
   (`+ <name>@<version>`: published by this run; `= <name>@<version>`: already released), and then waits until the tarball
   of every released version answers 200 (`scripts/release/release-tarballs.ts`, up to fifteen minutes each, in parallel),
