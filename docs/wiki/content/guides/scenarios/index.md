@@ -27,10 +27,5 @@ One page for each task: what to do, in order, what you should see, and the commo
 Until 0.5.0 is the stable release, a new preset app has 0.4.8. Pages that say "IGNIS 0.5.0" need this first.
 
 1. In the root `package.json` catalog, set `@venizia/ignis`, `@venizia/ignis-boot` and `@venizia/ignis-helpers` to `next`, and `hono` to `^5.0.1` (IGNIS 0.5.0 needs Hono 5).
-2. If the app already uses `@venizia/ignis-connectors`, set it to `next` too. Add it later as `bun add @venizia/ignis-connectors@next`.
-3. Install from scratch, so only one copy of each framework package stays:
-
-```bash
-rm -rf node_modules services/*/node_modules bun.lock
-bun install
-```
+2. If the app uses `@venizia/ignis-connectors`, set it to `next` too, and add it later as `bun add @venizia/ignis-connectors@next`. A plain `bun add` takes 0.4.8, and the typecheck then fails with `Property '[OPENING_HANDLES]' is missing`.
+3. Run `bun install`.
