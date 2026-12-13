@@ -299,6 +299,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
         paths: Array<string>;
         method?: THttpMethod;
         body?: THttpBody;
+        query?: THttpExtraQuery;
         schema?: undefined;
         options?: THttpRepositoryOptions;
     }): Promise<void>;
@@ -306,6 +307,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
         paths: Array<string>;
         method?: THttpMethod;
         body?: THttpBody;
+        query?: THttpExtraQuery;
         schema: S;
         options?: THttpRepositoryOptions;
     }): Promise<z.output<S>>;

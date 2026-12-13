@@ -260,6 +260,7 @@ export class AuthRepository extends HttpRepository {
 | `paths` | The route, in full (`['auth', 'sign-up']`), as `write` takes it |
 | `method` | POST unless given |
 | `body` | Sent as JSON for an object or array; other bodies as they are |
+| `query` | Extra query parameters on the URL, as on `search` |
 | `schema` | A zod schema: the call returns `z.output` of it. An answer it refuses throws a `FetchSchemaError` (502) that names paths and rules, never the value |
 | `options` | `headers` and `signal`, as on every repository call |
 
