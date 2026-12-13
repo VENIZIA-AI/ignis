@@ -9,6 +9,7 @@ highlights:
   - "Parser reads untyped values and refuses what is not a number"
   - "A stopped application stays stopped; a shutdown signal and one timeout bound a stop"
   - "Mail templates have sections, and BullMQHelper takes job metadata and a key prefix"
+released: 2026-12-13
 ---
 IGNIS 0.5.0 is a typing and network release. Binding keys carry the type of their value, the fetchers and the url guard are one family that validates, retries and guards each call, and the origins you trust are named in one format for the url guard and for JWKS. `Parser` replaces `ParseUtility`, `RecordUtility` and `ErrorUtility`. A stopped application cannot start again, and a `stop()` during `start()` ends that start. As `stop()` starts, an application shutdown signal aborts and the requests in flight get `server.shutdownTimeout`. It also adds mail template sections, Typesense import options and BullMQ job metadata. Several changes are breaking, and each entry says what to change.
 
