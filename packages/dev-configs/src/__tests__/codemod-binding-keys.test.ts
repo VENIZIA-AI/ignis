@@ -244,6 +244,23 @@ describe('devz codemod binding-keys: the rewrite', () => {
     expect(result.manual[0].reason).toContain('Symbol');
   });
 
+  test('a call that answers a built key is not listed: a subclass build, a helper, a typed helper', () => {
+    const result = body(
+      [
+        `import { BindingKeys } from '@venizia/ignis'; class XKeys extends BindingKeys {}`,
+        `const keyOf = (name: string) => XKeys.build<A>({ key: name });`,
+        `declare const typedKeyOf: (name: string) => string & { valueType: A };`,
+        `a.get({ key: XKeys.build<A>({ key: 'services.A' }) });`,
+        `a.get({ key: keyOf('services.A') });`,
+        `a.bind({ key: typedKeyOf('services.A') });`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.changed).toBe(false);
+    expect(result.manual).toEqual([]);
+  });
+
   test('a call that is not a key options object is left alone', () => {
     const result = body(
       [

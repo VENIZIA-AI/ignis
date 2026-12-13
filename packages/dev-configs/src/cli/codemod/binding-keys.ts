@@ -26,8 +26,8 @@ It rewrites a call named get, gets, getBinding, bind, isBound or unbind whose ar
 \`key\` (and, for get, \`isOptional\`), and a call of inject or provide. A container cannot be told from syntax, so the shape is the
 test. A string key, a substitution-free template literal, a { namespace, key } literal and a template written
 \${namespace}.Name or \${namespace}.\${name} are rewritten. These are listed
-as "manual" and left alone: a key made at run time (a template with substitutions, a call) and a Symbol key (symbols are no
-longer keys). A key written Foo.name or this.constructor.name (a string TypeScript's own lib declares) is wrapped in
+as "manual" and left alone: a key made at run time (a template with substitutions, a call that does not answer a built key) and
+a Symbol key (symbols are no longer keys). A key written Foo.name or this.constructor.name (a string TypeScript's own lib declares) is wrapped in
 place. A key held in a name (MAILER, Keys.MAILER) is built where it is declared, in any file of the run: a const, a
 readonly property or a property of an object literal, with a string initializer and no type annotation. Its type is the
 one type its use sites claim (get<Mailer>, the type of a decorated parameter), else unknown (listed as "type"); the use
@@ -623,7 +623,10 @@ export class BindingKeysCodemod {
           }
         }
 
-        if (!isReference) {
+        // A call whose answer is a built key (a subclass's build, a helper) has nothing to build.
+        const isBuilt = checker?.getTypeAtLocation(value).getProperty('valueType') !== undefined;
+
+        if (!isReference && !isBuilt) {
           manual.push({
             line: lineOf(value),
             reason:
