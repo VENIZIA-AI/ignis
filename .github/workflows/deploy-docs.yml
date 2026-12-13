@@ -148,7 +148,7 @@ jobs:
   # The release workflow pushes its release commits and tags with the Actions token, and GitHub starts no workflow from
   # those pushes, so this job does not run for them on its own. A manual run makes the pair of one of them:
   # `-f job=atlas-index -f ref=<tag or branch>` publishes the pair of that commit (it must be on main or develop) and
-  # deploys no wiki. The ref is never checked out: the action refuses a name that is not a plain tag or branch before it
+  # deploys no wiki. The ref is never checked out: the command refuses a name that is not a plain tag or branch before it
   # builds anything.
   atlas-index:
     name: Publish the pair
@@ -172,13 +172,18 @@ jobs:
         with:
           bun-version: 1.4.5
 
-      # The action runs the project's installed atlas (`vulcan atlas index publish`).
+      # The publish step runs the project's installed atlas.
       - name: Install
         run: bun install
 
       - name: Publish the atlas index
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@0a90204394c4e89385b883fe40880c8bc916ed51 # vulcan-v0.5.0-28
-        with:
-          ref: ${{ inputs.ref }}
         env:
           ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          ATLAS_REF: ${{ inputs.ref }}
+        run: |
+          if [ -n "$ATLAS_REF" ]; then
+            bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "$ATLAS_REF"
+          else
+            bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY
+          fi

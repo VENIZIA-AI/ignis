@@ -624,15 +624,16 @@ jobs:
   # ATLAS INDEX - the signed atlas pair of each release tag. The release commits and tags are pushed with the Actions
   # token, and GitHub starts no workflow from such a push, so the `atlas-index` job of deploy-docs.yml never runs for
   # them and a consumer on a release commit would build the index itself. Each package of the plan has its own tag
-  # `<dir>-v<version>` on its own release commit: one run of VULCAN's action per tag, with `ref`, builds the pair of that
-  # tag's commit from this one full-history checkout. It is a job of its own after `publish`, holding `contents: write`
+  # `<dir>-v<version>` on its own release commit: one `vulcan atlas index publish --ref <tag>` per tag builds the pair of
+  # that tag's commit from this one full-history checkout, one tag at a time (they share one release, `atlas-index`).
+  # It is a job of its own after `publish`, holding `contents: write`
   # and nothing else: no `id-token`, no environment, so the signing key never shares a job with the npm publish
-  # identity. The action does nothing while ATLAS_INDEX_KEY is empty and refuses a tag whose commit is not on main or
+  # identity. The command does nothing while ATLAS_INDEX_KEY is empty and refuses a tag whose commit is not on main or
   # develop; the job never fails a release that has published. The key is the one secret of this workflow, and the one
   # `deploy-docs.yml` uses, on the one step that publishes.
   # ---------------------------------------------------------------------------------------------
   atlas-index:
-    name: Atlas index ${{ matrix.package }}
+    name: Atlas index
     needs: [plan, publish]
     # A tag is pushed as soon as its package is installable, so a publish that stopped halfway still left tags: this job
     # runs after a failed publish too, and a package whose tag is not there is skipped by the tag step.
@@ -642,12 +643,6 @@ jobs:
     timeout-minutes: 30
     permissions:
       contents: write
-    # Each run uploads to the one release `atlas-index` of this repository: one tag at a time.
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        package: ${{ fromJSON(needs.plan.outputs.matrix).package }}
 
     steps:
       # The tags the publish job pushed are fetched with the whole history; the commit to build is the tag's, not this one.
@@ -663,41 +658,29 @@ jobs:
         with:
           bun-version: '1.4.5'
 
-      # The action runs the project's installed atlas (`vulcan atlas index publish`).
+      # The publish step runs the project's installed atlas.
       - name: Install
         run: bun install
 
-      # `<dir>-v<version>`, the tag `release-run.ts` makes for the package, from the versions the plan gave.
-      - name: Name the tag
-        id: tag
-        env:
-          RELEASED_PACKAGE: ${{ matrix.package }}
-          TARGETS: ${{ needs.plan.outputs.targets }}
-        run: |
-          TAG=""
-          IFS=',' read -ra PAIRS <<< "$TARGETS"
-          for PAIR in "${PAIRS[@]}"; do
-            if [ "${PAIR%%=*}" = "$RELEASED_PACKAGE" ]; then
-              TAG="${PAIR%%=*}-v${PAIR#*=}"
-            fi
-          done
-          [ -n "$TAG" ] || { echo "ERROR | $RELEASED_PACKAGE is not in the plan targets: $TARGETS"; exit 1; }
-
-          # The tag is in this clone (the checkout fetched every tag), or the package was not released by this run.
-          if git rev-parse --verify --quiet "refs/tags/$TAG" > /dev/null; then
-            echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=" >> "$GITHUB_OUTPUT"
-            echo "$TAG is not a tag of this repository - no pair to publish"
-          fi
-
-      - name: Publish the atlas index of the tag
-        if: ${{ steps.tag.outputs.tag != '' }}
-        uses: VENIZIA-AI/vulcan/.github/actions/atlas-index@0a90204394c4e89385b883fe40880c8bc916ed51 # vulcan-v0.5.0-28
-        with:
-          ref: ${{ steps.tag.outputs.tag }}
+      # `<dir>-v<version>`, the tag `release-run.ts` makes, for every package of the plan. A tag that is not there was
+      # not released by this run; one tag that fails does not stop the others.
+      - name: Publish the atlas index of each tag
         env:
           ATLAS_INDEX_KEY: ${{ secrets.ATLAS_INDEX_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          TARGETS: ${{ needs.plan.outputs.targets }}
+        run: |
+          FAILED=0
+          IFS=',' read -ra PAIRS <<< "$TARGETS"
+          for PAIR in "${PAIRS[@]}"; do
+            TAG="${PAIR%%=*}-v${PAIR#*=}"
+            if ! git rev-parse --verify --quiet "refs/tags/$TAG" > /dev/null; then
+              echo "$TAG is not a tag of this repository - no pair to publish"
+              continue
+            fi
+            bun node_modules/.bin/vulcan atlas index publish --key-env ATLAS_INDEX_KEY --ref "$TAG" || FAILED=1
+          done
+          exit "$FAILED"
 
   # ---------------------------------------------------------------------------------------------
   # DOCS DEPLOY - the version box of the changelog names the newest prerelease, read from the release tags. The release
