@@ -47,6 +47,10 @@ bun run server:dev
 For the smallest possible surface area, read `examples/5-mins-qs` instead - one controller,
 one route and generated API docs.
 
+To build an app with IGNIS rather than change IGNIS, follow the wiki scenario pages in
+`docs/wiki/content/guides/scenarios/`, one per task (add a CRUD resource, require sign-in, run
+background work, upgrade and more); its `index.md` lists them.
+
 ## 4. Run the tests
 
 ```bash
