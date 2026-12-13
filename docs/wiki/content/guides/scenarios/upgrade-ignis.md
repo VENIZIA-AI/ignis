@@ -1,6 +1,6 @@
 # Upgrade IGNIS With the Migration Blocks
 
-This page moves an app to a newer IGNIS release and applies what changed. Every breaking change ships steps, called a migration block, in the changelog. The command `vulcan migrate` reads the blocks and shows the ones that touch your code. The example below moves from 0.4.8 to the next release.
+Upgrade IGNIS in your app: this page moves it to a newer release and applies what changed. Every breaking change ships steps, called a migration block, in the changelog. The command `vulcan migrate` reads the blocks and shows the ones that touch your code. The example below moves from 0.4.8 to the next release.
 
 ## Steps
 

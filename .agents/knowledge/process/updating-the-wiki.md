@@ -26,7 +26,7 @@ tags: [process, docs, wiki]
    (what this file is part of) is a separate, agent-facing artifact - editing one does not update
    the other.
 2. All prose lives under `docs/wiki/content/`: `guides/` (get started, core concepts, tutorials,
-   migrations), `references/` (base API - application, dependency injection, models, repositories,
+   migrations, and `scenarios/`: one page per task an app developer does), `references/` (base API - application, dependency injection, models, repositories,
    datasources - plus `utilities/` and `configuration/`), `extensions/` (the per-component,
    per-helper and atlas references, under `extensions/components/`, `extensions/helpers/` and
    `extensions/atlas/`), `best-practices/` (architecture, testing, deployment), `changelogs/`
