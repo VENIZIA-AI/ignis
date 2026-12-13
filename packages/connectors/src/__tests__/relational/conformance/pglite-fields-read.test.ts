@@ -27,7 +27,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const bytes = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' });
 const tagged = customType<{ data: { tag: string }; driverData: string }>({

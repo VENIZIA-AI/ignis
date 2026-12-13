@@ -16,7 +16,7 @@ import {
   TransactionSqliteDataSource,
 } from './engine-fixtures';
 import { TransactionEndStatements, captureRejection } from './parity-suite';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** `runInTransaction` over a real connection on each in-process engine: rows really land or not. */
 

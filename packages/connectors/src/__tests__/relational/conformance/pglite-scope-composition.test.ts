@@ -23,7 +23,7 @@ import {
   type IVariantRecord,
 } from './scope-composition-cases';
 import type { TSameShape } from './table-shape';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** The access scope is ANDed with the caller's where on PGlite; the cases are shared with libsql. */
 const PRODUCT_TABLE = 'comp_product';

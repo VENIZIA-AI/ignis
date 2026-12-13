@@ -15,7 +15,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `access.resolve` receives `{ operation }`: one concrete operation per repository call, so one

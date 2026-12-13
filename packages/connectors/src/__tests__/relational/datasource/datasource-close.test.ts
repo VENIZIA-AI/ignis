@@ -12,7 +12,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 10.1 s here, in a parallel run on a small runner.

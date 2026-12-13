@@ -20,7 +20,7 @@ import {
   subqueryWhere,
   type TSubqueryForm,
 } from './fields-subquery-cases';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const columnsOf = () => ({
   id: integer('id').primaryKey(),

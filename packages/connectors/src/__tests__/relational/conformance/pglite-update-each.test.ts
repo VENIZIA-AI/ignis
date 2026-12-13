@@ -12,7 +12,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `updateEach`: one update per row, each with its own data, in one transaction. Run against a real

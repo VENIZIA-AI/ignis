@@ -4,7 +4,7 @@ import * as drizzle from 'drizzle-orm';
 import { customType, integer, pgTable } from 'drizzle-orm/pg-core';
 import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { IncludeStatement } from '@/relational/core/query/include-statement';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const bytea = customType<{ data: Uint8Array; driverData: Uint8Array }>({ dataType: () => 'bytea' });
 const parent = pgTable('bytes_parent', { id: integer('id').primaryKey() });

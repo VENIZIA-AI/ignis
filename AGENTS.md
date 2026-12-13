@@ -67,6 +67,8 @@ Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules.md` (V-*) and `
 - V-W-03: Never deploy or hot-apply (kubectl apply, docker compose up, restarts).
 - V-W-06: Approval has a card. Shared writes follow four action classes.
 - V-B-08: Scratch and temporary files go in `tmp`, never /tmp or the scratchpad folder a tool offers. Claude Code sets `TMPDIR` to it; elsewhere `export TMPDIR="$PWD/tmp"` from the project root.
+- V-C-11: SIMPLE FIRST is the top priority of all work, second only to correctness and safety: simplest design, least code, highest performance, reuse first (V-P-08).
+- V-P-08: Reuse before you write. Ask first: does it need to exist at all?
 - V-P-07: Facts come from atlas, not memory. Before you use an API of the project's framework or of its own packages, look it up with atlas (`symbol`, `search`, `version`, `changes`).
 - V-B-03: Run it, read real output, then claim. Evidence before assertions.
 - V-P-05: Partner, not stenographer. Wrong instruction → say so with reasoning + better option; human decides.
@@ -75,7 +77,6 @@ Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules.md` (V-*) and `
 - V-C-02: One options object first, at most 5 parameters.
 - V-C-09: A comment states a lasting fact the code cannot show (a constraint, an external contract, a non-obvious invariant) or is public-API TSDoc.
 - V-C-10: No explicit cast in new code. `as X`, `as any`, `as unknown as X` and `as never` assert nothing; they silence the compiler where the type is wrong.
-- V-P-08: Reuse before you write. Ask first: does it need to exist at all?
 - V-B-07: Say what you skipped. Report plainly what was not done, not checked or left as a shortcut; never let a check that did not run read as one that did.
 - V-B-09: Agent scripting uses bun by default. A script you write to do a task is `bun -e '…'` or `bun file.ts`, with `Bun.file()` for files.
 - P-09: Carry the minimap in every status message.

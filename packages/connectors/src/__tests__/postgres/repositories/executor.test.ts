@@ -5,7 +5,7 @@ import { PostgresQueryExecutor } from '@/relational/postgres/query/executor';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { TRelationalConnector } from '@/relational/postgres/drivers';
-import { EmptyPGlite } from '../../relational/empty-pglite';
+import { EmptyPGlite } from '../../relational/fixtures/empty-pglite';
 
 const usersTable = pgTable('users', {
   id: serial('id').primaryKey(),

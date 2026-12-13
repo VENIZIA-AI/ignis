@@ -12,7 +12,7 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** A class that takes a model's name over (the override pattern) is the one model: its settings hold for the parent's repository and for every include into the table. */
 const ownerTable = pgTable('override_owner', {

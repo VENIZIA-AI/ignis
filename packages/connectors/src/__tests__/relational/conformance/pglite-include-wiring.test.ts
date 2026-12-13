@@ -5,7 +5,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { defineIncludeWiringCases } from './include-wiring-cases';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 defineIncludeWiringCases({
   context: {

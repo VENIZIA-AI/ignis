@@ -16,7 +16,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `ScopeFilters.UNRESTRICTED` under `include`: each relation resolves its OWN `scopeFilter`

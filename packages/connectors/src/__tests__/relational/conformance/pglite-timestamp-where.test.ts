@@ -21,7 +21,7 @@ import { isoTimestamp } from '@/relational/postgres/models/columns';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const eventTable = pgTable(TIMESTAMP_TABLE, {
   id: integer('id').primaryKey(),

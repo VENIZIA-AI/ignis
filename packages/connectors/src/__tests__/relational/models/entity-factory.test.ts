@@ -20,7 +20,7 @@ import type { TEntityObject } from '@/relational/postgres/models';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

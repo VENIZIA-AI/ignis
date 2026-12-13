@@ -9,7 +9,7 @@ import { BaseRelationalEntity } from '@/relational/core/models';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { DefaultCRUDRepository, SoftDeletableRepository } from '@/relational/postgres/repositories';
 import { StubDataSource } from './stub-data-source';
-import { EmptyPGlite } from '../../relational/empty-pglite';
+import { EmptyPGlite } from '../../relational/fixtures/empty-pglite';
 
 /**
  * The write side of `scopeFilter`, against a real PGlite: a create or an update payload that lands a

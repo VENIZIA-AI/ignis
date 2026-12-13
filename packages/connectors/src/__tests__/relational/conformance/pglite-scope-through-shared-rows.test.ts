@@ -10,7 +10,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `access.through` and the parent's `write.sharedRows`. The parent reads its own rows and the shared ones (merchant null);

@@ -16,7 +16,7 @@ import type { SQL } from 'drizzle-orm';
 import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { integer, jsonb, PgDialect, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * A plain key renders through the Drizzle column, so Drizzle qualifies it with the table name - or

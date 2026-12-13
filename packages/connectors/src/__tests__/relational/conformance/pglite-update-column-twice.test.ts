@@ -14,7 +14,7 @@ import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { ModelFactory as SqliteModelFactory } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** An update that writes a JSON column and a path into it is refused before that row's write. */
 const TABLE = 'column_twice_item';

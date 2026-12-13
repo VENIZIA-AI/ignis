@@ -9,7 +9,7 @@ import { afterAll, beforeAll } from 'bun:test';
 import { integer, pgTable, primaryKey, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import type { IFindEveryHarness } from './find-every-conformance';
 import { runFindEveryConformance } from './find-every-conformance';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const ITEMS = 'pglite_find_every_items';
 const COMPOSITE = 'pglite_find_every_composite';

@@ -16,7 +16,7 @@ import {
   PGliteDefaultRepository,
   PGliteSoftDeletableRepository,
 } from '../conformance/pglite-repositories';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * A caller's `where` can only narrow a model's default filter, never replace it: on every read, every write that selects rows,
