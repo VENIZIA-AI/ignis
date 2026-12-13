@@ -606,6 +606,10 @@ const config = defineConfig({
           ],
         },
         {
+          text: 'Scenarios',
+          items: [{ text: 'Add a CRUD Resource', link: '/guides/scenarios/add-a-crud-resource' }],
+        },
+        {
           text: 'Core Concepts',
           items: [
             {
