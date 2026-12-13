@@ -26,6 +26,7 @@ import { ReleaseModes, ReleaseOrder } from './release-constants';
 import { ReleaseTracks, ReleaseTargets } from './release-track';
 import { ReleasePlan } from './release-plan';
 import { type IPlanEntry, ReleasePlanInput } from './release-plan-input';
+import { ReleaseSource } from './release-source';
 import { type IPublishedPackage, ReleaseTarballs } from './release-tarballs';
 import { type IRunStatus, ReleaseWatch } from './release-watch';
 
@@ -57,10 +58,6 @@ const run = async (opts: {
   return { stdout: stdout.trim(), exitCode };
 };
 
-const readJson = async (path: string): Promise<Record<string, any>> => {
-  return JSON.parse(await Bun.file(path).text());
-};
-
 /**
  * The version `distTag` points at, or null when the package has never been released under it.
  *
@@ -80,84 +77,21 @@ const resolvePublishedVersion = async (opts: {
   return exitCode === 0 && stdout ? stdout : null;
 };
 
-/**
- * Source files changed since this package's own last release commit - which is what decides whether
- * it needs releasing, not whether the working tree is dirty.
- */
-const countChangedSinceRelease = async (opts: { name: string }): Promise<number> => {
-  const { stdout } = await run({
-    command: ['git', 'log', '--format=%H %s', '--', `packages/${opts.name}/package.json`],
-  });
-
-  const releaseCommit = stdout
-    .split('\n')
-    .find((line) => line.includes('release v'))
-    ?.split(' ')[0];
-
-  if (!releaseCommit) {
-    return Number.POSITIVE_INFINITY;
-  }
-
-  const { stdout: committed } = await run({
-    command: [
-      'git',
-      'diff',
-      '--name-only',
-      `${releaseCommit}..HEAD`,
-      '--',
-      `packages/${opts.name}/src`,
-    ],
-  });
-
-  // UNCOMMITTED work counts too. Without this the plan reads "nothing to release" while the tree
-  // holds a whole feature - technically true of the remote, and exactly the wrong thing to tell
-  // someone asking whether they are ready. The clean-tree gate still refuses to dispatch.
-  const { stdout: pending } = await run({
-    command: ['git', 'status', '--porcelain', '--', `packages/${opts.name}/src`],
-  });
-
-  const files = new Set<string>();
-  const committedLines = committed.split('\n');
-  for (const line of committedLines) {
-    if (line) {
-      files.add(line);
-    }
-  }
-  const pendingLines = pending.split('\n');
-  for (const line of pendingLines) {
-    const path = line.slice(3).trim();
-    if (path) {
-      files.add(path);
-    }
-  }
-
-  return files.size;
-};
-
-/** The parsed `presets/<type>/preset.json` templates (`scripts/preset/vulcan-preset.ts` builds the shipped presets from them). */
-const readPresetTemplates = async (): Promise<unknown[]> => {
-  const templates: unknown[] = [];
-
-  for await (const path of new Bun.Glob('presets/*/preset.json').scan({ cwd: '.' })) {
-    templates.push(await readJson(path));
-  }
-
-  return templates;
-};
-
 const collectState = async (opts: {
   names: readonly string[];
   distTag: string;
+  ref: string;
 }): Promise<IPackageState[]> => {
+  const { ref } = opts;
+  const cwd = '.';
+  const presets = ReleaseSource.readPresetTemplates({ ref, cwd });
   const states: IPackageState[] = [];
 
   for (const name of opts.names) {
-    const manifestPath = `packages/${name}/package.json`;
-    if (!(await Bun.file(manifestPath).exists())) {
+    const manifest = ReleaseSource.readJson({ ref, path: `packages/${name}/package.json`, cwd });
+    if (!manifest) {
       continue;
     }
-
-    const manifest = await readJson(manifestPath);
 
     states.push({
       name,
@@ -167,66 +101,14 @@ const collectState = async (opts: {
         packageName: manifest.name,
         distTag: opts.distTag,
       }),
-      changedFiles: await countChangedSinceRelease({ name }),
+      changedFiles: ReleaseSource.countChangedSinceRelease({ ref, name, cwd }),
       // What is published counts: `dependencies` and `peerDependencies`, and the workspace packages the preset
       // templates of a package that ships presets name (their versions are baked in at release); `ReleasePlan.dependsOn`.
-      dependsOn: ReleasePlan.dependsOn({ manifest, presets: await readPresetTemplates() }),
+      dependsOn: ReleasePlan.dependsOn({ manifest, presets }),
     });
   }
 
   return states;
-};
-
-/**
- * Refuses to start from a tree that would publish something other than what the operator is looking
- * at. The workflow checks out the BRANCH, not the local HEAD, so anything uncommitted or unpushed is
- * simply not in the release.
- */
-const assertReleasable = async (opts: {
-  isDryRun: boolean;
-  branch: 'develop' | 'main';
-}): Promise<void> => {
-  const expected = opts.branch;
-
-  // Reported rather than thrown on a dry run: it publishes nothing, and it is most useful WHILE the
-  // tree is still dirty - refusing to plan a release until the work is committed is backwards.
-  const complain = (message: string): void => {
-    if (opts.isDryRun) {
-      console.log(`  ! ${message}`);
-      return;
-    }
-    throw new Error(message);
-  };
-
-  // Always fetched: every version this script reports is read from the local checkout, and a stale
-  // checkout is what makes the repo and the registry look like they disagree when they do not.
-  await run({ command: ['git', 'fetch', 'origin', '--quiet'] });
-
-  const { stdout: branch } = await run({ command: ['git', 'rev-parse', '--abbrev-ref', 'HEAD'] });
-  if (branch !== expected) {
-    complain(`On '${branch}', not '${expected}'. The workflow releases from '${expected}'.`);
-  }
-
-  const { stdout: dirty } = await run({ command: ['git', 'status', '--porcelain'] });
-  if (dirty) {
-    complain(
-      `Working tree is not clean - ${dirty.split('\n').length} path(s). The workflow builds from the remote, so uncommitted work would NOT be released.`,
-    );
-  }
-
-  const { stdout: counts } = await run({
-    command: ['git', 'rev-list', '--left-right', '--count', `HEAD...origin/${expected}`],
-  });
-  const [ahead, behind] = counts.split(/\s+/).map(Number);
-
-  if (ahead > 0) {
-    complain(`${ahead} commit(s) not pushed. The workflow builds origin/${expected}; push first.`);
-  }
-  if (behind > 0) {
-    complain(
-      `${behind} commit(s) behind origin/${expected}. Pull first, or you will read stale versions.`,
-    );
-  }
 };
 
 /** The most recent run id for this workflow, so a new dispatch can be told apart from it. */
@@ -340,7 +222,9 @@ const main = async (): Promise<void> => {
     );
   }
 
-  await assertReleasable({ isDryRun, branch });
+  // Every version below is read from the fetched branch: the workflow releases that, not this checkout.
+  ReleaseSource.fetch({ branch, cwd: '.' });
+  const ref = ReleaseSource.refOf({ branch });
 
   // A name means "from here on": the package and everything after it in the chain, so a consumer
   // never gets a new package beside a stale one that depends on it.
@@ -354,6 +238,7 @@ const main = async (): Promise<void> => {
   const states = await collectState({
     names: candidates,
     distTag: ReleaseModes.toDistTag({ mode }),
+    ref,
   });
   const cascadedFrom = new Map<string, string[]>();
   let entries: IPlanEntry[];
@@ -365,13 +250,15 @@ const main = async (): Promise<void> => {
     const everyState = await collectState({
       names: ReleaseOrder.NAMES,
       distTag: ReleaseModes.toDistTag({ mode }),
+      ref,
     });
     plan = entries.map((entry) => everyState.find((state) => state.name === entry.name)!);
   } else if (track === ReleaseTracks.STABLE) {
-    // The scope of the mode, read from the versions in this checkout of main: the workflow works it out again.
+    // The scope of the mode, read from the versions of origin/main: the workflow works it out again.
     const everyState = await collectState({
       names: ReleaseOrder.NAMES,
       distTag: ReleaseModes.toDistTag({ mode }),
+      ref,
     });
     entries = ReleaseTargets.scopeOf({
       mode,
@@ -408,6 +295,7 @@ const main = async (): Promise<void> => {
     const everyState = await collectState({
       names: ReleaseOrder.NAMES,
       distTag: ReleaseModes.toDistTag({ mode }),
+      ref,
     });
     const problems = ReleaseTargets.checkScope({
       mode,
@@ -455,12 +343,12 @@ const main = async (): Promise<void> => {
 
   const previousRunId = await resolveLatestRunId();
   // The run title the workflow shows: the plan job works out the same string and refuses a different one. The commit
-  // is the head of the branch the run is dispatched on, which `assertReleasable` has just fetched. The workflow that
+  // is the head of the branch the run is dispatched on, fetched above. The workflow that
   // runs is the file on that branch: one that does not declare `label` (main, until the Sync) is sent none, because
   // GitHub refuses an input the file does not declare.
-  const { stdout: headSha } = await run({ command: ['git', 'rev-parse', `origin/${branch}`] });
+  const { stdout: headSha } = await run({ command: ['git', 'rev-parse', ref] });
   const { stdout: workflowText } = await run({
-    command: ['git', 'show', `origin/${branch}:.github/workflows/${ReleaseDispatch.WORKFLOW}`],
+    command: ['git', 'show', `${ref}:.github/workflows/${ReleaseDispatch.WORKFLOW}`],
   });
   const label = ReleaseDispatch.declaresLabel({ workflowText })
     ? ReleaseTargets.labelOf({
@@ -486,19 +374,6 @@ const main = async (): Promise<void> => {
   }
 
   const released = await readReleased({ runId, states: plan });
-
-  // The workflow pushes its own release commits. Without this the operator reads a repo that disagrees
-  // with the registry. The release has already published, so a checkout that cannot be fast-forwarded is a warning
-  // with the command to run by hand, never a failed release.
-  for (const command of ReleaseDispatch.syncCommands({ branch })) {
-    const { exitCode } = await run({ command, allowFailure: true });
-    if (exitCode !== 0) {
-      console.warn(
-        `\n  WARNING | the release is done, but \`${command.join(' ')}\` exited ${exitCode}, so this checkout is not at origin/${branch}. Run it by hand: git pull --ff-only origin refs/heads/${branch}`,
-      );
-      break;
-    }
-  }
 
   // The workflow is green and the packument lists the versions, but a tarball can answer 404 for
   // minutes after that, and an install of the train fails in that window. Done means installable.
