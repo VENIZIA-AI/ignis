@@ -1,14 +1,15 @@
 import { describe, expect, test } from 'bun:test';
 import { ReleaseTarballs } from '../release-tarballs';
 
-/** A registry that answers 404 `misses` times for a URL, then 200. */
+/** A registry that answers 404 `misses` times for a file, whatever the query, then 200. */
 const fakeRegistry = (opts: { misses: Record<string, number> }) => {
   const asked: string[] = [];
   const fetchFn = async (url: string) => {
     asked.push(url);
-    const left = opts.misses[url] ?? 0;
+    const [plain] = url.split('?');
+    const left = opts.misses[plain] ?? 0;
     if (left > 0) {
-      opts.misses[url] = left - 1;
+      opts.misses[plain] = left - 1;
       return { ok: false, status: 404 };
     }
 
@@ -32,7 +33,7 @@ describe('ReleaseTarballs.getUrl', () => {
 });
 
 describe('ReleaseTarballs.waitFor', () => {
-  test('keeps asking through two 404s and returns on the first 200', async () => {
+  test('polls with a query until the file answers, then asks the plain URL once', async () => {
     const url = ReleaseTarballs.getUrl({ packageName: '@venizia/ignis', version: '0.4.5' });
     const registry = fakeRegistry({ misses: { [url]: 2 } });
 
@@ -43,7 +44,23 @@ describe('ReleaseTarballs.waitFor', () => {
       sleepFn: noSleep,
     });
 
-    expect(registry.asked).toEqual([url, url, url]);
+    const probes = registry.asked.slice(0, -1);
+    expect(probes).toHaveLength(3);
+    expect(probes.every((asked) => asked.startsWith(`${url}?t=`))).toBe(true);
+    expect(registry.asked.at(-1)).toBe(url);
+  });
+
+  test('a file whose plain URL still answers 404 is not done', async () => {
+    const error = await ReleaseTarballs.waitFor({
+      packageName: '@venizia/ignis',
+      version: '0.4.5',
+      fetchFn: async (url) =>
+        url.includes('?t=') ? { ok: true, status: 200 } : { ok: false, status: 404 },
+      sleepFn: noSleep,
+      attempts: 3,
+    }).catch((caught: unknown) => caught);
+
+    expect(String(error)).toContain('last answer: 404');
   });
 
   test('a dropped connection means "not yet", not a failure', async () => {
@@ -63,7 +80,8 @@ describe('ReleaseTarballs.waitFor', () => {
       sleepFn: noSleep,
     });
 
-    expect(calls).toBe(2);
+    // The dropped probe, the probe that answers, and the plain URL.
+    expect(calls).toBe(3);
   });
 
   test('gives up after the attempts and names the package and the version', async () => {
@@ -95,8 +113,9 @@ describe('ReleaseTarballs.waitForAll', () => {
       sleepFn: noSleep,
     });
 
-    expect(registry.asked.filter((url) => url === slow)).toHaveLength(4);
-    expect(registry.asked).toHaveLength(6);
+    // 3 misses and the probe that answers, then the plain URL; the other two take a probe and the plain URL.
+    expect(registry.asked.filter((url) => url.split('?')[0] === slow)).toHaveLength(5);
+    expect(registry.asked).toHaveLength(9);
   });
 
   test('rejects when one package never answers, naming it', async () => {

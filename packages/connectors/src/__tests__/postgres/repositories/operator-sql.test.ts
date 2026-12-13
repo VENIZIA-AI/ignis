@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { PgDialect, pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
+import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 
 /**
  * The handlers Postgres keeps for itself and the one error text the docs quote. The shared set is built with the

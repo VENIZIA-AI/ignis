@@ -1,13 +1,10 @@
-import { PGlite } from '@electric-sql/pglite';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/pglite';
 import { PgDialect, pgSchema, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { sqliteTable, SQLiteSyncDialect, text as sqliteText } from 'drizzle-orm/sqlite-core';
-import {
-  RecursiveTreeDirections,
-  RecursiveTreeSql,
-} from '@/relational/core/repositories/sqls/recursive-tree';
+import { RecursiveTreeDirections, RecursiveTreeSql } from '@/relational/core/query/recursive-tree';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const commerce = pgSchema('commerce');
 
@@ -71,8 +68,8 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
       }),
     );
 
-    expect(sqlText).toContain('WHERE "id" = $2 AND (deleted_at IS NULL) UNION ALL');
-    expect(sqlText).toContain('AND (t.deleted_at IS NULL)');
+    expect(sqlText).toContain('WHERE "id" = $2 AND (deleted_at IS NULL\n) UNION ALL');
+    expect(sqlText).toContain('AND (t.deleted_at IS NULL\n)');
     expect(sqlText.match(/deleted_at IS NULL/g)).toHaveLength(2);
   });
 
@@ -106,12 +103,12 @@ describe('RecursiveTreeSql.walk - anchorFilter', () => {
       }),
     );
 
-    expect(sqlText).toContain('WHERE "id" = ? AND (deleted_at IS NULL) UNION ALL');
+    expect(sqlText).toContain('WHERE "id" = ? AND (deleted_at IS NULL\n) UNION ALL');
   });
 });
 
 describe('RecursiveTreeSql.walk - against a real Postgres (PGlite)', () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   const database = drizzle(client);
 
   const walkIds = async (opts: {

@@ -1,7 +1,7 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseProvider } from '@venizia/ignis-kernel';
 import type { Container } from '@/helpers';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type {
   IAmazonSesMailOptions,
   ICustomMailOptions,
@@ -115,16 +115,10 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
     }
 
     if (!MailTypeUtility.isTransport(options.config)) {
-      const missingMethods: string[] = [];
-      const config = options.config as Record<string, unknown>;
-
-      if (typeof config.send !== 'function') {
-        missingMethods.push('send');
-      }
-
-      if (typeof config.verify !== 'function') {
-        missingMethods.push('verify');
-      }
+      const config: unknown = options.config;
+      const missingMethods = ['send', 'verify'].filter(
+        (method) => !Parser.isRecord(config) || typeof config[method] !== 'function',
+      );
 
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,

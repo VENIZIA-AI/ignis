@@ -49,7 +49,7 @@ import {
   controller,
   CoreBindings,
   inject,
-  ValueOrPromise,
+  TValueOrPromise, BindingKeys,
 } from '@venizia/ignis';
 
 // Define a service
@@ -61,7 +61,7 @@ class NotificationService {
 @controller({ path: '/notifications' })
 class NotificationController extends BaseRestController {
   constructor(
-    @inject({ key: 'services.NotificationService' })
+    @inject({ key: BindingKeys.build<NotificationService>({ key: 'services.NotificationService' }) })
     private _notificationService: NotificationService
   ) {
     super({ scope: NotificationController.name });
@@ -78,13 +78,13 @@ export class NotificationComponent extends BaseComponent {
       scope: NotificationComponent.name,
       initDefault: { enable: true, container: _application },
       bindings: {
-        'services.NotificationService': Binding.bind({ key: 'services.NotificationService' })
+        'services.NotificationService': Binding.bind({ key: BindingKeys.build<NotificationService>({ key: 'services.NotificationService' }) })
           .toClass(NotificationService),
       },
     });
   }
 
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     this._application.controller(NotificationController);
   }
 }
@@ -107,7 +107,7 @@ Register components in your application's `preConfigure` method:
 ```typescript
 // src/application.ts
 export class Application extends BaseApplication {
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     this.component(HealthCheckComponent);
     this.component(ApiReferenceComponent);
     this.component(NotificationComponent);
@@ -124,7 +124,7 @@ Most components accept configuration options. Override them before registration:
 ```typescript
 // src/application.ts
 export class Application extends BaseApplication {
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     // Override options BEFORE registering component
     this.bind<IHealthCheckOptions>({ key: HealthCheckBindingKeys.HEALTH_CHECK_OPTIONS })
       .toValue({ restOptions: { path: '/api/health' } });

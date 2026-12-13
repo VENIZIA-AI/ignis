@@ -44,7 +44,7 @@ Error responses are fail-closed: an unset or unrecognized `NODE_ENV` is treated 
 
 ### Docker Deployment (Recommended)
 
-An app created by `vulcan add --preset ignis --app <name>` already has its Dockerfile, in `.configs/builders/Dockerfile`. Build it from the project root, and pass the commit:
+An app created by `vulcan package add --preset ignis --app <name>` already has its Dockerfile, in `.configs/builders/Dockerfile`. Build it from the project root, and pass the commit:
 
 ```bash
 docker build -f services/api/.configs/builders/Dockerfile -t api \
@@ -78,9 +78,9 @@ The commit is required: the root `.dockerignore` leaves `.git` out, so the [buil
 > !**/.env.example
 > ```
 >
-> `vulcan init` writes these lines from VULCAN 0.3.7 on, and `vulcan doctor` warns when they are missing. The Dockerfile also refuses a context that still holds a `.env` file and names it. Pass a private registry through `BUN_CONFIG_REGISTRY`; never copy a token file such as `.npmrc` into the image.
+> `vulcan project init` writes these lines from VULCAN 0.3.7 on, and `vulcan project doctor` warns when they are missing. The Dockerfile also refuses a context that still holds a `.env` file and names it. Pass a private registry through `BUN_CONFIG_REGISTRY`; never copy a token file such as `.npmrc` into the image.
 
-The build context is the whole project, trimmed by the root `.dockerignore` that `vulcan init` writes, because the preset cannot know which workspace packages the app imports. For better layer caching, copy only the `package.json` files and folders the app needs, then install.
+The build context is the whole project, trimmed by the root `.dockerignore` that `vulcan project init` writes, because the preset cannot know which workspace packages the app imports. For better layer caching, copy only the `package.json` files and folders the app needs, then install.
 
 ### Docker Compose (Full Stack)
 
@@ -691,7 +691,7 @@ logger.for('start').warn('Slow boot | took: %d ms', 1420);
 
 **Operational notes:**
 - Five levels, each a direct method: `debug`, `info`, `warn`, `error`, `emerg`
-- `debug()` is off unless `DEBUG` is truthy and `NODE_ENV` is a development env, or `LoggerFactory.use({ level })` says otherwise - the environment is read once, so restart to change it
+- `debug()` is off unless `DEBUG` is set to something other than a false word and `NODE_ENV` is a development env, or `LoggerFactory.use({ level })` says otherwise - the environment is read once, so restart to change it
 - Log an `Error` with `%s`; `%j` swallows the stack
 - Secret-looking keys redact to `[REDACTED]` automatically
 - File output is opt-in: without `APP_ENV_LOGGER_FOLDER_PATH` nothing is written to disk

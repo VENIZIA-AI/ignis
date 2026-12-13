@@ -1,4 +1,5 @@
-import { ArtifactTypes, BindingKeys } from '@/helpers/inversion';
+import { BindingKeys } from '@venizia/ignis-inversion';
+import { ArtifactTypes } from '@/helpers/inversion';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 
@@ -33,6 +34,11 @@ export class BindingNamespaces {
     return typeof name === 'string' && BindingNamespaces.NAME_PATTERN.test(name);
   }
 
+  /** Whether `name` is the namespace of a built-in artifact type (or of the middlewares and providers the framework binds). */
+  static isBuiltIn(opts: { name: string }): boolean {
+    return Object.values(BindingNamespaces).some((value) => value === opts.name);
+  }
+
   static createNamespace(opts: { name: string }) {
     const { name } = opts;
 
@@ -59,24 +65,34 @@ export class BindingNamespaces {
   }
 }
 
-/** Artifact kind -> namespace. `registerArtifact` gets its namespace from the call site; `@injectable` has only the class. */
+/** Artifact type -> namespace. `registerArtifact` gets its namespace from the call site; `@injectable` has only the class. */
 export class ArtifactNamespaces {
-  private static readonly BY_TYPE: Record<string, TBindingNamespace> = {
-    [ArtifactTypes.CONFIGURATION]: BindingNamespaces.CONFIGURATION,
-    [ArtifactTypes.COMPONENT]: BindingNamespaces.COMPONENT,
-    [ArtifactTypes.CONTROLLER]: BindingNamespaces.CONTROLLER,
-    [ArtifactTypes.SERVICE]: BindingNamespaces.SERVICE,
-    [ArtifactTypes.REPOSITORY]: BindingNamespaces.REPOSITORY,
-    [ArtifactTypes.DATASOURCE]: BindingNamespaces.DATASOURCE,
-    [ArtifactTypes.MODEL]: BindingNamespaces.MODEL,
-  };
+  private static builtInByType?: Record<string, TBindingNamespace>;
 
+  /** Built on first use: `ArtifactTypes.define` reaches `BindingNamespaces`, so this module must not read `ArtifactTypes` while it loads. */
+  private static builtIn(): Record<string, TBindingNamespace> {
+    ArtifactNamespaces.builtInByType ??= {
+      [ArtifactTypes.CONFIGURATION]: BindingNamespaces.CONFIGURATION,
+      [ArtifactTypes.COMPONENT]: BindingNamespaces.COMPONENT,
+      [ArtifactTypes.CONTROLLER]: BindingNamespaces.CONTROLLER,
+      [ArtifactTypes.SERVICE]: BindingNamespaces.SERVICE,
+      [ArtifactTypes.REPOSITORY]: BindingNamespaces.REPOSITORY,
+      [ArtifactTypes.DATASOURCE]: BindingNamespaces.DATASOURCE,
+      [ArtifactTypes.MODEL]: BindingNamespaces.MODEL,
+    };
+
+    return ArtifactNamespaces.builtInByType;
+  }
+
+  /** A built-in type's namespace, else the namespace its `ArtifactTypes.define` gave. */
   static resolve(opts: { type: string }): TBindingNamespace {
-    const namespace = ArtifactNamespaces.BY_TYPE[opts.type];
+    const builtIn = ArtifactNamespaces.builtIn();
+    const namespace =
+      builtIn[opts.type] ?? ArtifactTypes.definitionOf({ type: opts.type })?.namespace;
 
     if (namespace === undefined) {
       throw getError({
-        message: `[ArtifactNamespaces][resolve] No namespace for artifact type | type: '${opts.type}' | known: ${Object.keys(ArtifactNamespaces.BY_TYPE).join(', ')}`,
+        message: `[ArtifactNamespaces][resolve] No namespace for artifact type | type: '${opts.type}' | known: ${Object.keys(builtIn).join(', ')} | defined: ${ArtifactTypes.definedTypes().join(', ') || 'none'}`,
       });
     }
 
@@ -86,13 +102,39 @@ export class ArtifactNamespaces {
 
 /** Core binding keys for fundamental application components and configuration. */
 export class CoreBindings extends BindingKeys {
-  static readonly APPLICATION_INSTANCE = '@app/instance';
-  static readonly APPLICATION_SERVER = '@app/server';
-  static readonly APPLICATION_CONFIG = '@app/config';
-  static readonly APPLICATION_PROJECT_ROOT = '@app/project_root';
+  static readonly APPLICATION_INSTANCE = BindingKeys.build<unknown>({
+    key: '@app/instance',
+  });
 
-  static readonly APPLICATION_ROOT_ROUTER = '@app/router/root';
+  static readonly APPLICATION_SERVER = BindingKeys.build<unknown>({
+    key: '@app/server',
+  });
 
-  static readonly APPLICATION_ENVIRONMENTS = '@app/environments';
-  static readonly APPLICATION_MIDDLEWARE_OPTIONS = '@app/middleware_options';
+  static readonly APPLICATION_CONFIG = BindingKeys.build<unknown>({
+    key: '@app/config',
+  });
+
+  static readonly APPLICATION_PROJECT_ROOT = BindingKeys.build<string>({
+    key: '@app/project_root',
+  });
+
+  static readonly APPLICATION_ROOT_ROUTER = BindingKeys.build<unknown>({
+    key: '@app/router/root',
+  });
+
+  static readonly APPLICATION_ENVIRONMENTS = BindingKeys.build<unknown>({
+    key: '@app/environments',
+  });
+
+  static readonly APPLICATION_MIDDLEWARE_OPTIONS = BindingKeys.build<unknown>({
+    key: '@app/middleware_options',
+  });
+
+  /**
+   * An `AbortSignal` that aborts as the application starts to stop, so a long request can send a last message and end.
+   * It aborts no request. A server application binds it; a worker or browser application does not.
+   */
+  static readonly APPLICATION_SHUTDOWN_SIGNAL = BindingKeys.build<AbortSignal>({
+    key: '@app/shutdown_signal',
+  });
 }

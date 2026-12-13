@@ -1,10 +1,12 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { RelationalDialects } from '@/relational/core/drivers';
 import { drizzle } from 'drizzle-orm/postgres-js';
-import type { Sql } from 'postgres';
-import type { TRelationalConnection, TRelationalDriver } from './driver';
+import type { ISql, Sql } from 'postgres';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
+
+/** postgres 4 types a reserved connection as less than a `Sql`, which drizzle asks for; at runtime it is one once its `options` are set. */
+const isDrizzleClient = (value: ISql): value is Sql => 'options' in value;
 
 /** Driver over a `postgres` (postgres-js) `Sql` client. Throws on construction if the client lacks `reserve()` or `unsafe()`, such as a `pg.Pool`. */
 export class PostgresJsDriver<
@@ -31,21 +33,29 @@ export class PostgresJsDriver<
   }
 
   createConnector(opts: { schema: Schema }): TRelationalConnector<Schema> {
-    return drizzle({ client: this.client, schema: opts.schema }) as TRelationalConnector<Schema>;
+    return drizzle({ client: this.client, schema: opts.schema });
   }
 
   async acquire(opts: { schema: Schema }): Promise<TRelationalConnection<Schema>> {
     const reserved = await this.client.reserve();
 
-    reserved.options ??= this.client.options;
+    // postgres 4 leaves `options` off a reserved connection; drizzle reads its parsers and serializers.
+    const client = Object.assign(reserved, { options: this.client.options });
+
+    if (!isDrizzleClient(client)) {
+      reserved.release();
+      throw getError({
+        message: `[${PostgresJsDriver.name}] A reserved connection carries no options`,
+      });
+    }
 
     let connector: TRelationalConnector<Schema>;
 
     try {
       connector = drizzle({
-        client: reserved,
+        client,
         schema: opts.schema,
-      }) as TRelationalConnector<Schema>;
+      });
     } catch (error) {
       reserved.release();
       throw error;
@@ -56,12 +66,13 @@ export class PostgresJsDriver<
       execute: async (executeOpts: { statement: string }) => {
         const result = await reserved.unsafe(executeOpts.statement);
 
-        return { count: result.count ?? 0 };
+        return { count: result.count ?? 0, command: result.command };
       },
       query: async <R>(queryOpts: { statement: string }) => {
         // postgres-js resolves an array-like result; spreading it gives the plain rows.
         const result = await reserved.unsafe(queryOpts.statement);
 
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the row type of the query; the driver types rows loosely and nothing here checks them
         return [...result] as Array<R>;
       },
       release: () => {

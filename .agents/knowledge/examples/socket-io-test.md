@@ -23,8 +23,8 @@ pushes into the room every authenticated client joins.
 - **`SocketIOServerHelper` is resolved lazily** - `SOCKET_IO_INSTANCE` binds only after the server
   starts, so `ChatController` reads it through a getter the first time a request needs it, never in
   the constructor.
-- **A graceful shutdown hook** - `registerPostStopHook` fetches `SocketIOServerHelper` (`isOptional:
-  true`), calls `shutdown()`, then disconnects the Redis helper.
+- **A post-stop hook disconnects the Redis helper** - the component shuts the Socket.IO helper down
+  on stop; the example's post-stop hook only disconnects its own Redis helper.
 
 ## How to run it
 

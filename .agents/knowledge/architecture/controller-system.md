@@ -12,6 +12,7 @@ tags: [architecture, controllers, rest, hono, openapi]
 - [The class hierarchy](#the-class-hierarchy)
 - [Three ways to declare a route](#three-ways-to-declare-a-route)
 - [The CRUD controller factory](#the-crud-controller-factory)
+- [Route authentication](#route-authentication)
 - [Mounting](#mounting)
 - [The decorator-semantics trap](#the-decorator-semantics-trap)
 - [Related](#related)
@@ -38,10 +39,12 @@ application does unless `configs.transports` says otherwise. Do not model it as 
 `AbstractRestController`, `BaseRestController`, `CrudControllerFactory` and the CRUD tiers all live in
 `@venizia/ignis-kernel`, under `packages/kernel/src/base/controllers`. gRPC is the one tier left in
 core, at `packages/core-server/src/base/controllers/grpc`, where a parallel `AbstractGrpcController` /
-`BaseGrpcController` pair sits: ConnectRPC reaches for `node:async_hooks` and `node:module`, so it
-can never be browser-pure. `packages/core-server/src/base/controllers/index.ts` re-exports the kernel
+`BaseGrpcController` pair sits: its peers are loaded through `node:module`, so it can never
+be browser-pure. `packages/core-server/src/base/controllers/index.ts` re-exports the kernel
 barrel, so `@/base/controllers` and the `@venizia/ignis` root entrypoint still resolve every moved
 symbol.
+
+How an RPC runs: [gRPC request path](/architecture/grpc-request-path.md).
 
 ## Three ways to declare a route
 
@@ -53,7 +56,7 @@ metadata registry; the controller's `configure()` later turns each into a real r
 @controller({ path: '/users' })
 export class UserController extends BaseRestController {
   constructor(
-    @inject({ key: 'services.UserService' }) private userService: UserService,
+    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) }) private userService: UserService,
   ) { super({ scope: UserController.name }); }
 
   @get({ configs: { path: '/', responses: { 200: { /* zod schema */ } } } })
@@ -94,7 +97,7 @@ the factory sit `AbstractCrudController`, `ReadableCrudController` and `Persista
 mirroring the read/write split on the repository side.
 
 The default create and update bodies leave out the keys of the model's `properties.stamped` (default
-`AuditFields.SCHEME_SET`: the audit keys and `deletedAt`) and an update body never carries `id`; see
+`AuditFields.values()`: the audit keys and `deletedAt`) and an update body never carries `id`; see
 [kernel](/packages/kernel.md). A factory of your own injects its
 repository through `CrudControllerFactory.registerRepositoryInjection`.
 
@@ -104,6 +107,14 @@ called the shared read directly, so a subclass that overrode `find()` or `count(
 application scopes rows by tenant through a service - changed only the GET, and the POST read every
 row. A body-filter read is written by hand next to its GET and passes the parsed filter to the same
 code. Do not reintroduce a generated twin without routing it through the overridable method.
+
+## Route authentication
+
+A route is public only with no `authenticate`. One that names no strategy (`strategies` empty, absent or not a list,
+`{ skip: true }` on a raw config included) throws when the route is built, over REST
+(`AbstractRestController.buildRouteMiddlewares`) and over gRPC. `RouteConfigResolver.resolveAuthenticate` answers
+`undefined` for `{ skip: true }` and for nothing configured, which is what the CRUD, search and static asset factories
+rely on; the auth controller leaves `authenticate` out of a public sign-up.
 
 ## Mounting
 

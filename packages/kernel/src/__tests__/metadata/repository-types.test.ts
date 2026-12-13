@@ -31,7 +31,7 @@ class TypesProbeDataSource extends AbstractDataSource {
 
 const registry = MetadataRegistry.getInstance();
 
-const dataSourceKey = BindingKeys.build({
+const dataSourceKey = BindingKeys.build<unknown>({
   namespace: BindingNamespaces.DATASOURCE,
   key: TypesProbeDataSource.name,
 });
@@ -57,6 +57,14 @@ class RemoteProbeRepository {
 @repository()
 class RemoteProbeChildRepository extends RemoteProbeRepository {}
 
+@repository({ type: RepositoryTypes.RAW, dataSource: TypesProbeDataSource })
+class RawProbeRepository {
+  constructor(readonly dataSource: TypesProbeDataSource) {}
+}
+
+@repository()
+class RawProbeChildRepository extends RawProbeRepository {}
+
 @repository({ model: TypesProbeModel, dataSource: TypesProbeDataSource })
 class DefaultTypeProbeRepository {
   constructor(readonly dataSource: TypesProbeDataSource) {}
@@ -72,24 +80,26 @@ class ExplicitDefaultProbeRepository {
 }
 
 describe('RepositoryTypes', () => {
-  test('holds exactly the two repository types and validates against them', () => {
-    expect([...RepositoryTypes.SCHEME_SET]).toEqual([
+  test('holds exactly the three repository types and validates against them', () => {
+    expect(RepositoryTypes.values()).toEqual([
       RepositoryTypes.MODEL,
       RepositoryTypes.REMOTE,
+      RepositoryTypes.RAW,
     ]);
     expect(RepositoryTypes.isValid(RepositoryTypes.MODEL)).toBe(true);
     expect(RepositoryTypes.isValid(RepositoryTypes.REMOTE)).toBe(true);
+    expect(RepositoryTypes.isValid(RepositoryTypes.RAW)).toBe(true);
     expect(RepositoryTypes.isValid('relational')).toBe(false);
   });
 });
 
 describe(`@repository({ type: ${RepositoryTypes.REMOTE} }) - no model`, () => {
   test('decorates, registers no model binding, and records the type', () => {
-    expect(registry.getRepositoryBinding({ name: RemoteProbeRepository.name })).toBeUndefined();
-    expect(registry.getRepositoryMetadata({ target: RemoteProbeRepository })?.type).toBe(
+    expect(registry.repositories.binding({ name: RemoteProbeRepository.name })).toBeUndefined();
+    expect(registry.repositories.metadata({ target: RemoteProbeRepository })?.type).toBe(
       RepositoryTypes.REMOTE,
     );
-    expect(registry.getArtifactMetadata({ target: RemoteProbeRepository })?.type).toBe(
+    expect(registry.artifacts.get({ target: RemoteProbeRepository })?.type).toBe(
       ArtifactTypes.REPOSITORY,
     );
   });
@@ -105,11 +115,11 @@ describe(`@repository({ type: ${RepositoryTypes.REMOTE} }) - no model`, () => {
   });
 
   test('a bare @repository() on a subclass inherits the model-less type and still gets no model binding', () => {
-    expect(registry.getRepositoryMetadata({ target: RemoteProbeChildRepository })?.type).toBe(
+    expect(registry.repositories.metadata({ target: RemoteProbeChildRepository })?.type).toBe(
       RepositoryTypes.REMOTE,
     );
     expect(
-      registry.getRepositoryBinding({ name: RemoteProbeChildRepository.name }),
+      registry.repositories.binding({ name: RemoteProbeChildRepository.name }),
     ).toBeUndefined();
     expect(ownInjectAt({ target: RemoteProbeChildRepository, index: 0 })?.key).toBe(dataSourceKey);
   });
@@ -131,9 +141,46 @@ describe(`@repository({ type: ${RepositoryTypes.REMOTE} }) - no model`, () => {
   });
 });
 
+describe(`@repository({ type: ${RepositoryTypes.RAW} }) - no model, the datasource's own queries`, () => {
+  test('decorates, registers no model binding, records the type and injects the datasource', () => {
+    expect(registry.repositories.binding({ name: RawProbeRepository.name })).toBeUndefined();
+    expect(registry.repositories.metadata({ target: RawProbeRepository })?.type).toBe(
+      RepositoryTypes.RAW,
+    );
+    expect(registry.artifacts.get({ target: RawProbeRepository })?.type).toBe(
+      ArtifactTypes.REPOSITORY,
+    );
+    expect(ownInjectAt({ target: RawProbeRepository, index: 0 })?.key).toBe(dataSourceKey);
+  });
+
+  test('a bare @repository() on a subclass inherits the type and gets no model binding', () => {
+    expect(registry.repositories.metadata({ target: RawProbeChildRepository })?.type).toBe(
+      RepositoryTypes.RAW,
+    );
+    expect(registry.repositories.binding({ name: RawProbeChildRepository.name })).toBeUndefined();
+    expect(ownInjectAt({ target: RawProbeChildRepository, index: 0 })?.key).toBe(dataSourceKey);
+  });
+
+  test('a model passed from JavaScript is refused at decoration', () => {
+    expect(() => {
+      @repository({
+        type: RepositoryTypes.RAW,
+        // @ts-expect-error - a RepositoryTypes.RAW repository has no model
+        model: TypesProbeModel,
+        dataSource: TypesProbeDataSource,
+      })
+      class RawWithModel {}
+
+      return RawWithModel;
+    }).toThrow(
+      `[validateRepositoryMetadata][@repository][RawWithModel] Invalid metadata | A '${RepositoryTypes.RAW}' repository takes no 'model'`,
+    );
+  });
+});
+
 describe(`@repository({ type: ${RepositoryTypes.MODEL} }) - the default`, () => {
   test('omitting type selects RepositoryTypes.MODEL: model binding and datasource injection as before', () => {
-    expect(registry.getRepositoryBinding({ name: DefaultTypeProbeRepository.name })?.model).toBe(
+    expect(registry.repositories.binding({ name: DefaultTypeProbeRepository.name })?.model).toBe(
       TypesProbeModel,
     );
     expect(ownInjectAt({ target: DefaultTypeProbeRepository, index: 0 })?.key).toBe(dataSourceKey);
@@ -141,7 +188,7 @@ describe(`@repository({ type: ${RepositoryTypes.MODEL} }) - the default`, () => 
 
   test('an explicit RepositoryTypes.MODEL behaves the same', () => {
     expect(
-      registry.getRepositoryBinding({ name: ExplicitDefaultProbeRepository.name })?.model,
+      registry.repositories.binding({ name: ExplicitDefaultProbeRepository.name })?.model,
     ).toBe(TypesProbeModel);
     expect(ownInjectAt({ target: ExplicitDefaultProbeRepository, index: 0 })?.key).toBe(
       dataSourceKey,
@@ -182,7 +229,7 @@ describe('@repository with an unknown type', () => {
 
       return UnknownType;
     }).toThrow(
-      `[validateRepositoryMetadata][@repository][UnknownType] Invalid metadata | Unknown 'type': relational | Expected one of: ${RepositoryTypes.MODEL}, ${RepositoryTypes.REMOTE}`,
+      `[validateRepositoryMetadata][@repository][UnknownType] Invalid metadata | Unknown 'type': relational | Expected one of: ${RepositoryTypes.MODEL}, ${RepositoryTypes.REMOTE}, ${RepositoryTypes.RAW}`,
     );
   });
 });

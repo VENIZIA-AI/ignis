@@ -46,16 +46,17 @@ const FALLBACK_AUTH_CONFIG = {
 } as const;
 ```
 
-**Make a route public.** `skip: true` bypasses authentication entirely.
+**Make a route public.** Leave `authenticate` out. An `authenticate` that names no strategy stops the boot.
 
 ```typescript
 const PUBLIC_ROUTE_CONFIG = {
   path: '/public',
   method: HTTP.Methods.GET,
-  authenticate: { skip: true },
   responses: OpenApiResponses.jsonResponse({ description: 'Public endpoint', schema: z.object({ message: z.string() }) }),
 } as const;
 ```
+
+A generated route that inherits the controller's `authenticate` is opened with `authenticate: { skip: true }` in its `routes` entry.
 
 **Use `authenticate()` as raw Hono middleware.** Use this outside route configs - for a plain Hono sub-app, for example.
 
@@ -101,9 +102,9 @@ export class SecureDataController extends BaseRestController {
 
 ```typescript
 import { Authentication } from '@venizia/ignis';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
-const conditionalAuthMiddleware = createMiddleware(async (context, next) => {
+const conditionalAuthMiddleware = defineMiddleware(async (context, next) => {
   if (context.req.header('X-API-Key') === 'valid-api-key') {
     context.set(Authentication.SKIP_AUTHENTICATION, true);
   }
@@ -127,7 +128,7 @@ import { Env } from 'hono';
 
 export class AuthenticationService extends BaseService implements IAuthService {
   constructor(
-    @inject({ key: BindingKeys.build({ namespace: BindingNamespaces.SERVICE, key: JWSTokenService.name }) })
+    @inject({ key: BindingKeys.build<JWSTokenService>({ namespace: BindingNamespaces.SERVICE, key: JWSTokenService.name }) })
     private _tokenService: JWSTokenService,
   ) {
     super({ scope: AuthenticationService.name });
@@ -155,7 +156,7 @@ export class AuthenticationService extends BaseService implements IAuthService {
 
 ```typescript
 constructor(
-  @inject({ key: BindingKeys.build({ namespace: BindingNamespaces.SERVICE, key: JWKSIssuerTokenService.name }) })
+  @inject({ key: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: JWKSIssuerTokenService.name }) })
   private _tokenService: JWKSIssuerTokenService,
 ) { super({ scope: AuthenticationService.name }); }
 ```
@@ -232,18 +233,34 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
 
 The verifier requires the `iss` and `aud` the issuer stamps, so a token minted for another service is refused. It also requires `verify.algorithms`: a verifier cannot know what the issuer signs with, and a boot without it is refused.
 
-**Fetch a JWKS over http inside a private network.** A JWKS URL is `https:`, unless its host is loopback or listed in `jwks.hosts.http`. List the in-cluster hosts: a name, an IP address or a bracketed IPv6 address, each with an optional `:port` (no port means any port). The same list covers the callers of a service-to-service setup.
+**Fetch a JWKS over http inside a private network.** A JWKS URL is `https:`, unless its host is loopback or its origin is listed in `jwks.trusted`. List the in-cluster origins, each as the URL parser writes it: scheme, host and a non-default port (`http://auth-service`, `http://10.0.0.5:8080`). Each port is its own entry. The same list covers the callers of a service-to-service setup.
 
 ```typescript
 // JWKS verifier
-options: { mode: JWKSModes.VERIFIER, jwksUrl: 'http://auth-service:3000/certs', jwks: { hosts: { http: ['auth-service'] } }, /* claims, verify.algorithms */ }
+options: { mode: JWKSModes.VERIFIER, jwksUrl: 'http://auth-service:3000/certs', jwks: { trusted: ['http://auth-service:3000'] }, /* claims, verify.algorithms */ }
 
 // Service assertions: every caller's jwksUrl
-{ name: 'inventory', callers: { commerce: 'http://commerce:3000/svc-certs' }, jwks: { hosts: { http: ['commerce'] } }, /* resolvePrincipal */ }
+{ name: 'inventory', callers: { commerce: 'http://commerce:3000/svc-certs' }, jwks: { trusted: ['http://commerce:3000'] }, /* resolvePrincipal */ }
 
-// An internal service reached by address: exact IP and port, or an IPv6 address in brackets
-jwks: { hosts: { http: ['10.0.0.5:8080', '[fd00::1]:8443'] } }
+// An internal service reached by address: the IP and port, or an IPv6 address in brackets
+jwks: { trusted: ['http://10.0.0.5:8080', 'http://[fd00::1]:8443'] }
 ```
+
+**Call another service with a signed assertion.** A caller with `keys` signs every outgoing request with a fetcher hook. The hook runs before each send, retries included, so every attempt carries a fresh `jti`. It signs the method and the percent-encoded path of the request and sets the `ServiceAssertion.HEADER` header; `Authorization` is left alone.
+
+```typescript
+import { NativeFetcher } from '@venizia/ignis-helpers';
+
+const pricing = new NativeFetcher({
+  name: 'pricing-client',
+  hooks: { onRequest: signer.createRequestHook({ audience: 'pricing' }) },
+  defaults: { retry: { maxAttempts: 3 } },
+});
+
+const response = await pricing.post({ url: 'https://pricing.internal/v1/api/calc', body: { sku } });
+```
+
+`signer` is the `ServiceAssertionSignerService`. A call signed for one audience is refused by every other callee.
 
 **Generate ES256 or RS256 keys.**
 
@@ -274,11 +291,15 @@ keys: {
 **Share AES payload encryption across issuer and verifier.** Both sides need the identical `applicationSecret` - the verifier decrypts what the issuer encrypted.
 
 ```typescript
+import { AppEnvs } from '@venizia/ignis-helpers';
+
+const applicationSecret = AppEnvs.get('APP_ENV_APPLICATION_SECRET');
+
 // Issuer
-{ mode: JWKSModes.ISSUER, /* claims, ... */ applicationSecret: process.env.APP_ENV_APPLICATION_SECRET }
+const issuer = { mode: JWKSModes.ISSUER, /* claims, ... */ applicationSecret };
 
 // Verifier - must match
-{ mode: JWKSModes.VERIFIER, jwksUrl: '...', /* claims, verify.algorithms, ... */ applicationSecret: process.env.APP_ENV_APPLICATION_SECRET }
+const verifier = { mode: JWKSModes.VERIFIER, jwksUrl: '...', /* claims, verify.algorithms, ... */ applicationSecret };
 ```
 
 ## Auth flows
@@ -353,16 +374,18 @@ Other fields, in detail:
 - A `null` never reaches a field codec.
 - An `undefined` value is skipped, as JSON drops it, and the claim is absent.
 
-For `roles`, opt in to `AuthenticationFieldCodecs.ROLES_CODEC`. It serializes roles as pipe-separated `id|identifier|priority` strings instead of JSON.
+For `roles`, opt in to `AuthenticationFieldCodecs.ROLES_CODEC`. It serializes roles as pipe-separated `id|identifier|priority` strings instead of JSON. A role's id and identifier cannot hold the separator `|`, and its priority is a whole number: signing another role fails with status 500.
 
 ```typescript
+import { AppEnvs } from '@venizia/ignis-helpers';
+
 this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
   standard: JOSEStandards.JWS,
   options: {
-    jwtSecret: process.env.APP_ENV_JWT_SECRET!,
+    jwtSecret: AppEnvs.getRequired('APP_ENV_JWT_SECRET'),
     getTokenExpiresFn: () => 86400,
     claims: { issuer: 'my-api', audience: 'my-api' },
-    applicationSecret: process.env.APP_ENV_APPLICATION_SECRET, // enables AES encryption
+    applicationSecret: AppEnvs.get('APP_ENV_APPLICATION_SECRET'), // enables AES encryption
     fieldCodecs: [AuthenticationFieldCodecs.ROLES_CODEC],       // optional, opt-in
   },
 });
@@ -472,7 +495,7 @@ import {
 export const users = pgTable('users', {
   ...PostgresIdEnricher.generateColumnDefs(),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser(),
+  ...AuthModelColumns.buildUser({ idType: 'number' }),
   username: text('username').unique().notNull(),
   passwordHash: text('password_hash').notNull(),
 });
@@ -484,7 +507,7 @@ export const policyDefinitions = pgTable('policy_definitions', { ...PostgresIdEn
 
 The old function names of these methods are removed. `bun run devz codemod namespace-functions` moves a call written with one to the class form.
 
-**`AuthModelColumns.buildUser(opts?: { idType })`**
+**`AuthModelColumns.buildUser(opts: { idType })`** - `idType` is required: `'number'` or `'string'`, the type of the user id.
 
 | Column | DB column | Type | Default | Description |
 |--------|-----------|------|---------|-------------|
@@ -493,7 +516,7 @@ The old function names of these methods are removed. `bun run devz codemod names
 | `type` | `type` | `text` | `UserTypes.SYSTEM` | `SYSTEM` or `LINKED` |
 | `activatedAt` | `activated_at` | `timestamp (tz)` | `null` | Activation timestamp |
 | `lastLoginAt` | `last_login_at` | `timestamp (tz)` | `null` | Last login timestamp |
-| `parentId` | `parent_id` | `text` or `integer` | `null` | Depends on `idType` |
+| `parentId` | `parent_id` | `integer` or `text` | `null` | `integer` for `idType: 'number'`, `text` for `'string'` |
 
 **`AuthModelColumns.buildRole()`** - no options.
 

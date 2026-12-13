@@ -47,6 +47,10 @@ bun run server:dev
 For the smallest possible surface area, read `examples/5-mins-qs` instead - one controller,
 one route and generated API docs.
 
+To build an app with IGNIS rather than change IGNIS, follow the wiki scenario pages in
+`docs/wiki/content/guides/scenarios/`, one per task (add a CRUD resource, require sign-in, run
+background work, upgrade and more); its `index.md` lists them.
+
 ## 4. Run the tests
 
 ```bash
@@ -55,7 +59,7 @@ make test-core-server   # or test-all, and one target per package
 
 Every package runs its tests from the TypeScript sources under `src/__tests__/`. Use the make
 targets, not a bare `bun test`: they are the one home of the test flags (`BUN_TEST_FLAGS`, default
-`--parallel`, which implies `--isolate`), and CI calls the same targets. Build first - a suite
+`--parallel=6`, which implies `--isolate`), and CI calls the same targets. Build first - a suite
 resolves its sibling packages through `dist`, not `src`.
 
 ## 5. Know where knowledge lives

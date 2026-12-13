@@ -834,12 +834,12 @@ describe('TypesenseQueryDialect.toWireParams - typed tuning', () => {
 });
 
 describe('TypesenseQueryDialect.toWireParams - tuning inside engineParams', () => {
-  test('an undefined numeric tuning value is refused, not sent as undefined', () => {
+  test('an undefined numeric tuning value is left out, not sent as undefined', () => {
     const dialect = new TypesenseQueryDialect();
 
-    expect(() =>
+    expect(
       dialect.toWireParams({ query: { query: 'sho', engineParams: { numTypos: undefined } } }),
-    ).toThrow(/numTypos/);
+    ).toStrictEqual(dialect.toWireParams({ query: { query: 'sho' } }));
   });
 
   test.each([

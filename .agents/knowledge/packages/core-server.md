@@ -90,7 +90,10 @@ Routes can be defined three ways in the same controller: decorator (`@get`, `@po
 (`packages/kernel/src/base/controllers/factory/`) generates a full CRUD controller from an entity and
 repository. gRPC controllers (ConnectRPC) are the one controller tier left in core
 (`src/base/controllers/grpc/`) and register through the same `@controller` decorator with
-`transport: 'grpc'`. See [Controller system](/architecture/controller-system.md).
+`transport: 'grpc'`. The application port serves Connect and gRPC-Web. Native gRPC is an optional `node:http2`
+listener (`GrpcComponent` options `native: { use: true, port }`, peer `@connectrpc/connect-node`): it passes each call
+through the application's `fetch` with a `GrpcNativeCallStore` as env, and the RPC route writes the answer on the node
+stream. See [Controller system](/architecture/controller-system.md) and [gRPC native port](/architecture/grpc-native-port.md).
 
 ## Repository hierarchy
 
@@ -140,13 +143,14 @@ and - through the wholesale kernel re-export, not from `src/components/` - `Rest
 `GrpcComponent`, `MailComponent`, `SocketIOComponent`, `StaticAssetComponent`, and
 `WebSocketComponent` are excluded from the barrel and must be imported from their sub-path
 (`@venizia/ignis/grpc`, `/mail`, `/socket-io`, `/static-asset`, `/websocket`).
-`/mail` needs `bullmq` only when its BullMQ queue executor is used: `BullMQHelper` loads the peer
+The mail template engine is a SELF-WRITTEN renderer (`MailTemplateRenderer`, `components/mail/utilities/template-renderer.ts`), not Mustache: Mustache resolves keys with `in` (it reaches the prototype), and its partials, lambdas and delimiter changes are attack surface. It reads own properties only, refuses a function value, an object or a list in a text slot (`core.mail.template_invalid`, never `[object Object]`), a malformed template and any partial/comment/delimiter/`&` tag; it has the sections `{{#list}}`, `{{#flag}}`, `{{^flag}}` (item keys resolve against the item, then the outer data) and `missing: 'empty' | 'keep' | 'throw'` (default `'empty'`). `requireValidate` checks the keys outside the sections and names them all; a section key is reported by `validateTemplateData` but never missing. `/mail` needs `bullmq` only when its BullMQ queue executor is used: `BullMQHelper` loads the peer
 when it builds a queue or worker, not at import. A compiled binary using that executor passes both
 peers - `module` (bullmq) in `IBullMQMailExecutorOpts` and `module` (ioredis) in the Redis helper's own
 options - or registers them with `ModuleUtility.register({ modules: { ioredis, bullmq } })`. The
 executor's `redis` is a READY `IRedisHelper` (single, sentinel or cluster, never options): `BullMQHelper`
 duplicates its client per queue and worker and wraps a cluster queue name in a `{hash tag}`, and the
-executor never constructs, disconnects or closes the helper - the application owns it.
+executor never constructs, disconnects or closes the helper - the application owns it. The in-process
+executor caps both `options.delay` and its retry delay at the timer maximum (2147483647 ms).
 Mail attachments are resolved in ONE place, `MailService.send()` via `MailAttachmentUtility.resolve`
 (`mail/utilities/attachment.utility.ts`, internal - not in the `/mail` barrel): every attachment
 becomes `content` bytes and loses `path`/`href`/`raw`/`encoding` before any transport sees it.
@@ -181,18 +185,19 @@ mapping forwarded the `path` string as `data`.
   not give the transports a default limit - a second, smaller cap would reject what the configured
   one allowed.
 - `SEND_FAILED`/`BATCH_SEND_FAILED`/`VERIFICATION_FAILED` carry a fixed message; the original
-  error goes to `cause` (S-03 - the envelope sends an ApplicationError's message in production).
+  error goes to `cause` (S-03 - the envelope sends a 4xx ApplicationError's message in production).
 `StaticAssetComponent` turns each key of `TStaticAssetComponentOptions` into one generated controller on ONE bucket.
 An entry is `{ basePath, name?, bucket, helper, keyPrefix?, rawObjectPath?, link?, auth?, serverUpload,
 directUpload, metaLink, routes?, extend? }`. Every switch is a `TToggle<Options>`: `{ use: false }` or
 `{ use: true, ...options }`. `serverUpload`, `directUpload`, `metaLink` and `directUpload.validation` are
 REQUIRED (a missing one is a type error); `routes`, `auth.publicRead` and `extend` are optional. The only
-place `use` is read is `StaticAssetToggleUtility.isUsed`. `TToggle` and that utility live in the kernel
-(`ToggleUtility`, `src/utilities/toggle.utility.ts`, shared by components and controllers); static-asset
-re-exports them under the old names.
+place `use` is read is `Toggle.isUsed`, which throws on anything but a plain object with its own
+boolean `use` (a route entry is read whenever it is not `undefined`). `TToggle` and `Toggle` live in helpers
+(`/core`, shared by components and controllers); static-asset re-exports the type only.
 `StaticAssetEntryUtility.resolve({ key, entry })` (`utilities/entry.utility.ts`) is the one place that reads
 the toggles, applies the defaults and makes the cross-checks the types cannot (plain JavaScript, a cast, a
-custom helper); every boot error is thrown with the entry's name. `name` is optional and derived from the
+custom helper); every boot error is thrown with the entry's name; a refused toggle names the entry and the field
+(`[<name>] <field>`, passed to `isUsed`/`pick`). `name` is optional and derived from the
 key (`staticAsset` -> `StaticAssetController`). The helper declares its backend: `helper.storageType`
 (`StorageTypes.DISK` or `BUN_S3`, from helpers; optional on `IStorageHelper`) replaces the old `storage`
 field, and the entry refuses a helper that declares neither. `StaticAssetControllerFactory.build<Schema>({

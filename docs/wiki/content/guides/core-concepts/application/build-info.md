@@ -53,6 +53,8 @@ never type it.
 `register()` sets `commit`, `branch` and `builtAt`. It leaves `service` and `version` to your
 application's `getAppInfo()`, so each application in a process keeps its own name and version.
 
+The baked record also holds `frameworks`: the installed version of each `@venizia/*` package in your `dependencies` and `devDependencies`, as `{ "@venizia/ignis": "0.5.0-29" }`. It is read from the `node_modules` above the package root, and a package that is not installed is left out. `register()` does not register it and `/health/stats` does not report it; read the record `BuildInfoResolver.getInstance().resolve()` returns, or the baked `IGNIS_BUILD_INFO`, for a tool that wants it.
+
 The registry is a `globalThis` slot keyed by `Symbol.for`, so two copies of the package in one
 process (say, two versions nested by a package manager) still see one stamp.
 
@@ -154,4 +156,4 @@ The `ignis-build-info` binary and the generated `src/_build_info.ts` are gone. S
 - [`packages/boot/src/build-info/stamp.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/stamp.ts) - `BuildInfoStamp`
 - [`packages/boot/src/build-info/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/resolver.ts) - `BuildInfoResolver`
 - [`packages/dev-configs/src/compilers/bun.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/dev-configs/src/compilers/bun.ts) - `BunCompiler`
-- [`packages/helpers/src/utilities/build-info.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/build-info.utility.ts) - `BuildInfoRegistry`, `IBuildInfo`
+- [`packages/helpers/src/registries/build-info.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/registries/build-info.registry.ts) - `BuildInfoRegistry`, `IBuildInfo`

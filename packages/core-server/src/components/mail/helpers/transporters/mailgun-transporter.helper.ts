@@ -1,6 +1,6 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { ErrorUtility, ModuleUtility } from '@venizia/ignis-helpers';
+import { ModuleUtility, Parser } from '@venizia/ignis-helpers';
 import type {
   IMailAttachment,
   IMailgunMessagesClient,
@@ -11,7 +11,7 @@ import type {
   TMailgunModule,
 } from '../../common';
 import { MailErrors } from '../../common';
-import { MailAttachmentUtility } from '../../utilities/attachment.utility';
+import { MailAttachment } from '../../utilities/attachment';
 
 /** Mailgun transport (`mailgun.js`). The constructor throws when `username`, `key` or `domain` is missing. */
 export class MailgunTransportHelper extends BaseHelper implements IMailTransport {
@@ -87,7 +87,7 @@ export class MailgunTransportHelper extends BaseHelper implements IMailTransport
 
       if (message.attachments && message.attachments.length > 0) {
         // No root: MailService resolved paths already; one that reaches here is refused, not read.
-        const attachments = await MailAttachmentUtility.resolve({
+        const attachments = await MailAttachment.resolve({
           attachments: message.attachments,
         });
 
@@ -116,11 +116,11 @@ export class MailgunTransportHelper extends BaseHelper implements IMailTransport
       };
     } catch (error) {
       this.logger.for(this.send.name).error('Mailgun send failed: %s', error);
-      MailAttachmentUtility.release({ attachments: message.attachments });
+      MailAttachment.release({ attachments: message.attachments });
 
       return {
         success: false,
-        error: ErrorUtility.toError({ error }).message,
+        error: Parser.toError({ error }).message,
       };
     }
   }

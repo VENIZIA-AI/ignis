@@ -28,10 +28,10 @@ Register the component with no configuration - `GET /health` and `POST /health/p
 immediately, and `GET /health/stats` is live when `NODE_ENV` names a development environment.
 
 ```typescript
-import { HealthCheckComponent, BaseApplication, ValueOrPromise } from '@venizia/ignis';
+import { HealthCheckComponent, BaseApplication, TValueOrPromise } from '@venizia/ignis';
 
 export class Application extends BaseApplication {
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     this.component(HealthCheckComponent);
   }
 }
@@ -276,4 +276,4 @@ so a test can supply the ambient environment without writing `process.env`.
 - [`packages/core-server/src/components/health-check/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/keys.ts) - `HealthCheckBindingKeys`
 - [`packages/core-server/src/components/health-check/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/constants.ts) - `HealthCheckHeaders`
 - [`packages/core-server/src/components/health-check/common/rest-paths.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/health-check/common/rest-paths.ts) - `HealthCheckRestPaths`
-- [`packages/helpers/src/utilities/build-info.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/build-info.utility.ts) - `BuildInfoRegistry`
+- [`packages/helpers/src/registries/build-info.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/registries/build-info.registry.ts) - `BuildInfoRegistry`

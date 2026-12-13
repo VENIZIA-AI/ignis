@@ -25,7 +25,7 @@ bun add @socket.io/bun-engine
 ```typescript
 import { BaseApplication } from '@venizia/ignis';
 import { SocketIOComponent, SocketIOBindingKeys } from '@venizia/ignis/socket-io';
-import { RedisSingleHelper, ValueOrPromise } from '@venizia/ignis-helpers';
+import { RedisSingleHelper, TValueOrPromise } from '@venizia/ignis-helpers';
 import type {
   TSocketIOAuthenticateFn,
   TSocketIOValidateRoomFn,
@@ -35,7 +35,7 @@ import type {
 export class Application extends BaseApplication {
   private redisHelper: RedisSingleHelper;
 
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     this.setupSocketIO();
     // ... other setup
   }
@@ -378,7 +378,7 @@ A full working example lives at `examples/socket-io-test/`.
 | `src/controllers/chat.controller.ts` | The REST endpoint |
 | `src/__tests__/smoke.test.ts` | The smoke test |
 
-- `src/application.ts` binds `REDIS_CONNECTION` and `AUTHENTICATE_HANDLER`, registers `SocketIOComponent`, and shuts the socket server and Redis down on stop.
+- `src/application.ts` binds `REDIS_CONNECTION` and `AUTHENTICATE_HANDLER`, registers `SocketIOComponent`, and disconnects the Redis helper on stop through a post-stop hook.
 - `src/controllers/chat.controller.ts` exposes `POST /chat/messages`, which pushes a message into the room every authenticated client joins.
 - `src/__tests__/smoke.test.ts` boots the app, connects real Socket.IO clients over the wire, and checks the authenticated and unauthenticated paths.
 
@@ -408,7 +408,7 @@ Read the example for these production-ready patterns:
 
 - Binding the Redis connection and the authenticate handler before registering `SocketIOComponent`
 - The lazy getter pattern for `SocketIOServerHelper`, resolved only after the server starts
-- A graceful shutdown sequence registered with `registerPostStopHook`
+- A post-stop hook that disconnects only the example's own Redis helper; the component shuts the socket server down itself.
 
 ## See also
 

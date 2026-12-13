@@ -108,30 +108,40 @@ class RegistryAccountController {}
 // ---------------------------------------------------------------------------------------------
 
 describe('MetadataRegistry - routes', () => {
-  test('getRoutes preserves registration order', () => {
-    const routes = registry.getRoutes({ target: RegistryFirstController.prototype });
+  test('rest.routes preserves registration order', () => {
+    const routes = registry.controllers.rest.routes({ target: RegistryFirstController.prototype });
     const paths = Array.from(routes?.values() ?? []).map((route) => route.path);
 
     expect(paths).toEqual(['/base', '/first']);
   });
 
   test('a subclass route does NOT leak back onto its base class', () => {
-    const baseRoutes = registry.getRoutes({ target: RegistryBaseController.prototype });
+    const baseRoutes = registry.controllers.rest.routes({
+      target: RegistryBaseController.prototype,
+    });
 
     expect(Array.from(baseRoutes?.keys() ?? [])).toEqual(['baseRoute']);
   });
 
   test('sibling subclasses do NOT see each other routes', () => {
-    const firstRoutes = registry.getRoutes({ target: RegistryFirstController.prototype });
-    const secondRoutes = registry.getRoutes({ target: RegistrySecondController.prototype });
+    const firstRoutes = registry.controllers.rest.routes({
+      target: RegistryFirstController.prototype,
+    });
+    const secondRoutes = registry.controllers.rest.routes({
+      target: RegistrySecondController.prototype,
+    });
 
     expect(Array.from(firstRoutes?.keys() ?? [])).toEqual(['baseRoute', 'firstRoute']);
     expect(Array.from(secondRoutes?.keys() ?? [])).toEqual(['baseRoute', 'secondRoute']);
   });
 
   test('a subclass rpc does NOT leak back onto its base class', () => {
-    const baseRpcs = registry.getRpcs({ target: RegistryBaseRpcController.prototype });
-    const childRpcs = registry.getRpcs({ target: RegistryChildRpcController.prototype });
+    const baseRpcs = registry.controllers.grpc.rpcs({
+      target: RegistryBaseRpcController.prototype,
+    });
+    const childRpcs = registry.controllers.grpc.rpcs({
+      target: RegistryChildRpcController.prototype,
+    });
 
     expect(Array.from(baseRpcs?.keys() ?? [])).toEqual(['baseRpc']);
     expect(Array.from(childRpcs?.keys() ?? [])).toEqual(['baseRpc', 'childRpc']);
@@ -153,69 +163,73 @@ describe('MetadataRegistry - routes', () => {
       methodName: 'route',
     });
 
-    const routes = registry.getRoutes({ target: ReRegisteredController.prototype });
+    const routes = registry.controllers.rest.routes({ target: ReRegisteredController.prototype });
     expect(routes?.size).toBe(1);
     expect(routes?.get('route')?.path).toBe('/v2');
   });
 
-  test('hasRoutes/getRoute round-trip a registered route', () => {
-    expect(registry.hasRoutes({ target: RegistryFirstController.prototype })).toBe(true);
+  test('rest.has and rest.route round-trip a registered route', () => {
+    expect(registry.controllers.rest.has({ target: RegistryFirstController.prototype })).toBe(true);
     expect(
-      registry.getRoute({ target: RegistryFirstController.prototype, methodName: 'firstRoute' })
-        ?.path,
+      registry.controllers.rest.route({
+        target: RegistryFirstController.prototype,
+        methodName: 'firstRoute',
+      })?.path,
     ).toBe('/first');
-    expect(registry.hasRoutes({ target: RegistryAccountController.prototype })).toBe(false);
+    expect(registry.controllers.rest.has({ target: RegistryAccountController.prototype })).toBe(
+      false,
+    );
   });
 });
 
 describe('MetadataRegistry - controller metadata', () => {
-  test('setControllerMetadata round-trips path + transport', () => {
-    const metadata = registry.getControllerMetadata({ target: RegistryAccountController });
+  test('controllers.setMetadata round-trips path + transport', () => {
+    const metadata = registry.controllers.metadata({ target: RegistryAccountController });
 
     expect(metadata?.path).toBe('/registry-accounts');
-    expect(registry.getRestControllerMetadata({ target: RegistryAccountController })).toBeDefined();
+    expect(registry.controllers.rest.metadata({ target: RegistryAccountController })).toBeDefined();
     expect(
-      registry.getGrpcControllerMetadata({ target: RegistryAccountController }),
+      registry.controllers.grpc.metadata({ target: RegistryAccountController }),
     ).toBeUndefined();
   });
 });
 
 describe('MetadataRegistry - models, repositories, schema', () => {
   test('the model registry keys the entry by class name (no @model tableName / TABLE_NAME) and keeps its settings', () => {
-    const entry = registry.getModelEntry({ name: RegistryAccount.name });
+    const entry = registry.models.get({ name: RegistryAccount.name });
 
     expect(entry).toBeDefined();
     expect(entry?.metadata.settings?.properties?.hidden).toEqual(['secret']);
-    expect(registry.getModelEntry({ name: 'registry_account' })).toBeUndefined();
+    expect(registry.models.get({ name: 'registry_account' })).toBeUndefined();
   });
 
-  test('registerModel twice for the same class does not duplicate the entry', () => {
-    const before = registry.getAllModels().size;
+  test('models.register twice for the same class does not duplicate the entry', () => {
+    const before = registry.models.list().size;
 
     model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })(RegistryAccount);
 
-    expect(registry.getAllModels().size).toBe(before);
+    expect(registry.models.list().size).toBe(before);
   });
 
   test('@repository registers the binding and maps the model onto its datasource', () => {
-    const binding = registry.getRepositoryBinding({ name: RegistryAccountRepository.name });
+    const binding = registry.repositories.binding({ name: RegistryAccountRepository.name });
 
     expect(binding?.model).toBe(RegistryAccount);
     expect(binding?.dataSource).toBe(RegistryDataSource);
-    expect(registry.hasModels({ dataSource: RegistryDataSource })).toBe(true);
+    expect(registry.datasources.has({ dataSource: RegistryDataSource })).toBe(true);
   });
 
-  test('buildSchema assembles the datasource models keyed by registry name', () => {
-    const built = registry.buildSchema({ dataSource: RegistryDataSource });
+  test('datasources.schema assembles the datasource models keyed by registry name', () => {
+    const built = registry.datasources.schema({ dataSource: RegistryDataSource });
 
     expect(built.schema[RegistryAccount.name]).toBe(RegistryAccount.schema);
   });
 
-  test('buildSchema on a datasource with zero models returns empty schema + relations', () => {
-    const built = registry.buildSchema({ dataSource: RegistryEmptyDataSource });
+  test('datasources.schema on a datasource with zero models returns empty schema + relations', () => {
+    const built = registry.datasources.schema({ dataSource: RegistryEmptyDataSource });
 
     expect(built).toEqual({ schema: {}, relations: {} });
-    expect(registry.hasModels({ dataSource: RegistryEmptyDataSource })).toBe(false);
-    expect(registry.getModels({ dataSource: RegistryEmptyDataSource })).toEqual([]);
+    expect(registry.datasources.has({ dataSource: RegistryEmptyDataSource })).toBe(false);
+    expect(registry.datasources.models({ dataSource: RegistryEmptyDataSource })).toEqual([]);
   });
 });

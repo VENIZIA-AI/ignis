@@ -1,4 +1,4 @@
-import { describe, test, expect } from 'bun:test';
+import { afterEach, describe, test, expect } from 'bun:test';
 import { readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -150,10 +150,10 @@ describe('BaseSearchDataSource - discoverCollections / getSchema', () => {
   test('@repository bindings were registered for every fixture repository', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getRepositoryBinding({ name: SearchProductRepository.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: CategoryRepo.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: DualRepo.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: UndiscoverableRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: SearchProductRepository.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: CategoryRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: DualRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: UndiscoverableRepo.name })).toBeDefined();
   });
 
   test('getSchema() is lazy and cached across calls', () => {
@@ -199,8 +199,8 @@ describe('BaseSearchDataSource - provisionCollections', () => {
   test('@repository bindings were registered for both fixture repositories', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getRepositoryBinding({ name: SearchWidgetRepository.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: GadgetRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: SearchWidgetRepository.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: GadgetRepo.name })).toBeDefined();
   });
 
   test('provisionCollections() calls ensureCollection once per discovered collection', async () => {
@@ -253,8 +253,8 @@ describe('BaseSearchDataSource - autoDiscovery flag (branch-agnostic)', () => {
   test('@repository bindings were registered for both fixture repositories', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getRepositoryBinding({ name: LampRepoEnabled.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: LampRepoDisabled.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: LampRepoEnabled.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: LampRepoDisabled.name })).toBeDefined();
   });
 
   test('discovers normally when @datasource is absent (autoDiscovery unset)', () => {
@@ -279,7 +279,7 @@ describe('BaseSearchDataSource - the engine is the datasource class, not a metad
 
   test('@datasource() with no driver registers metadata and leaves driver unset', () => {
     const registry = MetadataRegistry.getInstance();
-    const metadata = registry.getDataSourceMetadata({ target: EngineFromClassDataSource });
+    const metadata = registry.datasources.metadata({ target: EngineFromClassDataSource });
 
     expect(metadata).toBeDefined();
     expect(metadata?.driver).toBeUndefined();
@@ -349,7 +349,7 @@ describe('BaseSearchDataSource - multiSearch injects @model hidden fields into e
 
   test('@repository binding was registered for the fixture repository', () => {
     const registry = MetadataRegistry.getInstance();
-    expect(registry.getRepositoryBinding({ name: SecretRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: SecretRepo.name })).toBeDefined();
   });
 
   test("unions the collection's hidden properties into exclude_fields; unknown collections pass through", async () => {
@@ -421,8 +421,8 @@ describe('BaseSearchDataSource - duplicate collection name (loud, not silent las
   test('@repository bindings were registered for both fixture repositories', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getRepositoryBinding({ name: FirstDocRepo.name })).toBeDefined();
-    expect(registry.getRepositoryBinding({ name: SecondDocRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: FirstDocRepo.name })).toBeDefined();
+    expect(registry.repositories.binding({ name: SecondDocRepo.name })).toBeDefined();
   });
 
   test('getSchema() throws naming both offending classes', () => {
@@ -523,5 +523,47 @@ describe('BaseSearchDataSource - paradigm seam (search/core imports no engine)',
       expect(content).not.toContain("from 'typesense");
       expect(content).not.toContain("from 'meilisearch");
     }
+  });
+});
+
+describe('BaseSearchDataSource - APP_ENV_AUTO_PROVISION_COLLECTION', () => {
+  const KEY = 'APP_ENV_AUTO_PROVISION_COLLECTION';
+  const saved = process.env[KEY];
+
+  afterEach(() => {
+    if (saved === undefined) {
+      delete process.env[KEY];
+
+      return;
+    }
+
+    process.env[KEY] = saved;
+  });
+
+  class EnvDataSource extends FakeSearchDataSource {
+    get isAutoProvision(): boolean {
+      return this.autoProvision;
+    }
+  }
+
+  const build = (autoProvision?: boolean) =>
+    new EnvDataSource({ name: EnvDataSource.name, config: {}, autoProvision });
+
+  test('a true word provisions', () => {
+    process.env[KEY] = 'yes';
+
+    expect(build().isAutoProvision).toBe(true);
+  });
+
+  test('a value that is no boolean word is refused, with the name of the setting', () => {
+    process.env[KEY] = 'maybe';
+
+    expect(() => build()).toThrow(`[toBoolean] ${KEY}: "maybe" is not a boolean`);
+  });
+
+  test('the autoProvision option wins, and the setting is not read', () => {
+    process.env[KEY] = 'maybe';
+
+    expect(build(false).isAutoProvision).toBe(false);
   });
 });

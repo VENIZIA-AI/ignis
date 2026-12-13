@@ -1,25 +1,34 @@
 import 'dotenv-flow/config';
 
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { defineConfig } from 'drizzle-kit';
 
-// drizzle-kit runs under Node, so dotenv-flow loads the .env files Bun would load by itself.
+// dotenv-flow loads the .env files, also where drizzle-kit runs under Node.
 export default defineConfig({
   dialect: 'postgresql',
   out: './migration',
   schema: './src/migration-schema.ts',
   dbCredentials: {
     host:
-      ParseUtility.blankToUndefined({ input: process.env.APP_ENV_POSTGRES_HOST }) ?? '127.0.0.1',
-    port: ParseUtility.toInt({
-      input: ParseUtility.blankToUndefined({ input: process.env.APP_ENV_POSTGRES_PORT }) ?? '5432',
+      Parser.blankToUndefined({
+        input: AppEnvs.get('APP_ENV_POSTGRES_HOST'),
+      }) ?? '127.0.0.1',
+    port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+      transform: (raw) => Parser.toNumber({ input: raw }),
+      defaultValue: 5432,
     }),
     database:
-      ParseUtility.blankToUndefined({ input: process.env.APP_ENV_POSTGRES_DATABASE }) ?? 'postgres',
+      Parser.blankToUndefined({
+        input: AppEnvs.get('APP_ENV_POSTGRES_DATABASE'),
+      }) ?? 'postgres',
     user:
-      ParseUtility.blankToUndefined({ input: process.env.APP_ENV_POSTGRES_USERNAME }) ?? 'postgres',
+      Parser.blankToUndefined({
+        input: AppEnvs.get('APP_ENV_POSTGRES_USERNAME'),
+      }) ?? 'postgres',
     password:
-      ParseUtility.blankToUndefined({ input: process.env.APP_ENV_POSTGRES_PASSWORD }) ?? 'password',
+      Parser.blankToUndefined({
+        input: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD'),
+      }) ?? 'password',
     ssl: false,
   },
 });

@@ -27,7 +27,7 @@ That's it - `UserRepository` already has `find`, `findOne`, `findById`, `create`
 
 - **Engine-neutral contract, relational implementation.** `AbstractRepository` (engine-neutral, `@venizia/ignis-kernel`) declares the CRUD contract - no SQL, no Drizzle. The relational tier implements it as a chain of classes, each layer adding one capability (see table below).
 - **Datasource is auto-injected.** `@repository({ model, dataSource })` auto-injects the datasource at constructor param[0] and lazily resolves the entity class from its own metadata. A plain `extends DefaultCRUDRepository<...> {}` needs no constructor at all.
-- **Two repository types.** `type` defaults to `RepositoryTypes.MODEL`, which requires `model`. `RepositoryTypes.REMOTE` takes no `model` - see [Read another service's API](#read-and-write-another-service-s-api).
+- **Three repository types.** `type` defaults to `RepositoryTypes.MODEL`, which requires `model`. `RepositoryTypes.REMOTE` and `RepositoryTypes.RAW` take no `model` - see [Read another service's API](#read-and-write-another-service-s-api) and [Run the datasource's own queries](#run-the-datasource-s-own-queries).
 - **One options object per verb.** Reads and updates carry a `filter` (`where`, `fields`, `include`, `order`, `limit`, `offset`). Writes carry `data`. Every verb also accepts an `options` bag for `transaction` and `shouldSkipDefaultFilter`; `shouldReturn` is a write-only option, and `retry`/`shouldQueryRange` are read-only ones.
 
 **The relational class chain, and the Postgres binding of each rung**
@@ -145,6 +145,27 @@ const user = await userRepository.findById({
 
 Full options and rules: [Advanced Features - Read Retry](./advanced#read-retry-replica-lag).
 
+### Run the datasource's own queries
+
+A repository of type `RepositoryTypes.RAW` has a datasource and no model. It runs the datasource's own queries, such as SQL on an engine that only runs SQL.
+
+```typescript
+import { repository, RepositoryTypes } from '@venizia/ignis';
+
+@repository({ type: RepositoryTypes.RAW, dataSource: AnalyticsDataSource })
+export class RevenueRepository {
+  constructor(readonly dataSource: AnalyticsDataSource) {}
+
+  readDaily() {
+    return this.dataSource.getConnector().execute({ statement: 'select day, sum(total) from revenue group by day' });
+  }
+}
+```
+
+To write a datasource that runs its own queries for a raw repository, see [Run raw SQL](/guides/core-concepts/persistent/raw-sql).
+
+The datasource is injected at constructor parameter 0 by its class. No model binding is registered, so the datasource discovers no schema through the repository. A `model` is refused: a type error in TypeScript, and an error at decoration for a JavaScript caller.
+
 ### Read and write another service's API
 
 Data behind another service has no local model, so `@repository` would have nothing to put in `model`. Declare the repository `RepositoryTypes.REMOTE` and give it the datasource only:
@@ -176,10 +197,11 @@ The datasource is still injected at constructor param[0] - by its class, so a da
 |---|---|---|---|
 | `RepositoryTypes.MODEL` (default) | `'model'` | Required | Model binding + datasource injection |
 | `RepositoryTypes.REMOTE` | `'remote'` | Refused | Datasource injection only |
+| `RepositoryTypes.RAW` | `'raw'` | Refused | Datasource injection only |
 
-TypeScript rejects a `MODEL` repository without `model` and a `REMOTE` one with it. A JavaScript caller gets the same answer at decoration time, as does an unknown `type`.
+TypeScript rejects a `MODEL` repository without `model` and a `REMOTE` or `RAW` one with it. A JavaScript caller gets the same answer at decoration time, as does an unknown `type`.
 
-`findOne` asks the list route for one row. Pass `findOnePath: 'find-one'` to the constructor to call `GET /products/find-one` instead, the route `CrudControllerFactory.build` generates when `findOne` is listed; it answers a missing row with HTTP 200 and no row, so `findOne` returns `null`. `countPath` does the same for the count route.
+`findOne` asks the list route for one row. Pass `paths: { findOne: 'find-one' }` to the constructor to call `GET /products/find-one` instead, the route `CrudControllerFactory.build` generates when `findOne` is listed; it answers a missing row with HTTP 200 and no row, so `findOne` returns `null`. `paths.count` does the same for the count route, and `paths.search` renames the search route (`'search'` by default).
 
 The same repository writes through the IGNIS CRUD routes the other service generates:
 
@@ -198,6 +220,7 @@ await productRepository.deleteBy({ where: { id: { inq: staleIds } } });
 ```
 
 - A write sends a partial row by default (`HttpRepository<TRow, TWrite = Partial<TRow>>`), since the server fills ids and defaults.
+- A list read takes a bare array or a `{ count, data }` answer whose `data` is an array; anything else is a `500`. `dataSource.read()` reads a list unless you pass `shape: 'one'`, which returns the whole body.
 - The id is URL-encoded. A bulk `where` travels in the body, so a long id list does not hit the URL limit.
 - A **read** filter travels in the GET query string, so a long `inq` does hit it: about 170 UUIDs fit behind an 8 KB proxy buffer and about 400 behind 16 KB, after which the server or proxy answers 414 or 431, and the error says the URL is too long. The generated routes take no body filter. Split the id list into reads that fit (a split read has no single `total`), or call a `POST` route the other service wrote by hand through `dataSource.read({ paths, method: 'POST', body: { filter } })`.
 - An empty bulk `where` is refused before any request, as the server would refuse it; `force` cannot cross HTTP.
@@ -207,7 +230,43 @@ await productRepository.deleteBy({ where: { id: { inq: staleIds } } });
 - A request path stays under the base path. `paths` on `request`, `read` and `write` is refused with a 400 when a segment is `.` or `..` (plain, `%2e`-encoded, or ended by `?`, `#` or a space), or holds a backslash (`\` or `%5c`) or a control character. Encode a value you put in a path with `encodeURIComponent`: a `?` in it would start the query. An id that really contains a backslash is refused too, because some servers decode `%5c` into a separator.
 - There is no `createAll`: the IGNIS REST contract has no bulk-create route.
 
-For a route the verbs do not cover - a `PUT`, an upload, an action endpoint - call the datasource:
+For a route beside the CRUD ones (`POST auth/sign-up`), a subclass calls `this.execute(...)`: it sends through the datasource, throws the way every repository call does, and types the answer by a zod schema, with no type argument to write:
+
+```typescript
+import { z } from 'zod';
+
+const SignUpAnswer = z.object({ id: z.string(), email: z.string() });
+
+@repository({ type: RepositoryTypes.REMOTE, dataSource: AuthDataSource })
+export class AuthRepository extends HttpRepository {
+  constructor(dataSource: AuthDataSource) {
+    super({ dataSource, resource: 'auth' });
+  }
+
+  // Returns { id: string; email: string }, parsed.
+  signUp(opts: { email: string; password: string }) {
+    return this.execute({ paths: ['auth', 'sign-up'], body: opts, schema: SignUpAnswer });
+  }
+
+  // No schema: the answer is not returned and the call returns void (a body must be empty or JSON).
+  requestReset(opts: { email: string }) {
+    return this.execute({ paths: ['auth', 'forgot-password', 'request'], body: opts });
+  }
+}
+```
+
+| Option | Meaning |
+|---|---|
+| `paths` | The route, in full (`['auth', 'sign-up']`), as `write` takes it |
+| `method` | POST unless given |
+| `body` | Sent as JSON for an object or array; other bodies as they are |
+| `query` | Extra query parameters on the URL, as on `search` |
+| `schema` | A zod schema: the call returns `z.output` of it. An answer it refuses throws a `FetchSchemaError` (502) that names paths and rules, never the value |
+| `options` | `headers` and `signal`, as on every repository call |
+
+Without a `schema` the call returns `void`; the body must still be empty or JSON, as for `write`. When the route marks an `x-response-extra` answer, the schema is checked against `body.data`, the rows beside the extra. Use `dataSource.write` when you need the `count` or the `extra` the route answers, or `request` for the raw `Response`.
+
+For a route the verbs and `action` do not cover - a `PUT` with a count, an upload - call the datasource:
 
 ```typescript
 // A plain object or array is sent as JSON; FormData, Blob, a string or binary goes as it is.
@@ -221,18 +280,20 @@ const response = await catalogDataSource.request({
 });
 ```
 
-`write` answers `{ data, count }` and throws on a non-2xx; `request` answers the raw `Response`. Both carry the auth token, and the 401 retry resends the same body.
+`write` answers `{ data, count, status }` and throws on a non-2xx; `request` answers the raw `Response`. Both carry the auth token, and the 401 retry resends the same body.
 
 ### Settings that follow the session
 
-A browser app's headers and token change while it runs. Give the datasource hooks, not values. `headersResolver` and `authTokenResolver` run on every send, the 401 retry included; `onUnauthorized` runs on a 401. All three are told which request they serve (`{ paths, method, url, signal }`):
+A browser app's headers and token change while it runs. Give the datasource hooks, not values. `resolvers.headers` and `resolvers.authToken` run on every send, the 401 retry included; `onUnauthorized` runs on a 401. All three are told which request they serve (`{ paths, method, url, signal }`):
 
 ```typescript
 new HttpDataSource({
   baseUrl: '/api',
   errorRootKey: 'error',
-  headersResolver: () => ({ 'x-locale': session.locale }),
-  authTokenResolver: ({ paths }) => (paths[0] === 'auth' ? undefined : session.token),
+  resolvers: {
+    headers: () => ({ 'x-locale': session.locale }),
+    authToken: ({ paths }) => (paths[0] === 'auth' ? undefined : session.token),
+  },
   onUnauthorized: ({ paths }) => (paths[0] === 'auth' ? false : session.refresh()),
 });
 ```
@@ -242,9 +303,9 @@ new HttpDataSource({
 | `baseUrl` | An absolute URL, or a path from the page origin (`/api`) |
 | `errorRootKey` | The server's `error.rootKey`. Without it, a wrapped error envelope reads as `core.system_error`. |
 | `headers` | Sent on every request. |
-| `headersResolver` | Headers for this request. Wins over `headers`. |
-| `authToken` / `authTokenResolver` | The token. A fixed `authToken` wins and goes on every request; the resolver answering `undefined` sends none. |
-| `onUnauthorized` | Runs on a 401; `true` retries once, `false` lets it stand. A call whose `signal` aborted meanwhile is not retried. |
+| `resolvers.headers` | Headers for this request. Wins over `headers`. |
+| `authToken` / `resolvers.authToken` | The token. A fixed `authToken` wins and goes on every request; the resolver answering `undefined` sends none. |
+| `onUnauthorized` | Runs on a 401; `true` retries once, `false` lets it stand. It gets the call's `context` (the same object the resolvers got, for every send of the call, so a session map may key on it) and `{ attempt }` as a second argument: 1, or 2 for the retry's own 401, when its answer is ignored and the 401 stands. A call whose `signal` aborted meanwhile is not retried. |
 | `fetch` | What sends a request: `(url, init) => Promise<Response>` |
 
 A path-relative `baseUrl` (`api`) is refused: it would follow the current route. So is one with a `?` or `#`: the request paths would end up inside the query.
@@ -258,7 +319,7 @@ const controller = new AbortController();
 await productRepository.find({ filter, options: { headers: { 'x-trace': id }, signal: controller.signal } });
 ```
 
-Header precedence, weakest first: `headers`, `headersResolver`, the call's own, then the connector's (`x-request-count`, `authorization`). A `FormData` body always carries the multipart content-type `fetch` writes, boundary included.
+Header precedence, weakest first: `headers`, `resolvers.headers`, the call's own, then the connector's (`x-request-count`, `authorization`). A `FormData` body always carries the multipart content-type `fetch` writes, boundary included.
 
 > [!WARNING]
 > Cross-origin, `count()` and `find({ options: { shouldQueryRange: true } })` read `Content-Range`, which a browser hides unless the server lists it in `Access-Control-Expose-Headers` (with `x-response-count` for writes).
@@ -273,14 +334,16 @@ const { data, range, extra } = await productRepository.find({
 extra.facets.status; // keys typed from what was asked for
 ```
 
-Without `shouldQueryRange`, `find` with `extra` answers `{ data, extra }`; asked for, `extra` is always present, and each entry is optional. `read({ extra })` and `write({ extra })` take the same request. The connector unwraps `{ data, extra }` only when the response carries `x-response-extra`. `count`, `existsWith` and `findOne` ask for the rows alone (`-*`), so no default is computed for them. A client without the connector builds the header with `HttpExtraRequest.toHeader` and reads the body with `HttpResponseReader.readExtra`, both from `@venizia/ignis-kernel/repository`.
+Without `shouldQueryRange`, `find` with `extra` answers `{ data, extra }`; asked for, `extra` is always present, and each entry is optional. `read({ extra })` and `write({ extra })` take the same request. The connector unwraps `{ data, extra }` only when the response carries `x-response-extra`. `count`, `existsWith` and `findOne` ask for the rows alone (`-*`), so no default is computed for them. A client without the connector builds the header with `HttpExtraRequest.toHeader` from `@venizia/ignis-kernel/repository` and reads the body with `HttpResponseReader.readExtra` from `@venizia/ignis-helpers`.
 
-The connector's readers are exported for a client that talks to the same server - from `@venizia/ignis-kernel/repository`, so that client needs no connector, and re-exported from `/http`: `HttpResponseReader.parseContentRange({ header })`, `HttpResponseReader.readErrorEnvelope({ body, rootKey })`, `HttpResponseReader.readError({ response, rootKey })` and `HttpResponseReader.toApplicationError({ response, context, rootKey })`. The last one is the connector's own error mapping: the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`. `context` is your log prefix, for example `[Client][read] 404 | /tickets`.
+The connector's readers are exported for a client that talks to the same server, from `@venizia/ignis-helpers`, so that client needs no connector: `HttpResponseReader.parseContentRange({ header })`, `HttpResponseReader.readErrorEnvelope({ body, rootKey })`, `HttpResponseReader.readError({ response, rootKey })` and `HttpResponseReader.toApplicationError({ response, context, rootKey })`. The last one is the connector's own error mapping: the status, the normalized code, args and text (`HTTP <status>` when the server sent none), `extra` with `requestId` and the relayed `upstreamRequestIds`, and `details.cause` as `cause`. `context` is your log prefix, for example `[Client][read] 404 | /tickets`; it leads `message` (`context | server text`). Leave `context` out and `message` is the server's own text alone (`HTTP <status>` when it sent none), for a client that shows `message` to users.
 
 The same class reads a success body (`readBody` and `readJson` answer a `TJsonValue`, never `any`):
 
-- `HttpResponseReader.readText({ response })`: the text, `''` for a 204 or an empty body.
+- `HttpResponseReader.readText({ response, maxBytes? })`: the text, `''` for a 204, an empty body or no body; the read fails at `maxBytes` (the one reader the fetchers use too).
+- `HttpResponseReader.fromFetchError({ error, context?, rootKey })`: `toApplicationError` for a fetcher's refused answer; it reads the body the `UrlFetchError` kept.
 - `HttpResponseReader.readBody({ response, context })`: reads by content type. `null` for a 204 or an empty body; the parsed value when the type names JSON (`application/json`, `application/problem+json`); the text for any other type (`text/plain`, `text/csv`).
+- `HttpResponseReader.readFile({ response })`: a download as `{ blob, filename?, contentType? }`, the filename from `Content-Disposition` (`filename*` first). A non-2xx answer throws the server's `ApplicationError` (message = its own text), so an error page is never saved as a file: `HttpResponseReader.readFile({ response: await dataSource.request({ paths }) })`.
 - `HttpResponseReader.readJson({ response, context })`: `null` for a 204 or an empty body, else the parsed value whatever the content type says. `HttpDataSource` reads through it.
 
 A body that claims JSON and is not is a `502` whose message is `context`, the size of the body and its content type, never its content (a relaying server may pass the message on). `context` is where it happened, as for `toApplicationError`. Turning `null` into `[]` for a list stays with the client.
@@ -296,5 +359,5 @@ A body that claims JSON and is not is a `502` whose message is `context`, the si
 **Files:**
 
 - [`packages/kernel/src/base/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/core/abstract.ts) - neutral `AbstractRepository`
-- [`packages/connectors/src/relational/core/repositories/core/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core) - the engine-neutral relational ladder, where every verb is implemented
-- [`packages/connectors/src/relational/postgres/repositories/core/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/core) - the Postgres bindings, one subclass per neutral class
+- [`packages/connectors/src/relational/core/repositories/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories) - the engine-neutral relational ladder, where every verb is implemented
+- [`packages/connectors/src/relational/postgres/repositories/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories) - the Postgres bindings, one subclass per neutral class

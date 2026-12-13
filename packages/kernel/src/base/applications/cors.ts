@@ -1,5 +1,5 @@
 import { getError } from '@venizia/ignis-helpers/core';
-import type { Hono } from 'hono';
+import type { Env, Hono, Schema } from 'hono';
 import { cors } from 'hono/cors';
 import type { ICORSOptions, TOrigin } from './common';
 
@@ -172,7 +172,10 @@ export class CorsUtility {
    * {@link CorsUtility.matchOriginPattern}); an invalid pattern, or the bare `'*'` together with
    * `credentials: true`, throws here and not on the first request.
    */
-  static registerCors(opts: { server: Hono<any, any, any>; options?: ICORSOptions }): void {
+  static registerCors<E extends Env, S extends Schema, BasePath extends string>(opts: {
+    server: Hono<E, S, BasePath>;
+    options?: ICORSOptions;
+  }): void {
     const { server, options } = opts;
 
     if (!options || options.enable === false) {
@@ -203,17 +206,16 @@ export class CorsUtility {
 
     // Only the keys that are set: hono spreads over its defaults, so an `undefined` would erase one
     // (a missing `allowMethods` would then answer a preflight with no allowed methods).
-    const settings = Object.fromEntries(
-      Object.entries({
+    server.use(
+      path ?? '*',
+      cors({
         origin: CorsUtility.resolveOrigin({ origin }),
-        allowMethods,
-        allowHeaders,
-        maxAge,
-        credentials,
-        exposeHeaders,
-      }).filter(([, value]) => value !== undefined),
+        ...(allowMethods !== undefined && { allowMethods }),
+        ...(allowHeaders !== undefined && { allowHeaders }),
+        ...(maxAge !== undefined && { maxAge }),
+        ...(credentials !== undefined && { credentials }),
+        ...(exposeHeaders !== undefined && { exposeHeaders }),
+      }),
     );
-
-    server.use(path ?? '*', cors(settings as Parameters<typeof cors>[0]));
   }
 }

@@ -1,9 +1,9 @@
 import { ResolverUtility } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { ExecutionFrames, getError } from '@venizia/ignis-helpers/core';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry, ScopeWriteGuards } from '@venizia/ignis-kernel';
 import type { IModelRegistryEntry } from '@venizia/ignis-kernel';
-import { ScopeThroughLink } from '@/relational/core/repositories/common/scope-through';
+import { ScopeThroughLink } from '@/relational/core/scope/through';
 import { BaseSearchEntity } from '@/search/core/models';
 import { getTableColumns, getTableName, is, Table } from 'drizzle-orm';
 
@@ -16,7 +16,7 @@ export class ScopeFilterUtility {
    */
   private static throughProblem(opts: {
     name: string;
-    models: Map<string, IModelRegistryEntry>;
+    models: ReadonlyMap<string, IModelRegistryEntry>;
     logger?: ILogger;
   }): string | undefined {
     const { name, models, logger } = opts;
@@ -79,15 +79,14 @@ export class ScopeFilterUtility {
   /**
    * Refuses to boot when `settings.access` is declared where it cannot be honoured. Both cases
    * are silent at runtime and fail in OPPOSITE directions: a search-backed model returns more rows,
-   * a context-less one returns none. The caller supplies `asyncContextEnabled` so no application
-   * config type reaches into this tier.
+   * a context-less one returns none: with no execution runner installed there is no request to read.
    */
-  static assertScopeFilterSupported(opts: {
-    asyncContextEnabled: boolean;
-    logger?: ILogger;
-  }): void {
-    const models = MetadataRegistry.getInstance().getAllModels();
+  static assertScopeFilterSupported(opts: { logger?: ILogger }): void {
+    const registry = MetadataRegistry.getInstance();
+    const models = registry.models.list();
 
+    const sharedTables: string[] = [];
+    const unfoundByTable: string[] = [];
     const searchBacked: string[] = [];
     const withoutAmbientContext: string[] = [];
     const invalidWriteGuard: string[] = [];
@@ -98,6 +97,13 @@ export class ScopeFilterUtility {
         continue;
       }
 
+      // An `include` or a `through` finds a model by its table's schema object: two classes on one table, with an `access` on
+      // either, leave that lookup with none, and the relation would apply no scope.
+      if (is(entry.schema, Table) && registry.models.isShared({ schema: entry.schema })) {
+        sharedTables.push(`${name} (table ${getTableName(entry.schema)})`);
+        continue;
+      }
+
       const modelClass = ResolverUtility.resolveValue({ value: entry.target });
 
       if (modelClass === BaseSearchEntity || modelClass.prototype instanceof BaseSearchEntity) {
@@ -105,7 +111,17 @@ export class ScopeFilterUtility {
         continue;
       }
 
-      if (!opts.asyncContextEnabled) {
+      // The model an `include` or a `through` finds for this model's table must be this model.
+      const entrySchema = entry.schema;
+
+      if (
+        is(entrySchema, Table) &&
+        registry.models.getBySchema({ schema: entrySchema })?.target !== entry.target
+      ) {
+        unfoundByTable.push(`${name} (table ${getTableName(entrySchema)})`);
+      }
+
+      if (!ExecutionFrames.isInstalled()) {
         withoutAmbientContext.push(name);
       }
 
@@ -146,18 +162,43 @@ export class ScopeFilterUtility {
       }
 
       if (columns !== undefined) {
-        const schema = (modelClass as { schema?: unknown }).schema;
+        const schema: unknown = 'schema' in modelClass ? modelClass.schema : undefined;
         const known = is(schema, Table) ? Object.keys(getTableColumns(schema)) : undefined;
-        const unknown = columns.filter((column) => known !== undefined && !known.includes(column));
 
         if (!Array.isArray(columns) || columns.length === 0) {
           invalidWriteGuard.push(`${name}: columns must be a non-empty list of property names`);
-        } else if (unknown.length > 0) {
-          invalidWriteGuard.push(
-            `${name}: columns names ${unknown.join(', ')}, which the model does not have`,
+        } else {
+          const unknown = columns.filter(
+            (column) => known !== undefined && !known.includes(column),
           );
+
+          if (unknown.length > 0) {
+            invalidWriteGuard.push(
+              `${name}: columns names ${unknown.join(', ')}, which the model does not have`,
+            );
+          }
         }
       }
+    }
+
+    if (unfoundByTable.length > 0) {
+      throw getError({
+        message: [
+          `[assertScopeFilterSupported] a model with settings.access is not the model its table resolves to | models: ${unfoundByTable.join(', ')}`,
+          'A relation to the table, and a through, find the model by its table. Another model class is registered for the same table, so the lookup answers that one and the relation reads EVERY row, scoped or not.',
+          'Give each table one model class, and decorate that class (pass it as the repository entityClass).',
+        ].join(' | '),
+      });
+    }
+
+    if (sharedTables.length > 0) {
+      throw getError({
+        message: [
+          `[assertScopeFilterSupported] two model classes share a table, and one has settings.access | tables: ${sharedTables.join(', ')}`,
+          'A relation to the table, and a through, find the model by its table. With two models there the lookup finds the wrong one or none, and the relation returns EVERY row, scoped or not.',
+          'Give each table one model class, and decorate that class (pass it as the repository entityClass).',
+        ].join(' | '),
+      });
     }
 
     if (searchBacked.length > 0) {
@@ -192,10 +233,10 @@ export class ScopeFilterUtility {
     if (withoutAmbientContext.length > 0) {
       throw getError({
         message: [
-          `[assertScopeFilterSupported] settings.access declared while asyncContext.enable is false | models: ${withoutAmbientContext.join(', ')}`,
-          'access.resolve() reads the ambient request context; the operation is its only argument.',
+          `[assertScopeFilterSupported] settings.access declared while no execution runner is installed | models: ${withoutAmbientContext.join(', ')}`,
+          'access.resolve() reads the current execution frame and its request.',
           'With no context store every resolve() returns undefined, onMissing denies by default, and EVERY query on these models matches zero rows - with nothing naming the flag as the cause.',
-          'Set asyncContext.enable to true, or remove settings.access.',
+          'Serve the models from an application of @venizia/ignis, or call ExecutionRunner.install(), or remove settings.access.',
         ].join(' | '),
       });
     }

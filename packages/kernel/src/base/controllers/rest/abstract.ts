@@ -10,9 +10,10 @@ import { RoutePathScopes, type TRoutePathScope } from '@/base/controllers/common
 import { OpenApiResponses } from '@/base/models/common';
 import type { Hook } from '@hono/zod-openapi';
 import { createRoute, OpenAPIHono } from '@hono/zod-openapi';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { RouteConfig as HonoRouteConfig } from '@hono/zod-openapi';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import type { Env, Schema } from 'hono';
+import type { Env, Schema, TypedResponse } from 'hono';
 import { RouterFactories } from '@/base/applications/router-factory';
 import type {
   IAuthRouteConfig,
@@ -21,7 +22,9 @@ import type {
   IControllerOptions,
   IDefineRouteOptions,
   TRouteHandler,
+  TContextOf,
 } from '../common/types';
+import { RouteConfigUtility } from './route-config.utility';
 
 // Loading this module makes the application's routers `OpenAPIHono` (see `RouterFactories`).
 RouterFactories.registerOpenApi({
@@ -53,7 +56,7 @@ export abstract class AbstractRestController<
     super(opts);
     const { isStrict = true } = opts;
 
-    const decoratorMetadata = MetadataRegistry.getInstance().getControllerMetadata({
+    const decoratorMetadata = MetadataRegistry.getInstance().controllers.metadata({
       target: new.target,
     });
     const resolvedPath = decoratorMetadata?.path ?? opts.path;
@@ -88,7 +91,7 @@ export abstract class AbstractRestController<
     const logger = this.logger.for(this.registerRoutesFromRegistry.name);
     DroppedRouteDecorators.report({ logger });
 
-    const routes = MetadataRegistry.getInstance().getRoutes({
+    const routes = MetadataRegistry.getInstance().controllers.rest.routes({
       target: Object.getPrototypeOf(this),
     });
 
@@ -107,7 +110,7 @@ export abstract class AbstractRestController<
       }
 
       // Dynamic dispatch by decorator-recorded method name - the controller class has no static index signature, so this read cannot be typed narrower than `unknown`.
-      const handler = (this as Record<string | symbol, unknown>)[methodName];
+      const handler: unknown = Reflect.get(this, methodName);
 
       if (typeof handler !== 'function') {
         logger.warn('Route method "%s" not found on controller', String(methodName));
@@ -115,7 +118,8 @@ export abstract class AbstractRestController<
       }
 
       this.bindRoute({ configs: routeConfigs }).to({
-        handler: (handler as TRouteHandler<unknown, RouteEnv>).bind(this),
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the method is found by its decorated name; it is checked to be a function, and its signature is the decorator's promise
+        handler: (handler as TRouteHandler<RouteEnv>).bind(this),
       });
     }
   }
@@ -148,23 +152,33 @@ export abstract class AbstractRestController<
 
   /** @internal Builds auth + custom middlewares and security specs from route config. */
   buildRouteMiddlewares<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {
-    const { authenticate = {}, authorize, ...restConfig } = opts.configs;
-    const { strategies = [], mode = AuthenticationModes.ANY } = authenticate;
-
-    // Boot-time and NON-fatal: names a misspelled strategy at error level instead of leaving it as
-    // a 401 nobody can explain. Deliberately not a throw - `AuthControllerFactory.build` hard-codes `jwt`
-    // on four routes, and ANY mode tolerates a strategy that does not resolve, so failing here would
-    // stop applications booting that work today. `assertRegistered` is there for an application that
-    // does want the hard failure.
-    AuthenticationStrategyRegistry.getInstance().reportUnregistered({
-      names: strategies,
-      scope: this.constructor.name,
-    });
-
-    const security = strategies.map((strategy: string) => ({ [strategy]: [] }));
+    const { authenticate, authorize, ...restConfig } = opts.configs;
+    const security: Array<Record<string, string[]>> = [];
     const mws: ReturnType<typeof authenticateFn>[] = [];
 
-    if (strategies.length > 0) {
+    if (authenticate) {
+      const { strategies, mode = AuthenticationModes.ANY } = authenticate;
+
+      // Refused, not skipped: a route is public only with no `authenticate`.
+      if (!Array.isArray(strategies) || strategies.length === 0) {
+        const route = `${restConfig.method?.toUpperCase()} ${restConfig.path}`;
+
+        throw getError({
+          message: `[${this.constructor.name}] Route "${route}": authenticate names no strategy | name one in authenticate.strategies, or remove authenticate for a public route`,
+        });
+      }
+
+      // Boot-time and NON-fatal: names a misspelled strategy at error level instead of leaving it as
+      // a 401 nobody can explain. Deliberately not a throw - `AuthControllerFactory.build` hard-codes `jwt`
+      // on four routes, and ANY mode tolerates a strategy that does not resolve, so failing here would
+      // stop applications booting that work today. `assertRegistered` is there for an application that
+      // does want the hard failure.
+      AuthenticationStrategyRegistry.getInstance().reportUnregistered({
+        names: strategies,
+        scope: this.constructor.name,
+      });
+
+      security.push(...strategies.map((strategy: string) => ({ [strategy]: [] })));
       mws.push(authenticateFn({ strategies, mode }));
     }
 
@@ -199,44 +213,51 @@ export abstract class AbstractRestController<
   }
 
   /** Processes route config, injecting auth middleware and OpenAPI security specs. */
-  getRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {
+  getRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: {
+    configs: RouteConfig;
+  }): RouteConfig & HonoRouteConfig & { getRoutingPath(): string } {
     const { restConfig, security, mws } = this.buildRouteMiddlewares(opts);
     const { tags = [] } = restConfig;
 
-    // `restConfig` already omitted `authenticate`/`authorize` (this library's fields, not Hono's `createRoute` ones); reassembled with the injected middleware/tags/security it no longer structurally overlaps RouteConfig enough to assert directly.
-    return createRoute<string, RouteConfig>(
-      Object.assign({}, restConfig, {
-        middleware: mws,
-        tags: [...tags, this.scope],
-        security,
-      }) as any,
+    // `restConfig` is the config without `authenticate`/`authorize`, which stay out of the registered route and the OpenAPI document; the injected middleware, tags and security replace its own.
+    return createRoute(
+      RouteConfigUtility.toHono<RouteConfig>({
+        config: Object.assign({}, restConfig, {
+          middleware: mws,
+          tags: [...tags, this.scope],
+          security,
+        }),
+      }),
     );
   }
 
   /** Like getRouteConfigs but adds HTML response schema for JSX rendering. */
-  getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {
+  getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: {
+    configs: RouteConfig;
+  }): RouteConfig & HonoRouteConfig & { getRoutingPath(): string } {
     const { restConfig, security, mws } = this.buildRouteMiddlewares(opts);
     const { responses, tags = [] } = restConfig;
 
-    // Same reassembled-vs-RouteConfig boundary as getRouteConfigs above.
-    return createRoute<string, RouteConfig>(
-      Object.assign({}, restConfig, {
-        middleware: mws,
-        responses: Object.assign(
-          {},
-          OpenApiResponses.htmlResponse({ description: 'HTML page' }),
-          responses,
-        ),
-        tags: [...tags, this.scope],
-        security,
-      }) as any,
+    return createRoute(
+      RouteConfigUtility.toHono<RouteConfig>({
+        config: Object.assign({}, restConfig, {
+          middleware: mws,
+          responses: Object.assign(
+            {},
+            OpenApiResponses.htmlResponse({ description: 'HTML page' }),
+            responses,
+          ),
+          tags: [...tags, this.scope],
+          security,
+        }),
+      }),
     );
   }
   /** Override to register routes using bindRoute or defineRoute. */
-  abstract binding(): ValueOrPromise<void>;
+  abstract binding(): TValueOrPromise<void>;
 
   /** Registers the routes a generated controller brings; runs after `binding()`, so a route declared there wins a path the defaults also match. */
-  bindDefaultRoutes(): ValueOrPromise<void> {}
+  bindDefaultRoutes(): TValueOrPromise<void> {}
 
   /** Creates a fluent binding for registering a route (call .to() to attach handler). */
   abstract bindRoute<RouteConfig extends IAuthRouteConfig>(opts: {
@@ -244,9 +265,11 @@ export abstract class AbstractRestController<
   }): IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
 
   /** Defines and registers a route with its handler in a single call. */
-  abstract defineRoute<RouteConfig extends IAuthRouteConfig, ResponseType = unknown>(opts: {
+  abstract defineRoute<RouteConfig extends IAuthRouteConfig>(opts: {
     configs: RouteConfig;
-    handler: TRouteHandler<ResponseType, RouteEnv>;
-    hook?: Hook<any, RouteEnv, string, ValueOrPromise<any>>;
+    handler: (
+      context: TContextOf<RouteConfig, RouteEnv>,
+    ) => TValueOrPromise<Response | TypedResponse<unknown>>;
+    hook?: Hook<any, RouteEnv, string, TValueOrPromise<any>>;
   }): IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
 }

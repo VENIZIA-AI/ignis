@@ -6,8 +6,8 @@ import { LogLevels, LoggerDebugGate } from '@/modules/logger/common';
 import type { TLogLevel } from '@/modules/logger/common';
 import type { ILogger, ILoggerProvider } from '@/modules/logger/common/types';
 import { LoggerFactory } from '@/modules/logger/factory';
-import { PACKAGE_ROOT } from '../package-root';
-import { SpawnHelper } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root';
+import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 class ProbeHelper extends BaseHelper {
   constructor() {
@@ -173,7 +173,7 @@ describe('BaseHelper.logger', () => {
 describe('BaseHelper.logger with no provider chosen in the whole import graph', () => {
   // A fresh process: a helper-only graph (a script, a connectors-only service) never loads more than base.ts.
   test('writes to the console, with no warning however many helpers log', () => {
-    const baseSource = path.resolve(PACKAGE_ROOT, 'src/modules/base.ts');
+    const baseSource = path.resolve(PACKAGE_ROOT, 'src/modules/base/base.ts');
     const script = `
       const warnings = [];
       const lines = [];
@@ -188,7 +188,7 @@ describe('BaseHelper.logger with no provider chosen in the whole import graph', 
       }
       write(JSON.stringify({ warnings: warnings.length, lines }));
     `;
-    const run = SpawnHelper.spawnSyncBounded({
+    const run = SpawnUtility.spawnSyncBounded({
       cmd: [process.execPath, '-e', script],
       stderr: 'pipe',
     });

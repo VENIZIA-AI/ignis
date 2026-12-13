@@ -10,7 +10,7 @@ Every option, route, binding key and mechanism of `StaticAssetComponent`. For wa
 
 **Files:**
 
-- [`packages/core-server/src/components/static-asset/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/component.ts)
+- [`packages/core-server/src/components/static-asset/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/component/component.ts)
 - [`packages/core-server/src/components/static-asset/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/types.ts)
 - [`packages/core-server/src/components/static-asset/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/constants.ts)
 - [`packages/core-server/src/components/static-asset/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/keys.ts)
@@ -20,7 +20,7 @@ Every option, route, binding key and mechanism of `StaticAssetComponent`. For wa
 - [`packages/core-server/src/components/static-asset/services/policy.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/policy.service.ts)
 - [`packages/core-server/src/components/static-asset/services/commitment.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/commitment.service.ts)
 - [`packages/core-server/src/components/static-asset/utilities/entry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/entry.utility.ts) - the defaults and cross-checks
-- [`packages/core-server/src/components/static-asset/utilities/toggle.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/toggle.utility.ts) - reading a toggle
+- [`packages/helpers/src/utilities/toggle.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/toggle.ts) - reading a toggle
 - [`packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts) - `keyPrefix`
 - [`packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts) - `StaticAssetMetaLinkUtility.createRow`, `StaticAssetMetaLinkUtility.refreshRows`
 - [`packages/core-server/src/components/static-asset/utilities/route-options.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/route-options.utility.ts) - `readRoute`, the `maxBytes` body limit (`appendBodyLimit`)
@@ -28,7 +28,7 @@ Every option, route, binding key and mechanism of `StaticAssetComponent`. For wa
 - [`packages/core-server/src/components/static-asset/common/errors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/errors.ts)
 - [`packages/core-server/src/components/static-asset/models/base.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/models/base.model.ts)
 - [`packages/core-server/src/components/static-asset/repositories/base.repository.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/repositories/base.repository.ts)
-- [`packages/helpers/src/modules/storage/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base.ts)
+- [`packages/helpers/src/modules/storage/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base/base.ts)
 - [`packages/helpers/src/modules/storage/disk/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/disk/helper.ts)
 - [`packages/helpers/src/modules/storage/bun-s3/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/helper.ts)
 - [`packages/helpers/src/utilities/request.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/request.utility.ts)
@@ -79,7 +79,7 @@ import { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 
 ## Toggles
 
-Every switch of an entry has one shape, `TToggle<Options>`. It is defined in `@venizia/ignis-kernel`, shared by components and controllers, and the static-asset component re-exports it:
+Every switch of an entry has one shape, `TToggle<Options>`. It is defined in `@venizia/ignis-helpers`, shared by components and controllers, and the static-asset component re-exports the type. `Toggle.isUsed` and `Toggle.pick` from `@venizia/ignis-helpers/core` read it:
 
 ```typescript
 type TToggle<Options extends object = Record<never, never>> =
@@ -87,7 +87,7 @@ type TToggle<Options extends object = Record<never, never>> =
   | ({ use: true } & Options);
 ```
 
-`{ use: false }` is the whole off state, so an option is never read from a feature that is off. `serverUpload`, `directUpload`, `metaLink` and `directUpload.validation` are required: leave one out and the entry does not compile. `routes`, `auth.publicRead` and `extend` are optional, and absent means the default.
+`{ use: false }` is the whole off state, so an option is never read from a feature that is off. A toggle is a plain object with its own boolean `use`: `{ use: 'false' }`, `false`, `null` or `{}` stops the boot, and the error names the entry and the option. `serverUpload`, `directUpload`, `metaLink` and `directUpload.validation` are required: leave one out and the entry does not compile. `routes`, `auth.publicRead` and `extend` are optional, and absent means the default.
 
 ## Entry options
 
@@ -167,7 +167,7 @@ See [Server upload](./server-upload).
 | `secretKey` | `string` | - | yes | Signs the commit token. |
 | `maxBytes` | `number` | - | yes | The `content-length-range` ceiling of a policy. |
 | `validation` | `TToggle` | - | yes | `{ use: false }`, or `StaticAssetValidation.define({ issueSchema, handler })`. |
-| `authorize` | `({ context }) => ValueOrPromise<boolean>` | the entry's `auth` | only without `auth` | Who may use direct upload. |
+| `authorize` | `({ context }) => TValueOrPromise<boolean>` | the entry's `auth` | only without `auth` | Who may use direct upload. |
 | `resolvers` | `{ owner, metadata?, commit?: { destination? } }` | - | yes | Who owns an upload, its metadata, the final key. See [Resolvers](./direct-upload#resolvers). |
 | `maxFiles` | `number` | `20` | no | Most files one policy request may name. |
 | `pendingPrefix` | `string` | `'pending/'` | no | Where a policy may write. Disjoint from `keyPrefix`. See [The pending prefix](./security#the-pending-prefix). |
@@ -189,7 +189,7 @@ See [Direct upload](./direct-upload#options).
 | Option | Type | Default | Meaning |
 |---|---|---|---|
 | `repository` | `IMetaLinkRepository` (a `DefaultCRUDRepository` over a MetaLink-compatible table fits) or a resolver | - | The repository that writes rows. Required with `use: true`. |
-| `createMetaLink` | `({ uploadResult, fileStat, labels }) => ValueOrPromise<{ count, data }>` | a default insert of every standard field | Replaces the insert. |
+| `createMetaLink` | `({ uploadResult, fileStat, labels }) => TValueOrPromise<{ count, data }>` | a default insert of every standard field | Replaces the insert. |
 
 See [`TMetaLinkConfig`](#tmetalinkconfig) and the [MetaLink SQL schema](#metalink-sql-schema).
 
@@ -312,7 +312,7 @@ interface IStaticAssetValidation<IssueSchema extends z.ZodType> {
     file: StaticAssetPinnedFile;
     owner: string;
     metadata: Record<string, string>;
-  }) => ValueOrPromise<IStaticAssetValidationResult<z.infer<IssueSchema>>>;
+  }) => TValueOrPromise<IStaticAssetValidationResult<z.infer<IssueSchema>>>;
 }
 
 interface IStaticAssetValidateResult<Issue> extends IStaticAssetValidationResult<Issue> {
@@ -605,12 +605,12 @@ interface IBunS3HelperOptions {
 Wraps Bun's native `S3Client`, imported from the `bun` builtin module. That module only resolves under the Bun runtime. This is why `BunS3Helper` is exported from the separate `@venizia/ignis-helpers/bun-s3` subpath, not the main entry point.
 
 ```typescript
-import { applicationEnvironment } from '@venizia/ignis-helpers';
+import { AppEnvs } from '@venizia/ignis-helpers';
 import { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 
 const bunS3Helper = new BunS3Helper({
-  accessKey: applicationEnvironment.get('S3_ACCESS_KEY'),
-  secretKey: applicationEnvironment.get('S3_SECRET_KEY'),
+  accessKey: AppEnvs.get('S3_ACCESS_KEY'),
+  secretKey: AppEnvs.get('S3_SECRET_KEY'),
   endpoint: { default: 'https://s3.us-east-1.amazonaws.com' },
 });
 ```
@@ -790,7 +790,7 @@ interface IStaticAssetIngestFromUrlResult {
 | `normalizeLinkFn` | `(opts: { bucket: IBucketRef; object: IObjectRef }) => string` | - | **Required.** Where the object is served from. An empty return throws. |
 | `resolveKey` | `(opts: { url: URL; contentType: string }) => string` | The URL's last path segment | Decides the stored key. |
 | `folderPath` | `string` | `undefined` | Prefixed onto the derived key. Ignored when `resolveKey` is set. |
-| `policy` | `IUrlSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed to `UrlIngest.fetchGuarded`. |
+| `policy` | `IUrlSafetyPolicy` | https only, no private address, 3 hops, 10s, 10 MB | Passed as the `guard` of a `NativeFetcher` call; `maxBytes` also caps the body. |
 | `maxFolderDepth` | `number` | `BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH` (`2`) | The same depth rule the upload route applies. |
 
 ```typescript
@@ -802,8 +802,8 @@ const { upload, stat } = await StaticAssetIngestUtility.fromUrl({
 });
 ```
 
-- **The URL is guarded.** `UrlIngest.fetchGuarded` enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
-- **The body is capped twice.** A declared `content-length` over `policy.maxBytes` is refused before the write starts, with `UrlSafetyErrors.URL_REFUSED`. A body that lies or omits the header is cut off mid-flight by `UrlIngest.capStream`.
+- **The URL is guarded.** A `NativeFetcher` with a `guard` and `UrlGuard` as its engine enforces the scheme allow-list, checks every resolved address, walks redirects by hand with a per-hop re-check, and applies a timeout.
+- **The body is capped twice.** A declared `content-length` over `policy.maxBytes` is refused before the write starts, with `UrlSafetyErrors.BODY_TOO_LARGE` (`core.url_safety.body_too_large`, status 413). A body that lies or omits the header is cut off mid-flight by the fetcher's `maxBytes`.
 - **The content type comes from the stored key**, never from what the remote host claimed - the same rule the asset routes apply, and for the same reason.
 - **It writes no meta link.** The columns an application attaches to an object come from its own domain, so the row stays yours. `stat` is returned because `getStat` already ran, so writing that row costs nothing extra.
 
@@ -819,7 +819,7 @@ type TMetaLinkConfig<Schema extends TMetaLinkCompatibleSchema = TMetaLinkSchema>
     uploadResult: IUploadResult;
     fileStat: IFileStat;
     labels: TStaticAssetUploadLabels;
-  }) => ValueOrPromise<{ count: number; data: TTableObject<Schema> }>;
+  }) => TValueOrPromise<{ count: number; data: TTableObject<Schema> }>;
 };
 
 type TStaticAssetUploadLabels = {
@@ -837,8 +837,8 @@ Both classes come from the separate `@venizia/ignis-connectors` package, importe
 | Name | Where it lives | What it is |
 |---|---|---|
 | `BaseRelationalEntity` | `packages/connectors/src/relational/core/models/base.ts` | The engine-neutral entity base. `BasePostgresEntity` is an alias re-export of it. |
-| `DefaultCRUDRepository` | `packages/connectors/src/relational/postgres/repositories/core/default.ts` | The Postgres binding of `DefaultRelationalRepository`, not an alias of it. This is the type `repository` must satisfy. |
-| `DefaultRelationalRepository` | `packages/connectors/src/relational/core/repositories/core/default.ts` | The engine-neutral base each engine subclasses. |
+| `DefaultCRUDRepository` | `packages/connectors/src/relational/postgres/repositories/default.ts` | The Postgres binding of `DefaultRelationalRepository`, not an alias of it. This is the type `repository` must satisfy. |
+| `DefaultRelationalRepository` | `packages/connectors/src/relational/core/repositories/default.ts` | The engine-neutral base each engine subclasses. |
 
 ## MetaLink SQL schema
 

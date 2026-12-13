@@ -5,7 +5,7 @@ description: "Every export of @venizia/ignis-helpers/socket-io/client, from the 
 
 # `@venizia/ignis-helpers/socket-io/client`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 6 exports, 6 with TSDoc.
 
@@ -37,11 +37,11 @@ export interface ISocketIOClientOptions {
     options: IOptions;
     /** `socket.io-client` itself, for a `bun build --compile` binary that has no `node_modules` to load it from. Omitted, it is loaded on `configure()`. */
     module?: typeof import('socket.io-client');
-    onConnected?: () => ValueOrPromise<void>;
-    onDisconnected?: (reason: string) => ValueOrPromise<void>;
-    onError?: (error: Error) => ValueOrPromise<void>;
-    onAuthenticated?: () => ValueOrPromise<void>;
-    onUnauthenticated?: (message: string) => ValueOrPromise<void>;
+    onConnected?: () => TValueOrPromise<void>;
+    onDisconnected?: (reason: string) => TValueOrPromise<void>;
+    onError?: (error: Error) => TValueOrPromise<void>;
+    onAuthenticated?: () => TValueOrPromise<void>;
+    onUnauthenticated?: (message: string) => TValueOrPromise<void>;
 }
 ```
 
@@ -118,12 +118,10 @@ Source: `packages/helpers/src/modules/socket/socket-io/client/browser-helper.ts`
 Authentication states of a Socket.IO client. `isValid` narrows a string to one of them.
 
 ```ts
-export declare class SocketIOClientStates {
+export declare class SocketIOClientStates extends ConstClass {
     static readonly UNAUTHORIZED = "unauthorized";
     static readonly AUTHENTICATING = "authenticating";
     static readonly AUTHENTICATED = "authenticated";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(input: string): input is TConstValue<typeof SocketIOClientStates>;
 }
 ```
 
@@ -161,7 +159,7 @@ Source: `packages/helpers/src/modules/socket/socket-io/common/constants.ts`
 Handler for a Socket.IO event, receiving the event payload.
 
 ```ts
-export type TSocketIOEventHandler<T = unknown> = (data: T) => ValueOrPromise<void>;
+export type TSocketIOEventHandler<T = unknown> = (data: T) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/socket/socket-io/common/types/hooks.ts`

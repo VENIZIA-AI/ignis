@@ -134,6 +134,8 @@ The fill lives in the engine-neutral repository, so it applies on Meilisearch to
 **Server-side auto-embedding** - Typesense builds the vector from other fields at index time, so your app never computes an embedding. Point `embed.from` at the source fields and name an embedding model:
 
 ```typescript
+import { AppEnvs } from '@venizia/ignis-helpers';
+
 // Local built-in model - runs on the Typesense server, no API key, no external calls:
 field.vector('embedding', {
   embed: { from: ['title', 'content'], model: { name: 'ts/all-MiniLM-L6-v2' } },
@@ -147,7 +149,7 @@ field.vector('embedding', {
     model: {
       url: 'https://generativelanguage.googleapis.com/v1beta/openai',
       name: 'openai/gemini-embedding-001',
-      apiKey: process.env.APP_ENV_GOOGLE_API_KEY,
+      apiKey: AppEnvs.get('APP_ENV_GOOGLE_API_KEY'),
     },
   },
 });
@@ -203,7 +205,7 @@ await connector.linkSynonymSets({ collection: 'articles', synonymSets: ['article
 // src/datasources/search.datasource.ts
 import { datasource } from '@venizia/ignis';
 import { TypesenseDataSource } from '@venizia/ignis-connectors/typesense';
-import { applicationEnvironment, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 @datasource()
 export class SearchDataSource extends TypesenseDataSource {
@@ -213,12 +215,14 @@ export class SearchDataSource extends TypesenseDataSource {
       config: {
         nodes: [
           {
-            host: applicationEnvironment.get('APP_ENV_TYPESENSE_HOST'),
-            port: ParseUtility.toInt({ input: applicationEnvironment.get('APP_ENV_TYPESENSE_PORT') }),
-            protocol: applicationEnvironment.get('APP_ENV_TYPESENSE_PROTOCOL'),
+            host: AppEnvs.getRequired('APP_ENV_TYPESENSE_HOST'),
+            port: AppEnvs.getRequired('APP_ENV_TYPESENSE_PORT', {
+              transform: raw => Parser.toNumber({ input: raw }),
+            }),
+            protocol: AppEnvs.get('APP_ENV_TYPESENSE_PROTOCOL'),
           },
         ],
-        apiKey: applicationEnvironment.get('APP_ENV_TYPESENSE_API_KEY'),
+        apiKey: AppEnvs.getRequired('APP_ENV_TYPESENSE_API_KEY'),
       },
       // NO schema property - collections auto-discovered from @repository bindings, same convention as postgres.
     });
@@ -289,13 +293,13 @@ Same options, same rules as PostgreSQL - see [Read Retry](/references/base/repos
 | Aspect | PostgreSQL repositories | Search repositories |
 |---|---|---|
 | Range queries | Extra `COUNT(*)` query for `shouldQueryRange: true` | One search call already returns `found` |
-| `updateBy`/`deleteBy` with empty `where` | Requires `force: true` | `updateBy` refuses; `deleteBy` refuses with no effective filter |
+| `updateBy`/`deleteBy` with empty `where` | Requires `force: true` | Requires `force: true` |
 | Returning updated/deleted rows | Native SQL `RETURNING` | None: `updateBy`/`deleteBy` are count-only |
 | `createAll` | Native bulk insert, returns each row | Typesense bulk import |
 
 Details the table leaves out:
 
-- `updateBy` **refuses** an unfiltered bulk update outright (it throws, with no override). `deleteBy` with no effective filter (no `where` and no `@model` `query.filter`) also throws. Passing `options.force: true` truncates the whole collection instead.
+- `updateBy` and `deleteBy` need a `where` of the caller's own: an empty one throws without `options.force`, whatever the `@model` `query.filter` adds. With `force`, the write takes the filter that is left (`query.filter`, unless `shouldSkipDefaultFilter`). When none is left, `updateBy` still throws, and `deleteBy` empties the collection.
 - `updateBy`/`deleteBy` are **count-only**: `data` is always `null` and `shouldReturn` is rejected at the type level (no hidden engine read is bolted on). Read the affected documents explicitly before the write when you need them.
 - `createAll` "created" rows are the input rows whose per-row response did not report `success: false`.
 
@@ -400,13 +404,14 @@ await repository.search({
 });
 ```
 
-`search()`, `searchCount()`, `facets()` and `suggest()` take it. The dialect checks three things before a request, and nothing else:
+`search()`, `searchCount()`, `facets()` and `suggest()` take it. The dialect checks these before a request, and nothing else:
 
 | Rule | Why |
 |---|---|
 | A non-empty, balanced string | An empty `sort_by` is a mistake, not "no sort"; a stray bracket or backtick would hide the entry count |
 | At most three top-level entries | Typesense's limit; `_eval(...)` counts as one, however many commas it holds |
 | Given once | `sortBy` with `filter.order`, or with `sort_by`, throws instead of letting one win |
+| No trailing comma | The engine would get an empty entry |
 
 Field names and the inside of an `_eval` expression are Typesense's to check. A search controller refuses `engineParams` over HTTP, `sortBy` included. Meilisearch has no `sortBy` equivalent. Its neutral `order` also accepts declared fields only: an undeclared one gets the same `400` before the engine is called.
 
@@ -573,7 +578,7 @@ await repository.dataSource.multiSearch({
 Both `searches` entries and `commonParams` are camelCase (`filterBy`, `queryBy`, `perPage`); the datasource maps them to Typesense's snake_case wire format the same way single-collection `search()` does. For native snake_case access, `getConnector().multiSearch(...)` takes the engine's own params.
 
 > [!NOTE]
-> `multiSearch` injects each collection's `@model properties.hidden` into that entry's `excludeFields` automatically. Hidden fields never leak on the multi-search route, just as they don't on single-collection `search()`. An entry naming a collection IGNIS did not discover (not a bound `@repository` model) passes through untouched: the **caller owns exclusion** for unknown collections. The raw `getConnector().multiSearch(...)` escape hatch performs no injection at all.
+> `multiSearch` adds a collection's `@model properties.hidden` to the `excludeFields` of an entry that names it, and returns what the engine returns: it does not check the field names of an entry or reshape the answer. An entry naming a collection IGNIS did not discover (an alias, or a collection with no bound `@repository` model) gets no exclusion, so the **caller owns exclusion** there. `getConnector().multiSearch(...)` adds nothing at all. Over HTTP, `modes.raw` and multi-search return what the engine returns: open them only to callers who may read everything.
 
 ## Search Controller Factory
 
@@ -643,7 +648,19 @@ const ScopedSearchController = SearchControllerFactory.build({
 |---|---|
 | A `where` | The server ANDs it into `input.filter.where` |
 | `ScopeFilters.UNRESTRICTED` | No scope for this call (an admin, a system job) |
-| `null`, `undefined`, or it throws | Refused with `403`; nothing is searched |
+| `null`, `undefined`, a value that is not a usable `where`, or it throws | Refused with `403`; nothing is searched |
+
+A usable `where` follows the same rule as a model's [`access.resolve`](/guides/core-concepts/persistent/model-settings#resolve): a non-empty object with every value and operator value defined, and `and` / `or` written as lists of usable filters (an `and` needs at least one). When the scope depends on a value the caller may not have, return `null` without it:
+
+```typescript
+const scopeOf = (user: { merchantId: string; region?: string }) => {
+  if (user.region === undefined) {
+    return null;
+  }
+
+  return { merchantId: user.merchantId, region: user.region };
+};
+```
 
 The client's own `where` sits inside the AND, so it can narrow the scope and never widen or remove it.
 
@@ -719,7 +736,7 @@ const BaseSearchController = SearchControllerFactory.build({
 - **Hybrid needs no `queryBy` from the client** once `query.fixed` or `query.default` is set: the body's `queryBy` becomes optional, and the server's list (else the model's `defaultQueryBy`) is used.
 - **A keyed record names every `queryBy` field.** A fixed record that does not cover the effective `queryBy` is a `400` when the client sent the `queryBy`, and a `500` when the server or the model chose the list. A default one is dropped.
 - **Typed tuning needs the datasource.** Write the repository as `DefaultSearchRepository<TArticle, TypesenseDataSource>`. A repository that leaves the second type argument out has no typed tuning: `query.tuning` is closed, and `query.allow.tuning` takes no name, so nothing can be allowed over HTTP. Meilisearch binds none, so the same holds there.
-- **The definition is checked when the controller is built.** A field the model does not have, a hidden field (a dotted child of one too), a `queryBy` field that is not text, a weight for a field outside `queryBy`, and `order` with `tuning.sortBy` in one layer all throw. A function source is checked on every request and answers `500`, because the value is the server's: so does a tuning value the engine refuses (`numTypos: -1`).
+- **The definition is checked when the controller is built.** A tuning value of `undefined` counts as not given. A blank fixed `tuning.sortBy` throws. A field the model does not have, a hidden field (a dotted child of one too), a `queryBy` field that is not text, a weight for a field outside `queryBy`, and `order` with `tuning.sortBy` in one layer all throw. A function source is checked on every request and answers `500`, because the value is the server's: so does a tuning value the engine refuses (`numTypos: -1`).
 - **No fixed setting beside raw access.** `query.fixed` and `query.default` throw when `modes.raw` or `routes.multiSearch` is on: both hand the engine its own parameters, so a fixed setting would not apply.
 
 ### Engine parameters over HTTP
@@ -839,6 +856,26 @@ query: {
 - **A sort expression.** The guarantee is that a `tuning.sortBy` string names no hidden field anywhere in it: the string is split on everything that cannot be part of a field name, and a token that equals a hidden field (or reaches one) is refused, so quotes and brackets cannot hide a name. A value that happens to equal a hidden name (`title:=secret`) is refused too. Each top-level entry must also name a field of the model, or one of the engine's own sort names (`_text_match`, `_seq_id`, `_group_found`, `_vector_distance`, `_eval`, `_vector_query`, exact case). Only the engine knows the rest of the expression, so a `sortBy` it refuses answers `500` on the first request. A tuning name that selects rows or fields (`filter_by`, `include_fields`, `queryBy`, in either spelling) is refused in `fixed` and `default` like in `allow.tuning`.
 - **No rows for a caller.** A scope that returns `{ or: [] }` answers `200` with no hits and never calls the engine. `null` is the refusal (`403`).
 
+### Limit the modes a route takes
+
+`POST /search` takes `keyword`, `semantic` and `hybrid`. `modes.allow` names the ones a route serves:
+
+```typescript
+SearchControllerFactory.build({
+  repository: ProductSearchRepository,
+  routes: { search: { use: true } },
+  authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+  modes: { allow: [SearchModes.KEYWORD] },
+});
+```
+
+- **One source.** The body schema is built from the list, so a request with another `mode` is a `400` from the validator, and the OpenAPI document shows only the listed modes.
+- **Left out, nothing changes.** Every friendly mode is served.
+- **Mistakes fail the build.** An empty list, a duplicate and a name that is not a mode throw when the controller is built; a typo does not compile.
+- **`raw` is not in the list.** It has its own toggle, below.
+- **Multi-search does not use it.** It needs `modes.raw`, which already allows any query.
+- **The engine's own limits are not checked.** A `semantic` mode on a collection without vectors still reaches the engine.
+
 ### Raw mode and multi-search over HTTP
 
 `mode: 'raw'` and a multi-search entry hand the engine their parameters as they are. The model's default filter and its hidden fields are not applied to them, and a multi-search entry can name any collection. So every generated search controller answers `400` to both, scoped or not, until it opts in:
@@ -889,6 +926,23 @@ A failure before the first line throws as `exportDocuments` does; one in the mid
 
 **Fail on a partial import.** `importDocuments` returns rejected rows in `count.fail` and `responses` and does not throw. Pass `throwOnFail: true` to get a `422` after the last batch instead, with the counts in `extra.details` and every per-row response on the error's `responses` (they hold the rejected documents, so they are not in `extra`, which goes on the wire).
 
+**Remote embedding and the ids of an import.** A collection whose fields are embedded by a remote provider often has to import with a smaller embedding batch than the engine's default, a longer wait and more tries. `importDocuments` takes them as camelCase options and sends the snake_case parameters Typesense documents:
+
+```typescript
+await connector.importDocuments({
+  collection: 'articles',
+  documents,
+  remoteEmbedding: { batchSize: 20, timeoutMs: 60_000, numTries: 3 }, // remote_embedding_batch_size, _timeout_ms, _num_tries
+  returnId: true, // each row of `responses` carries the document `id`
+});
+```
+
+- Each number must be a positive integer; a field you leave out is the engine's own default, and a bad one is a `400` before anything is sent.
+- `remoteEmbedding.timeoutMs` is how long Typesense waits for the provider. It is not this client's request timeout (`timeoutMs` of the call).
+- `returnId` and `returnDoc` add the `id` and the stored `document` to each row of `responses`. `returnDoc` keeps every imported document in memory until the import ends: use it for a small import.
+- `action`, `batchSize`, `dirtyValues` and `throwOnFail` stay the connector's own options: they are the same for every batch and cannot be passed twice.
+- These options are Typesense's: `importDocuments` is the Typesense connector's method. Meilisearch has no equivalent, and the neutral `documents.import` takes `batchSize` only.
+
 **A missing document as `null`.** `getDocument` throws `404 core.search_engine.not_found`. `findDocument({ collection, id })` (also `document.find`) returns `null` for a missing document, the way `getAlias` does, and throws for any other failure. A missing collection is a 404 too, so a mistyped collection name also answers `null`.
 
 **`updateByFilter` refuses an empty `document`** with a `400` before it calls the engine.
@@ -905,7 +959,7 @@ await articleRepository.updateById({
 });
 ```
 
-This is the same `NotSupportedUtility.throwNotSupported` convention used everywhere in the framework for capabilities an engine doesn't implement - see [Connectors](/references/base/connectors) and [Transactions](./transactions).
+This is the same `ApplicationError.throwNotSupported` convention used everywhere in the framework for capabilities an engine doesn't implement - see [Connectors](/references/base/connectors) and [Transactions](./transactions).
 
 ## See Also
 

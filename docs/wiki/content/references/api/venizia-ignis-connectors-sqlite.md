@@ -5,9 +5,9 @@ description: "Every export of @venizia/ignis-connectors/sqlite, from the built d
 
 # `@venizia/ignis-connectors/sqlite`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-49 exports, 49 with TSDoc. 22 more are re-exported from other entries (listed at the end).
+50 exports, 50 with TSDoc. 22 more are re-exported from other entries (listed at the end).
 
 ## `AbstractSqliteDataSource`
 
@@ -55,7 +55,7 @@ export declare abstract class BaseSqliteDataSource<Settings extends object = ISq
      * libsql's url IS SQLite's connection string; an app
      * whose settings spell it differently overrides this.
      */
-    getConnectionString(): ValueOrPromise<string>;
+    getConnectionString(): TValueOrPromise<string>;
 }
 ```
 
@@ -88,7 +88,7 @@ export declare class DefaultSqliteRepository<EntitySchema extends TTableSchemaWi
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/default.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/default.ts`
 
 ## `IEntity`
 
@@ -98,7 +98,6 @@ Static schema + relations contract every entity model implements.
 
 ```ts
 export interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-    TABLE_NAME?: string;
     schema: Schema;
     relations?: TValueOrResolver<Array<TRelationConfig>>;
 }
@@ -117,7 +116,7 @@ second-resolution text that `isoTimestamp` does not round-trip.
 export declare const ISO_TIMESTAMP_NOW = "(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))";
 ```
 
-Source: `packages/connectors/src/relational/sqlite/models/common/columns.ts`
+Source: `packages/connectors/src/relational/sqlite/models/columns.ts`
 
 ## `isoTimestamp`
 
@@ -139,7 +138,7 @@ export declare const isoTimestamp: (name: string) => import("drizzle-orm/sqlite-
 }>;
 ```
 
-Source: `packages/connectors/src/relational/sqlite/models/common/columns.ts`
+Source: `packages/connectors/src/relational/sqlite/models/columns.ts`
 
 ## `ISqliteDataSource`
 
@@ -234,7 +233,7 @@ export declare class PersistableSqliteRepository<EntitySchema extends TTableSche
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/persistable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/persistable.ts`
 
 ## `ReadableSqliteRepository`
 
@@ -247,7 +246,7 @@ export declare class ReadableSqliteRepository<EntitySchema extends TTableSchemaW
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/readable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/readable.ts`
 
 ## `SoftDeletableSqliteRepository`
 
@@ -262,7 +261,7 @@ export declare class SoftDeletableSqliteRepository<EntitySchema extends TSoftDel
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/soft-deletable.ts`
 
 ## `SqliteBaseRepository`
 
@@ -277,7 +276,7 @@ export declare abstract class SqliteBaseRepository<EntitySchema extends TTableSc
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/base.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/base.ts`
 
 ## `SqliteBeginModes`
 
@@ -287,12 +286,10 @@ SQLite's BEGIN axis is a locking mode, not an isolation level - every SQLite tra
 serializable, so there is no level left to choose.
 
 ```ts
-export declare class SqliteBeginModes {
+export declare class SqliteBeginModes extends ConstClass {
     static readonly DEFERRED = "DEFERRED";
     static readonly IMMEDIATE = "IMMEDIATE";
     static readonly EXCLUSIVE = "EXCLUSIVE";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(value: string): boolean;
 }
 ```
 
@@ -374,10 +371,15 @@ export declare class SqliteFilterBuilder extends FilterBuilder {
         columns: TTableColumns;
         tableName: string;
     }): SQL;
+    protected buildJsonOrderValue(opts: {
+        key: string;
+        columns: TTableColumns;
+        tableName: string;
+    }): Pick<IOrderRecord, 'column' | 'expression'>;
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/filter.ts`
+Source: `packages/connectors/src/relational/sqlite/query/filter.ts`
 
 ## `SqliteIdEnricher`
 
@@ -437,8 +439,6 @@ type TPrincipalColumnDef<Discriminator extends string, IdType extends TIdSchemaT
 }) & {
     [K in `${Discriminator}Type`]: [NullableDiscriminator] extends [true] ? HasDefault<TSQLiteTextColumn> : NotNull<TSQLiteTextColumn>;
 };
-
-type TSQLiteTextColumn = SQLiteTextBuilderInitial<string, [string, ...string[]], undefined>;
 ```
 
 Source: `packages/connectors/src/relational/sqlite/models/enrichers/principal.enricher.ts`
@@ -467,14 +467,14 @@ export declare class SqliteQueryDialect extends SqliteFilterBuilder implements I
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/query-dialect.ts`
+Source: `packages/connectors/src/relational/sqlite/query/dialect.ts`
 
 ## `SqliteQueryExecutor`
 
 *class*
 
 Translates already-built SQL fragments (`where`, `orderBy`, projections) to Drizzle Core calls.
-Filter-to-SQL compilation is dialect work and stays in the repository tier.
+Filter-to-SQL compilation is not done here: it is the query dialect's work.
 
 The `rows as Array<R>` every write verb ends in is convention, not proof: Drizzle infers
 `returning()`'s row type from the table schema, not from the caller-chosen R.
@@ -482,28 +482,34 @@ The `rows as Array<R>` every write verb ends in is convention, not proof: Drizzl
 ```ts
 export declare class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConnector> {
     readonly supportsRowLock = false;
-    private readonly logger;
-    constructor();
+    private readonly utf8Connectors;
+    private readonly orderedAggregates;
     select<R>(opts: ISelectOptions<TSqliteConnector>): Promise<Array<R>>;
     count(opts: ICountOptions<TSqliteConnector>): Promise<number>;
     findMany<R>(opts: IRelationalQueryOptions<TSqliteConnector>): Promise<Array<R>>;
     findFirst<R>(opts: IRelationalQueryOptions<TSqliteConnector>): Promise<TNullable<R>>;
+    /**
+     * Whether the server reads an order inside `json_group_array`, asked once for each connector with a statement that reads no table.
+     * Only a syntax error means no: any other error goes to the caller and is not remembered. The version number is not asked, because
+     * a server may report a version that has the syntax and still refuse it.
+     */
+    hasOrderedAggregate(opts: {
+        connector: TSqliteConnector;
+    }): Promise<boolean>;
+    /** Drizzle wraps the driver's error: the text is looked for along the whole chain of causes. */
+    private static isSyntaxError;
+    /** Included rows are read as text: a UTF-16 database would give other values. Only a passed check is remembered. */
+    private assertUtf8;
     insert<R>(opts: IInsertOptions<TSqliteConnector>): Promise<IWriteResult<R>>;
     update<R>(opts: IUpdateOptions<TSqliteConnector>): Promise<IWriteResult<R>>;
     remove<R>(opts: IRemoveOptions<TSqliteConnector>): Promise<IWriteResult<R>>;
     /** The conflict target, narrowed to SQLite columns; a column of another engine cannot name a SQLite key. */
     private toConflictTarget;
     /**
-     * The neutral options carry the dialect-free `Table` bound; every Drizzle SQLite verb wants the
-     * concrete `SQLiteTable`. Knowing your own input belongs in the engine adapter, so the whole
-     * boundary is this one cast.
-     */
-    private asTable;
-    /**
-     * Gets the Drizzle relational-query interface, validating schema registration. The error wording
+     * Validates schema registration. The error wording
      * names the entity and lists the available keys, and a test asserts it word for word.
      */
-    private getQueryInterface;
+    private assertRegistered;
     /**
      * The projection a caller built from the table's columns, narrowed to what Drizzle's SQLite
      * builders take. The neutral options carry it as a plain record; a value that is not a SQLite
@@ -520,14 +526,14 @@ export declare class SqliteQueryExecutor implements IRelationalQueryExecutor<TSq
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/executor.ts`
+Source: `packages/connectors/src/relational/sqlite/query/executor.ts`
 
 ## `SqliteQueryOperators`
 
 *class*
 
 Drizzle-backed handlers for the neutral QueryOperators vocabulary. The operator NAMES live in
-repositories/common/operators.ts, shared with every connector family.
+`QueryOperators` of `@venizia/ignis-filter`, shared with every connector family.
 
 ```ts
 export declare class SqliteQueryOperators extends SqlQueryOperators {
@@ -569,7 +575,7 @@ export declare class SqliteQueryOperators extends SqlQueryOperators {
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/query.ts`
+Source: `packages/connectors/src/relational/sqlite/query/operators.ts`
 
 ## `SqliteTzEnricher`
 
@@ -622,7 +628,7 @@ export declare class SqliteUpdateBuilder extends RelationalUpdateBuilder {
 }
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/dialect/update.ts`
+Source: `packages/connectors/src/relational/sqlite/query/update.ts`
 
 ## `SqliteUserAuditEnricher`
 
@@ -633,8 +639,8 @@ Adds `createdBy` and `modifiedBy` columns filled from the current audit user; `m
 ```ts
 export declare class SqliteUserAuditEnricher {
     static generateColumnDefs(opts?: TUserAuditEnricherOptions): {
-        createdBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>;
-        modifiedBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>;
+        createdBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>;
+        modifiedBy: import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<SQLiteIntegerBuilderInitial<string>, number | null>>> | import("drizzle-orm").HasRuntimeDefault<import("drizzle-orm").HasDefault<import("drizzle-orm").$Type<import("drizzle-orm/sqlite-core").SQLiteTextBuilderInitial<string, [string, ...string[]], number | undefined>, string | null>>>;
     };
     static enrich<ColumnDefinitions extends TColumnDefinitions = TColumnDefinitions>(opts: {
         baseSchema: ColumnDefinitions;
@@ -820,7 +826,7 @@ export type TSoftDeletableTableSchema = TTableSchemaWithId & {
 };
 ```
 
-Source: `packages/connectors/src/relational/sqlite/repositories/core/soft-deletable.ts`
+Source: `packages/connectors/src/relational/sqlite/repositories/soft-deletable.ts`
 
 ## `TSqliteBeginMode`
 
@@ -874,6 +880,18 @@ export type TSqliteDriver<Schema extends TAnyDataSourceSchema = TAnyDataSourceSc
 
 Source: `packages/connectors/src/relational/sqlite/drivers/driver.ts`
 
+## `TSQLiteTextColumn`
+
+*type*
+
+A text column as `text(name)` first builds it, before any modifier.
+
+```ts
+export type TSQLiteTextColumn = SQLiteTextBuilderInitial<string, [string, ...string[]], undefined>;
+```
+
+Source: `packages/connectors/src/relational/sqlite/models/columns.ts`
+
 ## `TTableInsert`
 
 *type*
@@ -917,8 +935,7 @@ Source: `packages/connectors/src/relational/sqlite/models/common/types/table.ts`
 *type*
 
 No `withTimezone` twin of the Postgres options: with no `timestamptz`, every timestamp is an ISO
-8601 UTC string carrying its own offset. Omitting `enable` opts the column IN - only
-`enable: false` drops it.
+8601 UTC string carrying its own offset.
 
 ```ts
 export type TTzEnricherOptions = {
@@ -926,19 +943,17 @@ export type TTzEnricherOptions = {
     created?: {
         columnName: string;
     };
-    /** @default { enable: true, columnName: 'modified_at' } */
-    modified?: {
-        enable: false;
-    } | {
-        enable?: true;
+    /** @default { use: true, columnName: 'modified_at' } */
+    modified?: TToggle<{
         columnName: string;
+    }> & {
+        enable?: never;
     };
-    /** @default { enable: false } */
-    deleted?: {
-        enable: false;
-    } | {
-        enable?: true;
+    /** @default { use: false } */
+    deleted?: TToggle<{
         columnName: string;
+    }> & {
+        enable?: never;
     };
 };
 ```
@@ -954,22 +969,20 @@ The column definitions with `createdAt`, and `modifiedAt` and `deletedAt` when t
 ```ts
 export type TTzEnricherResult<Opts extends TTzEnricherOptions | undefined = undefined> = {
     createdAt: NotNull<HasDefault<TIsoTimestampColumn>>;
-} & (Opts extends TTzEnricherOptions ? TIsEnabled<Opts['modified']> extends true ? {
-    modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
-} : TIsEnabled<Opts['modified']> extends false ? {} : {
+} & (Opts extends TTzEnricherOptions ? [Exclude<Opts['modified'], {
+    use: false;
+}>] extends [never] ? {} : {
     modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 } : {
     modifiedAt: NotNull<HasDefault<TIsoTimestampColumn>>;
 }) & // default when opts is undefined
-(Opts extends TTzEnricherOptions ? TIsEnabled<Opts['deleted']> extends true ? {
+(Opts extends TTzEnricherOptions ? [Opts['deleted']] extends [object] ? [Extract<Opts['deleted'], {
+    use: false;
+}>] extends [never] ? {
     deletedAt: TIsoTimestampColumn;
-} : {} : {});
+} : {} : {} : {});
 
 type TIsoTimestampColumn = ReturnType<typeof isoTimestamp>;
-
-type TIsEnabled<T> = T extends {
-    enable: false;
-} ? false : T extends object ? true : undefined;
 ```
 
 Source: `packages/connectors/src/relational/sqlite/models/enrichers/tz.enricher.ts`
@@ -1019,8 +1032,6 @@ export type TUserAuditEnricherResult<ColumnDefinitions extends TColumnDefinition
     createdBy: SQLiteIntegerBuilderInitial<string> | TSQLiteTextColumn;
     modifiedBy: SQLiteIntegerBuilderInitial<string> | TSQLiteTextColumn;
 };
-
-type TSQLiteTextColumn = SQLiteTextBuilderInitial<string, [string, ...string[]], undefined>;
 ```
 
 Source: `packages/connectors/src/relational/sqlite/models/enrichers/user-audit.enricher.ts`

@@ -11,9 +11,8 @@ import {
   type IApplicationInfo,
   JOSEStandards,
   JWSAuthenticationStrategy,
-  type TJWTTokenServiceOptions,
 } from '@venizia/ignis';
-import { applicationEnvironment, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { getJwtClaims } from '@/common/jwt-claims';
 import appInfo from '../package.json';
 
@@ -34,14 +33,15 @@ export class Application extends BaseApplication {
      * one minted elsewhere with the same secret. `getTokenExpiresFn` is only consulted when signing,
      * which `src/token.ts` does for this example's own test tokens.
      */
-    this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
+    this.bind({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
       standard: JOSEStandards.JWS,
       options: {
-        jwtSecret: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET),
+        jwtSecret: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET),
         claims: getJwtClaims(),
         getTokenExpiresFn: () =>
-          ParseUtility.toInt({
-            input: applicationEnvironment.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN),
+          AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => Parser.toNumber({ input: raw }),
+            defaultValue: 3600,
           }),
       },
     });

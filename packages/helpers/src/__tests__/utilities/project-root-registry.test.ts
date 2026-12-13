@@ -1,5 +1,5 @@
 import { ModuleUtility } from '@/utilities/module.utility';
-import { ProjectRootRegistry } from '@/utilities/project-root.utility';
+import { ProjectRootRegistry } from '@/registries/project-root.registry';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 describe('ProjectRootRegistry', () => {

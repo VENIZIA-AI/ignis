@@ -13,7 +13,7 @@ export abstract class AbstractDataSource<
 > extends DataSourceRoot<Settings, Schema, ConfigurableOptions> {
   /** The `open.on` of `@datasource`, `start` when unset. */
   override getOpenMode(): TDataSourceOpenMode {
-    const metadata = MetadataRegistry.getInstance().getDataSourceMetadata({
+    const metadata = MetadataRegistry.getInstance().datasources.metadata({
       target: this.constructor,
     });
 
@@ -22,7 +22,7 @@ export abstract class AbstractDataSource<
 
   /** The `open.timeoutMs` of `@datasource` (ms; `0` waits for ever), 60 s when unset. */
   override getOpenTimeoutMs(): number {
-    const metadata = MetadataRegistry.getInstance().getDataSourceMetadata({
+    const metadata = MetadataRegistry.getInstance().datasources.metadata({
       target: this.constructor,
     });
 
@@ -31,7 +31,8 @@ export abstract class AbstractDataSource<
 
   /** Model classes bound to this datasource via `@repository` metadata - paradigm-free (no schema/relation resolution). */
   protected getBoundModelClasses(): Array<TClass<unknown>> {
-    return MetadataRegistry.getInstance().getModelClasses({
+    return MetadataRegistry.getInstance().datasources.modelClasses({
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
       dataSource: this.constructor as TClass<IDataSource>,
     });
   }
@@ -39,13 +40,13 @@ export abstract class AbstractDataSource<
   /** Walks model classes bound to this datasource, reads a connector-specific artifact via `read`, and returns a name-keyed registry - skips undefined reads, throws on duplicate names, honors `autoDiscovery: false`. */
   protected discoverDefinitions<TDefinition extends { name: string }>(opts: {
     read: (modelClass: TClass<unknown>) => TDefinition | undefined;
-    kind: string;
+    label: string;
   }): Record<string, TDefinition> {
-    const { read, kind } = opts;
+    const { read, label } = opts;
     const logger = this.logger.for(this.discoverDefinitions.name);
     const registry = MetadataRegistry.getInstance();
 
-    const metadata = registry.getDataSourceMetadata({ target: this.constructor });
+    const metadata = registry.datasources.metadata({ target: this.constructor });
 
     if (metadata?.autoDiscovery === false) {
       logger.debug('Auto-discovery disabled for %s', this.name);
@@ -64,7 +65,7 @@ export abstract class AbstractDataSource<
       if (!definition) {
         logger.warn(
           'Model has no %s definition | Skipping | Name: %s | Model: %s',
-          kind,
+          label,
           this.name,
           modelClass.name,
         );
@@ -75,7 +76,7 @@ export abstract class AbstractDataSource<
 
       if (existingOwner !== undefined && existingOwner !== modelClass.name) {
         throw getError({
-          message: `[${this.constructor.name}][discoverDefinitions] Duplicate ${kind} name '${definition.name}' | Name: ${this.name} | Classes: ${existingOwner}, ${modelClass.name}`,
+          message: `[${this.constructor.name}][discoverDefinitions] Duplicate ${label} name '${definition.name}' | Name: ${this.name} | Classes: ${existingOwner}, ${modelClass.name}`,
         });
       }
 
@@ -86,7 +87,7 @@ export abstract class AbstractDataSource<
     const names = Object.keys(definitions);
     logger.debug(
       'Detected %s(s) | Name: %s | Count: %s | Names: %j',
-      kind,
+      label,
       this.name,
       names.length,
       names,

@@ -1,5 +1,14 @@
+import type { TConstValue } from '@venizia/ignis-helpers/common';
+
+/** The `typeof` results a duck-typed member is checked for. */
+export class DuckMemberTypes {
+  static readonly FUNCTION = 'function';
+  static readonly STRING = 'string';
+  static readonly NUMBER = 'number';
+}
+
 /** The `typeof` result a duck-typed member must have. */
-export type TDuckMemberType = 'function' | 'string' | 'number';
+export type TDuckMemberType = TConstValue<typeof DuckMemberTypes>;
 
 export class DuckTypingUtility {
   /** The method `name` of `value`, bound to it, when it is a function; otherwise `undefined`. */
@@ -33,8 +42,8 @@ export class DuckTypingUtility {
       return false;
     }
 
-    for (const [name, kind] of Object.entries(members)) {
-      if (typeof Reflect.get(value, name) !== kind) {
+    for (const [name, expected] of Object.entries(members)) {
+      if (typeof Reflect.get(value, name) !== expected) {
         return false;
       }
     }

@@ -3,10 +3,12 @@ import { Environment } from '@venizia/ignis-helpers';
 import { BaseHelper, EnvironmentNames, getError } from '@venizia/ignis-helpers/core';
 import { HTTP, REDACTED } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono/types';
-import { REQUEST_ID_KEY, RequestErrors, type TContext } from '@venizia/ignis-kernel';
+import { BodyLimits, REQUEST_ID_KEY, RequestErrors, type TContext } from '@venizia/ignis-kernel';
 
+/** What the debug log shows for the body of a route that reads it itself. */
+const STREAMED_BODY_LABEL = '<read by the route>';
 const TEXT_CONTENT_TYPE_PREFIX = 'text/';
 
 /** Logs incoming/outgoing request details. The BODY is parsed and logged only in a recognised development environment - see the constructor for why that test is fail-closed; elsewhere only a JSON body is parsed, for its malformed-body 400. */
@@ -94,13 +96,14 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
 
   /** Returns a Hono middleware that logs request details and duration. */
   value() {
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       const t = performance.now();
       const { req } = context;
 
       const requestId = context.get(RequestSpyMiddleware.REQUEST_ID_KEY);
       const incomingIp = NetworkUtility.getIncomingIp(context);
-      const forwardedIp = req.header('x-real-ip') ?? req.header('x-forwarded-for') ?? null;
+      const forwardedIp =
+        req.header(HTTP.Headers.X_REAL_IP) ?? req.header(HTTP.Headers.X_FORWARDED_FOR) ?? null;
 
       const method = req.method;
       const path = req.path ?? '/';
@@ -109,7 +112,7 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
       const clientIp = incomingIp ?? forwardedIp ?? 'unknown';
       // `code` and `state` are credentials in an OAuth callback and too common as plain names to mask everywhere.
       const query = Object.fromEntries(
-        Object.entries(req.query() ?? {}).map(([key, value]) => {
+        Object.entries(req.query()).map(([key, value]) => {
           return [
             key,
             RequestSpyMiddleware.CALLBACK_PARAMETERS.has(key.toLowerCase()) ? REDACTED : value,
@@ -117,8 +120,17 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
         }),
       );
 
+      // A route that reads its body itself (an RPC) keeps it: reading it here would buffer it without its limit.
+      const isStreamed = BodyLimits.isStreamed(context);
+
       if (this.isDebugMode) {
-        const body = await this.parseBody({ req });
+        let body: unknown = STREAMED_BODY_LABEL;
+
+        if (!isStreamed) {
+          const parsed = await this.parseBody({ req });
+          body = parsed;
+        }
+
         this.logger.info(
           '[%s][%s][=>] %s %s | query: %j | body: %j',
           requestId,
@@ -131,7 +143,9 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
       } else {
         // Only JSON is parsed here: its clean 400 on a malformed body is a contract. Any other body
         // would be read for a log line that never prints it, before the route's own size checks.
-        if (req.header(HTTP.Headers.CONTENT_TYPE)?.includes(HTTP.HeaderValues.APPLICATION_JSON)) {
+        const contentType = req.header(HTTP.Headers.CONTENT_TYPE);
+
+        if (!isStreamed && contentType?.includes(HTTP.HeaderValues.APPLICATION_JSON)) {
           await this.parseBody({ req });
         }
 

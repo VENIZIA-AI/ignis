@@ -14,7 +14,7 @@ import {
 } from '@/testing';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { getError, isApplicationError } from '@venizia/ignis-helpers/core';
+import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import {
   PostgresTransactionRepository,
@@ -40,11 +40,11 @@ describe('TransactionStates', () => {
     ];
 
     expect(new Set(states).size).toBe(4);
-    expect([...TransactionStates.SCHEME_SET].sort()).toEqual([...states].sort());
+    expect<string[]>([...TransactionStates.values()].sort()).toEqual([...states].sort());
   });
 
   test('isValid() accepts every state and refuses anything else', () => {
-    for (const state of TransactionStates.SCHEME_SET) {
+    for (const state of TransactionStates.values()) {
       expect(TransactionStates.isValid(state)).toBe(true);
     }
 
@@ -130,7 +130,7 @@ describe('TransactionDouble', () => {
       caught = error;
     }
 
-    expect(isApplicationError(caught)).toBe(true);
+    expect(ApplicationError.isApplicationError(caught)).toBe(true);
     expect(caught).toMatchObject({ message: CONNECTOR_UNAVAILABLE });
   });
 

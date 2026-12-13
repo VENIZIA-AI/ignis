@@ -9,7 +9,9 @@ import type {
   IVerificationTokenGenerator,
 } from '../../common';
 import { MailKeys } from '../../common';
-import { MailVerificationUtility } from '../../utilities';
+
+const MINUTE_MS = 60 * 1000;
+const HOUR_MS = 60 * MINUTE_MS;
 
 /** Builds `IVerificationData` from the bound code and token generators, with every timestamp taken at call time. */
 export class DefaultVerificationDataGenerator
@@ -34,16 +36,12 @@ export class DefaultVerificationDataGenerator
     return {
       verificationCode: code,
       codeGeneratedAt: now,
-      codeExpiresAt: MailVerificationUtility.getExpiryTime({
-        minutes: options.codeExpiryMinutes,
-      }).toISOString(),
+      codeExpiresAt: new Date(Date.now() + options.codeExpiryMinutes * MINUTE_MS).toISOString(),
       codeAttempts: 0,
 
       verificationToken: token,
       tokenGeneratedAt: now,
-      tokenExpiresAt: MailVerificationUtility.getExpiryTimeInHours({
-        hours: options.tokenExpiryHours,
-      }).toISOString(),
+      tokenExpiresAt: new Date(Date.now() + options.tokenExpiryHours * HOUR_MS).toISOString(),
 
       lastCodeSentAt: now,
     };

@@ -1,0 +1,49 @@
+import { MeilisearchConnector } from '@/search/meilisearch/connector';
+import { describe, expect, test } from 'bun:test';
+import { FakeMeilisearchClient } from './fake-client';
+
+describe('MeilisearchConnector.importDocuments - a batch size that is not positive', () => {
+  for (const batchSize of [0, -1, Number.NaN, 0.1]) {
+    test(`${batchSize} imports in batches of the default size`, async () => {
+      const client = new FakeMeilisearchClient();
+      const connector = new MeilisearchConnector({
+        name: 'batch-size',
+        host: 'http://localhost:7700',
+        taskIntervalMs: 1,
+        client,
+      });
+      await connector.collection.ensure({
+        schema: { uid: 'docs', primaryKey: 'id', settings: {} },
+      });
+
+      // Stops a loop that does not advance: without it a regression hangs the run.
+      const original = client.index.bind(client);
+      const batches: number[] = [];
+
+      client.index = (uid: string) => {
+        const index = original(uid);
+
+        return {
+          ...index,
+          addDocuments: async (documents: unknown[]) => {
+            batches.push(documents.length);
+
+            if (batches.length > 3) {
+              throw new Error('the batches do not advance');
+            }
+
+            return index.addDocuments(documents);
+          },
+        };
+      };
+
+      await connector.document.import({
+        collection: 'docs',
+        documents: Array.from({ length: 1001 }, (_, position) => ({ id: String(position) })),
+        batchSize,
+      });
+
+      expect(batches).toStrictEqual([1000, 1]);
+    });
+  }
+});

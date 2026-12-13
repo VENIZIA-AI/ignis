@@ -1,4 +1,4 @@
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -16,35 +16,35 @@ export class ContainsCases extends BaseTestCases {
       await repo.createAll({
         data: [
           {
-            code: `ARRAY_TEST_A_${ParseUtility.getUID()}`,
+            code: `ARRAY_TEST_A_${UuidHelper.getInstance().v4()}`,
             name: 'Product A',
             description: 'ARRAY_OPERATOR_TEST',
             price: 100,
             tags: ['electronics', 'featured', 'sale'],
           },
           {
-            code: `ARRAY_TEST_B_${ParseUtility.getUID()}`,
+            code: `ARRAY_TEST_B_${UuidHelper.getInstance().v4()}`,
             name: 'Product B',
             description: 'ARRAY_OPERATOR_TEST',
             price: 200,
             tags: ['electronics', 'premium'],
           },
           {
-            code: `ARRAY_TEST_C_${ParseUtility.getUID()}`,
+            code: `ARRAY_TEST_C_${UuidHelper.getInstance().v4()}`,
             name: 'Product C',
             description: 'ARRAY_OPERATOR_TEST',
             price: 300,
             tags: ['clothing', 'featured'],
           },
           {
-            code: `ARRAY_TEST_D_${ParseUtility.getUID()}`,
+            code: `ARRAY_TEST_D_${UuidHelper.getInstance().v4()}`,
             name: 'Product D',
             description: 'ARRAY_OPERATOR_TEST',
             price: 400,
             tags: ['furniture'],
           },
           {
-            code: `ARRAY_TEST_E_${ParseUtility.getUID()}`,
+            code: `ARRAY_TEST_E_${UuidHelper.getInstance().v4()}`,
             name: 'Product E',
             description: 'ARRAY_OPERATOR_TEST',
             price: 500,
@@ -55,7 +55,7 @@ export class ContainsCases extends BaseTestCases {
 
       this.context.logger.info('[CASE 1] PASSED | Created 5 products with array tags');
     } catch (error) {
-      this.context.logger.error('[CASE 1] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 1] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -72,7 +72,7 @@ export class ContainsCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['electronics', 'featured'] },
-          } as any,
+          },
         },
       });
 
@@ -89,7 +89,7 @@ export class ContainsCases extends BaseTestCases {
         this.context.logger.error('[CASE 2] FAILED | Expected 1 product | Got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error('[CASE 2] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 2] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -106,7 +106,7 @@ export class ContainsCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['featured'] },
-          } as any,
+          },
         },
       });
 
@@ -126,7 +126,7 @@ export class ContainsCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 3] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 3] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -143,7 +143,7 @@ export class ContainsCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: [] },
-          } as any,
+          },
         },
       });
 
@@ -157,7 +157,7 @@ export class ContainsCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 4] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 4] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -174,7 +174,7 @@ export class ContainsCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { containedBy: ['electronics', 'featured', 'sale', 'premium'] },
-          } as any,
+          },
         },
       });
 
@@ -196,7 +196,7 @@ export class ContainsCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 5] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -213,7 +213,7 @@ export class ContainsCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { containedBy: [] },
-          } as any,
+          },
         },
       });
 
@@ -229,7 +229,7 @@ export class ContainsCases extends BaseTestCases {
         this.context.logger.error('[CASE 6] FAILED | Expected 1 product | Got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error('[CASE 6] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 6] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

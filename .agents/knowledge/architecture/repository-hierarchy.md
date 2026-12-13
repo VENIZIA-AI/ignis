@@ -16,7 +16,7 @@ tags: [architecture, repositories, drizzle, connectors]
 - [Hidden fields are excluded at query time](#hidden-fields-are-excluded-at-query-time)
 - [No mixins](#no-mixins)
 - [`@repository` auto-injects the DataSource](#repository-auto-injects-the-datasource)
-- [The `@repository` mixin never imports the connector](#the-repository-mixin-never-imports-the-connector)
+- [The metadata registries never import the connector](#the-metadata-registries-never-import-the-connector)
 - [Related](#related)
 <!-- okf:generated:contents end -->
 
@@ -42,6 +42,15 @@ while every concrete connector chain stays in `@venizia/ignis`. The public impor
 `packages/core-server/src/index.ts` re-exports the whole kernel, so `@venizia/ignis` still serves
 `AbstractRepository`.
 
+Repository contracts are split by need. The capability interfaces `IReadableRepository`,
+`ICreatableRepository`, `IUpdatableRepository`, `IDeletableRepository` and `IRestorableRepository`
+extend only `IBaseRepository`, which carries `dataSource`. They do not require an entity, because a
+repository can be useful without a local model; a remote or raw repository has none.
+`IPersistableRepository` (and its alias `ICrudRepository`) still extends `IRepository`, so full CRUD
+repositories such as `AbstractRepository` and the relational and search repositories keep `entity`
+and `getEntity()`. `HttpRepository` implements the read, update and delete contracts and has no
+`entity`; the protected `resource` field names the remote resource.
+
 ## The relational chain
 
 The five-class chain lives in `connectors/relational` - the engine-neutral SQL tier, reachable at the
@@ -61,7 +70,7 @@ AbstractRepository
 ```
 
 **`DefaultCRUDRepository` is the Postgres subclass** of `DefaultRelationalRepository`, declared in
-`connectors/postgres/repositories/core/default.ts`. It is a different class object from its neutral
+`connectors/relational/postgres/repositories/default.ts`. It is a different class object from its neutral
 parent - `DefaultCRUDRepository === DefaultRelationalRepository` is false - but `instanceof` still
 holds down the chain, and nothing in the framework compares repository classes by identity.
 
@@ -94,7 +103,7 @@ deleted rows; the default filter is what does.
 
 ## The search chain
 
-`connectors/search/repositories/core` mirrors the same shape: `SearchBaseRepository` (abstract) ->
+`connectors/search/core/repositories/core` mirrors the same shape: `SearchBaseRepository` (abstract) ->
 `ReadableSearchRepository` -> `PersistableSearchRepository` -> `DefaultSearchRepository`. The
 Typesense and Meilisearch connectors add no repository classes - they contribute query dialects
 (`repositories/dialect/query-dialect.ts`) and types that the shared search chain drives.
@@ -193,7 +202,7 @@ and it is strict:
   (`import { type X }`, which the house lint writes), bun emits `Object` for both, and esbuild/Vite
   emit nothing - so every build of one codebase agrees.
 - An explicit `@inject` at index 0 decides for itself and must name a datasource: a `target` class
-  by its brand (`isDataSourceClass`), whatever namespace its key sits in; a bare key by its
+  by its brand (`DataSourceRoot.isDataSourceClass`), whatever namespace its key sits in; a bare key by its
   `datasources.` prefix. Parameter 0 is always a datasource.
 - A `dataSource: () => X` that returns nothing at decoration time (an import cycle) throws naming
   the cycle, rather than crashing on `.name` of undefined.
@@ -201,21 +210,21 @@ and it is strict:
   chain, so a repository extending another `@repository` class would otherwise see the base class's
   injection at param[0], skip its own auto-injection, and silently resolve the base's datasource.
 
-## The `@repository` mixin never imports the connector
+## The metadata registries never import the connector
 
-Building Drizzle relations needs the relational connector, but the mixin that resolves them lives in
+Building Drizzle relations needs the relational connector, but the model registry that resolves them lives in
 the browser-pure kernel. `RelationBuilderRegistry`
-(`packages/kernel/src/helpers/inversion/common/relation-builder.ts`) is the seam: the mixin only
+(`packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`) is the seam: the registry only
 calls `resolve()`, and `BaseRelationalDataSource`'s module body calls
 `set({ builder: RelationsFactory.create })` on load. One value import the other way drags `drizzle-orm` into
 every graph that uses `@repository`.
 
 The install runs from `packages/connectors/src/relational/core/datasources/base.ts`, which reaches
-`RelationsFactory` through a **deep import** of `relational/core/repositories/dialect/relations/create.ts`
+`RelationsFactory` through a **deep import** of `relational/core/models/relation-factory.ts`
 rather than a barrel - a `sideEffects: false` bundler drops an unused export's module body even when
 it is reachable through a barrel `export *` chain. A model that declares relations with no builder
 installed throws at resolve time instead of silently producing an empty `with` clause, and
-`__tests__/mixins/repository-mixin-imports.test.ts` pins the mixin to the registry call.
+`packages/core-server/src/__tests__/metadata/registry-imports.test.ts` pins the registries to the builder-registry call.
 
 ## Related
 

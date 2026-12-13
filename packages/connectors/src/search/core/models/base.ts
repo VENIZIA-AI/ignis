@@ -17,7 +17,30 @@ export class BaseSearchEntity<
   declare readonly $inferPersist?: TSearchDocument<Schema>;
 
   static COLLECTION_NAME?: string;
-  static AUTHORIZATION_SUBJECT?: string;
+
+  /**
+   * What an authorization rule names this model by: the `authorize.principal` of `@model`, else the model's name (the class
+   * name, which a minified build changes: give the principal to any model a rule names). `@model` defines the principal on
+   * the class; a class that is not decorated, or has no principal, answers its name, so the value is never `undefined` and
+   * `Model.AUTHORIZATION_SUBJECT` needs no `!`.
+   */
+  static get AUTHORIZATION_SUBJECT(): string {
+    return this.name;
+  }
+
+  /**
+   * A subclass that declares `static readonly AUTHORIZATION_SUBJECT = '...'` is compiled by `tsc` (with
+   * `useDefineForClassFields: false`, which IGNIS needs) to an assignment: this setter turns it into the class's own value,
+   * as a field declaration would be under Bun.
+   */
+  static set AUTHORIZATION_SUBJECT(value: string) {
+    Object.defineProperty(this, 'AUTHORIZATION_SUBJECT', {
+      value,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
 
   static schema: ISearchCollectionDefinition;
 
@@ -25,18 +48,21 @@ export class BaseSearchEntity<
   private static readonly _schemaCache = new Map<Function, Map<TSchemaType, z.ZodType>>();
 
   constructor(opts?: { name?: string; schema?: Schema }) {
-    const ctor = new.target as typeof BaseSearchEntity;
+    const ctor = new.target;
     const name = opts?.name ?? ctor.COLLECTION_NAME ?? ctor.schema?.name ?? ctor.name;
 
     super({ name });
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the static `schema` of the subclass is the definition its generic names; `new.target` does not carry that
     this.schema = opts?.schema ?? (ctor.schema as Schema);
   }
 
   getSchema<T = unknown>(opts: { type: TSchemaType }): T {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this entity
     const ctor = this.constructor as typeof BaseSearchEntity;
 
     if (ctor.documentSchema) {
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the schema type of the declared `documentSchema`
       return ctor.documentSchema as T;
     }
 
@@ -47,6 +73,7 @@ export class BaseSearchEntity<
     }
 
     if (this.schema !== ctor.schema) {
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of the schema derived from the definition
       return SearchCollectionFactory.deriveDocumentSchema({
         definition: this.schema,
         type: opts.type,
@@ -63,6 +90,7 @@ export class BaseSearchEntity<
     const cached = byType.get(opts.type);
 
     if (cached) {
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of the cached derived schema
       return cached as T;
     }
 
@@ -72,6 +100,7 @@ export class BaseSearchEntity<
     });
     byType.set(opts.type, derived);
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of the schema derived from the definition
     return derived as T;
   }
 }

@@ -14,9 +14,9 @@ import type {
 } from '@venizia/ignis-kernel';
 import { DataRangeUtility, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
 import type { IdType } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchResult } from '@/search/core';
-import type { TSearchInput } from '@/search/core/repositories/common';
+import type { TSearchInput, TTranslatableSearchInput } from '@/search/core/repositories/common';
 import { SearchModes } from '@/search/core/repositories/common';
 import type { AbstractSearchDataSource } from '@/search/core/datasources';
 import { SearchBaseRepository } from './base';
@@ -26,9 +26,6 @@ const WILDCARD_QUERY = '*';
 
 /** The page size of `suggest()` when the caller gives none. */
 const SUGGEST_DEFAULT_LIMIT = 8;
-
-/** The inputs the dialect translates - `raw` has already returned by the time these are resolved, and `applySearchInput` accepts only this narrowed union. */
-type TTranslatableSearchInput = Exclude<TSearchInput, { mode: typeof SearchModes.RAW }>;
 
 /** Read-only search-repository tier - translates filters via the datasource's dialect and executes through the connector. */
 export class ReadableSearchRepository<
@@ -151,6 +148,7 @@ export class ReadableSearchRepository<
     };
   }
 
+  // `TFilter<any, F>`: only `fields` is typed here; the `where` of the untyped model is `any`, see `TFilter`.
   async findOne<R = unknown, const F extends TFields<TDocument> = TFields<TDocument>>(opts: {
     filter: TFilter<any, F>;
     options?: TFindOneOptions<IExtraOptions, TRow<TDocument, R, F>>;
@@ -161,22 +159,22 @@ export class ReadableSearchRepository<
       return this.findOneUntil<TRow<TDocument, R, F>>({ filter, options });
     }
 
-    // `retry` is handled above so it is absent here; TFindOneOptions's retry generic (TNullable<R>)
-    // does not unify with find's own (Array<R>), hence the options-only cast.
     const result = await this.find<R, F>({
       filter: { ...filter, limit: 1 },
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `retry` is handled above and absent here; the `retry` type of `findOne` does not unify with the one of `find`
       options: options as TFindOptions<IExtraOptions, TRow<TDocument, R, F>>,
     });
-    const results = result as Array<TRow<TDocument, R, F>>;
 
-    return results[0] ?? null;
+    return result[0] ?? null;
   }
 
+  // `TFilter<any, F>`: only `fields` is typed here; the `where` of the untyped model is `any`, see `TFilter`.
   /**
    * Delegates to findOne with id in where - routing through buildQuery is what makes
    * hiddenFields/settings.query.filter apply, so a soft-deleted document resolves to null. `where` is spread
    * away last so a projection can never widen the id lookup.
    */
+  // `TByIdFilter<any, F>`: only `fields` is typed here, see `TFilter` for the untyped model.
   findById<R = unknown, const F extends TFields<TDocument> = TFields<TDocument>>(opts: {
     id: IdType;
     filter?: TByIdFilter<any, F>;
@@ -227,15 +225,53 @@ export class ReadableSearchRepository<
       params: this.queryDialect.toWireParams({ query }),
     });
 
+    const fields = opts.filter?.fields;
+    const groupedHits = result.groupedHits?.map((group) => this.shapeGroup({ group, fields }));
+
     return {
       ...result,
-      hits: (result.hits ?? []).map((hit) => ({
-        ...hit,
-        document: this.shapeDocument(hit.document, { fields: opts.filter?.fields }),
-        // Built from the document's own fields, so it loses the hidden ones the document loses.
-        ...(hit.highlight === undefined ? {} : { highlight: this.shapeHighlight(hit.highlight) }),
-      })),
+      hits: (result.hits ?? []).map((hit) => this.shapeHit({ hit, fields })),
+      ...(groupedHits === undefined ? {} : { groupedHits }),
     };
+  }
+
+  /** One hit as it leaves the repository, in `hits` and in a group alike; the engine's object is not changed. */
+  private shapeHit<
+    THit extends { document?: unknown; highlight?: unknown; highlights?: unknown },
+  >(opts: { hit: THit; fields?: TFields }): THit {
+    const { hit, fields } = opts;
+
+    const shaped = { ...hit };
+
+    if (hit.document !== undefined) {
+      Reflect.set(shaped, 'document', this.shapeDocument(hit.document, { fields }));
+    }
+
+    // Built from the document's own fields, so they lose the hidden ones the document loses.
+    if (hit.highlight !== undefined) {
+      Reflect.set(shaped, 'highlight', this.shapeHighlight(hit.highlight));
+    }
+
+    if (hit.highlights !== undefined) {
+      Reflect.set(shaped, 'highlights', this.shapeHighlight(hit.highlights));
+    }
+
+    return shaped;
+  }
+
+  /** A group of a grouped search, with its hits shaped; anything that is no group is returned as it is. */
+  private shapeGroup(opts: { group: unknown; fields?: TFields }): unknown {
+    const { group, fields } = opts;
+
+    if (!Parser.isRecord(group) || !Array.isArray(group.hits)) {
+      return group;
+    }
+
+    const hits = group.hits.map((hit: unknown) =>
+      Parser.isRecord(hit) ? this.shapeHit({ hit, fields }) : hit,
+    );
+
+    return { ...group, hits };
   }
 
   /** The count of a text search: how many documents match `query` and `where`. Unlike `count()`, which asks the document endpoint for an exact filter-only total, this goes through search, so `isFoundExact` says whether the engine stopped early and `count` is an estimate. */
@@ -403,7 +439,9 @@ export class ReadableSearchRepository<
       });
     }
 
-    const hidden = named.find(({ field }) => this.hiddenFields.includes(field));
+    // The request guard's rule: the hidden name, a path under it, or a path above it.
+    const judge = this.createRequestFilterJudge();
+    const hidden = named.find(({ field }) => judge.isHidden({ key: field }));
 
     if (hidden) {
       throw getError({

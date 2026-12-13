@@ -84,22 +84,20 @@ import {
   FilterQuerySchema,
   inject,
   OpenApiResponses,
-  type TInferSchema,
-  type TRouteContext,
-  type ValueOrPromise,
+  type TValueOrPromise, BindingKeys,
 } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/products' })
 export class ProductController extends BaseRestController {
   constructor(
-    @inject({ key: 'repositories.ProductRepository' })
+    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private _productRepository: ProductRepository,
   ) {
     super({ scope: 'ProductController', path: '/products' });
   }
 
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: {
         path: '/search',
@@ -107,8 +105,8 @@ export class ProductController extends BaseRestController {
         request: { query: FilterQuerySchema },
         responses: OpenApiResponses.jsonResponse({ schema: z.array(z.object({ id: z.string() })) }),
       },
-      handler: async (context: TRouteContext) => {
-        const { filter = {} } = context.req.valid<TInferSchema<typeof FilterQuerySchema>>('query');
+      handler: async context => {
+        const { filter = {} } = context.req.valid('query');
         const results = await this._productRepository.find({ filter });
         return context.json(results, HTTP.ResultCodes.RS_2.Ok);
       },
@@ -116,6 +114,8 @@ export class ProductController extends BaseRestController {
   }
 }
 ```
+
+The parsed `filter` fits `TFilter<Model>` and `TByIdFilter<Model>`, so it goes to a repository with no cast. The request's field names are not checked against the model: an array of them is typed `TParsedFieldNames`, which `TFields<Model>` accepts. Only a filter schema makes that type, so a field list you write in code is checked against the model.
 
 ### The two query shapes
 
@@ -145,7 +145,7 @@ Add a service between the controller and the repository when a constraint is a c
 @service()
 export class ProductService {
   constructor(
-    @inject({ key: 'repositories.ProductRepository' })
+    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private _productRepository: ProductRepository,
   ) {}
 
@@ -201,4 +201,4 @@ console.log('Generated query options:', queryOptions);
 - [`packages/kernel/src/base/controllers/factory/controller.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/factory/controller.ts) - `CrudControllerFactory.defineCrudController`
 - [`packages/kernel/src/base/repositories/query-schemas/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/query-schemas/index.ts) - `FilterSchema`, `WhereSchema`, `FilterQuerySchema`, `WhereQuerySchema`
 - [`packages/filter/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/types.ts) - `TFilter`, `TInclusion`
-- [`packages/connectors/src/relational/core/repositories/core/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/base.ts) - `RelationalBaseRepository.buildQuery`
+- [`packages/connectors/src/relational/core/repositories/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/base.ts) - `RelationalBaseRepository.buildQuery`

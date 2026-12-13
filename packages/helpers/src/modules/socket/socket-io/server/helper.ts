@@ -1,14 +1,13 @@
 import { ObjectUtility } from '@venizia/ignis-inversion';
 import { HTTP } from '@/common';
 import { RuntimeModules, type TRuntimeModule } from '@/common/constants';
-import { type ValueOrPromise } from '@/common/types';
+import { type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { RedisUtility, type TRedisClient } from '@/modules/redis';
-import { PromiseUtility } from '@/utilities/promise.utility';
+import { Execution, ExecutionFrames } from '@/modules/execution';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
-import { type EventEmitter } from 'node:events';
 import { Server as IOServer, type Socket as IOSocket, type ServerOptions } from 'socket.io';
 import {
   type IHandshake,
@@ -21,6 +20,7 @@ import {
   type TSocketIOServerOptions,
   type TSocketIOValidateRoomFn,
 } from '../common';
+import { SocketRoomPayload } from '../../room-payload';
 
 const CLIENT_AUTHENTICATE_TIMEOUT = 10_000;
 const CLIENT_PING_INTERVAL = 30_000;
@@ -33,6 +33,12 @@ export class SocketIOServerHelper extends BaseHelper {
 
   private io: IOServer;
   private emitter: Emitter;
+  /** What `on` bound for each handler: the listener the server holds, per topic, so `off` can remove it. */
+  private readonly boundListeners = new WeakMap<
+    object,
+    Array<{ topic: string; listener: NonNullable<Parameters<IOServer['off']>[1]> }>
+  >();
+
   private clients: Map<string, ISocketIOClient> = new Map();
 
   private redisPub: TRedisClient;
@@ -109,12 +115,12 @@ export class SocketIOServerHelper extends BaseHelper {
     return this.io;
   }
 
-  /** Handlers run inside socket.io event listeners - a sync throw there kills the process; voidExecution only catches promise rejections since its argument evaluates before the try/catch. */
-  protected invokeHook(opts: { scope: string; execution: () => ValueOrPromise<void> }) {
+  /** Handlers run inside socket.io event listeners - a sync throw there kills the process; fireAndForget only catches promise rejections since its argument evaluates before the try/catch. */
+  protected invokeHook(opts: { scope: string; execution: () => TValueOrPromise<void> }) {
     const { scope, execution } = opts;
 
     try {
-      PromiseUtility.voidExecution({ logger: this.logger, scope, execution: execution() });
+      Execution.fireAndForget({ logger: this.logger, scope, execution: execution() });
     } catch (error) {
       this.logger.for(scope).error('Hook execution FAILED | Error: %s', error);
     }
@@ -136,7 +142,7 @@ export class SocketIOServerHelper extends BaseHelper {
 
   on<HandlerArgsType extends unknown[] = unknown[], HanderReturnType = void>(opts: {
     topic: string;
-    handler: (...args: HandlerArgsType) => ValueOrPromise<HanderReturnType>;
+    handler: (...args: HandlerArgsType) => TValueOrPromise<HanderReturnType>;
   }) {
     const { topic, handler } = opts;
 
@@ -152,22 +158,39 @@ export class SocketIOServerHelper extends BaseHelper {
       throw getError({ message: '[on] IOServer is not initialized yet!' });
     }
 
-    this.io.on(topic, handler);
+    const listener = ExecutionFrames.listener({ handler });
+    const bound = this.boundListeners.get(handler) ?? [];
+    this.boundListeners.set(handler, [...bound, { topic, listener }]);
+    this.io.on(topic, listener);
+  }
+
+  /** Removes a handler that `on` bound: what the server holds is its listener, not the handler itself. */
+  off<Args extends unknown[]>(opts: { topic: string; handler: (...args: Args) => unknown }) {
+    const { topic, handler } = opts;
+    const bound = this.boundListeners.get(handler) ?? [];
+    const index = bound.findLastIndex((entry) => entry.topic === topic);
+
+    if (index < 0) {
+      return;
+    }
+
+    this.io?.off(topic, bound[index].listener);
+    this.boundListeners.set(handler, bound.toSpliced(index, 1));
   }
 
   async configure() {
     const logger = this.logger.for(this.configure.name);
     logger.info('Configuring IO Server | id: %s | runtime: %s', this.identifier, this.runtime);
 
-    (this.redisPub as EventEmitter).on('error', (error: Error) => {
+    this.redisPub.on('error', (error: Error) => {
       logger.error('Redis adapter pub error | error: %s', error);
     });
 
-    (this.redisSub as EventEmitter).on('error', (error: Error) => {
+    this.redisSub.on('error', (error: Error) => {
       logger.error('Redis adapter sub error | error: %s', error);
     });
 
-    (this.redisEmitter as EventEmitter).on('error', (error: Error) => {
+    this.redisEmitter.on('error', (error: Error) => {
       logger.error('Redis emitter error | error: %s', error);
     });
 
@@ -192,9 +215,12 @@ export class SocketIOServerHelper extends BaseHelper {
     this.emitter = new Emitter(this.redisEmitter);
     logger.info('SocketIO Server initialized Redis Emitter');
 
-    this.io.on(SocketIOConstants.EVENT_CONNECT, (socket: IOSocket) => {
-      this.onClientConnect({ socket });
-    });
+    this.io.on(
+      SocketIOConstants.EVENT_CONNECT,
+      ExecutionFrames.listener({
+        handler: (socket: IOSocket) => this.onClientConnect({ socket }),
+      }),
+    );
 
     logger.info(
       'SocketIO Server READY | path: %s | runtime: %s',
@@ -250,21 +276,27 @@ export class SocketIOServerHelper extends BaseHelper {
       id,
       socket,
       state: SocketIOClientStates.UNAUTHORIZED,
-      authenticateTimeout: setTimeout(() => {
-        const currentClient = this.clients.get(id);
+      authenticateTimeout: setTimeout(
+        ExecutionFrames.listener({
+          handler: () => {
+            const currentClient = this.clients.get(id);
 
-        if (currentClient?.state === SocketIOClientStates.AUTHENTICATED) {
-          return;
-        }
+            if (currentClient?.state === SocketIOClientStates.AUTHENTICATED) {
+              return;
+            }
 
-        this.disconnect({ socket });
-      }, this.authenticateTimeout),
+            this.disconnect({ socket });
+          },
+        }),
+        this.authenticateTimeout,
+      ),
     };
     this.clients.set(id, client);
 
-    socket.on(SocketIOConstants.EVENT_DISCONNECT, () => {
-      this.disconnect({ socket });
-    });
+    socket.on(
+      SocketIOConstants.EVENT_DISCONNECT,
+      ExecutionFrames.listener({ handler: () => this.disconnect({ socket }) }),
+    );
 
     this.registerAuthHandler({ socket, handshake, clientId: id });
   }
@@ -273,7 +305,7 @@ export class SocketIOServerHelper extends BaseHelper {
     const { socket, handshake, clientId: id } = opts;
     const authLogger = this.logger.for('onClientAuthenticate');
 
-    socket.on(SocketIOConstants.EVENT_AUTHENTICATE, () => {
+    const onAuthenticate = () => {
       const currentClient = this.clients.get(id);
 
       if (!currentClient) {
@@ -336,7 +368,12 @@ export class SocketIOServerHelper extends BaseHelper {
             message: 'Failed to authenticate connection! Please login again!',
           });
         });
-    });
+    };
+
+    socket.on(
+      SocketIOConstants.EVENT_AUTHENTICATE,
+      ExecutionFrames.listener({ handler: onAuthenticate }),
+    );
   }
 
   // The socket is connected to this process, so the notice goes out on it directly: routed through the Redis emitter it arrives after the disconnect and is dropped.
@@ -406,9 +443,10 @@ export class SocketIOServerHelper extends BaseHelper {
 
     this.registerRoomHandlers({ socket, clientId: id });
 
-    client.interval = setInterval(() => {
-      this.ping({ socket, doIgnoreAuth: true });
-    }, this.pingInterval);
+    client.interval = setInterval(
+      ExecutionFrames.listener({ handler: () => this.ping({ socket, doIgnoreAuth: true }) }),
+      this.pingInterval,
+    );
 
     this.send({
       destination: socket.id,
@@ -427,29 +465,13 @@ export class SocketIOServerHelper extends BaseHelper {
     });
   }
 
-  /**
-   * Narrows an untrusted room payload to the strings it actually contains.
-   *
-   * The listeners below run on data any authenticated client sends. Destructuring `{ rooms = [] }`
-   * out of an `any` and testing `rooms?.length` accepts a STRING - `{"rooms":"lobby"}` has a
-   * length of 5 - and the next line calls `rooms.map`, which a string does not have. socket.io
-   * dispatches on `process.nextTick` with no try/catch around the handler, so that TypeError
-   * escapes as an uncaught exception and takes the process with it.
-   */
-  private static toRoomList(payload: unknown): string[] {
-    const rooms = (payload as { rooms?: unknown } | null | undefined)?.rooms;
-
-    return Array.isArray(rooms)
-      ? rooms.filter((room): room is string => typeof room === 'string')
-      : [];
-  }
-
   private registerRoomHandlers(opts: { socket: IOSocket; clientId: string }) {
     const { socket, clientId: id } = opts;
 
     const joinLogger = this.logger.for(SocketIOConstants.EVENT_JOIN);
-    socket.on(SocketIOConstants.EVENT_JOIN, (payload: unknown) => {
-      const rooms = SocketIOServerHelper.toRoomList(payload);
+
+    const onJoin = (payload: unknown) => {
+      const rooms = SocketRoomPayload.toRoomList(payload);
 
       if (!rooms.length) {
         return;
@@ -483,7 +505,7 @@ export class SocketIOServerHelper extends BaseHelper {
           joinLogger.info('Joining rooms | id: %s | rooms: %j', id, allowedRooms);
 
           for (const room of allowedRooms) {
-            PromiseUtility.voidExecution({
+            Execution.fireAndForget({
               logger: this.logger,
               scope: SocketIOConstants.EVENT_JOIN,
               execution: socket.join(room),
@@ -500,11 +522,14 @@ export class SocketIOServerHelper extends BaseHelper {
             error,
           );
         });
-    });
+    };
+
+    socket.on(SocketIOConstants.EVENT_JOIN, ExecutionFrames.listener({ handler: onJoin }));
 
     const leaveLogger = this.logger.for(SocketIOConstants.EVENT_LEAVE);
-    socket.on(SocketIOConstants.EVENT_LEAVE, (payload: unknown) => {
-      const rooms = SocketIOServerHelper.toRoomList(payload);
+
+    const onLeave = (payload: unknown) => {
+      const rooms = SocketRoomPayload.toRoomList(payload);
 
       if (!rooms.length) {
         return;
@@ -527,7 +552,9 @@ export class SocketIOServerHelper extends BaseHelper {
             error,
           );
         });
-    });
+    };
+
+    socket.on(SocketIOConstants.EVENT_LEAVE, ExecutionFrames.listener({ handler: onLeave }));
   }
 
   ping(opts: { socket: IOSocket; doIgnoreAuth: boolean }) {
@@ -624,7 +651,7 @@ export class SocketIOServerHelper extends BaseHelper {
     }
 
     if (callback) {
-      setImmediate(callback);
+      setImmediate(ExecutionFrames.listener({ handler: callback }));
     }
 
     if (doLog) {
@@ -647,7 +674,7 @@ export class SocketIOServerHelper extends BaseHelper {
         return;
       }
 
-      PromiseUtility.voidExecution({
+      Execution.fireAndForget({
         logger: this.logger,
         scope: 'close',
         execution: this.io.close((error) => {
@@ -663,7 +690,19 @@ export class SocketIOServerHelper extends BaseHelper {
     });
   }
 
-  async shutdown() {
+  /**
+   * Set by the first call; a later call returns it, so the sockets close and Redis quits once. A
+   * failed shutdown is not retried: later calls return the same rejection.
+   */
+  private shutdownRun?: Promise<void>;
+
+  shutdown(): Promise<void> {
+    this.shutdownRun ??= this.runShutdown();
+
+    return this.shutdownRun;
+  }
+
+  private async runShutdown() {
     const logger = this.logger.for(this.shutdown.name);
     logger.info('Shutting down SocketIO server...');
 

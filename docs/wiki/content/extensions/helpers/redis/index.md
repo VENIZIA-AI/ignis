@@ -26,8 +26,10 @@ const redis = new RedisSingleHelper({
 
 await redis.set({ key: 'session:42', value: { userId: 42, active: true } });
 
-const session = await redis.getObject<{ userId: number; active: boolean }>({
+// The transform parses and checks; SessionSchema is your own zod schema
+const session = await redis.get({
   key: 'session:42',
+  transform: (text) => SessionSchema.parse(JSON.parse(text)),
 });
 console.log(session); // { userId: 42, active: true }
 ```
@@ -63,7 +65,8 @@ console.log(session); // { userId: 42, active: true }
 | Method group | Behavior |
 |---|---|
 | `set`, `mSet`, `jSet`, `jPush` | `JSON.stringify` before writing |
-| `getObject`, `getObjects`, `jGet` | `JSON.parse` on read |
+| `getObject`, `getObjects` | `JSON.parse` on read |
+| `jGet`, `jPop` | Answer JSON text (a list of texts for `jPop` on a `$` path); parse it yourself |
 | `get`, `mGet` | Return the raw stored string, unless you pass `transform` |
 
 Wrote a value with `set`? Read it back with `getObject`/`getObjects`.
@@ -135,13 +138,11 @@ await redis.lPush({ key: 'queue:emails', values: ['welcome@example.com'] });
 `execute` calls any ioredis command directly. Reach for it when the typed API doesn't cover a command, like `SCAN`. Prefer `SCAN` over `keys()` in production - `keys()` blocks the server on large keyspaces.
 
 ```typescript
-const [cursor, matched] = await redis.execute<[string, string[]]>('SCAN', [
-  0,
-  'MATCH',
-  'user:*',
-  'COUNT',
-  100,
-]);
+import { z } from 'zod';
+
+const reply = await redis.execute('SCAN', [0, 'MATCH', 'user:*', 'COUNT', 100]);
+// The reply is unknown: SCAN answers [cursor, keys], checked here with your own zod schema
+const [cursor, matched] = z.tuple([z.string(), z.array(z.string())]).parse(reply);
 ```
 
 ### Run in a compiled binary
@@ -177,4 +178,4 @@ The static import is what puts `ioredis` inside the binary; `module` is how the 
 - [`packages/helpers/src/modules/redis/single/single.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/single/single.helper.ts) - `RedisSingleHelper`
 - [`packages/helpers/src/modules/redis/cluster/cluster.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/cluster/cluster.helper.ts) - `RedisClusterHelper`
 - [`packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts) - `RedisSentinelHelper`
-- [`packages/helpers/src/modules/redis/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/factory.ts) - `RedisHelperFactory`
+- [`packages/helpers/src/modules/redis/factory/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/factory/factory.ts) - `RedisHelperFactory`

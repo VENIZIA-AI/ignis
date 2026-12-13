@@ -1,5 +1,5 @@
 import { getError } from '@/modules/error';
-import { ParseUtility } from '@/utilities';
+import { Parser } from '@/modules/parser';
 import {
   DEFAULT_CIPHER_BITS,
   DEFAULT_KDF_DIGEST,
@@ -167,8 +167,23 @@ export abstract class BaseCryptoAlgorithm<
   }
 
   getAlgorithmKeySize() {
-    const b = ParseUtility.toInt({ input: this.algorithm?.split('-')?.[1] ?? DEFAULT_CIPHER_BITS });
+    const size = this.algorithm?.split('-')?.[1] ?? DEFAULT_CIPHER_BITS;
+    const refusal = () =>
+      getError({
+        message: `[getAlgorithmKeySize] The algorithm names no whole number of bytes | algorithm: ${this.algorithm}`,
+      });
+    const bytes =
+      Parser.toNumber({
+        input: size,
+        orElse: ({ result }) => {
+          throw result.isMissing ? refusal() : Object.assign(refusal(), { cause: result.error });
+        },
+      }) / 8;
 
-    return ParseUtility.toInt({ input: b / 8 });
+    if (!Number.isInteger(bytes) || bytes <= 0) {
+      throw refusal();
+    }
+
+    return bytes;
   }
 }

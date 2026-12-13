@@ -7,7 +7,7 @@ import type { BaseSearchEntity } from '@/search/core/models';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IImportResult } from '@/search/core';
-import { isImportRowLike } from './guards';
+import { SearchFilterOutcomes } from '@/search/core/repositories/common';
 import { ReadableSearchRepository } from './readable';
 
 /** Write-tier search-repository - creates/updates through the connector, dialect-translating `where` clauses. */
@@ -18,6 +18,11 @@ export class PersistableSearchRepository<
   constructor(ds?: TDataSource, opts?: { scope?: string; entityClass?: TClass<BaseSearchEntity> }) {
     super(ds, opts);
     this._operationScope = RepositoryOperationScopes.READ_WRITE;
+  }
+
+  /** Narrows one `unknown` `IImportResult.responses` row enough to read the per-row `success` flag `createAll` filters on. */
+  private static isImportRowLike(value: unknown): value is { success?: boolean } {
+    return typeof value === 'object' && value !== null;
   }
 
   override create(opts: {
@@ -46,6 +51,7 @@ export class PersistableSearchRepository<
       return { count: 1, data: null };
     }
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of the created document; the engine's answer is not checked against it
     return { count: 1, data: this.shapeDocument(created as R) };
   }
 
@@ -77,11 +83,13 @@ export class PersistableSearchRepository<
     const created = data.filter((_document, index) => {
       const response = rs.responses[index];
 
-      return isImportRowLike(response) ? response.success !== false : true;
+      return PersistableSearchRepository.isImportRowLike(response)
+        ? response.success !== false
+        : true;
     });
 
-    // `created` is the caller's own input rows (bulk import echoes nothing back), so R is the caller's unchecked assertion, as on the non-hidden path.
-    return { count: rs.count.success, data: this.shapeDocuments(created) as any };
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `created` is the caller's own input rows (a bulk import echoes none), named `R` unchecked, as on the single create
+    return { count: rs.count.success, data: this.shapeDocuments(created as unknown as Array<R>) };
   }
 
   override updateById(opts: {
@@ -128,6 +136,7 @@ export class PersistableSearchRepository<
       return { count: 1, data: null };
     }
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of the updated document; the engine's answer is not checked against it
     return { count: 1, data: this.shapeDocument(updated as R) };
   }
 
@@ -152,9 +161,9 @@ export class PersistableSearchRepository<
       return { count: 0, data: null };
     }
 
-    if (filterBy === undefined) {
+    if (filterBy === undefined || (!options?.force && this.isEmptyCallerWhere({ where }))) {
       throw getError({
-        message: `[${this.constructor.name}][updateBy] DENY to perform | Collection: ${this.collectionName} | No effective where condition (no where and no @model settings.query.filter) - refusing an unfiltered bulk update`,
+        message: `[${this.constructor.name}][updateBy] DENY to perform | Collection: ${this.collectionName} | Empty where condition - a bulk update needs a where; options.force updates what @model settings.query.filter matches, never an unfiltered collection`,
       });
     }
 
@@ -206,13 +215,14 @@ export class PersistableSearchRepository<
       return { count: 0, data: null };
     }
 
-    // Typesense's delete has no RETURNING equivalent - `data` is populated only when the query.filter guard above already read the document; no extra read is done for shouldReturn.
+    // Typesense's delete has no RETURNING equivalent: `data` is what the `query.filter` guard above already read, if it did.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the type of the document read before the delete
     const data = options?.shouldReturn === false ? null : ((found as R) ?? null);
 
     return { count: 1, data };
   }
 
-  /** Count-only like updateBy: filter-delete when there is an effective where, truncating the whole collection only when neither where nor settings.query.filter is present - truncate reports no per-document count, so that path returns { count: 0, data: null }. */
+  /** Count-only like updateBy. A where that restricts nothing is refused without options.force. With force, the delete takes the filter that is left (settings.query.filter unless skipped, or a subclass scope) and empties the collection only when none is left; a truncate reports no per-document count, so it returns { count: 0, data: null }. */
   override async deleteBy(opts: {
     where: TWhere;
     options?: Omit<IExtraOptions, 'shouldReturn'> & { force?: boolean };
@@ -234,14 +244,14 @@ export class PersistableSearchRepository<
       return { count: 0, data: null };
     }
 
-    if (filterBy === undefined) {
-      // `where: {}` compiles to NO filter; wiping a collection must be asked for explicitly, exactly as Postgres demands `force` for an empty-where delete.
-      if (!options?.force) {
-        throw getError({
-          message: `[${this.constructor.name}][deleteBy] DENY to perform | Collection: ${this.collectionName} | No effective where condition (no where and no @model settings.query.filter) - pass options.force to truncate the collection`,
-        });
-      }
+    // The caller's own `where` decides, as in a relational delete: the model's default filter is not a selection.
+    if (!options?.force && this.isEmptyCallerWhere({ where })) {
+      throw getError({
+        message: `[${this.constructor.name}][deleteBy] DENY to perform | Collection: ${this.collectionName} | Empty where condition - pass options.force to delete what is left of the filter (@model settings.query.filter, unless shouldSkipDefaultFilter); when no filter is left, force empties the collection`,
+      });
+    }
 
+    if (filterBy === undefined) {
       const didTruncate = await this.connector.document.deleteAll({
         collection: this.collectionName,
       });
@@ -281,6 +291,23 @@ export class PersistableSearchRepository<
     }
 
     return this.connector.document.import<TDocument>(importOpts);
+  }
+
+  /** Whether the caller's `where` restricts nothing, whatever the default filter adds to it. */
+  private isEmptyCallerWhere(opts: { where?: TWhere }): boolean {
+    const { where } = opts;
+
+    if (!where) {
+      return true;
+    }
+
+    // Compiled alone, not through `compileEffectiveWhere`: a scope added there is not the caller's.
+    const compiled = this.queryDialect.compileWhere({
+      where,
+      capabilities: { fields: this.collectionFields },
+    });
+
+    return compiled.outcome === SearchFilterOutcomes.MATCH_ALL;
   }
 
   /** Resolves filterBy, AND-merging defaultWhere unless shouldSkipDefaultFilter. Returns undefined when there's no effective where - callers decide (updateBy refuses; deleteBy truncates). */

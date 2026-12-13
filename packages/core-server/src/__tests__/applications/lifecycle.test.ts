@@ -5,7 +5,7 @@ import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications'
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '@/components';
 import { BindingKeys, BindingScopes } from '@venizia/ignis-kernel';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
@@ -18,7 +18,7 @@ class TraceApplication extends BaseApplication {
     await super.registerDefaultMiddlewares();
 
     this.bind({
-      key: BindingKeys.build({
+      key: BindingKeys.build<unknown>({
         namespace: BindingNamespaces.COMPONENT,
         key: RequestTrackerComponent.name,
       }),
@@ -27,7 +27,7 @@ class TraceApplication extends BaseApplication {
       .setScope(BindingScopes.SINGLETON);
   }
 
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'trace-app', version: '0.0.0', description: 'Lifecycle trace app' };
   }
 
@@ -139,7 +139,7 @@ describe('BaseApplication - getBootSequence()', () => {
 
     const stepNames = application['getBootSequence']().map((step) => step.name);
 
-    expect(ServerBootSteps.SCHEME_SET.size).toBe(16);
+    expect(ServerBootSteps.values()).toHaveLength(16);
     expect(stepNames.every((name) => ServerBootSteps.isValid(name))).toBe(true);
     expect(ServerBootSteps.isValid('not-a-step')).toBe(false);
   });

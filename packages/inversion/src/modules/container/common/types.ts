@@ -6,23 +6,30 @@ import type { MetadataRegistry } from '../../registry/registry';
 export interface IContainer {
   getMetadataRegistry(): MetadataRegistry;
 
-  bind<T>(opts: { key: TBindingKey }): IBinding<T>;
+  // The overloads without `<T>` take a key that is no single typed key (a union of typed keys, say) and answer `unknown`.
+  bind<T>(opts: { key: TBindingKey<T> }): IBinding<T>;
+  bind(opts: { key: TBindingKey }): IBinding;
   isBound(opts: { key: TBindingKey }): boolean;
-  getBinding<T>(opts: {
-    key: TBindingKey | { namespace: string; key: string };
-  }): TNullable<IBinding<T>>;
+  getBinding<T>(opts: { key: TBindingKey<T> }): TNullable<IBinding<T>>;
+  getBinding(opts: { key: TBindingKey }): TNullable<IBinding>;
   unbind(opts: { key: TBindingKey }): boolean;
   set<T>(opts: { binding: IBinding<T> }): void;
 
-  get<T>(opts: { key: TBindingKey | { namespace: string; key: string }; isOptional?: false }): T;
-  get<T>(opts: {
-    key: TBindingKey | { namespace: string; key: string };
-    isOptional?: boolean;
-  }): T | undefined;
+  get<T>(
+    opts:
+      | { key: TBindingKey<T>; isOptional?: false }
+      | { target: TClass<T>; key?: never; isOptional?: false },
+  ): T;
+  get<T>(
+    opts:
+      | { key: TBindingKey<T>; isOptional?: boolean }
+      | { target: TClass<T>; key?: never; isOptional?: boolean },
+  ): T | undefined;
+  get(opts: { key: TBindingKey; isOptional?: boolean }): unknown;
   gets<T extends unknown[]>(opts: {
     bindings: {
       [K in keyof T]: {
-        key: TBindingKey | { namespace: string; key: string };
+        key: TBindingKey<T[K]>;
         isOptional?: boolean;
       };
     };

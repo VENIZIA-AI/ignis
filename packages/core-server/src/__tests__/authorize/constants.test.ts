@@ -36,7 +36,7 @@ describe('Authorization Constants', () => {
       expect(AuthorizationActions.isValid('write')).toBe(true);
     });
 
-    test('should have correct SCHEME_SET size', () => {
+    test('should hold the three decisions', () => {
       expect(AuthorizationActions.SCHEME_SET.size).toBe(8);
     });
 
@@ -71,8 +71,8 @@ describe('Authorization Constants', () => {
       expect(AuthorizationDecisions.isValid('')).toBe(false);
     });
 
-    test('should have correct SCHEME_SET size', () => {
-      expect(AuthorizationDecisions.SCHEME_SET.size).toBe(3);
+    test('should hold the three decisions', () => {
+      expect(AuthorizationDecisions.values()).toHaveLength(3);
     });
   });
 
@@ -80,14 +80,17 @@ describe('Authorization Constants', () => {
     test('should define context keys', () => {
       expect(Authorization.RULES).toBe('authorization.rules');
       expect(Authorization.SKIP_AUTHORIZATION).toBe('authorization.skip');
+      expect(Authorization.GUARDED).toBe('authorization.guarded');
       expect(Authorization.ENFORCER).toBe('authorization.enforcer');
     });
   });
 
   describe('AuthorizeBindingKeys', () => {
     test('should define all binding keys', () => {
-      expect(AuthorizeBindingKeys.OPTIONS).toBe('@app/authorize/options');
-      expect(AuthorizeBindingKeys.ALWAYS_ALLOW_ROLES).toBe('@app/authorize/always-allow-roles');
+      expect(String(AuthorizeBindingKeys.OPTIONS)).toBe('@app/authorize/options');
+      expect(String(AuthorizeBindingKeys.ALWAYS_ALLOW_ROLES)).toBe(
+        '@app/authorize/always-allow-roles',
+      );
     });
   });
 });

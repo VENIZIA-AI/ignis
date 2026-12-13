@@ -1,10 +1,11 @@
 // Must precede the controllers/factory import below: avoids a circular-import TDZ error.
 import '@venizia/ignis-kernel';
 
+import { z } from 'zod';
 import { describe, expect, test } from 'bun:test';
 
 import { repository, controller as controllerDecorator } from '@venizia/ignis-kernel';
-import { isApplicationError } from '@venizia/ignis-helpers/core';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { SearchControllerFactory } from '@/search/core/controllers/factory';
 import { SearchRawAccess } from '@/search/core/controllers/raw-access';
 import { SearchModes } from '@/search/core/repositories/common';
@@ -73,7 +74,7 @@ const refusal = async (task: Promise<unknown>) => {
   try {
     await task;
   } catch (error) {
-    if (isApplicationError(error)) {
+    if (ApplicationError.isApplicationError(error)) {
       return error;
     }
 
@@ -89,18 +90,41 @@ const MULTI = { searches: [{ collection: 'products', query: 'foo' }] };
 
 describe('an unscoped controller that did not opt in', () => {
   test.each([
+    ['no modes', undefined, false],
+    ['modes without raw', {}, false],
+    ['use: false', { raw: { use: false } }, false],
+    ['use: true', { raw: { use: true } }, true],
+  ])("lists mode 'raw' in the body schema only when it is on (%s)", (_name, modes, isListed) => {
+    const { controller } = build({ modes });
+    const config = controller.definitions.SEARCH;
+    const body = config.request?.body;
+    const content = body && 'content' in body ? body.content['application/json'] : undefined;
+    const schema = content && 'schema' in content ? content.schema : undefined;
+
+    if (!(schema instanceof z.ZodType)) {
+      throw new Error('the search body has no zod schema');
+    }
+
+    expect(schema.safeParse(RAW).success).toBe(isListed);
+    expect(schema.safeParse(KEYWORD).success).toBe(true);
+  });
+
+  test.each([
     ['no modes', undefined],
     ['modes without raw', {}],
     ['use: false', { raw: { use: false } }],
-  ])("refuses mode 'raw' with 400, and the engine is not reached (%s)", async (_name, modes) => {
-    const { controller, dataSource } = build({ modes });
+  ])(
+    'a hand-built context with a raw body is refused with 400 when raw is off (%s), and the engine is not reached',
+    async (_name, modes) => {
+      const { controller, dataSource } = build({ modes });
 
-    const error = await refusal(controller['search']({ context: fakeContext(RAW) as never }));
+      const error = await refusal(controller['search']({ context: fakeContext(RAW) as never }));
 
-    expect(error.statusCode).toBe(400);
-    expect(error.message).toContain("mode 'raw' is not available on this search controller");
-    expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
-  });
+      expect(error.statusCode).toBe(400);
+      expect(error.message).toContain("mode 'raw' is not available on this search controller");
+      expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
+    },
+  );
 
   test('refuses multi-search with 400, and the engine is not reached', async () => {
     const { controller, dataSource } = build({});
@@ -180,5 +204,34 @@ describe('modes.raw is read when the controller is defined', () => {
       false,
     );
     expect(SearchRawAccess.resolve({ scope: 's', raw: undefined, isScoped: false })).toBe(false);
+  });
+});
+
+describe('a controller that allows some modes refuses the others in the handler too', () => {
+  test('a hand-built context with a mode that is not allowed is refused with 400, and the engine is not reached', async () => {
+    const { controller, dataSource } = build({ modes: { allow: [SearchModes.KEYWORD] } });
+    const semantic = { mode: SearchModes.SEMANTIC, vectorField: 'embedding', nearVector: [0.1] };
+
+    const error = await refusal(controller['search']({ context: fakeContext(semantic) as never }));
+
+    expect(error.statusCode).toBe(400);
+    expect(error.message).toContain("mode 'semantic' is not available on this search controller");
+    expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
+  });
+
+  test('an allowed mode still reaches the engine', async () => {
+    const { controller, dataSource } = build({ modes: { allow: [SearchModes.KEYWORD] } });
+
+    await controller['search']({ context: fakeContext(KEYWORD) as never });
+
+    expect(dataSource.fakeConnector.searchCalls).toHaveLength(1);
+  });
+});
+
+describe('the search body needs at least one mode', () => {
+  test('defineRouteConfigs refuses an empty allowedModes with raw off', () => {
+    expect(() =>
+      SearchControllerFactory.defineRouteConfigs({ selectSchema: z.object({}), allowedModes: [] }),
+    ).toThrow('at least one mode');
   });
 });

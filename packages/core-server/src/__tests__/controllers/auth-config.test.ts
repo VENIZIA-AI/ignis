@@ -16,7 +16,7 @@ import { AuthorizationActions } from '@venizia/ignis-kernel';
 import { BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import type { TAnyObjectSchema } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
 const okResponse = OpenApiResponses.jsonResponse({
@@ -68,7 +68,7 @@ const buildRouteDefinitions = (opts: {
 
 /** Exposes getRouteConfigs (the middleware/security injector) without mounting anything. */
 class AuthProbeController extends BaseRestController {
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     // routes are inspected directly, never mounted.
   }
 }
@@ -130,12 +130,25 @@ describe('Route auth config - controller level vs route level', () => {
       routes: { find: { authenticate: { skip: true } } },
     });
 
-    expect(definitions.FIND?.authenticate).toEqual({ strategies: [] });
+    expect(definitions.FIND?.authenticate).toBeUndefined();
     expect(definitions.FIND?.authorize).toBeUndefined();
 
     const routeConfigs = injectedRouteConfigs(definitions.FIND);
     expect(routeConfigs.middleware).toEqual([]);
     expect(routeConfigs.security).toEqual([]);
+  });
+
+  test('a controller with no authenticate generates public routes', () => {
+    const definitions = buildRouteDefinitions({});
+
+    expect(definitions.FIND?.authenticate).toBeUndefined();
+    expect(injectedRouteConfigs(definitions.FIND).middleware).toEqual([]);
+  });
+
+  test('a controller authenticate that names no strategy is refused', () => {
+    const definitions = buildRouteDefinitions({ authenticate: { strategies: [] } });
+
+    expect(() => injectedRouteConfigs(definitions.FIND)).toThrow('authenticate names no strategy');
   });
 
   test('authorize.skip keeps authentication but drops only the authorize middleware', () => {
@@ -200,7 +213,7 @@ describe('Route auth config - controller level vs route level', () => {
 
   test('a route with no authenticate at all mounts with zero auth middleware (public by default)', async () => {
     class PublicRouteController extends BaseRestController {
-      override binding(): ValueOrPromise<void> {
+      override binding(): TValueOrPromise<void> {
         this.defineRoute({
           configs: { method: HTTP.Methods.GET, path: '/public', responses: okResponse },
           handler: (context: TRouteContext) =>

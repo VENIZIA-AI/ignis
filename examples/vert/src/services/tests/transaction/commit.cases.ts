@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,8 +12,8 @@ export class CommitCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 1] Commit Success - Multiple creates should persist after commit');
 
-    const code1 = `TX_COMMIT_${ParseUtility.getUID()}`;
-    const code2 = `TX_COMMIT_${ParseUtility.getUID()}`;
+    const code1 = `TX_COMMIT_${UuidHelper.getInstance().v4()}`;
+    const code2 = `TX_COMMIT_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -52,8 +52,8 @@ export class CommitCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 5] Update and Delete in Transaction');
 
-    const code1 = `TX_UPDATE_${ParseUtility.getUID()}`;
-    const code2 = `TX_DELETE_${ParseUtility.getUID()}`;
+    const code1 = `TX_UPDATE_${UuidHelper.getInstance().v4()}`;
+    const code2 = `TX_DELETE_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code: code1, group: 'TX_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -103,9 +103,9 @@ export class CommitCases extends BaseTestCases {
     this.context.logCase('[CASE 10] CreateAll in Transaction');
 
     const codes = [
-      `TX_BATCH_${ParseUtility.getUID()}`,
-      `TX_BATCH_${ParseUtility.getUID()}`,
-      `TX_BATCH_${ParseUtility.getUID()}`,
+      `TX_BATCH_${UuidHelper.getInstance().v4()}`,
+      `TX_BATCH_${UuidHelper.getInstance().v4()}`,
+      `TX_BATCH_${UuidHelper.getInstance().v4()}`,
     ];
     const transaction = await repo.beginTransaction();
 

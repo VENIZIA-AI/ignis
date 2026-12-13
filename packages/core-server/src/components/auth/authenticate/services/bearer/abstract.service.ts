@@ -1,8 +1,8 @@
 import type { AESAlgorithmType } from '@venizia/ignis-helpers';
 import { AES } from '@venizia/ignis-helpers';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError, RecordUtility } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type {
   IJWTClaimsOptions,
   IJWTIssueClaims,
@@ -25,7 +25,8 @@ import type { JWTPayload, JWTVerifyOptions, JWTVerifyResult, SignJWT } from 'jos
 /** What a token service is configured with for claims: the required `claims`, the `verify` checks, and the removed `sign` it refuses. */
 export interface IClaimsConfigSource {
   claims?: unknown;
-  verify?: unknown;
+  /** Checked to be a plain object at construction. */
+  verify?: IJWTVerifyOptions;
   /** Removed: refused with a message that points to `claims`. */
   sign?: unknown;
 }
@@ -89,13 +90,13 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
       );
     }
 
-    if (options.verify !== undefined && !RecordUtility.isPlainRecord(options.verify)) {
+    if (options.verify !== undefined && !Parser.isPlainRecord(options.verify)) {
       throw fail(
         'verify must be an object | its checks (maxTokenAge, subject, ...) would be dropped silently',
       );
     }
 
-    const verify = RecordUtility.isPlainRecord(options.verify) ? options.verify : {};
+    const verify = Parser.isPlainRecord(options.verify) ? options.verify : {};
 
     for (const key of AbstractBearerTokenService.CLAIM_KEYS) {
       if (key in verify) {
@@ -107,7 +108,7 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
 
     const { claims } = options;
 
-    if (!RecordUtility.isPlainRecord(claims)) {
+    if (!Parser.isPlainRecord(claims)) {
       throw fail(
         'claims is required | pass claims: { issuer: string, audience: string | string[] }: a token signed with the same key for another purpose must not authenticate a request',
       );
@@ -159,7 +160,7 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
     return {
       claims: { issuer, ...(resolvedAudience === undefined ? {} : { audience: resolvedAudience }) },
       verify: {
-        ...(verify as IJWTVerifyOptions),
+        ...verify,
         issuer,
         ...(resolvedAudience === undefined ? {} : { audience: resolvedAudience }),
         algorithms: [...algorithms],
@@ -207,7 +208,7 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
   extractCredentials(context: TContext<E, string>): { type: string; token: string } {
     const request = context.req;
 
-    const authHeaderValue = request.header('Authorization');
+    const authHeaderValue = request.header(HTTP.Headers.AUTHORIZATION);
 
     if (!authHeaderValue) {
       throw getError({
@@ -271,9 +272,10 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
   protected async assertNotServiceAssertion(opts: { token: string }): Promise<void> {
     const { decodeProtectedHeader } = await JoseLoader.load();
     const { typ } = decodeProtectedHeader(opts.token);
-    const kind = typeof typ === 'string' ? typ.toLowerCase().replace(/^application\//, '') : '';
+    const tokenType =
+      typeof typ === 'string' ? typ.toLowerCase().replace(/^application\//, '') : '';
 
-    if (kind === ServiceAssertion.TYP) {
+    if (tokenType === ServiceAssertion.TYP) {
       throw getError({
         error: AuthenticationErrors.TOKEN_INVALID,
         message: '[verify] A service assertion is not a user token',
@@ -444,7 +446,7 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
     const { payload, protectedHeader } = opts.result;
 
     if (!this.aes || !this.applicationSecret) {
-      return payload as IJWTTokenPayload;
+      return payload;
     }
 
     this.logger
@@ -503,7 +505,7 @@ export abstract class AbstractBearerTokenService<E extends Env = Env> extends Ba
     claims?: IJWTIssueClaims;
   }): Promise<SignJWT>;
 
-  protected abstract getSigningKey(): ValueOrPromise<Uint8Array | CryptoKey>;
+  protected abstract getSigningKey(): TValueOrPromise<Uint8Array | CryptoKey>;
 
   protected abstract getDefaultTokenExpiresFn(): TGetTokenExpiresFn;
 }

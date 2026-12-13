@@ -10,6 +10,7 @@ tags: [architecture, connectors, drizzle, postgres, sqlite, relational]
 **Contents**
 
 - [The split](#the-split)
+- [Folder layers](#folder-layers)
 - [The two ports](#the-two-ports)
 - [The seven-verb executor](#the-seven-verb-executor)
 - [`TTableSchemaWithId`: `PgTable` widened to `Table`](#ttableschemawithid-pgtable-widened-to-table)
@@ -41,14 +42,14 @@ same shape.
 ## The split
 
 ```
-AbstractRelationalDataSource   relational/core/datasources/abstract.ts   (connector/pool/driver wiring; dialect + executor abstract)
-└── BaseRelationalDataSource   relational/core/datasources/base.ts       (schema discovery, transaction skeleton; BEGIN text abstract)
+AbstractRelationalDataSource   relational/core/datasources/abstract.ts   (client/driver/connector lifecycle; a raw-SQL engine extends it)
+└── BaseRelationalDataSource   relational/core/datasources/base.ts       (dialect + executor abstract, schema discovery, transaction skeleton; BEGIN text abstract)
     ├── AbstractPostgresDataSource   relational/postgres/datasources/abstract.ts   (supplies PostgresQueryDialect + PostgresQueryExecutor)
     │   └── BasePostgresDataSource   relational/postgres/datasources/base.ts       (supplies "BEGIN TRANSACTION ISOLATION LEVEL ...")
     └── AbstractSqliteDataSource     relational/sqlite/datasources/abstract.ts     (supplies SqliteQueryDialect + SqliteQueryExecutor)
         └── BaseSqliteDataSource     relational/sqlite/datasources/base.ts         (supplies "BEGIN IMMEDIATE")
 
-RelationalBaseRepository       relational/core/repositories/core/base.ts
+RelationalBaseRepository       relational/core/repositories/base.ts
 └── ReadableRelationalRepository
     └── PersistableRelationalRepository
         └── DefaultRelationalRepository
@@ -68,15 +69,42 @@ re-exports `./postgres` alone, so reach the neutral tier through the `@venizia/i
 sub-path, never through the root.
 
 The repository chain forks the same way: `RelationalBaseRepository` and its four subclasses are
-declared only in `relational/core`, and `relational/postgres/repositories/core/*.ts` declares
+declared only in `relational/core`, and `relational/postgres/repositories/*.ts` declares
 five thin subclasses of them (`PostgresBaseRepository`, `ReadableRepository`, `PersistableRepository`,
 `DefaultCRUDRepository`, `SoftDeletableRepository`). Those subclasses add no behavior - their only
 job is to rebind `ExtraOptions` to `IDatabaseExtraOptions` and `TDataSource` to `IPostgresDataSource`
 so a single-argument subclass keeps a `PgDatabase` connector with no cast. The neutral tier names no
-Postgres type at all. `relational/sqlite/repositories/core/*.ts` is the same five under SQLite names
+Postgres type at all. `relational/sqlite/repositories/*.ts` is the same five under SQLite names
 (`SqliteBaseRepository`, `ReadableSqliteRepository`, `PersistableSqliteRepository`,
 `DefaultSqliteRepository`, `SoftDeletableSqliteRepository`), rebinding `ISqliteExtraOptions` and
 `ISqliteDataSource`.
+
+## Folder layers
+
+`relational/core`, `relational/postgres` and `relational/sqlite` use the same layer folders; an engine has
+only the ones it has code for. A layer imports only the layers in its row, type-only imports
+included. An engine layer may also import the `core` layer of the same name and the `core` layers in its row.
+`core` never imports an engine.
+
+| Layer | May import |
+|---|---|
+| `models` | no other layer |
+| `drivers` | no other layer |
+| `migrations` | `models`, `drivers` |
+| `scope` | `models` |
+| `query` | `models`, `scope`; types from `drivers` |
+| `datasources` | `models`, `scope`, `query`, `drivers` |
+| `repositories` | `models`, `scope`, `query`, `datasources` |
+
+Each folder's `index.ts` (`core`, `postgres`, `sqlite`) and `postgres/supabase` come after every layer. Two type-only exceptions:
+
+- `repositories` may import types from `drivers`: each engine's extra-options type names its connector
+  type, which is declared in `drivers`.
+- `postgres/drivers/pglite.ts` re-exports `TPGliteDataSource` from `datasources`. The file is the published
+  `./postgres/pglite` entry, which must export that type, and the type is built on the datasource contract.
+
+No check reads the full table. `no-engine-cycle.test.ts` covers only a family's `core` reaching an engine or the
+other family, in the built JavaScript, where type imports no longer exist.
 
 ## The two ports
 
@@ -133,7 +161,7 @@ export type TTableSchemaWithId<TC extends TableConfig = TableConfig> = Table<TC>
 `$inferInsert` - `Table` is the real shared bound the repository tier needs, not a workaround.
 `TIdColumn` follows the same move: `AnyColumn<{ data: IdType }>` is drizzle's dialect-free twin of
 `AnyPgColumn<{ data: IdType }>`, a rename, not a widening. Pinned by
-`__tests__/relational/neutral-table-types.test.ts`: it asserts a `sqliteTable` satisfies
+`__tests__/relational/entity/neutral-table-types.test.ts`: it asserts a `sqliteTable` satisfies
 the bound and fails if it is narrowed back to `PgTable`.
 
 ## `buildBeginStatement` is abstract
@@ -145,7 +173,7 @@ picks a locking mode (`BEGIN DEFERRED`/`IMMEDIATE`/`EXCLUSIVE`). The neutral
 dedicated connection, running whatever statement `buildBeginStatement()` returns, building the
 `commit`/`rollback` closures with their discard-on-failure semantics - but the BEGIN text itself is
 declared `protected abstract`, because neutral code has no portable way to say it. Falsified by
-`__tests__/relational/begin-statement.test.ts`'s `SqliteShapedFixture`: a second
+`__tests__/relational/transaction/begin-statement.test.ts`'s `SqliteShapedFixture`: a second
 `BaseRelationalDataSource` subclass, no SQLite driver involved, that returns `'BEGIN IMMEDIATE'` and
 proves the seam is real rather than Postgres-only in disguise.
 
@@ -198,7 +226,7 @@ proxyable nor inherited. Nothing in IGNIS or a consumer does either.
 ## `runInTransaction` - join or own, never both
 
 `RelationalBaseRepository.runInTransaction({ transaction?, transactionOptions?, execute })`
-(`relational/core/repositories/core/base.ts`) replaces the hand-written begin/commit/rollback block a
+(`relational/core/repositories/base.ts`) replaces the hand-written begin/commit/rollback block a
 caller used to write around `beginTransaction()`. Passing a `transaction` JOINS it: `runInTransaction`
 never begins, commits, or rolls it back, and `transactionOptions` is ignored (with a debug log line);
 an inactive handle throws before `execute` runs. Passing none OWNS one: it begins with
@@ -224,42 +252,42 @@ returns success while that commit can still go on to fail.
 
 ## Relation building crosses the kernel boundary through a registry
 
-`RepositoryMetadataMixin` builds Drizzle relations but must never import Drizzle: one value import
+`ModelRegistry` builds Drizzle relations but must never import Drizzle: one value import
 of `RelationsFactory` drags `drizzle-orm` into every graph that uses `@repository`. The seam is
-`RelationBuilderRegistry` (`packages/kernel/src/helpers/inversion/common/relation-builder.ts`), a
+`RelationBuilderRegistry` (`packages/kernel/src/helpers/inversion/common/relation-builder.registry.ts`), a
 class with static `set`/`resolve` whose `TRelationBuilder` signature is typed in `unknown`s, so the
-kernel names no engine type. `resolveModelRelations()` calls `RelationBuilderRegistry.resolve()`,
-and the mixin has zero `drizzle-orm` imports.
+kernel names no engine type. `models.relations()` calls `RelationBuilderRegistry.resolve()`,
+and the registry has zero `drizzle-orm` imports.
 
 The concrete builder is installed from the **module body** of
 `relational/core/datasources/base.ts` - its last line - not from
-`relational/core/repositories/dialect/relations/create.ts`, which it deep-imports rather than reaching
+`relational/core/models/relation-factory.ts`, which it deep-imports rather than reaching
 through a barrel. Both choices are about packaging: a `sideEffects: false` bundler drops a module
 reached only through an unused `export *` re-export, and
-`discoverSchema()` in that same file is the sole production caller of `resolveModelRelations()`, so
+`discoverSchema()` in that same file is the sole production caller of `models.relations()`, so
 this is the one module guaranteed to load whenever relations are actually needed.
 
-A model that declares relations with no builder installed makes `resolveModelRelations()` throw a
+A model that declares relations with no builder installed makes `models.relations()` throw a
 named `getError` rather than emit an empty `with` clause that would surface much later. Falsified by
-`__tests__/relational/relation-builder-wiring.test.ts` and
-`packages/core-server/src/__tests__/mixins/repository-mixin-imports.test.ts`.
+`__tests__/relational/contracts/relation-builder-wiring.test.ts` and
+`packages/core-server/src/__tests__/metadata/registry-imports.test.ts`.
 
 ## Rotation drains by capability, not by class
 
-`AbstractDriverDataSource.onSecretRotated()` (the neutral root the relational root extends) soft-evicts three clients - a half-built one when
+`AbstractRelationalDataSource.onSecretRotated()` soft-evicts three clients - a half-built one when
 `configure()` throws, the rebuilt one when the driver fails to wire, and the old one after a
 successful swap. All three go through `drainClient()`, which **probes for `end()` and falls back to
 `close()`**. The verb is not portable: `pg.Pool` and postgres.js end, PGlite and libsql close.
 Testing for a client class instead would name an engine from the neutral tier, and a client that
 matches neither verb is logged rather than silently skipped - an undrained PGlite keeps a WASM
 instance alive and an undrained libsql keeps a file handle open, so repeated rotations accumulate
-live instances. Falsified by `__tests__/relational/rotation-drain.test.ts`, whose fake
+live instances. Falsified by `__tests__/relational/datasource/rotation-drain.test.ts`, whose fake
 client offers `close()` only.
 
 `close()` does not use `drainClient()` first: it ends the driver, which also frees the PGlite and
 libsql slot and clears PGlite's host exit status. `drainClient()` is its fallback for a client no
 driver can wrap, and for a driver that has no `end()` - a hand-made one cast past `IRelationalDriver`,
-A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/datasource-close.test.ts`.
+A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/datasource/datasource-close.test.ts`.
 
 ## What stays Postgres-only
 
@@ -268,13 +296,13 @@ A consumer's `ReportDataSource` shape. Falsified by `__tests__/relational/dataso
 | The five model enrichers (`data-type`, `id`, `principal`, `tz`, `user-audit`) | Build columns with pg-core factories (`varchar`, `jsonb`, `timestamp` with timezone) |
 | `isoTimestamp`, `PgSequenceOptions` | pg-core column/sequence concepts with no SQLite equivalent |
 | `IsolationLevels` (`READ COMMITTED`/`REPEATABLE READ`/`SERIALIZABLE`) | SQLite has no isolation levels - its BEGIN axis is a locking mode, not a level |
-| `PostgresQueryOperators` (`repositories/dialect/query.ts`) | Drizzle root exports (`ilike`, `arrayContains`, `arrayContained`, `arrayOverlaps`) that compile to literal Postgres SQL and fail on SQLite at the database |
-| `SqlQueryOperators.common` (`core/repositories/dialect/query-operators.ts`) | The handlers both SQL engines share (comparisons, null and presence, `in`/`nin`, `between`, `like`, subqueries): `PostgresQueryOperators` and `SqliteQueryOperators` spread it into their `FNS` with their own class name as `scope` (it prefixes the `between` error) and add or replace only what they differ on. Not exported from a barrel |
-| `UpdateBuilder.composeJsonSet()` (`repositories/dialect/update.ts`) | Chained `jsonb_set(...)` and `::jsonb` casts. Only that one method: the split, the validation and `toUpdateData` sit in the neutral `RelationalUpdateBuilder` |
-| `PostgresFilterBuilder` (`repositories/dialect/filter.ts`) | Binds the neutral `FilterBuilder`'s abstract `operators` to `PostgresQueryOperators.FNS`, and owns the `#>>`/`#>` JSON extractions and the `::numeric` guard cast |
+| `PostgresQueryOperators` (`query/operators.ts`) | Drizzle root exports (`ilike`, `arrayContains`, `arrayContained`, `arrayOverlaps`) that compile to literal Postgres SQL and fail on SQLite at the database |
+| `SqlQueryOperators.common` (`core/query/operators.ts`) | The handlers both SQL engines share (comparisons, null and presence, `in`/`nin`, `between`, `like`, subqueries): `PostgresQueryOperators` and `SqliteQueryOperators` spread it into their `FNS` with their own class name as `scope` (it prefixes the `between` error) and add or replace only what they differ on. Not exported from a barrel |
+| `UpdateBuilder.composeJsonSet()` (`query/update.ts`) | Chained `jsonb_set(...)` and `::jsonb` casts. Only that one method: the split, the validation and `toUpdateData` sit in the neutral `RelationalUpdateBuilder` |
+| `PostgresFilterBuilder` (`query/filter.ts`) | Binds the neutral `FilterBuilder`'s abstract `operators` to `PostgresQueryOperators.FNS`, and owns the `#>>`/`#>` JSON extractions and the `::numeric` guard cast |
 
 `FilterBuilder` lives in the neutral tier
-(`relational/core/repositories/dialect/filter.ts`), not in `relational/postgres`. It has
+(`relational/core/query/filter.ts`), not in `relational/postgres`. It has
 **zero** `drizzle-orm/pg-core` imports, and filter merging, plain `where`/`orderBy`, column selection
 and relation `include` carry no engine-specific SQL. The class is `abstract`, and it emits no
 engine-specific SQL at all: `operators`, `buildJsonWhereCondition` and `buildJsonOrderBy` are all
@@ -310,13 +338,13 @@ has to copy the base's own bare-value logic into its JSON override.
 Falsified twice. `__tests__/postgres/repositories/dialect-seam.test.ts` builds a
 `SqliteShapedDialect extends FilterBuilder` that emits `json_extract(..., '$.tier')` and its own
 operator table, with no SQLite driver involved, and asserts `PostgresQueryDialect` still emits
-exactly what a bare `PostgresFilterBuilder` does. `__tests__/sqlite/dialect.test.ts` runs
+exactly what a bare `PostgresFilterBuilder` does. `__tests__/sqlite/dialect/dialect.test.ts` runs
 the shipped `SqliteQueryDialect` through Drizzle's `SQLiteSyncDialect`: `SqliteFilterBuilder`
 overrides only `operators`, `jsonNeedsNumericCast`, `buildJsonWhereCondition` and `buildJsonOrderBy`.
 
 ### The update builder has the same shape
 
-`RelationalUpdateBuilder` (`relational/core/repositories/dialect/update.ts`) is `abstract` with
+`RelationalUpdateBuilder` (`relational/core/query/update.ts`) is `abstract` with
 **one** abstract member, `composeJsonSet({ target, path, value })`. It owns the plain-versus-JSON
 split, the column-not-found throws, `toUpdateData`, and the two path validators - and that last part
 is why it is a base rather than a copied skeleton: an engine composing through `sql.raw` is
@@ -339,7 +367,7 @@ in the SQLite connector research spec, a local planning artifact under `docs/sup
 
 ## `UpdateBuilder` is reachable two ways - use the dialect
 
-`UpdateBuilder` is exported directly from `relational/postgres/repositories/dialect` AND reachable as
+`UpdateBuilder` is exported directly from `relational/postgres/query` AND reachable as
 `PostgresQueryDialect.updateBuilder` (both existed before this lift and both stay - this project does
 not delete a public export on a hunch). **New code should go through the dialect**:
 `dataSource.getQueryDialect().updateBuilder`, or - inside a `RelationalBaseRepository` subclass -
@@ -420,7 +448,7 @@ differently, so each engine pins the answer it gives:
 Skipping a difference would prove nothing, so nothing is skipped. Add a third engine by adding one
 harness file.
 
-`__tests__/relational/no-engine-cycle.test.ts` walks the built `dist/esm` and asserts a family's `core/` reaches **no** engine adapter. A
+`__tests__/relational/contracts/no-engine-cycle.test.ts` walks the built `dist/esm` and asserts a family's `core/` reaches **no** engine adapter. A
 family is discovered, never named: any directory holding a `core/` subdirectory qualifies, and the
 adapters are that `core/`'s siblings. So `relational` and `search` are both walked today, a third
 paradigm is guarded the day its directory appears, and the forbidden set is every adapter in *any*

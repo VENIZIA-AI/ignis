@@ -13,7 +13,7 @@ Supabase is unmodified PostgreSQL, so it is not a separate connector: it varies 
 >
 > ```bash
 > bun add pg                      # node-postgres
-> bun add postgres                # postgres-js (>= 3.4.0)
+> bun add postgres                # postgres-js (>= 4.3.0)
 > bun add @electric-sql/pglite    # PGlite
 > ```
 
@@ -33,14 +33,14 @@ Supabase is unmodified PostgreSQL, so it is not a separate connector: it varies 
 `@datasource({ driver })` takes the driver **class**, not a driver-name string:
 
 ```typescript
-import { datasource, ValueOrPromise } from '@venizia/ignis';
+import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
 
 @datasource({ driver: NodePostgresDriver })
 export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.client = new Pool({ connectionString: this.getConnectionString() }); // that is all
   }
 }
@@ -53,14 +53,14 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 > [!IMPORTANT] Why a class, not a name
 > A driver-name string cannot carry `pg` or `postgres` into your bundle - it is just text. A dynamic `import('./node-postgres.js')` keyed off that string would defer *execution*, not *packaging*. Every bundler statically resolves a literal specifier and packages whatever it points to. A build that only used node-postgres would still fail with `Could not resolve: "postgres"`. The failure fires the moment postgres-js's import appears anywhere in the module graph reachable at build time. Naming the class instead makes the driver module a real value reference - the one thing a bundler is forced to keep. That's what lets `pg` and `postgres` stay genuinely optional peers. A bare side-effect import (`import '@venizia/ignis-connectors/postgres/node-postgres'`) would not work either. `@venizia/ignis` declares `sideEffects: false`, so a bundler is free to drop an import whose exports go unused.
 >
-> Two tests pin this from different angles. `packages/connectors/src/__tests__/postgres/no-eager-driver-import.test.ts` proves no barrel **loads** a driver package in a fresh process (the runtime module graph). `packages/connectors/src/__tests__/postgres/bundle/optional-peers.test.ts` proves no barrel gets a driver package **packaged** by a real bundler.
+> Two tests pin this from different angles. `packages/connectors/src/__tests__/postgres/package/no-eager-driver-import.test.ts` proves no barrel **loads** a driver package in a fresh process (the runtime module graph). `packages/connectors/src/__tests__/postgres/bundle/optional-peers.test.ts` proves no barrel gets a driver package **packaged** by a real bundler.
 
 ## Using postgres-js
 
 Same shape, different class:
 
 ```typescript
-import { datasource, ValueOrPromise } from '@venizia/ignis';
+import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PostgresJsDriver } from '@venizia/ignis-connectors/postgres/postgres-js';
 import postgres from 'postgres';
@@ -73,7 +73,7 @@ export class PostgresDataSource extends BasePostgresDataSource<
   {},
   Sql // getClient() is now honestly typed as postgres-js's Sql, not pg.Pool
 > {
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.client = postgres(this.getConnectionString());
   }
 }
@@ -98,7 +98,7 @@ For a driver IGNIS does not ship, wire it explicitly with `useDriver()`. It assi
 
 ```typescript
 export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfigs> {
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.useDriver({
       driver: new MyCustomDriver({ client: myClient }),
       schema: this.getSchema(),
@@ -110,7 +110,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 `useDriver()` bypasses `@datasource({ driver })` entirely. You never need to name a class in the decorator when you wire the driver yourself in `configure()`.
 
 > [!WARNING] postgres-js cannot destroy a poisoned connection
-> After a failed `COMMIT` or `ROLLBACK`, node-postgres **destroys** the connection instead of pooling it. The session may still hold an open transaction that the next borrower would inherit. postgres-js has no destroy semantics (`ReservedSql.release()` takes no argument), so the connection is returned to the pool anyway. This asymmetry is real and IGNIS does not paper over it; it is pinned by the driver's own tests.
+> After a failed `COMMIT` or `ROLLBACK`, node-postgres **destroys** the connection instead of pooling it. The session may still hold an open transaction that the next borrower would inherit. postgres-js has no destroy semantics (`ReservedSql.release()` takes no argument), so the connection is returned to the pool anyway. This asymmetry is real and IGNIS does not paper over it; it is pinned by the driver's own tests. The same holds for any `release({ destroy: true })`: postgres-js has no public way to close one reserved connection.
 
 ## The Driver Contract
 
@@ -137,7 +137,7 @@ interface IRelationalConnection<TConnector> {
 
 The Postgres tier narrows both: `TRelationalDriver<Schema, Client>` and `TRelationalConnection<Schema>` fill `TConnector` with `TRelationalConnector<Schema>`, so Postgres code keeps writing `Schema`.
 
-`acquire()` matters for transactions: `BEGIN` and `COMMIT` must land on the same backend. Each explicit transaction therefore gets a dedicated connection (`pool.connect()` for pg, `sql.reserve()` for postgres-js) - that's the reason for the `>= 3.4.0` floor.
+`acquire()` matters for transactions: `BEGIN` and `COMMIT` must land on the same backend. Each explicit transaction therefore gets a dedicated connection (`pool.connect()` for pg, `sql.reserve()` for postgres-js, which postgres has had since 3.4). The `>= 4.3.0` line is the peer range the package is tested against, not a requirement of `reserve()`.
 
 The connection is checked out of the pool before Drizzle is constructed on top of it. If that constructor throws - a malformed discovered schema, a drizzle mismatch - both drivers catch the error. They release the connection back to the pool first, and rethrow. Without this, every failed `acquire()` would strand a connection, and the pool would exhaust after enough of them.
 

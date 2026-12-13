@@ -26,23 +26,16 @@ export class HealthCheckRestPaths {
 For constants that need type extraction and runtime validation, use this pattern:
 
 ```typescript
-import { TConstValue } from '@venizia/ignis-helpers';
+import { ConstClass, TConstValue } from '@venizia/ignis-helpers';
 
-export class DocumentUITypes {
-  // 1. Define static readonly values
+// 1. Extend ConstClass: it adds values() and isValid(value)
+export class DocumentUITypes extends ConstClass {
+  // 2. Define static readonly values
   static readonly SWAGGER = 'swagger';
   static readonly SCALAR = 'scalar';
-
-  // 2. Create a Set for O(1) validation lookup
-  static readonly SCHEME_SET = new Set([this.SWAGGER, this.SCALAR]);
-
-  // 3. Validation helper method
-  static isValid(value: string): boolean {
-    return this.SCHEME_SET.has(value);
-  }
 }
 
-// 4. Extract union type from class values
+// 3. Extract union type from class values
 export type TDocumentUIType = TConstValue<typeof DocumentUITypes>;
 // Result: 'swagger' | 'scalar'
 ```
@@ -50,30 +43,17 @@ export type TDocumentUIType = TConstValue<typeof DocumentUITypes>;
 ### Full Example with Usage
 
 ```typescript
-import { TConstValue } from '@venizia/ignis-helpers';
+import { ConstClass, TConstValue } from '@venizia/ignis-helpers';
 
-export class UserStatuses {
+export class UserStatuses extends ConstClass {
   static readonly ACTIVE = 'active';
   static readonly INACTIVE = 'inactive';
   static readonly PENDING = 'pending';
   static readonly BANNED = 'banned';
-
-  static readonly SCHEME_SET = new Set([
-    this.ACTIVE,
-    this.INACTIVE,
-    this.PENDING,
-    this.BANNED,
-  ]);
-
-  static isValid(value: string): boolean {
-    return this.SCHEME_SET.has(value);
-  }
-
-  // Optional: get all values as array
-  static values(): string[] {
-    return [...this.SCHEME_SET];
-  }
 }
+
+UserStatuses.values(); // ['active', 'inactive', 'pending', 'banned']
+UserStatuses.isValid('active'); // true, and narrows the argument to TUserStatus
 
 // Type-safe union type
 export type TUserStatus = TConstValue<typeof UserStatuses>;
@@ -105,7 +85,7 @@ const updateUserStatus = (opts: { userId: string; status: string }) => {
 |--------|--------------|-----------------|
 | Tree-shaking | Full support | Partial (IIFE blocks it) |
 | Bundle size | Minimal | Larger (IIFE wrapper) |
-| Runtime validation | O(1) with `Set` | O(n) with `Object.values()` |
+| Runtime validation | `isValid()` and `values()` from `ConstClass` | O(n) with `Object.values()` |
 | Type extraction | `TConstValue<typeof X>` → values | `keyof typeof X` → keys (not values!) |
 | Add methods | Yes | Not possible |
 | Compiled output | Clean class | IIFE wrapper |
@@ -164,7 +144,7 @@ const DEFAULT_SERVER_OPTIONS: Partial<IServerOptions> = {
 ```typescript
 // In component constructor or binding
 const extraServerOptions =
-  this.application.get<Partial<ServerOptions>>({
+  this.application.get<Partial<IServerOptions>>({
     key: SocketIOBindingKeys.SERVER_OPTIONS,
     isOptional: true,
   }) ?? {};
@@ -200,7 +180,7 @@ constructor(options: IJWSTokenServiceOptions) {
 
 ## Environment Variables Management
 
-Avoid using `process.env` directly in your business logic. Instead, use the `applicationEnvironment`
+Avoid using `process.env` directly in your business logic. Instead, use the `AppEnvs`
 helper and define your keys as constants.
 
 Two constraints it enforces:
@@ -220,18 +200,20 @@ export class EnvironmentKeys {
 
 **Usage:**
 ```typescript
-import { applicationEnvironment } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { EnvironmentKeys } from '@/common/environments';
 
 // Correct usage
-const stripeKey = applicationEnvironment.get(EnvironmentKeys.APP_ENV_STRIPE_KEY);
+const stripeKey = AppEnvs.get(EnvironmentKeys.APP_ENV_STRIPE_KEY);
 
-// Numbers need an explicit transform - the stored value is a string
-const retries = applicationEnvironment.get(EnvironmentKeys.APP_ENV_MAX_RETRIES, {
-  transform: (raw) => (raw === undefined ? undefined : Number(raw)),
+// Numbers need an explicit transform - the stored value is a string. A value that is not a number throws.
+const retries = AppEnvs.get(EnvironmentKeys.APP_ENV_MAX_RETRIES, {
+  transform: raw => Parser.toNumber({ input: raw }),
   defaultValue: 3,
 });
 ```
+
+`defaultValue` applies when a variable is unset or blank (`KEY=` or only spaces); `??` does not, so `AppEnvs.get(key) ?? 'x'` gives `''` for a blank value. Without a `defaultValue`, `get` returns `''` unchanged, and `'0'` and `'false'` are values, not blank. The `@venizia/prefer-framework-api` lint rule reports `??` fallbacks and number conversions around a read.
 
 ## See Also
 

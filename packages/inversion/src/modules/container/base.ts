@@ -1,6 +1,6 @@
-import { type TBindingKey, type TClass, type TNullable } from '@/common/types';
+import { type TBindingKey, type TClass, type TInjectTarget, type TNullable } from '@/common/types';
+import { ResolverUtility } from '@/common/utilities';
 import { Binding } from '../binding/binding';
-import { BindingKeys } from '../binding/common/constants';
 import { getError } from '../error';
 import { metadataRegistry } from '../registry/registry';
 import { AbstractContainer } from './abstract';
@@ -29,12 +29,6 @@ export abstract class BaseContainer extends AbstractContainer {
   /** Whether `startResolutionCounting` has ever run. A report read without it would name every binding, which is a wrong answer rather than an empty one. */
   protected hasStartedResolutionCounting = false;
 
-  /** The string each BOUND symbol is stored under: `Symbol('x')` twice is two keys, and both print as "Symbol(x)". */
-  protected symbolKeys = new Map<symbol, string>();
-
-  /** How many symbols have been bound per description, so a new one gets its suffix in one step. */
-  protected symbolDescriptionCounts = new Map<string, number>();
-
   /**
    * Nesting depth of the reads in progress. Past {@link CYCLE_CHECK_DEPTH} the keys are tracked, and
    * a key met again is a cycle: a real graph is far shallower, so the common read pays one counter.
@@ -51,85 +45,106 @@ export abstract class BaseContainer extends AbstractContainer {
     return metadataRegistry;
   }
 
+  /** A JavaScript caller can still pass a removed form (a symbol, `{ namespace, key }`): say what replaced it. */
+  private static assertKey<K>(opts: { key: K; caller: string }): K & string {
+    if (typeof opts.key === 'string') {
+      return opts.key;
+    }
+
+    throw getError({
+      message: `[${opts.caller}] A binding key is a string made by BindingKeys.build<T>({ namespace?, key }) | got: ${typeof opts.key} | a symbol and the { namespace, key } object are no longer keys`,
+    });
+  }
+
   /**
-   * The string a key is stored under, or `undefined` for a symbol that was never bound - a lookup
-   * never records one, so reading with throwaway symbols leaves nothing behind.
+   * The class form reads the key the REGISTRATION recorded, so a call-site override and an imperative
+   * `application.service(X)` both resolve. `@inject` takes a key or a class; metadata a framework
+   * writes may carry both, and then the class wins and the key is the fallback for a class nothing
+   * recorded - one bound by hand with `bind({ key }).toClass(X)`. An optional class with neither
+   * resolves to `undefined`, as an optional key would.
    */
-  protected toKeyString(opts: {
-    key: TBindingKey | { namespace: string; key: string };
-  }): string | undefined {
-    const { key } = opts;
+  protected resolveBindingKey(opts: {
+    key?: TBindingKey;
+    target?: TInjectTarget;
+    isOptional?: boolean;
+    /** Whose declaration this is, as the messages name it: a class, or the container for a `get`. */
+    owner: string;
+    at: string;
+  }): TBindingKey | undefined {
+    const { key, target: declared, isOptional = false, owner, at } = opts;
 
-    switch (typeof key) {
-      case 'string': {
-        return key;
-      }
-      case 'symbol': {
-        return this.symbolKeys.get(key);
-      }
-      case 'object': {
-        return BindingKeys.build(key);
-      }
-      default: {
-        throw getError({
-          message: `[getBinding] Invalid binding key type | opts: ${String(key)} | allowed: [string, symbol, { namespace: string, key: string }]`,
-        });
-      }
-    }
-  }
-
-  /** A bound symbol's own string: its description, suffixed (`Symbol(x)#2`) when another symbol holds it. */
-  protected bindSymbolKey(opts: { key: symbol }): string {
-    const { key } = opts;
-
-    const known = this.symbolKeys.get(key);
-
-    if (known !== undefined) {
-      return known;
+    if (declared === undefined && key !== undefined) {
+      return key;
     }
 
-    const description = key.toString();
-    const count = (this.symbolDescriptionCounts.get(description) ?? 0) + 1;
-    this.symbolDescriptionCounts.set(description, count);
+    if (declared === undefined) {
+      throw getError({
+        message: `[${owner}] ${at} has neither an @inject key nor a class`,
+      });
+    }
 
-    const keyStr = count === 1 ? description : `${description}#${count}`;
-    this.symbolKeys.set(key, keyStr);
+    const target = ResolverUtility.resolveInjectTarget({ target: declared });
 
-    return keyStr;
+    if (target === undefined) {
+      throw getError({
+        message: `[${owner}] ${at} names a function that did not return a class`,
+      });
+    }
+
+    const recorded = this.getMetadataRegistry().getBindingKey({ target }) ?? key;
+
+    if (recorded === undefined && isOptional) {
+      return undefined;
+    }
+
+    if (recorded === undefined) {
+      throw getError({
+        message: `[${owner}] ${at} names '${target.name}', which is not registered as an artifact | Decorate it (@service, @repository, ...) or register it on the application before it is injected`,
+        extra: { unregisteredClass: target.name },
+      });
+    }
+
+    // A same-name class records the same derived key (a library's own copy of a class the application registers): resolving it would hand back the OTHER class without a word.
+    const bound = this.getBinding({ key: recorded })?.boundClass();
+
+    if (bound && bound !== target && !(bound.prototype instanceof target)) {
+      throw getError({
+        message: `[${owner}] ${at} names '${target.name}', but '${String(recorded)}' is bound to a different class named '${bound.name}' | Two classes share one name and so one key - rename one, re-export the registered one, or inject by key`,
+      });
+    }
+
+    return recorded;
   }
 
-  override bind<T>(opts: { key: TBindingKey }): Binding<T> {
+  override bind<T>(opts: { key: TBindingKey<T> }): Binding<T>;
+  override bind(opts: { key: TBindingKey }): Binding;
+  override bind<T>(opts: { key: TBindingKey<T> }): Binding<T> {
     const { key } = opts;
-    const keyStr = typeof key === 'symbol' ? this.bindSymbolKey({ key }) : key;
-    const binding = new Binding<T>({ key: keyStr });
-    this.bindings.set(keyStr, binding);
+    BaseContainer.assertKey({ key, caller: 'bind' });
+    const binding = new Binding<T>({ key });
+    this.bindings.set(key, binding);
 
     return binding;
   }
 
   override isBound(opts: { key: TBindingKey }): boolean {
-    const keyStr = this.toKeyString({ key: opts.key });
+    BaseContainer.assertKey({ key: opts.key, caller: 'isBound' });
 
-    return keyStr !== undefined && this.bindings.has(keyStr);
+    return this.bindings.has(opts.key);
   }
 
-  override getBinding<T>(opts: {
-    key: TBindingKey | { namespace: string; key: string };
-  }): TNullable<Binding<T>> {
-    const keyStr = this.toKeyString({ key: opts.key });
+  override getBinding<T>(opts: { key: TBindingKey<T> }): TNullable<Binding<T>>;
+  override getBinding(opts: { key: TBindingKey }): TNullable<Binding>;
+  override getBinding<T>(opts: { key: TBindingKey<T> }): TNullable<Binding<T>> {
+    BaseContainer.assertKey({ key: opts.key, caller: 'getBinding' });
 
-    return keyStr === undefined ? undefined : this.bindings.get(keyStr);
+    return this.bindings.get(opts.key);
   }
 
   override unbind(opts: { key: TBindingKey }): boolean {
-    const { key } = opts;
-    const keyStr = this.toKeyString({ key });
+    BaseContainer.assertKey({ key: opts.key, caller: 'unbind' });
 
-    if (typeof key === 'symbol') {
-      this.symbolKeys.delete(key);
-    }
-
-    return keyStr !== undefined && this.bindings.delete(keyStr);
+    return this.bindings.delete(opts.key);
   }
 
   override set<T>(opts: { binding: Binding<T> }): void {
@@ -137,19 +152,40 @@ export abstract class BaseContainer extends AbstractContainer {
     this.bindings.set(binding.key, binding);
   }
 
+  override get<T>(
+    opts:
+      | { key: TBindingKey<T>; isOptional?: false }
+      | { target: TClass<T>; key?: never; isOptional?: false },
+  ): T;
+  override get<T>(
+    opts:
+      | { key: TBindingKey<T>; isOptional?: boolean }
+      | { target: TClass<T>; key?: never; isOptional?: boolean },
+  ): T | undefined;
+  override get(opts: { key: TBindingKey; isOptional?: boolean }): unknown;
   override get<T>(opts: {
-    key: TBindingKey | { namespace: string; key: string };
-    isOptional?: false;
-  }): T;
-  override get<T>(opts: {
-    key: TBindingKey | { namespace: string; key: string };
-    isOptional?: boolean;
-  }): T | undefined;
-  override get<T>(opts: {
-    key: TBindingKey | { namespace: string; key: string };
+    key?: TBindingKey<T>;
+    target?: TClass<T>;
     isOptional?: boolean;
   }): T | undefined {
-    const { key, isOptional = false } = opts;
+    const { target, isOptional = false } = opts;
+    // The class form is the key `@inject({ target })` would read, resolved by the same method with the same errors.
+    const resolved =
+      target === undefined
+        ? opts.key
+        : this.resolveBindingKey({
+            target,
+            isOptional,
+            owner: this.constructor.name,
+            at: 'get({ target })',
+          });
+
+    // An optional class nothing registered answers `undefined`; any other missing key is the JavaScript misuse `assertKey` names.
+    if (resolved === undefined && target !== undefined) {
+      return undefined;
+    }
+
+    const key = BaseContainer.assertKey({ key: resolved, caller: 'get' });
 
     const binding = this.getBinding<T>({ key });
 
@@ -191,11 +227,9 @@ export abstract class BaseContainer extends AbstractContainer {
     }
 
     if (!isOptional) {
-      const printed = typeof key === 'object' ? BindingKeys.build(key) : String(key);
-
       throw getError({
-        message: `Binding key: ${printed} is not bounded in context!`,
-        extra: { unboundKey: printed },
+        message: `Binding key: ${key} is not bounded in context!`,
+        extra: { unboundKey: key },
       });
     }
 
@@ -205,11 +239,12 @@ export abstract class BaseContainer extends AbstractContainer {
   override gets<T extends unknown[]>(opts: {
     bindings: {
       [K in keyof T]: {
-        key: TBindingKey | { namespace: string; key: string };
+        key: TBindingKey<T[K]>;
         isOptional?: boolean;
       };
     };
   }): { [K in keyof T]: T[K] | undefined } {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `map` answers an array of one type; each entry here has the type of the binding at its position
     return opts.bindings.map((opt) => this.get({ ...opt, isOptional: true })) as {
       [K in keyof T]: T[K] | undefined;
     };
@@ -275,7 +310,5 @@ export abstract class BaseContainer extends AbstractContainer {
 
   override reset(): void {
     this.bindings.clear();
-    this.symbolKeys.clear();
-    this.symbolDescriptionCounts.clear();
   }
 }

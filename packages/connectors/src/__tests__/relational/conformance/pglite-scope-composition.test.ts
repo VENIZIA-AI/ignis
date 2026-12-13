@@ -1,11 +1,11 @@
 import type { TScopeResolution } from './scope-resolution';
-import { PGlite } from '@electric-sql/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
@@ -23,6 +23,7 @@ import {
   type IVariantRecord,
 } from './scope-composition-cases';
 import type { TSameShape } from './table-shape';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** The access scope is ANDed with the caller's where on PGlite; the cases are shared with libsql. */
 const PRODUCT_TABLE = 'comp_product';
@@ -85,7 +86,11 @@ const ProductBase = ModelFactory.defineEntity({
   }),
 });
 
-@model({ type: 'entity', settings: { access: { resolve: () => productScope } } })
+@model({
+  name: PRODUCT_TABLE,
+  type: 'entity',
+  settings: { access: { resolve: () => productScope } },
+})
 class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
@@ -94,6 +99,7 @@ const VariantBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: VARIANT_TABLE,
   type: 'entity',
   settings: {
     access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) },
@@ -118,6 +124,7 @@ class Note extends NoteBase {}
 const ItemBase = ModelFactory.defineEntity({ table: itemTable });
 
 @model({
+  name: ITEM_TABLE,
   type: 'entity',
   settings: {
     access: { resolve: () => itemScope },
@@ -162,9 +169,9 @@ class CompositionDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSch
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -181,7 +188,7 @@ let notes: PGliteDefaultRepository<typeof noteTable>;
 let items: PGliteDefaultRepository<typeof itemTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${PRODUCT_TABLE} (id serial primary key, merchant_id text, region text not null, name text not null);

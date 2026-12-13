@@ -1,4 +1,4 @@
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -18,7 +18,7 @@ export class FilteredCases extends BaseTestCases {
       // Create test data
       const product = await productRepo.create({
         data: {
-          code: `SCOPE_FILTER_PROD_${ParseUtility.getUID()}`,
+          code: `SCOPE_FILTER_PROD_${UuidHelper.getInstance().v4()}`,
           name: 'Scoped Product',
           price: 100,
         },
@@ -26,10 +26,13 @@ export class FilteredCases extends BaseTestCases {
       });
 
       const channel1 = await saleChannelRepo.create({
-        data: { code: `SCOPE_FILTER_CH1_${ParseUtility.getUID()}`, name: 'Active Channel' },
+        data: { code: `SCOPE_FILTER_CH1_${UuidHelper.getInstance().v4()}`, name: 'Active Channel' },
       });
       const channel2 = await saleChannelRepo.create({
-        data: { code: `SCOPE_FILTER_CH2_${ParseUtility.getUID()}`, name: 'Inactive Channel' },
+        data: {
+          code: `SCOPE_FILTER_CH2_${UuidHelper.getInstance().v4()}`,
+          name: 'Inactive Channel',
+        },
       });
 
       await junctionRepo.createAll({
@@ -62,6 +65,7 @@ export class FilteredCases extends BaseTestCases {
         options: { shouldSkipDefaultFilter: true },
       });
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (productWithFiltered as any)?.saleChannelProducts ?? [];
       const activeChannels = saleChannelProducts.filter(
         (scp: any) => scp.saleChannel?.name === 'Active Channel',
@@ -109,7 +113,7 @@ export class FilteredCases extends BaseTestCases {
         options: { force: true },
       });
     } catch (error) {
-      this.context.logger.error('[CASE 7] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 7] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -125,7 +129,7 @@ export class FilteredCases extends BaseTestCases {
     try {
       const product = await productRepo.create({
         data: {
-          code: `SCOPE_ORDER_PROD_${ParseUtility.getUID()}`,
+          code: `SCOPE_ORDER_PROD_${UuidHelper.getInstance().v4()}`,
           name: 'Ordered Product',
           price: 100,
         },
@@ -134,9 +138,9 @@ export class FilteredCases extends BaseTestCases {
 
       const channels = await saleChannelRepo.createAll({
         data: [
-          { code: `SCOPE_ORDER_CH_A_${ParseUtility.getUID()}`, name: 'A Channel' },
-          { code: `SCOPE_ORDER_CH_B_${ParseUtility.getUID()}`, name: 'B Channel' },
-          { code: `SCOPE_ORDER_CH_C_${ParseUtility.getUID()}`, name: 'C Channel' },
+          { code: `SCOPE_ORDER_CH_A_${UuidHelper.getInstance().v4()}`, name: 'A Channel' },
+          { code: `SCOPE_ORDER_CH_B_${UuidHelper.getInstance().v4()}`, name: 'B Channel' },
+          { code: `SCOPE_ORDER_CH_C_${UuidHelper.getInstance().v4()}`, name: 'C Channel' },
         ],
       });
 
@@ -161,6 +165,7 @@ export class FilteredCases extends BaseTestCases {
         options: { shouldSkipDefaultFilter: true },
       });
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (productWithOrdered as any)?.saleChannelProducts ?? [];
 
       if (saleChannelProducts.length === 3) {
@@ -197,7 +202,7 @@ export class FilteredCases extends BaseTestCases {
         options: { force: true },
       });
     } catch (error) {
-      this.context.logger.error('[CASE 8] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 8] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -213,7 +218,7 @@ export class FilteredCases extends BaseTestCases {
     try {
       const product = await productRepo.create({
         data: {
-          code: `SCOPE_LIMIT_PROD_${ParseUtility.getUID()}`,
+          code: `SCOPE_LIMIT_PROD_${UuidHelper.getInstance().v4()}`,
           name: 'Limited Product',
           price: 100,
         },
@@ -222,11 +227,11 @@ export class FilteredCases extends BaseTestCases {
 
       const channels = await saleChannelRepo.createAll({
         data: [
-          { code: `SCOPE_LIMIT_CH_1_${ParseUtility.getUID()}`, name: 'Channel 1' },
-          { code: `SCOPE_LIMIT_CH_2_${ParseUtility.getUID()}`, name: 'Channel 2' },
-          { code: `SCOPE_LIMIT_CH_3_${ParseUtility.getUID()}`, name: 'Channel 3' },
-          { code: `SCOPE_LIMIT_CH_4_${ParseUtility.getUID()}`, name: 'Channel 4' },
-          { code: `SCOPE_LIMIT_CH_5_${ParseUtility.getUID()}`, name: 'Channel 5' },
+          { code: `SCOPE_LIMIT_CH_1_${UuidHelper.getInstance().v4()}`, name: 'Channel 1' },
+          { code: `SCOPE_LIMIT_CH_2_${UuidHelper.getInstance().v4()}`, name: 'Channel 2' },
+          { code: `SCOPE_LIMIT_CH_3_${UuidHelper.getInstance().v4()}`, name: 'Channel 3' },
+          { code: `SCOPE_LIMIT_CH_4_${UuidHelper.getInstance().v4()}`, name: 'Channel 4' },
+          { code: `SCOPE_LIMIT_CH_5_${UuidHelper.getInstance().v4()}`, name: 'Channel 5' },
         ],
       });
 
@@ -251,6 +256,7 @@ export class FilteredCases extends BaseTestCases {
         options: { shouldSkipDefaultFilter: true },
       });
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (productWithLimited as any)?.saleChannelProducts ?? [];
 
       if (saleChannelProducts.length === 2) {
@@ -276,7 +282,7 @@ export class FilteredCases extends BaseTestCases {
         options: { force: true },
       });
     } catch (error) {
-      this.context.logger.error('[CASE 9] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 9] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -292,7 +298,7 @@ export class FilteredCases extends BaseTestCases {
     try {
       const product = await productRepo.create({
         data: {
-          code: `FIELD_SEL_PROD_${ParseUtility.getUID()}`,
+          code: `FIELD_SEL_PROD_${UuidHelper.getInstance().v4()}`,
           name: 'Field Select Product',
           price: 100,
         },
@@ -300,7 +306,10 @@ export class FilteredCases extends BaseTestCases {
       });
 
       const channel = await saleChannelRepo.create({
-        data: { code: `FIELD_SEL_CH_${ParseUtility.getUID()}`, name: 'Field Select Channel' },
+        data: {
+          code: `FIELD_SEL_CH_${UuidHelper.getInstance().v4()}`,
+          name: 'Field Select Channel',
+        },
       });
 
       await junctionRepo.create({
@@ -330,6 +339,7 @@ export class FilteredCases extends BaseTestCases {
         options: { shouldSkipDefaultFilter: true },
       });
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const scp = (productWithFields as any)?.saleChannelProducts?.[0];
       const sc = scp?.saleChannel;
 
@@ -354,7 +364,7 @@ export class FilteredCases extends BaseTestCases {
       });
       await saleChannelRepo.deleteBy({ where: { id: channel.data.id }, options: { force: true } });
     } catch (error) {
-      this.context.logger.error('[CASE 12] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 12] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -367,7 +377,7 @@ export class FilteredCases extends BaseTestCases {
     const junctionRepo = this.context.saleChannelProductRepository;
     this.context.logCase('[CASE 15] Include With Where On Parent');
 
-    const testGroup = `WHERE_PARENT_${ParseUtility.getUID()}`;
+    const testGroup = `WHERE_PARENT_${UuidHelper.getInstance().v4()}`;
 
     try {
       const products = await productRepo.createAll({
@@ -403,6 +413,7 @@ export class FilteredCases extends BaseTestCases {
       });
 
       if (expensiveWithRelations.length === 1 && expensiveWithRelations[0].price === 1000) {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
         const hasChannel = (expensiveWithRelations[0] as any).saleChannelProducts?.length === 1;
 
         if (hasChannel) {
@@ -427,7 +438,7 @@ export class FilteredCases extends BaseTestCases {
 
       await saleChannelRepo.deleteBy({ where: { id: channel.data.id }, options: { force: true } });
     } catch (error) {
-      this.context.logger.error('[CASE 15] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 15] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

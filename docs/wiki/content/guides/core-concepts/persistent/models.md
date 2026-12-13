@@ -31,7 +31,7 @@ export type TUser = TEntityObject<typeof User>;
 **Key points:**
 
 - The table is a plain, exported drizzle table - drizzle-kit reads it for migrations
-- `TABLE_NAME` is read off the table, so the name `'User'` is written once
+- The SQL table name and schema are read from the table; the model's name is the class name unless `@model({ name })` is given
 - The id is a UUID v7 text key, from `PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } })`
 - `TEntityObject<typeof User>` is the row type
 
@@ -297,7 +297,7 @@ The handle carries the key's columns, typed as the table's properties, and the t
 
 ## Authorization Settings
 
-Declare your model's authorization principal directly in `@model` settings. The decorator auto-populates `AUTHORIZATION_SUBJECT` for type-safe references in route configs:
+Declare your model's authorization principal directly in `@model` settings. `AUTHORIZATION_SUBJECT` is a `string`: the decorator sets it from the principal you give, and a model without one answers its class name. Give a principal to any model a rule names (a minified build renames classes). Use it for type-safe references in route configs:
 
 ```typescript
 import { AuthorizationActions, model } from '@venizia/ignis';
@@ -334,7 +334,7 @@ The `@model` decorator accepts the following metadata:
 | Field | Type | Description |
 | :--- | :--- | :--- |
 | `type` | `'entity'` | Optional; `ModelTypes.ENTITY` is the only value and the default |
-| `tableName` | `string` | Optional explicit table name |
+| `name` | `string` | Optional model name (default: the class name). Not the SQL table name |
 | `migration.use` | `boolean` | Default `true`. `false` marks the model for your migration tooling to skip (see [Migrations](#migrations)) |
 | `settings.properties.hidden` | `string[]` | Properties excluded from all query results |
 | `settings.properties.stamped` | `ReadonlyArray<string> \| ReadonlySet<string>` | Properties the generated create and update bodies leave out (see below) |
@@ -346,14 +346,14 @@ The `@model` decorator accepts the following metadata:
 
 ## Migrations
 
-IGNIS generates no migrations. `drizzle-kit` reads the schema file you give it (`migration-schema.ts` in the examples) and writes the SQL; the framework only applies the files at startup. `migration: { use: false }` on a model is a marker in the public registry for tooling of yours that decides which models to migrate. IGNIS itself does not read it.
+IGNIS generates no migrations. `drizzle-kit` reads the schema file you give it (`migration-schema.ts` in the examples) and writes the SQL; the framework only applies the files at startup. `migration: { use: false }` on a model is a marker in the public registry for tooling of yours that decides which models to migrate. IGNIS itself does not read it. A model that leaves out `migration`, or its `use`, is migrated; `migration: false`, `null` or a `use` that is not a boolean throws when the class is declared.
 
 ```typescript
 // scripts/migrated-tables.ts
 import { MetadataRegistry } from '@venizia/ignis';
 import '@/models/entities'; // importing the models registers them
 
-const migrated = [...MetadataRegistry.getInstance().getAllModels()]
+const migrated = [...MetadataRegistry.getInstance().models.list()]
   .filter(([, entry]) => entry.metadata?.migration?.use !== false)
   .map(([tableName]) => tableName);
 

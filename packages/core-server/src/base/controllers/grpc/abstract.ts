@@ -1,5 +1,5 @@
-import type { ConnectRouter } from '@connectrpc/connect';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IAuthorizationSpec, IRpcMetadata } from '@venizia/ignis-kernel';
 import {
@@ -19,6 +19,8 @@ import type {
   IGrpcController,
   IGrpcControllerOptions,
   IGrpcDefineRouteOptions,
+  IGrpcLimits,
+  IGrpcNativeAdapterOptions,
   IRpcRegistration,
   TRpcHandler,
   TRpcMiddleware,
@@ -37,22 +39,33 @@ export abstract class AbstractGrpcController<
 {
   isConfigured = false;
 
+  /** The registered RPCs, keyed by the method name of the service. */
   definitions: Record<string, IRpcRegistration<RouteEnv>> = {};
 
   /** ConnectRPC service definition from @controller metadata. */
   service: ServiceType;
+  /** The mount path under the application's base path; `@controller`'s `path` wins over the constructor's. */
   path: string;
-  basePath: string = '';
   /** Assigned by GrpcComponent from its options, before configure(). Absent means the adapter resolves the peer itself. */
   connectRpcModule?: IConnectRpcModule;
   /** ConnectRPC interceptors, assigned by GrpcComponent from its options before configure(). Applied to every RPC this controller registers. */
-  interceptors?: unknown[];
+  interceptors?: Interceptor[];
+  /** Size limits, assigned by GrpcComponent from its options before configure(). */
+  limits?: IGrpcLimits;
+  /** Assigned by GrpcComponent when the native gRPC port is on, before configure(). */
+  native?: IGrpcNativeAdapterOptions;
+  /** Assigned by GrpcComponent before configure(): aborted when `stop()` runs out of time on the application port. */
+  shutdownTimeoutSignal?: AbortSignal;
+  /** The `/package.Service/Method` paths this controller serves; empty until configure(). */
+  rpcPaths: string[] = [];
+  /** The server's `idleTimeout` in seconds, assigned by GrpcComponent before configure(). */
+  idleTimeout?: number;
   router: Hono<RouteEnv, RouteSchema, BasePath>;
 
   constructor(opts: IGrpcControllerOptions) {
     super(opts);
 
-    const decoratorMetadata = MetadataRegistry.getInstance().getControllerMetadata({
+    const decoratorMetadata = MetadataRegistry.getInstance().controllers.metadata({
       target: new.target,
     });
 
@@ -69,10 +82,10 @@ export abstract class AbstractGrpcController<
     this.router = new Hono<RouteEnv, RouteSchema, BasePath>();
 
     if (decoratorMetadata?.transport === ControllerTransports.GRPC && decoratorMetadata.service) {
-      // Decorator metadata stores `service` as `unknown`; ServiceType is this class's own generic, resolved only by convention at the decorator site.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- decorator metadata keeps `service` as `unknown`; `ServiceType` is this class's generic, tied to it only at the decorator
       this.service = decoratorMetadata.service as ServiceType;
     } else {
-      // ServiceType is unconstrained (no `extends` bound), so `undefined` cannot be proven to overlap it - this is the "not yet resolved" sentinel until binding() configures it.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `ServiceType` is unbounded, so `undefined` cannot be shown to overlap it: the value is unset until `binding()`
       this.service = undefined as ServiceType;
     }
   }
@@ -90,6 +103,13 @@ export abstract class AbstractGrpcController<
     if (configs.authenticate) {
       const { strategies = [], mode = AuthenticationModes.ANY } = configs.authenticate;
 
+      // Refused, not skipped: a gate that names no strategy would leave the RPC public.
+      if (!Array.isArray(strategies) || strategies.length === 0) {
+        throw getError({
+          message: `[${this.constructor.name}] RPC "${configs.name}": authenticate names no strategy | name one in authenticate.strategies, or remove authenticate for a public RPC`,
+        });
+      }
+
       // Same boot-time guard the REST controller applies. Fixing only REST would leave every RPC
       // with a misspelled strategy name silently unreachable.
       AuthenticationStrategyRegistry.getInstance().reportUnregistered({
@@ -97,12 +117,10 @@ export abstract class AbstractGrpcController<
         scope: this.constructor.name,
       });
 
-      if (strategies.length > 0) {
-        const authMw = authenticateFn({ strategies, mode });
+      const authMw = authenticateFn({ strategies, mode });
 
-        // authMw is a Hono MiddlewareHandler built for raw Context<Env>; TRouteContext is a lightweight custom shape (different `json`/`req.valid` signatures), not a subtype - genuinely different context types bridged here.
-        mws.push((context, next) => authMw(context as any, next));
-      }
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the middleware is typed for Hono's `Context`; `TRouteContext` declares `json` and `req.valid` differently and is no subtype
+      mws.push((context, next) => authMw(context as any, next));
     }
 
     // Inject authorize middleware AFTER authenticate
@@ -113,7 +131,7 @@ export abstract class AbstractGrpcController<
 
       for (const spec of specs) {
         const authzMw = authorizeFn({ spec });
-        // Same TRouteContext-vs-Context<Env> bridge as authMw above.
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the middleware is typed for Hono's `Context`; `TRouteContext` declares `json` and `req.valid` differently and is no subtype
         mws.push((context, next) => authzMw(context as any, next));
       }
     }
@@ -128,7 +146,7 @@ export abstract class AbstractGrpcController<
 
   /** Registers RPC methods defined via @rpc/@unary/@serverStream/etc. decorators from the metadata registry. */
   registerRpcsFromRegistry(): void {
-    const rpcs = MetadataRegistry.getInstance().getRpcs({
+    const rpcs = MetadataRegistry.getInstance().controllers.grpc.rpcs({
       target: Object.getPrototypeOf(this),
     });
 
@@ -140,7 +158,7 @@ export abstract class AbstractGrpcController<
 
     for (const [methodName, rpcMetadata] of rpcs) {
       // Dynamic dispatch by decorator-recorded method name - the controller class has no static index signature, so this read cannot be typed narrower than `unknown`.
-      const handler = (this as Record<string | symbol, unknown>)[methodName];
+      const handler: unknown = Reflect.get(this, methodName);
 
       if (typeof handler !== 'function') {
         logger.warn('RPC method "%s" not found on controller', String(methodName));
@@ -150,6 +168,7 @@ export abstract class AbstractGrpcController<
       const configs = this.getRouteConfigs({ configs: rpcMetadata });
 
       this.bindRoute({ configs }).to({
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the method is found by its decorated name; it is checked to be a function, and its signature is the decorator's promise
         handler: (handler as TRpcHandler<unknown, unknown, RouteEnv>).bind(this),
       });
 
@@ -180,8 +199,13 @@ export abstract class AbstractGrpcController<
       controller: this,
       module: this.connectRpcModule,
       interceptors: this.interceptors,
+      limits: this.limits,
+      native: this.native,
+      shutdownTimeoutSignal: this.shutdownTimeoutSignal,
+      idleTimeout: this.idleTimeout,
     });
-    this.router.use('*', adapter.middleware);
+    this.rpcPaths = adapter.paths;
+    this.router.route('/', adapter.router);
 
     if (adapter.paths.length > 0) {
       logger.debug('Adapter paths: %j', adapter.paths);
@@ -192,7 +216,7 @@ export abstract class AbstractGrpcController<
   }
 
   /** Override to register RPCs using bindRoute or defineRoute. */
-  abstract binding(): ValueOrPromise<void>;
+  abstract binding(): TValueOrPromise<void>;
 
   /** Creates a fluent binding for registering an RPC (call .to() to attach handler). */
   abstract bindRoute(opts: { configs: IRpcMetadata }): IGrpcBindRouteOptions<RouteEnv>;

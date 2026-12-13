@@ -1,8 +1,9 @@
-import { type TNullable, type ValueOrPromise } from '@/common/types';
+import { type TNullable, type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { HfQueueHelper } from '@/modules/queue/internal/hf';
 import { type IPool, type IPoolControlOptions, type IPoolStats, type IPoolWaiter } from './common';
+import { ExecutionFrames } from '@/modules/execution';
 
 /** Single-borrower pool skeleton: subclasses override {@link create} (required) and optionally validateResource/resetResource/onDestroyResource. All resource-waiter pairing flows through ONE re-entrancy-guarded `dispatch()` loop; the waiter queue is {@link HfQueueHelper} - O(1), no shift/splice. */
 export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<T> {
@@ -28,20 +29,20 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
   // ----------------------------------------------------------------------------------------------------------
 
   /** Create one resource. Required. */
-  protected abstract create(): ValueOrPromise<T>;
+  protected abstract create(): TValueOrPromise<T>;
 
   /** Validate an idle resource just before hand-out; false → destroyed + replaced. Default: always valid. */
-  protected validateResource(_opts: { resource: T }): ValueOrPromise<boolean> {
+  protected validateResource(_opts: { resource: T }): TValueOrPromise<boolean> {
     return true;
   }
 
   /** Reset an idle resource before hand-out (e.g. clear state). Throw → resource discarded. Default: no-op. */
-  protected resetResource(_opts: { resource: T }): ValueOrPromise<void> {
+  protected resetResource(_opts: { resource: T }): TValueOrPromise<void> {
     return undefined;
   }
 
   /** Tear down a resource being removed from the pool. Default: no-op. */
-  protected onDestroyResource(_opts: { resource: T }): ValueOrPromise<void> {
+  protected onDestroyResource(_opts: { resource: T }): TValueOrPromise<void> {
     return undefined;
   }
 
@@ -132,7 +133,7 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
     this.safeDispatch({ action: 'warmup' });
   }
 
-  async use<R>(opts: { execution: (resource: T) => ValueOrPromise<R> }): Promise<R> {
+  async use<R>(opts: { execution: (resource: T) => TValueOrPromise<R> }): Promise<R> {
     const resource = await this.acquire();
 
     try {
@@ -209,7 +210,8 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
 
   /** Fire-and-forget dispatch with logged rejection; shared by all dispatch call sites. */
   private safeDispatch(opts: { action: string }): void {
-    this.dispatch().catch((error) => {
+    // The loop serves whoever waits, so it starts from nothing, not from the caller that happens to run it.
+    ExecutionFrames.root({ task: () => this.dispatch() }).catch((error) => {
       this.logger
         .for(this.dispatch.name)
         .warn('dispatch error | action: %s | Error: %s', opts.action, error);
@@ -227,8 +229,10 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
     try {
       while (this.waiterQueue.size > 0) {
         // Prefer a warm idle resource (LIFO) over creating a new one.
-        if (this.idle.length > 0) {
-          const resource = await this.takeIdleResource();
+        const idle = this.idle.pop();
+
+        if (idle !== undefined) {
+          const resource = await this.takeIdleResource({ resource: idle });
 
           if (resource === null) {
             continue; // bad idle resource was discarded → try the next one
@@ -257,9 +261,9 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
     }
   }
 
-  /** Pop an idle resource and validate+reset it; on ANY failure destroy it and return null (caller retries). */
-  private async takeIdleResource(): Promise<T | null> {
-    const resource = this.idle.pop() as T;
+  /** Validate and reset a resource just popped from the idle list; on ANY failure destroy it and return null (caller retries). */
+  private async takeIdleResource(opts: { resource: T }): Promise<T | null> {
+    const { resource } = opts;
     const logger = this.logger.for(this.takeIdleResource.name);
 
     let isValid: boolean;

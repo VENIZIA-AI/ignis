@@ -2,7 +2,7 @@
 type: Architecture
 title: Filter system
 description: The engine-neutral filter vocabulary, how FilterBuilder translates it into Drizzle, and why find() silently switches between two different Drizzle query APIs.
-resource: packages/connectors/src/relational/core/repositories/dialect/filter.ts
+resource: packages/connectors/src/relational/core/query/filter.ts
 tags: [architecture, filter, query, drizzle, postgres]
 ---
 
@@ -40,7 +40,9 @@ The zod schemas that validate a filter arriving over HTTP come in two layers. `p
 | Postgres array | `contains` (`@>`), `containedBy` (`<@`), `overlaps` (`&&`) |
 | Logical | `not`, `and`, `or` |
 
-**Timestamp operands (relational).** `FilterBuilder.buildWhereKeyConditions` (`connectors/src/relational/core/repositories/dialect/filter.ts`) parses the operand of a `where` key whose Drizzle column has `dataType === 'date'` (pg `timestamp`/`date` in `mode: 'date'`, SQLite `integer({ mode: 'timestamp' | 'timestamp_ms' })`) before it builds the condition, because the driver mapping calls `toISOString` (pg) or `getTime` (SQLite) on whatever it gets and a JSON request cannot carry a `Date`. `DateOperandUtility` (`dialect/internal/date-operand.ts`) does the parsing: a `Date`, a finite number (epoch ms) or a string in ISO 8601 (`YYYY-MM-DD`, or a date-time with `T` and `Z` or `+HH:mm`; a date-time with no zone is refused, since `Date` would read it in the host's zone) that names a real calendar date. The conversion covers the bare value, bare arrays, `eq`/`ne`/`neq`/`gt`/`gte`/`lt`/`lte`/`is`/`isn`, each element of `in`/`inq`/`nin` and both ends of `between`/`notBetween`, and recurses through `not`; `and`/`or` reach it through `toWhere`. `null` is kept (it is `IS NULL`, and a `null` list element stays SQL NULL). Anything else (locale string, numeric string, `NaN`, boolean, object, an invalid `Date`, `undefined`) is a 400 that names the table, the column and the accepted forms and echoes the value only through `EchoUtility.toSafeEcho` (cut at 64 characters). Not converted: a column with a custom driver type (`isoTimestamp`, `dataType: 'custom'`) or a string mode, a JSON path (its column is JSON, its operand text or a number), `like`-family and other operators, and the search tier. SQLite behaves as Postgres does.
+**Unknown operators (relational).** `toOperatorObject` reads an object as operators only when every key is one, so `FilterBuilder.assertKnownOperators` runs first (following `not`) and refuses with a 400 a plain object that mixes operators with other keys, on any column, and one with no operator key unless the column's `dataType` is `json` or `custom`. A JSON path refuses both. A date column is left to `DateOperandUtility`, which refuses every such object. The search dialects refuse an object value on their own.
+
+**Timestamp operands (relational).** `FilterBuilder.buildWhereKeyConditions` (`connectors/src/relational/core/query/filter.ts`) parses the operand of a `where` key whose Drizzle column has `dataType === 'date'` (pg `timestamp`/`date` in `mode: 'date'`, SQLite `integer({ mode: 'timestamp' | 'timestamp_ms' })`) before it builds the condition, because the driver mapping calls `toISOString` (pg) or `getTime` (SQLite) on whatever it gets and a JSON request cannot carry a `Date`. `DateOperandUtility` (`query/date-operand.ts`) does the parsing: a `Date`, a finite number (epoch ms) or a string in ISO 8601 (`YYYY-MM-DD`, or a date-time with `T` and `Z` or `+HH:mm`; a date-time with no zone is refused, since `Date` would read it in the host's zone) that names a real calendar date. The conversion covers the bare value, bare arrays, `eq`/`ne`/`neq`/`gt`/`gte`/`lt`/`lte`/`is`/`isn`, each element of `in`/`inq`/`nin` and both ends of `between`/`notBetween`, and recurses through `not`; `and`/`or` reach it through `toWhere`. `null` is kept (it is `IS NULL`, and a `null` list element stays SQL NULL). Anything else (locale string, numeric string, `NaN`, boolean, object, an invalid `Date`, `undefined`) is a 400 that names the table, the column and the accepted forms and echoes the value only through `EchoUtility.toSafeEcho` (cut at 64 characters). Not converted: a column with a custom driver type (`isoTimestamp`, `dataType: 'custom'`) or a string mode, a JSON path (its column is JSON, its operand text or a number), `like`-family and other operators, and the search tier. SQLite behaves as Postgres does.
 
 `Sorts` carries `asc`/`desc`. `DEFAULT_LIMIT` is `10` - `find()` applies `filter.limit ?? getDefaultLimit() ?? DEFAULT_LIMIT`, so an unbounded query is not the default.
 
@@ -98,19 +100,19 @@ Do not enable `PRAGMA case_sensitive_like=ON` on a SQLite datasource: it makes `
 
 ## Translation
 
-`FilterBuilder` (`packages/connectors/src/relational/core/repositories/dialect/filter.ts`) turns a filter into Drizzle pieces: `toWhere()`, `toOrderBy()`, `toInclude()`, plus column selection. It is **abstract** and emits no engine-specific SQL: `operators`, `buildJsonWhereCondition` and `buildJsonOrderBy` are all `protected abstract`, so every engine subclasses to supply its operator table and its own JSON extraction syntax. It has zero `drizzle-orm/pg-core` imports.
+`FilterBuilder` (`packages/connectors/src/relational/core/query/filter.ts`) turns a filter into Drizzle pieces: `toWhere()`, `toOrderBy()`, `toInclude()`, plus column selection. It is **abstract** and emits no engine-specific SQL: `operators`, `buildJsonWhereCondition` and `buildJsonOrderBy` are all `protected abstract`, so every engine subclasses to supply its operator table and its own JSON extraction syntax. It has zero `drizzle-orm/pg-core` imports.
 
 Three classes, in a line:
 
 | Class | Declared in | Adds |
 |---|---|---|
-| `FilterBuilder` (abstract) | `packages/connectors/src/relational/core/repositories/dialect/filter.ts` | The whole `where`/`order`/`include`/columns walk; `operators` and both JSON extractions left abstract |
-| `PostgresFilterBuilder` | `packages/connectors/src/relational/postgres/repositories/dialect/filter.ts` | `operators` returns `PostgresQueryOperators.FNS`, plus the `#>>`/`#>` extractions and the `::numeric` guard cast |
-| `PostgresQueryDialect` | `packages/connectors/src/relational/postgres/repositories/dialect/query-dialect.ts` | `implements IRelationalQueryDialect`; adds `transformUpdate()`/`toUpdateData()`, backed by `UpdateBuilder` |
+| `FilterBuilder` (abstract) | `packages/connectors/src/relational/core/query/filter.ts` | The whole `where`/`order`/`include`/columns walk; `operators` and both JSON extractions left abstract |
+| `PostgresFilterBuilder` | `packages/connectors/src/relational/postgres/query/filter.ts` | `operators` returns `PostgresQueryOperators.FNS`, plus the `#>>`/`#>` extractions and the `::numeric` guard cast |
+| `PostgresQueryDialect` | `packages/connectors/src/relational/postgres/query/dialect.ts` | `implements IRelationalQueryDialect`; adds `transformUpdate()`/`toUpdateData()`, backed by `UpdateBuilder` |
 
-SQLite mirrors the last two: `SqliteFilterBuilder` (`packages/connectors/src/relational/sqlite/repositories/dialect/filter.ts`) supplies `SqliteQueryOperators.FNS` plus `json_extract` path syntax, and `SqliteQueryDialect` backs its update transform with `SqliteUpdateBuilder` (`json_set`).
+SQLite mirrors the last two: `SqliteFilterBuilder` (`packages/connectors/src/relational/sqlite/query/filter.ts`) supplies `SqliteQueryOperators.FNS` plus `json_extract` path syntax, and `SqliteQueryDialect` backs its update transform with `SqliteUpdateBuilder` (`json_set`).
 
-The update transform has the same two-tier shape: `RelationalUpdateBuilder` (`packages/connectors/src/relational/core/repositories/dialect/update.ts`) is abstract with one abstract member, `composeJsonSet()`, and each engine overrides only that.
+The update transform has the same two-tier shape: `RelationalUpdateBuilder` (`packages/connectors/src/relational/core/query/update.ts`) is abstract with one abstract member, `composeJsonSet()`, and each engine overrides only that.
 
 **Export placement matters.** `FilterBuilder` resolves only from `@venizia/ignis-connectors/relational`. `PostgresFilterBuilder` resolves from `@venizia/ignis` and `@venizia/ignis-connectors/postgres`. There is no `FilterBuilder` alias in the Postgres tier - it would publish two different classes under one name across sibling sub-paths.
 
@@ -118,7 +120,7 @@ A repository never constructs any of them; it asks its datasource for `getQueryD
 
 ## The dual query API
 
-`find()` and `findOne()` pick their execution path from the filter itself:
+`find()` and `findOne()` pick their execution path from the filter merged with the model's default filter. A locked `findOne` is the exception: it is chosen by the caller's own filter, so the default `fields` and `include` do not apply to it:
 
 ```typescript
 protected canUseCoreAPI(filter: TFilter<DataObject>): boolean {
@@ -130,6 +132,7 @@ protected canUseCoreAPI(filter: TFilter<DataObject>): boolean {
 
 - **Core API** (`connector.select().from(table).$dynamic()`) - roughly 15-20% faster, but supports neither relations nor field selection. This is the path that supports row-level locking (`.for(strength, config)`).
 - **Query API** (`connector.query.<table>.findMany()`) - supports relations (`include`) and field selection (`fields`).
+  A `fields` selection with no `true` entry puts no `columns` key in the built query, so every visible column is read.
 
 The switch is automatic and invisible to the caller, which is why lock options are rejected when `include`/`fields` force the Query API: `validateLockOptions()` throws rather than dropping the lock.
 
@@ -141,7 +144,8 @@ Any `where` key containing `.` or `[` is treated as a JSON path (`JsonPathUtilit
 2. **Path components are validated.** `JSON_PATH_PATTERN` allows identifiers, kebab-case, and array indices; anything else throws. This is what keeps a caller-supplied path out of the generated SQL as an injection vector.
 3. **Where extraction is text, numeric operands need a cast.** Postgres `#>>` yields text; comparing it to a number without a cast produces `operator does not exist: text = integer`. `jsonNeedsNumericCast()` decides this from the operand: true for any numeric comparison (`gt`/`gte`/`lt`/`lte`/`between`/`notBetween` with numbers), and true for `eq`/`ne`/`neq` with a number operand or `in`/`inq`/`nin` with an all-number array. A mixed-type array is *not* cast. It only picks between the two extractions the engine passed in, so `SqliteFilterBuilder` returns `false` and `json_extract` stays cast-free - including under `not`, which routes through the same predicate rather than testing `typeof` itself.
 4. **The column renders through the Drizzle column object, not a hand-quoted name.** `buildJsonWhereCondition`/`buildJsonOrderBy` build one flat `sql.fromList([...])` node - the Drizzle column chunk plus `StringChunk`s for the operator, path and (on Postgres) the cast guard - rather than a nested `sql\`...\`` template, because every nested `SQL` level costs a render pass. The column chunk is qualified with the table - or the query alias, on an included relation - exactly like a plain key. Only the path (`'{"a","b"}'`, `'$."a"."b"'`) stays raw text - Postgres quotes every element, because an unquoted `NULL` element is SQL NULL, built only from segments `JsonPathUtility.validateJsonPathComponents` already passed. A test asserting the exact rendered SQL string sees the qualifier too.
-5. **A rejected key is escaped in the error message.** `Column NOT FOUND`, `Invalid JSON path component` and the search `Field NOT FOUND` quote the key through the internal `EchoUtility.toSafeEcho` (connectors `common/internal`); `parseOrderEntry` escapes on top of `JSON.stringify`. C0, DEL, C1, U+2028 and U+2029 become `\uXXXX`, so a crafted key cannot split a log line.
+5. **An update writes a column one way.** `RelationalUpdateBuilder.transform` refuses (400) a column given whole and by a path.
+6. **A rejected key is escaped in the error message.** `Column NOT FOUND`, `Invalid JSON path component` and the search `Field NOT FOUND` quote the key through the internal `EchoUtility.toSafeEcho` (connectors `common/internal`); `parseOrderEntry` escapes on top of `JSON.stringify`. C0, DEL, C1, U+2028 and U+2029 become `\uXXXX`, so a crafted key cannot split a log line.
 
 As of 2026-09-26, one layer up from these catches typos before the query ever runs:
 `TJsonPathKey<T>` in [filter](/packages/filter.md) type-checks the column part of a JSON-path key

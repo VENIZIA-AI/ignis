@@ -1,12 +1,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { datasource, model, repository, RelationTypes } from '@venizia/ignis-kernel';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { createTableRelationsHelpers, getTableName, is, One } from 'drizzle-orm';
 import { pgTable, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import {
@@ -20,6 +20,7 @@ import type { TEntityObject } from '@/relational/postgres/models';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
@@ -144,9 +145,9 @@ class EntityFactoryDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite>
     this.client = client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -209,9 +210,9 @@ class OrphanDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
     super({ name: OrphanDataSource.name, config: {} });
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 }
@@ -249,9 +250,9 @@ class LoneDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
     super({ name: LoneDataSource.name, config: {} });
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 }
@@ -283,9 +284,9 @@ class StrayDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
     super({ name: StrayDataSource.name, config: {} });
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 }
@@ -294,8 +295,8 @@ class StrayDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
 class StrayOwnerRepository extends PGliteRepository<typeof StrayOwnerTable, StrayDataSource> {}
 
 describe('ModelFactory.defineEntity - the class', () => {
-  test('takes TABLE_NAME from the table, so the name is stated once', () => {
-    expect(EntityPolicy.TABLE_NAME).toBe('EntityPolicy');
+  test('reads the table from Drizzle, so it is stated once', () => {
+    expect(EntityPolicy.getTableConfig().name).toBe('EntityPolicy');
     expect(getTableName(EntityPolicy.schema)).toBe('EntityPolicy');
     expect(new EntityPolicy().name).toBe('EntityPolicy');
   });
@@ -700,7 +701,7 @@ describe('defineEntity end to end on PGlite', () => {
   let policyId: string;
 
   beforeAll(async () => {
-    client = new PGlite();
+    client = EmptyPGlite.create();
     await client.waitReady;
     await client.exec(`
       CREATE TABLE "EntityPolicy" (id text primary key, title text not null, secret text);

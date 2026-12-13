@@ -694,6 +694,22 @@ describe('AppErrorMiddleware - the thrown error picks its own log level', () => 
     expect(levels).toEqual(['error']);
   });
 
+  test.each([401, 403, 404])('a %i without a logLevel logs at warn', async (statusCode) => {
+    const levels = await runWith(() => {
+      throw getError({ message: 'refused', statusCode });
+    });
+
+    expect(levels).toEqual(['warn']);
+  });
+
+  test('an error of another library with such a status logs at error', async () => {
+    const levels = await runWith(() => {
+      throw Object.assign(new Error('upstream'), { statusCode: 403 });
+    });
+
+    expect(levels).toEqual(['error']);
+  });
+
   test('a plain (non-ApplicationError) throw logs at error', async () => {
     const levels = await runWith(() => {
       throw new TypeError('unexpected');
@@ -828,5 +844,52 @@ describe('AppErrorMiddleware - the logged error is summarized, not dumped raw', 
     expect(block).toContain('name: TypeError');
     expect(block).toContain('stack:');
     expect(block).toContain(' at ');
+  });
+});
+
+describe('database client errors - the message code', () => {
+  test('production: a unique violation answers its code and none of the driver data', async () => {
+    const res = await mount({
+      thrower: () => {
+        throw new Error('Failed query: insert into "users"', {
+          cause: Object.assign(new Error('duplicate key value'), {
+            code: '23505',
+            detail: 'Key (email)=(someone@example.com) already exists.',
+            table: 'users',
+            column: 'email',
+            constraint: 'users_email_key',
+          }),
+        });
+      },
+    }).request('/x', undefined, { NODE_ENV: 'production' });
+
+    expect(res.status).toBe(400);
+    const text = await res.text();
+    expect(JSON.parse(text).normalized).toEqual({
+      text: 'Unique constraint violation',
+      code: 'core.database.unique_violation',
+      args: {},
+    });
+
+    for (const secret of ['someone@example.com', 'users', 'email', 'insert into']) {
+      expect(text.replace('http://localhost/x', '')).not.toContain(secret);
+    }
+  });
+
+  test('a typed application error over a driver error keeps its own code', async () => {
+    const res = await mount({
+      thrower: () => {
+        throw getError({
+          statusCode: HTTP.ResultCodes.RS_4.Conflict,
+          message: 'Taken',
+          messageCode: 'app.user.email_taken',
+          cause: Object.assign(new Error('d'), { code: '23505' }),
+        });
+      },
+    }).request('/x');
+
+    expect(res.status).toBe(409);
+    const body = await readJson(res);
+    expect(body.normalized.code).toBe('app.user.email_taken');
   });
 });

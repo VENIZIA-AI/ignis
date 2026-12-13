@@ -22,16 +22,20 @@ import {
   JOSEStandards,
   JWSAuthenticationStrategy,
   TJWTTokenServiceOptions,
-  ValueOrPromise,
+  TValueOrPromise,
 } from '@venizia/ignis';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 export class Application extends BaseApplication {
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
       standard: JOSEStandards.JWS,
       options: {
-        jwtSecret: process.env.APP_ENV_JWT_SECRET!,
-        getTokenExpiresFn: () => Number(process.env.APP_ENV_JWT_EXPIRES_IN || 86400),
+        jwtSecret: AppEnvs.getRequired('APP_ENV_JWT_SECRET'),
+        getTokenExpiresFn: () => AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
+          transform: raw => Parser.toNumber({ input: raw }),
+          defaultValue: 86400,
+        }),
         claims: { issuer: 'my-api', audience: 'my-api' },
       },
     });
@@ -78,11 +82,16 @@ const SECURE_ROUTE = {
 **Configure JWS (symmetric JWT).** One shared secret signs and verifies.
 
 ```typescript
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+
 this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
   standard: JOSEStandards.JWS,
   options: {
-    jwtSecret: process.env.APP_ENV_JWT_SECRET!,
-    getTokenExpiresFn: () => Number(process.env.APP_ENV_JWT_EXPIRES_IN || 86400),
+    jwtSecret: AppEnvs.getRequired('APP_ENV_JWT_SECRET'),
+    getTokenExpiresFn: () => AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
+      transform: raw => Parser.toNumber({ input: raw }),
+      defaultValue: 86400,
+    }),
     claims: { issuer: 'my-api', audience: 'my-api' },
   },
 });
@@ -93,6 +102,8 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
 **Configure JWKS Issuer (asymmetric JWT, microservice-friendly).** Signs with a private key, serves the public key at `/certs`.
 
 ```typescript
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+
 this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
   standard: JOSEStandards.JWKS,
   options: {
@@ -100,7 +111,10 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
     algorithm: 'ES256',
     keys: { driver: JWKSKeyDrivers.FILE, format: JWKSKeyFormats.PEM, private: './keys/private.pem', public: './keys/public.pem' },
     kid: 'my-key-id-1',
-    getTokenExpiresFn: () => Number(process.env.APP_ENV_JWT_EXPIRES_IN || 86400),
+    getTokenExpiresFn: () => AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
+      transform: raw => Parser.toNumber({ input: raw }),
+      defaultValue: 86400,
+    }),
     claims: { issuer: 'https://auth.example.com', audience: 'my-api' },
   },
 });
@@ -109,12 +123,12 @@ this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS })
 **Add Basic auth.** Provide a `verifyCredentials` callback. It becomes the `'basic'` strategy's source of truth.
 
 ```typescript
-import { CredentialHelper } from '@venizia/ignis-helpers';
+import { CredentialUtility } from '@venizia/ignis-helpers';
 
 this.bind<TBasicTokenServiceOptions>({ key: AuthenticateBindingKeys.BASIC_OPTIONS }).toValue({
   verifyCredentials: async ({ credentials, context }) => {
     const user = await userRepo.findByUsername(credentials.username);
-    if (user && await CredentialHelper.verify({ password: credentials.password, hash: user.passwordHash })) {
+    if (user && await CredentialUtility.verify({ password: credentials.password, hash: user.passwordHash })) {
       return { userId: user.id, roles: user.roles };
     }
     return null;
@@ -131,7 +145,7 @@ this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTION
   useAuthController: true,
   controllerOpts: {
     restPath: '/auth',
-    serviceKey: BindingKeys.build({ namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name }),
+    serviceKey: BindingKeys.build<unknown>({ namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name }),
   },
 });
 ```
@@ -155,7 +169,7 @@ import { AuthModelColumns, PostgresIdEnricher, PostgresTzEnricher } from '@veniz
 export const users = pgTable('users', {
   ...PostgresIdEnricher.generateColumnDefs(),
   ...PostgresTzEnricher.generateColumnDefs(),
-  ...AuthModelColumns.buildUser(),
+  ...AuthModelColumns.buildUser({ idType: 'number' }),
   username: text('username').unique().notNull(),
 });
 ```
@@ -171,7 +185,7 @@ export const users = pgTable('users', {
 
 **Files:**
 
-- [`packages/core-server/src/components/auth/authenticate/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/component.ts) - `AuthenticateComponent`
+- [`packages/core-server/src/components/auth/authenticate/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/component/component.ts) - `AuthenticateComponent`
 - [`packages/kernel/src/base/auth/authenticate/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/types/index.ts) - all option interfaces
 - [`packages/kernel/src/base/auth/authenticate/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/keys.ts) - `AuthenticateBindingKeys`
 - [`packages/kernel/src/base/auth/authenticate/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/constants/index.ts) - `Authentication`, `JOSEStandards`, `JWKSModes`, `JWKSKeyDrivers`, `JWKSKeyFormats`

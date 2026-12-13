@@ -10,22 +10,26 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Package: [helpers](/packages/helpers.md).
 
-**48 helper classes across 18 modules, 12 utilities.**
+**47 helper classes across 22 modules, 6 utilities.**
 
 ## Modules
 
 | Module | Classes |
 |---|---|
+| `base/` | `BaseHelper` |
 | `cron/` | `CronHelper` |
-| `crypto/` | `CredentialHelper` |
+| `crypto/` | _(see source)_ |
 | `env/` | _(see source)_ |
 | `error/` | _(see source)_ |
+| `execution/` | _(see source)_ |
 | `logger/` | _(see source)_ |
 | `network/` | `AbstractNetworkFetchableHelper` |
+| `numeric/` | _(see source)_ |
+| `parser/` | _(see source)_ |
 | `pool/` | `AbstractPoolHelper` · `BasePoolHelper` |
 | `queue/` | `BaseKafkaHelper` · `BullMQHelper` · `HfQueueHelper` · `KafkaAdminHelper` · `KafkaConsumerHelper` · `KafkaProducerHelper` · `KafkaSchemaRegistryHelper` · `MQTTClientHelper` · `SequentialQueueHelper` |
 | `redis/` | `AbstractRedisHelper` · `RedisClusterHelper` · `RedisSentinelHelper` · `RedisSingleHelper` |
-| `retry/` | `RetryHelper` |
+| `retry/` | _(see source)_ |
 | `secrets/` | `AbstractSecretsHelper` · `DotenvVaultHelper` · `HashiCorpVaultHelper` · `SystemEnvsHelper` |
 | `slug/` | `SlugHelper` |
 | `socket/` | `SocketIOClientHelper` · `SocketIOServerHelper` · `WebSocketDeliveryHelper` · `WebSocketServerHelper` |
@@ -37,4 +41,4 @@ generated:
 
 ## Utilities
 
-`build-info` · `echo` · `error` · `form-body` · `hr-time` · `module` · `parse` · `performance` · `project-root` · `promise` · `record` · `request`
+`echo` · `form-body` · `module` · `performance` · `request` · `retry`

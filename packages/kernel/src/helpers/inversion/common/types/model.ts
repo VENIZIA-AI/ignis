@@ -1,4 +1,4 @@
-import type { AbstractEntity, TModelType } from '@/base/models';
+import type { AbstractEntity, TModelType, TVirtualColumnType } from '@/base/models';
 import type {
   ScopeFilters,
   ScopeThrough,
@@ -10,6 +10,7 @@ import type {
 } from '@/base/repositories';
 import type { TClass, TNullable, TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type { IArtifactRegistrationOptions } from './artifact';
+import type { IExecutionFrame } from '@venizia/ignis-helpers/core';
 
 /** The `authorize` settings of a model. */
 export interface IModelAuthorizeSettings {
@@ -80,7 +81,7 @@ export interface IModelAccessSettings {
    * internal operator, a caller the application has decided sees everything); or null/undefined
    * when this caller's scope cannot be determined at all.
    *
-   * Receives `{ operation }`: the one concrete operation the call performs (`ScopeOperations.READ`,
+   * Receives `{ operation, scope }`: the one concrete operation the call performs (`ScopeOperations.READ`,
    * `CREATE`, `UPDATE` or `DELETE`, never a group), so one function can answer a wide scope for a
    * read and a narrow one for a write. A read, and an included relation, pass `READ`; a create passes
    * `CREATE`; an update passes `UPDATE` for the payload check and for choosing the rows to update; a
@@ -90,6 +91,8 @@ export interface IModelAccessSettings {
    */
   resolve: (context: {
     operation: TScopeOperation;
+    /** The current execution frame, or `undefined` outside every frame. A system frame never reaches `resolve`. */
+    scope?: IExecutionFrame;
   }) => TNullable<TWhere> | typeof ScopeFilters.UNRESTRICTED;
 
   /**
@@ -187,15 +190,27 @@ export interface IModelQuerySettings {
   };
 }
 
+/** A column the server computes: named by a client in `fields`, read only, never selected unless named. */
+export interface IVirtualColumn {
+  /** The expression, built with the model's own table; it is evaluated inside the query that reads the row. */
+  sql: (opts: { table: Readonly<Record<string, unknown>> }) => unknown;
+
+  /** How the value is decoded; any other type is refused at boot. */
+  type: TVirtualColumnType;
+}
+
 /** Property groups of `@model` settings. */
 export interface IModelProperties {
   /** Properties excluded from all query results at SQL level. */
   hidden?: string[];
 
+  /** Computed columns by name. A client reads one by naming it in `fields`; it cannot filter or order by it. */
+  virtual?: Record<string, IVirtualColumn>;
+
   /**
    * Properties the server fills on every write, which a generated create or update body leaves out.
    *
-   * @default AuditFields.SCHEME_SET
+   * @default AuditFields.values()
    */
   stamped?: ReadonlyArray<string> | ReadonlySet<string>;
 }
@@ -240,7 +255,14 @@ export interface IModelMetadata extends IArtifactRegistrationOptions {
    * @default ModelTypes.ENTITY
    */
   type?: TModelType;
-  tableName?: string;
+
+  /**
+   * The key of the model in the registry, and the name of its entity. The SQL table name and schema are not named here: they
+   * are read from the entity's Drizzle table (`entry.table`).
+   *
+   * @default the class name
+   */
+  name?: string;
 
   /** Migration marker for consumer tooling that reads the public registry. */
   migration?: IModelMigrationSettings;
@@ -248,9 +270,16 @@ export interface IModelMetadata extends IArtifactRegistrationOptions {
   settings?: IModelSettings;
 }
 
-/** Static members an entity class carries: its `schema` and its `relations` (value or resolver). */
+/** The table a model reads, as its entity states it: the SQL name and the schema (undefined for the default one). */
+export interface IModelTable {
+  readonly name: string;
+  readonly schema?: string;
+}
+
+/** Static members an entity class carries: its `schema`, its `table` and its `relations` (value or resolver). */
 export interface IEntityStatics {
   schema?: unknown;
+  table?: IModelTable;
   relations?: TValueOrResolver<Array<unknown>>;
 }
 
@@ -269,9 +298,12 @@ export interface IModelRegistryEntry<Model extends AbstractEntity = AbstractEnti
   metadata: IModelMetadata;
   schema: unknown;
 
+  /** The table of the entity, read once when the model registers; undefined when the entity has no Drizzle table. */
+  table?: IModelTable;
+
   /** Lazy resolver to avoid circular deps. Resolved when DataSource builds schema. */
   relationsResolver?: TValueOrResolver<Array<unknown>>;
 
-  /** Cache populated on first buildSchema() call. */
+  /** Cache populated on first `datasources.schema()` call. */
   _builtRelations?: unknown;
 }

@@ -15,12 +15,12 @@ Every error condition the WebSocket component and helper can raise, plus fixes f
 | `"Invalid message format"` | Client sent non-JSON data | `error` event |
 | `"Already authenticated"` | Client sent `authenticate` while state was not `UNAUTHORIZED` | `error` event |
 | `"Not authenticated"` | Client sent a non-`authenticate`, non-`heartbeat` event while unauthenticated | `error` event |
-| `"Authentication failed"` | `authenticateFn` returned `null`/`false` | `error` event + close `4003` |
-| `"Authentication error"` | `authenticateFn` threw | `error` event + close `4003` |
-| `"Encryption handshake failed"` | `handshakeFn` returned `null`/`false` | `error` event + close `4004` |
-| Close `4004` (no error event) | `requireEncryption: true` but no `handshakeFn` configured | close `4004` only |
+| `"Authentication failed"` | The data is not an object, `AUTH_SCHEMA` refused it, or `authenticate.fn` returned `null`/`false` | `error` event + close `4003` |
+| `"Authentication error"` | `authenticate.fn` threw | `error` event + close `4003` |
+| `"Encryption handshake failed"` | `handshake.fn` returned `null`/`false` | `error` event + close `4004` |
+| Close `4004` (no error event) | `requireEncryption: true` but no `handshake.fn` configured | close `4004` only |
 | Close `4001` | Auth timeout - no `authenticate` sent within `authTimeout` | close `4001` only |
-| Close `4001` | Auth in-progress timeout - `authenticateFn`/`handshakeFn` slower than `authTimeout * 3` | close `4001` only |
+| Close `4001` | Auth in-progress timeout - `authenticate.fn`/`handshake.fn` slower than `authTimeout * 3` | close `4001` only |
 | Close `4002` | Heartbeat timeout - no messages within `heartbeatTimeout` | close `4002` only |
 | Close `1001` | Server shutdown (`wsHelper.shutdown()`) | close `1001` only |
 | `"Invalid redis connection!"` | Constructor: `redisConnection` is falsy | thrown `Error` (startup) |
@@ -31,7 +31,7 @@ Every error condition the WebSocket component and helper can raise, plus fixes f
 | Method | Condition | Error Message |
 |--------|-----------|---------------|
 | `binding()` | `application` is falsy | `"[binding] Invalid application to bind WebSocketComponent"` |
-| `resolveBindings()` | `REDIS_CONNECTION` fails `isRedisHelper()` | `"[WebSocketComponent][resolveBindings] Invalid instance of redisConnection ..."` |
+| `resolveBindings()` | `REDIS_CONNECTION` fails `AbstractRedisHelper.isRedisHelper()` | `"[WebSocketComponent][resolveBindings] Invalid instance of redisConnection ..."` |
 | `resolveBindings()` | `AUTHENTICATE_HANDLER` is falsy | `"[WebSocketComponent] Invalid authenticateFn to setup WebSocket server!"` |
 | `registerBunHook()` | Bun server instance not available | `"[WebSocketComponent] Bun server instance not available!"` |
 
@@ -44,7 +44,7 @@ Every error condition the WebSocket component and helper can raise, plus fixes f
 
 ### "Invalid instance of redisConnection"
 
-- **Cause:** The value bound to `REDIS_CONNECTION` is not an `AbstractRedisHelper` instance. It is not a `RedisSingleHelper`, `RedisClusterHelper`, or `RedisSentinelHelper`.
+- **Cause:** The value bound to `REDIS_CONNECTION` is not a Redis helper (it fails `AbstractRedisHelper.isRedisHelper`). It is not a `RedisSingleHelper`, `RedisClusterHelper`, or `RedisSentinelHelper`.
 - **Fix:** Bind one of the concrete topology helpers, not a raw `ioredis` client.
 
 ```typescript
@@ -54,7 +54,7 @@ import { WebSocketBindingKeys } from '@venizia/ignis/websocket';
 this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION })
   .toValue(new RedisSingleHelper({ name: 'websocket', host, port, password }));
 
-// Wrong: raw ioredis client, not an AbstractRedisHelper
+// Wrong: raw ioredis client, not a Redis helper
 this.bind({ key: WebSocketBindingKeys.REDIS_CONNECTION }).toValue(new Redis(6379));
 ```
 

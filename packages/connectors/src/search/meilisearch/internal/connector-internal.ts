@@ -1,5 +1,6 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchResult } from '@/search/core';
+import { SearchConnectorInternal } from '@/search/core/internal';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type {
   FederatedMultiSearchParams,
@@ -30,38 +31,17 @@ export class MeilisearchInternal {
   static getErrorCode(opts: { error: unknown }): string | undefined {
     const { error } = opts;
 
-    if (typeof error !== 'object' || error === null) {
+    if (!Parser.isRecord(error)) {
       return undefined;
     }
 
-    const flatCode = (error as { code?: unknown }).code;
-
-    if (typeof flatCode === 'string') {
-      return flatCode;
+    if (typeof error.code === 'string') {
+      return error.code;
     }
 
-    const causeCode = (error as { cause?: { code?: unknown } }).cause?.code;
+    const causeCode = Parser.isRecord(error.cause) ? error.cause.code : undefined;
 
     return typeof causeCode === 'string' ? causeCode : undefined;
-  }
-
-  /** The HTTP status of an API error, from whichever shape carries it. */
-  static getHttpStatus(opts: { error: unknown }): number | undefined {
-    const { error } = opts;
-
-    if (typeof error !== 'object' || error === null) {
-      return undefined;
-    }
-
-    const responseStatus = (error as { response?: { status?: unknown } }).response?.status;
-
-    if (typeof responseStatus === 'number') {
-      return responseStatus;
-    }
-
-    const httpStatus = (error as { httpStatus?: unknown }).httpStatus;
-
-    return typeof httpStatus === 'number' ? httpStatus : undefined;
   }
 
   static isNotFoundError(opts: { error: unknown }): boolean {
@@ -74,7 +54,7 @@ export class MeilisearchInternal {
       return true;
     }
 
-    return MeilisearchInternal.getHttpStatus(opts) === HTTP.ResultCodes.RS_4.NotFound;
+    return SearchConnectorInternal.readHttpStatus(opts) === HTTP.ResultCodes.RS_4.NotFound;
   }
 
   static isAlreadyExistsError(opts: { error: unknown }): boolean {
@@ -98,6 +78,7 @@ export class MeilisearchInternal {
       document[key] = value;
     }
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the hit without the engine's reserved keys, named by the caller and not checked
     return document as TDocument;
   }
 
@@ -107,7 +88,7 @@ export class MeilisearchInternal {
     const facets: ISearchFacetCount[] = [];
 
     for (const [fieldName, values] of Object.entries(distribution)) {
-      if (!RecordUtility.isRecord(values)) {
+      if (!Parser.isRecord(values)) {
         continue;
       }
 
@@ -120,9 +101,9 @@ export class MeilisearchInternal {
       }
 
       const facet: ISearchFacetCount = { fieldName, counts };
-      const fieldStats = RecordUtility.isRecord(stats) ? stats[fieldName] : undefined;
+      const fieldStats = Parser.isRecord(stats) ? stats[fieldName] : undefined;
 
-      if (RecordUtility.isRecord(fieldStats)) {
+      if (Parser.isRecord(fieldStats)) {
         const facetStats: NonNullable<ISearchFacetCount['stats']> = {};
 
         if (typeof fieldStats['min'] === 'number') {
@@ -150,7 +131,7 @@ export class MeilisearchInternal {
   }): ISearchResult<TDocument> {
     const { raw } = opts;
 
-    if (!RecordUtility.isRecord(raw)) {
+    if (!Parser.isRecord(raw)) {
       return { found: 0, isFoundExact: true };
     }
 
@@ -167,7 +148,7 @@ export class MeilisearchInternal {
       result.searchTimeMs = raw['processingTimeMs'];
     }
 
-    if (RecordUtility.isRecord(raw['facetDistribution'])) {
+    if (Parser.isRecord(raw['facetDistribution'])) {
       result.facetCounts = MeilisearchInternal.mapFacets({
         distribution: raw['facetDistribution'],
         stats: raw['facetStats'],
@@ -175,7 +156,7 @@ export class MeilisearchInternal {
     }
 
     if (Array.isArray(raw['hits'])) {
-      result.hits = raw['hits'].filter(RecordUtility.isRecord).map((hit) => {
+      result.hits = raw['hits'].filter(Parser.isRecord).map((hit) => {
         const entry: {
           document: TDocument;
           highlight?: unknown;

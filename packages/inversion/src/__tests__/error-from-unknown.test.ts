@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ApplicationError, getError, isApplicationError } from '@/modules/error';
+import { ApplicationError, getError } from '@/modules/error';
 
 const GENERIC_MESSAGE = 'An unknown value was thrown';
 
@@ -19,7 +19,7 @@ const isPlainCharacter = (char: string): boolean => {
 
 const throwing = (): never => {
   // The point of the fixture is a value that blows up when touched, so it must be a raw throw.
-  // eslint-disable-next-line venizia/no-new-error -- a foreign failure, not a framework error
+  // eslint-disable-next-line @venizia/no-new-error -- a foreign failure, not a framework error
   throw new Error('touched');
 };
 
@@ -40,7 +40,7 @@ describe('ApplicationError.fromUnknown - an ApplicationError', () => {
       normalized: { text: 'From another copy', code: 'core.system_error', args: {} },
     });
 
-    expect(isApplicationError(foreign)).toBe(true);
+    expect(ApplicationError.isApplicationError(foreign)).toBe(true);
     expect(wrap(foreign)).toBe(foreign as unknown as ApplicationError);
   });
 

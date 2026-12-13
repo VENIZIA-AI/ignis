@@ -1,33 +1,33 @@
+import { Parser } from '@/modules/parser';
 import { ObjectUtility } from '@venizia/ignis-inversion';
-import { PromiseUtility } from '@/utilities/promise.utility';
+import { Execution } from '@/modules/execution';
 import { getError } from '@/modules/error';
 import { LoggerFactory } from '@/modules/logger';
-import { RetryHelper } from '@/modules/retry';
+import { RetryUtility } from '@/modules/retry';
 import { BaseHelper } from '@/modules/base';
-import { type EventEmitter } from 'node:events';
 import zlib from 'node:zlib';
 import { RedisConcurrency, RedisDefaults } from './../common/constants';
 import { type IRedisHelper } from './../common/interfaces';
 import { type IRedisHelperCallbacks, type TRedisClient } from './../common/types';
 
-/** Registry symbol that marks an instance as a Redis helper; `isRedisHelper` tests for it. */
+/** Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.isRedisHelper` tests for it. */
 export const REDIS_HELPER_BRAND = Symbol.for('@venizia/ignis-helpers:abstract-redis-helper');
-
-/** Brand check, never `instanceof`: two installed copies of this package are two distinct classes, so a helper built by one is rejected by the other. `Symbol.for` is realm-keyed and survives that. */
-export const isRedisHelper = (value: unknown): value is AbstractRedisHelper => {
-  return typeof value === 'object' && value !== null && REDIS_HELPER_BRAND in value;
-};
 
 /** Base for the Redis helpers: wraps one ioredis client, logs its lifecycle events and forwards them to the `onInitialized`, `onConnected`, `onReady` and `onError` callbacks. Subclasses build the client. */
 export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
   extends BaseHelper
   implements IRedisHelper
 {
-  /** Read by {@link isRedisHelper}. On the instance, so every subclass instance carries it. */
+  /** Read by {@link AbstractRedisHelper.isRedisHelper}. On the instance, so every subclass instance carries it. */
   readonly [REDIS_HELPER_BRAND] = true;
 
   client: ClientType;
   readonly name: string;
+
+  /** Brand check, never `instanceof`: two installed copies of this package are two distinct classes, so a helper built by one is rejected by the other. `Symbol.for` is realm-keyed and survives that. A type guard, so it keeps its positional `value`. */
+  static isRedisHelper(value: unknown): value is AbstractRedisHelper {
+    return typeof value === 'object' && value !== null && REDIS_HELPER_BRAND in value;
+  }
 
   constructor(
     opts: { scope: string; identifier: string; client: ClientType } & IRedisHelperCallbacks,
@@ -38,7 +38,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     this.client = opts.client;
 
     const { onInitialized, onConnected, onReady, onError } = opts;
-    const emitter = this.client as EventEmitter;
+    const emitter = this.client;
 
     emitter.on('connect', () => {
       this.logger.for('connect').info('Redis CONNECTED | Name: %s', this.name);
@@ -60,6 +60,40 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     });
 
     onInitialized?.({ name: this.name, helper: this });
+  }
+
+  /** The port of a node: `fallback` when it is unset or blank, else a whole number from 1 to 65535; `option` names it in the error. */
+  protected static readPort(opts: {
+    scope: string;
+    option: string;
+    port: string | number | undefined;
+    fallback: number;
+  }): number {
+    const { scope, option, port, fallback } = opts;
+    const refusal = () =>
+      getError({
+        message: `[${scope}] ${option} must be a whole number from 1 to 65535 | value: ${String(port)}`,
+      });
+    const value = Parser.toNumber({
+      input: port,
+      orElse: ({ result }) => {
+        if (result.isMissing) {
+          return undefined;
+        }
+
+        throw Object.assign(refusal(), { cause: result.error });
+      },
+    });
+
+    if (value === undefined) {
+      return fallback;
+    }
+
+    if (!Number.isInteger(value) || value < 1 || value > 65_535) {
+      throw refusal();
+    }
+
+    return value;
   }
 
   /** `maxRetry` is `0`, `RedisDefaults.RETRY_FOREVER` or a positive integer; anything else is a typo that would silently change how the client reconnects. */
@@ -88,7 +122,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
         return undefined;
       }
 
-      return RetryHelper.computeBackoffDelayMs({
+      return RetryUtility.computeBackoffDelayMs({
         attempt,
         backoff: RedisDefaults.RECONNECT_BACKOFF,
       });
@@ -245,10 +279,12 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     this.logger.for(this.set.name).info('Set key: %s | value: %s', key, serialized);
   }
 
-  async get<T = string>(opts: {
+  get<T>(opts: { key: string; transform: (input: string) => T }): Promise<T | null>;
+  get(opts: { key: string; transform?: undefined }): Promise<string | null>;
+  async get<T>(opts: {
     key: string;
     transform?: (input: string) => T;
-  }): Promise<T | null> {
+  }): Promise<T | string | null> {
     const { key, transform } = opts;
 
     const value = await this.client.get(key);
@@ -257,7 +293,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
       return null;
     }
 
-    return transform ? transform(value) : (value as T);
+    return transform ? transform(value) : value;
   }
 
   del(opts: { keys: Array<string> }): Promise<number> {
@@ -278,15 +314,15 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.mGet(opts);
   }
 
-  getObject<T>(opts: { key: string }) {
-    return this.get<T>({
+  getObject(opts: { key: string }): Promise<unknown> {
+    return this.get<unknown>({
       ...opts,
       transform: (el: string) => JSON.parse(el),
     });
   }
 
-  getObjects(opts: { keys: Array<string> }) {
-    return this.mGet({
+  getObjects(opts: { keys: Array<string> }): Promise<unknown[]> {
+    return this.mGet<unknown>({
       ...opts,
       transform: (el: string) => JSON.parse(el),
     });
@@ -320,10 +356,12 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     this.logger.for(this.mSet.name).info('Payload: %j', serialized);
   }
 
-  async mGet<T = string>(opts: {
+  mGet<T>(opts: { keys: Array<string>; transform: (input: string) => T }): Promise<(T | null)[]>;
+  mGet(opts: { keys: Array<string>; transform?: undefined }): Promise<(string | null)[]>;
+  async mGet<T>(opts: {
     keys: Array<string>;
     transform?: (input: string) => T;
-  }): Promise<(T | null)[]> {
+  }): Promise<(T | string | null)[]> {
     const { keys, transform } = opts;
 
     if (!keys.length) {
@@ -336,7 +374,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
       return [];
     }
 
-    return values.map((el) => (el ? (transform ? transform(el) : (el as T)) : null));
+    return values.map((el) => (el ? (transform ? transform(el) : el) : null));
   }
 
   keys(opts: { key: string }): Promise<string[]> {
@@ -353,7 +391,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     options?: { log?: boolean };
   }): Promise<number> {
     const { key, value, options } = opts;
-    const result = await this.client.hset(key, value as Record<string, string | number | Buffer>);
+    const result = await this.client.hset(key, value);
 
     if (!options?.log) {
       return result;
@@ -514,53 +552,75 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
   jSet<T>(opts: { key: string; path: string; value: T }): Promise<string | null> {
     const { key, path, value } = opts;
 
-    return this.execute<string | null>('JSON.SET', [key, path, JSON.stringify(value)]);
+    return this.reply<string | null>('JSON.SET', [key, path, JSON.stringify(value)]);
   }
 
-  jGet<T>(opts: { key: string; path?: string }): Promise<T | null> {
+  jGet(opts: { key: string; path?: string }): Promise<string | null> {
     const { key, path = '$' } = opts;
 
-    return this.execute<T | null>('JSON.GET', [key, path]);
+    return this.reply<string | null>('JSON.GET', [key, path]);
   }
 
   jDelete(opts: { key: string; path?: string }): Promise<number> {
     const { key, path = '$' } = opts;
 
-    return this.execute<number>('JSON.DEL', [key, path]);
+    return this.reply<number>('JSON.DEL', [key, path]);
   }
 
   jNumberIncreaseBy(opts: { key: string; path: string; value: number }): Promise<string | null> {
     const { key, path, value } = opts;
 
-    return this.execute<string | null>('JSON.NUMINCRBY', [key, path, value]);
+    return this.reply<string | null>('JSON.NUMINCRBY', [key, path, value]);
   }
 
-  jStringAppend(opts: { key: string; path: string; value: string }): Promise<number[] | null> {
+  jStringAppend(opts: {
+    key: string;
+    path: string;
+    value: string;
+  }): Promise<Array<number | null> | number | null> {
     const { key, path, value } = opts;
 
-    return this.execute<number[] | null>('JSON.STRAPPEND', [key, path, value]);
+    return this.reply<Array<number | null> | number | null>('JSON.STRAPPEND', [
+      key,
+      path,
+      JSON.stringify(value),
+    ]);
   }
 
-  jPush<T>(opts: { key: string; path: string; value: T }): Promise<number[] | null> {
+  jPush<T>(opts: {
+    key: string;
+    path: string;
+    value: T;
+  }): Promise<Array<number | null> | number | null> {
     const { key, path, value } = opts;
 
-    return this.execute<number[] | null>('JSON.ARRAPPEND', [key, path, JSON.stringify(value)]);
+    return this.reply<Array<number | null> | number | null>('JSON.ARRAPPEND', [
+      key,
+      path,
+      JSON.stringify(value),
+    ]);
   }
 
-  jPop<T>(opts: { key: string; path: string }): Promise<T | null> {
+  jPop(opts: { key: string; path: string }): Promise<unknown> {
     const { key, path } = opts;
 
-    return this.execute<T | null>('JSON.ARRPOP', [key, path]);
+    return this.execute('JSON.ARRPOP', [key, path]);
   }
 
   // --- Raw command (IRedisCommand) ---
 
-  execute<R>(command: string, parameters?: Array<string | number | Buffer>): Promise<R> {
+  execute(command: string, parameters?: Array<string | number | Buffer>): Promise<unknown> {
     if (!parameters?.length) {
-      return this.client.call(command) as Promise<R>;
+      return this.client.call(command);
     }
 
-    return this.client.call(command, parameters) as Promise<R>;
+    return this.client.call(command, parameters);
+  }
+
+  /** The reply of a RedisJSON command, whose shape Redis fixes. */
+  private reply<R>(command: string, parameters: Array<string | number | Buffer>): Promise<R> {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Redis defines the reply of each RedisJSON command; the client types every raw reply as `unknown`
+    return this.execute(command, parameters) as Promise<R>;
   }
 
   // --- Pub/Sub (IRedisPubSub) ---
@@ -591,7 +651,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     const packet = useCompress ? zlib.deflateSync(message) : message;
 
     // `topics` is caller-supplied, so an unbounded fan-out here is a caller-sized burst on one connection.
-    await PromiseUtility.executeWithLimit({
+    await Execution.withLimit({
       limit: RedisConcurrency.PUBLISH_LIMIT,
       tasks: validTopics.map((topic) => () => this.client.publish(topic, packet)),
     });
@@ -607,7 +667,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
       return;
     }
 
-    PromiseUtility.voidExecution({
+    Execution.fireAndForget({
       logger: this.logger,
       scope: this.subscribe.name,
       execution: this.client.subscribe(topic, (error, count) => {
@@ -632,7 +692,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
       return;
     }
 
-    PromiseUtility.voidExecution({
+    Execution.fireAndForget({
       logger: this.logger,
       scope: this.unsubscribe.name,
       execution: this.client.unsubscribe(topic, (error, count) => {

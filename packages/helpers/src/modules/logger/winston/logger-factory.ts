@@ -1,4 +1,5 @@
-import { ParseUtility } from '@/utilities/parse.utility';
+import { getError } from '@/modules/error';
+import { Parser } from '@/modules/parser';
 import path from 'node:path';
 import winston from 'winston';
 import 'winston-daily-rotate-file';
@@ -12,7 +13,7 @@ import {
   LOGGER_FORMAT,
   LOGGER_PREFIX,
 } from './common/constants';
-import { LoggerConfigUtility, type TLoggerFormat } from '../common';
+import { LoggerConfigUtility } from '../common';
 import { WinstonFormatFactory } from './formats';
 
 /**
@@ -39,7 +40,7 @@ export class WinstonLoggerFactory {
         debug: 'blue',
       },
       formatter,
-      format = LOGGER_FORMAT as TLoggerFormat,
+      format = LOGGER_FORMAT,
       level = LoggerConfigUtility.resolveLevel({ configured: process.env.APP_ENV_LOGGER_LEVEL }),
       colorize = LoggerConfigUtility.resolveColorize() ?? true,
       transports: { info: infoTransportOptions, error: errorTransportOptions },
@@ -113,10 +114,37 @@ export class WinstonLoggerFactory {
       levels,
       level,
       format: loggerFormat,
-      exitOnError: false,
+      // An uncaught error ends the process with code 1, as it does without winston: winston first writes it to the
+      // exception transports, for at most 3 seconds.
+      exitOnError: true,
       transports: transports.general,
       exceptionHandlers: transports.exception,
     });
+  }
+
+  /** `APP_ENV_LOGGER_DGRAM_PORT`: unset or blank leaves DGRAM off, else a whole number from 1 to 65535. */
+  private static readDgramPort(): number | undefined {
+    const text = process.env.APP_ENV_LOGGER_DGRAM_PORT;
+    const refusal = () =>
+      getError({
+        message: `[resolveDefaultTransportOptions] APP_ENV_LOGGER_DGRAM_PORT must be a whole number from 1 to 65535 | value: ${text}`,
+      });
+    const port = Parser.toNumber({
+      input: text,
+      orElse: ({ result }) => {
+        if (result.isMissing) {
+          return undefined;
+        }
+
+        throw Object.assign(refusal(), { cause: result.error });
+      },
+    });
+
+    if (port !== undefined && (!Number.isInteger(port) || port < 1 || port > 65_535)) {
+      throw refusal();
+    }
+
+    return port;
   }
 
   /** Default transports from `APP_ENV_LOGGER_*`, resolved at CALL time. File logging is opt-in - without `APP_ENV_LOGGER_FOLDER_PATH` no rotating file is created. */
@@ -130,7 +158,7 @@ export class WinstonLoggerFactory {
     const dgramOptions: Partial<IDgramTransportOptions> = {
       socketOptions: { type: 'udp4' },
       host: process.env.APP_ENV_LOGGER_DGRAM_HOST,
-      port: ParseUtility.toInt({ input: process.env.APP_ENV_LOGGER_DGRAM_PORT }),
+      port: WinstonLoggerFactory.readDgramPort(),
       label: process.env.APP_ENV_LOGGER_DGRAM_LABEL,
       levels: process.env.APP_ENV_LOGGER_DGRAM_LEVELS?.split(',').map((el) => el.trim()) ?? [],
     };

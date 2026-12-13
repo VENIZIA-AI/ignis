@@ -135,7 +135,7 @@ const ownerVoter: TAuthorizationVoter = async ({ user, context }) => {
 authorize: { action: 'read', resource: 'Order', domain: { from: 'param', key: 'merchantId', type: 'Merchant' } }
 ```
 
-**Reference a model instead of a hardcoded string.** `@model({ settings: { authorize: { principal } } })` auto-populates `Model.AUTHORIZATION_SUBJECT`.
+**Reference a model instead of a hardcoded string.** `Model.AUTHORIZATION_SUBJECT` is a `string`: `@model` sets it from `authorize.principal`, and a model without one answers its class name. Give `authorize.principal` to any model a rule names: a minified build renames classes, so the class name differs between development and production.
 
 ```typescript
 authorize: { action: AuthorizationActions.READ, resource: Article.AUTHORIZATION_SUBJECT }
@@ -153,7 +153,7 @@ authorize: { action: AuthorizationActions.READ, resource: Article.AUTHORIZATION_
 
 **Files:**
 
-- [`packages/core-server/src/components/auth/authorize/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize/component.ts) - `AuthorizeComponent`
+- [`packages/core-server/src/components/auth/authorize/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize/component/component.ts) - `AuthorizeComponent`
 - [`packages/kernel/src/base/auth/authorize/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/common) - constants, binding keys, types, policy/permission builders
 - [`packages/kernel/src/base/auth/authorize/providers/authorization.provider.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/providers/authorization.provider.ts) - `AuthorizationProvider` (the 7-step pipeline)
 - [`packages/core-server/src/components/auth/authorize/enforcers/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize/enforcers) - `CasbinAuthorizationEnforcer`, `AuthorizationEnforcerRegistry`, `CASBIN_RBAC_DOMAIN_SCOPED_MODEL`

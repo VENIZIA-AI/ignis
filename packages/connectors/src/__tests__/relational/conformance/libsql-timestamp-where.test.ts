@@ -1,8 +1,8 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
   CrudControllerFactory,
@@ -18,7 +18,7 @@ import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
-import { isoTimestamp } from '@/relational/sqlite/models/common/columns';
+import { isoTimestamp } from '@/relational/sqlite/models/columns';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';
 
@@ -30,9 +30,8 @@ const eventTable = sqliteTable(TIMESTAMP_TABLE, {
   label: text('label'),
 });
 
-@model({ type: 'entity' })
+@model({ name: TIMESTAMP_TABLE, type: 'entity' })
 class TimestampEvent extends BaseSqliteEntity<typeof eventTable> {
-  static override TABLE_NAME = TIMESTAMP_TABLE;
   static override schema = eventTable;
 }
 
@@ -53,7 +52,7 @@ class TimestampDataSource extends BaseSqliteDataSource<
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 }
 
 @repositoryDecorator({ model: TimestampEvent, dataSource: 'TimestampDataSource' })
@@ -115,7 +114,7 @@ describe('SQLite - a column that takes a string natively', () => {
   });
 
   test('refuses a bad value with a 400 that names the column', async () => {
-    await RejectionHelper.expectRejection({ task: find({ at: 'someday' }), message: /'at'/ });
+    await RejectionUtility.expectRejection({ task: find({ at: 'someday' }), message: /'at'/ });
   });
 });
 

@@ -10,9 +10,9 @@ import type {
 } from '../common';
 import { MailDefaults, MailErrorCodes, MailErrors, MailKeys, MailTemplateFormats } from '../common';
 import { inject } from '@/base/metadata';
-import { getError, isApplicationError } from '@venizia/ignis-helpers/core';
-import { ErrorUtility, PromiseUtility } from '@venizia/ignis-helpers';
-import { MailAttachmentUtility } from '../utilities/attachment.utility';
+import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
+import { Execution, Parser } from '@venizia/ignis-helpers';
+import { MailAttachment } from '../utilities/attachment';
 import { MailBodyUtility } from '../utilities/body.utility';
 import { MailHeaderUtility } from '../utilities/header.utility';
 import { MailMimeUtility } from '../utilities/mime.utility';
@@ -44,7 +44,7 @@ export class MailService extends BaseService implements IMailService {
 
       // The one place the attachment policy applies: every transport receives bytes, never a path.
       if (message.attachments) {
-        const result2 = await MailAttachmentUtility.resolve({
+        const result2 = await MailAttachment.resolve({
           attachments: message.attachments,
           attachmentRoot: this.options.attachmentRoot,
           maxBytes: this.options.maxAttachmentBytes ?? MailDefaults.MAX_ATTACHMENT_BYTES,
@@ -66,10 +66,10 @@ export class MailService extends BaseService implements IMailService {
       return result;
     } catch (error) {
       this.logger.for(this.send.name).error('Error sending email: %s', error);
-      MailAttachmentUtility.release({ attachments: message.attachments });
+      MailAttachment.release({ attachments: message.attachments });
 
       // An error the framework already shaped carries its own status and message code; re-wrapping as 500 would report a caller mistake as a server fault.
-      if (isApplicationError(error)) {
+      if (ApplicationError.isApplicationError(error)) {
         throw error;
       }
 
@@ -101,12 +101,12 @@ export class MailService extends BaseService implements IMailService {
         } catch (error) {
           return {
             success: false,
-            error: ErrorUtility.toError({ error }).message,
+            error: Parser.toError({ error }).message,
           };
         }
       });
 
-      const results = await PromiseUtility.executeWithLimit<IMailSendResult>({
+      const results = await Execution.withLimit<IMailSendResult>({
         tasks,
         limit: concurrency,
       });
@@ -150,10 +150,10 @@ export class MailService extends BaseService implements IMailService {
       }
 
       // `rest` goes first below: the recipients, the subject and the body this call rendered are not the options' to replace, and `requireValidate` is a render switch, not a message field.
-      const { requireValidate, subject, ...rest } = options ?? {};
+      const { requireValidate, missing, subject, ...rest } = options ?? {};
 
       this.logger.for(this.sendTemplate.name).debug('Rendering template: %s', templateName);
-      const html = this.templateEngine.render({ templateName, data, requireValidate });
+      const html = this.templateEngine.render({ templateName, data, requireValidate, missing });
 
       const templateData = this.templateEngine.getTemplate(templateName);
       const renderedSubject =
@@ -163,6 +163,7 @@ export class MailService extends BaseService implements IMailService {
               templateData: templateData.subject,
               data,
               requireValidate,
+              missing,
               format: MailTemplateFormats.TEXT,
             });
 

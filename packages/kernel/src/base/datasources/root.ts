@@ -1,6 +1,5 @@
-import { NotSupportedUtility } from '@/utilities/not-supported.utility';
-import type { TClass, ValueOrPromise } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError, BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type {
   IDataSource,
   IDataSourceCapabilities,
@@ -17,7 +16,7 @@ import { OPENING_HANDLES } from './opening-handles';
  * Brands the datasource root so `@repository` can recognise a subclass WITHOUT `instanceof`.
  *
  * Two copies of this package give two `DataSourceRoot` classes, and `instanceof` across them is
- * false - the same trap `isApplicationError` exists to avoid for `ApplicationError`. `Symbol.for` is
+ * false - the same trap `ApplicationError.isApplicationError` exists to avoid for `ApplicationError`. `Symbol.for` is
  * realm-keyed, so both copies produce this exact symbol, and a static is inherited by every
  * subclass however deep.
  */
@@ -26,11 +25,6 @@ import { OPENING_HANDLES } from './opening-handles';
  * classes of a newer one, and the other way round.
  */
 export const DATA_SOURCE_BRAND = Symbol.for('@venizia/ignis-kernel:abstract-data-source');
-
-/** True for `DataSourceRoot` itself and for any class extending it (`AbstractDataSource` among them), across package copies. */
-export const isDataSourceClass = (value: unknown): value is TClass<unknown> => {
-  return typeof value === 'function' && DATA_SOURCE_BRAND in value;
-};
 
 /** The two ways a race between the open and its timeout can end. */
 const OPEN_DONE = 'done';
@@ -49,17 +43,22 @@ export abstract class DataSourceRoot<
   extends BaseHelper
   implements IDataSource<Settings, Schema, ConfigurableOptions>
 {
-  /** Read by {@link isDataSourceClass}. Static, so every subclass inherits it. */
+  /** Read by {@link DataSourceRoot.isDataSourceClass}. Static, so every subclass inherits it. */
   static readonly [DATA_SOURCE_BRAND] = true;
 
   name: string;
   settings: Settings;
   schema: Schema;
 
+  /** True for `DataSourceRoot` itself and for any class extending it (`AbstractDataSource` among them), across package copies. A type guard, so it keeps its positional `value`. */
+  static isDataSourceClass(value: unknown): value is TClass<unknown> {
+    return typeof value === 'function' && DATA_SOURCE_BRAND in value;
+  }
+
   abstract configure(
     opts?: ConfigurableOptions,
     opening?: IDataSourceOpening,
-  ): ValueOrPromise<void>;
+  ): TValueOrPromise<void>;
 
   /** The options the boot would have given `configure()`, kept for the open that the first use starts. */
   private deferredOptions?: ConfigurableOptions;
@@ -135,10 +134,9 @@ export abstract class DataSourceRoot<
    */
   protected createOpening(): IDataSourceOpening {
     const refuse = (member: string): never =>
-      NotSupportedUtility.throwNotSupported({
+      ApplicationError.throwNotSupported({
         scope: this.constructor.name,
         feature: `opening.${member}`,
-        logger: this.logger,
       });
 
     return {
@@ -240,9 +238,20 @@ export abstract class DataSourceRoot<
   private async settleAbandoned(opts: { work: Promise<unknown> }): Promise<void> {
     try {
       await opts.work;
-      // eslint-disable-next-line venizia/no-silent-catch -- the abandoned attempt's own outcome was already reported by the timeout; only its clean-up matters now
-    } catch {
-      // Falls through to the clean-up.
+    } catch (lateError) {
+      // The callers already have the timeout error; this line is the only report of what configure() did afterwards.
+      try {
+        this.logger
+          .for(this.ensureOpen.name)
+          .warn(
+            'The open failed after its timeout | datasource: %s | error: %s',
+            this.constructor.name,
+            lateError,
+          );
+        // eslint-disable-next-line @venizia/no-silent-catch -- a logger that throws must not stop the clean-up, and nothing awaits this promise
+      } catch {
+        // Falls through to the clean-up.
+      }
     }
 
     await this.discardOpenAttempt();
@@ -252,7 +261,7 @@ export abstract class DataSourceRoot<
   private async discardOpenAttempt(): Promise<void> {
     try {
       await this.discardPartialOpen();
-      // eslint-disable-next-line venizia/no-silent-catch -- the open's own error is what the caller must see: a failed clean-up is logged, never thrown over it
+      // eslint-disable-next-line @venizia/no-silent-catch -- the open's own error is what the caller must see: a failed clean-up is logged, never thrown over it
     } catch (cleanupError) {
       this.logger
         .for(this.ensureOpen.name)
@@ -261,7 +270,7 @@ export abstract class DataSourceRoot<
   }
 
   /** Undoes what a `configure()` that threw left behind, so the next open starts clean. The root holds nothing; a family that keeps a client overrides it. */
-  protected discardPartialOpen(): ValueOrPromise<void> {}
+  protected discardPartialOpen(): TValueOrPromise<void> {}
 
   /**
    * Waits for an open in flight and refuses any later one. A family's `close()` calls it first, so a stop that arrives
@@ -272,7 +281,7 @@ export abstract class DataSourceRoot<
 
     try {
       await this.opening;
-      // eslint-disable-next-line venizia/no-silent-catch -- the failed open was reported to its own waiters; stopping goes on
+      // eslint-disable-next-line @venizia/no-silent-catch -- the failed open was reported to its own waiters; stopping goes on
     } catch (openError) {
       this.logger
         .for(this.close.name)
@@ -306,10 +315,9 @@ export abstract class DataSourceRoot<
 
   /** Defaults to throwing NotSupported - only connectors with real transaction support override this; async so callers get a rejected promise, not a synchronous throw that skips try/catch. */
   async beginTransaction(_opts?: ITransactionOptions): Promise<ITransaction> {
-    return NotSupportedUtility.throwNotSupported({
+    return ApplicationError.throwNotSupported({
       scope: this.constructor.name,
       feature: 'Transactions',
-      logger: this.logger,
     });
   }
 }

@@ -1,6 +1,7 @@
 import { HttpReadShapes } from './common/constants';
-import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { HTTP, type THttpMethod } from '@venizia/ignis-helpers/common';
+import { FetchSchemaError, getError } from '@venizia/ignis-helpers/core';
+import type { z } from 'zod';
 import type {
   IDeletableRepository,
   IReadableRepository,
@@ -11,16 +12,17 @@ import type {
   TFields,
   TFilter,
   TRow,
-  TSchemaType,
   TWhere,
 } from '@venizia/ignis-kernel/repository';
-import { AbstractEntity, DataRangeUtility } from '@venizia/ignis-kernel/repository';
+import { DataRangeUtility } from '@venizia/ignis-kernel/repository';
 import type { TSearchInput } from '../search/core/repositories/common/constants';
 import type {
   IHttpCallOptions,
   IHttpSearchResult,
   IHttpWriteResult,
+  THttpBody,
   THttpExtraQuery,
+  THttpRepositoryPaths,
   TExtraRequest,
   TExtraResult,
 } from './common/types';
@@ -30,17 +32,10 @@ import type { HttpDataSource } from './datasource';
  * What a repository call takes. Only `headers` and `signal` cross HTTP; the shared repository
  * options (`transaction`, `log`, ...) are accepted for the common contract and have no effect.
  */
-export type THttpRepositoryOptions = NonNullable<
+type THttpRepositoryOptions = NonNullable<
   Parameters<IReadableRepository['existsWith']>[0]['options']
 > &
   IHttpCallOptions;
-
-/** A remote resource has a name but no local schema. */
-export class HttpResourceEntity extends AbstractEntity {
-  getSchema<T = unknown>(_opts: { type: TSchemaType }): T {
-    return {} as T;
-  }
-}
 
 /**
  * One remote resource, read and written through the IGNIS CRUD routes, in the `@venizia/ignis-filter`
@@ -54,29 +49,19 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     IDeletableRepository<E, THttpRepositoryOptions>
 {
   dataSource: HttpDataSource;
-  entity: AbstractEntity;
 
   protected resource: string;
-  /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
-  protected countPath?: string;
-  /** The segment after the resource that names the IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
-  protected findOnePath?: string;
+  /** The route segments after the resource. */
+  protected paths: THttpRepositoryPaths & { search: string };
+
   /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
   protected defaultLimit?: number;
-  /**
-   * The segment after the resource that names the IGNIS search route.
-   *
-   * @default 'search'
-   */
-  protected searchPath: string;
 
   constructor(opts: {
     dataSource: HttpDataSource;
     resource: string;
-    countPath?: string;
-    findOnePath?: string;
+    paths?: THttpRepositoryPaths;
     defaultLimit?: number;
-    searchPath?: string;
   }) {
     const { defaultLimit } = opts;
 
@@ -89,15 +74,8 @@ export class HttpRepository<E extends object = object, P extends object = Partia
 
     this.dataSource = opts.dataSource;
     this.resource = opts.resource;
-    this.countPath = opts.countPath;
-    this.findOnePath = opts.findOnePath;
+    this.paths = { ...opts.paths, search: opts.paths?.search ?? 'search' };
     this.defaultLimit = defaultLimit;
-    this.searchPath = opts.searchPath ?? 'search';
-    this.entity = new HttpResourceEntity({ name: opts.resource });
-  }
-
-  getEntity(): AbstractEntity {
-    return this.entity;
   }
 
   /**
@@ -122,9 +100,9 @@ export class HttpRepository<E extends object = object, P extends object = Partia
       : { ...filter, limit: this.defaultLimit };
   }
 
-  /** `<resource>/<searchPath>`; override to move the route. */
+  /** `<resource>/<paths.search>`; override to move the route. */
   protected getSearchPaths(): Array<string> {
-    return [this.resource, this.searchPath];
+    return [this.resource, this.paths.search];
   }
 
   /** No header and an unreadable one (`/*`) have different fixes, so different messages. */
@@ -144,15 +122,15 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     });
   }
 
-  /** From `Content-Range`, or `countPath`. No total throws rather than reporting the page size. */
+  /** From `Content-Range`, or `paths.count`. No total throws rather than reporting the page size. */
   async count(opts: {
     where: TWhere<E>;
     query?: THttpExtraQuery;
     options?: THttpRepositoryOptions;
   }): Promise<TCount> {
-    if (this.countPath) {
+    if (this.paths.count) {
       const rs = await this.dataSource.read<{ count: number }>({
-        paths: [this.resource, this.countPath],
+        paths: [this.resource, this.paths.count],
         query: this.buildQuery({
           method: 'count',
           query: opts.query,
@@ -191,7 +169,7 @@ export class HttpRepository<E extends object = object, P extends object = Partia
       throw this.getMissingTotalError({
         method: 'count',
         contentRange: rs.contentRange,
-        noHeader: `The response carried no Content-Range, so there is no total to report - answering with the page size would claim ${rs.dataLength}. Cross-origin, the server must list Content-Range in Access-Control-Expose-Headers; otherwise give this repository a countPath if the API publishes a count route.`,
+        noHeader: `The response carried no Content-Range, so there is no total to report - answering with the page size would claim ${rs.dataLength}. Cross-origin, the server must list Content-Range in Access-Control-Expose-Headers; otherwise set paths.count if the API publishes a count route.`,
       });
     }
 
@@ -307,9 +285,9 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     query?: THttpExtraQuery;
     options?: THttpRepositoryOptions;
   }): Promise<TRow<E, R, F> | null> {
-    if (this.findOnePath) {
+    if (this.paths.findOne) {
       const one = await this.dataSource.read<TRow<E, R, F> | null>({
-        paths: [this.resource, this.findOnePath],
+        paths: [this.resource, this.paths.findOne],
         query: this.buildQuery({
           method: 'findOne',
           query: opts.query,
@@ -434,6 +412,65 @@ export class HttpRepository<E extends object = object, P extends object = Partia
     const { result, options } = opts;
 
     return { count: result.count, data: options?.shouldReturn === false ? null : result.data };
+  }
+
+  /**
+   * A route that is not CRUD (`POST auth/sign-up`, `POST auth/forgot-password/request`), called through the data source and
+   * the repository's error mapping: a status that is not 2xx throws as every repository call does. `method` is POST unless
+   * given; `paths` are written in full, as the data source takes them.
+   *
+   * With a `schema` the answer is parsed and the call returns the parsed data, typed by the schema (`z.output`); an answer the
+   * schema refuses throws a `FetchSchemaError` (502) that names paths and rules, never the value. Without a `schema` the call
+   * returns nothing: the answer is not returned, so it is not typed either, and a body must be empty or JSON (a non-JSON `OK` is a 502, as for `write`). There is no type argument to write.
+   */
+  protected async execute(opts: {
+    paths: Array<string>;
+    method?: THttpMethod;
+    body?: THttpBody;
+    query?: THttpExtraQuery;
+    schema?: undefined;
+    options?: THttpRepositoryOptions;
+  }): Promise<void>;
+  protected async execute<S extends z.ZodType>(opts: {
+    paths: Array<string>;
+    method?: THttpMethod;
+    body?: THttpBody;
+    query?: THttpExtraQuery;
+    schema: S;
+    options?: THttpRepositoryOptions;
+  }): Promise<z.output<S>>;
+  protected async execute(opts: {
+    paths: Array<string>;
+    method?: THttpMethod;
+    body?: THttpBody;
+    query?: THttpExtraQuery;
+    schema?: z.ZodType;
+    options?: THttpRepositoryOptions;
+  }): Promise<unknown> {
+    const { paths, method = HTTP.Methods.POST, body, query, schema, options } = opts;
+    const result = await this.dataSource.write<unknown>({
+      paths,
+      method,
+      body,
+      query: this.buildQuery({ method: 'execute', query, params: {} }),
+      ...this.toCallOptions({ options }),
+    });
+
+    if (schema === undefined) {
+      return undefined;
+    }
+
+    const parsed = schema.safeParse(result.data);
+
+    if (!parsed.success) {
+      throw FetchSchemaError.fromZod({
+        status: result.status,
+        url: this.dataSource.buildUrl({ paths }),
+        error: parsed.error,
+      });
+    }
+
+    return parsed.data;
   }
 
   /** POST `/<resource>`. */

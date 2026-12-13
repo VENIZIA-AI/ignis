@@ -2,7 +2,7 @@ import { describe, expect, test, spyOn } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PersistableRepository } from '@/relational/postgres/repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { buildFakeConnector } from './fake-connector';
 import { StubDataSource } from './stub-data-source';
 
@@ -14,7 +14,6 @@ const table = pgTable('single_build_fixture', {
 
 class SingleBuildFixtureEntity extends BasePostgresEntity {
   static override schema = table;
-  static override TABLE_NAME = 'single_build_fixture';
 }
 
 const buildSetup = (opts: { result: unknown }) => {

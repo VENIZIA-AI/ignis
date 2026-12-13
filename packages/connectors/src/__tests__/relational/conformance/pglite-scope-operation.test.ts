@@ -11,10 +11,11 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteSoftDeletableRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `access.resolve` receives `{ operation }`: one concrete operation per repository call, so one
@@ -40,6 +41,7 @@ let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = ()
 });
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     access: {
@@ -53,12 +55,12 @@ let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = ()
   },
 })
 class ReadWiderEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
 /** The zero-argument resolver an existing model declares. It never reads its parameter. */
 @model({
+  name: `${TABLE_NAME}_ZeroArgEntity`,
   type: 'entity',
   settings: {
     access: { resolve: () => ({ merchantId: ME }) },
@@ -66,12 +68,12 @@ class ReadWiderEntity extends BasePostgresEntity<typeof scopeTable> {
   },
 })
 class ZeroArgEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
 /** Shared rows are writable, so the scope is no longer narrowed on a write. */
 @model({
+  name: `${TABLE_NAME}_SharedRowsEntity`,
   type: 'entity',
   settings: {
     access: {
@@ -82,7 +84,6 @@ class ZeroArgEntity extends BasePostgresEntity<typeof scopeTable> {
   },
 })
 class SharedRowsEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
@@ -98,9 +99,9 @@ class OperationDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -116,7 +117,7 @@ let zeroArgRepository: PGliteSoftDeletableRepository<typeof scopeTable>;
 let sharedRowsRepository: PGliteSoftDeletableRepository<typeof scopeTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`
@@ -218,7 +219,8 @@ const METHODS: Array<{
   {
     name: 'updateBy',
     expected: 'update',
-    run: (repo) => repo.updateBy({ where: {}, data: { name: 'renamed-all' } }),
+    run: (repo) =>
+      repo.updateBy({ where: {}, data: { name: 'renamed-all' }, options: { force: true } }),
   },
   {
     name: 'deleteById (hard)',
@@ -228,15 +230,27 @@ const METHODS: Array<{
   {
     name: 'deleteBy (hard)',
     expected: 'delete',
-    run: (repo) => repo.deleteBy({ where: {}, options: { shouldHardDelete: true } }),
+    run: (repo) => repo.deleteBy({ where: {}, options: { force: true, shouldHardDelete: true } }),
   },
   // A soft delete is stored as an update of the row but is a delete to the caller: it passes DELETE.
   { name: 'deleteById (soft)', expected: 'delete', run: (repo) => repo.deleteById({ id: 1 }) },
-  { name: 'deleteBy (soft)', expected: 'delete', run: (repo) => repo.deleteBy({ where: {} }) },
-  { name: 'deleteBy (soft)', expected: 'delete', run: (repo) => repo.deleteBy({ where: {} }) },
+  {
+    name: 'deleteBy (soft)',
+    expected: 'delete',
+    run: (repo) => repo.deleteBy({ where: {}, options: { force: true } }),
+  },
+  {
+    name: 'deleteBy (soft)',
+    expected: 'delete',
+    run: (repo) => repo.deleteBy({ where: {}, options: { force: true } }),
+  },
   // A restore brings a row back: it stays an update.
   { name: 'restoreById', expected: 'update', run: (repo) => repo.restoreById({ id: 4 }) },
-  { name: 'restoreBy', expected: 'update', run: (repo) => repo.restoreBy({ where: {} }) },
+  {
+    name: 'restoreBy',
+    expected: 'update',
+    run: (repo) => repo.restoreBy({ where: {}, options: { force: true } }),
+  },
 ];
 
 beforeEach(async () => {
@@ -282,11 +296,18 @@ describe('a zero-argument resolver is unchanged on every operation', () => {
     expect(found.map((row) => row.name)).toEqual(['mine']);
 
     await zeroArgRepository.create({ data: { merchantId: ME, name: 'created' } });
-    await zeroArgRepository.updateBy({ where: {}, data: { name: 'updated' } });
+    await zeroArgRepository.updateBy({
+      where: {},
+      data: { name: 'updated' },
+      options: { force: true },
+    });
     const result = await rawNames();
     expect(result).toEqual(['updated', 'theirs-with-me', 'unrelated', 'mine-deleted', 'updated']);
 
-    await zeroArgRepository.deleteBy({ where: {}, options: { shouldHardDelete: true } });
+    await zeroArgRepository.deleteBy({
+      where: {},
+      options: { force: true, shouldHardDelete: true },
+    });
     const result2 = await rawNames();
     expect(result2).toEqual(['theirs-with-me', 'unrelated', 'mine-deleted']);
   });
@@ -307,9 +328,12 @@ describe('write.sharedRows keeps the refusal of a scope the guard cannot read', 
     resolver = () => OR_OVER_TWO_COLUMNS;
 
     const writes = [
-      sharedRowsRepository.deleteBy({ where: {}, options: { shouldHardDelete: true } }),
-      sharedRowsRepository.deleteBy({ where: {} }),
-      sharedRowsRepository.updateBy({ where: {}, data: { name: 'x' } }),
+      sharedRowsRepository.deleteBy({
+        where: {},
+        options: { force: true, shouldHardDelete: true },
+      }),
+      sharedRowsRepository.deleteBy({ where: {}, options: { force: true } }),
+      sharedRowsRepository.updateBy({ where: {}, data: { name: 'x' }, options: { force: true } }),
     ];
 
     for (const write of writes) {
@@ -327,7 +351,7 @@ describe('write.sharedRows keeps the refusal of a scope the guard cannot read', 
 
     await sharedRowsRepository.deleteBy({
       where: {},
-      options: { shouldReturn: false, shouldHardDelete: true },
+      options: { force: true, shouldReturn: false, shouldHardDelete: true },
     });
 
     const result3 = await rawNames();
@@ -350,7 +374,7 @@ describe('one model reads wider than it writes', () => {
     await repository.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     const result = await rawNames();
@@ -360,7 +384,7 @@ describe('one model reads wider than it writes', () => {
   test('a delete reaches only my rows', async () => {
     await repository.deleteBy({
       where: {},
-      options: { shouldReturn: false, shouldHardDelete: true },
+      options: { force: true, shouldReturn: false, shouldHardDelete: true },
     });
 
     const result2 = await rawNames();
@@ -386,8 +410,12 @@ describe('one model reads wider than it writes', () => {
 
     const writes = [
       repository.create({ data: { merchantId: ME, name: 'x' } }),
-      repository.updateBy({ where: {}, data: { name: 'x' }, options: { shouldReturn: false } }),
-      repository.deleteBy({ where: {}, options: { shouldHardDelete: true } }),
+      repository.updateBy({
+        where: {},
+        data: { name: 'x' },
+        options: { force: true, shouldReturn: false },
+      }),
+      repository.deleteBy({ where: {}, options: { force: true, shouldHardDelete: true } }),
     ];
 
     for (const write of writes) {
@@ -404,7 +432,7 @@ describe('one model reads wider than it writes', () => {
         : { merchantId: ME };
     };
 
-    await repository.deleteBy({ where: {}, options: { shouldReturn: false } });
+    await repository.deleteBy({ where: {}, options: { force: true, shouldReturn: false } });
     const { rows: afterSoftDelete } = await client.query<{ name: string; deletedAt: Date | null }>(
       `SELECT name, deleted_at AS "deletedAt" FROM ${TABLE_NAME} ORDER BY id`,
     );
@@ -419,7 +447,7 @@ describe('one model reads wider than it writes', () => {
     await repository.updateBy({
       where: {},
       data: { name: 'touched' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
     const result6 = await rawNames();
     expect(result6).toEqual(['mine', 'touched', 'unrelated', 'mine-deleted']);
@@ -445,7 +473,7 @@ describe('one model reads wider than it writes', () => {
     await repository.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
     const result5 = await rawNames();
     expect(result5).toEqual(['renamed', 'theirs-with-me', 'unrelated', 'mine-deleted']);

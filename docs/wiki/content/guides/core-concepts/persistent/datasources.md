@@ -12,10 +12,11 @@ A DataSource manages database connections and supports **schema auto-discovery**
 import {
   BasePostgresDataSource,
   datasource,
-  ValueOrPromise,
+  TValueOrPromise,
 } from '@venizia/ignis';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -31,17 +32,20 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     super({
       name: PostgresDataSource.name,
       config: {
-        host: process.env.APP_ENV_POSTGRES_HOST ?? 'localhost',
-        port: +(process.env.APP_ENV_POSTGRES_PORT ?? 5432),
-        database: process.env.APP_ENV_POSTGRES_DATABASE ?? 'mydb',
-        user: process.env.APP_ENV_POSTGRES_USERNAME ?? 'postgres',
-        password: process.env.APP_ENV_POSTGRES_PASSWORD ?? '',
+        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => Parser.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
+        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
+        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
+        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
       },
       // No schema needed - auto-discovered from @repository bindings!
     });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     const schema = Object.keys(this.getSchema());
     this.logger.debug('[configure] Auto-discovered schema | Keys: %o', schema);
 
@@ -49,7 +53,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     this.client = new Pool(this.settings);
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
     return `postgresql://${user}:${password}@${host}:${port}/${database}`;
   }
@@ -62,7 +66,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 **How auto-discovery works:**
 
 1. `@repository` decorators register model-datasource bindings in the `MetadataRegistry`
-2. `getSchema()` invokes `discoverSchema()` which calls `MetadataRegistry.buildSchema({ dataSource })` to collect all bound models and their relations
+2. `getSchema()` invokes `discoverSchema()` which calls `MetadataRegistry.getInstance().datasources.schema({ dataSource })` to collect all bound models and their relations
 3. The lazily-built Drizzle connector is initialized with the complete schema (tables + Drizzle relations)
 
 You can disable auto-discovery per datasource via `@datasource({ driver: NodePostgresDriver, autoDiscovery: false })`.
@@ -86,7 +90,7 @@ export class PGliteDataSource extends BasePostgresDataSource<IPGliteSettings, {}
 }
 ```
 
-The `open` option takes a timeout too: `open: { on: 'first-use', timeoutMs: 120_000 }`. The default is 60 s, `0` waits for ever. When the open does not finish in time every waiting call is rejected with a named error, and the attempt is abandoned: a `configure()` that ends late has what it built closed and never published, and the next call waits until it has ended before it tries again.
+The `open` option takes a timeout too: `open: { on: 'first-use', timeoutMs: 120_000 }`. The default is 60 s, `0` waits for ever. When the open does not finish in time every waiting call is rejected with a named error, and the attempt is abandoned: a `configure()` that ends late has what it built closed and never published, and the next call waits until it has ended before it tries again. An abandoned open that then fails is logged once at `warn`, with the datasource class and the error.
 
 With `first-use`:
 
@@ -107,7 +111,7 @@ With `first-use`:
 export class PGliteDataSource extends BasePostgresDataSource<IPGliteSettings, {}, {}, PGlite> {
   override async configure(
     _options?: object,
-    opening?: IRelationalDataSourceOpening<TRelationalConnector, PGlite>,
+    opening?: TRelationalDataSourceOpening<TRelationalConnector, PGlite>,
   ): Promise<void> {
     this.client = new PGlite(this.settings.dataDir);
     await this.client.waitReady;
@@ -157,8 +161,9 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 AbstractDataSource extends BaseHelper             # engine-neutral - no client, no Drizzle
   └── AbstractRelationalDataSource                # SQL branch root - client, driver, connector slots
         │                                           wireDriverFromMetadata(), useDriver()
-        │                                           getConnectionString() is abstract here
+        │                                           a raw-SQL engine extends this class
         └── BaseRelationalDataSource              # still engine-neutral
+              │                                     getConnectionString(), dialect and executor are abstract here
               │                                     getSchema(), discoverSchema()
               │                                     hasDiscoverableModels()
               │                                     getCapabilities() -> { transactions: true }
@@ -207,9 +212,10 @@ See [Registering artifacts](../application/bootstrapping). DataSources are bound
 ## DataSource Template
 
 ```typescript
-import { BasePostgresDataSource, datasource, ValueOrPromise } from '@venizia/ignis';
+import { BasePostgresDataSource, datasource, TValueOrPromise } from '@venizia/ignis';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -225,20 +231,23 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     super({
       name: PostgresDataSource.name,
       config: {
-        host: process.env.APP_ENV_POSTGRES_HOST ?? 'localhost',
-        port: +(process.env.APP_ENV_POSTGRES_PORT ?? 5432),
-        database: process.env.APP_ENV_POSTGRES_DATABASE ?? 'mydb',
-        user: process.env.APP_ENV_POSTGRES_USERNAME ?? 'postgres',
-        password: process.env.APP_ENV_POSTGRES_PASSWORD ?? '',
+        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => Parser.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
+        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
+        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
+        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
       },
     });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.client = new Pool(this.settings);
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
     return `postgresql://${user}:${password}@${host}:${port}/${database}`;
   }

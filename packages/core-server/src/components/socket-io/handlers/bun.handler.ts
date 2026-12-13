@@ -1,4 +1,5 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
+import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import type { TBunServerInstance } from '@/base/applications';
 import type { ServerOptions } from 'socket.io';
 
@@ -13,6 +14,7 @@ export class SocketIOBunHandler {
       path: serverOptions.path ?? '/socket.io/',
       ...(corsConfig && {
         cors: {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- socket.io types `origin` wider than the option of `@socket.io/bun-engine` declares
           origin: corsConfig.origin as string | RegExp | (string | RegExp)[] | undefined,
           methods: corsConfig.methods,
           credentials: corsConfig.credentials,
@@ -42,7 +44,33 @@ export class SocketIOBunHandler {
         return honoServer.fetch(req, server);
       }
 
-      return engine.handleRequest(req, server) ?? new Response(null, { status: 404 });
+      // This path does not go through the application's middlewares, so it opens its own frame: without one, a
+      // request would run in whatever frame started the server.
+      return ExecutionFrames.root({
+        task: () => engine.handleRequest(req, server) ?? new Response(null, { status: 404 }),
+      });
+    };
+  }
+
+  /** The engine's socket callbacks, each in a frame of its own, and so every listener of the application behind them. */
+  static createWebSocketHandler(opts: {
+    engineHandler: Awaited<ReturnType<typeof SocketIOBunHandler.createEngine>>['engineHandler'];
+  }) {
+    const { websocket } = opts.engineHandler;
+    // A setting a later engine adds is handed on as it is.
+    const { open: _open, message: _message, close: _close, ...settings } = websocket;
+
+    return {
+      ...settings,
+      open: ExecutionFrames.listener({
+        handler: (...args: Parameters<typeof websocket.open>) => websocket.open(...args),
+      }),
+      message: ExecutionFrames.listener({
+        handler: (...args: Parameters<typeof websocket.message>) => websocket.message(...args),
+      }),
+      close: ExecutionFrames.listener({
+        handler: (...args: Parameters<typeof websocket.close>) => websocket.close(...args),
+      }),
     };
   }
 }

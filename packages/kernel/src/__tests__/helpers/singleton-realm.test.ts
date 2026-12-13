@@ -17,7 +17,7 @@ const PROBE_ROOT = join(PACKAGE_ROOT, 'node_modules', '.singleton-realm-probe');
 
 type TKernelModule = typeof import('@/index');
 
-type SingletonName =
+type TSingletonName =
   | 'MetadataRegistry'
   | 'AuthenticationStrategyRegistry'
   | 'AuthorizationEnforcerRegistry'
@@ -41,8 +41,8 @@ const installCopy = async (opts: { name: string }): Promise<TKernelModule> => {
  * Two copies of `@venizia/ignis-kernel` in one install is not hypothetical and needs nobody to
  * change a package: `@venizia/ignis` and `@venizia/ignis-connectors` each pin a range, and the day
  * those stop intersecting a package manager nests a second copy rather than failing. Module-level
- * statics then split in two and NOTHING THROWS - `@repository` writes into one `datasourceModels`
- * map while `discoverSchema()` reads the other, `buildSchema()` returns `{}`, and every query fails
+ * statics then split in two and NOTHING THROWS - `@repository` writes into one `datasources`
+ * registry while `discoverSchema()` reads the other, `datasources.schema()` returns `{}`, and every query fails
  * for a reason that points nowhere near the cause.
  *
  * Calling `SingletonRealm.resolve` once inside one module graph proves none of that: the answer is
@@ -86,7 +86,7 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
     }
   });
 
-  test.each<[SingletonName]>([
+  test.each<[TSingletonName]>([
     ['MetadataRegistry'],
     ['AuthenticationStrategyRegistry'],
     ['AuthorizationEnforcerRegistry'],
@@ -115,13 +115,13 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
       configure(): void {}
     }
 
-    copyA.MetadataRegistry.getInstance().registerRepositoryBinding({
+    copyA.MetadataRegistry.getInstance().repositories.bind({
       model: Note,
       repository: NoteRepository,
       dataSource: ProbeDataSource,
     });
 
-    const modelClasses = copyB.MetadataRegistry.getInstance().getModelClasses({
+    const modelClasses = copyB.MetadataRegistry.getInstance().datasources.modelClasses({
       dataSource: ProbeDataSource,
     });
 
@@ -145,13 +145,13 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
    * `@repository`'s first-parameter check was to stop asking for identity at all. This is the pair
    * that discriminates: the retired check and its replacement, on the same class, disagreeing.
    */
-  test('isDataSourceClass sees across copies where instanceof cannot', () => {
+  test('DataSourceRoot.isDataSourceClass sees across copies where instanceof cannot', () => {
     class ProbeDataSource extends copyA.AbstractDataSource {
       configure(): void {}
     }
 
-    expect(copyA.isDataSourceClass(ProbeDataSource)).toBe(true);
-    expect(copyB.isDataSourceClass(ProbeDataSource)).toBe(true);
+    expect(copyA.DataSourceRoot.isDataSourceClass(ProbeDataSource)).toBe(true);
+    expect(copyB.DataSourceRoot.isDataSourceClass(ProbeDataSource)).toBe(true);
 
     // The retired check, kept here as the control: it is FALSE for a perfectly valid datasource
     // registered against the other copy, which is exactly how it rejected one at import time.
@@ -159,13 +159,13 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
     expect(ProbeDataSource.prototype instanceof copyA.AbstractDataSource).toBe(true);
   });
 
-  test('isDataSourceClass rejects what is not a datasource class, so it is not a blanket true', () => {
+  test('DataSourceRoot.isDataSourceClass rejects what is not a datasource class, so it is not a blanket true', () => {
     class Unrelated {}
 
-    expect(copyB.isDataSourceClass(Unrelated)).toBe(false);
-    expect(copyB.isDataSourceClass(undefined)).toBe(false);
-    expect(copyB.isDataSourceClass({})).toBe(false);
-    expect(copyB.isDataSourceClass(copyA.AbstractDataSource)).toBe(true);
+    expect(copyB.DataSourceRoot.isDataSourceClass(Unrelated)).toBe(false);
+    expect(copyB.DataSourceRoot.isDataSourceClass(undefined)).toBe(false);
+    expect(copyB.DataSourceRoot.isDataSourceClass({})).toBe(false);
+    expect(copyB.DataSourceRoot.isDataSourceClass(copyA.AbstractDataSource)).toBe(true);
   });
 
   /** `in`, never a truthiness check: a holder whose only field is still `undefined` is a legitimate resolved value, and re-creating it would hand every caller a fresh slot. */

@@ -2,18 +2,18 @@ import { type BaseApplication } from '@/base/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '@/base/metadata';
 import { RequestSpyMiddleware } from '@/base/middlewares';
-import { BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
+import { BindingKeys, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { Binding, BindingScopes } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
-import { type ValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { type MiddlewareHandler } from 'hono/types';
 
 /** Installs the request spy middleware on the application server, which tracks each request. */
 export class RequestTrackerComponent extends BaseComponent {
-  static readonly REQUEST_TRACKER_MW_BINDING_KEY = [
-    BindingNamespaces.MIDDLEWARE,
-    RequestSpyMiddleware.name,
-  ].join('.');
+  static readonly REQUEST_TRACKER_MW_BINDING_KEY = BindingKeys.build<MiddlewareHandler>({
+    namespace: BindingNamespaces.MIDDLEWARE,
+    key: RequestSpyMiddleware.name,
+  });
 
   constructor(
     @inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication,
@@ -32,7 +32,7 @@ export class RequestTrackerComponent extends BaseComponent {
   }
 
   /** No `requestId()` here: the id is installed by `RestApplication.registerDefaultMiddlewares()`, which runs first and uses `RequestIdGenerator`. Same UUID v4 shape hono's own default produces, but hono calls `crypto.randomUUID` unguarded, and a browser leaves that one `undefined` outside a secure context. */
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     const server = this.application.getServer();
 
     const mw = this.application.get<MiddlewareHandler>({

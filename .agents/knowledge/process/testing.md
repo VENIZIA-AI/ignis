@@ -15,8 +15,8 @@ tags: [process, test, bun]
 2. Run a suite through its make target from the repository root: `make test-<package>`
    (`inversion`, `helpers`, `boot`, `kernel`, `connectors`, `core-worker`, `core-server`)
    or `make test-all`. The targets are the one home of the test flags - `BUN_TEST_FLAGS`,
-   default `--parallel`, which implies `--isolate`: a fresh global and module registry per file, and
-   the servers and timers a file left open are closed between files. CI calls the same targets, so a
+   default `--parallel=6` (set with `?=`, so a caller can override it), which implies `--isolate`: a fresh global and module registry per file, and
+   the servers and timers a file left open are closed between files. The targets also pass `--max-concurrency=6`: no run goes past 10 workers or concurrent tests. CI calls the same targets, so a
    suite that is green for you is green there under the same command. `bun test` discovers
    `*.test.ts` under `src/__tests__/` and runs the TypeScript sources directly - no compile step
    for the tests themselves. A bare `cd packages/<name> && bun test` still works, without the
@@ -59,6 +59,11 @@ tags: [process, test, bun]
    repositories (`skipBindings` leaves some out; the kernel's own step is off for the run). Components run for real (their `binding()` registers what the check resolves), so one that needs Redis,
    Kafka or S3 is named in `skipComponents`. It adds a duplicate-route check of its own, because
    boot has none. It does NOT run `setupMiddlewares()` (the application's own start-time step: user code that may open connections); the framework's default stack, which validates `configs.middlewares` (an invalid CORS pattern), is a boot step of `initialize()` and does run. The `ignis` preset generates `src/boot.test.ts` with it; the smoke gate runs that test.
+
+9. A test that boots no `BaseApplication` (a repository test, a preload, a bare Hono app) gets execution frames from
+   `ExecutionTestHarness` in `@venizia/ignis/testing` (`packages/core-server/src/testing/execution-test-harness.ts`):
+   `install()` calls `ExecutionRunner.install()`; `mount({ app })` also mounts `RequestFrameMiddleware`, and covers only
+   the routes added after it.
 
 ## Related
 

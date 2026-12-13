@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { SQL } from 'drizzle-orm';
 import { DuckTypingUtility } from '@/common/internal';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 import { jsonb, pgTable, PgDialect, serial, varchar } from 'drizzle-orm/pg-core';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PersistableRepository } from '@/relational/postgres/repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
-import { UpdateBuilder } from '@/relational/postgres/repositories/dialect/update';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import { UpdateBuilder } from '@/relational/postgres/query/update';
 import { buildFakeConnector } from './fake-connector';
 import { StubDataSource } from './stub-data-source';
 
@@ -153,7 +153,6 @@ describe('PostgresQueryDialect.toUpdateData', () => {
 describe('PersistableRepository.updateBuilder (compatibility accessor)', () => {
   class UpdateAccessorFixtureEntity extends BasePostgresEntity {
     static override schema = table;
-    static override TABLE_NAME = 'update_transform_fixture';
   }
 
   test('returns the very object the dialect exposes', () => {
@@ -195,7 +194,6 @@ const isUpdateConnector = (value: unknown): value is TRelationalConnector =>
 describe('PersistableRepository.updateBy - the transform result reaches set()', () => {
   class UpdatePayloadFixtureEntity extends BasePostgresEntity {
     static override schema = table;
-    static override TABLE_NAME = 'update_transform_fixture';
   }
 
   /** Like `buildFakeConnector`, but records what `set()` receives instead of throwing it away. */

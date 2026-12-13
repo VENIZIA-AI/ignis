@@ -5,9 +5,9 @@ description: "Every export of @venizia/ignis-filter, from the built declarations
 
 # `@venizia/ignis-filter`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-19 exports, 19 with TSDoc.
+20 exports, 20 with TSDoc.
 
 ## `FilterKeys`
 
@@ -81,7 +81,7 @@ export declare class QueryOperators {
     static readonly NUMERIC_COMPARISON_OPERATORS: Set<string>;
     /** Checks if operators contain numeric comparisons (used for JSON path numeric casting). */
     static hasNumericComparison(opts: {
-        operators: Record<string, any>;
+        operators: Record<string, unknown>;
     }): boolean;
     static isValid(orgType: string): boolean;
 }
@@ -126,6 +126,8 @@ Source: `packages/filter/src/common/operators.ts`
 
 The filter of a read by id: no `where` (the id is the `where`), `fields` typed like `TFilter`.
 
+`any` on purpose: it is a model nobody named, which generic query code passes into and out of typed filters; no other type does both without a cast.
+
 ```ts
 export type TByIdFilter<T = any, F extends TFields<T> = TFields<T>> = Omit<TFilter<T>, 'where' | 'fields'> & {
     fields?: F;
@@ -140,10 +142,12 @@ Source: `packages/filter/src/common/types.ts`
 
 Fields selection - an array of field names to include, or an object keyed by field name; only a `true` entry selects (a `false` is ignored by the query layer). `any` for an untyped model.
 
+`any` on purpose: it is a model nobody named, which generic query code passes into and out of typed filters; no other type does both without a cast.
+
 ```ts
 export type TFields<T = any> = 0 extends 1 & T ? any : Partial<{
     [K in keyof T]: boolean;
-}> | ReadonlyArray<keyof T>;
+}> | ReadonlyArray<keyof T> | TParsedFieldNames;
 ```
 
 Source: `packages/filter/src/common/types.ts`
@@ -153,6 +157,8 @@ Source: `packages/filter/src/common/types.ts`
 *type*
 
 Comprehensive filter configuration used across all repository query methods.
+
+`any` on purpose: it is a model nobody named, which generic query code passes into and out of typed filters; no other type does both without a cast.
 
 ```ts
 export type TFilter<T = any, F extends TFields<T> = TFields<T>> = {
@@ -248,6 +254,18 @@ type TOrderDirection = TSortDirection | Uppercase<TSortDirection>;
 
 Source: `packages/filter/src/common/types.ts`
 
+## `TParsedFieldNames`
+
+*type*
+
+The array `fields` of a parsed filter: names a request sent, which no model type checked. Only a filter schema makes one.
+
+```ts
+export type TParsedFieldNames = string[] & z.$brand<'ParsedFieldNames'>;
+```
+
+Source: `packages/filter/src/common/types.ts`
+
 ## `TParsedOrderEntry`
 
 *type*
@@ -280,6 +298,8 @@ Source: `packages/filter/src/common/types.ts`
 *type*
 
 The row `fields` leaves: `Pick` of the selected keys, the whole row when nothing narrows it. A model with no known keys (`any`, `object`) stays `any`: there is nothing to pick from.
+
+`any` on purpose: generic code returns this row where it promises the model, which only `any` allows without a cast.
 
 ```ts
 export type TSelectedRow<T, F> = [keyof T] extends [never] ? any : [TSelectedKeys<T, F>] extends [never] ? T : [keyof T] extends [TSelectedKeys<T, F>] ? T : Pick<T, TSelectedKeys<T, F> | TOptionalKeys<T>>;
@@ -334,6 +354,8 @@ Source: `packages/filter/src/common/types.ts`
 
 Query conditions for selecting data - column keys, JSON-path keys on JSON columns, and nested
 `and` / `or`. A JSON-path value is `unknown` so a `Record<string, unknown>` still assigns.
+
+`any` on purpose: it is a model nobody named, which generic query code passes into and out of typed filters; no other type does both without a cast.
 
 ```ts
 export type TWhere<T = any> = {

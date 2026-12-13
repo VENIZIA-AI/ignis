@@ -1,14 +1,24 @@
 import { EventEmitter } from 'node:events';
 import { describe, expect, test } from 'bun:test';
 import type { JobsOptions } from 'bullmq';
-import { BullMQExecutorModes, MailDefaults, MailExecutorErrors } from '@/components/mail/common';
-import type { IMailProcessorResult, IQueueJobPayload } from '@/components/mail/common';
+import {
+  BullMQExecutorModes,
+  MailBackoffTypes,
+  MailDefaults,
+  MailExecutorErrors,
+} from '@/components/mail/common';
+import type {
+  IMailProcessorResult,
+  IMailQueueOptions,
+  IQueueJobPayload,
+} from '@/components/mail/common';
 import {
   BullMQMailExecutorHelper,
   DirectMailExecutorHelper,
   InternalQueueMailExecutorHelper,
 } from '@/components/mail/helpers';
 import { LoggerFactory, type IRedisHelper } from '@venizia/ignis-helpers';
+import { getError } from '@venizia/ignis-helpers/core';
 import { catchError, ProcessorCallTracker, successProcessorResult } from './fakes';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -186,6 +196,101 @@ describe('InternalQueueMailExecutorHelper', () => {
   });
 });
 
+describe('InternalQueueMailExecutorHelper - backoff', () => {
+  const TIMER_MAX_MS = 2_147_483_647;
+
+  const delayAfter = (opts: { attempts: number; backoff?: IMailQueueOptions['backoff'] }) => {
+    const executor = new InternalQueueMailExecutorHelper({ identifier: 'mail-backoff' });
+    const job: IQueueJobPayload = {
+      id: 'job',
+      email: 'a@b.com',
+      attempts: opts.attempts,
+      scheduledAt: 0,
+      options: { backoff: opts.backoff },
+    };
+
+    return executor['calculateBackoff'](job);
+  };
+
+  test('exponential doubles from the delay, with no jitter and no 30 s limit', () => {
+    const backoff: IMailQueueOptions['backoff'] = {
+      type: MailBackoffTypes.EXPONENTIAL,
+      delay: 1000,
+    };
+
+    expect([1, 2, 3, 7].map((attempts) => delayAfter({ attempts, backoff }))).toEqual([
+      1000, 2000, 4000, 64_000,
+    ]);
+  });
+
+  test('fixed keeps the delay, and no backoff is the default delay', () => {
+    const backoff: IMailQueueOptions['backoff'] = { type: MailBackoffTypes.FIXED, delay: 45_000 };
+
+    expect(delayAfter({ attempts: 3, backoff })).toBe(45_000);
+    expect(delayAfter({ attempts: 3 })).toBe(MailDefaults.BACKOFF_DELAY_MS);
+  });
+
+  test('a backoff that is not a number, or zero for very many attempts, is no delay', () => {
+    const fixed: IMailQueueOptions['backoff'] = { type: MailBackoffTypes.FIXED, delay: Number.NaN };
+    const exponential: IMailQueueOptions['backoff'] = {
+      type: MailBackoffTypes.EXPONENTIAL,
+      delay: 0,
+    };
+
+    expect(delayAfter({ attempts: 1, backoff: fixed })).toBe(0);
+    expect(delayAfter({ attempts: 2000, backoff: exponential })).toBe(0);
+  });
+
+  test('a delay never passes the longest delay a timer can hold', () => {
+    const exponential: IMailQueueOptions['backoff'] = {
+      type: MailBackoffTypes.EXPONENTIAL,
+      delay: 1000,
+    };
+    const fixed: IMailQueueOptions['backoff'] = { type: MailBackoffTypes.FIXED, delay: 2 ** 31 };
+
+    expect(delayAfter({ attempts: 40, backoff: exponential })).toBe(TIMER_MAX_MS);
+    expect(delayAfter({ attempts: 2000, backoff: exponential })).toBe(TIMER_MAX_MS);
+    expect(delayAfter({ attempts: 1, backoff: fixed })).toBe(TIMER_MAX_MS);
+  });
+
+  test('an enqueue delay past the timer limit waits, it does not fire at once', async () => {
+    const executor = new InternalQueueMailExecutorHelper({ identifier: 'mail-long-delay' });
+    const tracker = new ProcessorCallTracker();
+
+    executor.setProcessor(async (email: string) => {
+      tracker.record(email);
+
+      return successProcessorResult;
+    });
+
+    await executor.enqueueVerificationEmail('a@b.com', { delay: 2 ** 31 });
+    await sleep(50);
+    await executor.close();
+
+    expect(tracker.calls).toHaveLength(0);
+  });
+
+  test('a retry past the timer limit waits, it does not fire at once', async () => {
+    const executor = new InternalQueueMailExecutorHelper({ identifier: 'mail-long-backoff' });
+    const tracker = new ProcessorCallTracker();
+
+    executor.setProcessor(async (email: string) => {
+      tracker.record(email);
+      throw getError({ message: 'smtp down' });
+    });
+
+    await executor.enqueueVerificationEmail('a@b.com', {
+      attempts: 3,
+      backoff: { type: MailBackoffTypes.FIXED, delay: 2 ** 31 },
+    });
+    await tracker.waitFor({ expected: 1 });
+    await sleep(50);
+    await executor.close();
+
+    expect(tracker.calls).toHaveLength(1);
+  });
+});
+
 /** Worker/queue doubles: no Redis, no BullMQ. Only the executor's own bookkeeping is under test. */
 class FakeWorkerHelper {
   isClosed = false;
@@ -213,12 +318,14 @@ class FakeQueueHelper {
   isClosed = false;
   addedJobs: Array<{ name: string; payload: IQueueJobPayload; options: JobsOptions }> = [];
 
-  queue = {
-    add: async (name: string, payload: IQueueJobPayload, options: JobsOptions) => {
-      this.addedJobs.push({ name, payload, options });
+  /** What the executor calls: the helper's own `add`. */
+  async add(opts: { name: string; data: IQueueJobPayload; opts: JobsOptions }) {
+    this.addedJobs.push({ name: opts.name, payload: opts.data, options: opts.opts });
 
-      return { id: 'bull-1' };
-    },
+    return { id: 'bull-1' };
+  }
+
+  queue = {
     close: async () => {
       this.isClosed = true;
     },
@@ -418,12 +525,12 @@ const buildRedisHelper = (opts: { client: Record<string, unknown> }) => {
 
 /** `bullmq` itself, replaced: no Redis, but the real `BullMQHelper` runs and names the queue. */
 const buildFakeBullMQ = () => {
-  const queues: Array<{ name: string; connection: unknown }> = [];
-  const workers: Array<{ name: string; connection: unknown }> = [];
+  const queues: Array<{ name: string; connection: unknown; prefix?: string }> = [];
+  const workers: Array<{ name: string; connection: unknown; prefix?: string }> = [];
 
   class FakeQueue {
-    constructor(name: string, options: { connection: unknown }) {
-      queues.push({ name, connection: options.connection });
+    constructor(name: string, options: { connection: unknown; prefix?: string }) {
+      queues.push({ name, connection: options.connection, prefix: options.prefix });
     }
 
     on() {
@@ -434,8 +541,12 @@ const buildFakeBullMQ = () => {
   }
 
   class FakeWorker {
-    constructor(name: string, _processor: unknown, options: { connection: unknown }) {
-      workers.push({ name, connection: options.connection });
+    constructor(
+      name: string,
+      _processor: unknown,
+      options: { connection: unknown; prefix?: string },
+    ) {
+      workers.push({ name, connection: options.connection, prefix: options.prefix });
     }
 
     on() {
@@ -465,7 +576,9 @@ describe("BullMQMailExecutorHelper - the Redis helper is the application's", () 
       module,
     });
 
-    expect(queues).toEqual([{ name: 'mail', connection: sentinel.state.duplicates[0] }]);
+    expect(queues).toEqual([
+      { name: 'mail', connection: sentinel.state.duplicates[0], prefix: undefined },
+    ]);
     expect(sentinel.state.duplicates.length).toBe(1);
 
     await executor.close();
@@ -565,5 +678,45 @@ describe('BullMQMailExecutorHelper - enqueue', () => {
 
     await executor.enqueueVerificationEmail('a@b.com');
     expect(queueHelper.addedJobs[0].options.attempts).toBe(MailDefaults.ATTEMPTS);
+  });
+});
+
+describe('BullMQMailExecutorHelper - the key prefix', () => {
+  test('queue.prefix reaches the queue and every worker, so they cannot disagree', async () => {
+    const { helper } = buildRedisHelper({ client: {} });
+    const { module, queues, workers } = buildFakeBullMQ();
+    const executor = new BullMQMailExecutorHelper({
+      redis: helper,
+      queue: { identifier: 'mail-queue', name: 'mail', prefix: 'bull:local:ada' },
+      mode: BullMQExecutorModes.BOTH,
+      module,
+    });
+
+    await executor.setProcessor(async () => ({
+      success: true,
+      message: 'sent',
+      expiresInMinutes: 5,
+    }));
+
+    expect(queues.map((queue) => queue.prefix)).toEqual(['bull:local:ada']);
+    expect(workers.length).toBeGreaterThan(0);
+    expect(new Set(workers.map((worker) => worker.prefix))).toEqual(new Set(['bull:local:ada']));
+
+    await executor.close();
+  });
+
+  test('left out, no prefix is sent: BullMQ keeps its own', async () => {
+    const { helper } = buildRedisHelper({ client: {} });
+    const { module, queues } = buildFakeBullMQ();
+    const executor = new BullMQMailExecutorHelper({
+      redis: helper,
+      queue: { identifier: 'mail-queue', name: 'mail' },
+      mode: BullMQExecutorModes.QUEUE_ONLY,
+      module,
+    });
+
+    expect(queues[0].prefix).toBeUndefined();
+
+    await executor.close();
   });
 });

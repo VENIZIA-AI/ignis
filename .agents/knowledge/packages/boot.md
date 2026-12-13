@@ -50,7 +50,7 @@ file emitter were removed, see [Build stamp](#build-stamp).
 - `src/generator/emitter.ts` - `ArtifactIndexEmitter.render({ artifacts, outFile, exportName })` -> text.
 - `src/generator/generator.ts` - `ArtifactIndexGenerator.generate`, `ArtifactIndexGenerator.check`, `IGenerateOptions`; the old free functions `generateArtifactIndex` and `checkArtifactIndex` are gone (`devz codemod namespace-functions` moves their callers).
 - `src/generator/common/` - `ArtifactStereotypes` (`BY_DECORATOR`, `ROOT_DECORATOR`, `SOURCE_MODULES`,
-  `DEFAULT_IGNORE`, `EMIT_ORDER`, with `SCHEME_SET`/`isValid`), `IScannedArtifact`, `IScanOptions`.
+  `DEFAULT_IGNORE`, `EMIT_ORDER`, with its own `SCHEME_SET`/`isValid`, as its values are the ones of `BY_DECORATOR`), `IScannedArtifact`, `IScanOptions`.
 
 ## Detection rules
 
@@ -61,7 +61,9 @@ A class is emitted when every rule holds; every miss is logged with its reason.
 - Decorated with `configuration`, `component`, `controller`, `service`, `repository` or `datasource` **imported from
   `@venizia/ignis`, `@venizia/ignis-kernel` or a `--source-module`** (aliases resolved; a source module is
   matched as an exact specifier, for a package that re-exports the decorators), or with `injectable({ type })`
-  where `type` is a string literal or `ArtifactTypes.<NAME>`.
+  where `type` is a string literal or `ArtifactTypes.<NAME>`, or with a decorator that an
+  `ArtifactTypes.define({ type: '<string literal>', ... })` returned (declared in the file or reached by imports and
+  re-exports; `StereotypeReexportResolver.customTypeOf`). Those classes are emitted under `custom[type]`. A define the scanner cannot read (non-literal type, `ArtifactTypes` through a barrel or a namespace import, a `.d.ts` of a built package) skips the class with `ScanSkipReasons.UNREADABLE_TYPE` and a warning.
 - Not under an ignored glob: `**/__tests__/**`, `**/*.test.ts`, `**/*.spec.ts`, `**/generated/**`,
   plus `--ignore`. A decorated class under a USER pattern is still scanned and reported in
   `scanWithReport().ignored`; the CLI prints one `warning:` line per class on stderr (default patterns
@@ -154,7 +156,7 @@ exit 2.
 
 `Bootstrapper`, `BaseArtifactBooter`, `ControllerBooter`, `ServiceBooter`, `RepositoryBooter`,
 `DatasourceBooter`, `BootMixin`, `discoverFiles`, `loadClasses` and the `isClass` re-export left with
-the runtime boot system on 2026-09-02. `isClass` still lives in `inversion`.
+the runtime boot system on 2026-09-02. It is `ResolverUtility.isClass` in `inversion`.
 
 `src/common/` and its deprecated `IBootOptions`, `IArtifactOptions`, `TBootPhase`, `IBootPhaseReport`,
 `IBootReport`, `IBootableApplication` and `BootPhases` left on 2026-09-03, with `BaseApplication.boot()`

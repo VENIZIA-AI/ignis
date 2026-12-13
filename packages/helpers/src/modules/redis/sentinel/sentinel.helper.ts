@@ -1,6 +1,5 @@
 import { getError } from '@/modules/error';
 import { ModuleUtility } from '@/utilities/module.utility';
-import { ParseUtility } from '@/utilities/parse.utility';
 import type { Redis } from 'ioredis';
 import { AbstractRedisHelper } from './../base';
 import { RedisDefaults } from './../common';
@@ -28,9 +27,14 @@ export class RedisSentinelHelper extends AbstractRedisHelper<Redis> {
       });
     }
 
-    const normalizedSentinels = sentinel.nodes.map((node) => ({
+    const normalizedSentinels = sentinel.nodes.map((node, index) => ({
       host: node.host,
-      port: ParseUtility.toInt({ input: node.port ?? RedisSentinelDefaults.PORT }),
+      port: AbstractRedisHelper.readPort({
+        scope: RedisSentinelHelper.name,
+        option: `sentinel.nodes[${index}].port`,
+        port: node.port,
+        fallback: RedisSentinelDefaults.PORT,
+      }),
     }));
 
     const ioredis =

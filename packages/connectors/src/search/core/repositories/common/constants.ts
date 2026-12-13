@@ -1,6 +1,7 @@
 import { QuerySchemaFactory } from '@venizia/ignis-filter/schemas';
 import { z } from 'zod';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
+import { ConstClass } from '@venizia/ignis-helpers/common';
 
 const { FieldsSchema, LimitSchema, OffsetSchema, OrderBySchema, SkipSchema, WhereSchema } =
   QuerySchemaFactory.build({
@@ -9,24 +10,18 @@ const { FieldsSchema, LimitSchema, OffsetSchema, OrderBySchema, SkipSchema, Wher
   });
 
 /** Discriminant values for `TSearchInput.mode` - which search strategy `ReadableSearchRepository.search()` runs. */
-export class SearchModes {
+export class SearchModes extends ConstClass {
   static readonly KEYWORD = 'keyword';
   static readonly SEMANTIC = 'semantic';
   static readonly HYBRID = 'hybrid';
   static readonly RAW = 'raw';
-
-  static readonly SCHEME_SET = new Set([this.KEYWORD, this.SEMANTIC, this.HYBRID, this.RAW]);
-
-  static isValid(input: string): input is TSearchMode {
-    return this.SCHEME_SET.has(input);
-  }
 }
 /** Union of the `SearchModes` values. */
 export type TSearchMode = TConstValue<typeof SearchModes>;
 
 /** Reassembled from FilterSchema's atomic pieces minus `include`: search has no relations. */
 const SearchFilterSchema = z
-  .object({
+  .strictObject({
     where: WhereSchema.optional(),
     fields: FieldsSchema,
     order: OrderBySchema,
@@ -119,6 +114,8 @@ export const SearchInputSchema = z.discriminatedUnion('mode', [
 ]);
 /** Parsed `search()` input; narrow on `mode` to reach the fields of one strategy. */
 export type TSearchInput = z.infer<typeof SearchInputSchema>;
+/** The inputs a dialect translates: every `TSearchInput` mode but `raw`, which goes to the engine as given. */
+export type TTranslatableSearchInput = Exclude<TSearchInput, { mode: typeof SearchModes.RAW }>;
 
 /** One collection's query within a multi-search - same friendly field names as `search()`. `filterBy` is a raw engine filter string because cross-collection search has no per-collection model to translate a `TFilter` against; the datasource maps entries to wire form via the dialect. */
 export const MultiSearchEntrySchema = z

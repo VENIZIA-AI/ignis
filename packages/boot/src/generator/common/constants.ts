@@ -1,7 +1,8 @@
 import type { TConstValue } from '@venizia/ignis-helpers';
+import { ConstClass } from '@venizia/ignis-helpers/common';
 
 /** Mirrors the kernel's `ArtifactTypes` values; boot must not depend on kernel (`{boot, kernel} -> core` in the build chain). */
-export class ArtifactTypes {
+export class ArtifactTypes extends ConstClass {
   static readonly CONFIGURATION = 'configuration';
   static readonly COMPONENT = 'component';
   static readonly CONTROLLER = 'controller';
@@ -9,46 +10,19 @@ export class ArtifactTypes {
   static readonly REPOSITORY = 'repository';
   static readonly DATASOURCE = 'datasource';
   static readonly MODEL = 'model';
-
-  static readonly SCHEME_SET = new Set<string>([
-    this.CONFIGURATION,
-    this.COMPONENT,
-    this.CONTROLLER,
-    this.SERVICE,
-    this.REPOSITORY,
-    this.DATASOURCE,
-    this.MODEL,
-  ]);
-
-  static isValid(value: string): boolean {
-    return this.SCHEME_SET.has(value);
-  }
 }
 
 /** One of the `ArtifactTypes` values. */
 export type TArtifactType = TConstValue<typeof ArtifactTypes>;
 
 /** Mirrors the kernel's `ArtifactIndexFields` - the keys of the object the emitter writes and `registerArtifacts` reads. */
-export class ArtifactIndexFields {
+export class ArtifactIndexFields extends ConstClass {
   static readonly CONFIGURATIONS = 'configurations';
   static readonly DATA_SOURCES = 'dataSources';
   static readonly COMPONENTS = 'components';
   static readonly REPOSITORIES = 'repositories';
   static readonly SERVICES = 'services';
   static readonly CONTROLLERS = 'controllers';
-
-  static readonly SCHEME_SET = new Set<string>([
-    this.CONFIGURATIONS,
-    this.DATA_SOURCES,
-    this.COMPONENTS,
-    this.REPOSITORIES,
-    this.SERVICES,
-    this.CONTROLLERS,
-  ]);
-
-  static isValid(value: string): boolean {
-    return this.SCHEME_SET.has(value);
-  }
 }
 
 /** One of the `ArtifactIndexFields` values. */
@@ -81,6 +55,36 @@ export class ArtifactStereotypes {
 
   static readonly SOURCE_MODULES = /^@venizia\/ignis(?:-kernel)?(?:\/.+)?$/;
 
+  /** The index field that carries the classes of the application's own types (`ArtifactTypes.define`), by type name; mirrors the kernel's `IArtifactIndex.custom`. */
+  static readonly CUSTOM_FIELD = 'custom';
+
+  /** Whether `type` is one of the built-in artifact types, `model` included. */
+  static isBuiltIn(opts: { type: string }): boolean {
+    return ArtifactTypes.isValid(opts.type);
+  }
+
+  /** The classes of the custom types among `artifacts`, grouped by type name; types and classes in name order, so the output is stable. */
+  static groupCustom<Artifact extends { type: string; className: string }>(opts: {
+    artifacts: ReadonlyArray<Artifact>;
+  }): Array<{ type: string; artifacts: Artifact[] }> {
+    const byType = new Map<string, Artifact[]>();
+
+    for (const artifact of opts.artifacts) {
+      if (ArtifactStereotypes.isBuiltIn({ type: artifact.type })) {
+        continue;
+      }
+
+      byType.set(artifact.type, [...(byType.get(artifact.type) ?? []), artifact]);
+    }
+
+    return [...byType.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([type, artifacts]) => ({
+        type,
+        artifacts: artifacts.sort((left, right) => left.className.localeCompare(right.className)),
+      }));
+  }
+
   static readonly DEFAULT_IGNORE = [
     '**/__tests__/**',
     '**/*.test.{ts,tsx}',
@@ -105,16 +109,12 @@ export class ArtifactStereotypes {
 }
 
 /** Why a decorated class was left out of the index - reported, never silent. */
-export class ScanSkipReasons {
+export class ScanSkipReasons extends ConstClass {
   static readonly ABSTRACT = 'abstract';
   static readonly NOT_EXPORTED = 'not-exported';
   static readonly IGNORED = 'ignored';
-
-  static readonly SCHEME_SET = new Set<string>([this.ABSTRACT, this.NOT_EXPORTED, this.IGNORED]);
-
-  static isValid(value: string): boolean {
-    return this.SCHEME_SET.has(value);
-  }
+  /** The decorator comes from an `ArtifactTypes.define` the scanner cannot read (a type that is not a literal, a built package, a barrel). */
+  static readonly UNREADABLE_TYPE = 'unreadable-type';
 }
 
 /** One of the `ScanSkipReasons` values. */

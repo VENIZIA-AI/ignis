@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-helpers",
-  "version": "0.4.8",
+  "version": "0.5.0-22",
   "description": "Production-ready TypeScript utility library: pluggable logging (winston or pino behind one ILogger contract), Redis single/cluster/sentinel with pub/sub, BullMQ/MQTT/Kafka message queues, MinIO/Disk/Bun-S3 object storage, AES-256/RSA/ECDH cryptography, Snowflake UID generation, cron scheduling, Socket.IO/WebSocket, TCP/TLS/UDP networking, HTTP clients, secrets/Vault, worker thread pools, and environment management. Sub-path imports isolate optional peer dependencies so the root barrel never forces a peer into your bundle.",
   "keywords": [
     "aes",
@@ -115,6 +115,10 @@
       "types": "./dist/esm/uuid.d.ts",
       "default": "./dist/esm/uuid.js"
     },
+    "./numeric": {
+      "types": "./dist/esm/numeric.d.ts",
+      "default": "./dist/esm/numeric.js"
+    },
     "./temporal": {
       "types": "./dist/esm/temporal.d.ts",
       "default": "./dist/esm/temporal.js"
@@ -183,21 +187,21 @@
   "devDependencies": {
     "@dotenvx/dotenvx": "^2.38.2",
     "@hono/zod-openapi": "catalog:",
-    "@platformatic/kafka": "^2.14.0",
+    "@platformatic/kafka": "^2.21.0",
     "@socket.io/redis-adapter": "catalog:",
     "@socket.io/redis-emitter": "catalog:",
     "@types/bun": "catalog:",
     "@types/luxon": "^3.7.6",
     "@venizia/dev-configs": "workspace:*",
-    "axios": "^1.20.0",
+    "axios": "^1.22.0",
     "bullmq": "catalog:",
-    "cron": "^4.4.0",
+    "cron": "^4.4.2",
     "dayjs": "catalog:",
     "eslint": "catalog:",
     "hono": "catalog:",
     "ioredis": "catalog:",
     "luxon": "^3.7.2",
-    "mqtt": "^5.16.1",
+    "mqtt": "^5.17.0",
     "node-vault": "^0.13.0",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
@@ -217,10 +221,10 @@
     "@platformatic/kafka": "^2.14.0",
     "@socket.io/redis-adapter": "^8.3.0",
     "@socket.io/redis-emitter": "^5.1.0",
-    "axios": "^1.20.0",
+    "axios": "^1.21.1",
     "bullmq": "^6.4.0",
     "cron": "^4.4.0",
-    "hono": "^4.13.13",
+    "hono": "^5.0.1",
     "ioredis": "^6.0.0",
     "mqtt": "^5.16.1",
     "node-vault": "^0.13.0",

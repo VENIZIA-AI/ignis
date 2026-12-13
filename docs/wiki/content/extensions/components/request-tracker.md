@@ -129,7 +129,7 @@ const env = Environment.ambient?.toLowerCase();
 this.isDebugMode = !!env && EnvironmentNames.DEVELOPMENT_ENVS.has(env);
 ```
 
-- `value()` returns a Hono middleware built via `createMiddleware()` from `hono/factory`
+- `value()` returns a Hono middleware built via `defineMiddleware()` from `hono/handler`
 
 ### Component lifecycle
 1. **`constructor()`** - Receives `BaseApplication` via DI. Defines the middleware binding as a singleton provider.

@@ -1,7 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type ts from 'typescript';
+import { BindingKeysCommand } from './binding-keys';
+import { ConstClassSets } from './const-class-sets';
 import { CodemodFiles } from './files';
+import { CliOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
 
@@ -194,7 +197,7 @@ export class ConstClasses {
         nullish: union.nullish,
       });
 
-      const classText = ConstClasses.renderClass({ className, typeName, members });
+      const classText = ConstClasses.renderClass({ className, members });
       const reference = `TConstValue<typeof ${className}>`;
       const nullishText = union.nullish.map((member) => ` | ${member}`).join('');
 
@@ -274,7 +277,15 @@ export class ConstClasses {
     }
 
     // Last, so that at the top of a file the import lands above the class inserted at the same place.
-    const importEdit = ConstClasses.planImport({ typescript, sourceFile, importFrom });
+    const importEdit = ConstClasses.planImports({
+      typescript,
+      sourceFile,
+      importFrom,
+      names: [
+        { name: 'ConstClass', isType: false },
+        { name: 'TConstValue', isType: true },
+      ],
+    });
 
     if (importEdit) {
       edits.push(importEdit);
@@ -499,20 +510,13 @@ export class ConstClasses {
 
   private static renderClass(opts: {
     className: string;
-    typeName: string;
     members: Array<{ value: string; key: string }>;
   }): string {
-    const { className, typeName, members } = opts;
+    const { className, members } = opts;
     const quote = (value: string) => `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
     const lines = [
-      `export class ${className} {`,
+      `export class ${className} extends ConstClass {`,
       ...members.map(({ value, key }) => `  static readonly ${key} = ${quote(value)};`),
-      '',
-      `  static readonly SCHEME_SET = new Set<string>([${members.map(({ key }) => `this.${key}`).join(', ')}]);`,
-      '',
-      `  static isValid(value: string): value is ${typeName} {`,
-      '    return this.SCHEME_SET.has(value);',
-      '  }',
       '}',
     ];
 
@@ -582,13 +586,15 @@ export class ConstClasses {
     return false;
   }
 
-  /** The edit that makes `TConstValue` available: nothing when the file has it, a specifier on an import from the same module, else a new import line. */
-  private static planImport(opts: {
+  /** The edit that makes `names` available: nothing for the ones the file imports, a specifier on an import from the same module, else a new import line. */
+  static planImports(opts: {
     typescript: TTypeScript;
     sourceFile: ts.SourceFile;
     importFrom: string;
+    names: Array<{ name: string; isType: boolean }>;
   }): IEdit | undefined {
     const { typescript, sourceFile, importFrom } = opts;
+    const imported = new Set<string>();
     let lastImportEnd = 0;
     let sameModule: ts.ImportDeclaration | undefined;
 
@@ -601,8 +607,8 @@ export class ConstClasses {
       const bindings = statement.importClause?.namedBindings;
 
       if (bindings && typescript.isNamedImports(bindings)) {
-        if (bindings.elements.some((element) => element.name.text === 'TConstValue')) {
-          return undefined;
+        for (const element of bindings.elements) {
+          imported.add(element.name.text);
         }
 
         if (
@@ -614,25 +620,40 @@ export class ConstClasses {
       }
     }
 
-    const bindings = sameModule?.importClause?.namedBindings;
+    const missing = opts.names.filter(({ name }) => !imported.has(name));
 
+    if (missing.length === 0) {
+      return undefined;
+    }
+
+    const bindings = sameModule?.importClause?.namedBindings;
+    const typeOnly = sameModule?.importClause?.isTypeOnly === true;
+
+    // A type-only import cannot carry a value: that one gets an import line of its own.
     if (
       sameModule &&
       bindings &&
       typescript.isNamedImports(bindings) &&
-      bindings.elements.length > 0
+      bindings.elements.length > 0 &&
+      !(typeOnly && missing.some(({ isType }) => !isType))
     ) {
       const last = bindings.elements[bindings.elements.length - 1];
-      const typeOnly = sameModule.importClause?.isTypeOnly === true;
+      const specifiers = missing.map(({ name, isType }) =>
+        isType && !typeOnly ? `type ${name}` : name,
+      );
 
       return {
         start: last?.end ?? bindings.end,
         end: last?.end ?? bindings.end,
-        text: typeOnly ? ', TConstValue' : ', type TConstValue',
+        text: `, ${specifiers.join(', ')}`,
       };
     }
 
-    const line = `import type { TConstValue } from '${importFrom}';`;
+    const allTypes = missing.every(({ isType }) => isType);
+    const specifiers = missing.map(({ name, isType }) =>
+      isType && !allTypes ? `type ${name}` : name,
+    );
+    const line = `import ${allTypes ? 'type ' : ''}{ ${specifiers.join(', ')} } from '${importFrom}';`;
 
     if (lastImportEnd > 0) {
       return { start: lastImportEnd, end: lastImportEnd, text: `\n${line}` };
@@ -644,8 +665,8 @@ export class ConstClasses {
 
 const USAGE = `Usage: devz codemod const-classes [paths...] [--write | --check] [--map <file>] [--emit-map <file>] [--import-from <module>] [--include-tests]
 
-Turns a string-literal union in an exported declaration into a const class (SCHEME_SET, isValid) plus
-\`TConstValue<typeof X>\`, the shape the venizia/const-class-values lint rule asks for. It handles an
+Turns a string-literal union in an exported declaration into a const class (it extends ConstClass) plus
+\`TConstValue<typeof X>\`, the shape the @venizia/const-class-values lint rule asks for. It handles an
 exported type alias and a property of an exported interface or object type. The values stay the same,
 so every existing literal still type-checks and no call site changes.
 
@@ -708,7 +729,7 @@ export class ConstClassesCommand {
     const { root, args } = opts;
 
     if (args.includes(ConstClassFlags.HELP) || args.includes(ConstClassFlags.HELP_SHORT)) {
-      console.log(USAGE);
+      CliOutput.log(USAGE);
 
       return 0;
     }
@@ -729,7 +750,7 @@ export class ConstClassesCommand {
         }
 
         if (!value || value.startsWith('-')) {
-          console.error(`devz codemod: ${name} needs a value\n${USAGE}`);
+          CliOutput.error(`devz codemod: ${name} needs a value\n${USAGE}`);
 
           return USAGE_ERROR_CODE;
         }
@@ -748,7 +769,7 @@ export class ConstClassesCommand {
     const unknown = flags.filter((flag) => !ConstClassFlags.isValid(flag));
 
     if (unknown.length > 0) {
-      console.error(
+      CliOutput.error(
         `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
       );
 
@@ -766,7 +787,7 @@ export class ConstClassesCommand {
     });
 
     if (refusal) {
-      console.error(`${refusal}\n${USAGE}`);
+      CliOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -774,7 +795,7 @@ export class ConstClassesCommand {
     const includeTests = flags.includes(ConstClassFlags.INCLUDE_TESTS);
 
     if (isWrite && isCheck) {
-      console.error(
+      CliOutput.error(
         `devz codemod: ${ConstClassFlags.WRITE} and ${ConstClassFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -790,7 +811,7 @@ export class ConstClassesCommand {
       try {
         parsed = JSON.parse(readFileSync(resolve(root, mapPath), 'utf8'));
       } catch (error) {
-        console.error(
+        CliOutput.error(
           `devz codemod: cannot read the mapping file ${mapPath}: ${error instanceof Error ? error.message : String(error)}`,
         );
 
@@ -798,7 +819,7 @@ export class ConstClassesCommand {
       }
 
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        console.error(
+        CliOutput.error(
           `devz codemod: cannot read the mapping file ${mapPath}: the file must hold one JSON object`,
         );
 
@@ -814,7 +835,7 @@ export class ConstClassesCommand {
       const result2 = await import('typescript');
       typescript = result2.default;
     } catch {
-      console.error('devz codemod: the "typescript" package is required to read your sources');
+      CliOutput.error('devz codemod: the "typescript" package is required to read your sources');
 
       return 1;
     }
@@ -822,6 +843,17 @@ export class ConstClassesCommand {
     const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
     const importFrom = values.get(ConstClassFlags.IMPORT_FROM);
     const emitted: TConstClassMap = {};
+    // Read before the first phase writes, so a file this run wrote is not mistaken for one the user changed.
+    const dirty = new Set<string>();
+
+    if (isWrite) {
+      for (const target of targets) {
+        for (const file of CodemodFiles.dirty({ target }) ?? []) {
+          dirty.add(resolve(file));
+        }
+      }
+    }
+
     let changedFiles = 0;
     let converted = 0;
     let untouchedCount = 0;
@@ -830,7 +862,7 @@ export class ConstClassesCommand {
       const files = CodemodFiles.collect({ target });
 
       if (files.length === 0 && paths.length > 0) {
-        console.warn(
+        CliOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -859,7 +891,7 @@ export class ConstClassesCommand {
 
         for (const item of result.untouched) {
           untouchedCount += 1;
-          console.warn(`${relativePath}:${item.line}:${item.column}  ${item.reason}`);
+          CliOutput.warn(`${relativePath}:${item.line}:${item.column}  ${item.reason}`);
         }
 
         for (const proposal of result.proposals) {
@@ -869,7 +901,7 @@ export class ConstClassesCommand {
             ...(proposal.id.split('#')[1]?.includes('.') ? { type: proposal.typeName } : {}),
             members: Object.fromEntries(proposal.members.map(({ value, key }) => [value, key])),
           };
-          console.log(
+          CliOutput.log(
             `${isWrite ? 'converted' : 'would convert'}  ${relativePath}:${proposal.line}  ${proposal.typeName} -> class ${proposal.className} { ${proposal.members.map(({ key, value }) => `${key} = '${value}'`).join(', ')} }` +
               `  [${proposal.id}]`,
           );
@@ -885,25 +917,162 @@ export class ConstClassesCommand {
       }
     }
 
+    const sets = await ConstClassesCommand.moveToConstClass({
+      typescript,
+      root,
+      targets,
+      isWrite,
+      includeTests,
+      dirty,
+      importFrom: importFrom ?? DEFAULT_IMPORT_FROM,
+    });
+
     const emitPath = values.get(ConstClassFlags.EMIT_MAP);
 
     if (emitPath) {
       writeFileSync(resolve(root, emitPath), `${JSON.stringify(emitted, null, 2)}\n`);
-      console.log(
+      CliOutput.log(
         `Wrote ${Object.keys(emitted).length} proposal(s) to ${emitPath}; edit it, then pass --map ${emitPath}.`,
       );
     }
 
-    console.log(
+    CliOutput.log(
       `devz codemod const-classes: ${converted} union(s) ${isWrite ? 'converted' : 'would be converted'} in ${changedFiles} file(s), ${untouchedCount} left untouched`,
     );
 
-    if (!isWrite && changedFiles > 0) {
-      console.log(
+    CliOutput.log(
+      `devz codemod const-classes: ${sets.classes} class(es) ${isWrite ? 'moved' : 'would move'} to ConstClass, ${sets.calls} SCHEME_SET call(s) ${isWrite ? 'rewritten' : 'would be rewritten'}, ${sets.manual} manual` +
+        (sets.refused > 0 ? `, ${sets.refused} refused` : ''),
+    );
+
+    if (!isWrite && (changedFiles > 0 || sets.changedFiles > 0)) {
+      CliOutput.log(
         `Nothing was written. Run again with ${ConstClassFlags.WRITE} to apply (add --map to rename), then run your typecheck and lint.`,
       );
     }
 
-    return isCheck && (converted > 0 || untouchedCount > 0) ? 1 : 0;
+    if (isWrite && sets.refused > 0) {
+      return 1;
+    }
+
+    return isCheck &&
+      (converted > 0 || untouchedCount > 0 || sets.changedFiles > 0 || sets.manual > 0)
+      ? 1
+      : 0;
+  }
+
+  /**
+   * Second phase: a value class with a `SCHEME_SET` and a standard `isValid` extends `ConstClass`, and its callers
+   * read `isValid` and `values()`. Needs the project's checker, so it reads the program once the first phase is written.
+   */
+  private static async moveToConstClass(opts: {
+    typescript: TTypeScript;
+    root: string;
+    targets: string[];
+    isWrite: boolean;
+    includeTests: boolean;
+    dirty: Set<string>;
+    importFrom: string;
+  }): Promise<{
+    classes: number;
+    calls: number;
+    manual: number;
+    refused: number;
+    changedFiles: number;
+  }> {
+    const { typescript, root, targets, isWrite, includeTests, dirty, importFrom } = opts;
+    const result = { classes: 0, calls: 0, manual: 0, refused: 0, changedFiles: 0 };
+    const collected = targets.map((target) => CodemodFiles.collect({ target }));
+    const all = collected.flat();
+    const mentions = all.filter((file) => readFileSync(file, 'utf8').includes('SCHEME_SET'));
+
+    if (mentions.length === 0) {
+      return result;
+    }
+
+    const program = BindingKeysCommand.createProgram({ typescript, root, files: all });
+    const checker = program.getTypeChecker();
+    const isTest = (file: string) =>
+      TEST_FILE_PATTERN.test(relative(root, file).split('\\').join('/'));
+    const converted = new Set<string>();
+
+    for (const file of mentions) {
+      const sourceFile = program.getSourceFile(file);
+
+      if (sourceFile === undefined || (isTest(file) && !includeTests)) {
+        continue;
+      }
+
+      for (const node of ConstClassSets.standardClasses({ typescript, sourceFile })) {
+        if (node.name === undefined) {
+          continue;
+        }
+
+        // A class in a file with local changes stays, so its callers stay too.
+        if (dirty.has(resolve(file))) {
+          result.refused += 1;
+          CliOutput.warn(
+            `refused  ${relative(root, file).split('\\').join('/')}  has local changes (commit, stash or "git add" them, then run again)`,
+          );
+          break;
+        }
+
+        converted.add(
+          ConstClassSets.keyOf({ fileName: sourceFile.fileName, name: node.name.text }),
+        );
+      }
+    }
+
+    for (const file of mentions) {
+      const sourceFile = program.getSourceFile(file);
+
+      if (sourceFile === undefined) {
+        continue;
+      }
+
+      const rewrite = ConstClassSets.rewrite({
+        typescript,
+        source: readFileSync(file, 'utf8'),
+        sourceFile,
+        checker,
+        converted,
+        convertHere: !(isTest(file) && !includeTests) && !dirty.has(resolve(file)),
+        importFrom,
+      });
+      const shown = relative(root, file).split('\\').join('/') || file;
+
+      for (const item of rewrite.manual) {
+        result.manual += 1;
+        CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+      }
+
+      if (!rewrite.changed) {
+        continue;
+      }
+
+      if (dirty.has(resolve(file))) {
+        result.refused += 1;
+        CliOutput.warn(
+          `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
+        );
+        continue;
+      }
+
+      result.changedFiles += 1;
+      result.classes += rewrite.classes.length;
+      result.calls += rewrite.calls;
+
+      for (const item of rewrite.classes) {
+        CliOutput.log(
+          `${isWrite ? 'moved' : 'would move'}  ${shown}:${item.line}  class ${item.name} -> extends ConstClass`,
+        );
+      }
+
+      if (isWrite) {
+        writeFileSync(file, rewrite.output);
+      }
+    }
+
+    return result;
   }
 }

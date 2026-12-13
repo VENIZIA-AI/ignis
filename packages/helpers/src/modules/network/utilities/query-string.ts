@@ -1,4 +1,4 @@
-import { type TConstValue } from '@/common/types';
+import type { TQueryStringNestedMode, TQueryStringNullishMode } from './query-string.constant';
 
 /** The punctuation of a query string, named so a reader sees the role rather than the character. */
 export class QueryStringSeparators {
@@ -10,36 +10,18 @@ export class QueryStringSeparators {
   static readonly ASSIGN = '=';
 }
 
-/** What a `null` or `undefined` value becomes. */
-export class QueryStringNullishModes {
-  /** An empty value (`a=`): what `node:querystring` does. */
-  static readonly EMPTY = 'empty';
-  /** The pair is left out. */
-  static readonly SKIP = 'skip';
-}
-/** What {@link QueryStringNullishModes} selects: `empty` or `skip`. */
-export type TQueryStringNullishMode = TConstValue<typeof QueryStringNullishModes>;
-
-/** What an object or an array value becomes. */
-export class QueryStringNestedModes {
-  /** An empty value (an array repeats its key instead): what `node:querystring` does. */
-  static readonly DROP = 'drop';
-  /** One JSON-encoded parameter (`ids=[1,2]`, `filter={"where":{}}`), the shape a JSON filter travels in. */
-  static readonly JSON = 'json';
-}
-/** What {@link QueryStringNestedModes} selects: `drop` or `json`. */
-export type TQueryStringNestedMode = TConstValue<typeof QueryStringNestedModes>;
-
 /** How {@link QueryStringUtility.toQueryString} treats the values `node:querystring` has no answer for. */
 export interface IQueryStringOptions {
   /**
    * What a `null` or `undefined` value becomes.
-   * @default QueryStringNullishModes.EMPTY
+   * `'skip'` leaves the pair out, `'empty'` writes `a=` (what `node:querystring` does).
+   * @default 'skip'
    */
   nullish?: TQueryStringNullishMode;
   /**
    * What an object or an array value becomes.
-   * @default QueryStringNestedModes.DROP
+   * `'drop'` is an empty value (an array repeats its key: what `node:querystring` does), `'json'` is one JSON-encoded parameter (`filter={"where":{}}`).
+   * @default 'drop'
    */
   nested?: TQueryStringNestedMode;
 }
@@ -52,26 +34,21 @@ export class QueryStringUtility {
    *
    * Not `new URLSearchParams(params).toString()`, which differs on four counts measured against the
    * original: an array becomes `a=1%2C2` instead of `a=1&a=2`, `undefined` and `null` become the
-   * STRINGS "undefined" and "null" instead of an empty value, and a space encodes as `+` rather than
-   * `%20`. The first changes what a server parses; the second is the same coercion that sends a header
-   * reading "undefined".
+   * STRINGS "undefined" and "null", and a space encodes as `+` rather than `%20`. The first changes
+   * what a server parses; the second is the same coercion that sends a header reading "undefined".
    *
-   * Diffed against `node:querystring` across 22 shapes with zero mismatches.
-   *
-   * `nullish: 'skip'` leaves a null or undefined pair out. `nested: 'json'` sends an object or an
-   * array as ONE JSON parameter instead (an array does not repeat its key), so a filter object survives
-   * the trip. Without them the behavior is the one above.
+   * Matches `node:querystring` (diffed across 22 shapes) except where this says otherwise: by default a
+   * null or undefined pair is LEFT OUT (`nullish: 'skip'`; `'empty'` writes `a=`, what `node:querystring`
+   * does), and an empty array writes nothing. `nested: 'json'` sends an object or an array as ONE JSON
+   * parameter instead (an array does not repeat its key), so a filter object survives the trip. An
+   * empty string is a value and is kept (`a=`).
    */
   static toQueryString(opts: { params: Record<string, unknown> } & IQueryStringOptions): string {
-    const {
-      params,
-      nullish = QueryStringNullishModes.EMPTY,
-      nested = QueryStringNestedModes.DROP,
-    } = opts;
+    const { params, nullish = 'skip', nested = 'drop' } = opts;
     const parts: string[] = [];
     const isSkipped = (value: unknown) =>
-      nullish === QueryStringNullishModes.SKIP && (value === null || value === undefined);
-    const isJson = nested === QueryStringNestedModes.JSON;
+      nullish === 'skip' && (value === null || value === undefined);
+    const isJson = nested === 'json';
 
     // A primitive only. `querystring` drops an object or a nested array to an empty value rather than
     // stringifying it, and a caller that passed one meant something this format cannot carry anyway.

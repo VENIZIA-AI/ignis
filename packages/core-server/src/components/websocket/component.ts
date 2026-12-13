@@ -1,21 +1,16 @@
-import { type BaseApplication, type TBunServerInstance } from '@/base/applications';
+import { type BaseApplication } from '@/base/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '@/base/metadata';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { Binding } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, type ValueOrPromise } from '@venizia/ignis-helpers/common';
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
-  type AbstractRedisHelper,
-  isRedisHelper,
-  type TWebSocketAuthenticateFn,
-  type TWebSocketClientConnectedFn,
-  type TWebSocketClientDisconnectedFn,
-  type TWebSocketMessageHandler,
-  type TWebSocketHandshakeFn,
-  type TWebSocketOutboundTransformer,
+  AbstractRedisHelper,
+  type TWebSocketAuthOptions,
   type TWebSocketValidateRoomFn,
   WebSocketDefaults,
+  type IWebSocketData,
   WebSocketServerHelper,
 } from '@venizia/ignis-helpers';
 import {
@@ -37,15 +32,19 @@ export class WebSocketComponent extends BaseComponent {
       scope: WebSocketComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [WebSocketBindingKeys.SERVER_OPTIONS]: Binding.bind<Partial<IServerOptions>>({
+        [WebSocketBindingKeys.SERVER_OPTIONS]: Binding.bind({
           key: WebSocketBindingKeys.SERVER_OPTIONS,
         }).toValue(DEFAULT_SERVER_OPTIONS),
 
-        [WebSocketBindingKeys.REDIS_CONNECTION]: Binding.bind<AbstractRedisHelper | null>({
+        [WebSocketBindingKeys.REDIS_CONNECTION]: Binding.bind({
           key: WebSocketBindingKeys.REDIS_CONNECTION,
         }).toValue(null),
 
-        [WebSocketBindingKeys.AUTHENTICATE_HANDLER]: Binding.bind<TWebSocketAuthenticateFn | null>({
+        [WebSocketBindingKeys.AUTH_SCHEMA]: Binding.bind({
+          key: WebSocketBindingKeys.AUTH_SCHEMA,
+        }).toValue(null),
+
+        [WebSocketBindingKeys.AUTHENTICATE_HANDLER]: Binding.bind({
           key: WebSocketBindingKeys.AUTHENTICATE_HANDLER,
         }).toValue(null),
 
@@ -55,26 +54,23 @@ export class WebSocketComponent extends BaseComponent {
           },
         ).toValue(null),
 
-        [WebSocketBindingKeys.CLIENT_CONNECTED_HANDLER]:
-          Binding.bind<TWebSocketClientConnectedFn | null>({
-            key: WebSocketBindingKeys.CLIENT_CONNECTED_HANDLER,
-          }).toValue(null),
+        [WebSocketBindingKeys.CLIENT_CONNECTED_HANDLER]: Binding.bind({
+          key: WebSocketBindingKeys.CLIENT_CONNECTED_HANDLER,
+        }).toValue(null),
 
-        [WebSocketBindingKeys.CLIENT_DISCONNECTED_HANDLER]:
-          Binding.bind<TWebSocketClientDisconnectedFn | null>({
-            key: WebSocketBindingKeys.CLIENT_DISCONNECTED_HANDLER,
-          }).toValue(null),
+        [WebSocketBindingKeys.CLIENT_DISCONNECTED_HANDLER]: Binding.bind({
+          key: WebSocketBindingKeys.CLIENT_DISCONNECTED_HANDLER,
+        }).toValue(null),
 
-        [WebSocketBindingKeys.MESSAGE_HANDLER]: Binding.bind<TWebSocketMessageHandler | null>({
+        [WebSocketBindingKeys.MESSAGE_HANDLER]: Binding.bind({
           key: WebSocketBindingKeys.MESSAGE_HANDLER,
         }).toValue(null),
 
-        [WebSocketBindingKeys.OUTBOUND_TRANSFORMER]:
-          Binding.bind<TWebSocketOutboundTransformer | null>({
-            key: WebSocketBindingKeys.OUTBOUND_TRANSFORMER,
-          }).toValue(null),
+        [WebSocketBindingKeys.OUTBOUND_TRANSFORMER]: Binding.bind({
+          key: WebSocketBindingKeys.OUTBOUND_TRANSFORMER,
+        }).toValue(null),
 
-        [WebSocketBindingKeys.HANDSHAKE_HANDLER]: Binding.bind<TWebSocketHandshakeFn | null>({
+        [WebSocketBindingKeys.HANDSHAKE_HANDLER]: Binding.bind({
           key: WebSocketBindingKeys.HANDSHAKE_HANDLER,
         }).toValue(null),
       },
@@ -83,24 +79,24 @@ export class WebSocketComponent extends BaseComponent {
 
   private resolveBindings(): IResolvedBindings {
     const extraServerOptions =
-      this.application.get<Partial<IServerOptions>>({
+      this.application.get({
         key: WebSocketBindingKeys.SERVER_OPTIONS,
         isOptional: true,
       }) ?? {};
     this.serverOptions = Object.assign({}, DEFAULT_SERVER_OPTIONS, extraServerOptions);
 
-    const redisConnection = this.application.get<AbstractRedisHelper>({
+    const redisConnection = this.application.get({
       key: WebSocketBindingKeys.REDIS_CONNECTION,
     });
 
-    if (!isRedisHelper(redisConnection)) {
+    if (!AbstractRedisHelper.isRedisHelper(redisConnection)) {
       throw getError({
         message:
           '[WebSocketComponent][resolveBindings] Invalid instance of redisConnection | Please init connection with RedisSingleHelper (single), RedisClusterHelper (cluster), or RedisSentinelHelper (sentinel)!',
       });
     }
 
-    const authenticateFn = this.application.get<TWebSocketAuthenticateFn>({
+    const authenticateFn = this.application.get({
       key: WebSocketBindingKeys.AUTHENTICATE_HANDLER,
     });
 
@@ -110,33 +106,38 @@ export class WebSocketComponent extends BaseComponent {
       });
     }
 
+    const authSchema =
+      this.application.get({
+        key: WebSocketBindingKeys.AUTH_SCHEMA,
+      }) ?? undefined;
     const validateRoomFn =
-      this.application.get<TWebSocketValidateRoomFn | null>({
+      this.application.get({
         key: WebSocketBindingKeys.VALIDATE_ROOM_HANDLER,
       }) ?? undefined;
     const clientConnectedFn =
-      this.application.get<TWebSocketClientConnectedFn | null>({
+      this.application.get({
         key: WebSocketBindingKeys.CLIENT_CONNECTED_HANDLER,
       }) ?? undefined;
     const clientDisconnectedFn =
-      this.application.get<TWebSocketClientDisconnectedFn | null>({
+      this.application.get({
         key: WebSocketBindingKeys.CLIENT_DISCONNECTED_HANDLER,
       }) ?? undefined;
     const messageHandler =
-      this.application.get<TWebSocketMessageHandler | null>({
+      this.application.get({
         key: WebSocketBindingKeys.MESSAGE_HANDLER,
       }) ?? undefined;
     const outboundTransformer =
-      this.application.get<TWebSocketOutboundTransformer | null>({
+      this.application.get({
         key: WebSocketBindingKeys.OUTBOUND_TRANSFORMER,
       }) ?? undefined;
     const handshakeFn =
-      this.application.get<TWebSocketHandshakeFn | null>({
+      this.application.get({
         key: WebSocketBindingKeys.HANDSHAKE_HANDLER,
       }) ?? undefined;
 
     return {
       redisConnection,
+      authSchema,
       authenticateFn,
       validateRoomFn,
       clientConnectedFn,
@@ -150,6 +151,7 @@ export class WebSocketComponent extends BaseComponent {
   private registerBunHook(opts: IResolvedBindings) {
     const {
       redisConnection,
+      authSchema,
       authenticateFn,
       validateRoomFn,
       clientConnectedFn,
@@ -165,7 +167,7 @@ export class WebSocketComponent extends BaseComponent {
     this.application.registerPostStartHook({
       identifier: 'websocket-initialize',
       hook: async () => {
-        const serverInstance = this.application.getServerInstance<TBunServerInstance>();
+        const serverInstance = this.application.getServerInstance<Bun.Server<IWebSocketData>>();
         const honoServer = this.application.getServer();
 
         if (!serverInstance) {
@@ -173,6 +175,11 @@ export class WebSocketComponent extends BaseComponent {
             message: '[WebSocketComponent] Bun server instance not available!',
           });
         }
+
+        const handshake = handshakeFn && { fn: handshakeFn };
+        const auth: TWebSocketAuthOptions = authSchema
+          ? { authenticate: { schema: authSchema, fn: authenticateFn }, handshake }
+          : { authenticate: { fn: authenticateFn }, handshake };
 
         const wsHelper = new WebSocketServerHelper({
           identifier: serverOptions.identifier,
@@ -183,17 +190,42 @@ export class WebSocketComponent extends BaseComponent {
           heartbeatTimeout: serverOptions.heartbeatTimeout,
           server: serverInstance,
           redisConnection,
-          authenticateFn,
+          ...auth,
           validateRoomFn,
           clientConnectedFn,
           clientDisconnectedFn,
           messageHandler,
           outboundTransformer,
-          handshakeFn,
           requireEncryption: serverOptions.requireEncryption,
         });
-        await wsHelper.configure();
 
+        try {
+          await wsHelper.configure();
+        } catch (error) {
+          try {
+            await wsHelper.shutdown();
+          } catch (shutdownError) {
+            logger.error(
+              'WebSocket shutdown after a failed configure also failed | error: %s',
+              shutdownError,
+            );
+          }
+
+          throw error;
+        }
+
+        // `stop()` may have run while the server opened, with the application's closer already over.
+        if (this.application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).aborted) {
+          await wsHelper.shutdown();
+
+          return;
+        }
+
+        // Registered with no await since the check above: a stop either took that path or runs this hook, never both.
+        this.application.registerPostStopHook({
+          identifier: 'websocket-shutdown',
+          hook: () => wsHelper.shutdown(),
+        });
         this.application.bind({ key: WebSocketBindingKeys.WEBSOCKET_INSTANCE }).toValue(wsHelper);
 
         const wsPath = serverOptions.path ?? WebSocketDefaults.PATH;
@@ -208,7 +240,7 @@ export class WebSocketComponent extends BaseComponent {
     });
   }
 
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     const logger = this.logger.for(this.binding.name);
 
     if (!this.application) {

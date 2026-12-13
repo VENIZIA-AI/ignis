@@ -1,17 +1,13 @@
 import { AuditUserResolver } from '@/relational/core/models/enrichers';
 import { getError } from '@venizia/ignis-helpers/core';
-import type {
-  SQLiteIntegerBuilderInitial,
-  SQLiteTextBuilderInitial,
-} from 'drizzle-orm/sqlite-core';
+import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
+import type { TSQLiteTextColumn } from '../columns';
 import { integer, text } from 'drizzle-orm/sqlite-core';
 import type {
   TColumnDefinitions,
   TUserAuditColumnOpts,
   TUserAuditEnricherOptions,
 } from '../common/types';
-
-type TSQLiteTextColumn = SQLiteTextBuilderInitial<string, [string, ...string[]], undefined>;
 
 /** The column definitions with `createdBy` and `modifiedBy` user columns added. */
 export type TUserAuditEnricherResult<
@@ -31,7 +27,7 @@ const buildUserAuditColumn = (opts: {
     case 'number': {
       const col = integer(columnOpts.columnName).$type<number | null>();
       const userIdGetter = () =>
-        AuditUserResolver.resolveAuditUserId<number>({
+        AuditUserResolver.resolveAuditUserNumber({
           columnField,
           allowAnonymous: columnOpts.allowAnonymous ?? true,
         });
@@ -43,8 +39,9 @@ const buildUserAuditColumn = (opts: {
 
     case 'string': {
       const col = text(columnOpts.columnName).$type<string | null>();
+
       const userIdGetter = () =>
-        AuditUserResolver.resolveAuditUserId<string>({
+        AuditUserResolver.resolveAuditUserText({
           columnField,
           allowAnonymous: columnOpts.allowAnonymous ?? true,
         });
@@ -56,7 +53,7 @@ const buildUserAuditColumn = (opts: {
 
     default: {
       throw getError({
-        message: `[enrichUserAudit] Invalid dataType for '${columnField}' | value: ${(columnOpts as TUserAuditColumnOpts).dataType} | valid: ['number', 'string']`,
+        message: `[enrichUserAudit] Invalid dataType for '${columnField}' | value: ${columnOpts.dataType} | valid: ['number', 'string']`,
       });
     }
   }
@@ -83,6 +80,7 @@ export class SqliteUserAuditEnricher {
     const { baseSchema, opts: enricherOpts } = opts;
     const defs = SqliteUserAuditEnricher.generateColumnDefs(enricherOpts);
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a spread of two generics is not proven to be the mapped result type that names both
     return { ...baseSchema, ...defs } as TUserAuditEnricherResult<ColumnDefinitions>;
   }
 }

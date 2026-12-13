@@ -1,9 +1,9 @@
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import type { DefaultRelationalRepository } from '@/relational/core/repositories/core/default';
+import type { DefaultRelationalRepository } from '@/relational/core/repositories/default';
 import type {
   SoftDeletableRelationalRepository,
   TSoftDeletableTableSchema,
-} from '@/relational/core/repositories/core/soft-deletable';
+} from '@/relational/core/repositories/soft-deletable';
 import type { ITransaction } from '@venizia/ignis-kernel';
 import type { IConformanceOptions } from './repository-conformance';
 

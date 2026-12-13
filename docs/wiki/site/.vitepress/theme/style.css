@@ -145,3 +145,10 @@
   font-size: 0.8rem;
   color: var(--vp-c-text-2);
 }
+
+/* Mermaid sizes each box with its label at the diagram's font size, outside the page: the page's paragraph style
+   must not enlarge the text afterwards, or the box cuts the last letter. */
+.vp-doc .mermaid p {
+  font-size: inherit;
+  line-height: inherit;
+}

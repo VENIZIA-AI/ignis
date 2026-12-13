@@ -90,7 +90,7 @@ tags: [process, build]
    `connectors` (engine-client rows waived in the manifest); `make purity-<package>` for the others
    prints a no-op. It reads `dist/`, so run it after a build, never instead of one. Run it on
    Bun >= 1.4.1: `connectors/postgres/supabase [import]` is pure on 1.4.1 and red on 1.4.0. The
-   release workflow pins `bun-version: '1.4.4'`; `ci.yml` installs `latest`.
+   workflows pin `bun-version: '1.4.5'`.
 9. Two details keep that gate honest - do not "simplify" them away. It inspects the `--metafile`
    module graph instead of grepping the bundle for a `node:` prefix, because
    `bun build --target=browser` silently stubs unpolyfillable builtins to an empty object, exits 0,
@@ -152,9 +152,10 @@ tags: [process, build]
     (TS1309). `make preset-smoke` runs typecheck, lint, test and compile on a generated app, checks
     the stamp is inside `dist/bin`, calls `/api/hello` on the binary and checks `clean` removes `dist`.
 
-`make examples-check` type-checks every example (`tsc --noEmit` per `examples/*/tsconfig.json`) against the built
+`make examples-check` type-checks every example (its `typecheck` script, `bun check`, which follows the project references of a solution `tsconfig.json`; `tsc --noEmit -p` on one checks nothing) and runs its `lint` script, against the built
 packages and reports every failing example before it fails; CI runs it after `make build-all` and the workspace
-bin link. Lint only format-checks the examples, so a type a package forgot to export breaks here first.
+bin link. `make lint-all` only format-checks the examples, so a lint error or a type a package forgot to export
+breaks here first. An error fails the gate, and so does an oxlint warning; an ESLint warning (the type-cast rule) does not.
 
 ## Related
 

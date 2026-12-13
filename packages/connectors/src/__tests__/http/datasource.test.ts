@@ -1,5 +1,7 @@
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import type { IHttpRequestContext, THttpHeaders } from '@/http/common/types';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { IHttpRequestContext } from '@/http/common/types';
+import { HttpHeaders } from '@venizia/ignis-helpers/core';
+import type { THttpHeaders } from '@venizia/ignis-helpers/core';
 import { HttpDataSource } from '@/http/datasource';
 import { afterEach, describe, expect, test } from 'bun:test';
 
@@ -39,7 +41,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => true,
-      authTokenResolver: () => ({ value: tokens.shift() ?? 'exhausted' }),
+      resolvers: { authToken: () => ({ value: tokens.shift() ?? 'exhausted' }) },
     });
 
     await dataSource.read({ paths: ['tickets'] });
@@ -55,7 +57,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => true,
-      authTokenResolver: () => ({ value: 'token-without-provider' }),
+      resolvers: { authToken: () => ({ value: 'token-without-provider' }) },
     });
 
     await dataSource.read({ paths: ['tickets'] });
@@ -71,7 +73,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
       onUnauthorized: () => true,
-      authTokenResolver: () => ({ value: 'v', provider: 'keycloak' }),
+      resolvers: { authToken: () => ({ value: 'v', provider: 'keycloak' }) },
     });
 
     await dataSource.read({ paths: ['tickets'] });
@@ -86,7 +88,7 @@ describe('the 401 retry re-resolves the token and rebuilds every header', () => 
     const attempts = stubFetch([{ status: 401 }]);
     const dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com' });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -102,10 +104,12 @@ describe('an explicit token is never overridden by a lookup', () => {
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
       authToken: { value: 'explicit' },
-      authTokenResolver: () => {
-        resolverCalls += 1;
+      resolvers: {
+        authToken: () => {
+          resolverCalls += 1;
 
-        return { value: 'from-resolver' };
+          return { value: 'from-resolver' };
+        },
       },
     });
 
@@ -139,7 +143,7 @@ describe('the recovery hook decides, not the transport', () => {
       },
     });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -156,7 +160,7 @@ describe('the recovery hook decides, not the transport', () => {
       onUnauthorized: () => true,
     });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: dataSource.read({ paths: ['tickets'] }),
       message: /401/,
     });
@@ -170,7 +174,7 @@ describe('the recovery hook decides, not the transport', () => {
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      authTokenResolver: () => ({ value: stored }),
+      resolvers: { authToken: () => ({ value: stored }) },
       onUnauthorized: () => {
         stored = 'refreshed';
 
@@ -195,7 +199,7 @@ describe('x-request-count belongs to the connector', () => {
   ];
 
   for (const headers of refusedHeaders) {
-    const entries = [...new Headers(headers).entries()];
+    const entries = [...HttpHeaders.merge({ layers: [headers] }).entries()];
 
     test(`a caller value is refused: ${JSON.stringify(entries)}`, () => {
       expect(() => new HttpDataSource({ baseUrl: 'https://api.example.com', headers })).toThrow(
@@ -270,14 +274,14 @@ describe('request() answers raw, with auth and retry intact', () => {
   });
 });
 
-describe('headersResolver runs on every send', () => {
+describe('resolvers.headers runs on every send', () => {
   test('a header the app changed between two requests is the one sent', async () => {
     const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
     let locale = 'en';
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      headersResolver: () => ({ 'x-locale': locale }),
+      resolvers: { headers: () => ({ 'x-locale': locale }) },
     });
 
     await dataSource.read({ paths: ['tickets'] });
@@ -293,7 +297,7 @@ describe('headersResolver runs on every send', () => {
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      headersResolver: () => ({ 'x-merchant-id': merchant }),
+      resolvers: { headers: () => ({ 'x-merchant-id': merchant }) },
       onUnauthorized: () => {
         merchant = 'after';
 
@@ -316,7 +320,9 @@ describe('headersResolver runs on every send', () => {
       baseUrl: 'https://api.example.com',
       authToken: { value: 'owned' },
       headers: { 'x-a': 'configured', 'x-b': 'configured', 'x-c': 'configured' },
-      headersResolver: () => ({ 'X-B': 'resolved', 'x-c': 'resolved', authorization: 'resolved' }),
+      resolvers: {
+        headers: () => ({ 'X-B': 'resolved', 'x-c': 'resolved', authorization: 'resolved' }),
+      },
     });
 
     await dataSource.request({ paths: ['tickets'], headers: { 'x-c': 'call' } });
@@ -333,7 +339,7 @@ describe('headersResolver runs on every send', () => {
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
       headers: { 'x-tenant': 'acme' },
-      headersResolver: () => undefined,
+      resolvers: { headers: () => undefined },
     });
 
     await dataSource.read({ paths: ['tickets'] });
@@ -346,10 +352,10 @@ describe('headersResolver runs on every send', () => {
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      headersResolver: () => ({ 'X-Request-Count': 'true' }),
+      resolvers: { headers: () => ({ 'X-Request-Count': 'true' }) },
     });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: dataSource.request({ paths: ['tickets'] }),
       message: /x-request-count is owned by HttpDataSource/,
     });
@@ -364,15 +370,17 @@ describe('the hooks are told which request they serve', () => {
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      headersResolver: (context) => {
-        seen.push({ hook: 'headers', context });
+      resolvers: {
+        headers: (context) => {
+          seen.push({ hook: 'headers', context });
 
-        return undefined;
-      },
-      authTokenResolver: (context) => {
-        seen.push({ hook: 'token', context });
+          return undefined;
+        },
+        authToken: (context) => {
+          seen.push({ hook: 'token', context });
 
-        return undefined;
+          return undefined;
+        },
       },
       onUnauthorized: (context) => {
         seen.push({ hook: 'unauthorized', context });
@@ -391,8 +399,77 @@ describe('the hooks are told which request they serve', () => {
     expect(seen.map((entry) => entry.hook)).toEqual(['token', 'headers', 'unauthorized']);
 
     for (const entry of seen) {
-      expect(entry.context).toEqual(expected);
+      expect(entry.context).toMatchObject(expected);
     }
+
+    // The context carries no attempt: the refresh hook is told it in a second argument.
+    for (const entry of seen) {
+      expect(Reflect.has(entry.context, 'attempt')).toBe(false);
+    }
+  });
+
+  test('one call: the SAME context object reaches the token resolver, the headers resolver and the refresh hook, on every send', async () => {
+    stubFetch([{ status: 401 }, { status: 401 }]);
+    const seen: Array<{ hook: string; context: IHttpRequestContext }> = [];
+    const attempts: number[] = [];
+
+    const dataSource = new HttpDataSource({
+      baseUrl: 'https://api.example.com',
+      resolvers: {
+        headers: (context) => {
+          seen.push({ hook: 'headers', context });
+
+          return undefined;
+        },
+        authToken: (context) => {
+          seen.push({ hook: 'token', context });
+
+          return undefined;
+        },
+      },
+      onUnauthorized: (context, { attempt }) => {
+        seen.push({ hook: 'unauthorized', context });
+        attempts.push(attempt);
+
+        return true;
+      },
+    });
+
+    await dataSource.request({ paths: ['tickets'] });
+
+    // Two sends: token, headers, refresh each time.
+    expect(seen.map((entry) => entry.hook)).toEqual([
+      'token',
+      'headers',
+      'unauthorized',
+      'token',
+      'headers',
+      'unauthorized',
+    ]);
+    expect(attempts).toEqual([1, 2]);
+    expect(new Set(seen.map((entry) => entry.context)).size).toBe(1);
+  });
+
+  test('a different call gets a different context object', async () => {
+    stubFetch([{ status: 200 }, { status: 200 }]);
+    const contexts: IHttpRequestContext[] = [];
+
+    const dataSource = new HttpDataSource({
+      baseUrl: 'https://api.example.com',
+      resolvers: {
+        authToken: (context) => {
+          contexts.push(context);
+
+          return undefined;
+        },
+      },
+    });
+
+    await dataSource.request({ paths: ['tickets'] });
+    await dataSource.request({ paths: ['tickets'] });
+
+    expect(contexts).toHaveLength(2);
+    expect(contexts[0]).not.toBe(contexts[1]);
   });
 
   test('a public route gets no token, and declines the refresh', async () => {
@@ -402,7 +479,7 @@ describe('the hooks are told which request they serve', () => {
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      authTokenResolver: (context) => (isPublic(context) ? undefined : { value: 'session' }),
+      resolvers: { authToken: (context) => (isPublic(context) ? undefined : { value: 'session' }) },
       onUnauthorized: (context) => {
         if (isPublic(context)) {
           return false;
@@ -427,8 +504,9 @@ describe('the hooks are told which request they serve', () => {
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      authTokenResolver: (context) =>
-        context.paths[0] === 'auth' ? undefined : { value: 'session' },
+      resolvers: {
+        authToken: (context) => (context.paths[0] === 'auth' ? undefined : { value: 'session' }),
+      },
     });
 
     await dataSource.read({ paths: ['tickets'] });
@@ -437,26 +515,43 @@ describe('the hooks are told which request they serve', () => {
   });
 });
 
+describe('a removed hook setting is refused when the datasource is built', () => {
+  const removedSettings = [
+    { name: 'headersResolver', replacement: 'resolvers.headers' },
+    { name: 'authTokenResolver', replacement: 'resolvers.authToken' },
+  ];
+
+  for (const { name, replacement } of removedSettings) {
+    test(`${name}, spread into the settings`, () => {
+      const settings = { baseUrl: 'https://api.example.com', [name]: () => undefined };
+
+      expect(() => new HttpDataSource({ ...settings })).toThrow(
+        `The ${name} setting was removed | Pass it as ${replacement}`,
+      );
+    });
+  }
+});
+
 describe('a throwing hook fails the request with its own error', () => {
-  const throwingHooks = {
-    headersResolver: () => {
-      throw new Error('session headers unavailable');
-    },
-    authTokenResolver: () => {
-      throw new Error('session headers unavailable');
-    },
+  const fail = (): never => {
+    throw new Error('session headers unavailable');
   };
 
-  for (const [hook, resolver] of Object.entries(throwingHooks)) {
+  const throwingResolvers = [
+    { hook: 'headers', resolvers: { headers: fail } },
+    { hook: 'authToken', resolvers: { authToken: fail } },
+  ];
+
+  for (const { hook, resolvers } of throwingResolvers) {
     test(`${hook}: the error reaches the caller and nothing is sent`, async () => {
       const attempts = stubFetch([{ status: 200, contentRange: 'items 0-0/1' }]);
 
       const dataSource = new HttpDataSource({
         baseUrl: 'https://api.example.com',
-        [hook]: resolver,
+        resolvers,
       });
 
-      await RejectionHelper.expectRejection({
+      await RejectionUtility.expectRejection({
         task: dataSource.read({ paths: ['tickets'] }),
         message: 'session headers unavailable',
       });
@@ -513,7 +608,7 @@ describe('a failed read names the path, never the host or the query', () => {
       query: { filter: { where: { id: { inq: ids } } } },
     });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task,
       message: /431 \| \/tickets \(\d+ chars\) \| The URL is too long for a GET/,
     });
@@ -533,7 +628,7 @@ describe('a failed read names the path, never the host or the query', () => {
     stubFetch([{ status: 500 }]);
     const dataSource = new HttpDataSource({ baseUrl: 'https://internal.example.com/v1' });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: dataSource.read({
         paths: ['tickets'],
         query: { filter: { where: { email: 'a@b.c' } } },

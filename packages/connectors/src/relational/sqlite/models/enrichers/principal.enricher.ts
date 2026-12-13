@@ -1,16 +1,11 @@
 import type { TIdSchemaType } from '@venizia/ignis-kernel';
-import { CoreErrorCodes } from '@venizia/ignis-kernel';
-import { getError } from '@venizia/ignis-helpers/core';
+import { CoreErrorCodes, getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { HasDefault, NotNull } from 'drizzle-orm';
-import type {
-  SQLiteIntegerBuilderInitial,
-  SQLiteTextBuilderInitial,
-} from 'drizzle-orm/sqlite-core';
+import type { SQLiteIntegerBuilderInitial } from 'drizzle-orm/sqlite-core';
+import type { TSQLiteTextColumn } from '../columns';
 import { integer, text } from 'drizzle-orm/sqlite-core';
 import type { TColumnDefinitions, TPrincipalEnricherOptions } from '../common/types';
-
-type TSQLiteTextColumn = SQLiteTextBuilderInitial<string, [string, ...string[]], undefined>;
 
 // A widened `boolean` flag takes the NOT NULL branch: the insert type then requires the value, which
 // is safe whichever way the flag resolves at runtime. With `isNullableDiscriminator: false` the type
@@ -70,12 +65,14 @@ export class SqlitePrincipalEnricher {
 
     switch (polymorphicIdType) {
       case 'number': {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the columns built depend on the options; TypeScript cannot narrow the generic return type per branch
         return {
           [typeField]: typeDef,
           [idField]: isNullableId ? integer(idColumnName) : integer(idColumnName).notNull(),
         } as TPrincipalColumnDef<Discriminator, IdType, Nullable, NullableDiscriminator>;
       }
       case 'string': {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the columns built depend on the options; TypeScript cannot narrow the generic return type per branch
         return {
           [typeField]: typeDef,
           [idField]: isNullableId ? text(idColumnName) : text(idColumnName).notNull(),

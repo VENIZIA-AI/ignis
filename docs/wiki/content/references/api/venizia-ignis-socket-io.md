@@ -5,9 +5,23 @@ description: "Every export of @venizia/ignis/socket-io, from the built declarati
 
 # `@venizia/ignis/socket-io`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-2 exports, 2 with TSDoc.
+3 exports, 3 with TSDoc.
+
+## `IServerOptions`
+
+*interface*
+
+Socket.IO's server options, plus the component's own `identifier` (default `SOCKET_IO_SERVER`): the server helper's name.
+
+```ts
+export interface IServerOptions extends ServerOptions {
+    identifier: string;
+}
+```
+
+Source: `packages/core-server/src/components/socket-io/common/types.ts`
 
 ## `SocketIOBindingKeys`
 
@@ -17,12 +31,12 @@ Container keys of the Socket.IO component: the server instance, its options, the
 
 ```ts
 export declare class SocketIOBindingKeys {
-    static readonly SOCKET_IO_INSTANCE = "@app/socket-io/instance";
-    static readonly SERVER_OPTIONS = "@app/socket-io/server-options";
-    static readonly REDIS_CONNECTION = "@app/socket-io/redis-connection";
-    static readonly AUTHENTICATE_HANDLER = "@app/socket-io/authenticate-handler";
-    static readonly VALIDATE_ROOM_HANDLER = "@app/socket-io/validate-room-handler";
-    static readonly CLIENT_CONNECTED_HANDLER = "@app/socket-io/client-connected-handler";
+    static readonly SOCKET_IO_INSTANCE: import("@venizia/ignis-inversion").TBindingKey<SocketIOServerHelper>;
+    static readonly SERVER_OPTIONS: import("@venizia/ignis-inversion").TBindingKey<Partial<IServerOptions>>;
+    static readonly REDIS_CONNECTION: import("@venizia/ignis-inversion").TBindingKey<IRedisHelper | null>;
+    static readonly AUTHENTICATE_HANDLER: import("@venizia/ignis-inversion").TBindingKey<TSocketIOAuthenticateFn | null>;
+    static readonly VALIDATE_ROOM_HANDLER: import("@venizia/ignis-inversion").TBindingKey<TSocketIOValidateRoomFn | null>;
+    static readonly CLIENT_CONNECTED_HANDLER: import("@venizia/ignis-inversion").TBindingKey<TSocketIOClientConnectedFn | null>;
 }
 ```
 
@@ -41,7 +55,7 @@ export declare class SocketIOComponent extends BaseComponent {
     constructor(application: BaseApplication);
     private resolveBindings;
     private registerBunHook;
-    binding(): ValueOrPromise<void>;
+    binding(): TValueOrPromise<void>;
 }
 ```
 

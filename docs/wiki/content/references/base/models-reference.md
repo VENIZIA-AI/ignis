@@ -14,7 +14,7 @@ Exhaustive reference for the `@model` decorator, the entity class hierarchy, and
 - [`packages/connectors/src/relational/core/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/base.ts) - relational entity `BaseRelationalEntity`
 - [`packages/connectors/src/relational/core/models/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/factory.ts) - `ModelFactory.defineEntity`, `TDefinedEntityClass`
 - [`packages/connectors/src/relational/core/models/relations.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/relations.ts) - `one`, `many`, `toRelationConfigs`
-- [`packages/connectors/src/relational/core/repositories/dialect/relations/one.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/dialect/relations/one.ts) - how a `one` relation finds its columns
+- [`packages/connectors/src/relational/core/models/one-relation.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/one-relation.ts) - how a `one` relation finds its columns
 - [`packages/connectors/src/relational/postgres/models/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/models/index.ts) - the `BaseEntity`/`BasePostgresEntity` aliases
 - [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` decorator
 - [`packages/connectors/src/relational/postgres/models/enrichers`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/models/enrichers) - schema enrichers
@@ -66,7 +66,7 @@ Marks a class as a database entity and configures its behavior.
 ```typescript
 @model({
   type?: 'entity',
-  tableName?: string,
+  name?: string,
   migration?: { use?: boolean },
   settings?: {
     properties?: { hidden?: string[]; stamped?: ReadonlyArray<string> | ReadonlySet<string> },
@@ -88,16 +88,17 @@ Marks a class as a database entity and configures its behavior.
 | Option | Type | Description |
 |--------|------|-------------|
 | `type` | `ModelTypes` (`'entity'`) | Optional. `ModelTypes.ENTITY` is the only value and the default |
-| `tableName` | `string` | Optional custom table name. Resolution order: `tableName` > static `TABLE_NAME` > class name |
+| `name` | `string` | Optional model name and registry key. Default: the class name. Not the SQL table name (see `getTableConfig()`) |
 | `migration.use` | `boolean` | Default `true`. `false` marks the model as one your migration tooling leaves alone |
 | `settings.properties.hidden` | `string[]` | Property names excluded from all repository query results (at SQL level) |
+| `settings.properties.virtual` | `Record<string, { sql, type }>` | Columns the server computes; see [Virtual columns](#virtual-columns) |
 | `settings.properties.stamped` | `ReadonlyArray<string> \| ReadonlySet<string>` | Property names the server fills, left out of the generated create and update bodies |
 | `settings.query.filter` | `TFilter` | Filter applied to all repository queries, see [Default Filter](/references/base/filter-system/default-filter) |
 | `settings.access` | `TModelAccessSettings` | Row scope resolved per query, ANDed into every read and write. Relational repositories only |
 | `settings.query.limit.default` | `number` | Default row limit when a query omits `limit`. Falls back to `DEFAULT_LIMIT` (10) |
 | `settings.query.limit.max` | `number` | Largest `limit` a caller may ask for. Falls back to `DEFAULT_MAX_LIMIT` (1000) |
 | `settings.authorize` | `IModelAuthorizeSettings` | Authorization settings: declares the model's authorization principal |
-| `settings.authorize.principal` | `string` | The authorization subject name for this model. Auto-populates the static `AUTHORIZATION_SUBJECT` property |
+| `settings.authorize.principal` | `string` | The authorization subject name for this model. Becomes the static `AUTHORIZATION_SUBJECT`; without it the model inherits its parent's subject, or answers its class name |
 
 Notes on the options:
 
@@ -138,18 +139,57 @@ To write across scopes on purpose (a system job, an admin role), return `ScopeFi
 
 ### Behavior
 
-When the `@model` decorator is applied:
+Applying the `@model` decorator does four things, in order.
 
-1. If `settings.query.limit.default` or `settings.query.limit.max` is provided, each is validated to be a positive integer - otherwise the decorator throws at decoration (boot) time.
-2. If `settings.authorize.principal` is provided and `AUTHORIZATION_SUBJECT` is not already an own property of the class, it auto-populates `AUTHORIZATION_SUBJECT` with the principal value.
-3. The model is registered in the `MetadataRegistry` model registry, keyed by table name (resolved as `metadata.tableName` > static `TABLE_NAME` > class name).
-4. The static `relations` property is stored as a resolver (not immediately resolved) to avoid circular dependency issues between models.
+| # | Step | Detail |
+|---|---|---|
+| 1 | Validate query limits | `settings.query.limit.default` and `settings.query.limit.max` must be positive integers. Otherwise the decorator throws at decoration (boot) time. |
+| 2 | Define `AUTHORIZATION_SUBJECT` | If `settings.authorize.principal` is given and not empty, and `AUTHORIZATION_SUBJECT` is not already an own property of the class, it defines `AUTHORIZATION_SUBJECT` with the principal. It is defined, not assigned, so it goes over the getter an entity base answers. Without a principal it does nothing: the model inherits its parent's value, or the base answers the class name. |
+| 3 | Register in `MetadataRegistry` | Keyed by `metadata.name`, else the class name. A class still setting `tableName` or static `TABLE_NAME` throws here (a 500 at boot); the message names `@model({ name })`. The entry also gets `table: { name, schema? }`, read from the Drizzle table once, `undefined` when the entity has no Drizzle table. |
+| 4 | Store `relations` | The static `relations` property is stored as a resolver (not immediately resolved) to avoid circular dependency issues between models. |
+
+## Virtual columns
+
+```typescript
+@model({
+  type: 'entity',
+  settings: {
+    properties: {
+      virtual: {
+        fullName: { sql: ({ table }) => sql`${table.first} || ' ' || ${table.last}`, type: 'text' },
+        itemCount: {
+          sql: ({ table }) => sql`(select count(*) from items i where i.owner_id = ${table.id})`,
+          type: 'integer',
+        },
+      },
+    },
+  },
+})
+export class Owner extends ModelFactory.defineEntity({ table: ownerTable }) {}
+```
+
+A virtual column is a value the server computes inside the query that reads the row.
+
+Declare it in `settings.properties.virtual`. Each entry has an `sql` function that takes `{ table }` - the model's own columns - and returns SQL built with Drizzle's `sql` tag, and a `type` that says how the value is read: `text`, `integer`, `real`, `boolean` or `json`.
+
+| Rule | What happens |
+|---|---|
+| Default read | No virtual column is selected. A caller names the ones it wants in `fields`, for example `fields: { id: true, fullName: true }` |
+| `where` or `order` on a virtual column | 400, "read-only". A column that is in `properties.hidden` answers as an unknown name instead |
+| A name | Must not be a column of the table, a relation of the model, or start with `__ignis_`; the repository refuses it when it is built |
+| A value that does not fit its `type` | 500, not a wrong value |
+| A search model | A search model that declares `virtual` is refused |
+| `extras` in a query | Still refused when the application writes them, at every level of an include. Only the entries IGNIS builds from a declaration are accepted |
+| Scope | The SQL of a virtual column is not scoped: IGNIS does not add the row scope, default filter or soft-delete condition to a subquery you write, so write them into it (`itemCount` above counts every `items` row of the owner) |
+| Generated controllers | Each visible virtual column is an optional, nullable, typed property of the select schema in the OpenAPI document |
+
+A virtual column also works in an `include`: name it in the related level's `fields`.
 
 ## `BaseEntity` (`BaseRelationalEntity`)
 
 Relational entity class, wrapping a Drizzle ORM schema. Extends the neutral `AbstractEntity`.
 
-`Source ->` [`packages/connectors/src/relational/core/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/base.ts) - `packages/connectors/src/relational/postgres/models/base.ts` only re-exports it
+`Source ->` [`packages/connectors/src/relational/core/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/base.ts) - `packages/connectors/src/relational/postgres/models/index.ts` re-exports it
 
 ### Purpose
 
@@ -158,7 +198,7 @@ Relational entity class, wrapping a Drizzle ORM schema. Extends the neutral `Abs
 | Schema encapsulation | Holds the Drizzle `pgTable` schema for consistent repository access |
 | Metadata | Works with the `@model` decorator to mark database entities |
 | Schema generation | Uses `drizzle-zod` to generate Zod schemas (`select`, `create`, `update`) |
-| Static properties | Supports static `schema`, `relations`, `TABLE_NAME`, and `AUTHORIZATION_SUBJECT` |
+| Static properties | Supports static `schema`, `relations`, `getTableConfig()`, `table` and `AUTHORIZATION_SUBJECT` |
 | Convenience | Inherits `toObject()` and `toJSON()` from `AbstractEntity` |
 
 ### Static properties
@@ -167,10 +207,13 @@ Relational entity class, wrapping a Drizzle ORM schema. Extends the neutral `Abs
 |----------|------|-------------|
 | `schema` | `Table` | The Drizzle table, typed `Table` on the base |
 | `relations` | `TValueOrResolver<Array<TRelationConfig>>` | Relation definitions (can be a function for lazy loading to avoid circular deps) |
-| `TABLE_NAME` | `string \| undefined` | Optional table name (defaults to class name if not set) |
-| `AUTHORIZATION_SUBJECT` | `string \| undefined` | Authorization principal name. Auto-populated from `@model` `settings.authorize.principal` |
+| `table` | `{ name: string; schema?: string } \| undefined` | The SQL name and, on PostgreSQL, the schema |
+| `getTableConfig()` | method | Drizzle's own table config, cached per table. Only PostgreSQL's has `schema` and `policies` |
+| `AUTHORIZATION_SUBJECT` | `string` | Authorization principal name: `@model` `settings.authorize.principal`; without it the parent's value, else the class name (a getter on the base; a minified build renames classes, so give the principal to any model a rule names). A class may declare its own |
 
-The static `schema` is typed `Table` on the base so a factory-built class can carry its precise table; a subclass that assigns its own keeps the precise type. The instance `schema` is the typed contract.
+The static `schema` is typed `Table` on the base so a factory-built class can carry its precise table; a subclass that assigns its own keeps the precise type.
+
+The instance `schema` is the typed contract.
 
 ### Instance members
 
@@ -188,7 +231,6 @@ Models implementing static properties conform to `IEntity`:
 
 ```typescript
 interface IEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId> {
-  TABLE_NAME?: string;
   schema: Schema;
   relations?: TValueOrResolver<Array<TRelationConfig>>;
 }
@@ -232,8 +274,11 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
   declare readonly $inferData?: TTableObject<Schema>;
   declare readonly $inferPersist?: TTableInsert<Schema>;
 
-  static TABLE_NAME?: string;
-  static AUTHORIZATION_SUBJECT?: string;
+  static get AUTHORIZATION_SUBJECT(): string {
+    return this.name;
+  }
+  // A subclass's `static readonly AUTHORIZATION_SUBJECT = '...'` is compiled by tsc to an assignment: the setter defines it.
+  static set AUTHORIZATION_SUBJECT(value: string) { /* defines an own property */ }
   static schema: Table;
   static relations?: TValueOrResolver<Array<TRelationConfig>>;
 
@@ -245,7 +290,7 @@ export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSche
 }
 ```
 
-The listing shows the declarations only. The name is `opts.name`, else `TABLE_NAME`, else the class name, and the schema is `opts.schema`, else the static `schema`. `getSchema` builds the Zod schema through the shared lazy `drizzle-zod` factory and throws on a type other than `create`, `update` or `select`. The bodies narrow the Drizzle and `drizzle-zod` values to the caller's type with casts that stay inside the framework; an application never writes them.
+The listing shows the declarations only. The name is `opts.name`, else the model name the registry resolves (`@model({ name })`, else the class name), and the schema is `opts.schema`, else the static `schema`. `getSchema` builds the Zod schema through the shared lazy `drizzle-zod` factory and throws on a type other than `create`, `update` or `select`. The bodies narrow the Drizzle and `drizzle-zod` values to the caller's type with casts that stay inside the framework; an application never writes them.
 
 ## Definition patterns
 
@@ -288,7 +333,6 @@ export const userTable = pgTable('User', {
 @model()
 export class User extends BaseEntity<typeof User.schema> {
   static override schema = userTable;
-  static override TABLE_NAME = 'User';
 
   // A resolver returning a plain array of relation configs (lazy - avoids circular imports).
   static override relations = (): TRelationConfig[] => [
@@ -352,11 +396,12 @@ It ships from `@venizia/ignis-connectors/postgres` and from `@venizia/ignis-conn
 
 ### The returned class
 
+The model name is the class name unless `@model({ name })` says otherwise. It is no longer the SQL table name: a `schema` built by hand for a datasource keys on the model name; a registry-built datasource is unaffected.
+
 `TDefinedEntityClass<Schema, Relations>` is `typeof BaseRelationalEntity<Schema>` plus these statics, typed precisely:
 
 | Static | Type | Value |
 |---|---|---|
-| `TABLE_NAME` | `string` | `getTableName(table)` |
 | `schema` | `Schema` | The table you passed |
 | `relationDefinitions` | `Relations \| undefined` | The keyed relations - `undefined` when there are none |
 | `relations` | `TValueOrResolver<Array<TRelationConfig>>` | The array form the query dialect reads, built once |
@@ -608,7 +653,7 @@ Options (`TIdEnricherOptions`):
 
 ```typescript
 type TIdEnricherOptions = {
-  id?: { columnName?: string } & (
+  id?: { columnName?: never } & (
     | { dataType: 'string'; generator?: () => string }
     | { dataType: 'number'; sequenceOptions?: PgSequenceOptions }
     | {
@@ -621,6 +666,8 @@ type TIdEnricherOptions = {
 ```
 
 Default: `id.dataType` defaults to `'number'` (auto-incrementing integer).
+
+The column is always named `id`. `columnName` is a type error; a value of a wider type can still carry the key, and it changes nothing.
 
 Emitted columns:
 
@@ -657,21 +704,23 @@ Options (`TTzEnricherOptions`):
 ```typescript
 type TTzEnricherOptions = {
   created?: { columnName: string; withTimezone: boolean };
-  modified?: { enable: false } | { enable?: true; columnName: string; withTimezone: boolean };
-  deleted?: { enable: false } | { enable?: true; columnName: string; withTimezone: boolean };
+  modified?: TToggle<{ columnName: string; withTimezone: boolean }> & { enable?: never };
+  deleted?: TToggle<{ columnName: string; withTimezone: boolean }> & { enable?: never };
 };
 ```
 
-The `modified` and `deleted` options use a discriminated union:
+`modified` and `deleted` are switches (`TToggle`):
 
-- **`enable: false`.** No other properties are needed.
-- **`enable: true` (or omitted).** `columnName` and `withTimezone` are required.
+- **`{ use: false }`.** No other properties are needed.
+- **`{ use: true, ... }`.** `columnName` and `withTimezone` are required.
+
+Only a plain object with its own boolean `use` switches a column; anything else throws when the columns are generated. An option that is missing or `undefined` keeps its default. The old `enable` key is no longer read, and is a type error, also beside `use`.
 
 Defaults:
 
 - `created`: `{ columnName: 'created_at', withTimezone: true }`
-- `modified`: `{ enable: true, columnName: 'modified_at', withTimezone: true }`
-- `deleted`: `{ enable: false }` (disabled by default)
+- `modified`: `{ use: true, columnName: 'modified_at', withTimezone: true }`
+- `deleted`: `{ use: false }` (disabled by default)
 
 Emitted columns:
 
@@ -684,8 +733,8 @@ Emitted columns:
 **Type inference**
 
 - **`createdAt`.** Always present.
-- **`modifiedAt`.** Present unless `modified: { enable: false }`.
-- **`deletedAt`.** Absent unless `deleted: { enable: true, ... }`.
+- **`modifiedAt`.** Present unless `modified: { use: false }`.
+- **`deletedAt`.** Absent unless `deleted: { use: true, ... }`.
 
 A generated CRUD route never takes `createdAt` or `modifiedAt` from the request body, so over HTTP the clock always sets them. `deletedAt` stays in the body. See [`CrudControllerFactory`](/references/base/controllers#crudcontrollerfactory).
 
@@ -753,7 +802,7 @@ Defaults:
 
 **How it works**
 
-- **Retrieval.** The enricher reads the request context from `RequestContextRegistry` at insert/update time, then takes the user ID off the `Authentication.AUDIT_USER_ID` key. An application installs the resolver over that registry when it registers its default middlewares, backed by Hono's `contextStorage`. A host that installs none - a browser Worker - has no request context at all, which is the `allowAnonymous` case below.
+- **Retrieval.** At insert or update time the enricher takes the `userId` of the current [execution frame](/references/utilities/promise#frames), else the `Authentication.AUDIT_USER_ID` of its request, read through `RequestContextRegistry`. A job or a system run names its user in `Execution.run`. With neither a user nor a request, the `allowAnonymous` case below applies.
 - **`createdBy`.** Set via `$default()` - creation only.
 - **`modifiedBy`.** Set via both `$default()` and `$onUpdate()` - creation and every modification.
 - **A value in the data wins.** `$default()` and `$onUpdate()` fill only a key the data leaves out, so server code can still set these columns. A generated CRUD route never takes them from the request body, so over HTTP the request context always decides them. See [`CrudControllerFactory`](/references/base/controllers#crudcontrollerfactory).
@@ -767,7 +816,7 @@ Emitted columns:
 
 `allowAnonymous` behavior:
 
-| `allowAnonymous` | No context | No user ID | Has user ID |
+| `allowAnonymous` | No request and no frame user | No user ID | Has user ID |
 |------------------|------------|------------|-------------|
 | `true` (default) | Returns `null` | Returns `null` | Returns user ID |
 | `false` | Throws error | Throws error | Returns user ID |
@@ -778,7 +827,7 @@ Emitted columns:
 The enricher validates `dataType` and throws for invalid values (only `'number'` and `'string'` are valid).
 
 > [!WARNING]
-> Fire-and-forget promises may run outside the async context, losing access to `AUDIT_USER_ID`. Ensure audit-critical operations complete within the request lifecycle.
+> A promise still running after its request or run keeps that frame. Work handed to a queue does not carry the request: name the user in the frame where it is handled.
 
 Convenience wrapper:
 
@@ -932,7 +981,7 @@ type TTableInsert<T extends TTableSchemaWithId> = T['$inferInsert'];
 
 Configuration for entity relationships.
 
-`Source ->` [`packages/connectors/src/relational/core/repositories/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/common/types.ts)
+`Source ->` [`packages/connectors/src/relational/core/models/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/common/types.ts)
 
 ```typescript
 type TRelationConfig = {
@@ -955,28 +1004,28 @@ From `@venizia/ignis-helpers`, enables lazy resolution to avoid circular depende
 type TValueOrResolver<T> = T | TResolver<T>;  // T or () => T
 ```
 
-Used for `relations` on `BaseEntity` - store a function that returns the relations array, resolved lazily when `DataSource.buildSchema()` is called.
+Used for `relations` on `BaseEntity` - store a function that returns the relations array, resolved lazily when `MetadataRegistry.getInstance().datasources.schema()` is called.
 
 ## Schema utilities
 
-`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts), [`packages/kernel/src/base/models/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/utilities.ts)
+`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
 
-These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `ModelUtility`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form. `ModelUtility.snakeToCamel` takes `{ shape }`.
+These are static methods of `OpenApiSchemas`, `OpenApiResponses` and `ModelUtility`. The old function names are no longer exported; `bun run devz codemod namespace-functions --write` moves a call of an old name to the class form.
 
 ### `OpenApiSchemas.idParams`
 
 Generates a Zod schema for path parameters containing an `id` field, suitable for OpenAPI route definitions.
 
 ```typescript
-OpenApiSchemas.idParams(opts?: { idType: TIdSchemaType }): z.ZodObject<{ id: z.ZodNumber | z.ZodString }>
+OpenApiSchemas.idParams<T extends TIdSchemaType>(opts: { idType: T })
 ```
 
-| `idType` | Default | Zod type | Examples |
-|----------|---------|----------|----------|
-| `'number'` | Yes | `z.number()` | `[1, 2, 3]` |
-| `'string'` | | `z.string()` | `['4651e634-...', 'some_unique_id']` |
+| `idType` | Zod type | `id` of `context.req.valid('param')` | Examples |
+|----------|----------|--------------------------------------|----------|
+| `'number'` | `z.number()` | `number` | `[1, 2, 3]` |
+| `'string'` | `z.string()` | `string` | `['4651e634-...', 'some_unique_id']` |
 
-Throws for invalid `idType` values.
+`idType` is required. An `idType` known only as `TIdSchemaType` types `id` as `string | number`. Any other value throws.
 
 ### `OpenApiResponses.jsonContent`
 
@@ -1019,59 +1068,27 @@ OpenApiResponses.errorResponses(): {
 
 `ErrorSchema` is the named component `ErrorResponse`, so both keys reference one schema in the generated document.
 
-### `ModelUtility.snakeToCamel`
-
-Converts a Zod schema from snake_case to camelCase, transforming both the schema shape and runtime data. Useful when a database uses snake_case column names but you work in camelCase.
-
-```typescript
-ModelUtility.snakeToCamel<T extends z.ZodRawShape>(opts: { shape: T }): z.ZodEffects<...>
-```
-
-The resulting schema, in order:
-
-1. Accepts snake_case input, validated against the original schema.
-2. Transforms keys to camelCase at runtime.
-3. Validates the transformed data against a camelCase schema.
-
-```typescript
-import { z } from 'zod';
-import { ModelUtility } from '@venizia/ignis';
-
-const userCamelSchema = ModelUtility.snakeToCamel({
-  shape: {
-    user_id: z.number(),
-    first_name: z.string(),
-    created_at: z.date(),
-  },
-});
-
-const result = userCamelSchema.parse({ user_id: 123, first_name: 'John', created_at: new Date() });
-// { userId: 123, firstName: 'John', createdAt: Date }
-```
-
-Built on `ParseUtility.keysToCamel()` / `ParseUtility.toCamel()` from `@venizia/ignis-helpers`; recursively handles nested objects and preserves arrays.
-
 ### `getIdType`
 
 There are two distinct `getIdType`s in the framework - do not confuse them.
 
-| Aspect | Neutral instance method | PostgreSQL utility function |
+| Aspect | Neutral instance method | Relational utility function |
 |---|---|---|
 | Name | `AbstractEntity.getIdType()` | `RelationalEntityUtility.getIdType()` |
 | Signature | `getIdType(): TIdSchemaType` | `getIdType<T extends TTableSchemaWithId>(opts: { entity: T }): string` |
 | Returns | `'string'` \| `'number'` | The id column's `dataType`, or `'unknown'` |
 
-- **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/base.ts). Every engine's entity implements it at the entity level, and `OpenApiSchemas.idParams` uses it to build the right Zod schema for path parameters.
-- **PostgreSQL utility function.** Declared in [`connectors/core/models/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/common/types.ts). It is PostgreSQL-specific: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
+- **Neutral instance method.** Declared in [`base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/base.ts). Every engine's entity has it at the entity level, and `OpenApiSchemas.idParams` uses it to build the right Zod schema for path parameters.
+- **Relational utility function.** Declared in [`connectors/relational/core/models/entity-utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/entity-utility.ts). It works for every relational engine: it inspects a Drizzle table schema's `id` column and returns its `dataType`, or `'unknown'` if not determinable.
 
 ```typescript
 // Neutral - instance method (default 'string'; BaseEntity overrides based on the column)
 const entity = new User();
 entity.getIdType(); // 'string' | 'number'
 
-// PostgreSQL connector - standalone utility inspecting a raw Drizzle schema
+// Relational connectors - standalone utility inspecting a raw Drizzle schema
 import { RelationalEntityUtility } from '@venizia/ignis-connectors/postgres';
-RelationalEntityUtility.getIdType({ entity: User.schema }); // 'string' | 'number' | 'unknown'
+RelationalEntityUtility.getIdType({ entity: User.schema }); // the id column's dataType, such as 'number' or 'bigint'
 ```
 
 ## See also

@@ -51,7 +51,7 @@ LIMIT 20
 ## How it works
 
 - **`TFilter` maps straight to SQL.** Every property corresponds to one clause of the generated query - see the table below.
-- **`where` takes a bare value or an operator object.** A bare value is implicit equality (`null` becomes `IS NULL`, an array becomes `IN`). An operator object keys into one of the operator families.
+- **`where` takes a bare value or an operator object.** A bare value is implicit equality (`null` becomes `IS NULL`, an array becomes `IN`). An operator object keys into one of the operator families. A relational column refuses an object with a key that is no operator with a `400` that names the key and the column. A JSON or custom-type column compares an object with no operator key as a value; to compare one that has a key such as `in` or `is`, write `{ eq: object }`.
 - **Multiple `where` keys are an implicit AND.** A dot-notation key (`'metadata.path'`) targets a JSON/JSONB column instead of a top-level column, and accepts the same operators. IGNIS casts the operand automatically when it's a number.
 - **A model's `settings.query.filter` merges into every query for that model** - see [Default filter](#default-filter) below.
 
@@ -100,6 +100,18 @@ Anything else is refused with a `400` that names the table, the column and these
 - **`order`** takes `'field ASC'` / `'field DESC'` strings, including JSON paths.
 - **`limit`**, when omitted, resolves through `query.limit ?? model settings.query.limit.default ?? 10`. An explicit value above the model's `settings.query.limit.max` (default `1000`) throws before the query runs.
 - **`skip` / `offset`** both map to SQL `OFFSET`.
+
+### Unknown keys
+
+A filter from a request has only these keys: `where`, `fields`, `include`, `order`, `limit`, `offset` and `skip`. An `include` entry has only `relation` and `scope`. Any other key, at any depth of `include`, is a `422` with the code `unrecognized_keys`, and `details.cause` says where it is:
+
+```bash
+# a misspelt "where" is refused, not ignored
+curl -g 'http://localhost:3000/api/posts?filter={"wher":{"id":1}}'
+# 422 { "message": "Unrecognized key: \"wher\"", "normalized": { "code": "unrecognized_keys", ... } }
+```
+
+The keys inside `where` are column names, checked when the query is built. A search filter follows the same rule and has no `include`.
 
 ### Default filter
 
@@ -158,6 +170,6 @@ Each operator family and every long-form topic has its own page:
 
 **Files:**
 
-- [`packages/connectors/src/relational/core/repositories/dialect/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/dialect/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
+- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
 - [`packages/filter/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/types.ts) - `TFilter`/`TInclusion` types
 - [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `QueryOperators`/`Sorts` constants

@@ -14,21 +14,25 @@ import {
   BaseApplication,
   IApplicationConfigs,
   IApplicationInfo,
-  ValueOrPromise,
-} from "@venizia/ignis";
-import AutoArtifacts from "@venizia/ignis-boot/auto";
-import packageJson from "./../package.json";
+  TValueOrPromise,
+} from '@venizia/ignis';
+import AutoArtifacts from '@venizia/ignis-boot/auto';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+import packageJson from './../package.json';
 
 // Application configurations
 export const appConfigs: IApplicationConfigs = {
-  host: process.env.APP_ENV_SERVER_HOST,
-  port: +(process.env.APP_ENV_SERVER_PORT ?? 3000),
+  host: AppEnvs.get('APP_ENV_SERVER_HOST'),
+  port: AppEnvs.get('APP_ENV_SERVER_PORT', {
+    transform: raw => Parser.toNumber({ input: raw }),
+    defaultValue: 3000,
+  }),
   path: {
-    base: process.env.APP_ENV_SERVER_BASE_PATH ?? "/",
+    base: AppEnvs.get('APP_ENV_SERVER_BASE_PATH') ?? '/',
     isStrict: true,
   },
   debug: {
-    shouldShowRoutes: process.env.NODE_ENV !== "production",
+    shouldShowRoutes: process.env.NODE_ENV !== 'production',
   },
   // Registers every decorated datasource, component, repository, service and controller
   artifacts: AutoArtifacts,
@@ -36,7 +40,7 @@ export const appConfigs: IApplicationConfigs = {
 
 // Main Application class
 export class Application extends BaseApplication {
-  override getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  override getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return packageJson;
   }
 
@@ -44,15 +48,15 @@ export class Application extends BaseApplication {
     // e.g., this.static({ folderPath: './public' })
   }
 
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     // Setup a decorator cannot express, e.g. bind a value or an option
   }
 
-  postConfigure(): ValueOrPromise<void> {
+  postConfigure(): TValueOrPromise<void> {
     // Logic to run after everything is configured
   }
 
-  setupMiddlewares(): ValueOrPromise<void> {
+  setupMiddlewares(): TValueOrPromise<void> {
     // Add any custom application-wide middlewares
   }
 }
@@ -67,7 +71,7 @@ The `IGNIS` application has a well-defined lifecycle, managed primarily by the `
 | **`constructor(opts)`** | Initializes the application, sets up the Hono server (`OpenAPIHono`), and reads the runtime (Bun) |
 | **`init()`** | Registers the core bindings, including `CoreBindings.APPLICATION_INSTANCE`. Call it before `start()`. |
 | **`start()`** | The main entry point. It calls `initialize()`, sets up middlewares, mounts the root router, and starts the HTTP server. |
-| **`stop()`** | Runs the post-stop hooks, stops the server, then closes every datasource the boot configured |
+| **`stop()`** | Runs the post-stop hooks, stops the server (it takes no new request from the start; requests still running after the [shutdown limit](/guides/core-concepts/grpc/shutdown#the-limit-of-the-application-port), `server.shutdownTimeout` plus 1 s, are cut), then closes every datasource the boot configured |
 | **`initialize()`** | Orchestrates the entire setup process, calling the various configuration and registration methods in the correct order. |
 
 The `Application` extends `Container` (the IoC container). `stop()` calls `Bun.serve().stop()`, and closing every datasource means no pool, socket or PGlite instance outlives the application. Each datasource gets `dataSourceCloseTimeoutMs` (default 10 s) to close.
@@ -108,8 +112,8 @@ initialize()
   │
   ├─►  1. printStartUpInfo               (application name, version, environment)
   ├─►  2. validateEnvs
-  ├─►  3. registerDefaultMiddlewares     (CORS, request id, body limit, error handler, 404, request tracker,
-  │                                        contextStorage() when asyncContext.enable, favicon)
+  ├─►  3. registerDefaultMiddlewares     (request frame, CORS, request id, body limit, error handler, 404,
+  │                                        request tracker, favicon)
   ├─►  4. staticConfigure                ← Override hook
   ├─►  5. registerArtifacts              (registers the index named by configs.artifacts)
   ├─►  6. preConfigure                   ← Override hook
@@ -155,13 +159,13 @@ Application configuration is passed to the `BaseApplication` constructor via an 
 | `debug.shouldShowRoutes`| `boolean`| `false`| If `true`, prints all registered routes to the console on startup. |
 | `favicon` | `string` | `'🔥'` | An emoji to be used as the application's favicon. |
 | `artifacts` | `TArtifactIndexInput` | `undefined` | The generated artifact index (or several), registered before `preConfigure()` |
-| `asyncContext.enable` | `boolean` | `true` on `BaseApplication`, `false` on `RestApplication` and `WorkerApplication` | Enable Hono's async context storage (`contextStorage()`) |
 | `transports` | `TControllerTransport[]` | `['rest']` | Controller transports to enable. Add `'grpc'` for gRPC support. |
 | `error.rootKey` | `string` | `undefined` | Optional root key for error response wrapping. |
 | `error.environment` | `string` | `process.env.NODE_ENV` | The ambient environment name, for runtimes with no `process.env` |
 | `middlewares.cors` | `object` | `undefined` | CORS options. Installed first, so early framework responses such as the body-limit 413 carry the headers. |
 | `middlewares.bodyLimit` | `object` | 5 MiB on every route | Request body limit, installed right after the request id |
 | `server.idleTimeout` | `number` | Bun's default | Seconds a connection may sit idle before Bun closes it. Bun caps it at 255. Passed to `Bun.serve`. |
+| `server.shutdownTimeout` | `number` | `15_000` | Milliseconds requests in flight get once `stop()` starts; a second later their connections close. Keep it below your deployment's grace period |
 | `server.maxRequestBodySize` | `number` | Bun's default | Largest request body, in bytes. Passed to `Bun.serve`. |
 | `discoverArtifacts` | `boolean` | `false` | Registers every decorated class the application imports, with no index. With `artifacts` too, the union registers. |
 | `bootChecks` | `object` | `undefined` | Boot-time checks (`binding`, `allowDerivedKeyCollision`) |
@@ -172,7 +176,6 @@ Notes on the options:
 - `port`: a value outside 0-65535 is skipped. `0` asks the OS for a free port, and `getServerPort()` returns the real one.
 - `path.base`: an empty string mounts the application at the root; a value that is not a string makes the constructor throw.
 - `path.isStrict`: the type requires `path` to carry it, and an omitted value at run time means `true`. Under `false`, declare routes without a trailing slash: a route declared as `/users/` is unreachable.
-- `asyncContext.enable`: only a server application reads it. A Worker has no async context store, so `true` there changes nothing.
 - `error.environment`: `BaseApplication` ignores it and reads `process.env.NODE_ENV`. Set it where there is no `process.env`, such as a browser Worker.
 - `middlewares.bodyLimit`: it runs ahead of every other middleware. Setting it replaces the default, `enable: false` removes it, and a route sets its own with `BodyLimits.route`.
 - `bootChecks`: `binding.{ doVerify, allowManual, allowOverride }` and `allowDerivedKeyCollision`. Without `binding`, nothing is verified. See [Registering artifacts](./bootstrapping).
@@ -260,6 +263,71 @@ this.registerPostStartHook({
 
 ## Graceful Shutdown
 
+### The shutdown signal: end long requests before they are cut
+
+A server application binds an `AbortSignal` as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. It aborts as `stop()` starts, before anything is cut. Inject it where long work lives: a controller, a service, a WebSocket handler.
+
+```typescript
+@service()
+export class FeedService extends BaseService {
+  constructor(
+    @inject({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL })
+    readonly stopping: AbortSignal,
+  ) {
+    super({ scope: FeedService.name });
+  }
+}
+```
+
+The order of a stop:
+
+1. The signal aborts.
+2. The server stops taking new requests, and the post-stop hooks run.
+3. `server.shutdownTimeout` passes; a second later the connections still open are closed.
+
+An event stream sends a last event and ends, so its client reconnects to another instance:
+
+```typescript
+import { setTimeout as delay } from 'node:timers/promises';
+
+return streamSSE(context, async (stream) => {
+  const done = AbortSignal.any([this.feedService.stopping, context.req.raw.signal]);
+
+  while (!done.aborted) {
+    // send events
+    // Rejects when `done` aborts, and removes its listener either way.
+    try {
+      await delay(15_000, undefined, { signal: done });
+    } catch (error) {
+      if (!done.aborted) {
+        throw error;
+      }
+    }
+  }
+
+  if (this.feedService.stopping.aborted) {
+    await stream.writeSSE({ event: 'reconnect', data: '' });
+  }
+});
+```
+
+```typescript
+// browser
+const connect = () => {
+  const source = new EventSource('/api/feed');
+  source.addEventListener('reconnect', () => {
+    source.close();
+    setTimeout(connect, 1_000); // a load balancer sends the new request to an instance that is up
+  });
+};
+```
+
+- The signal aborts no request. A request that ends in time is unaffected, and a gRPC `rpc.signal` still aborts only at the timeout.
+- A WebSocket handler can send a message when the signal aborts; a socket still open at the limit closes with `1001`.
+- Remove every listener a request adds, also one on `AbortSignal.any([...])`, when its wait ends, as `setTimeout` of `node:timers/promises` does: a listener left there keeps the request in memory until the application stops.
+- A listener must not throw: IGNIS cannot catch it, and Bun raises an `uncaughtException`.
+- A stopped application keeps the aborted signal and [cannot start again](#start-after-stop). A worker or browser application does not bind it.
+
 Nothing stops the application on `SIGTERM` or `SIGINT` by itself. Call `installShutdownSignals()` after `start()` to stop it, then exit, when the process is asked to end (a container stop, Ctrl-C):
 
 ```typescript
@@ -267,19 +335,88 @@ const application = new Application({ scope: 'MyApp', config: appConfigs });
 application.init();
 await application.start();
 
-const uninstall = application.installShutdownSignals({ timeoutMs: 20_000 });
+const uninstall = application.installShutdownSignals();
 // later, if you need to take the handlers off again: uninstall();
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `signals` | `['SIGTERM', 'SIGINT']` | The signals that start a shutdown |
-| `timeoutMs` | `15_000` | A shutdown that takes longer is force-exited with code `1` |
+| `timeoutMs` | `26_000`: the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, + 1 s, + `dataSourceCloseTimeoutMs`, read when the signal arrives | A shutdown that takes longer is force-exited with code `1` |
 | `exit` | `process.exit` | What ends the process; replace it in a test or a host that exits differently |
 
 It calls `stop()` once: a second signal while it runs is ignored. The process exits `0` when `stop()` finishes, and `1` when it throws or hits the timeout. Calling `installShutdownSignals()` again returns the same uninstall function and adds no listener. It is not installed unless you call it, and it exists on `ServerApplication` only, so a browser Worker host never gets process signal handlers.
 
+### The grace period of a container
+
+Give the container a grace period longer than the forced exit:
+
+- more than `server.shutdownTimeout` (or `native.shutdownTimeout` of the [native gRPC port](/guides/core-concepts/grpc/shutdown), when that is longer), plus 1 s, plus `dataSourceCloseTimeoutMs`: 26 s unless you set them, more than 71 s with a 60 s timeout
+- plus the time of your post-stop hooks when they outlast the cut
+
+With a 20 s grace and the defaults, a request that does not end is cut at 16 s. The datasources then have 4 s to close before the process is killed: the rest of the close, the last log lines and your exit code are lost (the container reports 137).
+
+### Start after stop
+
+A server application starts once. After `stop()` was called, `start()` throws `[<App>] cannot start again after stop() | create a new application` and does nothing else: no boot, no datasource, no port, no hook. This also holds while `stop()` runs, after it failed, and when the application was never started. A new application in the same process works as usual.
+
+### Stop during start
+
+When `stop()` is called before `start()` has resolved, `start()` rejects with `[<App>] stopped before start() completed`: no boot step or start hook that had not begun runs (`setupMiddlewares()` included), the post-stop hooks registered meanwhile run, no server port stays open, and the datasources close. When a stop failed, its error is the `cause`.
+
+A start hook that is running when `stop()` arrives goes on. If it awaits before it opens something, a closer registered earlier has already run: register the closer after you open, or check the [shutdown signal](#the-shutdown-signal-end-long-requests-before-they-are-cut) after the await and close what you just opened. The gRPC, WebSocket and Socket.IO components do. What a component opens in the step running when `stop()` arrives can be closed after the datasources are; what registered a closer is closed before `start()` rejects.
+
+- The boot step that is running finishes: `registerDataSources` still opens the rest of its datasources, which then close. The stop logs one line, `Stopped during start()`; the step lines logged after it are for skipped steps.
+- `initialize()` called after `stop()` runs no step. An application that overrides `initialize()` or `runBootSequence()` without calling `super` is not covered.
+- Register the closer of what you open as a post-stop hook. Each post-stop hook runs once; one registered after a `stop()` runs at the next one.
+- A post-stop hook must not await `stop()`: that call waits for the stop the hook is part of. With `installShutdownSignals()` the forced exit ends the process with code `1`; without it the process stays up while anything keeps it alive.
+- On a signal, the process exits when the interrupted `start()` has settled, with code `0`: it waits for the boot step or start hook that is running, so a hook that takes 3 s delays the exit by 3 s. A `start()` that never settles is ended by the forced exit, with code `1`. A caller that catches the rejection and calls `process.exit(1)` makes it exit `1`.
+- A `start()` that failed on its own can be called again only while `stop()` has not been called: after `stop()`, create a new application.
+- The check is in `ServerApplication.start()`: what your override does before `super.start()` still runs.
+
 A post-stop hook runs before the server stops. Register one with `registerPostStopHook({ identifier, hook })`, the same shape as `registerPostStartHook`.
+
+### Stop during `initialize()`
+
+An application that calls `initialize()` and never `start()`, such as a queue consumer, has to make its stop wait for the boot. `stop()` does not: the boot step that is running goes on after the datasources are closed, so a datasource that is still opening stays open, and with `installShutdownSignals()` the process can exit in the middle of it. The steps that have not begun are skipped, and `initialize()` resolves.
+
+Register a post-stop hook that waits for the boot, before any other hook:
+
+```typescript
+import { CoreBindings } from '@venizia/ignis';
+
+const main = async () => {
+  const application = new Application({ scope: 'MyApp', config: appConfigs });
+  application.init();
+
+  let boot: Promise<void> | undefined;
+
+  // Post-stop hooks run in the order they were registered: what the boot registers runs after this one.
+  application.registerPostStopHook({
+    identifier: 'boot.settle',
+    hook: async () => {
+      await Promise.allSettled([boot]);
+    },
+  });
+  application.installShutdownSignals();
+
+  boot = application.initialize();
+  await boot;
+
+  if (application.get({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).aborted) {
+    return; // the application is stopping: start nothing
+  }
+
+  // start your consumers here
+};
+```
+
+- Do not add this hook to an application that calls `start()`: `start()` waits for the stop and the hook waits for `start()`, so neither ends. See [Stop during start](#stop-during-start).
+- `await boot` can resolve before the post-stop hooks and the datasource closes have run. When the signal is aborted, return: `process.exit()` there ends the process before they run.
+- A boot step that fails during the stop makes `initialize()` reject with its error. On a signal the process still exits `0`; a catch that calls `process.exit(1)` makes it exit `1` and skips the remaining hooks and closes.
+- The boot step that is running counts in the shutdown time. One that outlasts the forced exit (`timeoutMs`, 26 s by default) ends with code `1`: raise `timeoutMs` and the grace period of the container. Without `installShutdownSignals()`, a boot that never ends leaves `stop()` unresolved.
+- Nothing in the boot may await `stop()`: the stop waits for the boot, and the boot for the stop.
+- `WorkerApplication` is different: it binds no shutdown signal, and its `stop()` neither skips a boot step nor waits for the boot.
 
 ## Static File Serving
 

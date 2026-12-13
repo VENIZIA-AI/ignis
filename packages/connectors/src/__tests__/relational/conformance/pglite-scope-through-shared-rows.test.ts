@@ -1,15 +1,16 @@
 import type { TScopeResolution } from './scope-resolution';
-import { PGlite } from '@electric-sql/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `access.through` and the parent's `write.sharedRows`. The parent reads its own rows and the shared ones (merchant null);
@@ -123,9 +124,9 @@ class SharedThroughDataSource extends BasePostgresDataSource<{}, TAnyDataSourceS
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -141,7 +142,7 @@ let variants: PGliteDefaultRepository<typeof variantTable>;
 let options: PGliteDefaultRepository<typeof optionTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${PRODUCT_TABLE} (id serial primary key, merchant_id text, name text not null);
@@ -220,7 +221,7 @@ describe('without write.sharedRows a child of a shared parent cannot be written'
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     const result = await tableNames(VARIANT_TABLE);
@@ -273,7 +274,7 @@ describe('without write.sharedRows a child of a shared parent cannot be written'
     await options.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
     const result7 = await tableNames(OPTION_TABLE);
     expect(result7).toEqual(['renamed', 'o2', 'o3']);
@@ -293,7 +294,7 @@ describe('with write.sharedRows on the parent the same writes are allowed', () =
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
     const result = await tableNames(VARIANT_TABLE);
     expect(result).toEqual(['renamed', 'renamed', 'v3']);
@@ -314,7 +315,7 @@ describe('with write.sharedRows on the parent the same writes are allowed', () =
     await options.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
     const foreign = await refusal(() => options.create({ data: { variantId: 3, name: 'x' } }));
 
@@ -333,7 +334,7 @@ describe('other shapes of the parent scope', () => {
       variants.updateBy({
         where: {},
         data: { name: 'renamed' },
-        options: { shouldReturn: false },
+        options: { force: true, shouldReturn: false },
       }),
     );
     const listed = await variants.find({ filter: {} });
@@ -353,7 +354,7 @@ describe('other shapes of the parent scope', () => {
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     expect(shared).toContain('write refused by the access scope');
@@ -368,7 +369,7 @@ describe('other shapes of the parent scope', () => {
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     expect(created).toContain('write refused by the access scope');
@@ -379,7 +380,7 @@ describe('other shapes of the parent scope', () => {
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     const result4 = await tableNames(VARIANT_TABLE);

@@ -1,5 +1,5 @@
 import type { TMailBackoffType } from '../constants';
-import type { TConstValue, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IRedisHelper } from '@venizia/ignis-helpers';
 import type { BullMQExecutorModes, MailQueueExecutorTypes } from '../constants';
 
@@ -33,7 +33,7 @@ export interface IMailQueueResult {
 /** Queues verification mails and runs them through the processor registered with `setProcessor`. */
 export interface IMailQueueExecutor {
   enqueueVerificationEmail(email: string, options?: IMailQueueOptions): Promise<IMailQueueResult>;
-  setProcessor(processor: (email: string) => Promise<IMailProcessorResult>): ValueOrPromise<void>;
+  setProcessor(processor: (email: string) => Promise<IMailProcessorResult>): TValueOrPromise<void>;
   /** Releases what the executor holds: timers, workers, the queue. The application stop hook calls it. */
   close?(): Promise<void>;
 }
@@ -60,7 +60,8 @@ export interface IBullMQMailExecutorOpts {
    * the queue name is wrapped in a `{hash tag}` so its keys share one slot.
    */
   redis: IRedisHelper;
-  queue: { identifier: string; name: string };
+  /** `prefix` is the Redis key prefix of the queue and of every worker the executor builds; unset is BullMQ's own `bull`. Switching it strands the jobs under the old one: see the queue helper's migration notes. */
+  queue: { identifier: string; name: string; prefix?: string };
   mode: TConstValue<typeof BullMQExecutorModes>;
   /** `bullmq` itself, for a `bun build --compile` binary that has no `node_modules` to load it from. */
   module?: typeof import('bullmq');

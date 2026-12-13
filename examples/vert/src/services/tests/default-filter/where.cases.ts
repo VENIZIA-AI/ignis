@@ -1,4 +1,4 @@
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 1] Default filter should be automatically applied');
 
-    const testCode = `DF_TEST_${ParseUtility.getUID()}`;
+    const testCode = `DF_TEST_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create products: one with price > 0, one with price = 0
@@ -44,7 +44,7 @@ export class WhereCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 1] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 1] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -55,7 +55,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 3] User filter should be merged with default filter');
 
-    const testCode = `DF_MERGE_${ParseUtility.getUID()}`;
+    const testCode = `DF_MERGE_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create products with different names and prices
@@ -92,7 +92,7 @@ export class WhereCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 3] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 3] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -103,7 +103,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 9] Empty user filter should still apply default filter');
 
-    const testCode = `DF_EMPTY_${ParseUtility.getUID()}`;
+    const testCode = `DF_EMPTY_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -122,7 +122,7 @@ export class WhereCases extends BaseTestCases {
         this.context.logger.error('[CASE 9] FAILED | Expected 0 | Got: %d', results.length);
       }
     } catch (error) {
-      this.context.logger.error('[CASE 9] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 9] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -133,7 +133,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 10] Null values in filter should be handled correctly');
 
-    const testCode = `DF_NULL_${ParseUtility.getUID()}`;
+    const testCode = `DF_NULL_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -155,7 +155,7 @@ export class WhereCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 10] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 10] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -166,7 +166,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 11] Operators should be merged correctly');
 
-    const testCode = `DF_OPERATOR_${ParseUtility.getUID()}`;
+    const testCode = `DF_OPERATOR_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -219,7 +219,7 @@ export class WhereCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 11] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 11] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -230,7 +230,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 23] Complex AND/OR should work with default filter');
 
-    const testCode = `DF_ANDOR_${ParseUtility.getUID()}`;
+    const testCode = `DF_ANDOR_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -278,7 +278,7 @@ export class WhereCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 23] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 23] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -289,7 +289,7 @@ export class WhereCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 28] Original filter should not be mutated');
 
-    const testCode = `DF_INVARIANCE_${ParseUtility.getUID()}`;
+    const testCode = `DF_INVARIANCE_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -318,7 +318,7 @@ export class WhereCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 28] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 28] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

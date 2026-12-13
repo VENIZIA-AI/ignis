@@ -7,7 +7,7 @@ import { type ITcpSocketClient } from '@/modules/network/tcp-socket';
 import { type TBullQueueRole } from '@/modules/queue/common';
 import { TemporalNameWidths, TemporalWrittenDateStyles } from '@/modules/temporal/common/constants';
 import { PatternTokens, type TPatternToken } from '@/modules/temporal/pattern/common';
-import { ContentDispositionTypes } from '@/utilities/request.utility';
+import { ContentDispositionTypes } from '@/common/constants/content-disposition';
 
 /**
  * Each string domain that used to be a raw literal union is a const class now. The values are the
@@ -33,7 +33,7 @@ describe('string domains as const classes', () => {
 
   for (const { name, domain, values } of domains) {
     test(`${name} holds exactly its old literals and validates them`, () => {
-      expect([...domain.SCHEME_SET]).toEqual(values);
+      expect<string[]>([...domain.values()]).toEqual(values);
 
       for (const value of values) {
         expect(domain.isValid(value)).toBe(true);

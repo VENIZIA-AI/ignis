@@ -6,7 +6,7 @@ import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 import type { IConformanceHarness } from './repository-conformance';
@@ -31,13 +31,13 @@ const conformanceTable = sqliteTable(TABLE_NAME, {
   metadata: text('metadata', { mode: 'json' }),
 });
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
 class ConformanceEntity extends BaseSqliteEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_ScopedConformanceEntity`,
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
@@ -45,7 +45,6 @@ class ConformanceEntity extends BaseSqliteEntity {
   },
 })
 class ScopedConformanceEntity extends BaseSqliteEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
@@ -60,13 +59,13 @@ class ConformanceSqliteDataSource extends BaseSqliteDataSource<
     super({
       name: ConformanceSqliteDataSource.name,
       config: { url: ':memory:' },
-      schema: { [ConformanceEntity.TABLE_NAME]: conformanceTable },
+      schema: { [TABLE_NAME]: conformanceTable },
     });
 
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 }
 
 /** ONE `:memory:` libsql database for the whole suite; every test re-seeds the single table. */

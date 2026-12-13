@@ -2,8 +2,9 @@ import type {
   IConfigurable,
   TClass,
   TConstValue,
-  ValueOrPromise,
+  TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
+import { ConstClass } from '@venizia/ignis-helpers/common';
 
 /** Names of the supported datasource drivers, split into relational and search sets. `isValid` checks a value against all of them. */
 export class DataSourceDrivers {
@@ -44,15 +45,15 @@ export class DataSourceDrivers {
 }
 
 /** When a datasource opens: with the application (`start`, the default) or at the first call that needs it (`first-use`). */
-export class DataSourceOpenModes {
+export class DataSourceOpenModes extends ConstClass {
   static readonly START = 'start';
   static readonly FIRST_USE = 'first-use';
+}
 
-  static readonly SCHEME_SET = new Set([this.START, this.FIRST_USE]);
-
-  static isValid(value: string): value is TDataSourceOpenMode {
-    return this.SCHEME_SET.has(value);
-  }
+/** Defaults of the close of a datasource when its application stops. */
+export class DataSourceCloseDefaults {
+  /** How long `stop()` waits for one datasource's `close()` without `dataSourceCloseTimeoutMs` (ms). */
+  static readonly TIMEOUT_MS = 10_000;
 }
 
 /** Defaults of the `open` option. */
@@ -139,7 +140,7 @@ export interface IDataSource<
   close?(): Promise<void>;
 
   /** The datasource's own `configure()` receives the handles of {@link IDataSourceOpening} as its second argument. */
-  configure(opts?: ConfigurableOptions, opening?: IDataSourceOpening): ValueOrPromise<void>;
+  configure(opts?: ConfigurableOptions, opening?: IDataSourceOpening): TValueOrPromise<void>;
 
   /** True when the datasource opens on first use (`@datasource({ open: { on: 'first-use' } })`): the boot then calls {@link deferOpen} instead of `configure()`. */
   isOpenDeferred?(): boolean;

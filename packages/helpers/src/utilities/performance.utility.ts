@@ -1,7 +1,8 @@
 import { type ILogger } from '@/modules/logger';
-import { ParseUtility } from './parse.utility';
+import { round } from '@/modules/parser/round';
 
 const DEFAULT_PERFORMANCE_DECIMAL = 6;
+const SECONDS_DECIMAL = 9;
 
 type TLogMethod = (message: string, ...args: unknown[]) => void;
 
@@ -12,10 +13,15 @@ export class PerformanceUtility {
   }
 
   static getExecuted(opts: { from: number; digit?: number }) {
-    return ParseUtility.toFloat({
-      input: performance.now() - opts.from,
-      digit: opts.digit ?? DEFAULT_PERFORMANCE_DECIMAL,
+    return round({
+      value: performance.now() - opts.from,
+      digits: opts.digit ?? DEFAULT_PERFORMANCE_DECIMAL,
     });
+  }
+
+  /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
+  static getSeconds() {
+    return round({ value: performance.now() / 1000, digits: SECONDS_DECIMAL });
   }
 
   static executeWithMeasure<R>(opts: {

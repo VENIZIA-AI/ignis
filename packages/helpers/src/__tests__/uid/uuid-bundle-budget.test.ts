@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package-root';
-import { SpawnHelper } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root';
+import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /**
  * The `./uuid` subpath exists so a browser bundle can mint an id without the error surface, the
@@ -33,7 +33,7 @@ const gzippedSize = async (opts: { name: string; source: string }): Promise<numb
   const outfile = path.join(probeDirectory, `${opts.name}.bundle.js`);
   await writeFile(entryPath, opts.source);
 
-  const build = SpawnHelper.spawnSyncBounded({
+  const build = SpawnUtility.spawnSyncBounded({
     cmd: ['bun', 'build', '--target=browser', '--minify', entryPath, '--outfile', outfile],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',

@@ -6,16 +6,17 @@ import {
   ScopeFilters,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
-import type { TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `ScopeFilters.UNRESTRICTED` under `include`: each relation resolves its OWN `scopeFilter`
@@ -96,31 +97,31 @@ const resolveScope = (state: TScopeState) => {
 };
 
 @model({
+  name: MERCHANT_TABLE,
   type: 'entity',
   settings: { access: { resolve: () => resolveScope(currentMerchantScope) } },
 })
 class ScopeUnrestrictedMerchantEntity extends BasePostgresEntity<typeof merchantTable> {
-  static override TABLE_NAME = MERCHANT_TABLE;
   static override schema = merchantTable;
   static override relations = (): TRelationConfig[] => merchantRelationsConfig;
 }
 
 @model({
+  name: PRODUCT_TABLE,
   type: 'entity',
   settings: { access: { resolve: () => resolveScope(currentProductScope) } },
 })
 class ScopeUnrestrictedProductEntity extends BasePostgresEntity<typeof productTable> {
-  static override TABLE_NAME = PRODUCT_TABLE;
   static override schema = productTable;
   static override relations = (): TRelationConfig[] => productRelationsConfig;
 }
 
 @model({
+  name: REVIEW_TABLE,
   type: 'entity',
   settings: { access: { resolve: () => resolveScope(currentReviewScope) } },
 })
 class ScopeUnrestrictedReviewEntity extends BasePostgresEntity<typeof reviewTable> {
-  static override TABLE_NAME = REVIEW_TABLE;
   static override schema = reviewTable;
   static override relations = (): TRelationConfig[] => reviewRelationsConfig;
 }
@@ -162,9 +163,9 @@ class ScopeUnrestrictedIncludeDataSource extends BasePostgresDataSource<
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -200,7 +201,7 @@ let dataSource: ScopeUnrestrictedIncludeDataSource;
 let merchantRepository: PGliteDefaultRepository<typeof merchantTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`
@@ -273,13 +274,9 @@ describe('toInclude - each child model registered its own @model settings', () =
   test('merchant, product, and review are registered independently', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(
-      registry.getModelEntry({ name: MERCHANT_TABLE })?.metadata.settings?.access,
-    ).toBeDefined();
-    expect(
-      registry.getModelEntry({ name: PRODUCT_TABLE })?.metadata.settings?.access,
-    ).toBeDefined();
-    expect(registry.getModelEntry({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: MERCHANT_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: PRODUCT_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
 
     expect(typeof ScopeUnrestrictedProductEntity).toBe('function');
     expect(typeof ScopeUnrestrictedReviewEntity).toBe('function');

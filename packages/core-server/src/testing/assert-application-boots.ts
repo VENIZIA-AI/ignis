@@ -2,7 +2,7 @@ import type { BaseApplication } from '@/base/applications';
 import { ServerBootSteps, type TServerBootStep } from '@/base/applications';
 import type { IConfigurable, TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { BindingVerifier, isClass } from '@venizia/ignis-inversion';
+import { BindingVerifier, ResolverUtility, type TBindingSkip } from '@venizia/ignis-inversion';
 import {
   type AbstractRestController,
   AuthorizationEnforcerRegistry,
@@ -58,7 +58,7 @@ export interface IAssertApplicationBootsOptions {
    *
    * @default []
    */
-  skipBindings?: TBootProbeTarget[];
+  skipBindings?: TBindingSkip[];
 
   /**
    * Whether an application that registered no controller passes. Off, it fails: it proves nothing, for example when the artifact index was empty.
@@ -168,7 +168,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
   })) {
     const target = binding.getBindingMeta({ type: BindingValueTypes.CLASS });
     const metadata = target
-      ? MetadataRegistry.getInstance().getControllerMetadata({ target })
+      ? MetadataRegistry.getInstance().controllers.metadata({ target })
       : undefined;
 
     if (!metadata?.path || metadata.transport === ControllerTransports.GRPC) {
@@ -176,7 +176,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     }
 
     // A bound controller is a class; this narrows it for the `prototype` read below.
-    if (!isClass(target)) {
+    if (!ResolverUtility.isClass(target)) {
       continue;
     }
 
@@ -200,7 +200,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     const declared = new Map<string, number>();
 
     for (const route of MetadataRegistry.getInstance()
-      .getRoutes({ target: target.prototype })
+      .controllers.rest.routes({ target: target.prototype })
       ?.values() ?? []) {
       const signature = `${String(route.method).toUpperCase()} ${normalizePath(`${metadata.path}/${route.path}`)}`;
       declared.set(signature, (declared.get(signature) ?? 0) + 1);
@@ -290,7 +290,7 @@ export class ApplicationBootAssertion {
     for (const step of skipSteps) {
       if (!ServerBootSteps.isValid(step)) {
         fail(
-          `Unknown boot step in skipSteps: '${String(step)}' | Expected one of: ${[...ServerBootSteps.SCHEME_SET].join(', ')}`,
+          `Unknown boot step in skipSteps: '${String(step)}' | Expected one of: ${ServerBootSteps.values().join(', ')}`,
         );
       }
     }

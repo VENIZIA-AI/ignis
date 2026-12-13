@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case3FindOne] FindOne');
 
-    const code = `REPO_FINDONE_${ParseUtility.getUID()}`;
+    const code = `REPO_FINDONE_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -52,7 +52,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case4FindWithFilter] Find with filter (where, order, limit, offset)');
 
-    const group = `REPO_FILTER_${ParseUtility.getUID()}`;
+    const group = `REPO_FILTER_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -147,7 +147,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case5FindById] FindById');
 
-    const code = `REPO_FINDBYID_${ParseUtility.getUID()}`;
+    const code = `REPO_FINDBYID_${UuidHelper.getInstance().v4()}`;
 
     try {
       const created = await repo.create({
@@ -184,7 +184,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case14CountOperation] Count operation with various filters');
 
-    const group = `REPO_COUNT_${ParseUtility.getUID()}`;
+    const group = `REPO_COUNT_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -253,7 +253,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case15ExistsWithOperation] ExistsWith operation');
 
-    const code = `REPO_EXISTS_${ParseUtility.getUID()}`;
+    const code = `REPO_EXISTS_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Check before creating (should not exist)
@@ -309,7 +309,7 @@ export class ReadCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case18FindWithEmptyResult] Find with filter that matches nothing');
 
-    const nonExistentGroup = `NON_EXISTENT_${ParseUtility.getUID()}`;
+    const nonExistentGroup = `NON_EXISTENT_${UuidHelper.getInstance().v4()}`;
 
     try {
       const results = await repo.find({

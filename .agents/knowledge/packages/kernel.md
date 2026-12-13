@@ -14,6 +14,7 @@ tags: [packages, kernel, browser, isomorphic, di]
 - [The seams core fills in](#the-seams-core-fills-in)
 - [One default middleware stack](#one-default-middleware-stack)
 - [Container and MetadataRegistry](#container-and-metadataregistry)
+- [Typed route context](#typed-route-context)
 - [Generated bulk routes take `where` in the query or the body](#generated-bulk-routes-take-where-in-the-query-or-the-body)
 - [TEntityId (`base/models/`)](#tentityid-basemodels)
 - [Repositories, datasources, and the query schemas](#repositories-datasources-and-the-query-schemas)
@@ -47,7 +48,7 @@ framework ships a class of the same name whose `APPLICATION_INSTANCE` is a diffe
 `./repository` is 14.7 KB against `base/repositories`' 105.3 KB: `AbstractRepository`,
 `AbstractDataSource`, `AbstractEntity`, the CRUD contract and the filter vocabulary, plus what a
 repository on any transport raises and bounds itself by - `DEFAULT_LIMIT`, `DEFAULT_MAX_LIMIT`,
-`RepositoryOperationScopes`, `CoreErrorCodes`, `SearchErrorCodes`, `NotSupportedUtility.throwNotSupported`,
+`RepositoryOperationScopes`, `SearchErrorCodes`,
 `SchemaTypes` - without the OpenAPI layer. It loads with neither `hono` nor `@hono/zod-openapi`
 installed (it used to reach `@hono/zod-openapi` through a barrel; the clean-install gate,
 `make clean-install-kernel`, is what proves it now). It
@@ -70,7 +71,7 @@ Everything under `src/base/` was the engine-neutral half of `packages/core-serve
 | `auth/` | The authentication and authorization seams - registries, middlewares, providers, policy builders |
 | `components/` | `BaseComponent` and its `binding()` contract |
 | `configurations/` | `BaseConfiguration` and the `@configuration({ after? })` artifact kind, drained at the `registerConfigurations` boot step - between `registerDefaultMiddlewares` and `registerDataSources`, so it is where a datasource or a component's inputs get settled. `ArtifactIndexHelper.sortConfigurationsTopologically` orders them by their declared `after` - the graph keyed by the class itself, so two same-named (minified) configurations are both kept - ties broken by class name, so an order that must survive minification belongs in `after`; an `after` naming a class that is not itself a registered configuration, and a dependency cycle, each throw naming what they found. `@provide` binds off a configuration the same as off a component, and lazily, so a provided key can be read long before the configuration's own turn |
-| `controllers/` | `AbstractRestController`, `BaseRestController` (route helpers and the response helpers `respond({ context, format, payload, range? })` and `setListHeaders({ context, count } & ({ range } | { offset, total }))`, plus the exported `DataRangeUtility.toContentRange` - the one home of the `Content-Range` / `X-Response-Count` / `X-Response-Format` contract; `respond({ extra })` offers figures beside a list's rows (`ResponseExtras` in `rest/extras.ts` parses and resolves): plain `() => v` when named, `{ isDefault, compute }` always unless `-name`/`-*`, `{ keys, compute({ keys }) }` a group named `name(k,k)` - keys required, never "all", never a default (the union forbids `isDefault` on it, and resolve skips groups), matched against the declared list, never evaluated; `-name(keys)` is a 400. The client half - `HttpExtraRequest.toHeader`, `HttpResponseReader.readExtra`, `TExtraRequest`/`TExtraResult` - lives in `/repository`. `readExtra` strips only `extra`: `body` is `{ count, data }` when the count was asked for in the body, the rows otherwise. Answers `{ data, extra }` (+`count`) and `x-response-extra` when anything ran, the unchanged body when nothing did, 400 on anything unknown or malformed; with `extra` it returns a promise, and every extra runs through an async wrapper so a synchronous throw beside a running one leaves no unhandled rejection; `format` is the `ResponseFormats` const class), `CrudControllerFactory`, and `ReadableCrudController.getBaseWhere({ context })` - the per-controller scope every read verb ANDs into the request filter as `{ and: [baseWhere, requestWhere] }`, public rather than protected because a generated controller's declaration cannot carry a protected member (TS4094) |
+| `controllers/` | `AbstractRestController`, `BaseRestController` (route helpers and the response helpers `respond({ context, format, payload, range? })` and `setListHeaders({ context, count } & ({ range } | { offset, total }))`, plus the exported `DataRangeUtility.toContentRange` - the one home of the `Content-Range` / `X-Response-Count` / `X-Response-Format` contract; `respond({ extra })` offers figures beside a list's rows (`ResponseExtras` in `rest/extras.ts` parses and resolves): plain `() => v` when named, `{ isDefault, compute }` always unless `-name`/`-*`, `{ keys, compute({ keys }) }` a group named `name(k,k)` - keys required, never "all", never a default (the union forbids `isDefault` on it, and resolve skips groups), matched against the declared list, never evaluated; `-name(keys)` is a 400. The client half - `HttpExtraRequest.toHeader`, `TExtraRequest`/`TExtraResult` - lives in `/repository`; `HttpResponseReader.readExtra` lives in `@venizia/ignis-helpers`. `readExtra` strips only `extra`: `body` is `{ count, data }` when the count was asked for in the body, the rows otherwise. Answers `{ data, extra }` (+`count`) and `x-response-extra` when anything ran, the unchanged body when nothing did, 400 on anything unknown or malformed; with `extra` it returns a promise, and every extra runs through an async wrapper so a synchronous throw beside a running one leaves no unhandled rejection; `format` is the `ResponseFormats` const class), `CrudControllerFactory`, and `ReadableCrudController.getBaseWhere({ context })` - the per-controller scope every read verb ANDs into the request filter as `{ and: [baseWhere, requestWhere] }`, public rather than protected because a generated controller's declaration cannot carry a protected member (TS4094) |
 | `datasources/` | `AbstractDataSource` - the engine-neutral root with no SQL members |
 | `events/` | `EventBus` - in-process, fire-and-forget domain event bus with per-registration retry |
 | `metadata/` | The decorator layer: `@controller`, `@model`, `@datasource`, `@repository`, `@configuration`, `@inject`, the REST verbs, the RPC verbs |
@@ -82,9 +83,9 @@ Everything under `src/base/` was the engine-neutral half of `packages/core-serve
 | `request-context/` | `RequestContextRegistry` - the seam a server layer installs `hono/context-storage` into |
 | `services/` | `BaseService` and the CRUD service base |
 
-Alongside it: `src/common/` carries `BindingNamespaces`, `CoreBindings`, the framework error codes,
+Alongside it: `src/common/` carries `BindingNamespaces`, `CoreBindings`, the kernel's error codes,
 and `Statuses`; `src/helpers/inversion/` carries the kernel `Container` and `MetadataRegistry`;
-`src/utilities/` carries `NotSupportedUtility` and the toggle pair `TToggle` / `ToggleUtility` (`isUsed`, `pick`; `toggle.utility.ts`) - the JSX and schema builders moved to `base/controllers/common/` because they call `z.object()` at module load, which made a barrel named `utilities/` pull zod into any bundle that touched it.
+`CoreErrorCodes`, `throwNotSupported` and the toggle reader are not the kernel's: see [inversion](/packages/inversion.md) and [helpers](/packages/helpers.md). The JSX and schema builders live in `base/controllers/common/` because they call `z.object()` at module load, which in a barrel pulls zod into any bundle that touches it.
 
 ## Browser purity is the design constraint, and it is measured
 
@@ -109,15 +110,9 @@ hono's `getColorEnabled` destructures `const { process } = globalThis` first, wh
 
 ## The seams core fills in
 
-`AbstractApplication` leaves two `protected` methods deliberately inert, because a browser Worker
-has no `process` and no working directory. `ServerApplication` in core overrides both, so server
-behaviour is unchanged:
-
-- `getProjectRoot()` returns an empty string and binds it; the server override binds the real cwd. It
-  stays a plain overridable method, so an application that overrides it keeps working.
-- `getDefaultAsyncContextEnabled()` returns `false`, which keeps a router-only application from
-  installing `hono/context-storage` and therefore `node:async_hooks`; the server override returns
-  `true`.
+`AbstractApplication` leaves one method deliberately inert, because a browser Worker has no `process` and no working
+directory: `getProjectRoot()` returns an empty string and binds it. `ServerApplication` in core overrides it with the real
+cwd. It stays a plain overridable method, so an application that overrides it keeps working.
 
 `host` and `port` are NOT seams - they left the kernel entirely. `IApplicationConfigs` here declares
 neither, `ServerApplication` resolves both in its own constructor, and `@venizia/ignis` re-exports
@@ -134,13 +129,17 @@ is underneath and which socket is bound belong to `ServerApplication`.
 `RestApplication.registerDefaultMiddlewares()` installs the registrations every host shares:
 `requestId()` fed by `RequestIdGenerator`, the body limit (`configs.middlewares.bodyLimit`, 5 MiB when unset), the framework
 error handler, and `notFoundHandler`. `WorkerApplication` inherits it untouched; `BaseApplication`
-calls `super()` and adds `contextStorage`, `RequestTrackerComponent` and the favicon on top.
+mounts the request frame BEFORE `super()` (`Bun.serve` carries the starter's async context into each request, so nothing may run ahead of it) and on the root router, for a request sent straight to it (a request already in its own frame keeps it), then adds `RequestTrackerComponent` and the favicon.
 `buildErrorMiddleware()` is the one seam inside it, which core overrides to swap in the
 `ErrorPrettier`-backed formatter; it feeds `config.error.environment` through as the middleware's
 `environment` option, which is how a browser application declares the ambient environment it has no
 `process.env` to read.
 
 **The body limit is on by default.** Unset, `registerDefaultMiddlewares()` installs `BodyLimits.limiter` with `BodyLimits.DEFAULT_MAX_SIZE` (5 MiB) on every route; a configured `bodyLimit` replaces it, `enable: false` removes it, and the drift check (`assertBodyLimitUnchanged`) compares against the resolved default too. A route that takes larger bodies puts `BodyLimits.route({ maxSize })` in its `middleware`: the limiter is tagged with a registry symbol, the default limiter reads the tags of `context.req.matchedRoutes` and stands aside for a tagged route. The static-asset upload route tags itself (`maxFiles` files of `maxBytes` plus framing). Bun's own `maxRequestBodySize` (128 MiB by default) still answers first when it is lower.
+
+A route marked `BodyLimits.stream()` also skips the default limit, and `RequestSpyMiddleware` leaves its body unread
+(`BodyLimits.isStreamed`). The marker bounds nothing: the route does. Every gRPC route carries it and limits each
+message (`limits.messageSize`, default `BodyLimits.DEFAULT_MAX_SIZE`).
 
 `configs.middlewares.bodyLimit` (`IMiddlewareConfigs`, `IBodyLimitOptions`) is the only middleware
 config the framework installs by itself - every other key in `IMiddlewareConfigs` is a type only,
@@ -164,11 +163,10 @@ The error middleware's `classify()` reads `'statusCode' in error` to decide `INT
 carries its status on `.status`, which that check reads too, so a 4xx `HTTPException` renders as its
 own status instead of a generic `500`.
 
-`RequestContextRegistry` (`base/request-context/`) is the same idea for code that only wants to READ
-the ambient request context. `setResolver({ resolver })` takes a synchronous
-`() => Context | undefined`, `resolve()` calls it, and `clearResolver()` removes it. Core's
-`registerDefaultMiddlewares()` installs a `tryGetContext()`-backed resolver; a browser Worker
-installs none and `resolve()` answers `undefined`.
+`RequestContextRegistry` (`base/request-context/`) is the same idea for code that only wants to READ the request.
+`resolve()` answers the request of the current execution frame (`Execution.current()` from helpers): inside a frame the
+frame alone answers, so a job or a root frame has none. Outside every frame it calls the resolver a host set with
+`setResolver` (`clearResolver` removes it). core-server sets none: it opens a frame per request.
 
 `undefined` means THERE IS NO REQUEST CONTEXT - deliberately distinct from a context that carries no
 user, which is what the caller reads off that context's own variables. The user-audit enrichers in
@@ -183,18 +181,54 @@ operating system for an ephemeral port.
 ## Container and MetadataRegistry
 
 The kernel's `Container` extends the one from `inversion` and overrides `getMetadataRegistry()` to
-return the kernel `MetadataRegistry` singleton, which is `inversion`'s registry with the datasource,
-model, repository, controller, REST-controller, and gRPC-controller metadata mixins composed on. That
-is where the model registry, the repository bindings, and datasource auto-discovery live.
+return the kernel `MetadataRegistry` singleton, which is `inversion`'s registry plus five namespace
+objects: `artifacts`, `models`, `datasources`, `repositories` and `controllers`. That is where the
+model registry, the repository bindings, and datasource auto-discovery live.
 
-`ArtifactBindingKeys` (exported from `/metadata`) is the one derivation of an artifact key: a pinned `binding`, or `<namespace>.<ClassName>` (`isDerived`). `registerArtifacts` runs `findDerivedCollisions` over every kind of ONE call: two DIFFERENT classes that derive one key throw - a minified build gives classes in different chunks one short name and the second binding would silently replace the first. Not at decoration and never in `Container.bind` (a deliberate rebind). A hand registration after the call, or a second call, is not cross-checked. A subclass registered AFTER its same-named parent is exempt - the override pattern (a service package extending a core repository under the core name, listed after it) - while a parent after its subclass still throws, since it would replace the subclass. A hot reload that re-registers in the same process (a discovery app re-booting in a Vite Worker) re-decorates a same-named class and looks identical to a real collision - `bootChecks.allowDerivedKeyCollision: true` turns the failure into a warning there; `examples/browser-bff` sets it from `import.meta.hot`. The repository->binding map and the datasource->models map are keyed by class (`getRepositoryBinding({ target })` walks the prototype chain); the by-name API stays for name holders.
+| Namespace | Class | Members | Notes |
+|---|---|---|---|
+| `artifacts` | `ArtifactRegistry` (`src/helpers/inversion/registries/artifact.registry.ts`) | `register`, `get`, `has`, `list({ type?, namespace? })`, `provides`, `addProvide`, `types`, `reset` | Holds the discovery list, the registration options and the `@provide` methods, for built-in and `ArtifactTypes.define` types alike. `list({ namespace })` matches the namespace a class binds under (its own `binding.namespace`, else its type's). The decorators and `ArtifactIndexHelper` read it. A class is discovered when `register` records its options; there is no separate discover step. |
+| `models` | `ModelRegistry` (`registries/model.registry.ts`) | `register`, `get({ name })`, `getBySchema`, `isShared`, `list`, `metadata({ target })`, `setMetadata`, `keyOf`, `relations({ entry })`, `authorize.principals`, `authorize.settings`, `remove`, `reset` | Holds the entry of each name, the entry of each table schema and the schemas two classes share. `list()` is a `ReadonlyMap`; `register` refuses a target that is not a class. `remove` and `reset` are for tests. |
+| `datasources` | `DatasourceRegistry` (`registries/datasource.registry.ts`) | `attach`, `modelClasses`, `has`, `models`, `schema`, `setMetadata`, `metadata`, `reset` | Holds the model classes each datasource owns and what `@datasource` declared. `schema` is the old `buildSchema`. `reset` is for tests. |
+| `repositories` | `RepositoryRegistry` (`registries/repository.registry.ts`) | `bind`, `binding({ target } \| { name })`, `setMetadata`, `metadata`, `reset` | Holds each repository's binding, by class and by name, and what `@repository` declared. `bind` also attaches the model to its datasource. |
+| `controllers` | `ControllerRegistry` (`registries/controller.registry.ts`) | `setMetadata`, `metadata({ target })` | Holds what `@controller` declared. `setMetadata` merges over what the class already reads, parent included; `metadata` reads along the prototype chain. |
+| `controllers.rest` | `RestControllerRegistry` | `metadata`, `routes`, `route`, `has`, `addRoute` | `metadata` covers REST or transport-less controllers, `undefined` for gRPC. |
+| `controllers.grpc` | `GrpcControllerRegistry` | `metadata`, `rpcs`, `rpc`, `has`, `addRpc` | `metadata` covers gRPC only. |
 
-The model registry is keyed by registered name (`@model({ tableName })` > `TABLE_NAME` > class name)
-AND by schema object (`getModelEntryBySchema`, a WeakMap). A schema claimed by a SECOND model drops
+- Every registry is reached as `MetadataRegistry.getInstance().<namespace>`; there is one home per kind, no flat helpers.
+- `addRoute` and `addRpc` copy the inherited Map before they write, so a subclass never changes its base.
+- `modelClasses` returns a copy as an array.
+- Removed flat helpers: `getArtifactMetadata`, `getDiscoveredArtifacts` and their kin; `getModelEntry`, `getAllModels`, `resolveModelKey` and the rest; `registerRepositoryBinding`, `getRepositoryBinding`, `getModels`, `buildSchema` and the rest; `getControllerMetadata`, `getRoutes`, `addRpc` and the rest.
+- Removed stores: `modelRegistry`, `modelsBySchema`, `ambiguousSchemas`, `repositoryBindings`, `repositoryBindingsByClass`, `datasourceModels`.
+
+`ArtifactTypes.define({ type, namespace, scope })` declares an application's own artifact type and returns its decorator (`(registration?) => injectable({ type, ...registration })`). Definitions live in a map anchored with `SingletonRealm` (key `artifact-type-definitions`, read through a true private static method of `ArtifactTypes`, so two kernel copies share them like the metadata registry), so `values()` and `isValid` keep answering for the seven built-in types; `definitionOf({ type })` reads one. It refuses a built-in type name and a built-in namespace (`BindingNamespaces.isBuiltIn`), a second definition of the same type with another namespace or scope, and two types in one namespace (`findByTag` could not tell them apart). `injectable` accepts a built-in or a defined type; `ArtifactNamespaces.resolve` falls back to the definition. `IArtifactIndex.custom` is `Record<type, classes>`: `ArtifactIndexHelper` chooses each type like a built-in field (`when`, `order`, de-duplication), `registerArtifacts` registers custom types after the services and before the controllers through the same private `registerArtifact` (namespace and default scope from the definition) and includes them in the collision check, and a type with no loaded definition throws naming the class. `ArtifactGroup.pick` takes `custom` as one kind. V1 is DI only: no start or stop hook per type.
+
+| Item | Rule or fact |
+|---|---|
+| Key derivation | `ArtifactBindingKeys` (exported from `/metadata`) is the one derivation of an artifact key: a pinned `binding`, or `<namespace>.<ClassName>` (`isDerived`). |
+| Collision check | `registerArtifacts` runs `findDerivedCollisions` over every kind of ONE call: two DIFFERENT classes that derive one key throw - a minified build gives classes in different chunks one short name and the second binding would silently replace the first. |
+| Where it does not run | Not at decoration and never in `Container.bind` (a deliberate rebind). |
+| Not cross-checked | A hand registration after the call, or a second call, is not cross-checked. |
+| Subclass override | A subclass registered AFTER its same-named parent is exempt - the override pattern (a service package extending a core repository under the core name, listed after it) - while a parent after its subclass still throws, since it would replace the subclass. |
+| Hot reload | A hot reload that re-registers in the same process (a discovery app re-booting in a Vite Worker) re-decorates a same-named class and looks identical to a real collision - `bootChecks.allowDerivedKeyCollision: true` turns the failure into a warning there. |
+| Example flag | `examples/browser-bff` sets it from `import.meta.hot`. |
+| Keyed by class | The repository->binding map and the datasource->models map are keyed by class (`repositories.binding({ target })` walks the prototype chain); the by-name API stays for name holders. |
+
+The model registry is keyed by registered name (`@model({ name })`, else the class name; `ModelName.of`. `tableName` and a static `TABLE_NAME` are refused at decoration by `ModelName.assertCurrent`). The entry carries `table: { name, schema? }`, read from the entity's Drizzle table once
+AND by schema object (`models.getBySchema`, a WeakMap). A schema claimed by a SECOND model drops
 out of that map rather than answering with whichever registered last - two models over one drizzle
 table would otherwise apply the wrong `properties.hidden`/`access`. A relation carries only its schema, and
-a lookup by SQL table name missed every model whose table name differed from its registered name -
+a lookup by SQL table name missed every model whose name differed from its table name -
 `include` then dropped its `properties.hidden` and `access`.
+
+## Typed route context
+
+`TContextOf<typeof CONFIG, Env?>` types `req.valid()` from a route config; `defineRoute` and `bindRoute().to` handlers
+need no annotation. The helper types live in `base/controllers/common/types/context.internal.ts`, which no barrel
+re-exports. Public signatures write the handler inline with `TContextOf`: naming an internal alias there breaks
+declaration emit downstream (TS2883). An undeclared part, a wide config and an array of header schemas answer
+`unknown`. `valid<T>()` stays as an overload; the lint rule `@venizia/typed-route-context` reports it where the
+context is typed. `json()` is not typed against response schemas.
 
 ## Generated bulk routes take `where` in the query or the body
 
@@ -248,9 +282,12 @@ metadata type is a union discriminated on it (`TRepositoryMetadata`):
   binding and the datasource injection are registered.
 - `REMOTE` refuses `model`. Only the datasource injection is registered, so no model binding
   exists and the datasource discovers no schema through it. `HttpRepository` subclasses use it.
+- `RAW` takes the same path as `REMOTE`, for a repository that runs the datasource's own queries
+  (SQL on a SQL-only engine). A model-less repository only needs `IBaseRepository` (`{ dataSource }`),
+  which `application.repository()` and `artifacts.repositories` accept and the capability contracts (`IReadableRepository` and the other single-capability interfaces) extend; `IRepository` extends it too.
 - `validateRepositoryMetadata` (`base/metadata/persistents/repository/validate.ts`) mirrors the union for JavaScript
   callers, unknown `type` included. A bare `@repository()` on a subclass inherits the parent's `type`.
-- Keep the two values only in `RepositoryTypes`. Tests and messages reference the constant, never
+- Keep the values only in `RepositoryTypes`. Tests and messages reference the constant, never
   the literal.
 
 `CrudControllerFactory.registerRepositoryInjection({ target, factoryName, repositoryName })`
@@ -264,7 +301,7 @@ parameter 0 in a subclass wins.
 The CRUD factory's DEFAULT write bodies leave out the keys of the model's `settings.properties.stamped`
 (`CrudControllerFactory` reads it from the model metadata, like repositories read `properties.hidden`), and the two
 update bodies also leave out `id` - `RouteConfigResolver.toWriteBodySchema` in
-`base/controllers/factory/definition.ts`. Without `stamped` the list is `AuditFields.SCHEME_SET` (`createdBy`,
+`base/controllers/factory/definition.ts`. Without `stamped` the list is `AuditFields.values()` (`createdBy`,
 `modifiedBy`, `createdAt`, `modifiedAt`, `deletedAt`), whatever the engine; a search collection that keeps a
 writable `createdAt` declares `stamped: []`. A key the schema does not hold is ignored.
 
@@ -282,19 +319,25 @@ body is empty - `{}`, a `where` alone, or only keys the body schema strips - wit
 `RequestErrors.NOTHING_TO_UPDATE` (400, `core.request.nothing_to_update`), before the repository runs.
 `updateById` and `updateBy` call it; it applies to custom bodies too.
 
+`OpenApiSchemas.idParams<T>(opts: { idType: T })` and `AuthModelColumns.buildUser<T>` (core-server)
+require `idType` and index a constant map by it, so the type follows the option with no cast. An
+optional option with a default cannot be typed that way: `T | 'number'` does not index to the `T`
+entry. Pinned by `kernel/src/__tests__/models/id-params-types.test.ts` and
+`core-server/src/__tests__/models/auth-user-columns.test.ts`.
+
 The public helper functions of the kernel are static methods of classes: `OpenApiResponses`
 (`jsonContent`, `jsonResponse`, `errorResponses`, `htmlContent`, `htmlResponse`), `OpenApiSchemas`
 (`requiredString`, `idParams`), `ContextUtility.asTypedContext`, `DataRangeUtility`
-(`buildDataRange`, `toContentRange`), `ModelUtility` (`toEntityId`, `snakeToCamel`),
+(`buildDataRange`, `toContentRange`), `ModelUtility` (`toEntityId`),
 `RequestDomainResolver` (`readDeclarative`, `resolveRequestDomain`),
 `InjectableUtility.pickRegistrationOptions`, `EmojiFaviconMiddleware.create`,
-`NotSupportedUtility.throwNotSupported`, `ToggleUtility` (`isUsed`, `pick`) and `CrudControllerFactory.registerRepositoryInjection`, and
+`CrudControllerFactory.registerRepositoryInjection`, and
 `RouteConfigResolver` holds the route-config resolvers. The old function names are not exported:
 `devz codemod namespace-functions --write` moves a caller to the class form, from the table in
 `packages/dev-configs/src/cli/codemod/namespace-functions/mappings/kernel.ts`, and
-`src/__tests__/namespace-mapping.test.ts` fails if an old name comes back. The decorators, the middleware DSL
-(`authenticate`, `authorize`, `notFoundHandler`), the type guard `isDataSourceClass` and the mixin
-factories stay functions.
+`src/__tests__/package/namespace-mapping.test.ts` fails if an old name comes back. The decorators, the middleware DSL
+(`authenticate`, `authorize`, `notFoundHandler`) and the mixin
+factories stay functions. The datasource type guard is `DataSourceRoot.isDataSourceClass`.
 
 `OpenApiResponses.errorResponses()` (`base/models/common/schemas.ts`) is the one home of the
 `4XX`/`5XX` pair; `OpenApiResponses.jsonResponse`, `OpenApiResponses.htmlResponse` and core-server's
@@ -371,7 +414,7 @@ at-least-once, so `IEventHandler.handle` must be idempotent.
   map can be sound while its neighbour is not. Detect it with a control line
   (`// @ts-expect-error` on a bogus key): tsc reporting the directive as UNUSED means the map
   degraded. Pinned in `__tests__/events/payload-map-typing.test.ts`.
-- `IEventHandler.handle` returns `ValueOrPromise<void>`, so a synchronous handler needs no
+- `IEventHandler.handle` returns `TValueOrPromise<void>`, so a synchronous handler needs no
   fabricated promise; a synchronous throw is caught the same as a rejected promise because
   `dispatch`'s own `execution` callback is `async`.
 

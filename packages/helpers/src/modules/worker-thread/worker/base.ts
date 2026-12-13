@@ -1,8 +1,8 @@
-import { ErrorUtility } from '@/utilities/error.utility';
-import { PromiseUtility } from '@/utilities/promise.utility';
+import { Parser } from '@/modules/parser';
+import { Execution, ExecutionFrames } from '@/modules/execution';
 import { Worker, type WorkerOptions } from 'node:worker_threads';
 
-import { type ValueOrPromise } from '@/common/types';
+import { type TValueOrPromise } from '@/common/types';
 import { getError } from '@/modules/error';
 import { type IWorker } from '../common';
 import { AbstractWorkerHelper } from './abstract';
@@ -29,18 +29,18 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     this.binding();
   }
 
-  /** User handlers run inside worker listeners; a sync throw there is uncaught and kills the process, so wrap it - voidExecution alone can't catch a throw evaluated before it's called. */
-  protected invokeHook(opts: { scope: string; execution: () => ValueOrPromise<void> }) {
+  /** User handlers run inside worker listeners; a sync throw there is uncaught and kills the process, so wrap it - fireAndForget alone can't catch a throw evaluated before it's called. */
+  protected invokeHook(opts: { scope: string; execution: () => TValueOrPromise<void> }) {
     const { scope, execution } = opts;
 
     try {
-      PromiseUtility.voidExecution({ logger: this.logger, scope, execution: execution() });
+      Execution.fireAndForget({ logger: this.logger, scope, execution: execution() });
     } catch (error) {
       this.logger.for(scope).error('Hook execution FAILED | Error: %s', error);
     }
   }
 
-  override onOnline(): ValueOrPromise<void> {
+  override onOnline(): TValueOrPromise<void> {
     if (this.eventHandlers?.onOnline) {
       this.invokeHook({
         scope: this.onOnline.name,
@@ -53,7 +53,7 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     this.logger.for(this.onOnline.name).info('Worker ONLINE');
   }
 
-  override onExit(opts: { code: string | number }): ValueOrPromise<void> {
+  override onExit(opts: { code: string | number }): TValueOrPromise<void> {
     if (this.eventHandlers?.onExit) {
       this.invokeHook({
         scope: this.onExit.name,
@@ -66,7 +66,7 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     this.logger.for(this.onExit.name).warn('Worker EXIT | Code: %s', opts.code);
   }
 
-  override onError(opts: { error: Error }): ValueOrPromise<void> {
+  override onError(opts: { error: Error }): TValueOrPromise<void> {
     if (this.eventHandlers?.onError) {
       this.invokeHook({
         scope: this.onError.name,
@@ -79,7 +79,7 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     this.logger.for(this.onError.name).error('Worker ERROR | Error: %s', opts.error);
   }
 
-  override onMessage(opts: { message: MessageType }): ValueOrPromise<void> {
+  override onMessage(opts: { message: MessageType }): TValueOrPromise<void> {
     if (this.eventHandlers?.onMessage) {
       this.invokeHook({
         scope: this.onMessage.name,
@@ -92,7 +92,7 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
     this.logger.for(this.onMessage.name).error('Worker MESSAGE | message: %j', opts.message);
   }
 
-  override onMessageError(opts: { error: Error }): ValueOrPromise<void> {
+  override onMessageError(opts: { error: Error }): TValueOrPromise<void> {
     if (this.eventHandlers?.onMessageError) {
       this.invokeHook({
         scope: this.onMessageError.name,
@@ -110,30 +110,58 @@ export class BaseWorkerHelper<MessageType> extends AbstractWorkerHelper<MessageT
       throw getError({ message: '[binding] Invalid worker instance to bind event handlers' });
     }
 
-    this.worker.on('online', () => {
-      this.invokeHook({ scope: this.binding.name, execution: () => this.onOnline() });
-    });
+    this.worker.on(
+      'online',
+      ExecutionFrames.listener({
+        handler: () => {
+          this.invokeHook({ scope: this.binding.name, execution: () => this.onOnline() });
+        },
+      }),
+    );
 
-    this.worker.on('exit', (code) => {
-      this.invokeHook({ scope: this.binding.name, execution: () => this.onExit({ code }) });
-    });
+    this.worker.on(
+      'exit',
+      ExecutionFrames.listener({
+        handler: (code) => {
+          this.invokeHook({ scope: this.binding.name, execution: () => this.onExit({ code }) });
+        },
+      }),
+    );
 
-    this.worker.on('error', (error) => {
-      this.invokeHook({
-        scope: this.binding.name,
-        execution: () => this.onError({ error: ErrorUtility.toError({ error }) }),
-      });
-    });
+    this.worker.on(
+      'error',
+      ExecutionFrames.listener({
+        handler: (error) => {
+          this.invokeHook({
+            scope: this.binding.name,
+            execution: () => this.onError({ error: Parser.toError({ error }) }),
+          });
+        },
+      }),
+    );
 
-    this.worker.on('message', (message) => {
-      this.invokeHook({ scope: this.binding.name, execution: () => this.onMessage({ message }) });
-    });
+    this.worker.on(
+      'message',
+      ExecutionFrames.listener({
+        handler: (message) => {
+          this.invokeHook({
+            scope: this.binding.name,
+            execution: () => this.onMessage({ message }),
+          });
+        },
+      }),
+    );
 
-    this.worker.on('messageerror', (error) => {
-      this.invokeHook({
-        scope: this.binding.name,
-        execution: () => this.onMessageError({ error }),
-      });
-    });
+    this.worker.on(
+      'messageerror',
+      ExecutionFrames.listener({
+        handler: (error) => {
+          this.invokeHook({
+            scope: this.binding.name,
+            execution: () => this.onMessageError({ error }),
+          });
+        },
+      }),
+    );
   }
 }

@@ -1,7 +1,6 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { NotSupportedUtility } from '@venizia/ignis-kernel';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { AbstractSqliteDataSource } from './abstract';
 import type {
   ISqliteDataSourceSettings,
@@ -26,10 +25,9 @@ export abstract class BaseSqliteDataSource<
     // Silently ignoring it would leave the caller believing SERIALIZABLE was honoured; every SQLite
     // transaction already is, so there is nothing to map it onto.
     if (opts?.isolationLevel) {
-      NotSupportedUtility.throwNotSupported({
+      ApplicationError.throwNotSupported({
         scope: this.constructor.name,
         feature: `Isolation level '${opts.isolationLevel}' - SQLite has no isolation levels; pass \`beginMode\` (${SqliteBeginModes.DEFERRED} | ${SqliteBeginModes.IMMEDIATE} | ${SqliteBeginModes.EXCLUSIVE}) instead`,
-        logger: this.logger,
       });
     }
 
@@ -53,7 +51,7 @@ export abstract class BaseSqliteDataSource<
       });
     }
 
-    return beginMode as TSqliteBeginMode;
+    return beginMode;
   }
 
   /**
@@ -88,10 +86,10 @@ export abstract class BaseSqliteDataSource<
    * libsql's url IS SQLite's connection string; an app
    * whose settings spell it differently overrides this.
    */
-  override getConnectionString(): ValueOrPromise<string> {
-    const { url } = this.settings as Partial<ISqliteDataSourceSettings>;
+  override getConnectionString(): TValueOrPromise<string> {
+    const url = 'url' in this.settings ? this.settings.url : undefined;
 
-    if (!url) {
+    if (typeof url !== 'string' || !url) {
       throw getError({
         message: `[${this.constructor.name}][getConnectionString] No 'url' in settings | Carry the libsql url in config (\`:memory:\`, \`file:./data.db\`, \`libsql://...\`), or override getConnectionString()`,
       });

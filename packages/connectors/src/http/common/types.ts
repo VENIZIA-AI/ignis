@@ -1,4 +1,4 @@
-import type { TFilter } from '@venizia/ignis-filter';
+import type { THttpHeaders, TNativeFetchSender } from '@venizia/ignis-helpers/core';
 
 /** A credential the HTTP datasource attaches to a request: `Authorization: <type> <value>`, and `provider`, when set, as the `x-auth-provider` header. */
 export interface IAuthToken {
@@ -12,7 +12,12 @@ export interface IAuthToken {
   provider?: string;
 }
 
-/** The request a hook is asked about: the repository `paths`, the method, and the final URL with its query. */
+/** What `onUnauthorized` is told besides the request: `attempt` is 1 for the first 401, 2 for the retry's own. */
+export interface IHttpUnauthorizedInfo {
+  attempt: number;
+}
+
+/** The request a hook is asked about, the SAME object for every hook and every send of one call (a session map may key on it): the repository `paths`, the method, and the final URL with its query. */
 export interface IHttpRequestContext {
   paths: Array<string>;
   method: string;
@@ -20,15 +25,6 @@ export interface IHttpRequestContext {
   /** The call's own signal: a hook may stop waiting on it. A refresh shared by other calls should not be aborted by one. */
   signal?: AbortSignal;
 }
-
-/** `undefined` means no token for this request. A throw fails the request with that error. */
-export type TAuthTokenResolver = (context: IHttpRequestContext) => IAuthToken | undefined;
-
-/** Headers for this request. A throw fails the request with that error. */
-export type THttpHeadersResolver = (context: IHttpRequestContext) => THttpHeaders | undefined;
-
-/** Not `Record` alone: header names are case-insensitive, and an object merge appends two spellings. */
-export type THttpHeaders = Headers | Array<[string, string]> | Record<string, string>;
 
 /**
  * A request body. A plain object or array goes out as JSON; a string, `Blob`, `FormData`,
@@ -57,28 +53,32 @@ export interface IHttpDataSourceSettings {
   /** Sent on every request. `x-request-count` is refused - the connector owns it. */
   headers?: THttpHeaders;
 
-  /**
-   * Run on every send, the 401 retry included. Wins over `headers`; a call's own headers win over
-   * it. `x-request-count` is refused here too; an `authorization` here stands only when no token is
-   * resolved.
-   */
-  headersResolver?: THttpHeadersResolver;
-
-  /** Wins over `authTokenResolver`, and is sent whatever the request. */
+  /** Wins over `resolvers.authToken`, and is sent whatever the request. */
   authToken?: IAuthToken;
 
-  /** Run on every send, the 401 retry included. */
-  authTokenResolver?: TAuthTokenResolver;
+  /** What is decided per send: each one runs on every send, the 401 retry included, and a throw fails the request with that error. */
+  resolvers?: {
+    /** The token for this request; `undefined` means none. */
+    authToken?: (context: IHttpRequestContext) => IAuthToken | undefined;
+    /**
+     * Headers for this request; wins over `headers`, a call's own win over it. `x-request-count` is refused, and an
+     * `authorization` stands only when no token resolves.
+     */
+    headers?: (context: IHttpRequestContext) => THttpHeaders | undefined;
+  };
 
-  /** Runs on a 401: `true` retries once (re-resolving the token), `false` lets the 401 stand. */
-  onUnauthorized?: (context: IHttpRequestContext) => Promise<boolean> | boolean;
+  /** Runs on a 401: `true` retries once (re-resolving the token), `false` lets the 401 stand. `context` is the object the resolvers got for this call; `info.attempt` says which send failed. */
+  onUnauthorized?: (
+    context: IHttpRequestContext,
+    info: IHttpUnauthorizedInfo,
+  ) => Promise<boolean> | boolean;
 
   /** What sends a request: the platform `fetch` when unset. Name one to route through a test double, a proxy or an instrumented client. */
   fetch?: THttpFetch;
 }
 
-/** The part of `fetch` the data source uses: a URL and its init, a `Response` back. */
-export type THttpFetch = (url: string, init: RequestInit) => Promise<Response>;
+/** What sends a request: a URL and its init, a `Response` back. The public name of the sender type. */
+export type THttpFetch = TNativeFetchSender;
 
 /** A list with no `Content-Range` has no total - `hasRange` says so rather than using the page size. */
 export interface IHttpReadResult<R> {
@@ -97,12 +97,11 @@ export interface IHttpReadResult<R> {
 export interface IHttpWriteResult<R> {
   data: R;
   count: number;
+  /** The status the route answered with. */
+  status: number;
   /** What the route answered beside the rows, when the server marked it with `x-response-extra`. */
   extra?: Record<string, unknown>;
 }
-
-/** The query a repository call sends: an optional `filter` typed against the entity `E`. */
-export type THttpQuery<E extends object> = { filter?: TFilter<E> };
 
 /** Query parameters a route takes beside `filter` or `where` - a keyword, a scope. The filter and `where` win over a key of the same name. */
 export type THttpExtraQuery = Record<string, unknown>;
@@ -113,3 +112,17 @@ export interface IHttpSearchResult<R> {
   isFoundExact: boolean;
   hits: Array<{ document: R; score?: number; highlight?: unknown; highlights?: Array<unknown> }>;
 }
+
+/** The route segments after the resource. */
+export type THttpRepositoryPaths = {
+  /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
+  count?: string;
+  /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
+  findOne?: string;
+  /**
+   * The IGNIS search route.
+   *
+   * @default 'search'
+   */
+  search?: string;
+};

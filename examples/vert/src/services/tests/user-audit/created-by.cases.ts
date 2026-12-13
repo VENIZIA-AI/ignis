@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { eq } from 'drizzle-orm';
 import { Configuration } from '../../../models/entities';
 import { UserAuditCases } from './support';
@@ -15,7 +15,7 @@ export class CreatedByCases extends UserAuditCases {
     this.context.logCase('[CASE 1] Create with explicit createdBy and modifiedBy values');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_EXPLICIT_${uniqueId}`;
       // Create a real User for FK constraint
       const testUserId = await this.createTestUser(`CASE1_${uniqueId}`);
@@ -40,8 +40,8 @@ export class CreatedByCases extends UserAuditCases {
       const hasModifiedBy = 'modifiedBy' in created.data;
 
       if (hasCreatedBy && hasModifiedBy) {
-        const createdByValue = (created.data as any).createdBy;
-        const modifiedByValue = (created.data as any).modifiedBy;
+        const createdByValue = created.data.createdBy;
+        const modifiedByValue = created.data.modifiedBy;
 
         if (createdByValue === testUserId && modifiedByValue === testUserId) {
           this.context.logger.info(
@@ -66,7 +66,7 @@ export class CreatedByCases extends UserAuditCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 1] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 1] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -80,7 +80,7 @@ export class CreatedByCases extends UserAuditCases {
     );
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_NO_CONTEXT_${uniqueId}`;
 
       // Create without explicitly setting audit fields
@@ -131,7 +131,7 @@ export class CreatedByCases extends UserAuditCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 2] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 2] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -143,7 +143,7 @@ export class CreatedByCases extends UserAuditCases {
     this.context.logCase('[CASE 3] CreateAll with explicit audit fields for each record');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       // Create real Users for FK constraint
       const user1 = await this.createTestUser(`CASE3_USER1_${uniqueId}`);
       const user2 = await this.createTestUser(`CASE3_USER2_${uniqueId}`);
@@ -195,7 +195,7 @@ export class CreatedByCases extends UserAuditCases {
       let allCorrect = true;
 
       for (const record of records) {
-        if (!expectedUsers.includes(record.createdBy as string)) {
+        if (!expectedUsers.some((user) => user === record.createdBy)) {
           allCorrect = false;
           this.context.logger.error(
             '[CASE 3] FAILED | Unexpected createdBy | code: %s | createdBy: %s',
@@ -223,7 +223,7 @@ export class CreatedByCases extends UserAuditCases {
       // Cleanup
       await repo.deleteBy({ where: { group: 'AUDIT_BULK_TEST' } });
     } catch (error) {
-      this.context.logger.error('[CASE 3] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 3] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -235,7 +235,7 @@ export class CreatedByCases extends UserAuditCases {
     this.context.logCase('[CASE 5] UpdateById - createdBy should remain unchanged');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_CREATED_UNCHANGED_${uniqueId}`;
       // Create real Users for FK constraint
       const originalCreator = await this.createTestUser(`CASE5_CREATOR_${uniqueId}`);
@@ -310,11 +310,11 @@ export class CreatedByCases extends UserAuditCases {
         // Some implementations might reject changing createdBy
         this.context.logger.info(
           '[CASE 5] PASSED | Update rejected attempt to change createdBy | error: %s',
-          (updateError as Error).message.substring(0, 50),
+          Parser.toError({ error: updateError }).message.substring(0, 50),
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 5] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

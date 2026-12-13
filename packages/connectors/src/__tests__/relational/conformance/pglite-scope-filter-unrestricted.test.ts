@@ -3,10 +3,11 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
-import type { TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `ScopeFilters.UNRESTRICTED` is the third `resolve()` state, proven here against a real engine:
@@ -36,6 +37,7 @@ type TTenantState = TNullable<string> | typeof ScopeFilters.UNRESTRICTED;
 let currentTenant: TTenantState = 'tenant-a';
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     access: {
@@ -51,13 +53,11 @@ let currentTenant: TTenantState = 'tenant-a';
   },
 })
 class UnrestrictedScopedEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: CONTROL_TABLE_NAME, type: 'entity' })
 class NoScopeFilterEntity extends BasePostgresEntity<typeof controlTable> {
-  static override TABLE_NAME = CONTROL_TABLE_NAME;
   static override schema = controlTable;
 }
 
@@ -78,9 +78,9 @@ class UnrestrictedScopeDataSource extends BasePostgresDataSource<
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -95,7 +95,7 @@ let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
 let controlRepository: PGliteDefaultRepository<typeof controlTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`
@@ -191,7 +191,7 @@ describe('scopeFilter - UNRESTRICTED applies no scope for this call', () => {
     await repository.updateBy({
       data: { name: 'updated-everywhere' },
       where: {},
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     const row1 = await rawRow(1);
@@ -203,7 +203,7 @@ describe('scopeFilter - UNRESTRICTED applies no scope for this call', () => {
   test('deleteBy (soft) reaches every tenant', async () => {
     currentTenant = ScopeFilters.UNRESTRICTED;
 
-    await repository.deleteBy({ where: {}, options: { shouldReturn: false } });
+    await repository.deleteBy({ where: {}, options: { force: true, shouldReturn: false } });
 
     const row1 = await rawRow(1);
     const row3 = await rawRow(3);

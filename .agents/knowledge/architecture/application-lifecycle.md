@@ -61,14 +61,13 @@ instead of silently running the short kernel sequence.
 Step names are published constants, not loose strings: `BootSteps` in kernel
 (`packages/kernel/src/base/applications/boot-sequence.ts`) for the eleven steps the kernel defines
 methods for, `ServerBootSteps extends BootSteps` in core-server
-(`packages/core-server/src/base/applications/boot-steps.ts`) adding the five server-only ones. Both carry `SCHEME_SET` and `isValid()` like every const class
-here, and the server set contains the kernel set. They are what a subclass passes as `target` to
+(`packages/core-server/src/base/applications/boot-steps.ts`) adding the five server-only ones. Both are `ConstClass`es (`values()`, `isValid()`), and the server one inherits the kernel's values, so its `values()` contains them. They are what a subclass passes as `target` to
 `BootSequence.insertAfter`, which refuses an unknown name and a duplicated one alike - the first
 match is never taken silently. The effective sequence for a
 server application is:
 
 1. `printStartUpInfo()` - name, env, runtime, run mode, timezone, log path.
-2. `validateEnvs()` - SKIPPED by default. Set `ALLOW_EMPTY_ENV_VALUE` to `false` or `0` and every
+2. `validateEnvs()` - SKIPPED by default. Set `ALLOW_EMPTY_ENV_VALUE` to a false word (read by `Parser.toBoolean`) and every
    registered application env key must then be non-empty. The default is permissive because an empty
    value already falls back to `defaultValue` at read time (2026-09-12), so refusing to boot over one
    fights the reader; a host that wants boot to be the gate opts in.
@@ -140,14 +139,12 @@ call its `configure()` yourself.
 ## Environment seams
 
 The kernel layers touch no `process` at all, because a browser Worker has none. `getProjectRoot()`
-returns `''` (it still binds `APPLICATION_PROJECT_ROOT`), and `getDefaultAsyncContextEnabled()`
-returns `false` - a router-only or router-less application must not install `hono/context-storage`,
-which needs `node:async_hooks`. Address resolution is not a seam: `host`/`port` are absent from the
+returns `''` (it still binds `APPLICATION_PROJECT_ROOT`). The execution runner (`node:async_hooks`) is installed by
+`ServerApplication` only. Address resolution is not a seam: `host`/`port` are absent from the
 kernel entirely, and `ServerApplication`'s constructor resolves them from `HOST` /
 `APP_ENV_SERVER_HOST` and `PORT` / `APP_ENV_SERVER_PORT`.
 
-`ServerApplication` overrides both to restore the serving behaviour: `process.cwd()`, and async
-context on. An application may override
+`ServerApplication` overrides it with `process.cwd()`. An application may override
 `getProjectRoot()` further. Host falls back to `localhost` and port to `3000`; port `0` survives
 resolution because candidates are rejected on validity, not falsiness, and `0` legitimately asks the
 OS for an ephemeral port.
@@ -168,14 +165,15 @@ silently do not exist.
 `start()`, `stop()` and `startBunModule()` all live on `ServerApplication`. IGNIS runs on Bun >= 1.4
 only: `start()` calls `BunRuntimeGuard.assert()` first and throws `IGNIS requires Bun >= 1.4 (running on
 <runtime>)` on any other runtime, before any hook, datasource or socket is touched. `stop()` runs the
-post-stop hooks, then `stopServer()`, then `closeDataSources()` in a `finally`: datasources close even
-when the server fails to, and that error still rejects `stop()`.
+server's `beginClosing()` (no new request), the post-stop hooks, then `stopServer()`, then `closeDataSources()` in a `finally`: datasources close even
+when the server fails to, and that error still rejects `stop()`. `stopServer()` waits for the requests in flight only
+up to the [hard limit](/architecture/grpc-timeouts-and-shutdown.md), then closes their connections.
 
 `closeDataSources()` lives on the kernel's `RestApplication`, so `WorkerApplication.stop()` calls the
 same one. It closes the datasources the boot configured (`registeredBindings['datasources']`), logs
 each result and never lets one failure stop the rest. A datasource configured by hand in
 `postConfigure()` is not in that set. Each `close()` races `configs.dataSourceCloseTimeoutMs`
-(default 10 000 ms, `0` waits without limit) through `RetryHelper.runWithTimeout`, then logs
+(default 10 000 ms, `0` waits without limit) through `RetryUtility.runWithTimeout`, then logs
 `Close timed out` and moves on - pg-pool's `end()` never settles while a client stays checked out.
 
 `RestApplication`'s constructor refuses a config carrying `strictPath`: the index signature on

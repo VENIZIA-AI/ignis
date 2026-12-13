@@ -5,9 +5,9 @@ description: "Every export of @venizia/ignis-kernel/repository, from the built d
 
 # `@venizia/ignis-kernel/repository`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-37 exports, 37 with TSDoc. 7 more are re-exported from other entries (listed at the end).
+36 exports, 36 with TSDoc. 7 more are re-exported from other entries (listed at the end).
 
 ## `AbstractDataSource`
 
@@ -28,7 +28,7 @@ export declare abstract class AbstractDataSource<Settings extends object = {}, S
         name: string;
     }>(opts: {
         read: (modelClass: TClass<unknown>) => TDefinition | undefined;
-        kind: string;
+        label: string;
     }): Record<string, TDefinition>;
 }
 ```
@@ -331,32 +331,16 @@ Source: `packages/kernel/src/base/repositories/core/abstract.ts`
 The keys a write stamps, which a generated create or update body leaves out by default (`@model` `settings.properties.stamped`).
 
 ```ts
-export declare class AuditFields {
+export declare class AuditFields extends ConstClass {
     static readonly CREATED_BY = "createdBy";
     static readonly MODIFIED_BY = "modifiedBy";
     static readonly CREATED_AT = "createdAt";
     static readonly MODIFIED_AT = "modifiedAt";
     static readonly DELETED_AT = "deletedAt";
-    static readonly SCHEME_SET: Set<string>;
 }
 ```
 
 Source: `packages/kernel/src/base/models/common/constants.ts`
-
-## `CoreErrorCodes`
-
-*class*
-
-Framework-level failures that are not specific to one connector or component.
-
-```ts
-export declare class CoreErrorCodes {
-    static readonly NOT_SUPPORTED: string;
-    static readonly DATABASE_CONFLICT: string;
-}
-```
-
-Source: `packages/kernel/src/common/error-codes.ts`
 
 ## `DataRangeUtility`
 
@@ -393,12 +377,14 @@ registry; {@link AbstractDataSource} adds what reads `@datasource` and `@reposit
 
 ```ts
 export declare abstract class DataSourceRoot<Settings extends object = {}, Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema, ConfigurableOptions extends object = {}> extends BaseHelper implements IDataSource<Settings, Schema, ConfigurableOptions> {
-    /** Read by {@link isDataSourceClass}. Static, so every subclass inherits it. */
+    /** Read by {@link DataSourceRoot.isDataSourceClass}. Static, so every subclass inherits it. */
     static readonly [DATA_SOURCE_BRAND] = true;
     name: string;
     settings: Settings;
     schema: Schema;
-    abstract configure(opts?: ConfigurableOptions, opening?: IDataSourceOpening): ValueOrPromise<void>;
+    /** True for `DataSourceRoot` itself and for any class extending it (`AbstractDataSource` among them), across package copies. A type guard, so it keeps its positional `value`. */
+    static isDataSourceClass(value: unknown): value is TClass<unknown>;
+    abstract configure(opts?: ConfigurableOptions, opening?: IDataSourceOpening): TValueOrPromise<void>;
     /** The options the boot would have given `configure()`, kept for the open that the first use starts. */
     private deferredOptions?;
     /** The open in flight: every call that arrives meanwhile awaits this one promise. */
@@ -459,7 +445,7 @@ export declare abstract class DataSourceRoot<Settings extends object = {}, Schem
     private settleAbandoned;
     private discardOpenAttempt;
     /** Undoes what a `configure()` that threw left behind, so the next open starts clean. The root holds nothing; a family that keeps a client overrides it. */
-    protected discardPartialOpen(): ValueOrPromise<void>;
+    protected discardPartialOpen(): TValueOrPromise<void>;
     /**
      * Waits for an open in flight and refuses any later one. A family's `close()` calls it first, so a stop that arrives
      * during the first use closes what that open built instead of racing it.
@@ -533,108 +519,19 @@ export declare class HttpExtraRequest {
 
 Source: `packages/kernel/src/base/repositories/common/extra-request.ts`
 
-## `HttpResponseReader`
+## `IBaseRepository`
 
-*class*
+*interface*
 
-What an IGNIS server answers - `Content-Range`, the error envelope - read once, here, for every
-client of that server: the http connector, and a client that reads it without the connector.
+The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs.
 
 ```ts
-export declare class HttpResponseReader {
-    /** A content type that names JSON: `application/json`, `application/problem+json`, `application/ld+json`. */
-    static readonly JSON_CONTENT_TYPE_PATTERN: RegExp;
-    static isPlainObject(value: unknown): value is Record<string, unknown>;
-    /** An empty string reads as absent, so a fallback still applies. */
-    static toText(value: unknown): string | undefined;
-    /**
-     * A `Content-Range` header as the IGNIS server writes it: `records 0-24/137` -> skip 0, total 137;
-     * an empty page, `records *\/137` -> total 137. Anything else, including an absent header or an
-     * unknown total, is `undefined`.
-     */
-    static parseContentRange(opts: {
-        header?: string | null;
-    }): {
-        skip?: number;
-        total: number;
-    } | undefined;
-    /**
-     * The IGNIS error envelope - `{ message, statusCode, normalized: { text, code, args }, requestId,
-     * extra, details }` - read off a parsed response body. A server configured with `error.rootKey`
-     * wraps it under that key; pass the same `rootKey` to unwrap it. A body without that key, or with a
-     * non-object under it (a proxy's `{ error: 'Bad Gateway' }`), is read as it stands.
-     *
-     * A body that is not a plain object yields `{}`; any other body yields its known fields, each
-     * `undefined` when absent or mistyped. An empty string reads as absent.
-     */
-    static readErrorEnvelope(opts: {
-        body: unknown;
-        rootKey?: string;
-    }): TResponsedError;
-    /** A failed response's envelope. A body that is not JSON yields `{}`, and the status alone still describes it. */
-    static readError(opts: {
-        response: Response;
-        rootKey?: string;
-    }): Promise<TResponsedError>;
-    /**
-     * A failed response as the error the server threw: its status, code, args and text, and its
-     * `extra` with the `requestId` added. `message` is `context` plus the server's text, for logs;
-     * `normalized.text` stays the server's, for display - `HTTP <status>` when the server sent none.
-     * `cause` is the server's `details.cause` - a 422's per-field issues, `{ path, message, code }`.
-     *
-     * `requestId` names the request this client made. A relaying server's `extra` carries the id of
-     * the request it made upstream: it joins `upstreamRequestIds`, nearest first, at every hop.
-     */
-    static toApplicationError(opts: {
-        response: Response;
-        /** Where it failed, for logs - e.g. `[HttpDataSource][read] 404 | /tickets`. */
-        context: string;
-        rootKey?: string;
-    }): Promise<ApplicationError>;
-    /**
-     * The body as text: `''` for a 204 or an empty body. `response.json()` throws on those, and each client
-     * that reads a response has copied the guard.
-     */
-    static readText(opts: {
-        response: Response;
-    }): Promise<string>;
-    /**
-     * The body of a success answer, by what it says it is: `null` for a 204 or an empty body, the parsed
-     * value when the content type names JSON (`application/json`, `application/problem+json`), the text itself
-     * for any other type (`text/plain`, `text/csv`). A body that claims JSON and is not is a `502` that names
-     * `context` (where it happened, e.g. `[Client][read] 200 | /tickets`), its size and its content type; its
-     * content stays out of the message, which a relaying server may pass to its own clients.
-     */
-    static readBody(opts: {
-        response: Response;
-        context: string;
-    }): Promise<TJsonValue>;
-    /**
-     * The body as JSON whatever its content type says, `null` for a 204 or an empty body: for a route that
-     * answers JSON under a type a proxy rewrote. Errors as `readBody` does.
-     */
-    static readJson(opts: {
-        response: Response;
-        context: string;
-    }): Promise<TJsonValue>;
-    private static parseJson;
-    /**
-     * A body the server marked with `x-response-extra` carries `extra` beside its rows. `body` is what
-     * the route answers without extras: the `{ count, data }` envelope when the count was asked for in
-     * the body, the rows otherwise. Any other body is returned as it stands - an unmarked object is
-     * never unwrapped, so a row that has `data` and `extra` columns of its own is never misread.
-     */
-    static readExtra(opts: {
-        body: unknown;
-        headers: Pick<Headers, 'has'>;
-    }): {
-        body: unknown;
-        extra?: Record<string, unknown>;
-    };
+export interface IBaseRepository {
+    dataSource: DataSourceRoot;
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/response-reader.ts`
+Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
 
 ## `ICreatableRepository`
 
@@ -643,7 +540,7 @@ Source: `packages/kernel/src/base/repositories/common/response-reader.ts`
 Interface for create operations.
 
 ```ts
-export interface ICreatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface ICreatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     create(opts: {
         data: TPersistObject;
         options: ExtraOptions & {
@@ -711,7 +608,7 @@ export interface IDataSource<Settings extends object = {}, Schema extends TAnyDa
     /** Releases what `configure()` opened. `stop()` calls it on every datasource the boot configured. */
     close?(): Promise<void>;
     /** The datasource's own `configure()` receives the handles of {@link IDataSourceOpening} as its second argument. */
-    configure(opts?: ConfigurableOptions, opening?: IDataSourceOpening): ValueOrPromise<void>;
+    configure(opts?: ConfigurableOptions, opening?: IDataSourceOpening): TValueOrPromise<void>;
     /** True when the datasource opens on first use (`@datasource({ open: { on: 'first-use' } })`): the boot then calls {@link deferOpen} instead of `configure()`. */
     isOpenDeferred?(): boolean;
     /** Records the options `configure()` will get when the datasource opens on first use; nothing is opened. */
@@ -732,7 +629,7 @@ Source: `packages/kernel/src/base/datasources/common/types.ts`
 Interface for delete operations.
 
 ```ts
-export interface IDeletableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface IDeletableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     deleteById(opts: {
         id: IdType;
         options: ExtraOptions & {
@@ -779,7 +676,7 @@ Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
 Interface for full CRUD repository operations - reads plus create, update, and delete.
 
 ```ts
-export interface IPersistableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IReadableRepository<TDataObject, ExtraOptions>, ICreatableRepository<TDataObject, TPersistObject, ExtraOptions>, IUpdatableRepository<TDataObject, TPersistObject, ExtraOptions>, IDeletableRepository<TDataObject, ExtraOptions> {
+export interface IPersistableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository, IReadableRepository<TDataObject, ExtraOptions>, ICreatableRepository<TDataObject, TPersistObject, ExtraOptions>, IUpdatableRepository<TDataObject, TPersistObject, ExtraOptions>, IDeletableRepository<TDataObject, ExtraOptions> {
 }
 ```
 
@@ -792,7 +689,7 @@ Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
 Interface for read-only repository operations. `TDataObject` is the row/document shape itself.
 
 ```ts
-export interface IReadableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface IReadableRepository<TDataObject extends object = object, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     count(opts: {
         where: TWhere<TDataObject>;
         options?: ExtraOptions;
@@ -831,8 +728,7 @@ Base repository interface shared by every engine - engine-specific accessors (po
 `getEntitySchema()`/`getConnector()`) stay on the connector's own repository tier.
 
 ```ts
-export interface IRepository {
-    dataSource: DataSourceRoot;
+export interface IRepository extends IBaseRepository {
     entity: AbstractEntity;
     getEntity(): AbstractEntity;
 }
@@ -860,7 +756,7 @@ export interface IRequestFilterJudge {
     }): boolean;
     /** The error to throw for a key that is hidden: the one an unknown column or field gets, so a caller cannot tell them apart. */
     refuse(opts: {
-        kind: TRequestFilterKeyKind;
+        clause: TRequestFilterClause;
         key: string;
         tableName: string;
     }): Error;
@@ -913,7 +809,7 @@ Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
 Interface for update operations.
 
 ```ts
-export interface IUpdatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IRepository {
+export interface IUpdatableRepository<TDataObject extends object = object, TPersistObject extends object = TDataObject, ExtraOptions extends IExtraOptions = IExtraOptions> extends IBaseRepository {
     updateById(opts: {
         id: IdType;
         data: Partial<TPersistObject>;
@@ -957,25 +853,6 @@ export interface IUpdatableRepository<TDataObject extends object = object, TPers
 
 Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
 
-## `NotSupportedUtility`
-
-*class*
-
-Errors an implementation raises on purpose.
-
-```ts
-export declare class NotSupportedUtility {
-    /** Standardized NotSupported error (HTTP 501) for a capability an implementation deliberately does not provide - logs a warning before throwing so the gap shows in operational logs, not just to the caller. */
-    static throwNotSupported(opts: {
-        scope: string;
-        feature: string;
-        logger: ILogger;
-    }): never;
-}
-```
-
-Source: `packages/kernel/src/utilities/not-supported.utility.ts`
-
 ## `RepositoryOperationScopes`
 
 *class*
@@ -983,12 +860,10 @@ Source: `packages/kernel/src/utilities/not-supported.utility.ts`
 Defines the operation scope for repository instances (READ_ONLY, WRITE_ONLY, READ_WRITE).
 
 ```ts
-export declare class RepositoryOperationScopes {
+export declare class RepositoryOperationScopes extends ConstClass {
     static readonly READ_ONLY = "READ_ONLY";
     static readonly WRITE_ONLY = "WRITE_ONLY";
     static readonly READ_WRITE = "READ_WRITE";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(orgType: string): boolean;
 }
 ```
 
@@ -998,14 +873,13 @@ Source: `packages/kernel/src/base/repositories/common/constants.ts`
 
 *class*
 
-What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model.
+What `@repository` binds: MODEL, a model this application declares; REMOTE, data behind another service's API, with no model; RAW, the datasource's own queries, with no model.
 
 ```ts
-export declare class RepositoryTypes {
+export declare class RepositoryTypes extends ConstClass {
     static readonly MODEL = "model";
     static readonly REMOTE = "remote";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(value: string): boolean;
+    static readonly RAW = "raw";
 }
 ```
 
@@ -1034,13 +908,11 @@ Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
 The schema variants an entity can produce (`getSchema({ type })`): select, create, update and execute.
 
 ```ts
-export declare class SchemaTypes {
+export declare class SchemaTypes extends ConstClass {
     static readonly SELECT = "select";
     static readonly UPDATE = "update";
     static readonly CREATE = "create";
     static readonly EXECUTE = "execute";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(input: string): input is TSchemaType;
 }
 ```
 
@@ -1160,6 +1032,25 @@ export type TRepositoryType = TConstValue<typeof RepositoryTypes>;
 ```
 
 Source: `packages/kernel/src/base/repositories/common/constants.ts`
+
+## `TRequestFilterClause`
+
+*type*
+
+Which part of a filter a key came from: the refusal reads like the query's own refusal of an unknown column of that part.
+
+```ts
+export type TRequestFilterClause = Exclude<TRequestFilterPart, typeof RequestFilterParts.INCLUDE>;
+
+/** The parts of a request filter a query reads, one at a time, in an order the query decides. */
+export declare class RequestFilterParts {
+    static readonly WHERE = "where";
+    static readonly ORDER = "order";
+    static readonly INCLUDE = "include";
+}
+```
+
+Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
 
 ## `TRequestFilterPart`
 

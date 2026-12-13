@@ -2,11 +2,10 @@ import { BaseRestController } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { controller } from '@venizia/ignis-kernel';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
-import { NotSupportedUtility } from '@venizia/ignis-kernel';
 import { AnyObjectSchema } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
-import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, type ValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
+import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   ChangePasswordRequestSchema,
   SignInRequestSchema,
@@ -15,8 +14,12 @@ import {
 import {
   Authentication,
   type IAuthService,
+  type TChangePasswordRequest,
   type TDefineAuthControllerOpts,
+  type TSignInRequest,
+  type TSignUpRequest,
 } from '@venizia/ignis-kernel';
+import type { Env } from 'hono';
 
 /** Zod schema of the JWT payload: `userId`, the `roles` (id, identifier, integer priority) and optional `clientId`, `provider` and `email`. */
 export const JWTTokenPayloadSchema = z.object({
@@ -35,7 +38,9 @@ export const JWTTokenPayloadSchema = z.object({
 
 /** Builds the decorated REST controller of the authentication routes (sign-in, sign-up, change-password, who-am-i). */
 export class AuthControllerFactory {
-  static build(opts: TDefineAuthControllerOpts) {
+  static build<SIRQ = TSignInRequest, SURQ = TSignUpRequest, CPRQ = TChangePasswordRequest>(
+    opts: TDefineAuthControllerOpts<SIRQ, SURQ, CPRQ>,
+  ) {
     const {
       restPath = '/auth',
       serviceKey,
@@ -43,11 +48,21 @@ export class AuthControllerFactory {
       payload = {},
     } = opts;
 
+    // The body types only shape the schema options; the service is resolved from the container, so the controller hands it the validated body as it is.
+    type TAuthService = IAuthService<
+      Env,
+      unknown,
+      Record<string, unknown>,
+      unknown,
+      Record<string, unknown>,
+      unknown
+    >;
+
     @controller({ path: restPath })
     class AuthController extends BaseRestController {
-      service: IAuthService;
+      service: TAuthService;
 
-      constructor(authService: IAuthService) {
+      constructor(authService: TAuthService) {
         super({
           scope: AuthController.name,
           path: restPath,
@@ -64,7 +79,7 @@ export class AuthControllerFactory {
         this.service = authService;
       }
 
-      override binding(): ValueOrPromise<void> {
+      override binding(): TValueOrPromise<void> {
         this.defineRoute({
           configs: {
             description: 'Sign In',
@@ -83,10 +98,10 @@ export class AuthControllerFactory {
             }),
           },
           handler: async (context) => {
-            const body = await context.req.json();
+            const body = context.req.valid('json');
             const rs = await this.service.signIn(context, body);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -95,9 +110,9 @@ export class AuthControllerFactory {
             description: 'Sign Up',
             path: '/sign-up',
             method: HTTP.Methods.POST,
-            authenticate: {
-              strategies: !requireAuthenticatedSignUp ? [] : [Authentication.STRATEGY_JWT],
-            },
+            authenticate: requireAuthenticatedSignUp
+              ? { strategies: [Authentication.STRATEGY_JWT] }
+              : undefined,
             request: {
               body: OpenApiResponses.jsonContent({
                 description: 'Sign-up request body',
@@ -111,10 +126,10 @@ export class AuthControllerFactory {
             }),
           },
           handler: async (context) => {
-            const body = await context.req.json();
+            const body = context.req.valid('json');
             const rs = await this.service.signUp(context, body);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -137,10 +152,10 @@ export class AuthControllerFactory {
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
           handler: async (context) => {
-            const body = await context.req.json();
+            const body = context.req.valid('json');
             const rs = await this.service.changePassword(context, body);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -158,16 +173,15 @@ export class AuthControllerFactory {
           },
           handler: async (context) => {
             if (!this.service.refreshToken) {
-              return NotSupportedUtility.throwNotSupported({
+              return ApplicationError.throwNotSupported({
                 scope: AuthController.name,
                 feature: 'refreshToken',
-                logger: this.logger,
               });
             }
 
             const rs = await this.service.refreshToken(context);
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -203,19 +217,16 @@ export class AuthControllerFactory {
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
           handler: async (context) => {
-            const { withUserInformation = false } = context.req.valid<{
-              withUserInformation?: boolean;
-            }>('query');
+            const { withUserInformation = false } = context.req.valid('query');
 
             const currentUser = context.get(Authentication.CURRENT_USER);
             let rs = currentUser;
 
             if (withUserInformation) {
               if (!this.service.getUserInformation) {
-                return NotSupportedUtility.throwNotSupported({
+                return ApplicationError.throwNotSupported({
                   scope: AuthController.name,
                   feature: 'getUserInformation',
-                  logger: this.logger,
                 });
               }
 
@@ -223,7 +234,7 @@ export class AuthControllerFactory {
               rs = Object.assign({}, currentUser, { userInformation });
             }
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -240,16 +251,15 @@ export class AuthControllerFactory {
           },
           handler: async (context) => {
             if (!this.service.getUserInformation) {
-              return NotSupportedUtility.throwNotSupported({
+              return ApplicationError.throwNotSupported({
                 scope: AuthController.name,
                 feature: 'getUserInformation',
-                logger: this.logger,
               });
             }
 
             const rs = await this.service.getUserInformation(context, {});
 
-            return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
       }

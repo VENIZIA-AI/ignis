@@ -13,12 +13,12 @@ difficulty: intermediate
 Pass the options at the call site, then inject `IMailService` anywhere to send:
 
 ```typescript
-import { BaseApplication, ValueOrPromise } from '@venizia/ignis';
-import { applicationEnvironment } from '@venizia/ignis-helpers';
+import { BaseApplication, TValueOrPromise } from '@venizia/ignis';
+import { AppEnvs } from '@venizia/ignis-helpers';
 import { MailComponent, MailProviders } from '@venizia/ignis/mail';
 
 export class Application extends BaseApplication {
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     this.component(MailComponent, {
       options: {
         provider: MailProviders.NODEMAILER,
@@ -27,7 +27,7 @@ export class Application extends BaseApplication {
           host: 'smtp.gmail.com',
           port: 465,
           secure: true,
-          auth: { user: applicationEnvironment.get('APP_ENV_MAIL_USER'), pass: applicationEnvironment.get('APP_ENV_MAIL_PASS') },
+          auth: { user: AppEnvs.get('APP_ENV_MAIL_USER'), pass: AppEnvs.get('APP_ENV_MAIL_PASS') },
         },
       },
     });
@@ -136,7 +136,7 @@ await this.mailService.sendTemplate({
 {
   provider: MailProviders.MAILGUN,
   from: 'noreply@example.com',
-  config: { username: 'api', key: applicationEnvironment.get('MAILGUN_API_KEY'), domain: 'mg.example.com' },
+  config: { username: 'api', key: AppEnvs.get('MAILGUN_API_KEY'), domain: 'mg.example.com' },
 }
 ```
 
@@ -181,7 +181,7 @@ const data = this.verificationGenerator.generateVerificationData({
 
 **Files:**
 
-- [`packages/core-server/src/components/mail/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/component.ts) -- `MailComponent`
+- [`packages/core-server/src/components/mail/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/component/component.ts) -- `MailComponent`
 - [`packages/core-server/src/components/mail/services/mail.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/services/mail.service.ts) -- `MailService`
 - [`packages/core-server/src/components/mail/services/template.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/services/template.service.ts) -- `TemplateEngineService`
 - [`packages/core-server/src/components/mail/services/generators/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/core-server/src/components/mail/services/generators) -- verification generators

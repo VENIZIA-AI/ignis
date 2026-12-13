@@ -109,7 +109,7 @@ styles can live in one application.
 | Import | What it gives | Extra peers |
 |---|---|---|
 | `@venizia/ignis-connectors` | The engine-neutral tiers: `BaseRelationalDataSource`, `BaseRelationalEntity`, `ModelFactory`, the relational repository chain, `RelationalMigrationRunner`, `RecursiveTreeSql`, and the search tier | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
-| `/relational` | The engine-neutral SQL tier alone | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
+| `/relational` | The engine-neutral SQL tier alone; a datasource for an engine that only runs SQL extends its `AbstractRelationalDataSource` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
 | `/postgres` | `BasePostgresDataSource`, `DefaultCRUDRepository` and its chain, `ModelFactory`, `one`, `many`, the column helpers, `IsolationLevels`, `RecursiveTreeSql` | `drizzle-orm`, `drizzle-zod`, `hono`, `@hono/zod-openapi` |
 | `/postgres/node-postgres` | `NodePostgresDriver` | `drizzle-orm`, `pg` |
 | `/postgres/postgres-js` | `PostgresJsDriver` | `drizzle-orm`, `postgres` |
@@ -123,7 +123,6 @@ styles can live in one application.
 | `/typesense/controllers` | The same search controllers as `/search/controllers` | `hono`, `@hono/zod-openapi` |
 | `/meilisearch` | `MeilisearchDataSource`, `MeilisearchConnector`, `MeilisearchQueryDialect` | `meilisearch` |
 | `/http` | `HttpDataSource` and `HttpRepository` - read another IGNIS server's REST routes with the same filter vocabulary | none |
-| `/raw-sql` | `BaseRawSqlDataSource`, `BaseRawSqlRepository`, `RawSqlEntity` - an engine that only runs raw SQL and returns rows, with no dialect and no transactions; you supply the connector and the driver | none to load (`drizzle-orm` for the `SQLWrapper` type) |
 | `/testing` | Test-only: `RepositoryDouble`, `TransactionDouble`, `PostgresTransactionDouble`, `SqliteTransactionDouble`; never imported from a production barrel | none |
 
 The root entry imports no driver and no engine client. A driver loads only when you import its

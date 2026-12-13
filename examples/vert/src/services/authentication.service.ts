@@ -3,12 +3,12 @@ import {
   policyDefinitionTable,
   Role,
   roleTable,
-  type TChangePasswordRequestSchema,
-  type TChangePasswordResponseSchema,
-  type TSignInRequestSchema,
-  type TSignInResponseSchema,
-  type TSignUpRequestSchema,
-  type TSignUpResponseSchema,
+  type ChangePasswordRequestType,
+  type ChangePasswordResponseType,
+  type SignInRequestType,
+  type SignInResponseType,
+  type SignUpRequestType,
+  type SignUpResponseType,
   userTable,
 } from '@/models';
 import { Organization } from '@/models';
@@ -24,7 +24,7 @@ import {
   UserStatuses,
   UserTypes,
 } from '@venizia/ignis';
-import { getError, HTTP, CredentialHelper } from '@venizia/ignis-helpers';
+import { getError, HTTP, CredentialUtility } from '@venizia/ignis-helpers';
 import { and, eq } from 'drizzle-orm';
 import { type Env } from 'hono';
 
@@ -44,12 +44,12 @@ export class AuthenticationService
   implements
     IAuthService<
       Env,
-      TSignInRequestSchema,
-      TSignInResponseSchema,
-      TSignUpRequestSchema,
-      TSignUpResponseSchema,
-      TChangePasswordRequestSchema,
-      TChangePasswordResponseSchema
+      SignInRequestType,
+      SignInResponseType,
+      SignUpRequestType,
+      SignUpResponseType,
+      ChangePasswordRequestType,
+      ChangePasswordResponseType
     >
 {
   constructor(
@@ -60,10 +60,7 @@ export class AuthenticationService
     super({ scope: AuthenticationService.name });
   }
 
-  async signUp(
-    _context: TContext<Env>,
-    opts: TSignUpRequestSchema,
-  ): Promise<TSignUpResponseSchema> {
+  async signUp(_context: TContext<Env>, opts: SignUpRequestType): Promise<SignUpResponseType> {
     const existing = await this.userRepository.findByUsername({ username: opts.username });
 
     if (existing) {
@@ -73,7 +70,7 @@ export class AuthenticationService
       });
     }
 
-    const password = await CredentialHelper.hash({ password: opts.credential });
+    const password = await CredentialUtility.hash({ password: opts.credential });
     await this.userRepository.create({
       data: {
         username: opts.username,
@@ -88,10 +85,7 @@ export class AuthenticationService
     return { message: 'User registered successfully' };
   }
 
-  async signIn(
-    _context: TContext<Env>,
-    opts: TSignInRequestSchema,
-  ): Promise<TSignInResponseSchema> {
+  async signIn(_context: TContext<Env>, opts: SignInRequestType): Promise<SignInResponseType> {
     // `password` is a hidden property, so the repository never returns it: read it with the connector.
     const [user] = await this.userRepository.connector
       .select({
@@ -107,7 +101,7 @@ export class AuthenticationService
     let isValid = false;
 
     if (user?.password) {
-      const isCredentialMatched = await CredentialHelper.verify({
+      const isCredentialMatched = await CredentialUtility.verify({
         password: opts.credential.value,
         hash: user.password,
       });
@@ -144,8 +138,8 @@ export class AuthenticationService
 
   async changePassword(
     context: TContext<Env>,
-    opts: TChangePasswordRequestSchema,
-  ): Promise<TChangePasswordResponseSchema> {
+    opts: ChangePasswordRequestType,
+  ): Promise<ChangePasswordResponseType> {
     const currentUser = context.get(Authentication.CURRENT_USER);
     const isAlwaysAllowed = currentUser?.roles?.some(
       (role) => (typeof role === 'string' ? role : role.identifier) === ALWAYS_ALLOWED_ROLE,
@@ -168,7 +162,7 @@ export class AuthenticationService
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'User not found' });
     }
 
-    const isOldCredentialValid = await CredentialHelper.verify({
+    const isOldCredentialValid = await CredentialUtility.verify({
       password: opts.oldCredential,
       hash: user.password,
     });
@@ -180,7 +174,7 @@ export class AuthenticationService
       });
     }
 
-    const password = await CredentialHelper.hash({ password: opts.newCredential });
+    const password = await CredentialUtility.hash({ password: opts.newCredential });
     await this.userRepository.updateById({ id: opts.userId, data: { password } });
 
     return { message: 'Password changed successfully' };

@@ -21,12 +21,12 @@ tags: [process, docs, wiki]
    from markdown under `content/`. It lives at top-level `docs/wiki/` (sibling of `packages/`,
    package name `@venizia/ignis-docs`), not inside `packages/`. The MCP server that reads this same
    content is VULCAN's atlas (`@venizia/vulcan-atlas`, run in this repo as
-   `bun node_modules/.bin/vulcan x atlas mcp --root .`, registered as `atlas` in the per-machine `.mcp.json` that `vulcan sync` writes) - `docs/wiki`
+   `bun node_modules/.bin/vulcan atlas mcp --root .`, registered as `atlas` in the per-machine `.mcp.json` that `vulcan project sync` writes) - `docs/wiki`
    no longer ships one itself. This `.agents/knowledge/` bundle
    (what this file is part of) is a separate, agent-facing artifact - editing one does not update
    the other.
 2. All prose lives under `docs/wiki/content/`: `guides/` (get started, core concepts, tutorials,
-   migrations), `references/` (base API - application, dependency injection, models, repositories,
+   migrations, and `scenarios/`: one page per task an app developer does), `references/` (base API - application, dependency injection, models, repositories,
    datasources - plus `utilities/` and `configuration/`), `extensions/` (the per-component,
    per-helper and atlas references, under `extensions/components/`, `extensions/helpers/` and
    `extensions/atlas/`), `best-practices/` (architecture, testing, deployment), `changelogs/`
@@ -91,7 +91,7 @@ tags: [process, docs, wiki]
    VitePress piece the shared CSS overrides is gone. `.gitattributes` marks the folder `-text` so git
    converts no byte. Keep `bun fmt` off it: `make lint-wiki` still checks it. What stays ours:
    `home-content.ts`, `design-tokens.css`, `theme/index.ts`, `config.mts`. The wiki's colours are the
-   `theme` of `.configs/vulcan.config.mts`: `vulcan sync` writes the resolved tokens into
+   `common.theme` of `.configs/vulcan/common.mts`: `vulcan project sync` writes the resolved tokens into
    `.agents/vulcan.manifest.json`, and `config.mts` puts them in the head of every page
    (`WikiTheme.head`).
 
@@ -117,24 +117,24 @@ An entry is short and says the user's benefit first: one plain sentence, what ch
 do about it, and the upgrade step of a breaking change. Several changes to one topic are one entry. The template is
 `docs/wiki/content/changelogs/template.md`.
 
-An entry is attached to the first release made on or after its date (`vulcan x atlas releases`), so date it on or
+An entry is attached to the first release made on or after its date (`vulcan atlas releases`), so date it on or
 after the day the release that carries it is made.
 
 ## The migration block
 
-A Breaking Change entry (badge text `Breaking Change`; `Breaking` is read as breaking too but reported on entries after the cutover) dated on or after `knowledge.migrationFrom` carries `migration:` in its frontmatter: how an app moves across the change, in both directions. `make changelog-check` (`vulcan changelog check`, a CI step) fails when it is missing or invalid; entries before the cutover are never read.
+A Breaking Change entry (badge text `Breaking Change`; `Breaking` is read as breaking too but reported on entries after the cutover) dated on or after `knowledge.migrationFrom` carries `migration:` in its frontmatter: how an app moves across the change, in both directions. `make changelog-check` (`vulcan check changelog`, a CI step) fails when it is missing or invalid; entries before the cutover are never read.
 
 ```yaml
 migration:
   - id: redis-factory-per-topology       # lower-case words joined by -, unique across the folder
     symbols: [RedisHelperFactory.create] # the names an app's code uses: Name, Name.member or a module specifier
-    upgrade: { before: "RedisHelper.new()", after: "RedisHelperFactory.create()" }  # or { steps: ["..."] }
+    upgrade: { before: "RedisHelper.new()", after: "RedisHelperFactory.create()" }  # or { steps: ["..."] }, or all three
     downgrade: { steps: ["Call RedisHelper.new() again"] }   # required; an irreversible change says so here
     data: "Stored tokens keep the old prefix."               # optional: stored data that does not cross the boundary
     codemod: namespace-functions                             # optional: a `devz codemod` name
 ```
 
-List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `before`/`after` and `steps` are alternatives, never both. The `## Breaking changes` section stays: it is the human version of the same steps.
+List the symbols as the app spells them before the change (a removed or renamed name is not in the new exports, so the check does not look them up). `upgrade` holds `steps`, a `before`/`after` pair, or both: the pair shows the code and the steps say what to do. An entry of a release in progress needs the `steps`. The `## Breaking changes` section stays: it is the human version of the same steps.
 
 ## Related
 

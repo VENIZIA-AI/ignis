@@ -38,7 +38,7 @@ That one declaration hides the cost price from every result, hides soft-deleted 
 
 ## 1. What model settings are
 
-`settings` is an object on the `@model` decorator. It sits next to `type` and `tableName`, and the repository for the model reads it on every call. The running example uses this table:
+`settings` is an object on the `@model` decorator. It sits next to `type` and `name`, and the repository for the model reads it on every call. The running example uses this table:
 
 ```typescript
 // src/models/product.table.ts
@@ -55,7 +55,7 @@ export const productTable = pgTable('Product', {
 });
 ```
 
-The merchant of the current request comes from the authenticated user. This helper is used by the examples below; `RequestContextRegistry` reads the ambient request context, which needs `asyncContext.enable` (on by default in a `BaseApplication`):
+The merchant of the current request comes from the authenticated user. This helper is used by the examples below; `RequestContextRegistry` reads the request of the current [execution frame](/references/utilities/promise#frames), which a `BaseApplication` opens for every request:
 
 ```typescript
 // src/utilities/merchant.ts
@@ -181,13 +181,13 @@ export const findIncludingDeleted = (opts: { repository: ProductRepository }) =>
 
 ### resolve
 
-`resolve()` runs on every query and returns the scope for the current caller. It reads the current request from the ambient request context (`asyncContext.enable` is on by default in a `BaseApplication`). Its one argument, `{ operation }`, says what the call does: `ScopeOperations.READ`, `CREATE`, `UPDATE` or `DELETE`. A resolver that ignores the operation takes no parameter. It returns one of three outcomes:
+`resolve()` runs on every query and returns the scope for the current caller. It reads the current request from the [execution frame](/references/utilities/promise#frames) that a `BaseApplication` opens for every request. Its argument is `{ operation, scope }`: `operation` says what the call does (`ScopeOperations.READ`, `CREATE`, `UPDATE` or `DELETE`), and `scope` is the current execution frame, or `undefined` outside every frame. A resolver that needs neither takes no parameter. A [system frame](#work-with-no-user) never calls it. It returns one of three outcomes:
 
 | `resolve()` returns | The query |
 |---|---|
 | A scope `where`, such as `{ merchantId: 'm-1' }` | Runs with that `where` ANDed in |
 | `ScopeFilters.UNRESTRICTED` | Runs with no scope, for this call only |
-| `null` or `undefined` | Follows `onMissing`: by default it matches zero rows |
+| `null` or `undefined` | Follows `onMissing`: by default a read matches zero rows and a write is refused with `403` |
 | Anything else that is not a usable `where` | The same as `null`: the scope was not resolved |
 
 Not usable means `false`, `0`, `''`, a list, `{}`, an object with an `undefined` value (`{ merchantId: user.merchantId }` for a user without one), or an empty `and`. An empty `or` matches nothing.
@@ -218,6 +218,63 @@ export class Product extends ModelFactory.defineEntity({ table: productTable }) 
 
 `UNRESTRICTED` is a symbol, not a string, so no request body, query string or header can produce it: the decision stays in code you wrote. A resolver that forgets a `return` produces `undefined`, which falls to `onMissing`, never to `UNRESTRICTED`.
 
+### resolve is synchronous
+
+`resolve` returns the scope, not a promise: the repository builds each filter synchronously, an included relation's scope too, so a resolver that awaits (a lookup of the caller's enrollments, a call to another service) cannot be used there. Resolve the async fact BEFORE the repository call, once per request, put it on the request context, and let `resolve` read it. Declare the key once, so `get` and `set` are typed:
+
+```typescript
+// src/middlewares/enrollments.middleware.ts
+import { Authentication } from '@venizia/ignis';
+import type { MiddlewareHandler } from 'hono';
+import { enrollmentService } from '@/services/enrollment.service';
+
+export const ENROLLED_COURSE_IDS = 'app.enrolledCourseIds';
+
+declare module 'hono' {
+  interface ContextVariableMap {
+    [ENROLLED_COURSE_IDS]: string[];
+  }
+}
+
+export const loadEnrollments: MiddlewareHandler = async (context, next) => {
+  const user = context.get(Authentication.CURRENT_USER);
+
+  context.set(ENROLLED_COURSE_IDS, []);
+
+  if (user) {
+    context.set(ENROLLED_COURSE_IDS, await enrollmentService.courseIdsOf({ userId: user.userId }));
+  }
+
+  await next();
+};
+```
+
+Put it in the route config's `middleware`, which runs after `authenticate` and `authorize`:
+
+```typescript
+{
+  method: 'get',
+  path: '/lessons',
+  authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+  middleware: loadEnrollments,
+  // ...
+}
+```
+
+An `app.use(loadEnrollments)` runs BEFORE authentication, so `CURRENT_USER` is not set yet and every caller silently gets `[]`.
+
+```typescript
+// src/utilities/enrollments.ts
+import { RequestContextRegistry } from '@venizia/ignis';
+import { ENROLLED_COURSE_IDS } from '@/middlewares/enrollments.middleware';
+
+export const currentCourseIds = (): string[] => {
+  return RequestContextRegistry.resolve()?.get(ENROLLED_COURSE_IDS) ?? [];
+};
+```
+
+`resolve: () => ({ courseId: { in: currentCourseIds() } })` then stays a plain read (this one ignores `operation`: it answers for reads, so return the narrow scope for writes, [see below](#read-wider-than-you-write)). A background job has no request: open a frame for it, as [Work with no user](#work-with-no-user) shows.
+
 ### Read wider than you write
 
 A marketplace order is visible to its merchant and to the counterpart merchant. Only the merchant may change it. One scope cannot say both, so `resolve` receives the operation and answers each one:
@@ -238,9 +295,16 @@ import { orderTable } from './order.table';
           return null;
         }
 
-        return ScopeOperations.includes({ group: ScopeOperations.WRITE, operation })
-          ? { merchantId }
-          : { or: [{ merchantId }, { counterpartMerchantId: merchantId }] };
+        switch (operation) {
+          case ScopeOperations.READ: {
+            return { or: [{ merchantId }, { counterpartMerchantId: merchantId }] };
+          }
+
+          default: {
+            // CREATE, UPDATE, DELETE, and any operation added later: the narrow scope.
+            return { merchantId };
+          }
+        }
       },
     },
   },
@@ -248,15 +312,17 @@ import { orderTable } from './order.table';
 export class Order extends ModelFactory.defineEntity({ table: orderTable }) {}
 ```
 
-A read sees both columns. A create, an update and a delete are held to `merchantId` alone, and an update or delete reaches only the caller's own rows.
+A read sees both columns. A create, an update and a delete are held to `merchantId` alone, and an update or delete reaches only the caller's own rows. Write the branch as a `switch` with the wide scope on the named read case and the narrow scope in `default`: an operation added later then falls to the narrow scope, never the wide one.
+
+The same shape fits "owned OR enrolled": a read returns `{ or: [{ ownerId }, { courseId: { in: currentCourseIds() } }] }`, every other operation (the `default` of the same `switch`) returns `{ ownerId }`. An enrolled row is then readable but not updatable or deletable: the update's `where` is the narrow scope, so it matches no enrolled row, and a create is held to `ownerId`. There is no separate read and write resolver: `operation` is that switch.
 
 `operation` is always one of four values. Every repository call passes one:
 
 | Call | `operation` |
 |---|---|
-| `find`, `findOne`, `findById`, `count`, `existsWith`, and a relation loaded through `include` | `READ` |
-| `create`, `createAll` | `CREATE` |
-| `updateById`, `updateBy`, and `restore` | `UPDATE` |
+| `find`, `findOne`, `findById`, `count`, `existsWith`, `findEvery` (each page), and a relation loaded through `include` | `READ` |
+| `create`, `createAll`, and the insert of an `upsert` | `CREATE` |
+| `updateById`, `updateBy`, `updateEach` (each row), `restore`, and the update an `upsert` does on a conflict | `UPDATE` |
 | `deleteById`, `deleteBy`, a soft delete included | `DELETE` |
 
 A soft delete is stored as an update of the row, but the resolver sees `DELETE`: a caller who may update a row is not thereby allowed to delete it. The soft-delete flag (`deletedAt`) is an ordinary column, though. Where nothing refuses it, an `updateBy` that writes it soft-deletes the row under the `UPDATE` scope, not the `DELETE` one. The generated create and update routes leave that column out of their bodies, and a `SoftDeletableRepository` refuses an update or upsert that carries it, so the column changes only through the delete and restore calls. A soft delete that also writes other columns (`deleteById({ id, data })`) is checked against the `DELETE` scope. A repository that does not soft delete, or a route with its own body, can still write the column: do not let callers write it, or check it in the service. A read with a row `lock` (`findOne` with `lock`) still passes `READ`, so it can lock rows the caller may only read.
@@ -271,37 +337,39 @@ Returning the `or` for a write operation is still refused, with the same "cannot
 
 | `onMissing` | A query with no scope |
 |---|---|
-| `'deny'` (default) | Matches zero rows. "I do not know who is asking" reads as "nothing" |
+| `'deny'` (default) | A read matches zero rows; a create, update, delete or restore throws `403`. "I do not know who is asking" reads as "nothing" |
 | `'allow'` | Runs unscoped |
 
 The two values are also `ScopeFilterMissingBehaviors.DENY` and `ScopeFilterMissingBehaviors.ALLOW`, exported by `@venizia/ignis`.
 
-Keep `'deny'`. `'allow'` is declared once for the whole model, so it also unscopes every ordinary caller whose `resolve()` happens to return nothing. A background job has no request, so its `resolve()` finds no merchant. Give the job an explicit system scope instead of loosening the model:
+Keep `'deny'`. `'allow'` is declared once for the whole model, so it also unscopes every ordinary caller whose `resolve()` happens to return nothing. A job that does its work for one merchant, or for none, says so with a frame instead.
+
+### Work with no user
+
+A job, a tick or a script has no request. Open an [execution frame](/references/utilities/promise#frames) that says who it works for:
 
 ```typescript
 // src/models/product.model.ts
-import { AsyncLocalStorage } from 'node:async_hooks';
-import { model, ScopeFilters } from '@venizia/ignis';
+import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
 import { currentMerchantId } from '@/utilities/merchant';
 import { productTable } from './product.table';
 
-const systemScope = new AsyncLocalStorage<true>();
-
-/** Runs `task` with no row scope. Call it from jobs and code that is reviewed to work across merchants. */
-export const runAsSystem = <T>(task: () => Promise<T>): Promise<T> => {
-  return systemScope.run(true, task);
-};
+declare module '@venizia/ignis' {
+  interface IExecutionValues {
+    merchantId?: string;
+  }
+}
 
 @model({
   settings: {
     access: {
-      resolve: () => {
-        if (systemScope.getStore()) {
-          return ScopeFilters.UNRESTRICTED;
-        }
+      resolve: ({ scope }) => {
+        // The request's user first: values of a frame may narrow what a user sees, never replace it.
+        const own = currentMerchantId();
+        const named = scope?.values.merchantId;
+        const merchantId = own ? (named && named !== own ? undefined : own) : named;
 
-        const merchantId = currentMerchantId();
         return merchantId ? { merchantId } : null;
       },
     },
@@ -309,6 +377,24 @@ export const runAsSystem = <T>(task: () => Promise<T>): Promise<T> => {
 })
 export class Product extends ModelFactory.defineEntity({ table: productTable }) {}
 ```
+
+```typescript
+// a job for one merchant: resolve() reads the values
+await Execution.run({
+  mode: ExecutionModes.SCOPED,
+  values: { merchantId: job.data.merchantId },
+  task: () => this.productService.reprice(),
+});
+
+// work across merchants: no row scope, resolve() is not called, and the run is logged with its reason
+await Execution.run({
+  mode: ExecutionModes.SYSTEM,
+  reason: 'nightly catalog rebuild',
+  task: () => this.productService.rebuild(),
+});
+```
+
+`values` and `userId` are claims of your code: never copy them from a request without checking them.
 
 ### write.mode
 
@@ -327,7 +413,7 @@ The scope is `{ merchantId: 'm-1' }` for every row of this table:
 | `updateById(id, { merchantId: 'm-2' })`, moving a row | Refused | Refused |
 | `updateById(id, { name: 'Lamp' })`, not naming the column | Written | Written |
 | `createAll([own, own, other])`, one bad row | Refused, nothing written | Refused, nothing written |
-| Any of the above under `ScopeFilters.UNRESTRICTED` (an admin, a system job) | Written as given | Written as given, nothing stamped |
+| Any of the above under `ScopeFilters.UNRESTRICTED` or a system frame | Written as given | Written as given, nothing stamped |
 
 The guard reads the allowed values from the resolved `where`: an equality, `eq`, `inq` or `in`, an array, `and` of those, and an `or` whose branches all constrain the same column. Any other shape (an `or` over two columns, a range, `like`) cannot be checked, so the write is refused with a message that says so. It is never skipped. To read two columns and write one, [return the narrow scope for a write operation](#read-wider-than-you-write).
 
@@ -349,7 +435,7 @@ import { productTable } from './product.table';
 export class Product extends ModelFactory.defineEntity({ table: productTable }) {}
 ```
 
-To write across merchants on purpose (an import job, an admin back office), return `ScopeFilters.UNRESTRICTED` from `resolve()` for that caller. There is no other switch: the decision lives in the resolver, in your code.
+To write across merchants on purpose, return `ScopeFilters.UNRESTRICTED` from `resolve()` for a caller (an admin back office), or open a system frame around the work (an import job).
 
 ### sharedRows
 
@@ -425,12 +511,58 @@ export class Product extends ModelFactory.defineEntity({ table: productTable }) 
 
 Declaring `columns` moves a failure from write time to boot. The application refuses to start if a listed name is not a property of the model (`columns: ['merchentId']` is caught on the first boot, not on the first write). A scope that constrains a column that is not listed is refused as unverifiable.
 
+### A member of a JSON column
+
+A scope can name one member of a JSON column: `{ 'metadata.merchantId': 'm-1' }` (the `metadata[merchantId]` spelling means the same). A real column is indexable and simpler, so prefer it when you can add one. The member form is for a column you cannot change.
+
+#### Read
+
+The member compiles like any other `where` key, for `eq`, `inq`, `null` and `or`: the rows whose `metadata.merchantId` matches. Nothing about reads changes.
+
+#### Write
+
+The guard judges the payload before the database runs. It holds one level only (`column.member`) and denies everything it cannot prove is inside the scope:
+
+| Payload | Result |
+|---|---|
+| Create, column not an object (string, array, number) | Denied |
+| Create, member missing, null (without `sharedRows`) or foreign | Denied |
+| Create, member present with an allowed value | Allowed |
+| `assign` mode, column or member absent | Member stamped into a copy; your object is not changed |
+| `assign` mode, member present | Judged, never overwritten |
+| Update by path (`'metadata.merchantId': 'm-b'`), either spelling | Value judged: foreign or null (without `sharedRows`) is denied |
+| Update replacing the whole column | New object must hold the member with an allowed value |
+| Whole column and a path of it in one update | Denied: the path would win and the whole be dropped |
+| Path under the member (`metadata.merchantId.id`) | Denied |
+| Another path of the column (`metadata.tag`) | Not judged: it cannot leave the scope |
+| Scope member deeper than one level, numeric, not a plain name, or `__proto__`, `constructor` or `prototype` | Refused as unverifiable |
+
+An `UPDATE` or `DELETE` reaches only the rows whose member is in the scope: the mutation `where` carries it. The guard compares values as text, and an engine may not (SQLite does not match `'7'` with `7`), so write the scope value as the type the column holds.
+
 ### What the guard does not cover
 
 - **An update that does not name the scope column.** `updateById(id, { name: 'Lamp' })` is not checked. The row was already selected through the scoped `where`, so it stays inside the scope.
 - **Raw drizzle.** A statement you run through the connector, bypassing the repository, is not scoped and not checked.
 - **Search-backed models.** They never read `access`.
+- **`RecursiveTree.walk`.** It takes a table, not a model, so it applies neither the soft-delete filter nor the `access` scope: scope the table you give it yourself.
+- **A `through` child and the parent's default filter.** A `through` model keeps the child rows whose key is in the parent keys the parent's `access` allows. The parent's `query.filter` (a soft-delete `where`, say) is not part of that set, so a child of a soft-deleted parent is still visible. Scope the child yourself when that matters.
 - **Ownership that lives elsewhere.** A row owned through another table, or by a `principalType` plus `principalId` pair, cannot be written as a `where`. See [Ownership through a parent](#ownership-through-a-parent).
+
+### One model class per table
+
+Give each table ONE model class, and decorate that class. A relation to a table, and a `through`, find the model by its table. With two `@model` classes on one table the registry cannot tell them apart: the lookup finds the wrong one, or none, and an `include` of the relation would read every row, scoped or not. The application refuses to boot when a model with an `access` is not the model its table resolves to: two classes on one table, under the same registry name or under different ones. The check covers the models registered before boot; a model imported lazily after boot is not checked. Pass the decorated class as the repository's `entityClass`, so the repository and the registry name the same model.
+
+### An empty where on a scoped model
+
+`updateBy`, `deleteBy` (soft delete included), `restoreBy` and every other bulk update or delete refuse an empty caller `where` unless `options.force` is `true`, on every model, scoped or not. The check reads the `where` the caller wrote, BEFORE the scope and the default filter join it, so a scope never turns "no where" into an accepted call. With `force: true` the call touches every row the caller's WRITE scope allows (the `UPDATE` or `DELETE` scope): on a model with `access` that is the caller's own rows, never another merchant's; on a model without one it is every row. `force` never lifts or widens the scope.
+
+```typescript
+// Refused: the empty where needs force, though the scope would narrow it to the caller's rows
+await orderRepository.deleteBy({ where: {} });
+
+// Every order the caller may delete; other merchants' orders are untouched
+await orderRepository.deleteBy({ where: {}, options: { force: true } });
+```
 
 ### Scope a child through its parent
 
@@ -581,17 +713,17 @@ The service reads the product through the scoped `ProductRepository`, so a produ
 
 ```typescript
 // src/services/variant.service.ts
-import { BaseService, inject, service } from '@venizia/ignis';
+import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
 import { getError, HTTP } from '@venizia/ignis-helpers';
 import { ProductRepository, VariantRepository } from '../repositories';
 
 @service()
 export class VariantService extends BaseService {
   constructor(
-    @inject({ key: 'repositories.ProductRepository' })
+    @inject({ key: BindingKeys.build<ProductRepository>({ key: 'repositories.ProductRepository' }) })
     private productRepository: ProductRepository,
 
-    @inject({ key: 'repositories.VariantRepository' })
+    @inject({ key: BindingKeys.build<VariantRepository>({ key: 'repositories.VariantRepository' }) })
     private variantRepository: VariantRepository,
   ) {
     super({ scope: VariantService.name });
@@ -641,19 +773,19 @@ This is a check in your code, not a scope: nothing stops another code path from 
 
 A refused write is an `ApplicationError` with HTTP status `403` and the code `core.repository.scope_write_denied`, held by `RepositoryErrorCodes.SCOPE_WRITE_DENIED` for code that matches on it. The message names the entity and the column, never a value, because the caller may be a request.
 
-| Message (after the leading `[create]` or `[update]`) | Cause |
+| Message (after the leading `[create]`, `[update]` or `[delete]`; a restore reports `[update]`) | Cause |
 |---|---|
 | `write refused by the access scope \| entity: Product \| column: merchantId \| the value is outside the resolved scope` | A row names another merchant, or `null` without `sharedRows` |
 | `... \| column: merchantId \| the scope column is missing` | A created row has no scope column and the mode is `reject` |
 | `... \| the resolved scope cannot be verified on a write \| column 'merchantId': ...` | The scope is an `or` over several columns, a range or another shape the guard cannot read |
-| `... \| no scope could be resolved for this caller` | `resolve()` returned `null` and `onMissing` is `'deny'`, on a create |
+| `... \| no scope could be resolved for this caller` | `resolve()` returned `null` and `onMissing` is `'deny'`, on a create, update, delete or restore. An `updateBy` or `deleteBy` with an empty `where` and no `force` answers this `403` before the `400` for the missing `force` |
 
 The tail of the "cannot be verified" message names the column and the operator, for example `column 'merchantId': the operator 'gt' cannot be checked on a write`.
 
 At boot, `ScopeFilterUtility.assertScopeFilterSupported` runs as the last boot step of a `BaseApplication` and refuses four kinds of model:
 
 - **Search-backed.** An `access` on a model whose repository never reads it.
-- **No async context.** An `access` while `asyncContext.enable` is off (every query would match zero rows).
+- **No execution runner.** An `access` on a host that has none: no request can be read, so every query would match zero rows. A `BaseApplication` installs it.
 - **Bad write guard.** A `write.mode` other than `reject` or `assign`, and `columns` that is empty or names a property the model does not have.
 - **Bad `through`.** A model with both or neither of `resolve` and `through`, `onMissing`, `columns` or `write` next to `through`, a relation that is not a `one` with a single-column key, a parent with no `access`, a cycle, or a chain longer than 5 hops.
 
@@ -699,7 +831,7 @@ import { productTable } from './product.table';
 export class Product extends ModelFactory.defineEntity({ table: productTable }) {}
 ```
 
-The decorator sets `Product.AUTHORIZATION_SUBJECT` to `'Product'`, so a route can read the resource name from the model instead of repeating the string (the value is `undefined` for a model with no principal, hence the fallback):
+The decorator sets `Product.AUTHORIZATION_SUBJECT` to `'Product'`, so a route can read the resource name from the model instead of repeating the string. The value is always a `string`: a model with no principal answers its class name, so no `!` and no `??` is needed (name the principal of any model a rule uses: a minified build renames classes):
 
 ```typescript
 // src/controllers/product.controller.ts
@@ -707,7 +839,7 @@ import { AuthorizationActions, CrudControllerFactory, CrudRoutes } from '@venizi
 import { Product } from '@/models/product.model';
 import { ProductRepository } from '@/repositories/product.repository';
 
-const resource = Product.AUTHORIZATION_SUBJECT ?? 'Product';
+const resource = Product.AUTHORIZATION_SUBJECT;
 
 export const ProductController = CrudControllerFactory.build({
   repository: ProductRepository,
@@ -733,17 +865,10 @@ The full `Product`, and `TaxType` for the shared rows:
 
 ```typescript
 // src/models/product.model.ts
-import { AsyncLocalStorage } from 'node:async_hooks';
-import { model, ScopeFilters } from '@venizia/ignis';
+import { model } from '@venizia/ignis';
 import { ModelFactory } from '@venizia/ignis-connectors/postgres';
 import { currentMerchantId } from '@/utilities/merchant';
 import { productTable } from './product.table';
-
-const systemScope = new AsyncLocalStorage<true>();
-
-export const runAsSystem = <T>(task: () => Promise<T>): Promise<T> => {
-  return systemScope.run(true, task);
-};
 
 @model({
   settings: {
@@ -754,10 +879,6 @@ export const runAsSystem = <T>(task: () => Promise<T>): Promise<T> => {
     },
     access: {
       resolve: () => {
-        if (systemScope.getStore()) {
-          return ScopeFilters.UNRESTRICTED;
-        }
-
         const merchantId = currentMerchantId();
         return merchantId ? { merchantId } : null;
       },
@@ -779,7 +900,8 @@ export class Product extends ModelFactory.defineEntity({ table: productTable }) 
 | Hide soft-deleted rows from ordinary queries | `query.filter` |
 | Make a rule hold for every caller | `access` (not `query.filter`) |
 | Show each merchant only its own rows | `access.resolve` returning a `where` |
-| Let an admin or a job see every merchant | `ScopeFilters.UNRESTRICTED` from `resolve` |
+| Let an admin see every merchant | `ScopeFilters.UNRESTRICTED` from `resolve` |
+| Let a job see every merchant | `Execution.run` with `ExecutionModes.SYSTEM` |
 | Stop a merchant creating rows for another merchant | The default `write.mode: 'reject'` |
 | Fill the merchant on create so callers need not send it | `write.mode: 'assign'` |
 | Let merchants create shared rows | `write.sharedRows: true` |

@@ -16,7 +16,7 @@
  * is on npm without its commit or tag gets them without a second publish, and a stale plan stops the run.
  * Nothing here rebases: a rejected push stops the run, and the next dispatch records what is missing.
  *
- * The mode decides the kind: a prerelease releases from `develop` and its release commits go to `develop`, a stable
+ * The mode decides the track: a prerelease releases from `develop` and its release commits go to `develop`, a stable
  * (`patch`, `minor`, `major`) from `main` and to `main`. The dist-tag of a package follows its own version.
  *
  * A stable dates its version folder: the release commit of the last package of the plan (the one the GitHub Release is
@@ -27,15 +27,20 @@ import { appendFileSync } from 'node:fs';
 import { GithubReleaseConstants } from './github-release';
 import { ReleaseChangelog } from './release-changelog';
 import { ReleaseModes, ReleaseOrder, type TReleaseMode } from './release-constants';
-import { ReleaseKinds, ReleaseTargets, type TReleaseKind } from './release-kind';
+import { ReleaseTracks, ReleaseTargets, type TReleaseTrack } from './release-track';
 import { type IPlanEntry, ReleasePlanInput } from './release-plan-input';
 import { ReleaseRegistry } from './release-registry';
 import { ReleaseVersion } from './release-version';
 import { ReleaseTarballs } from './release-tarballs';
 
+/** How often moving `highest` is tried before the run reports it and goes on. */
+const HIGHEST_ATTEMPTS = 3;
+
 export interface ICommandResult {
   stdout: string;
   exitCode: number;
+  /** What the command wrote on stderr: why it failed, for a run that reports it and goes on. */
+  stderr?: string;
 }
 
 export interface IReleasePorts {
@@ -121,9 +126,9 @@ export class ReleaseRun {
     version: string;
     siblings: ReadonlyMap<string, string>;
     pending: ReadonlySet<string>;
-    kind: TReleaseKind;
+    track: TReleaseTrack;
   }): string[] {
-    const { text, version, siblings, pending, kind } = opts;
+    const { text, version, siblings, pending, track } = opts;
     const problems: string[] = [];
 
     if (/"(catalog|workspace):/.test(text)) {
@@ -137,7 +142,7 @@ export class ReleaseRun {
 
     for (const field of [manifest.dependencies, manifest.peerDependencies]) {
       for (const [name, range] of Object.entries(field ?? {})) {
-        if (kind === ReleaseKinds.STABLE && PRERELEASE_IN_RANGE.test(range)) {
+        if (track === ReleaseTracks.STABLE && PRERELEASE_IN_RANGE.test(range)) {
           problems.push(
             `${name} is pinned ${range}: a stable release never ships against a prerelease`,
           );
@@ -161,7 +166,7 @@ export class ReleaseRun {
   static async execute(opts: {
     entries: ReadonlyArray<IPlanEntry>;
     mode: TReleaseMode;
-    /** The branch the release commits go to; it must be the branch of the mode's kind. */
+    /** The branch the release commits go to; it must be the branch of the mode's track. */
     branch: 'develop' | 'main';
     issue?: string;
     tarballs: string;
@@ -171,7 +176,7 @@ export class ReleaseRun {
   }): Promise<IReleaseOutcome[]> {
     const { entries, mode, branch, issue, tarballs, date, ports } = opts;
 
-    const expected = ReleaseKinds.branchOf({ kind: ReleaseKinds.ofMode({ mode }) });
+    const expected = ReleaseTracks.branchOf({ track: ReleaseTracks.ofMode({ mode }) });
     if (branch !== expected) {
       throw new Error(
         `a ${mode} release pushes to ${expected}, not ${branch}: nothing is published`,
@@ -190,7 +195,7 @@ export class ReleaseRun {
     // A stable dates its version folder in the release commit of `core-server`, the package the folders are named for;
     // a stable without it dates nothing.
     const releasePackage =
-      ReleaseKinds.ofMode({ mode }) === ReleaseKinds.STABLE &&
+      ReleaseTracks.ofMode({ mode }) === ReleaseTracks.STABLE &&
       entries.some((entry) => entry.name === GithubReleaseConstants.LEADING_DIR)
         ? GithubReleaseConstants.LEADING_DIR
         : undefined;
@@ -242,9 +247,44 @@ export class ReleaseRun {
     // Phase 2: each published package, in release order, waits once for its tarball (a tag means installable), moves
     // the dist-tags, then gets its release commit, push and tag.
     await this.recordAll({ jobs: toRecord, ports });
+    await this.refreshLock({ mode, branch, issue, ports });
 
     ports.log(`✓ ${outcomes.length} package(s) of the plan are released`);
     return outcomes;
+  }
+
+  /**
+   * After the last release commit every package.json holds its new version, so one lockfile install writes the
+   * workspace versions of `bun.lock`; a lock that changed gets one more commit on the branch. The release commits
+   * before it carry no lock: nothing installs them.
+   */
+  private static async refreshLock(opts: {
+    mode: TReleaseMode;
+    branch: 'develop' | 'main';
+    issue?: string;
+    ports: IReleasePorts;
+  }): Promise<void> {
+    const { mode, issue, ports } = opts;
+
+    await ports.run({ command: ['bun', 'install', '--lockfile-only', '--ignore-scripts'] });
+    const { exitCode } = await ports.run({
+      command: ['git', 'diff', '--quiet', '--', 'bun.lock'],
+      allowFailure: true,
+    });
+    if (exitCode === 0) {
+      return;
+    }
+
+    await ports.run({ command: ['git', 'add', '--', 'bun.lock'] });
+    await ports.run({
+      command: [
+        'git',
+        'commit',
+        '-m',
+        `${issue ? `[#${issue}] ` : ''}chore(release): refresh bun.lock [${mode}]`,
+      ],
+    });
+    await ports.run({ command: ['git', 'push', 'origin', `HEAD:${opts.branch}`] });
   }
 
   /** Records the published packages one after another, in the order they were published: the first failure stops the run. */
@@ -364,7 +404,7 @@ export class ReleaseRun {
       version,
       siblings,
       pending: pendingNames,
-      kind: ReleaseKinds.ofMode({ mode }),
+      track: ReleaseTracks.ofMode({ mode }),
     });
 
     // Every sibling this package ships against is already on npm: one this run published (npm accepted it; the
@@ -529,12 +569,21 @@ export class ReleaseRun {
           published: version,
         })
       ) {
-        const moved = await ports.run({
-          command: ['npm', 'dist-tag', 'add', `${packageName}@${version}`, 'highest'],
-          allowFailure: true,
-        });
+        // npm retries a failing request on its own and the registry sometimes still refuses (run 45025444605: two of six
+        // packages, ~75 s each, with no reason in the log), so the move is tried again before it is given up on.
+        const moveHighest = () =>
+          ports.run({
+            command: ['npm', 'dist-tag', 'add', `${packageName}@${version}`, 'highest'],
+            allowFailure: true,
+          });
+        let moved = await moveHighest();
+        for (let attempt = 1; attempt < HIGHEST_ATTEMPTS && moved.exitCode !== 0; attempt++) {
+          moved = await moveHighest();
+        }
         if (moved.exitCode !== 0) {
-          ports.log(`WARNING | could not set the 'highest' dist-tag of ${packageName} (non-fatal)`);
+          ports.log(
+            `WARNING | could not set the 'highest' dist-tag of ${packageName} after ${HIGHEST_ATTEMPTS} attempts (non-fatal) | ${moved.stderr?.slice(-400) || `exit ${moved.exitCode}, nothing on stderr`}`,
+          );
         }
       }
 
@@ -551,7 +600,7 @@ export class ReleaseRun {
       });
       if (synced.exitCode !== 0) {
         ports.log(
-          `WARNING | could not keep 'next' at or above 'latest' for ${packageName} (non-fatal)`,
+          `WARNING | could not keep 'next' at or above 'latest' for ${packageName} (non-fatal) | ${synced.stderr?.slice(-400) || `exit ${synced.exitCode}, nothing on stderr`}`,
         );
       }
 
@@ -616,7 +665,7 @@ const spawnRun: IReleasePorts['run'] = async (opts) => {
     throw new Error(`[${opts.command.join(' ')}] exited ${exitCode}\n${stderr || stdout}`);
   }
 
-  return { stdout: stdout.trim(), exitCode };
+  return { stdout: stdout.trim(), exitCode, stderr: stderr.trim() };
 };
 
 const realPorts = (): IReleasePorts => ({
@@ -710,7 +759,7 @@ const main = async (): Promise<void> => {
     const labelProblems = ReleaseTargets.labelProblems({
       label: process.env.RELEASE_LABEL,
       expected: ReleaseTargets.labelOf({
-        kind: plan.kind,
+        track: plan.track,
         targets: plan.targets,
         issue,
         sha: process.env.GITHUB_SHA,
@@ -723,7 +772,7 @@ const main = async (): Promise<void> => {
     const outputs = [
       `matrix=${JSON.stringify({ package: entries.map((entry) => entry.name) })}`,
       `plan=${ReleasePlanInput.format({ entries })}`,
-      `kind=${plan.kind}`,
+      `track=${plan.track}`,
       `branch=${plan.branch}`,
       `headline=${plan.headline}`,
       `targets=${plan.targets.map((entry) => `${entry.name}=${entry.target}`).join(',')}`,
@@ -740,7 +789,7 @@ const main = async (): Promise<void> => {
     if (process.env.GITHUB_STEP_SUMMARY) {
       appendFileSync(
         process.env.GITHUB_STEP_SUMMARY,
-        `### ${plan.kind} release: ${plan.headline}\n\n${plan.summary.join('\n')}\n`,
+        `### ${plan.track} release: ${plan.headline}\n\n${plan.summary.join('\n')}\n`,
       );
     }
     return;

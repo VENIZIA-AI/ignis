@@ -11,7 +11,7 @@ const fakeFetch = (answers: Record<string, IAnswer | Error>) => {
   const asked: Array<{ url: string; method: string }> = [];
   const fetchFn = async (url: string, init?: { method?: string }) => {
     asked.push({ url, method: init?.method ?? 'GET' });
-    const answer = answers[`${init?.method ?? 'GET'} ${url}`] ?? { status: 404 };
+    const answer = answers[`${init?.method ?? 'GET'} ${url.split('?')[0]}`] ?? { status: 404 };
     if (answer instanceof Error) {
       throw answer;
     }
@@ -30,6 +30,18 @@ const PACKUMENT = 'GET https://registry.npmjs.org/@venizia/ignis-kernel';
 const TARBALL = 'HEAD https://registry.npmjs.org/@venizia/ignis-kernel/-/ignis-kernel-0.4.6.tgz';
 
 describe('ReleaseRegistry.isPublished', () => {
+  test('asks for the tarball with a query of its own, so no 404 is cached for the plain URL', async () => {
+    const { fetchFn, asked } = fakeFetch({});
+
+    await ReleaseRegistry.isPublished({
+      packageName: '@venizia/ignis-kernel',
+      version: '0.4.6',
+      fetchFn,
+    });
+
+    expect(asked.find((call) => call.method === 'HEAD')?.url).toMatch(/\.tgz\?t=\d+$/);
+  });
+
   test('is true when the packument lists the version', async () => {
     const { fetchFn } = fakeFetch({
       [PACKUMENT]: { status: 200, body: { versions: { '0.4.6': {} } } },

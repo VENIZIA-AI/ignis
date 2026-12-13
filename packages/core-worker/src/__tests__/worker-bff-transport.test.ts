@@ -1,15 +1,15 @@
 import { describe, expect, spyOn, test } from 'bun:test';
 import assert from 'node:assert';
 import path from 'node:path';
-import { isApplicationError } from '@venizia/ignis-helpers/core';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { WorkerBffTransport } from '@/transport/worker';
 import type {
   IBffErrorEnvelope,
   IBffRequestEnvelope,
   IBffResponseEnvelope,
 } from '@/envelope/common';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import { SpawnHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 type TMessageListener = (event: MessageEvent) => void;
 
@@ -87,8 +87,8 @@ class FakeWorker {
   }
 
   /** Simulates the worker thread itself dying - the `error` event, not a message. */
-  crash(): void {
-    const event = new Event('error');
+  crash(fields: Record<string, unknown> = {}): void {
+    const event = Object.assign(new Event('error'), fields);
     const listenersList = this.listeners.get('error') ?? [];
 
     for (const listener of listenersList) {
@@ -155,7 +155,7 @@ describe('WorkerBffTransport', () => {
     };
     worker.respond(errorEnvelope);
 
-    await RejectionHelper.expectRejection({ task: fetchPromise, message: 'deliberate failure' });
+    await RejectionUtility.expectRejection({ task: fetchPromise, message: 'deliberate failure' });
   });
 
   test('ignores a message whose id does not match the in-flight request', async () => {
@@ -220,7 +220,9 @@ describe('WorkerBffTransport', () => {
     }
 
     expect(caught).toBeDefined();
-    expect(isApplicationError(caught) ? caught.message : String(caught)).toContain('Timed out');
+    expect(ApplicationError.isApplicationError(caught) ? caught.message : String(caught)).toContain(
+      'Timed out',
+    );
   });
 
   test('rejects with the status code the worker sent, not a fabricated 400', async () => {
@@ -248,7 +250,7 @@ describe('WorkerBffTransport', () => {
       caught = error;
     }
 
-    assert(isApplicationError(caught));
+    assert(ApplicationError.isApplicationError(caught));
     expect(caught.statusCode).toBe(503);
   });
 
@@ -474,7 +476,7 @@ describe('WorkerBffTransport outside a secure context', () => {
       console.log(JSON.stringify({ ids: posted.map(envelope => envelope.id), draws }));
       process.exit(0);
     `;
-    const run = SpawnHelper.spawnSyncBounded({
+    const run = SpawnUtility.spawnSyncBounded({
       cmd: [process.execPath, '-e', script],
       stderr: 'pipe',
     });
@@ -490,5 +492,64 @@ describe('WorkerBffTransport outside a secure context', () => {
 
     expect(report.ids[0]).not.toBe(report.ids[1]);
     expect(report.draws).toBeGreaterThan(0);
+  });
+});
+
+describe('WorkerBffTransport - a malformed answer', () => {
+  const answer = async (opts: {
+    build: (id: string) => unknown;
+  }): Promise<{ task: Promise<Response> }> => {
+    const worker = new FakeWorker();
+    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const task = transport.fetch({ request: new Request('http://example.test/hello') });
+    await flushMicrotasks();
+    const sent = worker.posted[0] as IBffRequestEnvelope;
+    worker.respond(opts.build(sent.id) as IBffResponseEnvelope);
+
+    return { task };
+  };
+
+  test('an error envelope with no error body rejects at once', async () => {
+    const { task } = await answer({ build: (id) => ({ id, statusCode: 500, error: undefined }) });
+
+    await RejectionUtility.expectRejection({
+      task,
+      message: 'Failed to decode the error envelope',
+    });
+  });
+
+  test('a response envelope with no status rejects at once', async () => {
+    const { task } = await answer({ build: (id) => ({ id, headers: [] }) });
+
+    await RejectionUtility.expectRejection({
+      task,
+      message: 'Failed to decode the response envelope',
+    });
+  });
+
+  test('error args that are no record are left out', async () => {
+    const { task } = await answer({
+      build: (id) => ({ id, statusCode: 422, error: { text: 'bad input', args: ['x'] } }),
+    });
+    let caught: unknown;
+
+    try {
+      await task;
+    } catch (error) {
+      caught = error;
+    }
+
+    expect(ApplicationError.isApplicationError(caught) && caught.normalized.args).toEqual({});
+    expect(ApplicationError.isApplicationError(caught) && caught.statusCode).toBe(422);
+  });
+
+  test('the rejection after a worker error names the message, file, line and column', async () => {
+    const worker = new FakeWorker();
+    const transport = new WorkerBffTransport({ worker: worker as any, timeoutMs: 5_000 });
+    const task = transport.fetch({ request: new Request('http://example.test/hello') });
+    await flushMicrotasks();
+    worker.crash({ message: 'boom', filename: 'w.js', lineno: 3, colno: 7 });
+
+    await RejectionUtility.expectRejection({ task, message: 'boom (w.js:3:7)' });
   });
 });

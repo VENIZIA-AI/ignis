@@ -2,6 +2,19 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type ts from 'typescript';
 
+import type { TConstValue } from '../linters/rules/common';
+
+/** What a registry entry's `file` is: a test file, or a negative fixture a test needs absent from the result. */
+export class ControlEntryTypes {
+  static readonly TEST = 'test';
+  static readonly FILE = 'file';
+}
+
+/** One of `ControlEntryTypes`. */
+export type TControlEntryType = TConstValue<typeof ControlEntryTypes>;
+
+const ENTRY_TYPES: ReadonlySet<string> = new Set([ControlEntryTypes.TEST, ControlEntryTypes.FILE]);
+
 /**
  * A positive control is a test that proves a gate can fail: a fixture that must be refused, a broken
  * subject the check must catch. Deleting one makes the gate pass for the wrong reason, so the trim-tests
@@ -20,7 +33,7 @@ export interface IControlEntry {
    *
    * @default 'test'
    */
-  kind?: 'test' | 'file';
+  type?: TControlEntryType;
   /** A regular expression matched against the TITLES (suite and case) in that file. Not used by `file` entries. */
   titlePattern?: string;
   /**
@@ -107,17 +120,26 @@ export class TestControlsCheck {
     const problems: IControlProblem[] = [];
 
     for (const entry of opts.controls) {
+      // The registry is JSON a person writes: its `type` is not what the type says until it is checked.
+      if (entry.type !== undefined && !ENTRY_TYPES.has(entry.type)) {
+        problems.push({
+          entry,
+          message: `unknown type '${entry.type}' of the entry for ${entry.file} | expected: ${[...ENTRY_TYPES].join(', ')}`,
+        });
+        continue;
+      }
+
       const path = join(opts.root, entry.file);
 
       if (!existsSync(path)) {
         problems.push({
           entry,
-          message: `the ${entry.kind === 'file' ? 'negative fixture' : 'test file'} ${entry.file} does not exist`,
+          message: `the ${entry.type === ControlEntryTypes.FILE ? 'negative fixture' : 'test file'} ${entry.file} does not exist`,
         });
         continue;
       }
 
-      if (entry.kind === 'file') {
+      if (entry.type === ControlEntryTypes.FILE) {
         continue;
       }
 

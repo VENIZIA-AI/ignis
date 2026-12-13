@@ -10,7 +10,7 @@ tags: [architecture, errors, middleware, security, isomorphic]
 **Contents**
 
 - [Throwing: always `getError`](#throwing-always-geterror)
-- [Identity: use `isApplicationError`, not `instanceof`](#identity-use-isapplicationerror-not-instanceof)
+- [Identity: use `ApplicationError.isApplicationError`, not `instanceof`](#identity-use-applicationerrorisapplicationerror-not-instanceof)
 - [Where the handler lives: one class, two options](#where-the-handler-lives-one-class-two-options)
 - [Classification](#classification)
 - [The production boundary](#the-production-boundary)
@@ -56,29 +56,31 @@ never mirrors `messageArgs`. Precedence, most specific first: `message.code` > t
 index signature into it. The trade is that a mistyped key goes the same way - the framework cannot
 tell context from typo.
 
-## Identity: use `isApplicationError`, not `instanceof`
+## Identity: use `ApplicationError.isApplicationError`, not `instanceof`
 
 **`instanceof ApplicationError` is unreliable across package boundaries.** An error raised by the DI
 container carries `inversion`'s copy of the class, and two installed copies of inversion (two
 versions nested by a package manager) give that one class two runtime identities - the two copies hold
-different constructors for the same source. `isApplicationError` therefore tests by **shape**:
+different constructors for the same source. `ApplicationError.isApplicationError` therefore tests by **shape**:
 
 ```typescript
-export const isApplicationError = (error: unknown): error is ApplicationError => {
-  if (!(error instanceof Error) || !('statusCode' in error) || !('normalized' in error)) {
-    return false;
+export class ApplicationError extends Error {
+  static isApplicationError(error: unknown): error is ApplicationError {
+    if (!(error instanceof Error) || !('statusCode' in error) || !('normalized' in error)) {
+      return false;
+    }
+
+    const { statusCode, normalized } = error;
+
+    return (
+      typeof statusCode === 'number' &&
+      typeof normalized === 'object' &&
+      normalized !== null &&
+      'text' in normalized &&
+      typeof normalized.text === 'string'
+    );
   }
-
-  const { statusCode, normalized } = error;
-
-  return (
-    typeof statusCode === 'number' &&
-    typeof normalized === 'object' &&
-    normalized !== null &&
-    'text' in normalized &&
-    typeof normalized.text === 'string'
-  );
-};
+}
 ```
 
 Code that must tell "an error the framework already shaped" from "a raw failure" - the search
@@ -164,9 +166,10 @@ Everything from `summarize` down is the SERVER renderer. The kernel default that
 deliberately smaller: no `cause` chain, no `pg` diagnostics, no `APP_ENV_LOGGER_FORMAT` switch. It
 changes the log only, never a byte of the response body.
 
-The log level defaults to `error`, but a throw site can lower it by passing `logLevel` to `getError`
-(an expected `404`/`409` logs at `warn` or `info`, `emerg` for a true emergency); a malformed value
-falls back to `error`. Then it is routed:
+The log level is `warn` for a 401, 403 or 404 of `getError` or `HTTPException`, over REST and RPC, and `error`
+for everything else (a foreign error with such a status included). A throw site sets another by passing
+`logLevel` to `getError`; a malformed value falls back to `error`. The rule is the private
+`BaseAppErrorMiddleware.resolveLogLevel`. Then it is routed:
 
 - **ZodError** -> 422, formatted by `ZodErrorHandler.formatZodError`.
 - **DB client error** -> 400. `DatabaseErrorHandler.isDatabaseClientError` accepts only SQLSTATE classes caused by the
@@ -180,7 +183,9 @@ falls back to `error`. Then it is routed:
   `ECONNRESET` or a gRPC numeric code never hides it and never crashes this last-resort handler.
   The helper folds the driver spellings into one `IPostgresError` (`constraint`/`constraint_name`,
   `table`/`table_name`, `column`/`column_name`, `schema`/`schema_name`; node-postgres and PGlite use
-  the first, postgres-js the second).
+  the first, postgres-js the second). Its `normalized.code` is a `DatabaseErrorCodes` value (kernel
+  `base/middlewares/app-error/definition.ts`, `core.database.*`): one per common SQLSTATE, else `invalid_input`
+  (class `22`) or `constraint_violation` (`23`, `44`). The retryable branch keeps `database.conflict`.
 - **Transient DB conflict** -> 409. `DatabaseErrorHandler.isRetryableDatabaseError` matches SQLSTATE `40001`
   (serialization failure) and `40P01` (deadlock), found with the same `PostgresErrors.find` walk; the response gets a fixed safe message and a
   retryable message code, since the client can retry the request unchanged.
@@ -226,9 +231,14 @@ Production suppresses:
   `detail` echoes row values (`Key (email)=(a@b.com) already exists`) and `table`/`constraint` reveal
   schema internals.
 - **`stack` and `cause`.** Both are set on `details` only when `!isProduction`.
+- **The message of a 5xx.** A failed gRPC transport call answers the same generic message. An intentional error with a status of 500 or more keeps its status and
+  `normalized.code`; `message` and `normalized.text` become `'Internal Server Error'` and
+  `normalized.args` is empty. The log keeps the thrown message. A status that is not an integer from
+  400 to 599 answers 500.
 
-Note the asymmetry that makes this safe: an error you raised with `getError` keeps its message in
-production, because you chose that message deliberately. An error you did not raise never does.
+Note the asymmetry that makes this safe: a 4xx raised with `getError` keeps its message in
+production, because the throw site chose that answer for the caller. A 5xx and an error you did not
+raise never do.
 
 ## The response shape
 
@@ -260,10 +270,9 @@ from `message`.
 
 `extra` is NOT gated that way. The handler copies it off the RAW thrown value whenever that value
 has an `extra` property, whatever branch classification chose. Usually that means only intentional
-errors carry one, since a raw driver error has no `extra` - but `classify` tests the DB branches
-BEFORE `statusCode`, so an `ApplicationError` raised as `getError({ extra, cause: driverError })`
-whose cause bears a client or retryable SQLSTATE lands on a DB branch and still reports its `extra`
-next to the replaced message. Keep out of `extra` anything the message must not say.
+errors carry one, since a raw driver error has no `extra`. `classify` tests an `ApplicationError`
+first, so `getError({ extra, cause: driverError })` keeps its own status, message and code.
+Keep out of `extra` anything the response must not say.
 
 `configs.error.rootKey`, when set, nests this under that key. `requestId` is the join key between the
 response a client saw and the fully detailed server log line.
@@ -284,15 +293,15 @@ Every `TResponsedError` field is optional deliberately - a client parses what a 
 server actually sent. A non-IGNIS body still yields an `ApplicationError` degraded to
 `MessageCode.DEFAULT` / status 400, so no call site branches on a parse failure.
 
-The wire shape is also described by `ErrorSchema`/`TErrorResponse` in **kernel** (`base/models/common/schemas.ts`), for OpenAPI. That
+The wire shape is also described by `ErrorSchema`/`TErrorOutput` in **kernel** (`base/models/common/schemas.ts`), for OpenAPI. That
 one cannot serve a browser: it depends on `@hono/zod-openapi`. `TResponsedError` exists because inversion
 must stay browser-safe, not as a duplicate to be consolidated away.
 
 ## Wrapping a caught value: `fromUnknown`
 
-`ApplicationError.fromUnknown({ error })` (inversion, `app-error.ts`) is the catch-block counterpart: it takes the `unknown` a `catch` binds and NEVER throws. A value that passes `isApplicationError` (or `instanceof`) comes back as the SAME instance; anything else becomes a new `ApplicationError` with the value as `cause`. Status kept: an integer `statusCode` in 400-599, else an integer `status` in 400-499 (a 5xx `status` is an upstream's); anything else is a 500 marked UNEXPECTED. Message: a non-blank string `message`, else the fixed `An unknown value was thrown`; control characters are escaped (the same set as `EchoUtility.toSafeEcho`) and the value is never `String()`-ed. Every property read goes through `Reflect.get` inside a try, so a throwing getter or Proxy trap reads as absent.
+`ApplicationError.fromUnknown({ error })` (inversion, `app-error.ts`) is the catch-block counterpart: it takes the `unknown` a `catch` binds and NEVER throws. A value that passes `ApplicationError.isApplicationError` (or `instanceof`) comes back as the SAME instance; anything else becomes a new `ApplicationError` with the value as `cause`. Status kept: an integer `statusCode` in 400-599, else an integer `status` in 400-499 (a 5xx `status` is an upstream's); anything else is a 500 marked UNEXPECTED. Message: a non-blank string `message`, else the fixed `An unknown value was thrown`; control characters are escaped (the same set as `EchoUtility.toSafeEcho`) and the value is never `String()`-ed. Every property read goes through `Reflect.get` inside a try, so a throwing getter or Proxy trap reads as absent.
 
-The client sees the value's message ONLY when the value carried a valid status (the thrower chose to answer). Otherwise `fromUnknown` sets a private symbol, `Symbol.for('@venizia/ignis-inversion:unexpected-error')`, non-enumerable (never in JSON, `extra` or a response); `BaseAppErrorMiddleware.classify` reads it by registry key (kernel and inversion share no export), answers UNEXPECTED (generic message in production), and `build()` then ignores the wrapped error's `normalized.text`, which would otherwise carry the foreign message into the response body. The real message, `cause` and stack stay in the log. A call site that wants a client message of its own uses `getError`.
+The client sees the value's message ONLY when the value carried a valid status (the thrower chose to answer), and in production only for a 4xx. Otherwise `fromUnknown` sets a private symbol, `Symbol.for('@venizia/ignis-inversion:unexpected-error')`, non-enumerable (never in JSON, `extra` or a response); `BaseAppErrorMiddleware.classify` reads it by registry key (kernel and inversion share no export), answers UNEXPECTED (generic message in production), and `build()` then ignores the wrapped error's `normalized.text`, which would otherwise carry the foreign message into the response body. The real message, `cause` and stack stay in the log. A call site that wants a client message of its own uses `getError`.
 
 ## Related
 

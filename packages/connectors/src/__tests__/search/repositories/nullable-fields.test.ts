@@ -15,7 +15,7 @@ import { FakeSearchDataSource } from './fake-search-connector';
  */
 @model({
   type: 'entity',
-  tableName: 'nullable_documents',
+  name: 'nullable_documents',
   settings: { properties: { hidden: ['secret'] } },
 })
 class NullableDocument extends BaseSearchEntity {

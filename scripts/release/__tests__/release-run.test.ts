@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TReleaseMode } from '../release-constants';
-import { ReleaseKinds } from '../release-kind';
+import { ReleaseTracks } from '../release-track';
 import type { IPlanEntry } from '../release-plan-input';
 import { type IReleasePorts, ReleaseRun } from '../release-run';
 
@@ -36,6 +36,12 @@ class FakeWorld {
   calls: string[] = [];
   logs: string[] = [];
   highest = new Map<string, string>();
+  /** How many `npm dist-tag add` calls of a package still fail (with a reason on stderr) before one answers. */
+  distTagFailures = new Map<string, number>();
+  /** Whether `bun install --lockfile-only` changes bun.lock: `git diff --quiet -- bun.lock` then exits 1. */
+  lockChanges = false;
+  /** What `sync-next-tag.ts` writes on stderr when it fails (exit 1); empty means it succeeds. */
+  syncFailure = '';
   packed = new Map<string, Record<string, unknown>>();
   faults = {
     publish: new Set<string>(),
@@ -166,7 +172,7 @@ class FakeWorld {
     command: string[];
     cwd?: string;
     allowFailure?: boolean;
-  }): Promise<{ stdout: string; exitCode: number }> {
+  }): Promise<{ stdout: string; exitCode: number; stderr?: string }> {
     const { command, cwd } = opts;
     const dir = cwd?.replace(/^packages\//, '') ?? '';
     this.calls.push(`${cwd ? `[${dir}] ` : ''}${command.join(' ')}`);
@@ -222,13 +228,24 @@ class FakeWorld {
     }
     if (tool === 'npm' && verb === 'dist-tag') {
       const [name, version] = command[3].split(/@(?=[^@]*$)/);
+      const remaining = this.distTagFailures.get(name) ?? 0;
+      if (remaining > 0) {
+        this.distTagFailures.set(name, remaining - 1);
+        return { stdout: '', exitCode: 1, stderr: 'npm error code E429 too many requests' };
+      }
       this.highest.set(name, version);
       return ok();
+    }
+    if (tool === 'bun' && verb === 'scripts/release/sync-next-tag.ts' && this.syncFailure) {
+      return { stdout: '', exitCode: 1, stderr: this.syncFailure };
     }
     if (tool === 'bun' && verb === 'scripts/release/stamp-release.ts') {
       const version = command[command.indexOf('--version') + 1];
       this.stamped.push(command[command.indexOf('--date') + 1]);
       return ok(this.folders.has(version) ? `/work/docs/changelogs/${version}/log.md` : '');
+    }
+    if (tool === 'git' && verb === 'diff' && command.at(-1) === 'bun.lock') {
+      return this.lockChanges ? { stdout: '', exitCode: 1 } : ok();
     }
     if (tool === 'git' && verb === 'add' && command[2] === '--') {
       this.staged.push(command[3]);
@@ -314,7 +331,7 @@ const execute = (opts: {
     mode: opts.mode ?? 'patch',
     branch:
       opts.branch ??
-      ReleaseKinds.branchOf({ kind: ReleaseKinds.ofMode({ mode: opts.mode ?? 'patch' }) }),
+      ReleaseTracks.branchOf({ track: ReleaseTracks.ofMode({ mode: opts.mode ?? 'patch' }) }),
     issue: opts.issue ?? '638',
     tarballs: TARBALLS,
     date: DATE,
@@ -344,6 +361,52 @@ describe('ReleaseRun.execute: a clean run', () => {
     ]);
     expect(world.npm.has('@venizia/ignis-kernel@0.4.6')).toBe(true);
     expect(world.npm.has('@venizia/ignis-inversion@0.4.6')).toBe(false);
+  });
+
+  test("moving 'highest' is tried again: a refusal or two does not leave it behind", async () => {
+    const world = new FakeWorld();
+    world.distTagFailures.set('@venizia/ignis-kernel', 2);
+    await execute({ world });
+
+    const attempts = world.calls.filter((call) =>
+      call.includes('dist-tag add @venizia/ignis-kernel@0.4.6 highest'),
+    );
+
+    expect(attempts).toHaveLength(3);
+    expect(world.highest.get('@venizia/ignis-kernel')).toBe('0.4.6');
+    expect(world.logs.some((line) => line.includes("could not set the 'highest'"))).toBe(false);
+  });
+
+  test("a 'highest' that never moves is reported with the reason npm gave, and the run goes on", async () => {
+    const world = new FakeWorld();
+    world.distTagFailures.set('@venizia/ignis-kernel', 99);
+    const outcomes = await execute({ world });
+
+    const warning = world.logs.find((line) => line.includes("could not set the 'highest'"));
+
+    const attempts = world.calls.filter((call) =>
+      call.includes('dist-tag add @venizia/ignis-kernel@0.4.6 highest'),
+    );
+
+    expect(attempts).toHaveLength(3);
+    expect(warning).toContain('@venizia/ignis-kernel after 3 attempts');
+    expect(warning).toContain('E429 too many requests');
+    expect(outcomes.map((outcome) => outcome.state)).toEqual([
+      'published',
+      'published',
+      'published',
+    ]);
+  });
+
+  test("a failed 'next' move is logged with the reason, and the run goes on", async () => {
+    const world = new FakeWorld();
+    world.syncFailure = 'WARNING: next is NOT at or above latest | npm error code E429';
+    const outcomes = await execute({ world });
+
+    const warning = world.logs.find((line) => line.includes("could not keep 'next'"));
+
+    expect(warning).toContain('E429');
+    expect(outcomes).toHaveLength(3);
   });
 
   test('prints the + line the driver reads, once per published package', async () => {
@@ -798,6 +861,41 @@ describe('ReleaseRun.execute: a stable and a prerelease', () => {
     );
   });
 
+  test('after the last release commit, a lock the install changed gets one refresh commit, pushed to the branch', async () => {
+    const world = new FakeWorld();
+    const plan = prereleased(world);
+
+    world.lockChanges = true;
+    await execute({ world, plan, mode: 'patch' });
+
+    const lastRelease = world.calls.indexOf(
+      '[connectors] git commit -m [#638] chore(connectors): release v0.4.6 [patch]',
+    );
+    const install = world.calls.indexOf('bun install --lockfile-only --ignore-scripts');
+    const refresh = world.calls.indexOf(
+      'git commit -m [#638] chore(release): refresh bun.lock [patch]',
+    );
+
+    expect(lastRelease).toBeGreaterThan(-1);
+    expect(install).toBeGreaterThan(lastRelease);
+    expect(world.calls.slice(install + 1, refresh)).toEqual([
+      'git diff --quiet -- bun.lock',
+      'git add -- bun.lock',
+    ]);
+    expect(world.calls[refresh + 1]).toBe('git push origin HEAD:main');
+  });
+
+  test('a lock the install leaves unchanged gets no refresh commit', async () => {
+    const world = new FakeWorld();
+    const plan = prereleased(world);
+
+    await execute({ world, plan, mode: 'patch' });
+
+    expect(world.calls).toContain('bun install --lockfile-only --ignore-scripts');
+    expect(world.calls.some((call) => call.includes('refresh bun.lock'))).toBe(false);
+    expect(world.calls).not.toContain('git add -- bun.lock');
+  });
+
   test('a stable dates its version folder in the release commit of core-server, and in no other', async () => {
     const world = new FakeWorld();
     const plan = prereleased(world, '0.4.6-1', WITH_CORE);
@@ -941,14 +1039,14 @@ describe('ReleaseRun.checkManifest', () => {
   const check = (
     manifest: Record<string, unknown>,
     pending: string[] = [],
-    kind: 'prerelease' | 'stable' = 'prerelease',
+    track: 'prerelease' | 'stable' = 'prerelease',
   ) =>
     ReleaseRun.checkManifest({
       text: JSON.stringify(manifest),
       version: '0.4.6',
       siblings,
       pending: new Set(pending),
-      kind,
+      track,
     });
 
   test('is empty for a manifest that pins its siblings to the workspace and carries the target version', () => {

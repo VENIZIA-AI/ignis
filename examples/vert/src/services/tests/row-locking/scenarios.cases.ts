@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -13,7 +13,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 7] FOR UPDATE SKIP LOCKED - Skip already-locked rows');
 
-    const group = `LOCK_SKIP_${ParseUtility.getUID()}`;
+    const group = `LOCK_SKIP_${UuidHelper.getInstance().v4()}`;
 
     await repo.createAll({
       data: [
@@ -62,13 +62,19 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await tx1.rollback();
       } catch (rollbackError) {
-        this.context.logger.error('tx1 rollback failed: %s', (rollbackError as Error).message);
+        this.context.logger.error(
+          'tx1 rollback failed: %s',
+          Parser.toError({ error: rollbackError }).message,
+        );
       }
 
       try {
         await tx2.rollback();
       } catch (rollbackError) {
-        this.context.logger.error('tx2 rollback failed: %s', (rollbackError as Error).message);
+        this.context.logger.error(
+          'tx2 rollback failed: %s',
+          Parser.toError({ error: rollbackError }).message,
+        );
       }
 
       this.context.logger.error('[CASE 7] FAILED with error: %o', error);
@@ -76,7 +82,10 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await repo.deleteBy({ where: { group } });
       } catch (cleanupError) {
-        this.context.logger.error('Cleanup failed: %s', (cleanupError as Error).message);
+        this.context.logger.error(
+          'Cleanup failed: %s',
+          Parser.toError({ error: cleanupError }).message,
+        );
       }
     }
   }
@@ -88,7 +97,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 8] FOR UPDATE NOWAIT - Fail immediately when row locked');
 
-    const code = `LOCK_NOWAIT_${ParseUtility.getUID()}`;
+    const code = `LOCK_NOWAIT_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -121,7 +130,7 @@ export class ScenariosCases extends BaseTestCases {
       } catch (lockError) {
         this.context.logger.info(
           '[CASE 8] PASSED - NOWAIT correctly threw: %s',
-          (lockError as Error).message.substring(0, 80),
+          Parser.toError({ error: lockError }).message.substring(0, 80),
         );
       }
 
@@ -132,13 +141,19 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await tx1.rollback();
       } catch (rollbackError) {
-        this.context.logger.error('tx1 rollback failed: %s', (rollbackError as Error).message);
+        this.context.logger.error(
+          'tx1 rollback failed: %s',
+          Parser.toError({ error: rollbackError }).message,
+        );
       }
 
       try {
         await tx2.rollback();
       } catch (rollbackError) {
-        this.context.logger.error('tx2 rollback failed: %s', (rollbackError as Error).message);
+        this.context.logger.error(
+          'tx2 rollback failed: %s',
+          Parser.toError({ error: rollbackError }).message,
+        );
       }
 
       this.context.logger.error('[CASE 8] FAILED with error: %o', error);
@@ -146,7 +161,10 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await repo.deleteBy({ where: { code } });
       } catch (cleanupError) {
-        this.context.logger.error('Cleanup failed: %s', (cleanupError as Error).message);
+        this.context.logger.error(
+          'Cleanup failed: %s',
+          Parser.toError({ error: cleanupError }).message,
+        );
       }
     }
   }
@@ -158,7 +176,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 12] Lock and update - Read-modify-write with FOR UPDATE');
 
-    const code = `LOCK_UPDATE_${ParseUtility.getUID()}`;
+    const code = `LOCK_UPDATE_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -210,7 +228,10 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await repo.deleteBy({ where: { code } });
       } catch (cleanupError) {
-        this.context.logger.error('Cleanup failed: %s', (cleanupError as Error).message);
+        this.context.logger.error(
+          'Cleanup failed: %s',
+          Parser.toError({ error: cleanupError }).message,
+        );
       }
     }
   }
@@ -223,8 +244,8 @@ export class ScenariosCases extends BaseTestCases {
     const productRepo = this.context.productRepository;
     this.context.logCase('[CASE 13] Lock across multiple repositories in same transaction');
 
-    const configCode = `LOCK_MULTI_CFG_${ParseUtility.getUID()}`;
-    const productCode = `LOCK_MULTI_PRD_${ParseUtility.getUID()}`;
+    const configCode = `LOCK_MULTI_CFG_${UuidHelper.getInstance().v4()}`;
+    const productCode = `LOCK_MULTI_PRD_${UuidHelper.getInstance().v4()}`;
 
     await configRepo.create({
       data: { code: configCode, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -277,7 +298,10 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await configRepo.deleteBy({ where: { code: configCode } });
       } catch (configError) {
-        this.context.logger.error('Config cleanup failed: %s', (configError as Error).message);
+        this.context.logger.error(
+          'Config cleanup failed: %s',
+          Parser.toError({ error: configError }).message,
+        );
       }
 
       try {
@@ -286,7 +310,10 @@ export class ScenariosCases extends BaseTestCases {
           options: { force: true, shouldSkipDefaultFilter: true },
         });
       } catch (productError) {
-        this.context.logger.error('Product cleanup failed: %s', (productError as Error).message);
+        this.context.logger.error(
+          'Product cleanup failed: %s',
+          Parser.toError({ error: productError }).message,
+        );
       }
     }
   }
@@ -298,7 +325,7 @@ export class ScenariosCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 14] FOR SHARE allows concurrent readers');
 
-    const code = `LOCK_SHARE_CONC_${ParseUtility.getUID()}`;
+    const code = `LOCK_SHARE_CONC_${UuidHelper.getInstance().v4()}`;
 
     await repo.create({
       data: { code, group: 'LOCK_TEST', dataType: DataTypes.NUMBER, nValue: 100 },
@@ -341,13 +368,19 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await tx1.rollback();
       } catch (rollbackError) {
-        this.context.logger.error('tx1 rollback failed: %s', (rollbackError as Error).message);
+        this.context.logger.error(
+          'tx1 rollback failed: %s',
+          Parser.toError({ error: rollbackError }).message,
+        );
       }
 
       try {
         await tx2.rollback();
       } catch (rollbackError) {
-        this.context.logger.error('tx2 rollback failed: %s', (rollbackError as Error).message);
+        this.context.logger.error(
+          'tx2 rollback failed: %s',
+          Parser.toError({ error: rollbackError }).message,
+        );
       }
 
       this.context.logger.error('[CASE 14] FAILED with error: %o', error);
@@ -355,7 +388,10 @@ export class ScenariosCases extends BaseTestCases {
       try {
         await repo.deleteBy({ where: { code } });
       } catch (cleanupError) {
-        this.context.logger.error('Cleanup failed: %s', (cleanupError as Error).message);
+        this.context.logger.error(
+          'Cleanup failed: %s',
+          Parser.toError({ error: cleanupError }).message,
+        );
       }
     }
   }

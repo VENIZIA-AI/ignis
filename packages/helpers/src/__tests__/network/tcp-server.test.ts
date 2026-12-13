@@ -166,6 +166,8 @@ describe('NetworkTcpServer - lifecycle and client registry', () => {
     await connectClient({ port });
     const { id } = await connected.promise;
 
+    expect(id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+
     const client = server.getClient({ id });
     expect(client).toBeDefined();
     expect(client.id).toBe(id);

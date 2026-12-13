@@ -5,7 +5,7 @@ import { DEFAULT_MAX_LIMIT } from '@venizia/ignis-kernel';
 import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
 import { DefaultSearchRepository } from '@/search/core/repositories';
 import { SearchModes } from '@/search/core/repositories/common';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { FakeSearchDataSource } from './fake-search-connector';
 
 /**
@@ -23,7 +23,7 @@ import { FakeSearchDataSource } from './fake-search-connector';
  * because the engine refuses it. This only bounds the capability the branch adds.
  */
 
-@model({ type: 'entity', tableName: 'ceiling_default' })
+@model({ type: 'entity', name: 'ceiling_default' })
 class DefaultCeilingDocument extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({
     name: 'ceiling_default',
@@ -34,7 +34,7 @@ class DefaultCeilingDocument extends BaseSearchEntity {
 /** A model that genuinely needs bigger pages says so, and is taken at its word. */
 @model({
   type: 'entity',
-  tableName: 'ceiling_raised',
+  name: 'ceiling_raised',
   settings: { query: { limit: { max: 5000 } } },
 })
 class RaisedCeilingDocument extends BaseSearchEntity {
@@ -47,7 +47,7 @@ class RaisedCeilingDocument extends BaseSearchEntity {
 /** The override goes DOWN as readily as up - a model may be stricter than the framework default. */
 @model({
   type: 'entity',
-  tableName: 'ceiling_lowered',
+  name: 'ceiling_lowered',
   settings: { query: { limit: { max: 25 } } },
 })
 class LoweredCeilingDocument extends BaseSearchEntity {
@@ -68,7 +68,7 @@ describe('page-size ceiling - the framework default', () => {
   test(`a model declaring no query.limit.max gets ${DEFAULT_MAX_LIMIT}`, async () => {
     const { repository, connector } = buildRepository(DefaultCeilingDocument);
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: repository.find({ filter: { limit: DEFAULT_MAX_LIMIT + 1 } }),
       message: /exceeds this model's limit/,
     });
@@ -108,7 +108,7 @@ describe('page-size ceiling - a model overrides it in both directions', () => {
   test('a raised ceiling is still a ceiling', async () => {
     const { repository } = buildRepository(RaisedCeilingDocument);
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: repository.find({ filter: { limit: 5001 } }),
       message: /maximum: 5000/,
     });
@@ -117,7 +117,7 @@ describe('page-size ceiling - a model overrides it in both directions', () => {
   test('maxLimit lowers the ceiling below the framework default', async () => {
     const { repository } = buildRepository(LoweredCeilingDocument);
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: repository.find({ filter: { limit: 100 } }),
       message: /maximum: 25/,
     });
@@ -128,7 +128,7 @@ describe('page-size ceiling - it applies wherever a caller-supplied limit reache
   test('find() is bounded', async () => {
     const { repository } = buildRepository(DefaultCeilingDocument);
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: repository.find({ filter: { limit: 2000 } }),
       message: /exceeds this model's limit/,
     });
@@ -138,7 +138,7 @@ describe('page-size ceiling - it applies wherever a caller-supplied limit reache
   test('search() is bounded too - it is not a way around find()', async () => {
     const { repository } = buildRepository(DefaultCeilingDocument);
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: repository.search({
         mode: SearchModes.KEYWORD,
         query: 'shoe',

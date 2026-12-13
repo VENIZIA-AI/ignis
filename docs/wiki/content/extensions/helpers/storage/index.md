@@ -72,7 +72,7 @@ Every public method takes one options object with nested refs: a bucket is `{ na
 ### Choose and construct a backend
 
 ```typescript
-import { applicationEnvironment, DiskHelper } from '@venizia/ignis-helpers';
+import { AppEnvs, DiskHelper } from '@venizia/ignis-helpers';
 import { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 
 const disk = new DiskHelper({ basePath: './app_data/storage' });
@@ -80,8 +80,8 @@ const disk = new DiskHelper({ basePath: './app_data/storage' });
 // Any S3-compatible endpoint: AWS, Cloudflare R2, DigitalOcean Spaces, MinIO.
 const s3 = new BunS3Helper({
   endpoint: { default: 'http://localhost:9000' },
-  accessKey: applicationEnvironment.get('APP_ENV_S3_ACCESS_KEY'),
-  secretKey: applicationEnvironment.get('APP_ENV_S3_SECRET_KEY'),
+  accessKey: AppEnvs.get('APP_ENV_S3_ACCESS_KEY'),
+  secretKey: AppEnvs.get('APP_ENV_S3_SECRET_KEY'),
   region: 'us-east-1',
 });
 ```
@@ -171,7 +171,7 @@ cache.unset('counter'); // true - it was bound
 
 **Files:**
 
-- [`packages/helpers/src/modules/storage/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base.ts) - `BaseStorageHelper`
+- [`packages/helpers/src/modules/storage/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base/base.ts) - `BaseStorageHelper`
 - [`packages/helpers/src/modules/storage/bun-s3/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/helper.ts) - `BunS3Helper`
 - [`packages/helpers/src/modules/storage/disk/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/disk/helper.ts) - `DiskHelper`
 - [`packages/helpers/src/modules/storage/in-memory/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/in-memory/helper.ts) - `MemoryStorageHelper`

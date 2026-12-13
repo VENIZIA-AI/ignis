@@ -10,59 +10,59 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Layout: [monorepo layout](/overview/monorepo-layout.md).
 
-**1193 source files across 9 packages.**
+**1313 source files across 9 packages.**
 
-## boot  (27 source files)
+## boot  (29 source files)
 
 | Subsystem | Files |
 |---|---|
 | `bun/` | 8 |
 | `generator/` | 8 |
-| `build-info/` | 5 |
+| `build-info/` | 6 |
+| `clis/` | 2 |
 | `common/` | 2 |
 | `vite/` | 2 |
-| `clis/` | 1 |
 
-## connectors  (250 source files)
+## connectors  (248 source files)
 
 | Subsystem | Files |
 |---|---|
-| `relational/` | 143 |
-| `search/` | 84 |
-| `common/` | 7 |
-| `http/` | 7 |
-| `raw-sql/` | 5 |
+| `relational/` | 144 |
+| `search/` | 88 |
+| `common/` | 6 |
+| `http/` | 6 |
 | `testing/` | 3 |
 
-## core-server  (220 source files)
+## core-server  (246 source files)
 
 | Subsystem | Files |
 |---|---|
-| `components/` | 187 |
-| `base/` | 22 |
-| `utilities/` | 3 |
+| `components/` | 195 |
+| `base/` | 38 |
+| `utilities/` | 4 |
+| `testing/` | 3 |
 | `common/` | 2 |
 | `helpers/` | 2 |
-| `testing/` | 2 |
 | `connectors/` | 1 |
 
-## core-worker  (20 source files)
+## core-worker  (21 source files)
 
 | Subsystem | Files |
 |---|---|
 | `transport/` | 11 |
+| `envelope/` | 5 |
 | `applications/` | 4 |
-| `envelope/` | 4 |
 
-## dev-configs  (87 source files)
+## dev-configs  (128 source files)
 
 | Subsystem | Files |
 |---|---|
-| `linters/` | 41 |
-| `cli/` | 27 |
+| `linters/` | 57 |
+| `cli/` | 51 |
 | `checks/` | 11 |
 | `testing/` | 5 |
 | `compilers/` | 2 |
+| `common/` | 1 |
 
 ## filter  (10 source files)
 
@@ -71,26 +71,26 @@ generated:
 | `schemas/` | 5 |
 | `common/` | 4 |
 
-## helpers  (319 source files)
+## helpers  (369 source files)
 
 | Subsystem | Files |
 |---|---|
-| `modules/` | 284 |
-| `common/` | 18 |
-| `utilities/` | 13 |
+| `modules/` | 329 |
+| `common/` | 23 |
+| `utilities/` | 9 |
+| `registries/` | 3 |
 
-## inversion  (35 source files)
+## inversion  (36 source files)
 
 | Subsystem | Files |
 |---|---|
-| `modules/` | 29 |
+| `modules/` | 30 |
 | `common/` | 5 |
 
-## kernel  (225 source files)
+## kernel  (226 source files)
 
 | Subsystem | Files |
 |---|---|
-| `base/` | 187 |
-| `helpers/` | 23 |
+| `base/` | 192 |
+| `helpers/` | 22 |
 | `common/` | 8 |
-| `utilities/` | 3 |

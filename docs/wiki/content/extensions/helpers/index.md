@@ -21,6 +21,7 @@ Every peer dependency below is optional. You install one only when you use the h
 | [Socket.IO](./socket-io/) | Socket.IO server | You build a custom real-time feature | `socket.io` |
 | [WebSocket](./websocket/) | WebSocket server | You build a custom real-time feature | None |
 | [Storage](./storage/) | File storage | You read/write files to S3 or disk directly | none - the S3 backend uses Bun's own client |
+| [Numeric](./numeric/) | Exact decimals | You add, round or split amounts and a float would drift | None |
 | [Temporal](./temporal/) | Dates in a time zone | You parse, format, or add a month to a date in a named zone | None - you pass in your own date library |
 | [UID](./uid/) | Snowflake IDs | You need unique, sortable IDs | None |
 | [Worker Thread](./worker-thread/) | Worker pools | You move CPU-heavy work off the main thread | None |
@@ -49,11 +50,12 @@ this package that are already browser-safe.
 | Import from | Holds |
 |---|---|
 | `@venizia/ignis-helpers/common` | Constants and pure types: `HTTP`, `GRPC`, `TConstValue`, the duration and mime tables, the redaction helpers |
-| `@venizia/ignis-helpers/core` | Browser-safe runtime classes: `BaseHelper`, `RetryHelper`, `UrlPolicy`, `ECDH` and more (listed below the table) |
+| `@venizia/ignis-helpers/core` | Browser-safe runtime classes: `BaseHelper`, `RetryUtility`, `UrlPolicy`, `ECDH` and more (listed below the table) |
+| `@venizia/ignis-helpers/numeric` | `Numeric`, `NumericRounding`, `NumericAllocation` and `NumericAllocationTie` alone - see [Numeric](./numeric/) |
 | `@venizia/ignis-helpers/temporal` | `TemporalHelper` and its adapters alone |
 | `@venizia/ignis-helpers/uuid` | `UuidV4Generator`, `UuidV5Generator`, `UuidV7Generator` and `UuidHelper` alone - see [UID](./uid/) |
 
-`/core` holds `BaseHelper`, the error module, `RetryHelper`, `TemporalHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `UrlPolicy`, `BuildInfoRegistry`, `ProjectRootRegistry`, `ECDH` (with its base class `AbstractCryptoAlgorithm`), and the parse utilities.
+`/core` holds `BaseHelper`, the error module, `RetryUtility`, `TemporalHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `UrlPolicy`, `BuildInfoRegistry`, `ProjectRootRegistry`, `ECDH` (with its base class `AbstractCryptoAlgorithm`), and the parse utilities.
 
 Import one of them when your code has to bundle for a browser.
 
@@ -62,12 +64,12 @@ node builtins - `node:fs`, `node:net`, `node:tls`, `node:worker_threads` among t
 bundles both entry points for a browser target and fails if that ever changes.
 
 `/core` is hand-curated one symbol at a time, never `export *` from a module barrel. `./modules/env`
-carries `applicationEnvironment`, which reads `process.env`, so only `EnvironmentNames` crosses over.
-`UrlPolicy` crosses, its `UrlIngest` sibling does not, because `UrlIngest` reaches `node:dns`.
+carries `AppEnvs`, which reads `process.env`, so only `EnvironmentNames` crosses over.
+`UrlPolicy` crosses, its `UrlGuard` sibling does not, because `UrlGuard` reaches `node:dns`.
 
 ```typescript
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { RetryHelper } from '@venizia/ignis-helpers/core';
+import { RetryUtility } from '@venizia/ignis-helpers/core';
 ```
 
 ## See also

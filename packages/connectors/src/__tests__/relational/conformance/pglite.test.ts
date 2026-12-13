@@ -4,12 +4,13 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { IConformanceHarness } from './repository-conformance';
 import { runRepositoryConformance } from './repository-conformance';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * The model registry is a process-wide singleton keyed by table name, so a name shared with the
@@ -27,13 +28,13 @@ const conformanceTable = pgTable(TABLE_NAME, {
   metadata: jsonb('metadata'),
 });
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
 class ConformanceEntity extends BasePostgresEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_ScopedConformanceEntity`,
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
@@ -41,7 +42,6 @@ class ConformanceEntity extends BasePostgresEntity {
   },
 })
 class ScopedConformanceEntity extends BasePostgresEntity {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = conformanceTable;
 }
 
@@ -56,15 +56,15 @@ class ConformancePostgresDataSource extends BasePostgresDataSource<
     super({
       name: ConformancePostgresDataSource.name,
       config: {},
-      schema: { [ConformanceEntity.TABLE_NAME]: conformanceTable },
+      schema: { [TABLE_NAME]: conformanceTable },
     });
 
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -86,7 +86,7 @@ let dataSource: ConformancePostgresDataSource;
 let harness: IConformanceHarness<IDatabaseTransaction>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`

@@ -2,8 +2,8 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { PACKAGE_ROOT } from '../package-root';
-import { SpawnHelper } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root';
+import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /**
  * Two bundler behaviors this package must survive, both proved with the `bun build` CLI in a
@@ -28,7 +28,7 @@ const runBundled = async (opts: {
   await writeFile(entryPath, opts.entrySource);
 
   // cwd is the package: the barrel's `@/` imports resolve through this package's tsconfig.
-  const build = SpawnHelper.spawnSyncBounded({
+  const build = SpawnUtility.spawnSyncBounded({
     cmd: ['bun', 'build', '--target=bun', entryPath, '--outfile', outfile],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',
@@ -42,7 +42,7 @@ const runBundled = async (opts: {
   const inherited = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => key !== 'NODE_ENV'),
   );
-  const run = SpawnHelper.spawnSyncBounded({
+  const run = SpawnUtility.spawnSyncBounded({
     cmd: ['bun', outfile],
     cwd: probeDirectory,
     env: { ...inherited, ...opts.env },
@@ -73,16 +73,17 @@ afterAll(async () => {
 });
 
 describe('the root barrel survives bun build', () => {
-  test('Environment, applicationEnvironment and LoggerFactory are defined in a bundle of the barrel', async () => {
+  test('Environment, AppEnvs, applicationEnvironment and LoggerFactory are defined in a bundle of the barrel', async () => {
     const result = await runBundled({
       name: 'barrel-exports',
       entrySource:
-        `import { Environment, applicationEnvironment, LoggerFactory } from ${JSON.stringify(BARREL_PATH)};\n` +
-        `console.log('RESULT:' + JSON.stringify({ production: Environment.PRODUCTION, applicationEnvironment: typeof applicationEnvironment, loggerFactory: typeof LoggerFactory }));\n`,
+        `import { Environment, AppEnvs, applicationEnvironment, LoggerFactory } from ${JSON.stringify(BARREL_PATH)};\n` +
+        `console.log('RESULT:' + JSON.stringify({ production: Environment.PRODUCTION, AppEnvs: typeof AppEnvs, applicationEnvironment: typeof applicationEnvironment, loggerFactory: typeof LoggerFactory }));\n`,
     });
 
     expect(JSON.parse(result)).toEqual({
       production: 'production',
+      AppEnvs: 'object',
       applicationEnvironment: 'object',
       loggerFactory: 'function',
     });

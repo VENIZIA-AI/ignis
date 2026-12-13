@@ -97,6 +97,16 @@ Compares a field against a value: equality, inequality, and ordering.
 **Edge cases:**
 - Same null behavior as `gt`: `{ lte: null }` matches no rows.
 
+## SQL operands
+
+In server code, an `eq` value or an `in` item can be a Drizzle `sql` fragment.
+
+Its comparison is written inside its own brackets, so an operand holding `or`, a trailing `--` comment or another operator stays one condition beside the other keys of the `where`.
+
+A plain value, a column and a parameter are written as they were.
+
+A request cannot send SQL: this applies to filters your own code builds.
+
 ## See also
 
 - [Filter System Overview](./) - the `filter` shape and the full `where` operator table
@@ -105,6 +115,6 @@ Compares a field against a value: equality, inequality, and ordering.
 
 **Files:**
 
-- [`packages/connectors/src/relational/postgres/repositories/dialect/query.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/dialect/query.ts) - `PostgresQueryOperators.FNS`, per-operator SQL builders
-- [`packages/connectors/src/relational/core/repositories/dialect/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/dialect/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
+- [`packages/connectors/src/relational/postgres/query/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/operators.ts) - `PostgresQueryOperators.FNS`, per-operator SQL builders
+- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, translates `TFilter` to Drizzle/SQL
 - [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `QueryOperators` constants

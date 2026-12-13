@@ -10,7 +10,7 @@ bun add -d @venizia/dev-configs oxlint oxlint-tsgolint eslint typescript
 ```
 
 `oxlint` (>=1.89.0), `oxlint-tsgolint` (>=7.0.2004), `eslint` (9 or 10),
-`typescript` (5 or 6) are optional peers. Install only the tools you use. Formatting is `bun fmt` (Bun 1.4.4 or newer), set in `bunfig.toml`: see [Formatting](#formatting). Keep the
+`typescript` (5 or 6) are optional peers. Install only the tools you use. Formatting is `bun fmt` (Bun 1.4 or newer), set in `bunfig.toml`: see [Formatting](#formatting). Keep the
 ESLint config `.mjs`: a TypeScript one (`.mts`) makes ESLint require `jiti`, one more dependency. A
 project that only wants the full ESLint preset installs `eslint` and skips the oxc tools.
 
@@ -104,7 +104,7 @@ Every IGNIS package and example does.
 | :--- | :--- |
 | `@venizia/dev-configs` | `/compilers` and `/linters`, re-exported. Not `/checks` or `/testing` |
 | `@venizia/dev-configs/compilers` | `BunCompiler` |
-| `@venizia/dev-configs/testing` | `RejectionHelper` (`rejectionOf`, `expectRejection`), `SpawnHelper` (`spawnSyncBounded`), `RepoTmp` (`findRoot`, `apply`) - test helpers (imports `bun:test`; tests only) |
+| `@venizia/dev-configs/testing` | `RejectionUtility` (`rejectionOf`, `expectRejection`), `SpawnUtility` (`spawnSyncBounded`), `RepoTmp` (`findRoot`, `apply`) - test helpers (imports `bun:test`; tests only) |
 | `@venizia/dev-configs/testing/tmpdir-preload` | A bunfig test preload: a bare `bun test` keeps its temp folders in the repository (calls `RepoTmp.apply()`) |
 | `@venizia/dev-configs/checks` | The engines behind `devz check <name>`: catalog, module cycles, purity, split report and the test-trimming checks. Bun-only tooling, never import it from browser code |
 | `@venizia/dev-configs/linters` | `oxlintConfigs`, `OxlintConfigs`, `BrowserOxlintConfigs`, `ReactOxlintConfigs`, `LintIgnore`, `namingConventionConfigs`, `reactNamingConventionConfigs`, `houseConfigs`, `reactHouseConfigs`, `eslintConfigs`, `paddingConfigs`, the rule classes and their types |
@@ -166,19 +166,24 @@ booleans. `BrowserOxlintConfigs.create()` and `ReactOxlintConfigs.create()` take
 `houseConfigs` is `namingConventionConfigs` plus the house rules oxlint cannot express, the four async style rules
 and the blank-line padding rules (`paddingConfigs`, below); `reactHouseConfigs` is the same over
 `reactNamingConventionConfigs`, plus the React rules. The house rules ship as the ESLint plugin
-`houseEslintPlugin`, registered as `venizia`:
+`houseEslintPlugin`, registered as `@venizia`:
 
 | Class | Rule | Default | What it enforces |
 | :--- | :--- | :--- | :--- |
-| `MaxParamsOwnRule` | `venizia/max-params-own` | `build({ max: 5 })` | A function we write takes at most `max` positional parameters. Not counted: an inline callback passed to a call or a JSX prop, a signature a declared type fixes, a constructor whose parameters are all `@inject`. A hook callback counts. |
-| `NoNewErrorRule` | `venizia/no-new-error` | `error` | Throw through `getError` (or an `ApplicationError`), never `new Error(...)` / `Error(...)`. Off in tests. |
-| `NoLeakedRenderRule` | `venizia/no-leaked-render` | `error`, in `reactHouseConfigs` only | A JSX child is drawn with `cond ? <X /> : null`, never `cond && <X />`, which draws `0` when `cond` is `0`. `--fix` rewrites it. `disabled={a && b}` is a value, not a child, and passes. |
-| `ConstClassValuesRule` | `venizia/const-class-values` | `warn` in both presets; `build({ severity, namePattern })` | V-C-08. A union of string literals in an exported declaration (a type alias, an interface member, a generic constraint, a parameter or return type) is a const class plus `TConstValue<typeof X>`. Not counted: `Pick`, `Omit`, `Extract`, `Exclude`, `Record` arguments and mapped-type keys, and a union with a non-string member. `namePattern` narrows it to exported type aliases whose name matches. Off in tests. |
+| `MaxParamsOwnRule` | `@venizia/max-params-own` | `build({ max: 5 })` | A function we write takes at most `max` positional parameters. Not counted: an inline callback passed to a call or a JSX prop, a signature a declared type fixes, a constructor whose parameters are all `@inject`. A hook callback counts. |
+| `NoNewErrorRule` | `@venizia/no-new-error` | `error` | Throw through `getError` (or an `ApplicationError`), never `new Error(...)` / `Error(...)`. Off in tests. |
+| `PreferFrameworkApiRule` | `@venizia/prefer-framework-api` | `build({ hooks: false })` in `houseConfigs`, `hooks: true` in `reactHouseConfigs` | A form the framework replaces, one row each. Anywhere in a file: `instanceof ApplicationError`, an `APP_ENV_` read of `process.env` a comparison of `AppEnvs.get(...)` with `'true'` or `'false'`, and a number conversion or a literal `??` fallback around `AppEnvs.get` / `getRequired` (in a package that depends on `@venizia/ignis*`); `defaultValue` also applies to blank values, returning the default instead of `''` or `0`, a member of `localStorage` / `sessionStorage` (`@venizia/ardor*`), a `localhost` URL used as a fallback. An assignment to a name of `process.env` and a `delete` of it pass. With `hooks`, in a component or a hook: the browser APIs `@venizia/ardor-react` wraps. Options `hooks`, `ignore` (row ids), `extra` (your rows: `{ id, match, message, dependsOn?, owner? }`, match `path`, `member`, `selector`, `literal` or `import`). Message only. Off in tests. An entry that sets options replaces the earlier ones, so state `hooks` again.. `localhost-url` skips `vite.config.*` and `.configs/builders/**`, a dev tool's own configuration |
+| `NamingConventionRule` (type names) | `@typescript-eslint/naming-convention` | `error` | Also: a type alias starts with `T` or ends with `Type`, and an interface starts with `I`; `ValueOptional`, `ValueOptionalExcept` and `PGliteCRUDRepository` (a type that shares its name with a class value) keep their names, and so do the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`), listed by name because the rule cannot see where an interface is declared. Another name passes through an `extraSelectors` entry with a `filter` and `format: null`. |
+| `TypedRouteContextRule` | `@venizia/typed-route-context` | `error` | A route handler left unchecked: a config declared as `IAuthRouteConfig` instead of `satisfies`, `valid<T>()` on a context typed from its route, a `TContextOf` that names another route than the decorator or the handler that forwards to it. Syntax only |
+| `PreferHttpMethodRule` | `@venizia/prefer-http-method` | `error` | A method written by hand (`'get'`) in a route config, a request or a `method` / `verb` variable is `HTTP.Methods.GET`; autofix for the exact lowercase value; only in a project depending on an IGNIS package; off in tests; option `source` |
+| `ZodSchemaConventionRule` | `@venizia/zod-schema-convention` | `error` | A zod schema const is PascalCase ending in `Schema`; a type inferred from `XSchema` is `TX` or `XType` (`TXInput` / `TXOutput` for two); a number after the suffix stays with the name (`lateOrderSchema2` is `LateOrder2Schema`). In every file, `z.object().strict()` is `z.strictObject()` (fixed when the call has no argument and no comment) and `.passthrough()` is refused. `.passthrough()` is reported only where the file proves the schema is zod's (a chain or a local const that starts at an import of zod), so one on an imported schema passes. In `strictPaths`, an object is `z.strictObject`; in `noAnyPaths`, no `z.any()`; in `noCoercePaths`, no `z.coerce`. Options `schemaName`, `typeName`, `strictCall`, `noPassthrough`, `strictPaths`, `noAnyPaths`, `noCoercePaths` (globs from the working directory), `ignoreTests`, `ignore` (names the two name checks leave alone). Schemas are recognised file by file, without types: an imported schema under a name that does not end in `Schema`, `this.x.extend`, a factory's result and a schema held in an object are not followed. A schema of another library imported under a name ending in `Schema` (yup, mongoose) and derived with a method of the same name (`.pick`, `.omit`, ...) is reported: list it in `ignore`. `devz codemod zod-schema-names` fixes the two name checks. |
+| `NoLeakedRenderRule` | `@venizia/no-leaked-render` | `error`, in `reactHouseConfigs` only | A JSX child is drawn with `cond ? <X /> : null`, never `cond && <X />`, which draws `0` when `cond` is `0`. `--fix` rewrites it. `disabled={a && b}` is a value, not a child, and passes. |
+| `ConstClassValuesRule` | `@venizia/const-class-values` | `warn` in both presets; `build({ severity, namePattern })` | V-C-08. A union of string literals in an exported declaration (a type alias, an interface member, a generic constraint, a parameter or return type) is a const class plus `TConstValue<typeof X>`. Not counted: `Pick`, `Omit`, `Extract`, `Exclude`, `Record` arguments and mapped-type keys, and a union with a non-string member. `namePattern` narrows it to exported type aliases whose name matches. Off in tests. |
 | `@typescript-eslint/consistent-type-assertions` | `assertionStyle: never` | `warn` in both presets | V-C-10. `as X`, `as any` and `as unknown as X` warn; `as const` and `satisfies` do not. Off in tests. |
 
 `const-class-values` and the cast rule only warn, so adopting them never fails a lint. Raise one to an error
 with `[ConstClassValuesRule.NAME]: ConstClassValuesRule.build({ severity: 'error' })`. The 5-parameter
-limit (V-C-02) is `venizia/max-params-own`, an error.
+limit (V-C-02) is `@venizia/max-params-own`, an error.
 
 #### Blank-line padding
 
@@ -266,7 +271,7 @@ conventions, `curly`, the padding rules, plus these IGNIS rules (the node-protoc
 | `@typescript-eslint/no-explicit-any` | `off` |
 | `@typescript-eslint/ban-ts-comment` | `error` - `@ts-expect-error` with a description is still allowed |
 | `@typescript-eslint/no-namespace` | `error` |
-| `venizia/no-unbraced-case` | `error` - the ESLint twin of `unicorn/switch-case-braces` (`always`); the fix wraps the statements in `{ }` |
+| `@venizia/no-unbraced-case` | `error` - the ESLint twin of `unicorn/switch-case-braces` (`always`); the fix wraps the statements in `{ }` |
 
 ### BrowserOxlintConfigs
 
@@ -311,9 +316,9 @@ decision (`click-events-have-key-events`, `no-static-element-interactions`,
 
 | Rule | What it enforces |
 | :--- | :--- |
-| `venizia/no-leaked-render` | See the table above. On JSX files |
-| `venizia/no-async-hook-callback` | A hook never gets an async function. On all source files |
-| `venizia/effect-cleanup-consistency` | An effect callback returns a cleanup on every path or on none. On all source files |
+| `@venizia/no-leaked-render` | See the table above. On JSX files |
+| `@venizia/no-async-hook-callback` | A hook never gets an async function. On all source files |
+| `@venizia/effect-cleanup-consistency` | An effect callback returns a cleanup on every path or on none. On all source files |
 
 The presets start strict. An application that wants less overrides the rule after the preset:
 
@@ -406,8 +411,8 @@ The codemods are `drop-redundant-casts` (removes `as X` casts the compiler no lo
 `const-classes` (turns a string-literal union into a const class), `async-style` (applies the async style
 fixers and lists the rest), `namespace-functions` (moves calls of a function that moved into a class to the
 class form), `connector-imports` (moves `@venizia/ignis/<connector sub-path>` imports to
-`@venizia/ignis-connectors`) and `env-get` (strips the type arguments of `applicationEnvironment.get()`
-for the string-reading `get()`; the receiver is a name the call's scope resolves to an import of `applicationEnvironment` or `AppEnvs` from the store module, or a const initialised from one; every other `get<...>(key)` call is listed as skipped, and a call it cannot place as manual, with its file and line) and `any-aliases` (replaces the removed `AnyType` and `AnyObject` aliases by what they stood for, `any` and `Record<string | symbol | number, any>`, so no type changes, and drops them from the imports; `--strict` writes `unknown` and `Record<string, unknown>` instead; it reads imports from `@venizia/ignis`, `-helpers`, `-inversion`, and from `@venizia/ardor` and `-kernel`, which re-exported them).
+`@venizia/ignis-connectors`), `class-renames` (renames the classes IGNIS renamed, such as `RejectionHelper` to `RejectionUtility`, at the import and every use), `public-names` (renames `ValueOf` and `ValueOrPromise` to `TValueOf` and `TValueOrPromise`, `TConstructor` to `TClass` and `TAbstractConstructor` to `TAbstractClass`, moves a call of a type guard function such as `isPromiseLike` to the static method of its class, and moves the members of `ParseUtility`, `RecordUtility` and `ErrorUtility` to `Parser` and `HrTimeUtility.getSeconds` to `PerformanceUtility`; it lists a guard function used as a value, the members that did not move, a member assigned or deleted (a member of `Parser` is read-only) and a class or a removed member taken out by destructuring, for you; no `--reverse`), `typed-route-context` (writes a config declared as `IAuthRouteConfig` with `satisfies` where it can prove that safe and lists the rest, then types a route handler's context from its route config with `TContextOf` and drops the `valid()` type arguments there) and `env-get` (strips the type arguments of `AppEnvs.get()`
+for the string-reading `get()`; the receiver is a name the call's scope resolves to an import of `applicationEnvironment` or `AppEnvs` from the store module, or a const initialised from one; every other `get<...>(key)` call is listed as skipped, and a call it cannot place as manual, with its file and line), `function-to-arrow` (writes a `function` declaration as an arrow and lists, with the reason, each one it leaves), `zod-schema-names` (renames the schema consts and inferred types `@venizia/zod-schema-convention` reports, with every reference, and lists what it cannot rename safely), `binding-keys` (writes the raw binding keys of `get`, `bind`, `@inject` and the like as `BindingKeys.build<T>({ key })`, for the call the TypeScript checker resolves to the framework's container; run it from the project root, with the dependencies installed), `execution-class` (turns `PromiseUtility` into `Execution`: `executeWithLimit` is `withLimit`, `voidExecution` is `fireAndForget`; `--reverse` undoes it), `execution-scope` (turns an application's own scope helpers into `Execution.run`, from a `--map <file.json>` that names them), `async-context` (removes `asyncContext: { enable }` from an application config and lists what it leaves) and `any-aliases` (replaces the removed `AnyType` and `AnyObject` aliases by what they stood for, `any` and `Record<string | symbol | number, any>`, so no type changes, and drops them from the imports; `--strict` writes `unknown` and `Record<string, unknown>` instead; it reads imports from `@venizia/ignis`, `-helpers`, `-inversion`, and from `@venizia/ardor` and `-kernel`, which re-exported them).
 
 ## Where it sits
 

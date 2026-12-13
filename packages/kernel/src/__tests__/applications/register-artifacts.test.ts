@@ -3,19 +3,20 @@ import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/
 import { BaseComponent } from '@/base/components';
 import type { IDataSource } from '@/base/datasources';
 import { component, provide, service } from '@/base/metadata';
-import type { IRepository } from '@/base/repositories';
+import type { IBaseRepository } from '@/base/repositories';
 import type { IService } from '@/base/services';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes } from '@/helpers/inversion';
-import type { TClass, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
+import { BindingKeys } from '@/helpers/inversion';
 
 class RecordingApplication extends RestApplication {
   readonly calls: string[] = [];
   runMode = 'startup';
 
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'register-artifacts-app', version: '0.0.0', description: '' };
   }
 
@@ -37,7 +38,7 @@ class RecordingApplication extends RestApplication {
     return super.component(target);
   }
 
-  override repository<Base extends IRepository>(target: TClass<Base>) {
+  override repository<Base extends IBaseRepository>(target: TClass<Base>) {
     this.calls.push(`repository:${target.name}`);
 
     return super.repository(target);
@@ -69,7 +70,7 @@ class Cmp extends BaseComponent {
     super({ scope: Cmp.name });
   }
 
-  override binding(): ValueOrPromise<void> {}
+  override binding(): TValueOrPromise<void> {}
 }
 class Svc {}
 class Ctl {}
@@ -156,34 +157,43 @@ describe('RestApplication.registerArtifacts', () => {
         super({ scope: OptionsComponent.name });
       }
 
-      @provide({ key: 'options.greeting' })
+      @provide({ key: BindingKeys.build<unknown>({ key: 'options.greeting' }) })
       greeting(): { text: string } {
         OptionsComponent.built += 1;
 
         return { text: 'hello' };
       }
 
-      @provide({ key: 'options.stamp', scope: BindingScopes.TRANSIENT })
+      @provide({
+        key: BindingKeys.build<unknown>({ key: 'options.stamp' }),
+        scope: BindingScopes.TRANSIENT,
+      })
       stamp(): { at: number } {
         return { at: performance.now() };
       }
 
-      override binding(): ValueOrPromise<void> {}
+      override binding(): TValueOrPromise<void> {}
     }
     const application = buildApplication();
 
     await application.registerArtifacts({ components: [OptionsComponent] });
 
     expect(OptionsComponent.built).toBe(0);
-    expect(application.get<{ text: string }>({ key: 'options.greeting' })).toEqual({
+    expect(
+      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+    ).toEqual({
       text: 'hello',
     });
-    expect(application.get<{ text: string }>({ key: 'options.greeting' })).toBe(
-      application.get<{ text: string }>({ key: 'options.greeting' }),
+    expect(
+      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
+    ).toBe(
+      application.get({ key: BindingKeys.build<{ text: string }>({ key: 'options.greeting' }) }),
     );
     expect(OptionsComponent.built).toBe(1);
-    expect(application.get<{ at: number }>({ key: 'options.stamp' })).not.toBe(
-      application.get<{ at: number }>({ key: 'options.stamp' }),
+    expect(
+      application.get({ key: BindingKeys.build<{ at: number }>({ key: 'options.stamp' }) }),
+    ).not.toBe(
+      application.get({ key: BindingKeys.build<{ at: number }>({ key: 'options.stamp' }) }),
     );
   });
 
@@ -196,7 +206,9 @@ describe('RestApplication.registerArtifacts', () => {
     await application.registerArtifacts({ controllers: [Second, First] });
 
     expect(
-      application.findByTag({ tag: BindingNamespaces.CONTROLLER }).map((binding) => binding.key),
+      application
+        .findByTag({ tag: BindingNamespaces.CONTROLLER })
+        .map((binding) => String(binding.key)),
     ).toEqual([`${BindingNamespaces.CONTROLLER}.First`, `${BindingNamespaces.CONTROLLER}.Second`]);
   });
 });

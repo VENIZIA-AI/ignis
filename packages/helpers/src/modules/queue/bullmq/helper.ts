@@ -1,13 +1,38 @@
+import type { TValueOrPromise } from '@/common';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { type IRedisHelper, RedisDefaults, type TRedisClient } from '@/modules/redis';
-import { ErrorUtility } from '@/utilities/error.utility';
+import { Parser } from '@/modules/parser';
 import { ModuleUtility } from '@/utilities/module.utility';
-import type { Job, Processor, Queue, QueueOptions, Worker, WorkerOptions } from 'bullmq';
+import type {
+  Job,
+  JobsOptions,
+  Processor,
+  Queue,
+  QueueOptions,
+  Worker,
+  WorkerOptions,
+} from 'bullmq';
 import { BullMQDefaults, BullQueueRoles, HookUtility, type TBullQueueRole } from '../common';
+import { ExecutionFrames } from '@/modules/execution';
+
+/** The key BullMQ stores in a job's `opts` for the metadata block: not the payload, so `job.data` is what the producer added. */
+const METADATA_OPTION = 'metadata';
+
+/** `Queue.add` for this helper's element and result types: BullMQ resolves its name and data types through conditional types, so they are read off the method. */
+type TQueueAdd<TElement, TResult> = Queue<TElement, TResult>['add'];
+
+/** What `onWorkerData` is told beside the job: the metadata the producer's helper stamped, `undefined` for a job added without one. */
+export interface IBullMQJobContext<TMetadata extends object = Record<string, unknown>> {
+  metadata: TMetadata | undefined;
+}
 
 /** Options for {@link BullMQHelper}. `role` decides whether a `Queue` or a `Worker` is built. */
-export interface IBullMQOptions<TQueueElement = unknown, TQueueResult = unknown> {
+export interface IBullMQOptions<
+  TQueueElement = unknown,
+  TQueueResult = unknown,
+  TMetadata extends object = Record<string, unknown>,
+> {
   queueName: string;
   identifier: string;
   role: TBullQueueRole;
@@ -27,12 +52,28 @@ export interface IBullMQOptions<TQueueElement = unknown, TQueueResult = unknown>
    */
   lockDuration?: number;
 
+  /**
+   * The prefix of every Redis key of the queue, on the Queue AND the Worker so they cannot disagree. Opt-in: unset is BullMQ's own
+   * `bull`, so no key moves. A `queueOptions.prefix` or `workerOptions.prefix` that differs is refused. Switching it strands the
+   * waiting, failed and repeatable jobs and the job schedulers under the old prefix: see the queue helper's migration notes.
+   */
+  prefix?: string;
+
+  /**
+   * A block stamped on every job added through `add`, run on each add and stored in the job's `opts.metadata`, outside `job.data`.
+   * A throw fails the add; the answer must be a plain object. The worker reads it as `context.metadata`.
+   */
+  metadata?: () => TValueOrPromise<TMetadata>;
+
   /** Merged over the framework defaults, under the fields the helper owns (`connection`) - see `queueOptionsFor`. */
   queueOptions?: Omit<QueueOptions, 'connection'>;
   /** Merged under the fields the helper owns (`connection`, `concurrency`, `lockDuration`) - see `workerOptionsFor`. */
   workerOptions?: Omit<WorkerOptions, 'connection' | 'concurrency' | 'lockDuration'>;
 
-  onWorkerData?: (job: Job<TQueueElement, TQueueResult>) => Promise<TQueueResult>;
+  onWorkerData?: (
+    job: Job<TQueueElement, TQueueResult>,
+    context: IBullMQJobContext<TMetadata>,
+  ) => Promise<TQueueResult>;
   onWorkerDataCompleted?: (
     job: Job<TQueueElement, TQueueResult>,
     result: TQueueResult,
@@ -47,7 +88,11 @@ export interface IBullMQOptions<TQueueElement = unknown, TQueueResult = unknown>
  * Wraps a BullMQ `Queue` or `Worker` (per `role`) on one Redis connection.
  * Worker concurrency is `numberOfWorker`; `lockDuration` is in milliseconds.
  */
-export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> extends BaseHelper {
+export class BullMQHelper<
+  TQueueElement = unknown,
+  TQueueResult = unknown,
+  TMetadata extends object = Record<string, unknown>,
+> extends BaseHelper {
   protected queueName: string;
   protected role: TBullQueueRole;
   protected redisConnection: IRedisHelper;
@@ -61,7 +106,14 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
   protected queueOptions?: Omit<QueueOptions, 'connection'>;
   protected workerOptions?: Omit<WorkerOptions, 'connection' | 'concurrency' | 'lockDuration'>;
 
-  protected onWorkerData?: (job: Job<TQueueElement, TQueueResult>) => Promise<TQueueResult>;
+  protected prefix?: string;
+  protected metadata?: () => TValueOrPromise<TMetadata>;
+
+  protected onWorkerData?: (
+    job: Job<TQueueElement, TQueueResult>,
+    context: IBullMQJobContext<TMetadata>,
+  ) => Promise<TQueueResult>;
+
   protected onWorkerDataCompleted?: (
     job: Job<TQueueElement, TQueueResult>,
     result: TQueueResult,
@@ -77,7 +129,7 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
   /** Every duplicate this helper handed to BullMQ: BullMQ never quits a client it is given, so `close()` does. */
   private readonly duplicates: TRedisClient[] = [];
 
-  constructor(options: IBullMQOptions<TQueueElement, TQueueResult>) {
+  constructor(options: IBullMQOptions<TQueueElement, TQueueResult, TMetadata>) {
     super({ scope: BullMQHelper.name, identifier: options.identifier });
     const {
       queueName,
@@ -85,6 +137,8 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
       role,
       numberOfWorker = BullMQDefaults.NUMBER_OF_WORKER,
       lockDuration = BullMQDefaults.LOCK_DURATION_MS,
+      prefix,
+      metadata,
       queueOptions,
       workerOptions,
       onWorkerData,
@@ -101,6 +155,14 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
 
     this.numberOfWorker = numberOfWorker;
     this.lockDuration = lockDuration;
+
+    this.prefix = BullMQHelper.resolvePrefix({
+      identifier: this.identifier,
+      prefix,
+      queueOptions,
+      workerOptions,
+    });
+    this.metadata = metadata;
 
     this.queueOptions = queueOptions;
     this.workerOptions = workerOptions;
@@ -124,8 +186,93 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
       );
   }
 
-  static newInstance<T = unknown, R = unknown>(opts: IBullMQOptions<T, R>) {
-    return new BullMQHelper<T, R>(opts);
+  static newInstance<T = unknown, R = unknown, M extends object = Record<string, unknown>>(
+    opts: IBullMQOptions<T, R, M>,
+  ) {
+    return new BullMQHelper<T, R, M>(opts);
+  }
+
+  /** `prefix` as the helper keeps it: a non-empty string with no whitespace and no brace (a brace would move the cluster hash tag), the same on the Queue and the Worker; unset stays unset (BullMQ's `bull`). */
+  private static resolvePrefix(opts: {
+    identifier: string;
+    prefix?: string;
+    queueOptions?: Omit<QueueOptions, 'connection'>;
+    workerOptions?: Omit<WorkerOptions, 'connection' | 'concurrency' | 'lockDuration'>;
+  }): string | undefined {
+    const { identifier, prefix, queueOptions, workerOptions } = opts;
+
+    if (prefix === undefined) {
+      return undefined;
+    }
+
+    if (typeof prefix !== 'string' || prefix.length === 0 || /[\s{}]/.test(prefix)) {
+      throw getError({
+        message: `[BullMQHelper][${identifier}] Invalid prefix | value: ${JSON.stringify(prefix)} | it must be a non-empty string without whitespace or braces`,
+      });
+    }
+
+    for (const [name, other] of [
+      ['queueOptions.prefix', queueOptions?.prefix],
+      ['workerOptions.prefix', workerOptions?.prefix],
+    ]) {
+      if (other !== undefined && other !== prefix) {
+        throw getError({
+          message: `[BullMQHelper][${identifier}] ${name} (${other}) differs from prefix (${prefix}) | the helper owns the prefix of its Queue and Worker: set it once`,
+        });
+      }
+    }
+
+    return prefix;
+  }
+
+  /** The metadata a producer's helper stamped on `job`, or `undefined` for a job added without one (a raw `queue.add`, another producer). Not part of `job.data`. Returned as stored: its fields are not validated against `TMetadata`. */
+  static readMetadata<TMetadata extends object = Record<string, unknown>>(opts: {
+    job: Pick<Job, 'opts'> | undefined;
+  }): TMetadata | undefined {
+    const value = Reflect.get(Object(opts.job?.opts), METADATA_OPTION);
+
+    return value !== null && typeof value === 'object' && !Array.isArray(value) ? value : undefined;
+  }
+
+  /**
+   * Adds a job, stamped by the `metadata` option: the stamp goes to `opts.metadata`, and `data` is exactly what you pass (any shape). A direct
+   * `queue.add` is available and unstamped. Refuses `opts.metadata` from the caller (the stamp is the one source) and a stamp that is not an object.
+   */
+  async add(opts: {
+    name: Parameters<TQueueAdd<TQueueElement, TQueueResult>>[0];
+    data: Parameters<TQueueAdd<TQueueElement, TQueueResult>>[1];
+    opts?: JobsOptions;
+  }): ReturnType<TQueueAdd<TQueueElement, TQueueResult>> {
+    if (!this.queue) {
+      throw getError({
+        message: `[BullMQHelper][${this.identifier}] add needs a helper with role 'queue' | role: ${this.role}`,
+      });
+    }
+
+    if (opts.opts !== undefined && Reflect.has(opts.opts, METADATA_OPTION)) {
+      throw getError({
+        message: `[BullMQHelper][${this.identifier}] opts.metadata is stamped by the helper's metadata option | it is not set per call`,
+      });
+    }
+
+    const stamp = await this.metadata?.();
+
+    if (stamp === undefined) {
+      return this.queue.add(opts.name, opts.data, opts.opts);
+    }
+
+    if (stamp === null || typeof stamp !== 'object' || Array.isArray(stamp)) {
+      throw getError({
+        message: `[BullMQHelper][${this.identifier}] The metadata option must answer a plain object | got: ${Array.isArray(stamp) ? 'an array' : typeof stamp}`,
+      });
+    }
+
+    // BullMQ keeps an option key it does not know, and hands it back on `job.opts`; its type is closed, so the key is added by assignment.
+    return this.queue.add(
+      opts.name,
+      opts.data,
+      Object.assign({}, opts.opts, { [METADATA_OPTION]: stamp }),
+    );
   }
 
   /** Structural, never `instanceof`: ioredis is an optional peer, and a second copy fails `instanceof` anyway. */
@@ -179,11 +326,14 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
       .debug('Building queue options | Queue: %s | ID: %s', opts.queueName, this.identifier);
 
     return {
+      ...this.queueOptions,
+      // Merged key by key: a project's `{ attempts, backoff }` must not drop the clean-up defaults and let jobs pile up in Redis.
       defaultJobOptions: {
         removeOnComplete: true,
         removeOnFail: true,
+        ...this.queueOptions?.defaultJobOptions,
       },
-      ...this.queueOptions,
+      ...(this.prefix === undefined ? {} : { prefix: this.prefix }),
       connection: this.createConnection(),
     };
   }
@@ -216,6 +366,7 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
 
     return {
       ...this.workerOptions,
+      ...(this.prefix === undefined ? {} : { prefix: this.prefix }),
       connection: this.createConnection(),
       concurrency: this.numberOfWorker,
       lockDuration: this.lockDuration,
@@ -265,42 +416,58 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
     const queueName = this.resolveQueueName();
     this.worker = this.buildWorker({
       queueName,
-      processor: async (job) => {
-        if (this.onWorkerData) {
-          return this.onWorkerData(job);
-        }
+      // Each job starts from nothing: never the rights of whoever built the worker.
+      processor: ExecutionFrames.listener({
+        handler: async (job) => {
+          if (this.onWorkerData) {
+            return this.onWorkerData(job, {
+              metadata: BullMQHelper.readMetadata<TMetadata>({ job }),
+            });
+          }
 
-        const { id, name, data } = job;
-        this.logger
-          .for('onWorkerData')
-          .info(
-            'queue: %s | id: %s | name: %s | data: %j | ID: %s',
-            this.queueName,
-            id,
-            name,
-            data,
-            this.identifier,
-          );
+          const { id, name, data } = job;
+          this.logger
+            .for('onWorkerData')
+            .info(
+              'queue: %s | id: %s | name: %s | data: %j | ID: %s',
+              this.queueName,
+              id,
+              name,
+              data,
+              this.identifier,
+            );
 
-        return undefined as TQueueResult;
-      },
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a worker with no `onWorkerData` answers nothing, whatever result type the queue declares
+          return undefined as TQueueResult;
+        },
+      }),
     });
 
-    this.worker.on('completed', (job, result) => {
-      HookUtility.invoke({
-        logger: this.logger,
-        scope: 'worker-completed',
-        execution: () => this.onWorkerDataCompleted?.(job, result),
-      });
-    });
+    this.worker.on(
+      'completed',
+      ExecutionFrames.listener({
+        handler: (job, result) => {
+          HookUtility.invoke({
+            logger: this.logger,
+            scope: 'worker-completed',
+            execution: () => this.onWorkerDataCompleted?.(job, result),
+          });
+        },
+      }),
+    );
 
-    this.worker.on('failed', (job, reason) => {
-      HookUtility.invoke({
-        logger: this.logger,
-        scope: 'worker-failed',
-        execution: () => this.onWorkerDataFail?.(job, reason),
-      });
-    });
+    this.worker.on(
+      'failed',
+      ExecutionFrames.listener({
+        handler: (job, reason) => {
+          HookUtility.invoke({
+            logger: this.logger,
+            scope: 'worker-failed',
+            execution: () => this.onWorkerDataFail?.(job, reason),
+          });
+        },
+      }),
+    );
 
     // An 'error' event without a listener is re-thrown by EventEmitter - a Redis hiccup would take the whole process down.
     this.worker.on('error', (error) => {
@@ -336,6 +503,10 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
         this.configureWorker();
         break;
       }
+      default: {
+        // `isValid` above refused every other role.
+        break;
+      }
     }
   }
 
@@ -365,7 +536,7 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
       this.logger
         .for(this.close.name)
         .error('Error closing BullMQ worker: %s | ID: %s', error, this.identifier);
-      failures.push(ErrorUtility.toError({ error }).message);
+      failures.push(Parser.toError({ error }).message);
     }
 
     try {
@@ -374,7 +545,7 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
       this.logger
         .for(this.close.name)
         .error('Error closing BullMQ queue: %s | ID: %s', error, this.identifier);
-      failures.push(ErrorUtility.toError({ error }).message);
+      failures.push(Parser.toError({ error }).message);
     }
 
     for (const connection of this.duplicates.splice(0)) {
@@ -384,7 +555,7 @@ export class BullMQHelper<TQueueElement = unknown, TQueueResult = unknown> exten
         this.logger
           .for(this.close.name)
           .error('Error closing the BullMQ connection: %s | ID: %s', error, this.identifier);
-        failures.push(ErrorUtility.toError({ error }).message);
+        failures.push(Parser.toError({ error }).message);
       }
     }
 

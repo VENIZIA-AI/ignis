@@ -1,6 +1,6 @@
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { RelationalDialects } from '../drivers';
 import type { IRelationalDriver } from '../drivers';
+import { CommitOutcomes, RelationalDialects } from '../drivers';
 
 /** One migration to apply. `sql` may hold several statements separated by `--> statement-breakpoint`, as `drizzle-kit generate` writes them. */
 export interface IMigration {
@@ -53,8 +53,8 @@ export class RelationalMigrationRunner extends BaseHelper {
   /** `undefined` is the engine's default schema: the table is then written unqualified, as it always was. */
   private readonly ledgerSchema: string | undefined;
 
-  /** Set when a ROLLBACK itself fails, so the connection is destroyed rather than pooled. */
-  private isSessionPoisoned = false;
+  /** The connections whose BEGIN or ROLLBACK failed: each is destroyed rather than pooled. */
+  private readonly poisonedConnections = new WeakSet<object>();
 
   constructor(opts: {
     driver: IRelationalDriver<unknown>;
@@ -205,7 +205,7 @@ export class RelationalMigrationRunner extends BaseHelper {
         logger.info('Applied migration | name: %s', migration.name);
       }
     } finally {
-      connection.release({ destroy: this.isSessionPoisoned });
+      connection.release({ destroy: this.poisonedConnections.has(connection) });
     }
   }
 
@@ -273,11 +273,18 @@ export class RelationalMigrationRunner extends BaseHelper {
   }): Promise<void> {
     const { connection, label, work } = opts;
 
-    await connection.execute({ statement: 'BEGIN' });
+    try {
+      await connection.execute({ statement: 'BEGIN' });
+    } catch (error) {
+      // The session's state after a failed BEGIN is unknown.
+      this.poisonedConnections.add(connection);
+      throw error;
+    }
 
     try {
       await work();
-      await connection.execute({ statement: 'COMMIT' });
+      const committed = await connection.execute({ statement: 'COMMIT' });
+      CommitOutcomes.assertCommitted({ result: committed });
     } catch (error) {
       this.logger
         .for(this.transact.name)
@@ -289,7 +296,7 @@ export class RelationalMigrationRunner extends BaseHelper {
       try {
         await connection.execute({ statement: 'ROLLBACK' });
       } catch (rollbackError) {
-        this.isSessionPoisoned = true;
+        this.poisonedConnections.add(connection);
         this.logger
           .for(this.transact.name)
           .error('Rollback failed | name: %s | error: %s', label, rollbackError);

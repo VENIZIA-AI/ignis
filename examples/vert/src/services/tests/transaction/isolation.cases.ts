@@ -1,5 +1,5 @@
 import { IsolationLevels } from '@venizia/ignis-connectors/postgres';
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -15,7 +15,7 @@ export class IsolationCases extends BaseTestCases {
       '[CASE 4] Read within Transaction - Uncommitted data visible in transaction',
     );
 
-    const code = `TX_READ_WITHIN_${ParseUtility.getUID()}`;
+    const code = `TX_READ_WITHIN_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -85,7 +85,7 @@ export class IsolationCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 9] Isolation Level - SERIALIZABLE');
 
-    const code = `TX_SERIALIZABLE_${ParseUtility.getUID()}`;
+    const code = `TX_SERIALIZABLE_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction({
       isolationLevel: IsolationLevels.SERIALIZABLE,
     });
@@ -127,7 +127,7 @@ export class IsolationCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 12] Concurrent Transactions on Same Data');
 
-    const code = `TX_CONCURRENT_${ParseUtility.getUID()}`;
+    const code = `TX_CONCURRENT_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create initial record
@@ -203,13 +203,19 @@ export class IsolationCases extends BaseTestCases {
         try {
           await tx1.rollback();
         } catch (rollbackError) {
-          this.context.logger.error('tx1 rollback failed: %s', (rollbackError as Error).message);
+          this.context.logger.error(
+            'tx1 rollback failed: %s',
+            Parser.toError({ error: rollbackError }).message,
+          );
         }
 
         try {
           await tx2.rollback();
         } catch (rollbackError) {
-          this.context.logger.error('tx2 rollback failed: %s', (rollbackError as Error).message);
+          this.context.logger.error(
+            'tx2 rollback failed: %s',
+            Parser.toError({ error: rollbackError }).message,
+          );
         }
 
         throw error;
@@ -222,7 +228,10 @@ export class IsolationCases extends BaseTestCases {
       try {
         await repo.deleteBy({ where: { group: 'TX_CONCURRENT_TEST' } });
       } catch (cleanupError) {
-        this.context.logger.error('Cleanup failed: %s', (cleanupError as Error).message);
+        this.context.logger.error(
+          'Cleanup failed: %s',
+          Parser.toError({ error: cleanupError }).message,
+        );
       }
     }
   }
@@ -263,7 +272,7 @@ export class IsolationCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[CASE 19] Transaction With Count and Exists Operations');
 
-    const group = `TX_COUNT_EXISTS_${ParseUtility.getUID()}`;
+    const group = `TX_COUNT_EXISTS_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -320,7 +329,10 @@ export class IsolationCases extends BaseTestCases {
       try {
         await transaction.rollback();
       } catch (rollbackError) {
-        this.context.logger.error('Rollback failed: %s', (rollbackError as Error).message);
+        this.context.logger.error(
+          'Rollback failed: %s',
+          Parser.toError({ error: rollbackError }).message,
+        );
       }
 
       this.context.logger.error('[CASE 19] FAILED with error: %o', error);

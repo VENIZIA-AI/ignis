@@ -1,6 +1,6 @@
 import { ErrorPrettier, LoggerFactory } from '@venizia/ignis-helpers';
 import type { Context } from 'hono';
-import { getConnInfo } from 'hono/bun';
+import { getConnInfo } from '@hono/bun';
 
 export class NetworkUtility {
   private static readonly logger = LoggerFactory.getLogger(['getIncomingIp']);

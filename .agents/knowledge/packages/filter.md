@@ -32,7 +32,7 @@ with no keys). `TRow<T, R, F>` is `R` when the caller named it (`find<MyRow>`), 
 abstract repository, the relational, soft-deletable and search repositories and `HttpRepository`
 share the `find<R = unknown, const F extends TFields<T>>` shape, so an override with the old
 `<R = E>` shape stops compiling and a generic caller (`findById<DataObject>`) needs a cast. A field
-list kept in a constant needs `as const`. Pinned by `kernel/src/__tests__/repository-typed-fields.ts`.
+list kept in a constant needs `as const`. Pinned by `kernel/src/__tests__/repositories/repository-typed-fields.ts`.
 
 `Sorts.parseEntry(opts: { entry: string }): TParsedOrderEntry` (`common/operators.ts`) - the one parser
 every relational and search dialect now shares for a `'field'`/`'field ASC|DESC'` order entry, and the
@@ -99,7 +99,7 @@ type-checked: `'metadata.rank sideways'` satisfies the type, and the runtime ord
 rejects it.
 
 **One narrow, branded exception: `TIsoTimestamp`.** `connectors`' `isoTimestamp` column
-(`relational/{postgres,sqlite}/models/common/columns.ts`) reads back as `string`, but its `toDriver`
+(`relational/{postgres,sqlite}/models/columns.ts`) reads back as `string`, but its `toDriver`
 already accepts a `Date` and converts it - refusing a `Date` in a filter for that column would be the
 type contradicting a conversion the column itself performs. `TIsoTimestamp = string & { readonly
 isoTimestampBrand: unique symbol }`, and `TWhereValue<V>` widens only a `V` that extends it: `V
@@ -160,6 +160,11 @@ See [filter system](/architecture/filter-system.md).
 
 ## The `./schemas` sub-path
 
+The filter object, each `include` entry and the search tier's `SearchFilterSchema` are strict: an unknown
+key is an `unrecognized_keys` issue (a `422` on a route), never dropped, since a dropped `where` answers an
+unfiltered list. The route's own query object (`FilterQuerySchema`, `WhereQuerySchema`) is not strict: an app
+decides that with `.strict()`.
+
 The zod schemas (`FilterSchema`, `WhereSchema`, `InclusionSchema`, and the scalar members) live here
 too, on a **separate entry point**: `@venizia/ignis-filter/schemas`. Separate because the root barrel
 must not drag `zod` in for consumers who only want the vocabulary - the root re-exports `common/`
@@ -173,6 +178,15 @@ tree is composed. `kernel/src/base/repositories/query-schemas/index.ts` calls th
 That file's `import { z } from '@hono/zod-openapi'` is load-bearing for its SIDE EFFECT, not only for
 `z`: the package peers on `zod`, so importing it patches `.openapi()` onto the shared prototype before
 the builder runs. Do not narrow it to `import type`.
+
+The parsed filter is assignable to `TFilter<Model>` and `TByIdFilter<Model>`: `where` and
+`include[].scope` are typed model-free (`TWhere`, `TFilter`), and the `fields` entry of
+`FilterSchema` brands its array branch (`z.array(z.string()).brand<'ParsedFieldNames'>()`), which
+`TFields<T>` accepts as `TParsedFieldNames` (`common/types.ts`, a type-only import of zod). A plain
+`string[]` still does not fit a model, and no `any` is added. The exported `FieldsSchema`, which the
+search filter reuses, is not branded. Pinned by
+`kernel/src/__tests__/repositories/filter-query-types.test.ts` and
+`connectors/src/__tests__/search/filter/search-filter-types.test.ts`.
 
 The same file also composes the two **query wrapper schemas** every route reuses:
 `FilterQuerySchema` (`{ filter?: TFilter }`) and `WhereQuerySchema` (`{ where?: TWhere }`). They exist
@@ -201,15 +215,14 @@ still validate.
 
 Translation stays in core: turning a `TFilter` into SQL is engine-specific, and `mergeFilter` is a
 method on the shared relational query dialect (`FilterBuilder` in
-`connectors/relational/repositories/dialect/filter.ts`, inherited by `PostgresFilterBuilder` and the
+`connectors/relational/core/query/filter.ts`, inherited by `PostgresFilterBuilder` and the
 other engine dialects) rather than a standalone function, so neither is extractable.
 
 The types are **hand-written, not `z.infer`**, and that is deliberate. `TFilter<T>` is generic over
 the entity, so `TFilter<User>` rejects `{ where: { notAField: 1 } }` while the inferred type accepts
 it - `RecursiveWhereSchema` is `z.ZodType<any>`, and inference cannot recover the entity keys.
-`connectors/search/repositories/common/constants.ts` documents a second reason: embedding the
-recursive `FilterSchema` collapses optional-key inference for every sibling field, silently turning
-`filter` into a required `any`. Schema and type describe different things - what arrives over the
+The search filter schema, in `connectors/search/core/repositories/common/constants.ts`, is built from the
+atomic schemas rather than from `FilterSchema`, because search has no `include`. Schema and type describe different things - what arrives over the
 wire versus what application code builds - and only overlap in the middle.
 
 `kernel` re-exports this package from `base/repositories/common/index.ts`, and `core`'s root barrel

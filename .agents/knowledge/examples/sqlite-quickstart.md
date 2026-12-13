@@ -27,7 +27,7 @@ end-to-end evidence that the lift worked.
   layer compensates: JSON-path predicates compile to `json_extract` rather than `#>>`.
 - **`SqliteTzEnricher.generateColumnDefs` owns the default expression** - it is the enricher, not the caller, that
   wraps the ISO-timestamp constant in `sql.raw()`. This example disables `modified` and `deleted`
-  (`{ enable: false }`) and keeps only `createdAt`.
+  (`{ use: false }`) and keeps only `createdAt`.
 - **libsql spans four deployment shapes** - `file:` for local, `:memory:` for ephemeral, plus remote
   and embedded-replica Turso URLs, all behind one `createClient({ url })`. A remote URL cannot hold
   an explicit transaction, which is a property of the transport, not of the connector.

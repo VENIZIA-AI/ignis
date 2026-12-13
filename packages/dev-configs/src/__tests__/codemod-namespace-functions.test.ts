@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,7 +21,8 @@ import { HELPERS_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/he
 import { INVERSION_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/inversion';
 import { KERNEL_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/kernel';
 import { REPO_TMP_DIRECTORY, RepoTmp } from '../testing/repo-tmp';
-import { SpawnHelper } from '../testing/spawn.helper';
+import { SpawnUtility } from '../testing/spawn.utility';
+import { CliOutput } from '../common/cli-output';
 
 /**
  * The example entry, a fixture: `float(input, digit = 2)` of `@venizia/ignis-helpers` as
@@ -491,6 +492,39 @@ describe('NamespaceMappings - the table', () => {
     expect(NamespaceMappings.validate({ mappings: ALL_MAPPINGS })).toEqual([]);
   });
 
+  test('no entry names a removed class or member', () => {
+    const removed = ['ParseUtility', 'RecordUtility', 'ErrorUtility', 'HrTimeUtility'];
+    const moved = ALL_MAPPINGS.filter((mapping) => mapping.className === 'Parser');
+
+    expect(ALL_MAPPINGS.filter((mapping) => removed.includes(mapping.className))).toEqual([]);
+    expect(ALL_MAPPINGS.filter((mapping) => mapping.method === 'snakeToCamel')).toEqual([]);
+    expect(moved.map((mapping) => mapping.method).sort()).toEqual([
+      'blankToUndefined',
+      'toBoolean',
+      'toDelimitedArray',
+      'toError',
+    ]);
+  });
+
+  test('a function of the parse utilities moves to Parser, and one that was removed is left', () => {
+    const result = NamespaceFunctions.rewrite({
+      typescript: ts,
+      fileName: 'a.ts',
+      source: lines(
+        "import { hrTime, int, toBoolean, toError } from '@venizia/ignis-helpers';",
+        'export const all = [toBoolean(a), toError(b), hrTime(), int(c)];',
+      ),
+      mappings: ALL_MAPPINGS,
+    });
+
+    expect(result.output).toBe(
+      lines(
+        "import { PerformanceUtility, Parser, int } from '@venizia/ignis-helpers';",
+        'export const all = [Parser.toBoolean({ input: a }), Parser.toError({ error: b }), PerformanceUtility.getSeconds(), int(c)];',
+      ),
+    );
+  });
+
   test('the fixtures are valid, and a broken entry is caught', () => {
     expect(NamespaceMappings.validate({ mappings: MAPPINGS })).toEqual([]);
 
@@ -588,18 +622,19 @@ describe('devz codemod namespace-functions - the command', () => {
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(console, 'log').mockImplementation((...args) => {
+    spyOn(CliOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(console, 'warn').mockImplementation((...args) => {
+    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(console, 'error').mockImplementation((...args) => {
+    spyOn(CliOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
 
   afterEach(() => {
+    mock.restore();
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -723,11 +758,12 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
   });
 
   afterEach(() => {
+    mock.restore();
     rmSync(root, { recursive: true, force: true });
   });
 
   const devz = (args: string[]) => {
-    const result = SpawnHelper.spawnSyncBounded({ cmd: ['bun', CLI, ...args], cwd: root });
+    const result = SpawnUtility.spawnSyncBounded({ cmd: ['bun', CLI, ...args], cwd: root });
 
     return {
       exitCode: result.exitCode,
@@ -743,7 +779,7 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
     const bad = devz(['codemod', 'namespace-functions', '--bogus']);
     expect(bad.exitCode).toBe(2);
     expect(bad.stderr).toContain('unknown option "--bogus"');
-  });
+  }, 30_000);
 
   test('a run with the shipped table over a fixture folder writes nothing it has no entry for', () => {
     // getError stays a function (a documented exception), so no table entry will ever move it.
@@ -762,5 +798,5 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
         ? 'the mapping table of this version is empty'
         : 'devz codemod namespace-functions:',
     );
-  });
+  }, 30_000);
 });

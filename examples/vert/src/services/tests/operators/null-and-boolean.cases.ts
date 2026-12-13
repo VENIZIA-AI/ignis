@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -35,7 +35,7 @@ export class NullAndBooleanCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[IS] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[IS] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -65,7 +65,7 @@ export class NullAndBooleanCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[ISN] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[ISN] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -91,7 +91,7 @@ export class NullAndBooleanCases extends BaseTestCases {
         this.context.logger.error('[EQ-NULL] FAILED | eq(null) not working correctly');
       }
     } catch (error) {
-      this.context.logger.error('[EQ-NULL] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[EQ-NULL] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -124,7 +124,7 @@ export class NullAndBooleanCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[NEQ-NULL] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[NEQ-NULL] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -153,7 +153,10 @@ export class NullAndBooleanCases extends BaseTestCases {
         this.context.logger.warn('[JSON-NULL] WARNING | No records with null JSON priority found');
       }
     } catch (error) {
-      this.context.logger.error('[JSON-NULL] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error(
+        '[JSON-NULL] FAILED | Error: %s',
+        Parser.toError({ error }).message,
+      );
     }
   }
 
@@ -161,7 +164,7 @@ export class NullAndBooleanCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[JSON-BOOL] JSON boolean: Creating and querying boolean value');
 
-    const code = `JSON_BOOL_${ParseUtility.getUID()}`;
+    const code = `JSON_BOOL_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Create a record with boolean JSON value
@@ -192,7 +195,10 @@ export class NullAndBooleanCases extends BaseTestCases {
       // Cleanup
       await repo.deleteBy({ where: { code } });
     } catch (error) {
-      this.context.logger.error('[JSON-BOOL] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error(
+        '[JSON-BOOL] FAILED | Error: %s',
+        Parser.toError({ error }).message,
+      );
     }
   }
 }

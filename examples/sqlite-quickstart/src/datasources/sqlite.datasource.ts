@@ -1,6 +1,6 @@
 import { createClient, type Client } from '@libsql/client';
 import { datasource, type TAnyDataSourceSchema } from '@venizia/ignis';
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { BaseSqliteDataSource } from '@venizia/ignis-connectors/sqlite';
 import { LibSqlDriver } from '@venizia/ignis-connectors/sqlite/libsql';
 import { drizzle } from 'drizzle-orm/libsql';
@@ -33,7 +33,9 @@ export class SqliteDataSource extends BaseSqliteDataSource<
       name: SqliteDataSource.name,
       config: {
         url:
-          ParseUtility.blankToUndefined({ input: process.env.APP_ENV_SQLITE_URL }) ?? DEFAULT_URL,
+          Parser.blankToUndefined({
+            input: AppEnvs.get('APP_ENV_SQLITE_URL'),
+          }) ?? DEFAULT_URL,
       },
     });
   }

@@ -5,7 +5,7 @@ description: "Every export of @venizia/ignis-connectors/postgres/pglite, from th
 
 # `@venizia/ignis-connectors/postgres/pglite`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 3 exports, 3 with TSDoc.
 
@@ -89,7 +89,7 @@ A Postgres datasource whose client is PGlite: what `PGliteCRUDRepository` takes 
 export type TPGliteDataSource = IPostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite>;
 ```
 
-Source: `packages/connectors/src/relational/postgres/repositories/core/pglite.ts`
+Source: `packages/connectors/src/relational/postgres/datasources/common/pglite.ts`
 
 ## `TPGliteDriverOptions`
 

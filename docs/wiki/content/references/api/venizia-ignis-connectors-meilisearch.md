@@ -5,7 +5,7 @@ description: "Every export of @venizia/ignis-connectors/meilisearch, from the bu
 
 # `@venizia/ignis-connectors/meilisearch`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 17 exports, 17 with TSDoc.
 
@@ -146,7 +146,7 @@ export interface IMeilisearchIndexPlan {
 }
 ```
 
-Source: `packages/connectors/src/search/meilisearch/compiler.ts`
+Source: `packages/connectors/src/search/meilisearch/compiler/compiler.ts`
 
 ## `IMeilisearchPolledTask`
 
@@ -239,7 +239,7 @@ export declare class MeilisearchCollectionCompiler {
 }
 ```
 
-Source: `packages/connectors/src/search/meilisearch/compiler.ts`
+Source: `packages/connectors/src/search/meilisearch/compiler/compiler.ts`
 
 ## `MeilisearchConnector`
 
@@ -387,7 +387,7 @@ export declare class MeilisearchConnector extends BaseSearchConnector {
 }
 ```
 
-Source: `packages/connectors/src/search/meilisearch/connector.ts`
+Source: `packages/connectors/src/search/meilisearch/connector/connector.ts`
 
 ## `MeilisearchDataSource`
 
@@ -469,7 +469,7 @@ export declare class MeilisearchQueryDialect extends BaseHelper implements ISear
     private jsonPathError;
     includeNotSupportedError(): Error;
     fieldNotFoundError(opts: {
-        kind: 'where' | 'order';
+        clause: TRequestFilterClause;
         field: string;
     }): Error;
     /** Each order field must be one the collection declares, as in a `where`: an undeclared one is refused before the engine. */
@@ -484,11 +484,6 @@ export declare class MeilisearchQueryDialect extends BaseHelper implements ISear
     private assertBetweenTuple;
     private escapeBetween;
 }
-
-/** The non-raw search inputs the dialect translates; `raw` bypasses the dialect entirely. */
-type TTranslatableSearchInput = Exclude<TSearchInput, {
-    mode: typeof SearchModes.RAW;
-}>;
 ```
 
 Source: `packages/connectors/src/search/meilisearch/repositories/dialect/query-dialect.ts`
@@ -500,14 +495,12 @@ Source: `packages/connectors/src/search/meilisearch/repositories/dialect/query-d
 Meilisearch task lifecycle. Every write returns a task uid and is invisible to search until SUCCEEDED.
 
 ```ts
-export declare class MeilisearchTaskStatuses {
+export declare class MeilisearchTaskStatuses extends ConstClass {
     static readonly ENQUEUED = "enqueued";
     static readonly PROCESSING = "processing";
     static readonly SUCCEEDED = "succeeded";
     static readonly FAILED = "failed";
     static readonly CANCELED = "canceled";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(value: string): value is TMeilisearchTaskStatus;
     static isTerminal(value: string): boolean;
 }
 ```

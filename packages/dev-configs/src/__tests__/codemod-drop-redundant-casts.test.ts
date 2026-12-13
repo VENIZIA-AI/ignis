@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -9,6 +9,7 @@ import {
   DropRedundantCastsCommand,
   RedundantCasts,
 } from '../cli/codemod/drop-redundant-casts';
+import { CliOutput } from '../common/cli-output';
 
 const TSCONFIG = JSON.stringify({
   compilerOptions: {
@@ -38,15 +39,16 @@ describe('drop-redundant-casts', () => {
     writeFileSync(join(root, 'tsconfig.json'), TSCONFIG);
     logs = [];
     warnings = [];
-    spyOn(console, 'log').mockImplementation((...args) => {
+    spyOn(CliOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(console, 'warn').mockImplementation((...args) => {
+    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
   });
 
   afterEach(() => {
+    mock.restore();
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -134,6 +136,26 @@ describe('drop-redundant-casts', () => {
       CastKeepReasons.ANY_EXPRESSION,
       CastKeepReasons.ANY_EXPRESSION,
     ]);
+  });
+
+  test('a cast of a value that holds any, or of a bare Function, stays: removing it hides an any', () => {
+    write(
+      'src/a.ts',
+      [
+        'declare const list: unknown;',
+        'declare const handler: Function;',
+        'declare const stream: Map<string, any>;',
+        'export const names: string[] = Array.isArray(list) ? (list as string[]) : [];',
+        'export const call: () => void = (handler as () => void).bind(null);',
+        'export const typed: Map<string, number> = stream as Map<string, number>;',
+        '',
+      ].join('\n'),
+    );
+
+    const result = only(['src/a.ts']);
+
+    expect(result?.removed).toBe(0);
+    expect(reasons(result)).toEqual(['any-expression', 'any-expression', 'any-expression']);
   });
 
   test('a cast inside another cast is tried in a later round', () => {

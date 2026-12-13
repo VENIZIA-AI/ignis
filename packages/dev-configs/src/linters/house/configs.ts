@@ -11,6 +11,15 @@ import { MaxParamsOwnRule } from './max-params-own.rule';
 import { NoAsyncHookCallbackRule } from './no-async-hook-callback.rule';
 import { NoLeakedRenderRule } from './no-leaked-render.rule';
 import { NoNewErrorRule } from './no-new-error.rule';
+import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
+import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
+import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
+import { PreferHttpMethodRule } from './prefer-http-method.rule';
+import { PreferExecutionSleepRule } from './prefer-execution-sleep.rule';
+import { PreferTNullableRule } from './prefer-tnullable.rule';
+import { StaticExecutionReasonRule } from './static-execution-reason.rule';
+import { TypedRouteContextRule } from './typed-route-context.rule';
+import { ZodSchemaConventionRule } from './zod-schema-convention.rule';
 import { houseEslintPlugin } from './plugin';
 
 const SOURCE_FILES = ['**/*.{ts,tsx,mts,cts}'];
@@ -25,7 +34,8 @@ const NO_CAST_RULE = '@typescript-eslint/consistent-type-assertions';
 /**
  * The house rules: at most 5 positional parameters on a function we write, and errors thrown through
  * `getError` only. Tests are exempt from `no-new-error`: a test throws a plain `Error` on purpose, to
- * stand in for what a driver or a third-party library throws.
+ * stand in for what a driver or a third-party library throws. `restrict-execution-call-sites` is not here:
+ * an application turns it on with its own list of files.
  *
  * Two rules only warn, so a project adopts them without failing its lint: `const-class-values` (V-C-08, a
  * string-literal union in an exported declaration) and `consistent-type-assertions` (V-C-10, an `as X`
@@ -38,7 +48,16 @@ const houseRuleConfigs: Linter.Config[] = [
     rules: {
       [MaxParamsOwnRule.NAME]: MaxParamsOwnRule.build(),
       [NoNewErrorRule.NAME]: NoNewErrorRule.build(),
+      [NoTypedRequestJsonRule.NAME]: NoTypedRequestJsonRule.build(),
+      [NoShadowFrameworkTypeRule.NAME]: NoShadowFrameworkTypeRule.build(),
+      [PreferTNullableRule.NAME]: PreferTNullableRule.build(),
+      [PreferExecutionSleepRule.NAME]: PreferExecutionSleepRule.build(),
+      [StaticExecutionReasonRule.NAME]: StaticExecutionReasonRule.build(),
+      [PreferHttpMethodRule.NAME]: PreferHttpMethodRule.build(),
+      [PreferFrameworkApiRule.NAME]: PreferFrameworkApiRule.build({ hooks: false }),
       [ConstClassValuesRule.NAME]: ConstClassValuesRule.build({ severity: 'warn' }),
+      [ZodSchemaConventionRule.NAME]: ZodSchemaConventionRule.build(),
+      [TypedRouteContextRule.NAME]: TypedRouteContextRule.build(),
       [NO_CAST_RULE]: ['warn', { assertionStyle: 'never' }],
     },
   },
@@ -46,6 +65,11 @@ const houseRuleConfigs: Linter.Config[] = [
     files: TEST_FILES,
     rules: {
       [NoNewErrorRule.NAME]: 'off',
+      [NoShadowFrameworkTypeRule.NAME]: 'off',
+      [PreferExecutionSleepRule.NAME]: 'off',
+      [StaticExecutionReasonRule.NAME]: 'off',
+      [PreferHttpMethodRule.NAME]: 'off',
+      [PreferFrameworkApiRule.NAME]: 'off',
       [ConstClassValuesRule.NAME]: 'off',
       [NO_CAST_RULE]: 'off',
     },
@@ -96,6 +120,13 @@ const reactHookRuleConfigs: Linter.Config[] = [
       [EffectCleanupConsistencyRule.NAME]: EffectCleanupConsistencyRule.build(),
     },
   },
+  // A hook or a util in a `.ts` file reaches the browser as well as a component does; a test stubs the browser on purpose.
+  {
+    files: SOURCE_FILES,
+    plugins: { [HOUSE_PLUGIN_NAMESPACE]: houseEslintPlugin },
+    rules: { [PreferFrameworkApiRule.NAME]: PreferFrameworkApiRule.build({ hooks: true }) },
+  },
+  { files: TEST_FILES, rules: { [PreferFrameworkApiRule.NAME]: 'off' } },
 ];
 
 /** `houseConfigs` for a React project: `reactNamingConventionConfigs`, the house rules, the async style rules, `no-leaked-render` and the hook rules. */

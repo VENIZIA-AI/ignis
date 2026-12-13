@@ -5,7 +5,7 @@ PGlite is PostgreSQL compiled to WebAssembly. It runs inside your Bun process, w
 ```typescript
 import { PGlite } from '@electric-sql/pglite';
 import { datasource } from '@venizia/ignis';
-import type { TAnyDataSourceSchema, ValueOrPromise } from '@venizia/ignis';
+import type { TAnyDataSourceSchema, TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
 
@@ -15,17 +15,17 @@ export class TestDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSch
     super({ name: TestDataSource.name, config: {} });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.client = new PGlite();
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'memory://';
   }
 }
 ```
 
-Your models, repositories and filters do not change. PGlite reports `PostgreSQL 18.3`, so every statement the filter builder emits works unchanged - `#>>` JSON paths, `ILIKE`, regex operators, arrays, `SELECT ... FOR UPDATE`.
+Your models, repositories and filters do not change. PGlite 0.5 is PostgreSQL 18 and PGlite 0.6 is PostgreSQL 19, and every statement the filter builder emits works unchanged - `#>>` JSON paths, `ILIKE`, regex operators, arrays, `SELECT ... FOR UPDATE`.
 
 A repository on PGlite extends `PGliteCRUDRepository` from `@venizia/ignis-connectors/postgres`, beside `DefaultCRUDRepository`. It is `DefaultCRUDRepository` with the datasource typed as PGlite, so `new NoteRepository(dataSource)` takes your PGlite datasource and `this.dataSource.getClient()` is a `PGlite`, with no generics beyond the table. Under `@repository({ model, dataSource })` it behaves like any other repository; a `pg.Pool` datasource is a type error.
 
@@ -42,6 +42,9 @@ export class NoteRepository extends PGliteCRUDRepository<typeof noteTable> {}
 > ```bash
 > bun add @electric-sql/pglite
 > ```
+
+> [!WARNING] A data directory belongs to one version line
+> PGlite 0.6 does not open a data directory that 0.5 wrote: it fails with `PGlite failed to initialize properly`. Moving a persisted database from 0.5 to 0.6 means writing the data out with 0.5 and loading it into a new directory with 0.6, or staying on 0.5, which IGNIS still accepts.
 
 ## What PGlite is good for
 
@@ -60,9 +63,10 @@ Point PGlite at a directory and it persists there:
 ```typescript
 import { PGlite } from '@electric-sql/pglite';
 import { datasource } from '@venizia/ignis';
-import type { TAnyDataSourceSchema, ValueOrPromise } from '@venizia/ignis';
+import type { TAnyDataSourceSchema, TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
+import { AppEnvs } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   dataDir: string;
@@ -78,15 +82,15 @@ export class EmbeddedDataSource extends BasePostgresDataSource<
   constructor() {
     super({
       name: EmbeddedDataSource.name,
-      config: { dataDir: process.env.APP_ENV_PGLITE_DATA_DIR ?? './pgdata' },
+      config: { dataDir: AppEnvs.get('APP_ENV_PGLITE_DATA_DIR') ?? './pgdata' },
     });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.client = new PGlite(this.settings.dataDir);
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return this.settings.dataDir;
   }
 }
@@ -157,7 +161,7 @@ The timeout bounds the **wait for the slot**, never the transaction itself. It f
 To change any of these, construct the driver yourself with `useDriver()`. That assigns the driver and builds the connector in one step, and bypasses `@datasource({ driver })`:
 
 ```typescript
-override configure(): ValueOrPromise<void> {
+override configure(): TValueOrPromise<void> {
   const client = new PGlite(this.settings.dataDir);
 
   this.useDriver({

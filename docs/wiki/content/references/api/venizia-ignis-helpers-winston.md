@@ -5,7 +5,7 @@ description: "Every export of @venizia/ignis-helpers/winston, from the built dec
 
 # `@venizia/ignis-helpers/winston`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 9 exports, 9 with TSDoc.
 
@@ -205,7 +205,7 @@ export declare class WinstonFormatFactory {
     }): winston.Logform.Format;
     /** Per-transport assembly formats: console may colorize, a file never does - ANSI bytes in a rotated log file are noise every grep has to strip. */
     static assembly(opts: {
-        format: TLoggerFormat;
+        format: string;
         colorize: boolean;
     }): {
         console: winston.Logform.Format;
@@ -254,6 +254,8 @@ unbound aliases (`WinstonLoggerFactory.method`), so `this` would be `undefined` 
 export declare class WinstonLoggerFactory {
     private static _defaultLogger?;
     static defineCustomLogger(opts: ICustomLoggerOptions): winston.Logger;
+    /** `APP_ENV_LOGGER_DGRAM_PORT`: unset or blank leaves DGRAM off, else a whole number from 1 to 65535. */
+    private static readDgramPort;
     /** Default transports from `APP_ENV_LOGGER_*`, resolved at CALL time. File logging is opt-in - without `APP_ENV_LOGGER_FOLDER_PATH` no rotating file is created. */
     static resolveDefaultTransportOptions(): ICustomLoggerOptions['transports'];
     /**

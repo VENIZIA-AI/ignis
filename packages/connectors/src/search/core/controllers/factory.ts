@@ -4,7 +4,6 @@ import type {
   TInjectMap,
   TRepositoryDataObject,
   TRouteAuthenticateConfig,
-  TToggle,
 } from '@venizia/ignis-kernel';
 import type { AbstractEntity } from '@venizia/ignis-kernel';
 import {
@@ -19,13 +18,19 @@ import type { IAuthorizationSpec } from '@venizia/ignis-kernel';
 import type { TCrudRepositoryClass } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { TClass, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { isClass } from '@venizia/ignis-inversion';
+import { ResolverUtility } from '@venizia/ignis-inversion';
 import type { Env, Schema } from 'hono';
-import { MultiSearchInputSchema, SearchInputSchema } from '@/search/core/repositories/common';
+import {
+  MultiSearchInputSchema,
+  SearchInputSchema,
+  SearchModes,
+} from '@/search/core/repositories/common';
 import type { ReadableSearchRepository } from '../repositories/core/readable';
 import { AbstractSearchController } from './abstract';
+import { SearchModeAllowlist } from './modes';
+import type { TSearchFriendlyMode } from './modes';
 import { SearchControllerOptionsUtility } from './options';
 import type { TSearchScopeResolver } from './scope';
 import type {
@@ -34,6 +39,7 @@ import type {
   TRepositoryTuning,
   TSearchExtra,
 } from './types';
+import type { TToggle } from '@venizia/ignis-helpers/core';
 
 /** What a search route takes beside `use`: the request headers its OpenAPI document shows, the same `request.headers` a CRUD route takes. */
 export interface ISearchRouteOptions {
@@ -85,8 +91,8 @@ export interface ISearchControllerOptions<
   /**
    * A function of the request context returning the filter this caller may search within. It is
    * ANDed into `input.filter.where` on the server: the client's own `where` can narrow it, never
-   * widen or remove it. Fails closed - a scope that is null, undefined or throws refuses the
-   * request with 403. Return `ScopeFilters.UNRESTRICTED` to apply none for a trusted caller.
+   * widen or remove it. Fails closed - a scope that is null, undefined, not a usable `where`, or
+   * throws refuses the request with 403. Return `ScopeFilters.UNRESTRICTED` to apply none for a trusted caller.
    *
    * `raw` mode hands the engine its own wire parameters, and a multi-search entry carries a raw
    * `filterBy`; neither can take a scope, so a scoped controller refuses `raw` (400) and must disable the
@@ -130,12 +136,13 @@ export interface ISearchControllerOptions<
   >;
 
   /**
-   * `modes.raw: { use: true }` serves `mode: 'raw'` and multi-search over HTTP. Left out, both answer 400: they hand the
-   * engine their parameters as they are, so the model's default filter and its hidden fields do not apply to them, and
-   * opting in exposes the whole collection to every caller the route admits. A scoped controller cannot opt in. Server
-   * code keeps `search({ mode: 'raw' })` and `multiSearch()` on the repository.
+   * `modes.raw: { use: true }` serves `mode: 'raw'` and multi-search over HTTP; left out, both answer 400, because they
+   * bypass the model's default filter and hidden fields. A scoped controller cannot opt in.
+   *
+   * `modes.allow` names the other modes `POST /search` takes (left out: all three). The body schema and the OpenAPI
+   * document are built from it; an empty list or a duplicate refuses the build.
    */
-  modes?: { raw?: TToggle };
+  modes?: { allow?: ReadonlyArray<TSearchFriendlyMode>; raw?: TToggle };
 }
 
 /** Factory for generating turnkey search controllers (single-collection + cross-collection) from entity definitions. */
@@ -144,17 +151,15 @@ export class SearchControllerFactory extends BaseHelper {
     super({ scope: SearchControllerFactory.name });
   }
 
-  /**
-   * `SearchInputSchema` with `shape` added to each of its four modes (a discriminated union has no `extend` of its own), and
-   * with `engineParams` of the three friendly modes narrowed to the names of `query.allow.tuning`: a strict object, so an
-   * unknown name is a 400 and the OpenAPI document lists the names a client may send.
-   */
-  private static extendSearchBody(opts: {
+  /** The body schema of `POST /search`: one member per allowed mode (and `raw` when on), extended with `request.body.extend` and the `query.allow.tuning` names. */
+  private static buildSearchBody(opts: {
+    allowedModes: ReadonlyArray<TSearchFriendlyMode>;
+    isRawAllowed: boolean;
     shape?: z.ZodRawShape;
     tuning: string[];
     isQueryBySettable: boolean;
   }) {
-    const { shape = {}, tuning, isQueryBySettable } = opts;
+    const { allowedModes, isRawAllowed, shape = {}, tuning, isQueryBySettable } = opts;
     const [keyword, semantic, hybrid, raw] = SearchInputSchema.options;
     const taken = Object.keys(shape).filter(
       (key) =>
@@ -178,28 +183,55 @@ export class SearchControllerFactory extends BaseHelper {
               .describe('Tuning knobs this route allows a client to set'),
           }
         : {};
+    const isExtended = Object.keys(shape).length > 0 || tuning.length > 0;
 
     // `extend` drops the `.describe()` of a member, and the OpenAPI document shows it as the name of the mode.
-    return z.discriminatedUnion('mode', [
-      keyword.extend({ ...shape, ...engineParams }).describe(keyword.description ?? ''),
-      semantic.extend({ ...shape, ...engineParams }).describe(semantic.description ?? ''),
-      hybrid
-        .extend({
-          ...shape,
-          ...engineParams,
-          // The server may choose the fields (`query.fixed` or `query.default`), so the client need not.
-          ...(isQueryBySettable ? { queryBy: z.array(z.string()).optional() } : {}),
-        })
-        .describe(hybrid.description ?? ''),
-      raw.extend(shape).describe(raw.description ?? ''),
-    ]);
+    const friendly = {
+      [SearchModes.KEYWORD]: isExtended
+        ? keyword.extend({ ...shape, ...engineParams }).describe(keyword.description ?? '')
+        : keyword,
+      [SearchModes.SEMANTIC]: isExtended
+        ? semantic.extend({ ...shape, ...engineParams }).describe(semantic.description ?? '')
+        : semantic,
+      [SearchModes.HYBRID]:
+        isExtended || isQueryBySettable
+          ? hybrid
+              .extend({
+                ...shape,
+                ...engineParams,
+                // The server may choose the fields (`query.fixed` or `query.default`), so the client need not.
+                ...(isQueryBySettable ? { queryBy: z.array(z.string()).optional() } : {}),
+              })
+              .describe(hybrid.description ?? '')
+          : hybrid,
+    };
+    const members = [
+      ...allowedModes.map((mode) => friendly[mode]),
+      ...(isRawAllowed
+        ? [Object.keys(shape).length > 0 ? raw.extend(shape).describe(raw.description ?? '') : raw]
+        : []),
+    ];
+    const [first, ...rest] = members;
+
+    if (!first) {
+      throw getError({
+        message:
+          '[SearchControllerFactory.build] The search body needs at least one mode | allowedModes is empty and raw is off',
+      });
+    }
+
+    return z.discriminatedUnion('mode', [first, ...rest]);
   }
 
   static defineRouteConfigs(opts: {
     selectSchema: z.ZodType;
     authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
     authorize?: IAuthorizationSpec | IAuthorizationSpec[];
-    /** The keys `request.body.extend` adds to every `mode` of the search body; none leaves `SearchInputSchema` as it is. */
+    /** The friendly modes the body takes (`modes.allow`); every one when left out. */
+    allowedModes?: ReadonlyArray<TSearchFriendlyMode>;
+    /** `modes.raw` is on: the body takes `mode: 'raw'` too. Left out, `raw` is not in the schema or the OpenAPI document. */
+    isRawAllowed?: boolean;
+    /** The keys `request.body.extend` adds to every `mode` of the search body. */
     bodyExtension?: z.ZodRawShape;
     /** The names of `query.allow.tuning`: what `engineParams` of the search body may carry. */
     allowedTuning?: string[];
@@ -212,16 +244,15 @@ export class SearchControllerFactory extends BaseHelper {
   }) {
     const { selectSchema, authenticate, authorize, bodyExtension, allowedTuning = [] } = opts;
     const isQueryBySettable = opts.isQueryBySettable ?? false;
-    const searchBodySchema =
-      bodyExtension || allowedTuning.length > 0 || isQueryBySettable
-        ? SearchControllerFactory.extendSearchBody({
-            shape: bodyExtension,
-            tuning: allowedTuning,
-            isQueryBySettable,
-          })
-        : SearchInputSchema;
+    const searchBodySchema = SearchControllerFactory.buildSearchBody({
+      allowedModes: opts.allowedModes ?? SearchModeAllowlist.DEFAULTS,
+      isRawAllowed: opts.isRawAllowed ?? false,
+      shape: bodyExtension,
+      tuning: allowedTuning,
+      isQueryBySettable,
+    });
 
-    const searchResponseSchema = z.object({
+    const SearchResponseSchema = z.object({
       found: z.number(),
       isFoundExact: z
         .boolean()
@@ -229,16 +260,14 @@ export class SearchControllerFactory extends BaseHelper {
       hits: z.array(z.object({ document: opts.responseDocument ?? selectSchema })),
     });
 
-    const multiSearchResponseSchema = z.record(z.string(), z.unknown());
-
-    const resolvedAuthenticate = authenticate ?? {};
+    const MultiSearchResponseSchema = z.record(z.string(), z.unknown());
 
     return {
       SEARCH: {
         method: HTTP.Methods.POST,
         path: '/search',
-        description: 'Single-collection search (keyword, semantic, hybrid, or raw passthrough)',
-        authenticate: resolvedAuthenticate,
+        description: 'Single-collection search, one body per mode',
+        authenticate,
         authorize,
         request: {
           ...(opts.requestHeaders?.search ? { headers: opts.requestHeaders.search } : {}),
@@ -249,7 +278,7 @@ export class SearchControllerFactory extends BaseHelper {
         },
         responses: OpenApiResponses.jsonResponse({
           description: 'Search results',
-          schema: searchResponseSchema,
+          schema: SearchResponseSchema,
         }),
       },
 
@@ -257,7 +286,7 @@ export class SearchControllerFactory extends BaseHelper {
         method: HTTP.Methods.POST,
         path: '/multi-search',
         description: 'Cross-collection search, forwarded verbatim to the search engine',
-        authenticate: resolvedAuthenticate,
+        authenticate,
         authorize,
         request: {
           ...(opts.requestHeaders?.multiSearch ? { headers: opts.requestHeaders.multiSearch } : {}),
@@ -268,7 +297,7 @@ export class SearchControllerFactory extends BaseHelper {
         },
         responses: OpenApiResponses.jsonResponse({
           description: 'Federated (or, when union is true, merged) search results',
-          schema: multiSearchResponseSchema,
+          schema: MultiSearchResponseSchema,
         }),
       },
     } as const;
@@ -289,7 +318,7 @@ export class SearchControllerFactory extends BaseHelper {
     const { repository, scope, isStrict = true } = opts;
 
     const factoryScope = `SearchControllerFactory.build | repository: ${repository.name}`;
-    const model = MetadataRegistry.getInstance().getRepositoryBinding({
+    const model = MetadataRegistry.getInstance().repositories.binding({
       target: repository,
     })?.model;
 
@@ -299,7 +328,7 @@ export class SearchControllerFactory extends BaseHelper {
       });
     }
 
-    const entityClass: TClass<AbstractEntity> = isClass(model) ? model : model();
+    const entityClass: TClass<AbstractEntity> = ResolverUtility.isClass(model) ? model : model();
     const resolved = SearchControllerOptionsUtility.resolve<RouteEnv, TSearchExtra<Shape>, Inject>({
       scope: factoryScope,
       entityClass,
@@ -321,6 +350,8 @@ export class SearchControllerFactory extends BaseHelper {
       selectSchema,
       authenticate: resolved.authenticate,
       authorize: resolved.authorize,
+      allowedModes: resolved.allowedModes,
+      isRawAllowed: resolved.isRawAllowed,
       bodyExtension: opts.request?.body?.extend,
       allowedTuning: opts.query?.allow?.tuning,
       isQueryBySettable:
@@ -351,6 +382,7 @@ export class SearchControllerFactory extends BaseHelper {
           searchScope: scope,
           allowedEngineParams: resolved.allowedEngineParams,
           isRawAllowed: resolved.isRawAllowed,
+          allowedModes: resolved.allowedModes,
           isBodyExtended: opts.request?.body !== undefined,
           querySettings: resolved.query,
           responseTransform: resolved.response,
@@ -363,10 +395,10 @@ export class SearchControllerFactory extends BaseHelper {
       }
 
       /** The routes of a generated controller come from `routes`; a subclass adds its own here. */
-      override binding(): ValueOrPromise<void> {}
+      override binding(): TValueOrPromise<void> {}
 
       /** Registers each route that is on, after the subclass's `binding()`. */
-      override bindDefaultRoutes(): ValueOrPromise<void> {
+      override bindDefaultRoutes(): TValueOrPromise<void> {
         if (resolved.isSearchOn) {
           this.defineRoute({
             configs: routeDefinitions.SEARCH,

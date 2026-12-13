@@ -27,7 +27,7 @@
     {
       "gate": "purity claims",
       "file": "scripts/checks/purity/__tests__/claims.test.ts",
-      "titlePattern": "^every entry point|^helpers claims its five",
+      "titlePattern": "^every entry point|^helpers claims its six",
       "min": 2
     },
     {
@@ -93,42 +93,42 @@
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/artifacts/__tests__/ignored.service.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/artifacts/services/abstract.service.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/artifacts/services/foreign.service.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/artifacts/services/plain.service.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/artifacts/services/unexported.service.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/auto/app/src/services/gamma.service.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/groups/core/src/services/empty-domain/readme.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "artifact scanner (negative fixture)",
       "file": "packages/boot/src/__tests__/fixtures/reexport/app/src/services/foreign.service.ts",
-      "kind": "file"
+      "type": "file"
     },
     {
       "gate": "release workflow guards",
@@ -145,7 +145,7 @@
     {
       "gate": "release driver waits for every tarball",
       "file": "scripts/release/__tests__/release-tarballs.test.ts",
-      "titlePattern": "keeps asking through two 404s",
+      "titlePattern": "polls with a query until the file answers",
       "min": 1
     },
     {

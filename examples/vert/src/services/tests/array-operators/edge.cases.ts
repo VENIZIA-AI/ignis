@@ -1,4 +1,4 @@
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -17,7 +17,7 @@ export class EdgeCases extends BaseTestCases {
       const deleted = await repo.deleteBy({ where: { description: 'ARRAY_OPERATOR_TEST' } });
       this.context.logger.info('[CASE 12] PASSED | Deleted %d records', deleted.count);
     } catch (error) {
-      this.context.logger.error('[CASE 12] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 12] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -35,7 +35,7 @@ export class EdgeCases extends BaseTestCases {
 
       await repo.create({
         data: {
-          code: `ARRAY_LARGE_${ParseUtility.getUID()}`,
+          code: `ARRAY_LARGE_${UuidHelper.getInstance().v4()}`,
           name: 'Large Array Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 999,
@@ -49,7 +49,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['special_tag'] },
-          } as any,
+          },
         },
       });
 
@@ -64,7 +64,7 @@ export class EdgeCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 13] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 13] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -89,7 +89,7 @@ export class EdgeCases extends BaseTestCases {
 
       await repo.create({
         data: {
-          code: `ARRAY_SPECIAL_${ParseUtility.getUID()}`,
+          code: `ARRAY_SPECIAL_${UuidHelper.getInstance().v4()}`,
           name: 'Special Chars Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 888,
@@ -103,7 +103,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['日本語タグ'] },
-          } as any,
+          },
         },
       });
 
@@ -121,7 +121,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['tag with spaces'] },
-          } as any,
+          },
         },
       });
 
@@ -133,7 +133,7 @@ export class EdgeCases extends BaseTestCases {
         this.context.logger.error('[CASE 14] FAILED | Could not find product with spaces in tag');
       }
     } catch (error) {
-      this.context.logger.error('[CASE 14] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 14] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -148,7 +148,7 @@ export class EdgeCases extends BaseTestCases {
       // Create product with duplicate tags
       const product = await repo.create({
         data: {
-          code: `ARRAY_DUP_${ParseUtility.getUID()}`,
+          code: `ARRAY_DUP_${UuidHelper.getInstance().v4()}`,
           name: 'Duplicate Tags Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 777,
@@ -180,7 +180,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['dup_tag'] },
-          } as any,
+          },
         },
       });
 
@@ -190,7 +190,7 @@ export class EdgeCases extends BaseTestCases {
         this.context.logger.info('[CASE 15] PASSED | Contains works with duplicate elements');
       }
     } catch (error) {
-      this.context.logger.error('[CASE 15] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 15] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -204,7 +204,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       await repo.create({
         data: {
-          code: `ARRAY_CASE_${ParseUtility.getUID()}`,
+          code: `ARRAY_CASE_${UuidHelper.getInstance().v4()}`,
           name: 'Case Test Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 666,
@@ -218,7 +218,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['CamelCase'] },
-          } as any,
+          },
         },
       });
 
@@ -228,7 +228,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['camelcase'] },
-          } as any,
+          },
         },
       });
 
@@ -242,7 +242,7 @@ export class EdgeCases extends BaseTestCases {
         this.context.logger.info('[CASE 16] INFO | Array contains is case-insensitive');
       }
     } catch (error) {
-      this.context.logger.error('[CASE 16] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 16] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -256,7 +256,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       const product = await repo.create({
         data: {
-          code: `ARRAY_EMPTY_STR_${ParseUtility.getUID()}`,
+          code: `ARRAY_EMPTY_STR_${UuidHelper.getInstance().v4()}`,
           name: 'Empty String Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 555,
@@ -270,7 +270,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: [''] },
-          } as any,
+          },
         },
       });
 
@@ -292,7 +292,7 @@ export class EdgeCases extends BaseTestCases {
         this.context.logger.info('[CASE 17] INFO | Empty string may be filtered out');
       }
     } catch (error) {
-      this.context.logger.error('[CASE 17] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 17] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -306,7 +306,7 @@ export class EdgeCases extends BaseTestCases {
     try {
       const product = await repo.create({
         data: {
-          code: `ARRAY_NUMERIC_${ParseUtility.getUID()}`,
+          code: `ARRAY_NUMERIC_${UuidHelper.getInstance().v4()}`,
           name: 'Numeric Strings Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 444,
@@ -320,7 +320,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['123'] },
-          } as any,
+          },
         },
       });
 
@@ -339,7 +339,7 @@ export class EdgeCases extends BaseTestCases {
         this.context.logger.info('[CASE 19] PASSED | All numeric-like strings stored');
       }
     } catch (error) {
-      this.context.logger.error('[CASE 19] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 19] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -354,11 +354,11 @@ export class EdgeCases extends BaseTestCases {
       // Create product with null tags (if schema allows)
       const product = await repo.create({
         data: {
-          code: `ARRAY_NULL_${ParseUtility.getUID()}`,
+          code: `ARRAY_NULL_${UuidHelper.getInstance().v4()}`,
           name: 'Null Tags Product',
           description: 'ARRAY_OPERATOR_TEST',
           price: 333,
-          tags: null as any,
+          tags: null,
         },
       });
 
@@ -380,7 +380,7 @@ export class EdgeCases extends BaseTestCases {
           where: {
             description: 'ARRAY_OPERATOR_TEST',
             tags: { contains: ['electronics'] },
-          } as any,
+          },
         },
       });
 
@@ -408,7 +408,7 @@ export class EdgeCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 21] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 21] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

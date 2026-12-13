@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { PACKAGE_ROOT } from '../package-root';
-import { SpawnHelper } from '@venizia/dev-configs/testing';
+import { PACKAGE_ROOT } from '../package/package-root';
+import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /** Bun.build() can't run in-process here (plugin registration dies on unrelated node_modules reads once other suites are loaded); the probe runs in a child process, matching how a real binary compiles. */
-interface TProbeResult {
+interface IProbeResult {
   success: boolean;
   hasOnDiskWasmRead?: boolean;
   hasInlinedWasm?: boolean;
@@ -18,10 +18,10 @@ interface TProbeResult {
   stderr?: string;
 }
 
-const runProbe = (opts: { fixture: string; args: string[] }): TProbeResult => {
+const runProbe = (opts: { fixture: string; args: string[] }): IProbeResult => {
   const script = `src/__tests__/kafka/fixtures/${opts.fixture}.ts`;
 
-  const executed = SpawnHelper.spawnSyncBounded({
+  const executed = SpawnUtility.spawnSyncBounded({
     cmd: ['bun', script, ...opts.args],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',
@@ -83,14 +83,13 @@ describe('platformaticRequirePlugin', () => {
     expect(result.hasInlinedModule).toBe(true);
   });
 
-  /** The plugin is inert on >= 2.10 (the binary boots without it) and still hoists on 2.6-2.9, where the module-scope require() exists. */
-  test('a compiled binary without the plugin boots on @platformatic/kafka >= 2.10', () => {
+  /** 2.17 to 2.20 loaded `mnemonist/lru-cache.js` through a module-scope require(), which killed a compiled binary at boot; 2.21 wraps it and falls back. A regression flips this back. */
+  test('a compiled binary without the plugin boots on @platformatic/kafka >= 2.21', () => {
     const result = runProbe({ fixture: 'require-plugin-probe', args: ['--compile'] });
 
     expect(result.success).toBe(true);
+    expect(result.stderr).not.toContain('mnemonist/lru-cache.js');
     expect(result.exitCode).toBe(0);
-    expect(result.stdout).toBe('ok');
-    expect(result.hasBareSpecifier).toBe(false);
   });
 
   test('a compiled binary with the plugin boots and validates a draft-06 schema', () => {

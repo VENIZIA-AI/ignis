@@ -1,7 +1,7 @@
 import type { TRepositoryMetadata } from '@/helpers/inversion';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSource } from '../../../datasources';
-import { isDataSourceClass } from '../../../datasources';
+import { DataSourceRoot } from '../../../datasources';
 import type { AbstractEntity } from '../../../models';
 import { RepositoryTypes } from '../../../repositories/common/constants';
 
@@ -18,7 +18,7 @@ export const validateRepositoryMetadata = <
 
   if (!RepositoryTypes.isValid(type)) {
     throw getError({
-      message: `[validateRepositoryMetadata][@repository][${target.name}] Invalid metadata | Unknown 'type': ${type} | Expected one of: ${[...RepositoryTypes.SCHEME_SET].join(', ')}`,
+      message: `[validateRepositoryMetadata][@repository][${target.name}] Invalid metadata | Unknown 'type': ${type} | Expected one of: ${RepositoryTypes.values().join(', ')}`,
     });
   }
 
@@ -28,9 +28,9 @@ export const validateRepositoryMetadata = <
     });
   }
 
-  if (type === RepositoryTypes.REMOTE && metadata.model) {
+  if (type !== RepositoryTypes.MODEL && metadata.model) {
     throw getError({
-      message: `[validateRepositoryMetadata][@repository][${target.name}] Invalid metadata | A '${RepositoryTypes.REMOTE}' repository takes no 'model'`,
+      message: `[validateRepositoryMetadata][@repository][${target.name}] Invalid metadata | A '${type}' repository takes no 'model'`,
     });
   }
 
@@ -51,7 +51,7 @@ export const validateFirstConstructorParameter = (opts: {
 
   // NOT `instanceof`: two copies of this package give two `DataSourceRoot` classes and the
   // check would be false across them, rejecting a perfectly valid repository at import time.
-  const isDataSourceType = isDataSourceClass(firstParamType);
+  const isDataSourceType = DataSourceRoot.isDataSourceClass(firstParamType);
 
   if (!isDataSourceType) {
     throw getError({

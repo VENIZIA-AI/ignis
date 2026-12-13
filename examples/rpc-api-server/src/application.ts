@@ -15,10 +15,8 @@ import {
   JWSAuthenticationStrategy,
   SignInRequestSchema,
   SignUpRequestSchema,
-  type TAuthenticationRestOptions,
-  type TJWTTokenServiceOptions,
 } from '@venizia/ignis';
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import appInfo from '../package.json';
 import {
   ChangePasswordResponseSchema,
@@ -38,25 +36,25 @@ export class Application extends BaseApplication {
 
   override preConfigure(): void {
     // Tokens are HMAC-signed (JWS). The component refuses to start without a secret.
-    this.bind<TJWTTokenServiceOptions>({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
+    this.bind({ key: AuthenticateBindingKeys.JWT_OPTIONS }).toValue({
       standard: JOSEStandards.JWS,
       options: {
-        jwtSecret: process.env.APP_ENV_JWT_SECRET ?? '',
+        jwtSecret: AppEnvs.get('APP_ENV_JWT_SECRET', { defaultValue: '' }),
         // This server signs and verifies its own tokens: both claims name it.
         claims: { issuer: 'rpc-api-server', audience: 'rpc-api-server' },
         getTokenExpiresFn: () =>
-          Number(
-            ParseUtility.blankToUndefined({ input: process.env.APP_ENV_JWT_EXPIRES_IN }) ??
-              ONE_DAY_IN_SECONDS,
-          ),
+          AppEnvs.get('APP_ENV_JWT_EXPIRES_IN', {
+            transform: (raw) => Parser.toNumber({ input: raw }),
+            defaultValue: ONE_DAY_IN_SECONDS,
+          }),
       },
     });
 
     // Mounts /auth/sign-up, /auth/sign-in, ... and hands each request to AuthenticationService.
-    this.bind<TAuthenticationRestOptions>({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
+    this.bind({ key: AuthenticateBindingKeys.REST_OPTIONS }).toValue({
       useAuthController: true,
       controllerOpts: {
-        serviceKey: BindingKeys.build({
+        serviceKey: BindingKeys.build<AuthenticationService>({
           namespace: BindingNamespaces.SERVICE,
           key: AuthenticationService.name,
         }),

@@ -45,17 +45,17 @@ flowchart TD
     S7 -->|ALLOW| OK4([Authorized])
     S7 -->|DENY / ABSTAIN-as-deny| E403b[/"403: Authorization denied"/]
 
-    style E401 fill:#f8d7da,stroke:#dc3545
-    style E403a fill:#f8d7da,stroke:#dc3545
-    style E403b fill:#f8d7da,stroke:#dc3545
-    style E403c fill:#f8d7da,stroke:#dc3545
-    style E400b fill:#fff3cd,stroke:#ffc107
-    style E400c fill:#fff3cd,stroke:#ffc107
-    style E400d fill:#fff3cd,stroke:#ffc107
-    style E400e fill:#fff3cd,stroke:#ffc107
-    style E400f fill:#fff3cd,stroke:#ffc107
-    style E400g fill:#fff3cd,stroke:#ffc107
-    style E400h fill:#fff3cd,stroke:#ffc107
+    style E401 fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E403a fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E403b fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E403c fill:#f8d7da,stroke:#dc3545,color:#212529
+    style E400b fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400c fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400d fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400e fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400f fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400g fill:#fff3cd,stroke:#ffc107,color:#212529
+    style E400h fill:#fff3cd,stroke:#ffc107,color:#212529
 ```
 
 ## Complete Error Reference
@@ -107,6 +107,8 @@ The step 5 message ends with <code v-pre>&#124; path: {{path}}</code>.
 |---------------|--------|--------|-------|
 | `[CasbinAuthorizationEnforcer] "casbin" is not installed` | 400 | `configure` | The optional `casbin` peer dependency isn't installed |
 | `[CasbinAuthorizationEnforcer] options.model is required.` | 400 | `configure` | `model` is missing from the enforcer options |
+| `[CasbinAuthorizationEnforcer] options.cached is required.` | 400 | `configure` | `cached` is missing from the enforcer options |
+| `[Toggle] A toggle must be { use: true } or { use: false }` | 500 | `configure` | `cached` is not a plain object with a boolean `use`; the message names `options.cached` |
 | <code v-pre>[registerMatchers] Role definition "{{name}}" is not declared in the Casbin model.</code> | 400 | `configure` (via `registerMatchers`) | `domainMatching.roleDefinition` isn't declared in `[role_definition]` (only checked when `domainMatching` is set) |
 | `[CasbinAuthorizationEnforcer] Matcher smoke test failed at warmup` | 400 | `configure` (via `assertMatcherCompilesSync`) | The matcher expression doesn't compile: syntax error, an unregistered function, or an arity mismatch |
 | `[CasbinAuthorizationEnforcer] cached.options.expiresIn must be >= 10000 (ms)` | 400 | `configure` (via `validateExpiresIn`) | `cached.options.expiresIn` is below `MIN_EXPIRES_IN` (10,000 ms) |
@@ -121,6 +123,13 @@ Three messages continue past the cell:
 
 > [!NOTE]
 > `cached` is a typed discriminated union (`{ use: false } | { use: true; driver: 'redis'; ... }`), so an unsupported cache driver fails at compile time - there is no `Invalid cached.driver` runtime error. Caching is **Redis-only**.
+
+### Scoped Casbin Adapter Errors - Construction (`ScopedCasbinAdapter`, `CustomGrantExpander`)
+
+| Error Message | Status | Cause |
+|---------------|--------|-------|
+| `[Toggle] A toggle must be { use: true } or { use: false }` | 500 | `entities.softDelete` is set and is not a plain object with a boolean `use` |
+| <code v-pre>[{{adapter}}] entities.softDelete.columnName must be a non-empty string when use is true</code> | 500 | `softDelete.use` is true and `columnName` is missing, empty or not a string |
 
 ### Casbin Enforcer Errors - Runtime (`buildRules` / `evaluate` / cache management)
 
@@ -222,6 +231,37 @@ this.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue({
   defaultDecision: 'deny', // explicit is better than implicit
 });
 ```
+
+### "[include] Authorization denied | action: read | resource: ..."
+
+**What it means**
+
+- A read with `include` was refused by the default enforcer.
+- Requests to a route that runs the authorize middleware (no skip) and reads with an include get the error: 401 when no user is signed in, 403 `core.authorization.denied` when the user has no read grant on the related model's principal.
+- Requests to a route that runs no authorize middleware (public route, `authorize { skip: true }`, `authenticate { skip: true }`, or a custom route with no authorize spec) read includes unchecked, with or without a user, and never get this error from the include check.
+- Every related model in the include is checked for action `read` on its principal before any SQL runs, at every level. Each model is asked once.
+- The principal is the model's `@model({ settings: { authorize: { principal: '...' } } })` value. A model with no principal is not checked.
+- The resource named in the message is the principal only, never data.
+- Includes are always judged by the default enforcer, even on a route using a non-default `enforcerName`.
+- With `domainResolver` set, the domain is resolved once per request, as the route middleware does. The per-route `spec.domain` does not apply to includes, because an include has no route spec. With a per-route `spec.domain` and no global resolver, the include is judged system-wide, so a tenant-only grant is refused.
+
+**Why a request that worked before now gives 403**
+
+- Requests that include related models may now return 403: this release checks includes, while before, related models were fetched with no check.
+- Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}`, `Order` principal `order`, `Invoice` principal `invoice`. A sales role with a read rule on `order` only gets 403; with a read rule on `invoice` too, 200 with the invoices.
+- Not checked yet: a model reached only by a relation path in a where filter.
+
+**How to fix it**
+
+- Grant a read rule on the named principal, in the right domain for a multi-tenant app.
+- A background job with no request runs in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) and is allowed. Without a request it is 403 in a scoped frame, and the message lists every subject, joined with a comma.
+- On a route that runs the authorize middleware, a request with no signed-in user is 401.
+- Never wrap client reads in a SYSTEM frame to get past the check.
+
+**Other refusals on includes**
+
+- No enforcer registered and `defaultDecision` not `allow`: 403 `core.authorization.denied`. The route check would give `ENFORCER_NOT_REGISTERED` instead.
+- Voters and `spec.allowedRoles` do not apply to includes; the always-allow roles and the skip flag do.
 
 ### "[AuthorizationEnforcerRegistry] Duplicate enforcer name(s): ..."
 
@@ -376,7 +416,7 @@ const adapter = new ScopedCasbinAdapter({ dataSource, entities: { /* IScopedCasb
 Check, in order:
 
 1. `authorize` is actually set on the route config (not just `authenticate`).
-2. `authenticate` isn't `{ skip: true }` - that skips authorization too, in both raw route configs and the CRUD factory.
+2. `authenticate` isn't `{ skip: true }` - that skips authorization too, in the CRUD factory.
 3. The component is registered AND at least one enforcer is registered via `AuthorizationEnforcerRegistry`.
 4. If no enforcers are registered, the middleware denies with a 403 naming the missing enforcer - unless `defaultDecision: 'allow'` is set, in which case it proceeds and logs a warning. A warning in your logs on every request is often the real sign of "no enforcer registered" during rollout.
 

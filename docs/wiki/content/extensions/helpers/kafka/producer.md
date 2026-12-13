@@ -47,7 +47,7 @@ interface IKafkaProducerOptions<KeyType, ValueType, HeaderKeyType, HeaderValueTy
 | `transactionalId` | `string` | - | Transactional ID for exactly-once across partitions |
 | `strict` | `boolean` | `true` | Strict mode - fail on unknown topics |
 | `autocreateTopics` | `boolean` | `false` | Auto-create topics on first produce |
-| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms |
+| `shutdownTimeout` | `number` | `30000` | Graceful shutdown timeout in ms. A positive number, at most `2147483647` |
 | `registry` | `SchemaRegistry` | - | Schema registry for auto ser/deser |
 | `onBrokerConnect` | `TKafkaBrokerEventCallback` | - | Called when broker connects |
 | `onBrokerDisconnect` | `TKafkaBrokerEventCallback` | - | Called when broker disconnects |
@@ -413,6 +413,6 @@ await producer.send({
 
 **Files:**
 
-- [`packages/helpers/src/modules/queue/kafka/producer.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/producer.ts) - `KafkaProducerHelper`
-- [`packages/helpers/src/modules/queue/kafka/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/base.ts) - `BaseKafkaHelper`, shared health tracking and shutdown
+- [`packages/helpers/src/modules/queue/kafka/producer/producer.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/producer/producer.ts) - `KafkaProducerHelper`
+- [`packages/helpers/src/modules/queue/kafka/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/base/base.ts) - `BaseKafkaHelper`, shared health tracking and shutdown
 - [`packages/helpers/src/modules/queue/kafka/common/types/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/queue/kafka/common/types) - `IKafkaProducerOptions`, `IKafkaConnectionOptions`, `IKafkaTransactionContext`

@@ -1,3 +1,4 @@
+import type { Relation } from 'drizzle-orm';
 import {
   createTableRelationsHelpers,
   extractTablesRelationalConfig,
@@ -8,7 +9,6 @@ import {
   normalizeRelation,
   One,
 } from 'drizzle-orm';
-import type { Relation } from 'drizzle-orm';
 
 /** A relation drizzle cannot pair, with the message that names it and its fix. */
 interface IUnpairedRelation {

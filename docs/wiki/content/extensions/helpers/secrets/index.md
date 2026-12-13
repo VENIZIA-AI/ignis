@@ -9,7 +9,7 @@ difficulty: intermediate
 The Secrets helper family reads configuration and credentials from a backend, behind one `ISecretsHelper` interface. Swap the provider, and the calling code stays the same.
 
 > [!TIP] In an application, you rarely build a provider by hand
-> An IGNIS app enables secrets by overriding `registerSecrets()` on its application class. The framework then builds the provider, hydrates static secrets into `applicationEnvironment`, and wires rotation for you. See the [Secrets & Vault deep dive](/references/base/secrets) and the [guide](/guides/core-concepts/secrets-vault). This page documents the provider family itself.
+> An IGNIS app enables secrets by overriding `registerSecrets()` on its application class. The framework then builds the provider, hydrates static secrets into `AppEnvs`, and wires rotation for you. See the [Secrets & Vault deep dive](/references/base/secrets) and the [guide](/guides/core-concepts/secrets-vault). This page documents the provider family itself.
 
 ## In one example
 
@@ -52,7 +52,7 @@ Only HashiCorp mints dynamic, lease-bearing credentials. The other two are read-
 | Method | Purpose |
 |--------|---------|
 | `configure()` | Authenticate / prepare the backend (run before use) |
-| `get({ path, key?, defaultValue? })` | Read one static value (TTL-cached) |
+| `get({ path, key?, defaultValue? })` | Read one static value (TTL-cached): the string under `key` (else `undefined` or `defaultValue`), or the whole bundle without a `key` |
 | `getBundle({ path })` | Read a whole key-value bundle at a path |
 | `lease({ path, key })` | Open a dynamic, lease-bearing secret (HashiCorp only) |
 | `onRotate(handler)` | Subscribe to rotation events |

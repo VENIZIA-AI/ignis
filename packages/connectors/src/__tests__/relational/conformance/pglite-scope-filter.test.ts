@@ -8,10 +8,11 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
-import { PGlite } from '@electric-sql/pglite';
-import type { TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * End-to-end proof, against a real Postgres engine (PGlite), that `@model` settings.access
@@ -34,6 +35,7 @@ class ScopeResolutionError extends Error {}
 let currentTenant: TNullable<string> | '__throw__' = 'tenant-a';
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: {
     access: {
@@ -49,13 +51,13 @@ let currentTenant: TNullable<string> | '__throw__' = 'tenant-a';
   },
 })
 class TenantScopedEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
 let allowTenant: TNullable<string> = null;
 
 @model({
+  name: `${TABLE_NAME}_AllowOnMissingEntity`,
   type: 'entity',
   settings: {
     access: {
@@ -65,7 +67,6 @@ let allowTenant: TNullable<string> = null;
   },
 })
 class AllowOnMissingEntity extends BasePostgresEntity<typeof scopeTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = scopeTable;
 }
 
@@ -81,9 +82,9 @@ class ScopeFilterDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSch
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -98,7 +99,7 @@ let repository: PGliteSoftDeletableRepository<typeof scopeTable>;
 let allowRepository: PGliteDefaultRepository<typeof scopeTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`
@@ -193,7 +194,7 @@ describe('scopeFilter - write verbs are scoped to the current tenant', () => {
     await repository.updateBy({
       data: { name: 'a-active-updated' },
       where: {},
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     const row1 = await rawRow(1);
@@ -203,7 +204,7 @@ describe('scopeFilter - write verbs are scoped to the current tenant', () => {
   });
 
   test("deleteBy (soft) only soft-deletes the current tenant's active row", async () => {
-    await repository.deleteBy({ where: {}, options: { shouldReturn: false } });
+    await repository.deleteBy({ where: {}, options: { force: true, shouldReturn: false } });
 
     const row1 = await rawRow(1);
     const row3 = await rawRow(3);
@@ -246,7 +247,7 @@ describe('scopeFilter - restore() is scoped (the site that would otherwise leak)
   });
 
   test('restoreBy only reaches the current tenant', async () => {
-    await repository.restoreBy({ where: {}, options: { shouldReturn: false } });
+    await repository.restoreBy({ where: {}, options: { force: true, shouldReturn: false } });
 
     const row2 = await rawRow(2);
     const row4 = await rawRow(4);
@@ -266,12 +267,12 @@ describe("scopeFilter - onMissing: 'deny' (the default) matches zero rows for ev
     expect(count).toBe(0);
   });
 
-  test('restoreById denies even a row that DOES exist, when the scope cannot be resolved', async () => {
+  test('restoreById is refused, even for a row that DOES exist, when the scope cannot be resolved', async () => {
     currentTenant = null;
 
-    const result = await repository.restoreById({ id: 2 });
+    const [outcome] = await Promise.allSettled([repository.restoreById({ id: 2 })]);
 
-    expect(result.count).toBe(0);
+    expect(outcome).toMatchObject({ status: 'rejected', reason: { statusCode: 403 } });
     const row2 = await rawRow(2);
     expect(row2?.deletedAt).not.toBeNull();
   });

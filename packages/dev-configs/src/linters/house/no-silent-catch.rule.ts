@@ -22,7 +22,7 @@ const isPlainParameter = (opts: { parameter: unknown }): boolean =>
   AstNode.getType({ node: opts.parameter }) === AstNodeTypes.IDENTIFIER;
 
 /**
- * `venizia/no-silent-catch`. A handled error leaves a trace (V-C-06). Reported: a `.catch(h)` (also `?.catch`,
+ * `@venizia/no-silent-catch`. A handled error leaves a trace (V-C-06). Reported: a `.catch(h)` (also `?.catch`,
  * `['catch']`) whose handler is an arrow or function expression that ignores its parameter and whose body is empty
  * or only gives back a constant (`() => null`, `() => undefined`, `() => ({})`, `() => []`, `() => {}`,
  * `function () {}`), and a `catch` block that is empty, holds only a comment, or only assigns or returns a constant
@@ -42,9 +42,9 @@ export class NoSilentCatchRule {
       schema: [],
       messages: {
         silentHandler:
-          'This `.catch` handler swallows the error with no trace: log it, rethrow it or wrap it (V-C-06), or keep it with an `eslint-disable-next-line` and the reason.',
+          "This `.catch` handler swallows the error with no trace: rethrow it, wrap it or log it (V-C-06), as in `LoggerFactory.getLogger(['scope']).error('Failed | Error: %o', error)`: `import { LoggerFactory } from '@venizia/ignis-helpers/core';`",
         silentBlock:
-          'This `catch` block swallows the error with no trace: log it, rethrow it or wrap it (V-C-06), or keep it with an `eslint-disable-next-line` and the reason.',
+          "This `catch` block swallows the error with no trace: rethrow it, wrap it or log it (V-C-06), as in `LoggerFactory.getLogger(['scope']).error('Failed | Error: %o', error)`: `import { LoggerFactory } from '@venizia/ignis-helpers/core';`",
       },
     },
     create: (context) => {

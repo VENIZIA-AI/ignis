@@ -3,13 +3,14 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
-import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
+import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { PGlite } from '@electric-sql/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // Two models over one drizzle table: the schema object no longer names ONE of them, so the registry
 // drops that mapping rather than answering with whichever registered last - which would apply the
@@ -22,16 +23,14 @@ const accountTable = pgTable(TABLE_NAME, {
   secret: text('secret').notNull(),
 });
 
-@model({ type: 'entity', settings: { properties: { hidden: ['secret'] } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { properties: { hidden: ['secret'] } } })
 class SharedTableAccount extends BasePostgresEntity<typeof accountTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = accountTable;
 }
 
 /** Registered after, under another name, with no settings - the one that used to win. */
-@model({ type: 'entity', tableName: `${TABLE_NAME}_public` })
+@model({ type: 'entity', name: `${TABLE_NAME}_public` })
 class SharedTableAccountPublic extends BasePostgresEntity<typeof accountTable> {
-  static override TABLE_NAME = `${TABLE_NAME}_public`;
   static override schema = accountTable;
 }
 
@@ -47,9 +46,9 @@ class SharedTableDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -76,7 +75,7 @@ let dataSource: SharedTableDataSource;
 let repository: TRepository<typeof accountTable>;
 
 beforeAll(async () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${TABLE_NAME} (id serial primary key, email text not null, secret text not null);
@@ -101,9 +100,9 @@ describe('a table claimed by two models keeps the settings of the model that nam
   test('the registry refuses to answer by schema once the claim is ambiguous', () => {
     const registry = MetadataRegistry.getInstance();
 
-    expect(registry.getModelEntryBySchema({ schema: accountTable })).toBeUndefined();
-    expect(registry.getModelEntry({ name: TABLE_NAME })?.target).toBe(SharedTableAccount);
-    expect(registry.getModelEntry({ name: `${TABLE_NAME}_public` })?.target).toBe(
+    expect(registry.models.getBySchema({ schema: accountTable })).toBeUndefined();
+    expect(registry.models.get({ name: TABLE_NAME })?.target).toBe(SharedTableAccount);
+    expect(registry.models.get({ name: `${TABLE_NAME}_public` })?.target).toBe(
       SharedTableAccountPublic,
     );
   });
@@ -115,9 +114,10 @@ describe('a table claimed by two models keeps the settings of the model that nam
   });
 
   // The path that reads the schema map: an included relation is known by its table object alone.
-  test("hidden properties resolved from the schema object are still the naming model's", () => {
-    const hidden = new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
+  test('a lookup by the schema object is refused, not answered by one of the two', () => {
+    const resolve = () =>
+      new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
 
-    expect([...hidden]).toEqual(['secret']);
+    expect(resolve).toThrow(/An include through table 'shared_table_account' is refused/);
   });
 });

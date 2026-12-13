@@ -27,6 +27,7 @@ const BAKED = {
   commit: 'abc123def456',
   branch: 'release',
   builtAt: '2026-01-01T00:00:00.000Z',
+  frameworks: { '@venizia/ignis': '0.5.0-29' },
 };
 
 beforeEach(() => {
@@ -110,6 +111,7 @@ describe('BuildInfoStamp.define', () => {
     expect(stamp.commit).toBe('feedfacecafe');
     expect(stamp.branch).toBe('pinned');
     expect(stamp.builtAt).toBe('2026-02-02T00:00:00.000Z');
+    expect(Object.keys(stamp.frameworks).every((name) => name.startsWith('@venizia/'))).toBe(true);
   });
 });
 

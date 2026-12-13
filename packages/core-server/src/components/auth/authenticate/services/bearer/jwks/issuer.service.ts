@@ -1,5 +1,5 @@
-import { HTTP, type TNullable, type ValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { HTTP, type TNullable, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import {
   AuthenticateBindingKeys,
   type IJWKSIssuerOptions,
@@ -8,6 +8,7 @@ import {
   inject,
   JWKSKeyDrivers,
   JWKSKeyFormats,
+  type TBindingKeyValue,
   type TGetTokenExpiresFn,
 } from '@venizia/ignis-kernel';
 import { type Env } from 'hono';
@@ -23,8 +24,8 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
   protected jwks: { keys: JWK[] } | null = null;
 
   constructor(
-    @inject({ key: AuthenticateBindingKeys.JWKS_OPTIONS })
-    protected options: IJWKSIssuerOptions,
+    @inject({ key: AuthenticateBindingKeys.JWKS_ISSUER_OPTIONS })
+    protected options: TBindingKeyValue<typeof AuthenticateBindingKeys.JWKS_ISSUER_OPTIONS>,
   ) {
     super({ scope: JWKSIssuerTokenService.name });
 
@@ -159,8 +160,8 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
       case JWKSKeyFormats.JWK: {
         try {
           const parsed = {
-            priv: JSON.parse(raw.priv) as JWK,
-            pub: JSON.parse(raw.pub) as JWK,
+            priv: this.parseJWK({ json: raw.priv }),
+            pub: this.parseJWK({ json: raw.pub }),
           };
 
           this.assertPublicJWK({ jwk: parsed.pub });
@@ -186,6 +187,16 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
         });
       }
     }
+  }
+
+  private parseJWK(opts: { json: string }): Record<string, unknown> {
+    const key: unknown = JSON.parse(opts.json);
+
+    if (!Parser.isPlainRecord(key)) {
+      throw getError({ message: '[JWKSIssuerTokenService] A JWK must be a JSON object' });
+    }
+
+    return key;
   }
 
   protected override async doVerify(token: string): Promise<IJWTTokenPayload> {
@@ -218,7 +229,7 @@ export class JWKSIssuerTokenService<E extends Env = Env> extends AbstractJWKSTok
     return this.applySignClaims({ signer, payload: encryptedPayload, claims: opts.claims });
   }
 
-  protected override getSigningKey(): ValueOrPromise<Uint8Array | CryptoKey> {
+  protected override getSigningKey(): TValueOrPromise<Uint8Array | CryptoKey> {
     if (!this.privateKey) {
       throw getError({ message: '[getSigningKey] Invalid privateKey!' });
     }

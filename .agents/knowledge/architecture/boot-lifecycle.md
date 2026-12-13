@@ -23,7 +23,7 @@ tags: [architecture, artifacts, registration, decorators, boot]
 <!-- okf:generated:contents end -->
 
 Four hops. `@service()` (or any stereotype) records `IArtifactMetadata` on the class through
-`MetadataRegistry.setArtifactMetadata`. `ignis-artifacts generate` lists the class in
+`MetadataRegistry.getInstance().artifacts.register`. `ignis-artifacts generate` lists the class in
 `src/generated/artifacts.ts` ([boot package](/packages/boot.md)). The application passes that
 object as `configs.artifacts`. The `registerArtifacts` boot step - between `staticConfigure` and
 `preConfigure` - calls `registerArtifacts(index)`, which calls the same `configuration()`,
@@ -34,7 +34,7 @@ object as `configs.artifacts`. The `registerArtifacts` boot step - between `stat
 
 `@injectable({ type, ...IArtifactRegistrationOptions })` is the root
 (`packages/kernel/src/base/metadata/injectable.ts`); it refuses a `type` outside
-`ArtifactTypes.SCHEME_SET` at decoration time. `@service`, `@component` and `@configuration` are
+`ArtifactTypes.isValid()` at decoration time. `@service`, `@component` and `@configuration` are
 thin calls to it. `@controller`, `@repository`, `@datasource` and `@model` call
 `injectable({ type, ...InjectableUtility.pickRegistrationOptions({ metadata }) })(target)` first, then their own
 setter - one metadata write for the artifact, one for the decorator's own options.
@@ -61,7 +61,7 @@ A hand-written `this.controller(Ctor)` therefore already honours `@controller({ 
    collects the classes across every index.
 3. Evaluates every class's `when({ application })` concurrently (`ArtifactIndexHelper`,
    `applications/artifact-index.ts`); `false` skips it and logs at debug
-   `Skipped by condition | kind: <field> | class: <Class>`.
+   `Skipped by condition | field: <field> | class: <Class>`.
 4. Stable-sorts survivors by `order` (default 0); configurations are then re-sorted topologically on
    `@configuration({ after })`, siblings by class name. An `after` class the index does not register,
    or a dependency cycle, throws at boot.
@@ -69,7 +69,7 @@ A hand-written `this.controller(Ctor)` therefore already honours `@controller({ 
    `@provide` key. Registration binds only: configurations are constructed at
    `registerConfigurations`, datasources at `registerDataSources`, components at
    `registerComponents` (all after `preConfigure`), repositories and services on first `get`.
-   Artifact metadata is own metadata (`Reflect.getOwnMetadata`, `artifact.mixin.ts`), so an
+   Artifact metadata is own metadata (`Reflect.getOwnMetadata`, `registries/artifact.registry.ts`), so an
    undecorated subclass is invisible to the generator; repository metadata (`model`, `dataSource`)
    is read through the prototype chain and is inherited. A bare `@repository()` on the subclass (no
 argument) copies the parent's `model`, `dataSource` and `operationScope` into own metadata and
@@ -103,7 +103,7 @@ IGNIS components registered says so in its index.
 
 ## Groups and auto artifacts
 
-`configs.artifacts` also takes groups (`IArtifactGroup`, brand `isArtifactGroup`): `ArtifactGroup.define({ folder })` in a shared package, and `@venizia/ignis-boot/auto` (the app's own root). `ArtifactIndexHelper.flatten` resolves a group to its inlined `content`, else its own `resolve()`, else the resolver boot installs; no resolver or zero classes is an error, and each group logs its class names. Kind fields are typed `never` with throwing getters: a walker over `configs.artifacts` that reads `entry[kind]` (a run-mode slicer) fails loudly instead of turning a group into an empty index. No promise in `TArtifactIndexInput` for the same reason. A run-mode slicer uses `ArtifactGroup.pick({ group, kinds })`: a slice group (protocol field `kinds`) whose source is resolved at registration and filtered; an empty slice is allowed, an empty plain group is not. `ArtifactGroup.resolveContent` is the one place the content/resolve/installed-resolver order lives. The call site is read from `new Error().stack` at `define` time - measured reliable under `bun test --isolate --parallel` with symlinked workspace packages.
+`configs.artifacts` also takes groups (`IArtifactGroup`, brand `isArtifactGroup`): `ArtifactGroup.define({ folder })` in a shared package, and `@venizia/ignis-boot/auto` (the app's own root). `ArtifactIndexHelper.flatten` resolves a group to its inlined `content`, else its own `resolve()`, else the resolver boot installs; no resolver or zero classes is an error, and each group logs its class names. Category fields are typed `never` with throwing getters: a walker over `configs.artifacts` that reads `entry[kind]` (a run-mode slicer) fails loudly instead of turning a group into an empty index. No promise in `TArtifactIndexInput` for the same reason. A run-mode slicer uses `ArtifactGroup.pick({ group, categories })`: a slice group (protocol field `categories`) whose source is resolved at registration and filtered; an empty slice is allowed, an empty plain group is not. `ArtifactGroup.resolveContent` is the one place the content/resolve/installed-resolver order lives. The call site is read from `new Error().stack` at `define` time - measured reliable under `bun test --isolate --parallel` with symlinked workspace packages.
 
 ## Why an AST at build time, not a glob at run time
 

@@ -68,11 +68,10 @@ what's actually used - one source of truth instead of a list to keep in sync.
 
 ## Mixin composition over inheritance - for assembly, not for repositories
 
-Mixins compose the things that accrete capabilities: the metadata registry and the application
-surface. `MetadataRegistry` (`packages/kernel/src/helpers/inversion/registry.ts`) is a stack of
-`DatasourceMetadataMixin`, `ModelMetadataMixin`, `RepositoryMetadataMixin`,
-`ControllerMetadataMixin`, `RestControllerMetadataMixin` and `GrpcControllerMetadataMixin`, so a
-protocol adds its metadata handling without widening one class. On the application side,
+Mixins compose the application surface. The metadata registry does not use them: `MetadataRegistry`
+(`packages/kernel/src/helpers/inversion/registry.ts`) holds five namespace objects (`artifacts`,
+`models`, `datasources`, `repositories`, `controllers`), so a concern adds its handling without
+widening one class. On the application side,
 `packages/kernel/src/base/mixins/common/types.ts` declares one interface per registration surface -
 `IComponentMixin`, `IControllerMixin`, `IRepositoryMixin`, `IServiceMixin`, `IConfigurationMixin`
 and `IArtifactRegistrationMixin` among them; read the file for the current set, it grows as

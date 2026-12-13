@@ -15,7 +15,7 @@ repositories, controllers, the container, and internal utilities alike. It is th
 - **A second parameter is allowed only where the first object cannot carry it.** The default is
   still one object. A second parameter needs a reason the first object cannot hold it, not a
   preference.
-- **Never more than 5 parameters.** `venizia/max-params-own` (`houseConfigs` in
+- **Never more than 5 parameters.** `@venizia/max-params-own` (`houseConfigs` in
   `@venizia/dev-configs/linters`, default 5) enforces the cap in lint. It skips signatures that are not
   ours: an inline callback handed to a call or a JSX prop, a function a declared type fixes, and a
   constructor whose every parameter is `@inject`ed - the container fills those positionally
@@ -46,7 +46,7 @@ method takes without opening it, and neither can a tool.
 ## In source
 
 `PersistableRelationalRepository.create` in
-`packages/connectors/src/relational/core/repositories/core/persistable.ts` overloads purely on the
+`packages/connectors/src/relational/core/repositories/persistable.ts` overloads purely on the
 shape of one options object:
 
 ```typescript
@@ -63,7 +63,7 @@ override create<R = DataObject>(opts: {
 The postgres-specific `PersistableRepository` is an empty subclass and inherits these overloads
 unchanged, so the engine-neutral relational tier is where the shape is defined.
 
-`BaseHelper` in `packages/helpers/src/modules/base.ts` follows the same rule for construction:
+`BaseHelper` in `packages/helpers/src/modules/base/base.ts` follows the same rule for construction:
 `constructor(opts: { scope: string; identifier?: string })`.
 
 ## The one place this is enforced strictly for DI

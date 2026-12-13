@@ -148,4 +148,4 @@ Or hand the module to the one helper: `new BullMQHelper({ ..., module: await imp
 **Files:**
 
 - [`packages/helpers/src/utilities/module.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/module.utility.ts)
-- [`packages/helpers/src/utilities/project-root.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/project-root.utility.ts)
+- [`packages/helpers/src/registries/project-root.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/registries/project-root.registry.ts)

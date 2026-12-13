@@ -8,17 +8,18 @@ import {
   ScopeOperations,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
-import { PostgresQueryDialect } from '@/relational/postgres/repositories/dialect/query-dialect';
-import { PGlite } from '@electric-sql/pglite';
-import type { TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `@model` settings.access reaches every repository verb (see `pglite-scope-filter.test.ts`)
@@ -148,6 +149,7 @@ let currentReviewTenant: TTenantState = 'tenant-a';
 let includeCalls: Array<unknown> = [];
 
 @model({
+  name: MERCHANT_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -164,12 +166,12 @@ let includeCalls: Array<unknown> = [];
   },
 })
 class ScopeIncludeMerchantEntity extends BasePostgresEntity<typeof merchantTable> {
-  static override TABLE_NAME = MERCHANT_TABLE;
   static override schema = merchantTable;
   static override relations = (): TRelationConfig[] => merchantRelationsConfig;
 }
 
 @model({
+  name: PRODUCT_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -190,20 +192,19 @@ class ScopeIncludeMerchantEntity extends BasePostgresEntity<typeof merchantTable
   },
 })
 class ScopeIncludeProductEntity extends BasePostgresEntity<typeof productTable> {
-  static override TABLE_NAME = PRODUCT_TABLE;
   static override schema = productTable;
   static override relations = (): TRelationConfig[] => productRelationsConfig;
 }
 
 /** No `settings.access` at all - the control group for "a child with no access is unaffected". */
-@model({ type: 'entity' })
+@model({ name: PRODUCT_OPEN_TABLE, type: 'entity' })
 class ScopeIncludeProductOpenEntity extends BasePostgresEntity<typeof productOpenTable> {
-  static override TABLE_NAME = PRODUCT_OPEN_TABLE;
   static override schema = productOpenTable;
   static override relations = (): TRelationConfig[] => productOpenRelationsConfig;
 }
 
 @model({
+  name: PRODUCT_ALLOW_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -216,12 +217,12 @@ class ScopeIncludeProductOpenEntity extends BasePostgresEntity<typeof productOpe
   },
 })
 class ScopeIncludeProductAllowEntity extends BasePostgresEntity<typeof productAllowTable> {
-  static override TABLE_NAME = PRODUCT_ALLOW_TABLE;
   static override schema = productAllowTable;
   static override relations = (): TRelationConfig[] => productAllowRelationsConfig;
 }
 
 @model({
+  name: REVIEW_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -236,7 +237,6 @@ class ScopeIncludeProductAllowEntity extends BasePostgresEntity<typeof productAl
   },
 })
 class ScopeIncludeReviewEntity extends BasePostgresEntity<typeof reviewTable> {
-  static override TABLE_NAME = REVIEW_TABLE;
   static override schema = reviewTable;
   static override relations = (): TRelationConfig[] => [];
 }
@@ -285,9 +285,9 @@ class ScopeIncludeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSc
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -318,7 +318,7 @@ let dataSource: ScopeIncludeDataSource;
 let merchantRepository: PGliteDefaultRepository<typeof merchantTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
 
   await client.exec(`
@@ -416,16 +416,14 @@ describe('toInclude - each child model registered its own @model settings', () =
   test('scoped, unscoped, allow-on-missing and nested models are registered independently', () => {
     const registry = MetadataRegistry.getInstance();
 
+    expect(registry.models.get({ name: PRODUCT_TABLE })?.metadata.settings?.access).toBeDefined();
     expect(
-      registry.getModelEntry({ name: PRODUCT_TABLE })?.metadata.settings?.access,
-    ).toBeDefined();
-    expect(
-      registry.getModelEntry({ name: PRODUCT_OPEN_TABLE })?.metadata.settings?.access,
+      registry.models.get({ name: PRODUCT_OPEN_TABLE })?.metadata.settings?.access,
     ).toBeUndefined();
     expect(
-      registry.getModelEntry({ name: PRODUCT_ALLOW_TABLE })?.metadata.settings?.access?.onMissing,
+      registry.models.get({ name: PRODUCT_ALLOW_TABLE })?.metadata.settings?.access?.onMissing,
     ).toBe(ScopeFilterMissingBehaviors.ALLOW);
-    expect(registry.getModelEntry({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
+    expect(registry.models.get({ name: REVIEW_TABLE })?.metadata.settings?.access).toBeDefined();
 
     expect(typeof ScopeIncludeProductEntity).toBe('function');
     expect(typeof ScopeIncludeProductOpenEntity).toBe('function');

@@ -11,21 +11,36 @@ const WITH_REPOSITORY = [
   '@venizia/ignis',
 ];
 
+/** The type guard of `@venizia/ignis-kernel`, which keeps its positional argument. */
+export const KERNEL_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
+  {
+    modules: ROOT,
+    oldName: 'isDataSourceClass',
+    className: 'DataSourceRoot',
+    method: 'isDataSourceClass',
+    params: [],
+    keepsOptions: true,
+    isTypeGuard: true,
+  },
+];
+
 /**
  * The functions of `@venizia/ignis-kernel` that moved into a class.
  *
  * `keepsOptions` marks a function that already took ONE options object (or, for
  * `conditionalCountResponse`, one positional value the method still takes as it is): the class
  * method takes the same argument, so a call keeps its arguments and only the callee changes. Only
- * `asTypedContext` and `snakeToCamel` became an options object, and carry their key.
+ * `asTypedContext` became an options object, and carries its key. `snakeToCamel` was removed: its
+ * calls are changed by hand.
  *
  * Left as functions on purpose, so not listed: the decorators (`injectable`, `service`, `component`,
  * `configuration`, `provide`, `inject`, `model`, `datasource`, `repository`, `controller`, `api`,
  * `get`, `post`, `put`, `patch`, `del`, `rpc`, `unary`, `serverStream`, `clientStream`,
- * `bidiStream`), the middleware DSL (`authenticate`, `authorize`, `notFoundHandler`), the type
- * guard `isDataSourceClass`, and `getDroppedRouteDecorators`, whose class is not exported.
+ * `bidiStream`), the middleware DSL (`authenticate`, `authorize`, `notFoundHandler`), and
+ * `getDroppedRouteDecorators`, whose class is not exported.
  */
 export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
+  ...KERNEL_GUARD_MAPPINGS,
   {
     modules: ROOT,
     oldName: 'htmlContent',
@@ -123,13 +138,6 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   },
   {
     modules: ROOT,
-    oldName: 'snakeToCamel',
-    className: 'ModelUtility',
-    method: 'snakeToCamel',
-    params: [{ key: 'shape' }],
-  },
-  {
-    modules: ROOT,
     oldName: 'readDeclarative',
     className: 'RequestDomainResolver',
     method: 'readDeclarative',
@@ -163,10 +171,12 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: WITH_REPOSITORY,
     oldName: 'throwNotSupported',
-    className: 'NotSupportedUtility',
+    className: 'ApplicationError',
     method: 'throwNotSupported',
+    newModules: ['@venizia/ignis-helpers/core', '@venizia/ignis-helpers'],
+    // No parameter and no kept options: every call is listed and left, because the method takes no `logger`.
     params: [],
-    keepsOptions: true,
+    byHand: 'ApplicationError.throwNotSupported({ scope, feature }) without logger',
   },
   // Delegates: the class was already there and the old name already forwarded to it.
   {

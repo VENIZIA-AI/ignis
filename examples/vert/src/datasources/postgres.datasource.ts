@@ -1,8 +1,8 @@
 import { EnvironmentKeys } from '@/common';
-import { datasource, type ValueOrPromise } from '@venizia/ignis';
+import { datasource, type TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
-import { applicationEnvironment, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 import { Pool } from 'pg';
 
 interface IDataSourceConfigs {
@@ -26,19 +26,19 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     super({
       name: PostgresDataSource.name,
       config: {
-        host: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_HOST),
-        port: ParseUtility.toInt({
-          input: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_PORT),
+        host: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_HOST),
+        port: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_PORT, {
+          transform: (raw) => Parser.toNumber({ input: raw }),
         }),
-        database: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_DATABASE),
-        user: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_USERNAME),
-        password: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_PASSWORD),
+        database: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_DATABASE),
+        user: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_USERNAME),
+        password: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_POSTGRES_PASSWORD),
         ssl: false,
       },
     });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     const schema = Object.keys(this.getSchema());
     this.logger.debug(
       '[configure] Auto-discovered schema | Schema + Relations (%s): %o',
@@ -49,7 +49,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     this.client = new Pool(this.settings);
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
 
     return `${this.protocol}://${user}:${password}@${host}:${port}/${database}`;

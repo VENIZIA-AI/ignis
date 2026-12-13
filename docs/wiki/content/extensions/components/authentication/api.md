@@ -142,7 +142,7 @@ Bearer token service hierarchy:
 |------------|---------|
 | `jose` | JWT signing, verification and JWKS (see the note below) |
 | `@venizia/ignis-helpers` | `AES` payload encryption, `BaseHelper`/`BaseService`, `getError`, `HTTP` result codes |
-| Hono middleware | Route-level integration via `createMiddleware` from `hono/factory` |
+| Hono middleware | Route-level integration via `defineMiddleware` from `hono/handler` |
 | `node:fs/promises` | Async key file reads for JWKS |
 
 `jose` provides `SignJWT`, `jwtVerify`, `createRemoteJWKSet`, `exportJWK`, `importPKCS8`, `importSPKI` and `importJWK`. It is loaded once per process, never at import. With JWT or service authentication configured, the component loads it at boot, so a missing `jose` fails the boot.
@@ -153,8 +153,8 @@ Bearer token service hierarchy:
 
 | Method | Purpose |
 |--------|---------|
-| `defineJWSAuth(opts)` | Validates the options, binds them to `JWT_OPTIONS`, registers `JWSTokenService` |
-| `defineJWKSAuth(opts)` | Switches on `mode`, validates, binds to `JWKS_OPTIONS`, registers the JWKS services |
+| `defineJWSAuth(opts)` | Validates the options, binds them to `JWS_OPTIONS`, registers `JWSTokenService` |
+| `defineJWKSAuth(opts)` | Switches on `mode`, validates, binds to `JWKS_ISSUER_OPTIONS` or `JWKS_VERIFIER_OPTIONS`, registers the JWKS services |
 | `defineServiceAuth(opts)` | Registers the verifier and the `service` strategy; does nothing without options |
 | `defineBasicAuth(opts)` | Validates `verifyCredentials` presence, registers `BasicTokenService`. Skips (debug log) if `basicOptions` not bound |
 | `defineControllers(opts)` | Builds and registers the auth controller with `AuthControllerFactory.build()` |
@@ -170,7 +170,7 @@ Details per method:
 - `defineControllers` requires `jwtOptions` when `useAuthController: true`.
 
 > [!NOTE]
-> The component reads the discriminated union from `JWT_OPTIONS`. It then re-binds only the inner options object - `IJWSTokenServiceOptions`, or `IJWKSIssuerOptions`/`IJWKSVerifierOptions` - to `JWKS_OPTIONS` or back to `JWT_OPTIONS`. The token service resolves it with a plain `@inject`.
+> The component reads the discriminated union from `JWT_OPTIONS`. It then binds the inner options object to a key of its own: `JWS_OPTIONS` for `IJWSTokenServiceOptions`, `JWKS_ISSUER_OPTIONS` for `IJWKSIssuerOptions`, `JWKS_VERIFIER_OPTIONS` for `IJWKSVerifierOptions`. The token service resolves its key with a plain `@inject`. Each key names one type.
 
 ## Binding keys
 
@@ -178,7 +178,9 @@ Details per method:
 |----------|-----------|------|----------|---------|
 | `AuthenticateBindingKeys.REST_OPTIONS` | `@app/authenticate/rest-options` | `TAuthenticationRestOptions` | No | <code v-pre>{ useAuthController: false }</code> |
 | `AuthenticateBindingKeys.JWT_OPTIONS` | `@app/authenticate/jwt-options` | `TJWTTokenServiceOptions` | Conditional | -- |
-| `AuthenticateBindingKeys.JWKS_OPTIONS` | `@app/authenticate/jwks-options` | `IJWKSIssuerOptions \| IJWKSVerifierOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
+| `AuthenticateBindingKeys.JWS_OPTIONS` | `@app/authenticate/jws-options` | `IJWSTokenServiceOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
+| `AuthenticateBindingKeys.JWKS_ISSUER_OPTIONS` | `@app/authenticate/jwks-issuer-options` | `IJWKSIssuerOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
+| `AuthenticateBindingKeys.JWKS_VERIFIER_OPTIONS` | `@app/authenticate/jwks-verifier-options` | `IJWKSVerifierOptions` | Internal | Bound by the component from `JWT_OPTIONS` |
 | `AuthenticateBindingKeys.BASIC_OPTIONS` | `@app/authenticate/basic-options` | `TBasicTokenServiceOptions` | Conditional | -- |
 | `AuthenticateBindingKeys.SERVICE_OPTIONS` | `@app/authenticate/service-options` | `IServiceAuthOptions` | Conditional | -- |
 | `AuthenticateBindingKeys.SERVICE_CERTS_PATH` | `@app/authenticate/service-certs-path` | `string` | Internal | Bound by the component from `serviceOptions.rest.path` |
@@ -256,33 +258,31 @@ type TJWKSTokenServiceOptions = IJWKSIssuerOptions | IJWKSVerifierOptions; // di
 | `fieldCodecs` | `IPayloadFieldCodec[]` | `[]` | No | Must match the issuer's codecs to decrypt custom fields |
 | `claims` | `{ issuer: string; audience?: string \| string[] }` | -- | Yes | `iss` required on verify; `aud` checked when set |
 | `verify` | `IJWKSVerifierVerifyOptions` | -- | Yes | `algorithms` is required (see below) |
-| `jwks.hosts.http` | `string[]` | `[]` | No | Hosts allowed to serve the key set over `http:` |
+| `jwks.trusted` | `TTrustedOrigin[]` | `[]` | No | `http:` origins allowed to serve the key set |
 
 `verify.algorithms` lists the accepted JWS algorithms, for example `['RS256']`: a verifier cannot know what the issuer signs with. `verify` also takes `subject`, `clockTolerance`, `maxTokenAge`, `typ` and `requiredClaims`.
 
-Each `jwks.hosts.http` entry is a name, an IPv4 address or an IPv6 address in brackets, with an optional `:port`. Without it the `jwksUrl` is `https:` or a loopback host. See [JWKS over http](#jwks-over-http).
+Each `jwks.trusted` entry is an exact origin (`http://identity-service`, `http://10.0.0.5:8080`). Without it the `jwksUrl` is `https:` or a loopback host. See [JWKS over http](#jwks-over-http).
 
 > [!IMPORTANT]
 > `JWKSVerifierTokenService` cannot sign tokens - `getSigner()`, `getSigningKey()`, and `getDefaultTokenExpiresFn()` all throw. Only `verify()` and `extractCredentials()` are functional.
 
 ### JWKS over http
 
-A JWKS URL is `https:`. It may be `http:` only when its host is loopback (`localhost`, `127.0.0.0/8`, `::1`) or is listed in `jwks.hosts.http`. Any other scheme is refused. A key set read over plain `http:` can be replaced on the way, and whoever replaces it signs tokens that verify.
+A JWKS URL is `https:`. It may be `http:` only when its host is loopback (`localhost`, `127.0.0.0/8`, `::1`) or its origin is listed in `jwks.trusted`. Any other scheme is refused. A key set read over plain `http:` can be replaced on the way, and whoever replaces it signs tokens that verify.
 
 | Where | Option |
 |-------|--------|
-| JWKS verifier | `options.jwks.hosts.http`, beside `jwksUrl` |
-| Service-assertion callers | `IServiceAuthOptions.jwks.hosts.http`, which covers every `callers[...].jwksUrl` |
+| JWKS verifier | `options.jwks.trusted`, beside `jwksUrl` |
+| Service-assertion callers | `IServiceAuthOptions.jwks.trusted`, which covers every `callers[...].jwksUrl` |
 
-- **Exact entries.** An entry is a host name (`identity-service`), an IPv4 address (`10.0.0.5`) or an IPv6 address in brackets (`[fd00::1]`), with an optional `:port` (`identity-service:3000`, `10.0.0.5:8080`, `[fd00::1]:8443`).
-- **Ports.** An entry without a port covers every port of that host. An entry with a port covers that port only. A URL with no port is on port 80, so `host:80` covers it.
-- **Spelled the way the URL parser writes it.** An entry is valid only when `new URL('http://' + entry)` gives the same host back, so `2130706433`, `0x7f000001`, `1.2.3`, `010.0.0.5` and `[::ffff:10.0.0.5]` refuse the boot, naming the entry. A URL is read by the same parser, so `http://167772165` is `10.0.0.5` and is covered by that entry, and `http://[::ffff:10.0.0.5]` is `[::ffff:a00:5]` and is not. A host name written with a trailing dot does not match its entry.
-- **The mapped form is the same machine.** `[::ffff:a00:5]` is `10.0.0.5` written as an IPv6 address. Listing one does not list the other, so list the form your JWKS URL uses; but know that both reach one host.
-- **Entries are not trimmed.** A space, tab or newline around an entry refuses the boot, naming the entry: it is a typo, not a value to correct.
-- **DNS limits.** A name is at most 253 characters and a label at most 63. An address is judged by the URL parser alone.
-- **Not hosts.** `0.0.0.0` and `[::]` mean "any local address" and are refused as entries.
-- **Port 0.** A `jwksUrl` on port 0 refuses the boot, whatever the entries: nothing listens there, and an entry without a port would otherwise cover it.
-- **No wildcards, ranges or CIDR.** A scheme, a path, a query, userinfo, a wildcard, an empty label or an empty port refuses the boot. There is no rule for private networks: what a name resolves to can change, so you opt in host by host. Loopback is always allowed.
+- **Exact origins.** An entry is an origin, written as the URL parser writes it: `http://identity-service`, `http://10.0.0.5:8080`, `http://[fd00::1]:8443`. The same rule validates `policy.hosts.trusted` of the [url guard](../../helpers/network/api.md#iurlsafetypolicy).
+- **Ports.** An origin names its port, so each port is its own entry. An entry without a port is port 80, and `:80` is never written (the parser drops it).
+- **Valid only as the parser writes it.** An entry is refused at boot, naming the entry, when `new URL(entry).origin` is not the entry: a bare host (`identity-service`), the old `host:port` form, a path, a trailing slash, a query, credentials, upper case, a default port, a wildcard, a range, a number the parser rewrites (`http://2130706433`, `http://010.0.0.5`) or an IPv4-mapped address (`http://[::ffff:10.0.0.5]`). Entries are not trimmed.
+- **Not hosts.** `http://0.0.0.0` and `http://[::]` mean "any local address" and are refused, and so is port 0.
+- **The mapped form is the same machine.** `[::ffff:a00:5]` is `10.0.0.5` written as an IPv6 address. Listing one does not list the other, so list the form your JWKS URL uses.
+- **Port 0.** A `jwksUrl` on port 0 refuses the boot, whatever the entries: nothing listens there.
+- **No wildcards, ranges or CIDR.** There is no rule for private networks: what a name resolves to can change, so you opt in origin by origin. Loopback is always allowed.
 - **Redirects are not followed.** The key set fetch reads only a `200`, so an `https:` URL cannot lead to an `http:` host; a URL that redirects fails verification.
 - **Checked at boot.** The component checks the verifier URL and every caller URL when the application starts; the services check again before they fetch.
 
@@ -394,7 +394,7 @@ interface IPayloadFieldCodec<T = unknown> {
 }
 ```
 
-`AuthenticationFieldCodecs.ROLES_CODEC` is a ready-made codec for the `roles` field (pipe-separated `id|identifier|priority` strings). It is **not applied automatically** - pass it explicitly via `fieldCodecs: [AuthenticationFieldCodecs.ROLES_CODEC]` in the JWS/JWKS options. Without it, `roles` (and every other non-standard field) is serialized with plain `JSON.stringify` before AES encryption.
+`AuthenticationFieldCodecs.ROLES_CODEC` is a ready-made codec for the `roles` field (pipe-separated `id|identifier|priority` strings). It is **not applied automatically** - pass it explicitly via `fieldCodecs: [AuthenticationFieldCodecs.ROLES_CODEC]` in the JWS/JWKS options. Without it, `roles` (and every other non-standard field) is serialized with plain `JSON.stringify` before AES encryption. A role's id and identifier cannot hold the separator `|`, and its priority is a whole number: signing another role fails with status 500.
 
 ```typescript
 class AuthenticationFieldCodecs {
@@ -434,7 +434,7 @@ Set on the Hono `Context` during authentication, readable via `context.get()`:
 | `TYPE_ACCESS_TOKEN` | `'100_ACCESS_TOKEN'` |
 | `TYPE_REFRESH_TOKEN` | `'200_REFRESH_TOKEN'` |
 
-**JOSE / JWKS constants** - each class also exposes `SCHEME_SET: Set<string>` and `isValid(input): boolean`
+**JOSE / JWKS constants** - each class extends `ConstClass`, so `values()` lists its values and `isValid(input)` checks one
 
 | Class | Members |
 |-------|---------|

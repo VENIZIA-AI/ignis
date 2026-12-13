@@ -8,7 +8,7 @@ export const rpc = <RpcRouteConfigType extends IRpcMetadata>(opts: {
   configs: RpcRouteConfigType;
 }) => {
   return function (
-    target: any,
+    target: object,
     propertyKey: string | symbol,
     _descriptor: PropertyDescriptor,
   ): void {
@@ -16,7 +16,7 @@ export const rpc = <RpcRouteConfigType extends IRpcMetadata>(opts: {
       return;
     }
 
-    MetadataRegistry.getInstance().addRpc({
+    MetadataRegistry.getInstance().controllers.grpc.addRpc({
       target,
       methodName: propertyKey,
       configs: opts.configs,

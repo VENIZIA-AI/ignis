@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { eq } from 'drizzle-orm';
 import { Configuration } from '../../../models/entities';
 import { UserAuditCases } from './support';
@@ -15,7 +15,7 @@ export class ModifiedByCases extends UserAuditCases {
     this.context.logCase('[CASE 4] UpdateById - modifiedBy should change to new user');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_UPDATE_${uniqueId}`;
       // Create real Users for FK constraint
       const originalUser = await this.createTestUser(`CASE4_CREATOR_${uniqueId}`);
@@ -77,7 +77,7 @@ export class ModifiedByCases extends UserAuditCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 4] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 4] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -89,7 +89,7 @@ export class ModifiedByCases extends UserAuditCases {
     this.context.logCase('[CASE 6] UpdateBy - modifiedBy should change for all matching records');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const group = `AUDIT_UPDATEBY_${uniqueId}`;
       // Create real Users for FK constraint
       const originalUser = await this.createTestUser(`CASE6_ORIGINAL_${uniqueId}`);
@@ -176,7 +176,7 @@ export class ModifiedByCases extends UserAuditCases {
       // Cleanup
       await repo.deleteBy({ where: { group } });
     } catch (error) {
-      this.context.logger.error('[CASE 6] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 6] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -188,7 +188,7 @@ export class ModifiedByCases extends UserAuditCases {
     this.context.logCase('[CASE 7] Simulate user switch - update by different user');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_USER_SWITCH_${uniqueId}`;
       // Create real Users for FK constraint
       const adminUser = await this.createTestUser(`CASE7_ADMIN_${uniqueId}`);
@@ -270,7 +270,7 @@ export class ModifiedByCases extends UserAuditCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 7] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 7] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -282,7 +282,7 @@ export class ModifiedByCases extends UserAuditCases {
     this.context.logCase('[CASE 13] Concurrent updates - verify modifiedBy reflects last writer');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_CONCURRENT_${uniqueId}`;
       // Create real Users for FK constraint
       const creator = await this.createTestUser(`CASE13_CREATOR_${uniqueId}`);
@@ -348,7 +348,7 @@ export class ModifiedByCases extends UserAuditCases {
       }
 
       // modifiedBy should be one of the concurrent users
-      if (users.includes(dbRecord.modifiedBy as string)) {
+      if (users.some((user) => user === dbRecord.modifiedBy)) {
         this.context.logger.info(
           '[CASE 13] PASSED | modifiedBy is one of concurrent users | value: %s',
           dbRecord.modifiedBy,
@@ -363,7 +363,7 @@ export class ModifiedByCases extends UserAuditCases {
       // Cleanup
       await repo.deleteBy({ where: { group: 'AUDIT_CONCURRENT_TEST' } });
     } catch (error) {
-      this.context.logger.error('[CASE 13] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 13] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -375,7 +375,7 @@ export class ModifiedByCases extends UserAuditCases {
     this.context.logCase('[CASE 15] Multiple sequential updates track modifiedBy history');
 
     try {
-      const uniqueId = ParseUtility.getUID();
+      const uniqueId = UuidHelper.getInstance().v4();
       const testCode = `AUDIT_SEQUENTIAL_${uniqueId}`;
       // Create real Users for FK constraint
       const creator = await this.createTestUser(`CASE15_CREATOR_${uniqueId}`);
@@ -464,7 +464,7 @@ export class ModifiedByCases extends UserAuditCases {
       // Cleanup
       await repo.deleteBy({ where: { group: 'AUDIT_SEQUENTIAL_TEST' } });
     } catch (error) {
-      this.context.logger.error('[CASE 15] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 15] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

@@ -226,10 +226,11 @@ export * from './message.model';
 import {
   BaseDataSource,
   datasource,
-  ValueOrPromise,
+  TValueOrPromise,
 } from '@venizia/ignis';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -245,16 +246,19 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
     super({
       name: PostgresDataSource.name,
       config: {
-        host: process.env.APP_ENV_POSTGRES_HOST ?? 'localhost',
-        port: +(process.env.APP_ENV_POSTGRES_PORT ?? 5432),
-        database: process.env.APP_ENV_POSTGRES_DATABASE ?? 'chat_db',
-        user: process.env.APP_ENV_POSTGRES_USERNAME ?? 'postgres',
-        password: process.env.APP_ENV_POSTGRES_PASSWORD ?? '',
+        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => Parser.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
+        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'chat_db',
+        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
+        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
       },
     });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     const schema = Object.keys(this.getSchema());
 
     this.logger.debug(
@@ -270,7 +274,7 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
   }
 
   // Abstract on the Postgres tier - every Postgres datasource implements it.
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
     return `postgresql://${user}:${password}@${host}:${port}/${database}`;
   }
@@ -298,7 +302,7 @@ export class UserRepository extends DefaultCRUDRepository<typeof userTable> {}
 // src/repositories/room.repository.ts
 import { Room, RoomMember, type roomTable, type roomMemberTable } from '@/models/room.model';
 import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, repository } from '@venizia/ignis';
+import { inject, repository, BindingKeys } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: RoomMember, dataSource: PostgresDataSource })
@@ -308,11 +312,11 @@ export class RoomMemberRepository extends DefaultCRUDRepository<typeof roomMembe
 export class RoomRepository extends DefaultCRUDRepository<typeof roomTable> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: 'datasources.PostgresDataSource' })
+    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
 
     // From 2nd parameter, inject additional dependencies
-    @inject({ key: 'repositories.RoomMemberRepository' })
+    @inject({ key: BindingKeys.build<RoomMemberRepository>({ key: 'repositories.RoomMemberRepository' }) })
     private _memberRepository: RoomMemberRepository,
   ) {
     super(dataSource);
@@ -369,7 +373,7 @@ export class RoomRepository extends DefaultCRUDRepository<typeof roomTable> {
 // src/repositories/message.repository.ts
 import { Message, DirectMessage, type messageTable, type directMessageTable } from '@/models/message.model';
 import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, repository } from '@venizia/ignis';
+import { inject, repository, BindingKeys } from '@venizia/ignis';
 import { DefaultCRUDRepository } from '@venizia/ignis-connectors/postgres';
 
 @repository({ model: DirectMessage, dataSource: PostgresDataSource })
@@ -379,11 +383,11 @@ export class DirectMessageRepository extends DefaultCRUDRepository<typeof direct
 export class MessageRepository extends DefaultCRUDRepository<typeof messageTable> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: 'datasources.PostgresDataSource' })
+    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
 
     // From 2nd parameter, inject additional dependencies
-    @inject({ key: 'repositories.DirectMessageRepository' })
+    @inject({ key: BindingKeys.build<DirectMessageRepository>({ key: 'repositories.DirectMessageRepository' }) })
     private _directMessageRepository: DirectMessageRepository,
   ) {
     super(dataSource);
@@ -449,7 +453,7 @@ import {
   BindingNamespaces,
 } from '@venizia/ignis';
 import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
-import { ErrorUtility, getError } from '@venizia/ignis-helpers';
+import { getError, Parser } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TWhere } from '@venizia/ignis-filter';
 import type { TMessage } from '@/models/message.model';
@@ -469,7 +473,7 @@ export class ChatService extends BaseService {
     private application: BaseApplication,
 
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<MessageRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'MessageRepository',
       }),
@@ -477,7 +481,7 @@ export class ChatService extends BaseService {
     private _messageRepository: MessageRepository,
 
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<RoomRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'RoomRepository',
       }),
@@ -485,7 +489,7 @@ export class ChatService extends BaseService {
     private _roomRepository: RoomRepository,
 
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: 'UserRepository',
       }),
@@ -550,7 +554,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'JOIN_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'JOIN_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -595,7 +599,7 @@ export class ChatService extends BaseService {
             destination: socketId,
             payload: {
               topic: 'error',
-              data: { code: 'SEND_FAILED', message: ErrorUtility.toError({ error }).message },
+              data: { code: 'SEND_FAILED', message: Parser.toError({ error }).message },
             },
           });
         }
@@ -619,7 +623,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'EDIT_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'EDIT_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -644,7 +648,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'DELETE_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'DELETE_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -675,7 +679,7 @@ export class ChatService extends BaseService {
           destination: socketId,
           payload: {
             topic: 'error',
-            data: { code: 'DM_FAILED', message: ErrorUtility.toError({ error }).message },
+            data: { code: 'DM_FAILED', message: Parser.toError({ error }).message },
           },
         });
       }
@@ -961,15 +965,15 @@ import {
   BindingNamespaces,
   IApplicationConfigs,
   IApplicationInfo,
-  ValueOrPromise,
+  TValueOrPromise,
 } from '@venizia/ignis';
 import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
 import AutoArtifacts from '@venizia/ignis-boot/auto';
-import { applicationEnvironment, RedisSingleHelper } from '@venizia/ignis-helpers';
+import { AppEnvs, RedisSingleHelper, Parser } from '@venizia/ignis-helpers';
 // Socket.IO symbols are sub-path only - the root barrel does not re-export them.
 import {
   type ISocketIOServerBaseOptions,
-  SocketIOServerHelper,
+  type TSocketIOClientConnectedFn,
 } from '@venizia/ignis-helpers/socket-io';
 import { ChatService } from './services/chat.service';
 
@@ -995,16 +999,16 @@ export class ChatApp extends BaseApplication {
 
   staticConfigure() {}
 
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     // Repositories, ChatService and ChatController need no call here: AutoArtifacts registers them.
 
     // Setup Socket.IO
     this.setupSocketIO();
   }
 
-  postConfigure(): ValueOrPromise<void> {}
+  postConfigure(): TValueOrPromise<void> {}
 
-  setupMiddlewares(): ValueOrPromise<void> {}
+  setupMiddlewares(): TValueOrPromise<void> {}
 
   // ---------------------------------------------------------------------------
   private setupSocketIO() {
@@ -1012,9 +1016,12 @@ export class ChatApp extends BaseApplication {
     //    for adapter (pub/sub) and emitter automatically
     this.redisHelper = new RedisSingleHelper({
       name: 'chat-redis',
-      host: process.env.APP_ENV_REDIS_HOST ?? 'localhost',
-      port: +(process.env.APP_ENV_REDIS_PORT ?? 6379),
-      password: process.env.APP_ENV_REDIS_PASSWORD,
+      host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
+      port: AppEnvs.get('APP_ENV_REDIS_PORT', {
+        transform: raw => Parser.toNumber({ input: raw }),
+        defaultValue: 6379,
+      }),
+      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD'),
       autoConnect: false,
     });
 
@@ -1044,9 +1051,9 @@ export class ChatApp extends BaseApplication {
 
     // 3. Client connected handler - called AFTER successful authentication
     //    This is where you register custom event handlers on each socket
-    const clientConnectedFn: ISocketIOServerBaseOptions['clientConnectedFn'] = ({ socket }) => {
-      const chatService = this.get<ChatService>({
-        key: BindingKeys.build({
+    const clientConnectedFn: TSocketIOClientConnectedFn = ({ socket }) => {
+      const chatService = this.get({
+        key: BindingKeys.build<ChatService>({
           namespace: BindingNamespaces.SERVICE,
           key: ChatService.name,
         }),
@@ -1055,7 +1062,7 @@ export class ChatApp extends BaseApplication {
       chatService.registerClientHandlers({ socket });
     };
 
-    this.bind<ISocketIOServerBaseOptions['clientConnectedFn']>({
+    this.bind({
       key: SocketIOBindingKeys.CLIENT_CONNECTED_HANDLER,
     }).toValue(clientConnectedFn);
 
@@ -1066,7 +1073,7 @@ export class ChatApp extends BaseApplication {
       identifier: 'chat-socket-server',
       path: '/io',
       cors: {
-        origin: process.env.APP_ENV_CORS_ORIGIN ?? '*',
+        origin: AppEnvs.get('APP_ENV_CORS_ORIGIN') ?? '*',
         methods: ['GET', 'POST'],
         credentials: true,
       },
@@ -1079,28 +1086,14 @@ export class ChatApp extends BaseApplication {
     //    - Redis adapter + emitter setup (automatic)
     //    - Binding SocketIOServerHelper to SOCKET_IO_INSTANCE
     this.component(SocketIOComponent);
-  }
 
-  // ---------------------------------------------------------------------------
-  override async stop(): Promise<void> {
-    this.logger.info('[stop] Shutting down chat application...');
-
-    // 1. Shutdown Socket.IO (disconnects all clients, closes IO server, quits Redis)
-    const socketIOHelper = this.get<SocketIOServerHelper>({
-      key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
-      isOptional: true,
+    // 6. SocketIOComponent shuts down its server helper on stop; disconnect the Redis helper you created.
+    this.registerPostStopHook({
+      identifier: 'redis.disconnect',
+      hook: async () => {
+        await this.redisHelper.disconnect();
+      },
     });
-
-    if (socketIOHelper) {
-      await socketIOHelper.shutdown();
-    }
-
-    // 2. Disconnect Redis helper
-    if (this.redisHelper) {
-      await this.redisHelper.disconnect();
-    }
-
-    await super.stop();
   }
 }
 ```
@@ -1227,7 +1220,7 @@ const ChatRoutes = {
 export class ChatController extends BaseRestController {
   constructor(
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<ChatService>({
         namespace: BindingNamespaces.SERVICE,
         key: 'ChatService',
       }),
@@ -1525,11 +1518,16 @@ All calls to `socketIOHelper.send()` go through the Redis emitter, so messages r
 The only thing you need is a `RedisSingleHelper` bound to the correct key (already done in the application setup):
 
 ```typescript
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+
 this.redisHelper = new RedisSingleHelper({
   name: 'chat-redis',
-  host: process.env.APP_ENV_REDIS_HOST ?? 'localhost',
-  port: +(process.env.APP_ENV_REDIS_PORT ?? 6379),
-  password: process.env.APP_ENV_REDIS_PASSWORD,
+  host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
+  port: AppEnvs.get('APP_ENV_REDIS_PORT', {
+    transform: raw => Parser.toNumber({ input: raw }),
+    defaultValue: 6379,
+  }),
+  password: AppEnvs.get('APP_ENV_REDIS_PASSWORD'),
   autoConnect: false,
 });
 

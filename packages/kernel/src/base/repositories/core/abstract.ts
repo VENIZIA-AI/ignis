@@ -5,7 +5,11 @@ import { MetadataRegistry } from '@/helpers/inversion';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { ResolverUtility } from '@venizia/ignis-helpers/common';
-import { RetryBackoffStrategies, RetryHelper, RetryJitterModes } from '@venizia/ignis-helpers/core';
+import {
+  RetryBackoffStrategies,
+  RetryUtility,
+  RetryJitterModes,
+} from '@venizia/ignis-helpers/core';
 import type {
   IExtraOptions,
   IPersistableRepository,
@@ -137,9 +141,15 @@ export abstract class AbstractRepository<
       return this._modelSettings;
     }
 
-    this._modelSettings = MetadataRegistry.getInstance().getModelMetadata({
-      target: this.entity.constructor,
-    })?.settings;
+    const registry = MetadataRegistry.getInstance();
+    const target = this.entity.constructor;
+
+    // The registered entry is the one model of its name: a parent whose name a subclass took over reads the subclass's settings, as an include does.
+    const entry = registry.models.get({
+      name: registry.models.keyOf({ modelClass: target }),
+    });
+
+    this._modelSettings = (entry?.metadata ?? registry.models.metadata({ target }))?.settings;
 
     return this._modelSettings;
   }
@@ -222,7 +232,7 @@ export abstract class AbstractRepository<
     // never touched it either, because `??` short-circuits when a limit is given. So the ceiling is
     // consulted only when the binding that makes it resolvable is actually present.
     const hasModelBinding = Boolean(
-      MetadataRegistry.getInstance().getRepositoryBinding({ target: this.constructor })?.model,
+      MetadataRegistry.getInstance().repositories.binding({ target: this.constructor })?.model,
     );
     const ceiling = (hasModelBinding ? this.maxLimit : undefined) ?? DEFAULT_MAX_LIMIT;
 
@@ -283,7 +293,7 @@ export abstract class AbstractRepository<
   /** Resolves the entity instance from @repository metadata on first access. */
   protected resolveEntity(): AbstractEntity {
     const registry = MetadataRegistry.getInstance();
-    const binding = registry.getRepositoryBinding({ target: this.constructor });
+    const binding = registry.repositories.binding({ target: this.constructor });
 
     if (!binding?.model) {
       throw getError({
@@ -291,11 +301,7 @@ export abstract class AbstractRepository<
       });
     }
 
-    // ResolverUtility.resolveValue() erases to the resolved value's structural type, not this class-or-resolver
-    // union's member - the `@repository` decorator guarantees a class constructor here.
-    const ModelClass = ResolverUtility.resolveValue({
-      value: binding.model,
-    }) as TClass<AbstractEntity>;
+    const ModelClass = ResolverUtility.resolveValue({ value: binding.model });
 
     return new ModelClass();
   }
@@ -332,7 +338,7 @@ export abstract class AbstractRepository<
 
     const { maxAttempts, maxTotalMs, signal, backoff, until } = options.retry;
 
-    return RetryHelper.executeWithRetryUntil<TResult>({
+    return RetryUtility.executeWithRetryUntil<TResult>({
       operation: [this.constructor.name, operation].join('.'),
       execution,
       until: until ?? defaultUntil,
@@ -375,7 +381,7 @@ export abstract class AbstractRepository<
       operation: 'find',
       options: opts.options,
       defaultUntil: (result) => result.length > 0,
-      // `R` is named here, so the row is `R`; TypeScript cannot resolve `TRow` for an unresolved `R`.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `R` is named here, so the row is `R`; TypeScript cannot resolve `TRow` for an unresolved `R`
       execution: () => this.find<R>({ filter: opts.filter, options }) as Promise<Array<R>>,
     });
   }
@@ -392,6 +398,7 @@ export abstract class AbstractRepository<
       options: opts.options,
       defaultUntil: (result) => result.data.length > 0,
       execution: () =>
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `options` asks for the range, so `find` answers the envelope; TypeScript cannot pick that overload for an unresolved `R`
         this.find<R>({ filter: opts.filter, options }) as unknown as Promise<TDataWithRange<R>>,
     });
   }
@@ -407,6 +414,7 @@ export abstract class AbstractRepository<
       operation: 'findOne',
       options: opts.options,
       defaultUntil: (result) => result !== null && result !== undefined,
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `R` is named here, so the row is `R`; TypeScript cannot resolve `TRow` for an unresolved `R`
       execution: () => this.findOne<R>({ filter: opts.filter, options }) as Promise<TNullable<R>>,
     });
   }

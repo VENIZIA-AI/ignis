@@ -91,14 +91,14 @@ You can also define routes manually within the controller's `binding()` method u
 
 **`src/controllers/test/controller.ts`**
 ```typescript
-import { BaseRestController, controller, ValueOrPromise } from '@venizia/ignis';
+import { BaseRestController, controller, TValueOrPromise } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 import { RouteConfigs } from './definitions';
 
 @controller({ path: '/test' })
 export class TestController extends BaseRestController {
   // ...
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     // Using 'defineRoute'
     this.defineRoute({
       configs: RouteConfigs.GET_TEST,
@@ -112,7 +112,7 @@ export class TestController extends BaseRestController {
       configs: RouteConfigs.CREATE_ITEM,
     }).to({
       handler: context => {
-        const body = context.req.valid<{ name: string; age: number }>('json');
+        const body = context.req.valid('json');
         return context.json(
           { id: crypto.randomUUID(), ...body },
           HTTP.ResultCodes.RS_2.Ok,
@@ -161,8 +161,8 @@ Repositories are used to interact with your database. The `DefaultRelationalRepo
 // In src/application.ts
 
 // Get the repository instance from the DI container
-const configurationRepository = this.get<ConfigurationRepository>({
-  key: BindingKeys.build({
+const configurationRepository = this.get({
+  key: BindingKeys.build<ConfigurationRepository>({
     namespace: BindingNamespaces.REPOSITORY,
     key: ConfigurationRepository.name,
   }),
@@ -261,13 +261,13 @@ export class PageController extends BaseRestController {
 
 ## Custom Middleware
 
-Create reusable middleware using Hono's `createMiddleware` helper.
+Create reusable middleware using Hono's `defineMiddleware` helper.
 
 ### Basic Middleware Pattern
 
 ```typescript
 import { HTTP } from '@venizia/ignis-helpers';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono';
 
 // Simple middleware with options
@@ -275,7 +275,7 @@ export const rateLimiter = (opts: { maxRequests: number }): MiddlewareHandler =>
   const { maxRequests } = opts;
   const requests = new Map<string, number>();
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     const ip = context.req.header('x-forwarded-for') ?? 'unknown';
     const count = requests.get(ip) ?? 0;
 
@@ -296,12 +296,12 @@ server.use('/api/*', rateLimiter({ maxRequests: 100 }));
 
 ```typescript
 import { BaseHelper } from '@venizia/ignis-helpers';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 export const requestLogger = (): MiddlewareHandler => {
   const helper = new BaseHelper({ scope: 'RequestLogger' });
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     const start = performance.now();
     const method = context.req.method;
     const path = context.req.path;
@@ -351,7 +351,7 @@ import { BaseService, inject, BindingKeys, BindingNamespaces } from '@venizia/ig
 export class UserService extends BaseService {
   constructor(
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: UserRepository.name,
       }),
@@ -359,7 +359,7 @@ export class UserService extends BaseService {
     private userRepository: UserRepository,
 
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<OrderRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: OrderRepository.name,
       }),
@@ -409,7 +409,7 @@ export class UserService extends BaseService {
 export class UserController extends BaseRestController {
   constructor(
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<UserService>({
         namespace: BindingNamespaces.SERVICE,
         key: UserService.name,
       }),
@@ -517,7 +517,7 @@ throw getError({
 
 The `{ text, code, args }` object is the one message shape used by error definitions, `getError` input, and the `normalized` field of every response. Read `normalized.code` on the client - there is no top-level `messageCode` in the response. Codes are lower-cased and default to `core.system_error`.
 
-Use `isApplicationError(error)` to test identity, never `instanceof` - the class has more than one identity across packages.
+Use `ApplicationError.isApplicationError(error)` to test identity, never `instanceof` - the class has more than one identity across packages.
 
 ### Error Handling in Route Handlers
 
@@ -588,7 +588,7 @@ async processOrder(context: Context) {
   } catch (error) {
     this.logger.error('[processOrder] Failed: %s', error);
 
-    if (isApplicationError(error)) {
+    if (ApplicationError.isApplicationError(error)) {
       throw error;  // Re-throw application errors
     }
 

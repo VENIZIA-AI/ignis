@@ -1,7 +1,7 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { PGlite } from '@electric-sql/pglite';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
   CrudControllerFactory,
@@ -17,10 +17,11 @@ import type { TTableInsert, TTableObject } from '@/relational/core/models';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
-import { isoTimestamp } from '@/relational/postgres/models/common/columns';
+import { isoTimestamp } from '@/relational/postgres/models/columns';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import { idsOfBody, TIMESTAMP_TABLE, TimestampWhereCases } from './timestamp-where-cases';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const eventTable = pgTable(TIMESTAMP_TABLE, {
   id: integer('id').primaryKey(),
@@ -30,9 +31,8 @@ const eventTable = pgTable(TIMESTAMP_TABLE, {
   onDay: date('on_day', { mode: 'date' }),
 });
 
-@model({ type: 'entity' })
+@model({ name: TIMESTAMP_TABLE, type: 'entity' })
 class TimestampEvent extends BasePostgresEntity<typeof eventTable> {
-  static override TABLE_NAME = TIMESTAMP_TABLE;
   static override schema = eventTable;
 }
 
@@ -48,9 +48,9 @@ class TimestampDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -74,7 +74,7 @@ class TimestampEventRepository extends DefaultCRUDRepository<
 let repository: TimestampEventRepository;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${TIMESTAMP_TABLE} (
@@ -117,7 +117,10 @@ describe('Postgres - a date column', () => {
   });
 
   test('refuses a bad value with a 400 that names the column', async () => {
-    await RejectionHelper.expectRejection({ task: find({ onDay: 'someday' }), message: /'onDay'/ });
+    await RejectionUtility.expectRejection({
+      task: find({ onDay: 'someday' }),
+      message: /'onDay'/,
+    });
   });
 });
 

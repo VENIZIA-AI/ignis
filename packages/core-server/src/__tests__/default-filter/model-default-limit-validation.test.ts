@@ -4,8 +4,10 @@ import { type IModelSettings } from '@venizia/ignis-kernel';
 
 /** `@model({ settings: { query: { limit } } })` validates at decoration (boot) time: a provided default or ceiling MUST be a positive integer, failing fast before the query path ever runs. */
 describe('@model - query.limit validation', () => {
+  let made = 0;
+
   const decorate = (settings: IModelSettings) => () => {
-    @model({ type: 'entity', settings })
+    @model({ type: 'entity', settings, name: `LimitProbe${made++}` })
     class M {}
 
     return M;

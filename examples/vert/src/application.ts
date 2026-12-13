@@ -17,11 +17,12 @@ import {
   type IApplicationInfo,
   JWKSIssuerAuthenticationStrategy,
   ScopedCasbinAdapter,
+  BindingKeys,
 } from '@venizia/ignis';
 import { StaticAssetComponent } from '@venizia/ignis/static-asset';
 import {
-  applicationEnvironment,
-  ParseUtility,
+  AppEnvs,
+  Parser,
   Environment,
   getError,
   HTTP,
@@ -36,11 +37,15 @@ import { Organization, Permission, PolicyDefinition, Role } from './models/entit
 import { RepositoryTestService } from './services/repository-test.service';
 
 export const beConfigs: IApplicationConfigs = {
-  host: process.env.APP_ENV_SERVER_HOST,
-  port: ParseUtility.toInt({
-    input: ParseUtility.blankToUndefined({ input: process.env.APP_ENV_SERVER_PORT }) ?? '3000',
+  host: AppEnvs.get('APP_ENV_SERVER_HOST'),
+  port: AppEnvs.get('APP_ENV_SERVER_PORT', {
+    transform: (raw) => Parser.toNumber({ input: raw }),
+    defaultValue: 3000,
   }),
-  path: { base: process.env.APP_ENV_SERVER_BASE_PATH ?? '/v1/api', isStrict: true },
+  path: {
+    base: AppEnvs.get('APP_ENV_SERVER_BASE_PATH', { defaultValue: '/v1/api' }),
+    isStrict: true,
+  },
   error: { rootKey: 'error' },
   debug: { shouldShowRoutes: !Environment.is({ name: Environment.PRODUCTION }) },
 
@@ -105,7 +110,7 @@ export class Application extends BaseApplication {
 
   /** The suites write, delete and lock rows, so they run only on request and never in production. */
   private async runRepositoryTests(): Promise<void> {
-    const isRequested = applicationEnvironment.get(EnvironmentKeys.APP_ENV_RUN_REPOSITORY_TESTS);
+    const isRequested = AppEnvs.get(EnvironmentKeys.APP_ENV_RUN_REPOSITORY_TESTS);
 
     if (isRequested !== 'true') {
       return;
@@ -117,8 +122,11 @@ export class Application extends BaseApplication {
       });
     }
 
-    await this.get<RepositoryTestService>({
-      key: { namespace: BindingNamespaces.SERVICE, key: RepositoryTestService.name },
+    await this.get({
+      key: BindingKeys.build<RepositoryTestService>({
+        namespace: BindingNamespaces.SERVICE,
+        key: RepositoryTestService.name,
+      }),
     }).runAllTests();
   }
 
@@ -127,8 +135,11 @@ export class Application extends BaseApplication {
    * user's policy lines are cached in Redis for five minutes.
    */
   private registerAuthorizationEnforcer(): void {
-    const dataSource = this.get<PostgresDataSource>({
-      key: { namespace: BindingNamespaces.DATASOURCE, key: PostgresDataSource.name },
+    const dataSource = this.get({
+      key: BindingKeys.build<PostgresDataSource>({
+        namespace: BindingNamespaces.DATASOURCE,
+        key: PostgresDataSource.name,
+      }),
     });
 
     const adapter = new ScopedCasbinAdapter({
@@ -144,13 +155,12 @@ export class Application extends BaseApplication {
 
     const redis = new RedisSingleHelper({
       name: 'authorization-cache',
-      host: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_HOST),
-      port: applicationEnvironment.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PORT),
-      password: applicationEnvironment.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PASSWORD),
-      database: ParseUtility.toInt({
-        input: applicationEnvironment.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_DB, {
-          defaultValue: '8',
-        }),
+      host: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_HOST),
+      port: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PORT),
+      password: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PASSWORD),
+      database: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_DB, {
+        transform: (raw) => Parser.toNumber({ input: raw }),
+        defaultValue: 8,
       }),
     });
 

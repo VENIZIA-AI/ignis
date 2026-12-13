@@ -5,10 +5,9 @@ import { SearchQueryParamsUtility } from '@/search/core/repositories/common';
 import type { ISearchDataSourceOptions } from '@/search/core/datasources/common';
 import type { TMultiSearchEntry } from '@/search/core/repositories/common';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { type TClass } from '@venizia/ignis-helpers/common';
 import { AbstractSearchDataSource } from './abstract';
-import { isSearchCollectionDefinition } from './guards';
 
 /** `searchCollection` is the dual-schema escape hatch: a postgres entity with a search index declares it beside its pgTable `schema`; a search-only entity puts the DSL straight in `schema`. */
 type TDiscoverableModelClass = TClass<unknown> & {
@@ -36,13 +35,29 @@ export abstract class BaseSearchDataSource<
 
     // `globalThis.process?.` not bare `process.`: `search/core` sits in the browser-pure root
     // barrel, and a free `process` identifier throws a ReferenceError outside Node.
-    const autoProvision = (
-      globalThis.process?.env?.APP_ENV_AUTO_PROVISION_COLLECTION ?? 'false'
-    ).toLowerCase();
-    this.autoProvision = opts.autoProvision ?? (autoProvision === 'true' || autoProvision === '1');
+    this.autoProvision =
+      opts.autoProvision ??
+      Parser.toBoolean({
+        input: globalThis.process?.env?.APP_ENV_AUTO_PROVISION_COLLECTION,
+        name: 'APP_ENV_AUTO_PROVISION_COLLECTION',
+      });
     this.logger.info(
       '[constructor] Auto Provision Collection - autoProvision: %s',
       this.autoProvision,
+    );
+  }
+
+  /** A pg entity's `schema` is a pgTable, not an `ISearchCollectionDefinition` - narrows by shape so a pgTable is never mistaken for and provisioned as a search collection. */
+  private static isSearchCollectionDefinition(
+    value: unknown,
+  ): value is ISearchCollectionDefinition {
+    return (
+      typeof value === 'object' &&
+      value !== null &&
+      'name' in value &&
+      typeof value.name === 'string' &&
+      'fields' in value &&
+      Array.isArray(value.fields)
     );
   }
 
@@ -84,7 +99,8 @@ export abstract class BaseSearchDataSource<
   hasDiscoverableModels(): boolean {
     const registry = MetadataRegistry.getInstance();
 
-    return registry.hasModels({ dataSource: this.constructor as TClass<IDataSource> });
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
+    return registry.datasources.has({ dataSource: this.constructor as TClass<IDataSource> });
   }
 
   /** Cross-collection, so it lives on the datasource, not a repository; the envelope is engine-specific, so the return is `unknown` and `TypesenseDataSource` narrows it. */
@@ -124,7 +140,7 @@ export abstract class BaseSearchDataSource<
   /** Reads `static searchCollection`, falling back to shape-guarded `static schema`; honors `@datasource({ autoDiscovery: false })` same as the postgres branch. */
   protected discoverCollections(): TSearchSchema {
     return this.discoverDefinitions<ISearchCollectionDefinition>({
-      kind: 'collection',
+      label: 'collection',
       read: (modelClass) => this.readCollectionDefinition(modelClass),
     });
   }
@@ -133,13 +149,16 @@ export abstract class BaseSearchDataSource<
   private readCollectionDefinition(
     modelClass: TClass<unknown>,
   ): ISearchCollectionDefinition | undefined {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the two static members a search model may carry: `schema` is shape-checked below, `searchCollection` is taken as declared
     const model = modelClass as TDiscoverableModelClass;
 
     if (model.searchCollection) {
       return model.searchCollection;
     }
 
-    return isSearchCollectionDefinition(model.schema) ? model.schema : undefined;
+    return BaseSearchDataSource.isSearchCollectionDefinition(model.schema)
+      ? model.schema
+      : undefined;
   }
 
   /** Collection name -> `@model` properties.hidden for cross-collection operations. Collections with none are omitted, so callers own exclusion for absent entries; memoized per instance and never invalidated because the metadata is frozen after boot. */
@@ -163,8 +182,7 @@ export abstract class BaseSearchDataSource<
         continue;
       }
 
-      const hidden = registry.getModelMetadata({ target: modelClass })?.settings?.properties
-        ?.hidden;
+      const hidden = registry.models.metadata({ target: modelClass })?.settings?.properties?.hidden;
 
       if (hidden && hidden.length > 0) {
         result[definition.name] = hidden;

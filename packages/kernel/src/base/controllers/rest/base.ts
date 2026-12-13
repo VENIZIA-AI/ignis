@@ -1,10 +1,10 @@
 import type { Hook, OpenAPIHono } from '@hono/zod-openapi';
 import { DataRangeUtility } from '@/base/repositories/common/types';
 import type { TDataRange } from '@/base/repositories/common/types';
-import type { TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { PerformanceUtility, ParseUtility } from '@venizia/ignis-helpers/core';
-import type { Env, Schema } from 'hono';
+import { LoggerFactory, PerformanceUtility, Parser } from '@venizia/ignis-helpers/core';
+import type { Context, Env, Schema, TypedResponse } from 'hono';
 import { ResponseFormats } from '../common/constants';
 import type { TResponseFormat } from '../common/constants';
 import type {
@@ -12,11 +12,34 @@ import type {
   IBindRouteOptions,
   IDefineRouteOptions,
   TRouteContext,
-  TRouteHandler,
+  TContextOf,
 } from '../common/types';
 import { AbstractRestController } from './abstract';
 import type { IRequestedExtra, TResponseExtra } from './extras';
 import { ResponseExtras } from './extras';
+
+/** How `x-request-count` is read. */
+class RequestCountData {
+  /** `true` when the header is left out, and for a value that is no boolean word: a client's header fails no request. */
+  static isRequested(opts: { header: string | undefined }): boolean {
+    const { header } = opts;
+
+    if (header === undefined) {
+      return true;
+    }
+
+    try {
+      return Parser.toBoolean({ input: header });
+    } catch (error) {
+      LoggerFactory.getLogger([RequestCountData.name]).debug(
+        'x-request-count is no boolean | Counted as true | Error: %s',
+        error,
+      );
+
+      return true;
+    }
+  }
+}
 
 /** Recommended base class for REST controllers with concrete bindRoute and defineRoute implementations. */
 export abstract class BaseRestController<
@@ -54,8 +77,9 @@ export abstract class BaseRestController<
     } = { count: number; data?: TNullable<ResponseSchema> },
   >(opts: { context: RequestContext; payload: ResponseData }) {
     const { context, payload } = opts;
-    const requestCountData = context.req.header(HTTP.Headers.REQUEST_COUNT_DATA) ?? 'true';
-    const useCountData = ParseUtility.toBoolean({ input: requestCountData });
+    const useCountData = RequestCountData.isRequested({
+      header: context.req.header(HTTP.Headers.REQUEST_COUNT_DATA),
+    });
 
     context.header(HTTP.Headers.RESPONSE_COUNT_DATA, payload.count.toString());
 
@@ -63,7 +87,8 @@ export abstract class BaseRestController<
       return payload;
     }
 
-    return payload.data;
+    // Hono 5 throws on `c.json(undefined)`; a missing row or a void write answers `null`.
+    return payload.data ?? null;
   }
 
   /** `x-request-extra`, parsed: `name`, `-name` (a default switched off) and `name(key,key)`. */
@@ -88,7 +113,7 @@ export abstract class BaseRestController<
     payload: { count: number; data?: TNullable<R> };
     range?: TDataRange;
     extra?: never;
-  }): R | { count: number; data?: TNullable<R> } | null | undefined;
+  }): TNullable<R | { count: number; data?: TNullable<R> }>;
   respond<R, Extra extends Record<string, TResponseExtra>>(opts: {
     context: TRouteContext<RouteEnv>;
     format: TResponseFormat;
@@ -96,15 +121,15 @@ export abstract class BaseRestController<
     range?: TDataRange;
     extra: Extra;
   }): Promise<
-    | R
-    | { count: number; data?: TNullable<R> }
-    | {
-        count?: number;
-        data?: TNullable<R>;
-        extra: Partial<Record<keyof Extra, unknown>>;
-      }
-    | null
-    | undefined
+    TNullable<
+      | R
+      | { count: number; data?: TNullable<R> }
+      | {
+          count?: number;
+          data?: TNullable<R>;
+          extra: Partial<Record<keyof Extra, unknown>>;
+        }
+    >
   >;
   respond<R>(opts: {
     context: TRouteContext<RouteEnv>;
@@ -112,8 +137,8 @@ export abstract class BaseRestController<
     payload: { count: number; data?: TNullable<R> };
     range?: TDataRange;
     extra?: Record<string, TResponseExtra>;
-  }): ValueOrPromise<
-    R | { count?: number; data?: TNullable<R>; extra?: Record<string, unknown> } | null | undefined
+  }): TValueOrPromise<
+    TNullable<R | { count?: number; data?: TNullable<R>; extra?: Record<string, unknown> }>
   >;
   respond<R>(opts: {
     context: TRouteContext<RouteEnv>;
@@ -162,8 +187,8 @@ export abstract class BaseRestController<
     // `x-response-extra` marks it, so a client unwraps `{ data, extra }` only when the server says so.
     context.header(HTTP.Headers.RESPONSE_COUNT_DATA, payload.count.toString());
     context.header(HTTP.Headers.RESPONSE_EXTRA, Object.keys(computed).join(','));
-    const useCountData = ParseUtility.toBoolean({
-      input: context.req.header(HTTP.Headers.REQUEST_COUNT_DATA) ?? 'true',
+    const useCountData = RequestCountData.isRequested({
+      header: context.req.header(HTTP.Headers.REQUEST_COUNT_DATA),
     });
 
     return useCountData
@@ -193,9 +218,19 @@ export abstract class BaseRestController<
     context.header(HTTP.Headers.RESPONSE_FORMAT, ResponseFormats.ARRAY);
   }
 
-  /** TRouteHandler's TRouteContext is a lightweight custom shape (different `json`/`req.valid` signatures) built on Hono's real Context, not a subtype of the RouteHandler `.openapi()` expects - genuinely different handler types bridged here. */
-  toHonoHandler<ResponseType = unknown>(opts: { handler: TRouteHandler<ResponseType, RouteEnv> }) {
-    return opts.handler as Parameters<OpenAPIHono<RouteEnv>['openapi']>[1];
+  /** A route handler's context is a lightweight custom shape (different `json`/`req.valid` signatures) built on Hono's real Context, not a subtype of the RouteHandler `.openapi()` expects - genuinely different handler types bridged here. */
+  toHonoHandler<RouteConfig extends IAuthRouteConfig = IAuthRouteConfig>(opts: {
+    handler: (
+      context: TContextOf<RouteConfig, RouteEnv>,
+    ) => TValueOrPromise<Response | TypedResponse<unknown>>;
+  }) {
+    // The context side is checked here: a route context takes Hono's `Context`, whose `valid()` answers `never`.
+    const handler: (
+      context: Context<RouteEnv>,
+    ) => TValueOrPromise<Response | TypedResponse<unknown>> = opts.handler;
+
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- asserts the response side only: a handler's answer is not typed against the route's responses, and Hono's handler types are not inferred here on purpose
+    return handler as Parameters<OpenAPIHono<RouteEnv>['openapi']>[1];
   }
 
   /** Creates a fluent binding for registering a route (call .to() to attach handler). */
@@ -216,10 +251,12 @@ export abstract class BaseRestController<
   }
 
   /** Defines and registers a route with its handler in a single call. */
-  defineRoute<RouteConfig extends IAuthRouteConfig, ResponseType = unknown>(opts: {
+  defineRoute<RouteConfig extends IAuthRouteConfig>(opts: {
     configs: RouteConfig;
-    handler: TRouteHandler<ResponseType, RouteEnv>;
-    hook?: Hook<any, RouteEnv, string, ValueOrPromise<any>>;
+    handler: (
+      context: TContextOf<RouteConfig, RouteEnv>,
+    ) => TValueOrPromise<Response | TypedResponse<unknown>>;
+    hook?: Hook<any, RouteEnv, string, TValueOrPromise<any>>;
   }): IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath> {
     const routeConfigs = this.getRouteConfigs<RouteConfig>({ configs: opts.configs });
 
@@ -227,17 +264,19 @@ export abstract class BaseRestController<
       configs: routeConfigs,
       route: this.router.openapi(
         routeConfigs,
-        this.toHonoHandler<ResponseType>({ handler: opts.handler }),
+        this.toHonoHandler<RouteConfig>({ handler: opts.handler }),
         opts.hook,
       ),
     };
   }
 
   /** Defines a JSX route that renders server-side HTML via c.html(). */
-  defineJSXRoute<RouteConfig extends IAuthRouteConfig, ResponseType = unknown>(opts: {
+  defineJSXRoute<RouteConfig extends IAuthRouteConfig>(opts: {
     configs: RouteConfig;
-    handler: TRouteHandler<ResponseType, RouteEnv>;
-    hook?: Hook<any, RouteEnv, string, ValueOrPromise<any>>;
+    handler: (
+      context: TContextOf<RouteConfig, RouteEnv>,
+    ) => TValueOrPromise<Response | TypedResponse<unknown>>;
+    hook?: Hook<any, RouteEnv, string, TValueOrPromise<any>>;
   }): IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath> {
     const routeConfigs = this.getJSXRouteConfigs<RouteConfig>({ configs: opts.configs });
 
@@ -245,7 +284,7 @@ export abstract class BaseRestController<
       configs: routeConfigs,
       route: this.router.openapi(
         routeConfigs,
-        this.toHonoHandler<ResponseType>({ handler: opts.handler }),
+        this.toHonoHandler<RouteConfig>({ handler: opts.handler }),
         opts.hook,
       ),
     };

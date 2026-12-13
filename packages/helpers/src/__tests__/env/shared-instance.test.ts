@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { applicationEnvironment, AppEnvs } from '../../modules/env/app-env';
 
 /** Loading the module twice through the CommonJS cache is the in-process shape of an ESM import beside a CommonJS require: two module copies, two class identities. */
 const loadTwice = () => {
@@ -10,14 +11,18 @@ const loadTwice = () => {
   return { first, second };
 };
 
-describe('applicationEnvironment across module copies', () => {
+describe('AppEnvs across module copies', () => {
+  test('applicationEnvironment is the same instance', () => {
+    expect(applicationEnvironment).toBe(AppEnvs);
+  });
+
   test('two copies of the module resolve one instance, so a value set through one is read through the other', () => {
     const { first, second } = loadTwice();
 
     expect(first.ApplicationEnvironment).not.toBe(second.ApplicationEnvironment);
-    expect(first.applicationEnvironment).toBe(second.applicationEnvironment);
+    expect(first.AppEnvs).toBe(second.AppEnvs);
 
-    first.applicationEnvironment.set('APP_ENV_SHARED_PROBE', 'seen-by-both');
-    expect(second.applicationEnvironment.get('APP_ENV_SHARED_PROBE')).toBe('seen-by-both');
+    first.AppEnvs.set('APP_ENV_SHARED_PROBE', 'seen-by-both');
+    expect(second.AppEnvs.get('APP_ENV_SHARED_PROBE')).toBe('seen-by-both');
   });
 });

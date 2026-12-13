@@ -1,7 +1,7 @@
 import { LoggerFactory } from '@venizia/ignis-helpers/core';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import type { IRelationalTransaction } from '@/relational/core/datasources/common/types';
-import type { RelationalBaseRepository } from '@/relational/core/repositories/core/base';
+import type { RelationalBaseRepository } from '@/relational/core/repositories/base';
 
 /** What `RepositoryDouble.withTransactions` adds: the real `runInTransaction`, with the same contract. */
 export type TRepositoryWithTransactions<Repository extends object> = Repository &

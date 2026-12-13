@@ -1,20 +1,23 @@
-import { describe, expect, test } from 'bun:test';
+import { describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { Linter } from 'eslint';
 import { eslintConfigs, oxlintConfigs } from '../linters';
 import { NoUnbracedCaseRule } from '../linters/house';
 import { SwitchCaseBracesRule } from '../linters/rules';
 
-const UNBRACED = `switch (kind) {\n  case 'a':\n    run();\n    break;\n  default:\n    stop();\n}\n`;
-const BRACED = `switch (kind) {\n  case 'a': {\n    run();\n    break;\n  }\n  default: {\n    stop();\n  }\n}\n`;
-const STACKED = `switch (kind) {\n  case 'a':\n  case 'b': {\n    run();\n    break;\n  }\n}\n`;
+// The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
+setDefaultTimeout(30_000);
 
-/** The `venizia/no-unbraced-case` findings of `code` under the ESLint-only preset. */
+const UNBRACED = `switch (value) {\n  case 'a':\n    run();\n    break;\n  default:\n    stop();\n}\n`;
+const BRACED = `switch (value) {\n  case 'a': {\n    run();\n    break;\n  }\n  default: {\n    stop();\n  }\n}\n`;
+const STACKED = `switch (value) {\n  case 'a':\n  case 'b': {\n    run();\n    break;\n  }\n}\n`;
+
+/** The `@venizia/no-unbraced-case` findings of `code` under the ESLint-only preset. */
 const findings = (code: string) =>
   new Linter()
     .verify(code, eslintConfigs, { filename: 'subject.js' })
     .filter((message) => message.ruleId === NoUnbracedCaseRule.NAME);
 
-describe('venizia/no-unbraced-case', () => {
+describe('@venizia/no-unbraced-case', () => {
   test('eslintConfigs reports each case and default that has statements without a block', () => {
     expect(findings(UNBRACED)).toHaveLength(2);
   });
@@ -36,7 +39,7 @@ describe('venizia/no-unbraced-case', () => {
 
 /** Every preset keeps the braces rule: `curly` for control-flow bodies and the switch-case check. */
 describe('the braces rule stays in every preset', () => {
-  test('eslintConfigs pins curly: all and venizia/no-unbraced-case', () => {
+  test('eslintConfigs pins curly: all and @venizia/no-unbraced-case', () => {
     const rules = Object.assign({}, ...eslintConfigs.map((config) => config.rules ?? {}));
 
     expect(rules.curly).toEqual(['error', 'all']);

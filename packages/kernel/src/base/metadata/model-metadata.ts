@@ -1,5 +1,6 @@
-import { getError } from '@venizia/ignis-helpers/core';
-import type { IModelMetadata } from '@/helpers/inversion';
+import { HTTP } from '@venizia/ignis-helpers/common';
+import { getError, Parser, Toggle } from '@venizia/ignis-helpers/core';
+import type { IModelMetadata, IModelMigrationSettings } from '@/helpers/inversion';
 import { ModelTypes } from '../models/common/constants';
 
 export class ModelMetadataUtility {
@@ -7,6 +8,7 @@ export class ModelMetadataUtility {
    * The one place the `@model` metadata outside `settings` is checked and normalised.
    *
    * - `type` is optional; a value must be one of {@link ModelTypes}.
+   * - `migration` must be a plain object whose `use`, when set, is a boolean; anything else throws.
    * - The old keys (`skipMigrate`, and the flat `defaultFilter`, `defaultLimit`, `maxLimit`, `scopeFilter` of `settings`)
    *   are not read: the types refuse them as excess properties, and an untyped caller's key is ignored.
    * - When the model declares `migration`, the registry entry carries it with `use` filled in.
@@ -17,7 +19,7 @@ export class ModelMetadataUtility {
 
     if (type !== undefined && !ModelTypes.isValid(type)) {
       throw getError({
-        message: `[model][${model}] Invalid 'type' | Expected one of: ${[...ModelTypes.SCHEME_SET].join(', ')} (or leave it out) | Got: ${String(type)}`,
+        message: `[model][${model}] Invalid 'type' | Expected one of: ${ModelTypes.values().join(', ')} (or leave it out) | Got: ${String(type)}`,
       });
     }
 
@@ -25,6 +27,19 @@ export class ModelMetadataUtility {
       return metadata;
     }
 
-    return { ...metadata, migration: { ...migration, use: migration.use !== false } };
+    if (!Parser.isPlainObject(migration)) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: `[model][${model}] migration must be a plain object, such as { use: false }`,
+      });
+    }
+
+    // The guard widens `use` to `unknown`; the declared type is what `isUsed` takes. Left out, `use` is on.
+    const settings: IModelMigrationSettings = migration;
+    const use =
+      settings.use === undefined ||
+      Toggle.isUsed({ use: settings.use }, { name: `[model][${model}] migration` });
+
+    return { ...metadata, migration: { ...migration, use } };
   }
 }

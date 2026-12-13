@@ -40,6 +40,8 @@ The persistent layer manages data using [Drizzle ORM](https://orm.drizzle.team/)
 ## Quick Example
 
 ```typescript
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
+
 // 1. Define a Model: a Drizzle table, then the model class built from it
 export const userTable = pgTable('User', {
   ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
@@ -57,20 +59,23 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     super({
       name: PostgresDataSource.name,
       config: {
-        host: process.env.APP_ENV_POSTGRES_HOST ?? 'localhost',
-        port: +(process.env.APP_ENV_POSTGRES_PORT ?? 5432),
-        database: process.env.APP_ENV_POSTGRES_DATABASE ?? 'mydb',
-        user: process.env.APP_ENV_POSTGRES_USERNAME ?? 'postgres',
-        password: process.env.APP_ENV_POSTGRES_PASSWORD ?? '',
+        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => Parser.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
+        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
+        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
+        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
       },
     });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.client = new Pool(this.settings); // NodePostgresDriver above wires the driver + connector
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
     return `postgresql://${user}:${password}@${host}:${port}/${database}`;
   }

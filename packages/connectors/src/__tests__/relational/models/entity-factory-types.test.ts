@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { SpawnHelper } from '@venizia/dev-configs/testing';
+import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 /**
  * What `defineEntity` promises is that a WRONG shape stops compiling, which a runtime test cannot
@@ -90,7 +90,9 @@ export const wrongData: TData = { id: 'p', title: 1, sequence: 1 };
 
   statics: `${PRELUDE}
 import { BaseRelationalEntity } from '${POSTGRES}';
-export const subject: string | undefined = EntityPolicy.AUTHORIZATION_SUBJECT;
+export const subject: string = EntityPolicy.AUTHORIZATION_SUBJECT;
+// @ts-expect-error the subject is a string, never undefined and never another type
+export const wrongSubject: number = EntityPolicy.AUTHORIZATION_SUBJECT;
 export const table: typeof PolicyTable = EntityPolicy.schema;
 export const asBase: typeof BaseRelationalEntity<typeof PolicyTable> = EntityPolicy;
 `,
@@ -250,7 +252,7 @@ describe('defineEntity keeps the compiler strict', () => {
       }),
     );
 
-    const result = SpawnHelper.spawnSyncBounded({
+    const result = SpawnUtility.spawnSyncBounded({
       cmd: [process.execPath, TSC, '-p', configPath],
       cwd: PACKAGE_ROOT,
       stdout: 'pipe',

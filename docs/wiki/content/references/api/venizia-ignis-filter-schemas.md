@@ -5,7 +5,7 @@ description: "Every export of @venizia/ignis-filter/schemas, from the built decl
 
 # `@venizia/ignis-filter/schemas`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 11 exports, 11 with TSDoc.
 
@@ -29,28 +29,28 @@ The whole filter: `where`, `fields`, `include`, `order`, `limit`, `offset` and `
 
 ```ts
 export declare const FilterSchema: import("zod").ZodOptional<import("zod").ZodUnion<readonly [import("zod").ZodObject<{
-    where: import("zod").ZodOptional<import("zod").ZodUnion<readonly [import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>>]>>;
-    fields: import("zod").ZodOptional<import("zod").ZodUnion<[import("zod").ZodRecord<import("zod").ZodString, import("zod").ZodBoolean>, import("zod").ZodArray<import("zod").ZodString>]>>;
+    where: import("zod").ZodOptional<import("zod").ZodUnion<readonly [import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<import("../index.js").TWhere, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TWhere, unknown>>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<import("../index.js").TWhere, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TWhere, unknown>>>>]>>;
+    fields: import("zod").ZodOptional<import("zod").ZodUnion<[import("zod").ZodRecord<import("zod").ZodString, import("zod").ZodBoolean>, import("zod/v4/core").$ZodBranded<import("zod").ZodArray<import("zod").ZodString>, "ParsedFieldNames", "out">]>>;
     include: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodObject<{
         relation: import("zod").ZodString;
-        scope: import("zod").ZodOptional<import("zod").ZodLazy<import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>>;
-    }, import("zod/v4/core").$strip>>>;
+        scope: import("zod").ZodOptional<import("zod").ZodLazy<import("zod").ZodType<import("../index.js").TFilter | undefined, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TFilter | undefined, unknown>>>>;
+    }, import("zod/v4/core").$strict>>>;
     order: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodString>>;
     limit: import("zod").ZodOptional<import("zod").ZodNumber>;
     offset: import("zod").ZodOptional<import("zod").ZodNumber>;
     skip: import("zod").ZodOptional<import("zod").ZodNumber>;
-}, import("zod/v4/core").$strip>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodObject<{
-    where: import("zod").ZodOptional<import("zod").ZodUnion<readonly [import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>>]>>;
-    fields: import("zod").ZodOptional<import("zod").ZodUnion<[import("zod").ZodRecord<import("zod").ZodString, import("zod").ZodBoolean>, import("zod").ZodArray<import("zod").ZodString>]>>;
+}, import("zod/v4/core").$strict>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodObject<{
+    where: import("zod").ZodOptional<import("zod").ZodUnion<readonly [import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<import("../index.js").TWhere, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TWhere, unknown>>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<import("../index.js").TWhere, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TWhere, unknown>>>>]>>;
+    fields: import("zod").ZodOptional<import("zod").ZodUnion<[import("zod").ZodRecord<import("zod").ZodString, import("zod").ZodBoolean>, import("zod/v4/core").$ZodBranded<import("zod").ZodArray<import("zod").ZodString>, "ParsedFieldNames", "out">]>>;
     include: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodObject<{
         relation: import("zod").ZodString;
-        scope: import("zod").ZodOptional<import("zod").ZodLazy<import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>>;
-    }, import("zod/v4/core").$strip>>>;
+        scope: import("zod").ZodOptional<import("zod").ZodLazy<import("zod").ZodType<import("../index.js").TFilter | undefined, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TFilter | undefined, unknown>>>>;
+    }, import("zod/v4/core").$strict>>>;
     order: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodString>>;
     limit: import("zod").ZodOptional<import("zod").ZodNumber>;
     offset: import("zod").ZodOptional<import("zod").ZodNumber>;
     skip: import("zod").ZodOptional<import("zod").ZodNumber>;
-}, import("zod/v4/core").$strip>>]>>;
+}, import("zod/v4/core").$strict>>]>>;
 ```
 
 Source: `packages/filter/src/schemas/index.ts`
@@ -64,8 +64,8 @@ The `include` array: each entry names a `relation` and may carry a nested `scope
 ```ts
 export declare const InclusionSchema: import("zod").ZodOptional<import("zod").ZodArray<import("zod").ZodObject<{
     relation: import("zod").ZodString;
-    scope: import("zod").ZodOptional<import("zod").ZodLazy<import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>>;
-}, import("zod/v4/core").$strip>>>;
+    scope: import("zod").ZodOptional<import("zod").ZodLazy<import("zod").ZodType<import("../index.js").TFilter | undefined, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TFilter | undefined, unknown>>>>;
+}, import("zod/v4/core").$strict>>>;
 ```
 
 Source: `packages/filter/src/schemas/index.ts`
@@ -126,37 +126,37 @@ export declare class QuerySchemaFactory {
     }): {
         FieldsSchema: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
         FilterSchema: z.ZodOptional<z.ZodUnion<readonly [z.ZodObject<{
-            where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>>]>>;
-            fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+            where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<TWhere, unknown, z.core.$ZodTypeInternals<TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<TWhere, unknown, z.core.$ZodTypeInternals<TWhere, unknown>>>>]>>;
+            fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
             include: z.ZodOptional<z.ZodArray<z.ZodObject<{
                 relation: z.ZodString;
-                scope: z.ZodOptional<z.ZodLazy<z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>>;
-            }, z.core.$strip>>>;
+                scope: z.ZodOptional<z.ZodLazy<z.ZodType<TFilter | undefined, unknown, z.core.$ZodTypeInternals<TFilter | undefined, unknown>>>>;
+            }, z.core.$strict>>>;
             order: z.ZodOptional<z.ZodArray<z.ZodString>>;
             limit: z.ZodOptional<z.ZodNumber>;
             offset: z.ZodOptional<z.ZodNumber>;
             skip: z.ZodOptional<z.ZodNumber>;
-        }, z.core.$strip>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodObject<{
-            where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>>]>>;
-            fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
+        }, z.core.$strict>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodObject<{
+            where: z.ZodOptional<z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<TWhere, unknown, z.core.$ZodTypeInternals<TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<TWhere, unknown, z.core.$ZodTypeInternals<TWhere, unknown>>>>]>>;
+            fields: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.core.$ZodBranded<z.ZodArray<z.ZodString>, "ParsedFieldNames", "out">]>>;
             include: z.ZodOptional<z.ZodArray<z.ZodObject<{
                 relation: z.ZodString;
-                scope: z.ZodOptional<z.ZodLazy<z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>>;
-            }, z.core.$strip>>>;
+                scope: z.ZodOptional<z.ZodLazy<z.ZodType<TFilter | undefined, unknown, z.core.$ZodTypeInternals<TFilter | undefined, unknown>>>>;
+            }, z.core.$strict>>>;
             order: z.ZodOptional<z.ZodArray<z.ZodString>>;
             limit: z.ZodOptional<z.ZodNumber>;
             offset: z.ZodOptional<z.ZodNumber>;
             skip: z.ZodOptional<z.ZodNumber>;
-        }, z.core.$strip>>]>>;
+        }, z.core.$strict>>]>>;
         InclusionSchema: z.ZodOptional<z.ZodArray<z.ZodObject<{
             relation: z.ZodString;
-            scope: z.ZodOptional<z.ZodLazy<z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>>;
-        }, z.core.$strip>>>;
+            scope: z.ZodOptional<z.ZodLazy<z.ZodType<TFilter | undefined, unknown, z.core.$ZodTypeInternals<TFilter | undefined, unknown>>>>;
+        }, z.core.$strict>>>;
         LimitSchema: z.ZodOptional<z.ZodNumber>;
         OffsetSchema: z.ZodOptional<z.ZodNumber>;
         OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
         SkipSchema: z.ZodOptional<z.ZodNumber>;
-        WhereSchema: z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<any, unknown, z.core.$ZodTypeInternals<any, unknown>>>>]>;
+        WhereSchema: z.ZodUnion<readonly [z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<TWhere, unknown, z.core.$ZodTypeInternals<TWhere, unknown>>>, z.ZodPipe<z.ZodPipe<z.ZodString, z.ZodTransform<any, string>>, z.ZodPipe<z.ZodPipe<z.ZodAny, z.ZodTransform<any, any>>, z.ZodType<TWhere, unknown, z.core.$ZodTypeInternals<TWhere, unknown>>>>]>;
     };
 }
 ```
@@ -210,7 +210,7 @@ Source: `packages/filter/src/schemas/common/types.ts`
 Query conditions with nested `and` / `or`. Accepts an object or a JSON string; a malformed string becomes a validation issue.
 
 ```ts
-export declare const WhereSchema: import("zod").ZodUnion<readonly [import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<any, unknown, import("zod/v4/core").$ZodTypeInternals<any, unknown>>>>]>;
+export declare const WhereSchema: import("zod").ZodUnion<readonly [import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<import("../index.js").TWhere, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TWhere, unknown>>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodString, import("zod").ZodTransform<any, string>>, import("zod").ZodPipe<import("zod").ZodPipe<import("zod").ZodAny, import("zod").ZodTransform<any, any>>, import("zod").ZodType<import("../index.js").TWhere, unknown, import("zod/v4/core").$ZodTypeInternals<import("../index.js").TWhere, unknown>>>>]>;
 ```
 
 Source: `packages/filter/src/schemas/index.ts`

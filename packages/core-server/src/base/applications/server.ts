@@ -1,8 +1,19 @@
 import { OpenAPIHono } from '@hono/zod-openapi';
-import { CoreBindings, RestApplication } from '@venizia/ignis-kernel';
+import {
+  CoreBindings,
+  DataSourceCloseDefaults,
+  type IBootSequenceStep,
+  RestApplication,
+} from '@venizia/ignis-kernel';
 import { ModuleUtility } from '@venizia/ignis-helpers';
-import { getError } from '@venizia/ignis-helpers/core';
-import { RuntimeModules } from '@venizia/ignis-helpers/common';
+import {
+  Execution,
+  ExecutionFrames,
+  getError,
+  ApplicationError,
+  Toggle,
+} from '@venizia/ignis-helpers/core';
+import { HTTP, RuntimeModules, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
@@ -12,6 +23,10 @@ import type {
   IServerRuntimeConfigs,
   IShutdownSignalsOptions,
 } from './common';
+import { ExecutionRunner } from '../execution';
+import { DEFAULT_SHUTDOWN_TIMEOUT_MS as DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS } from '@/base/controllers/grpc/native/constants';
+import { GrpcBindingKeys } from '@/components/controller/grpc/common/types';
+import { ServerShutdown } from './common/shutdown';
 
 /** Lives here, not in the kernel: `Bun.serve` resolves only through `@types/bun`, and emitting `Bun` into the kernel's published `.d.ts` would force that dependency on every browser consumer of `@venizia/ignis-kernel`. This package legitimately has Bun types - it is the layer that calls `Bun.serve`. */
 export type TBunServerInstance = ReturnType<typeof Bun.serve>;
@@ -74,7 +89,6 @@ export class BunRuntimeGuard {
 }
 
 const DEFAULT_SHUTDOWN_SIGNALS: NodeJS.Signals[] = ['SIGTERM', 'SIGINT'];
-const DEFAULT_SHUTDOWN_TIMEOUT_MS = 15_000;
 
 const DEFAULT_SERVER_HOST = 'localhost';
 const DEFAULT_SERVER_PORT = 3000;
@@ -122,6 +136,15 @@ export abstract class ServerApplication<
   /** Which runtime is underneath, and the socket once one is bound. Both live here, not on `RestApplication`: a browser Worker has neither. `start()` refuses to run unless this is Bun. */
   protected runtime = RuntimeModules.detect();
   protected serverInstance?: TBunServerInstance;
+  /** Aborted as the application starts to stop; bound as `CoreBindings.APPLICATION_SHUTDOWN_SIGNAL`. */
+  private readonly stopping = new AbortController();
+  /** The latest `start()`, and the `stop()` that runs or last ran. */
+  private startRun?: Promise<void>;
+  private stopRun?: Promise<void>;
+  private isStartRunning = false;
+  private isStopRunning = false;
+  /** The server while it stops: since when (`performance.now()`), and what resolves once its requests are done. */
+  private closing?: { startedAt: number; done: Promise<void> };
 
   /** Widened by this layer, which is the only one that binds a socket. Assigned by the base constructor - `declare` so no field initializer runs here and overwrites it with `undefined`. */
   declare protected configs: IServerApplicationConfigs;
@@ -133,6 +156,8 @@ export abstract class ServerApplication<
    */
   constructor(opts: { scope: string; config: IServerApplicationConfigs }) {
     super(opts);
+    // Before anything can run work: a listener or a timer started while booting must find the frames.
+    ExecutionRunner.install();
 
     this.configs.host =
       [opts.config.host, process.env.HOST, process.env.APP_ENV_SERVER_HOST].find(Boolean) ??
@@ -140,6 +165,36 @@ export abstract class ServerApplication<
     this.configs.port = resolveServerPort({
       candidates: [opts.config.port, process.env.PORT, process.env.APP_ENV_SERVER_PORT],
     });
+    this.assertShutdownTimeout();
+    this.bind({ key: CoreBindings.APPLICATION_SHUTDOWN_SIGNAL }).toValue(this.stopping.signal);
+  }
+
+  private assertShutdownTimeout() {
+    const timeoutMs = this.configs.server?.shutdownTimeout;
+    const largest = ServerShutdown.MAX_TIMER_MS - ServerShutdown.GRACE_MS;
+
+    if (timeoutMs === undefined) {
+      return;
+    }
+
+    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > largest) {
+      throw getError({
+        message: `[ServerApplication] server.shutdownTimeout must be a positive whole number of milliseconds, at most ${largest} | value: ${String(timeoutMs)}`,
+      });
+    }
+  }
+
+  private readShutdownTimeout(): number {
+    return this.configs.server?.shutdownTimeout ?? ServerShutdown.DEFAULT_TIMEOUT_MS;
+  }
+
+  /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
+  private readCutAfterMs(): number {
+    const options = this.get({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS, isOptional: true });
+    const native = Toggle.pick(options?.native);
+    const nativeMs = native ? (native.shutdownTimeout ?? DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS) : 0;
+
+    return Math.max(this.readShutdownTimeout(), nativeMs) + ServerShutdown.GRACE_MS;
   }
 
   /** Both routers are `OpenAPIHono` (see `createRouter`). */
@@ -161,11 +216,6 @@ export abstract class ServerApplication<
     return this.rootRouter;
   }
 
-  /** Restores the pre-split default: a server-capable application installs `hono/context-storage` unless the caller opts out explicitly. */
-  protected override getDefaultAsyncContextEnabled(): boolean {
-    return true;
-  }
-
   /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `ModuleUtility`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
   override getProjectRoot(): string {
     const projectRoot = this.configs.projectRoot ?? process.cwd();
@@ -183,6 +233,10 @@ export abstract class ServerApplication<
     ModuleUtility.setProjectRoot({ projectRoot });
 
     return projectRoot;
+  }
+
+  override getProjectConfigs(): IServerApplicationConfigs {
+    return this.configs;
   }
 
   getServerHost(): string {
@@ -213,6 +267,7 @@ export abstract class ServerApplication<
   }
 
   getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- Bun types a server by its socket data, which the component that upgrades the sockets knows and the application does not
     return this.serverInstance as T | undefined;
   }
 
@@ -251,22 +306,157 @@ export abstract class ServerApplication<
     });
   }
 
-  async start() {
-    BunRuntimeGuard.assert({ runtime: this.getRuntimeSnapshot() });
-
-    await this.initialize();
-    await this.setupMiddlewares();
-
-    const server = this.getServer();
-    server.route(this.configs.path.base, this.rootRouter);
-
-    await this.startBunModule();
-
-    await this.executePostStartHooks();
+  /** A post-start hook that has not begun when `stop()` is called does not run. */
+  override registerPostStartHook(opts: { identifier: string; hook: () => TValueOrPromise<void> }) {
+    super.registerPostStartHook({
+      identifier: opts.identifier,
+      hook: () => (this.stopping.signal.aborted ? undefined : opts.hook()),
+    });
   }
 
-  /** Post-stop hooks, then the server, then the datasources - closed even when the server fails to, so a stopped application holds no connection. */
-  async stop() {
+  /**
+   * A post-stop hook runs once, at the first `stop()` after it is registered. It must not await `stop()`: that call
+   * waits for the stop the hook is part of.
+   */
+  override registerPostStopHook(opts: { identifier: string; hook: () => TValueOrPromise<void> }) {
+    let hasRun = false;
+
+    super.registerPostStopHook({
+      identifier: opts.identifier,
+      hook: () => {
+        if (hasRun) {
+          return undefined;
+        }
+
+        hasRun = true;
+
+        return opts.hook();
+      },
+    });
+  }
+
+  /**
+   * An application that was stopped does not start again: its shutdown signal is aborted, so a new one is created.
+   * The refusal comes before everything `start()` does; what an override does before `super.start()` still runs.
+   *
+   * A `stop()` called before this resolves makes it reject, after the post-stop hooks registered meanwhile ran and
+   * the datasources closed. A start hook already running goes on: what it opens after an await is its own to close.
+   */
+  async start() {
+    this.assertNotStopped();
+    this.isStartRunning = true;
+    this.startRun = this.runStart().finally(() => {
+      this.isStartRunning = false;
+    });
+
+    return this.startRun;
+  }
+
+  /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
+  protected override runBootSequence(opts: { steps: IBootSequenceStep[] }): Promise<void> {
+    return super.runBootSequence({
+      steps: opts.steps.map((step) => ({
+        name: step.name,
+        run: () => (this.stopping.signal.aborted ? undefined : step.run()),
+      })),
+    });
+  }
+
+  private async runStart() {
+    let failure: unknown;
+
+    try {
+      BunRuntimeGuard.assert({ runtime: this.getRuntimeSnapshot() });
+
+      await this.initialize();
+
+      if (!this.stopping.signal.aborted) {
+        await this.setupMiddlewares();
+
+        const server = this.getServer();
+        server.route(this.configs.path.base, this.rootRouter);
+      }
+
+      if (!this.stopping.signal.aborted) {
+        await this.startBunModule();
+        await this.executePostStartHooks();
+      }
+    } catch (error) {
+      if (!this.stopping.signal.aborted) {
+        throw error;
+      }
+
+      failure = error;
+    }
+
+    if (this.stopping.signal.aborted) {
+      await this.abandonStart({ failure });
+    }
+  }
+
+  /**
+   * Ends a start that `stop()` interrupted: waits for that stop, stops again for what was opened and registered since,
+   * then rejects. The cause is what a stop failed with, else what the start failed with.
+   */
+  private async abandonStart(opts: { failure: unknown }): Promise<never> {
+    const earlier = await Promise.allSettled([this.stopRun]);
+    // Not `stop()`: an override of it has run for this stop already.
+    const later = await Promise.allSettled([this.stopOnce()]);
+    const failed = [...earlier, ...later].find((outcome) => outcome.status === 'rejected');
+    const error = getError({
+      message: `[${this.constructor.name}] stopped before start() completed`,
+    });
+    error.cause = failed ? failed.reason : opts.failure;
+
+    throw error;
+  }
+
+  private assertNotStopped() {
+    if (this.stopping.signal.aborted) {
+      throw getError({
+        message: `[${this.constructor.name}] cannot start again after stop() | create a new application`,
+      });
+    }
+  }
+
+  /**
+   * The shutdown signal aborts, the server stops taking requests, then the post-stop hooks run, then the requests in flight end or are cut, then
+   * the datasources close - even when the server fails to, so a stopped application holds no connection. A call made
+   * while a stop runs waits for that one.
+   */
+  stop(): Promise<void> {
+    return this.stopOnce();
+  }
+
+  /** The stop that runs, else a new one. */
+  private stopOnce(): Promise<void> {
+    if (this.stopRun && this.isStopRunning) {
+      return this.stopRun;
+    }
+
+    // Assigned before the body runs: a hook can call `stop()` before that body has returned its promise.
+    const run = Promise.withResolvers<void>();
+    this.stopRun = run.promise;
+    this.isStopRunning = true;
+    this.runStop()
+      .finally(() => {
+        this.isStopRunning = false;
+      })
+      .then(run.resolve, run.reject);
+
+    return run.promise;
+  }
+
+  private async runStop() {
+    if (this.isStartRunning && !this.stopping.signal.aborted) {
+      this.logger
+        .for(this.stop.name)
+        .info('Stopped during start() | the remaining steps and hooks are skipped');
+    }
+
+    // First of all: what listens ends its work while its connection is still open.
+    this.abortShutdownSignal();
+    this.beginClosing();
     await this.executePostStopHooks();
 
     try {
@@ -284,7 +474,8 @@ export abstract class ServerApplication<
    * Opt-in: nothing is installed until you call it, usually right after `start()`.
    *
    * - Calls `stop()` once. A second signal while it runs is ignored.
-   * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`.
+   * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`. A `start()` still
+   *   running is waited for first, so it closes what it opened.
    * - Idempotent: calling it again returns the same uninstall function and adds no listener.
    * - Returns an uninstall function that removes the listeners and the pending timeout.
    */
@@ -293,19 +484,18 @@ export abstract class ServerApplication<
       return this.shutdownSignals.uninstall;
     }
 
-    const {
-      signals = DEFAULT_SHUTDOWN_SIGNALS,
-      timeoutMs = DEFAULT_SHUTDOWN_TIMEOUT_MS,
-      exit = (code: number) => process.exit(code),
-    } = opts;
+    const { signals = DEFAULT_SHUTDOWN_SIGNALS, exit = (code: number) => process.exit(code) } =
+      opts;
+    const asked = opts.timeoutMs;
 
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) {
+    if (asked !== undefined && (!Number.isFinite(asked) || asked <= 0)) {
       throw getError({
-        message: `[installShutdownSignals] timeoutMs must be a positive number of milliseconds | value: ${String(timeoutMs)}`,
+        message: `[installShutdownSignals] timeoutMs must be a positive number of milliseconds | value: ${String(asked)}`,
       });
     }
 
     const log = this.logger.for(this.installShutdownSignals.name);
+
     let isShuttingDown = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -322,6 +512,18 @@ export abstract class ServerApplication<
       }
 
       isShuttingDown = true;
+      // Read now: this can be installed before the boot binds what bounds a stop.
+      const timeoutMs = asked ?? this.readForcedExitMs();
+      const cutAfterMs = this.readCutAfterMs();
+
+      if (timeoutMs <= cutAfterMs) {
+        log.warn(
+          'timeoutMs %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
+          timeoutMs,
+          cutAfterMs,
+        );
+      }
+
       log.info('Signal %s received | stopping the application | timeout: %s ms', signal, timeoutMs);
 
       timer = setTimeout(() => {
@@ -329,7 +531,16 @@ export abstract class ServerApplication<
         exit(1);
       }, timeoutMs);
 
-      this.stop().then(
+      const stopThenSettleStart = async () => {
+        try {
+          await this.stop();
+        } finally {
+          // A start this signal interrupted closes what it opened late; its rejection is its caller's.
+          await Promise.allSettled([this.startRun]);
+        }
+      };
+
+      stopThenSettleStart().then(
         () => {
           log.info('Application stopped | exiting');
           finish(0);
@@ -375,9 +586,83 @@ export abstract class ServerApplication<
       return;
     }
 
-    await instance.stop();
+    await this.closeServer();
 
     this.serverInstance = undefined;
     this.logger.for(this.stop.name).info('Server STOPPED');
+  }
+
+  /** Stops taking requests. The ones in flight go on, and the time they get counts from here. */
+  private beginClosing() {
+    const instance = this.serverInstance;
+
+    if (!instance || this.closing) {
+      return;
+    }
+
+    // A subclass can reach `stopServer()` without `stop()`.
+    this.abortShutdownSignal();
+    this.closing = { startedAt: performance.now(), done: instance.stop() };
+  }
+
+  /**
+   * When a signal forces the exit without a `timeoutMs`: after the connections are cut, with the time one datasource
+   * gets to close. Post-stop hooks are not counted.
+   */
+  private readForcedExitMs(): number {
+    // `0` waits for a datasource without limit, which no default can count.
+    const { dataSourceCloseTimeoutMs = 0 } = this.configs;
+    const closeMs =
+      dataSourceCloseTimeoutMs > 0 ? dataSourceCloseTimeoutMs : DataSourceCloseDefaults.TIMEOUT_MS;
+
+    return Math.min(this.readCutAfterMs() + closeMs, ServerShutdown.MAX_TIMER_MS);
+  }
+
+  /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
+  private abortShutdownSignal() {
+    ExecutionFrames.root({ task: () => this.stopping.abort() });
+  }
+
+  /**
+   * Waits for the requests in flight until the shutdown timeout plus a grace has passed since the server began to
+   * stop, or until the post-stop hooks end if that is later, then closes their connections: a handler that never ends
+   * would hold `stop()` for ever.
+   */
+  private async closeServer() {
+    this.beginClosing();
+    const { serverInstance: instance, closing } = this;
+
+    if (!instance || !closing) {
+      return;
+    }
+
+    const limitMs = this.readShutdownTimeout() + ServerShutdown.GRACE_MS;
+    const left = closing.startedAt + limitMs - performance.now();
+
+    try {
+      await Execution.withTimeout({
+        call: () => closing.done,
+        timeoutMs: Math.max(left, 1),
+      });
+    } catch (error) {
+      if (
+        !ApplicationError.isApplicationError(error) ||
+        error.statusCode !== HTTP.ResultCodes.RS_5.GatewayTimeout
+      ) {
+        throw error;
+      }
+
+      this.logger
+        .for(this.stop.name)
+        .warn(
+          'Requests still running %s ms after shutdown started | closing their connections',
+          Math.round(performance.now() - closing.startedAt),
+        );
+      // A root frame: the `abort` listeners of a request run inside this call.
+      await ExecutionFrames.root({ task: () => instance.stop(true) });
+    } finally {
+      // A server that failed to stop is asked again by the next call.
+      this.closing = undefined;
+    }
   }
 }

@@ -66,9 +66,9 @@ BaseRelationalDataSource            relational/core/datasources/base.ts        (
 | `datasources/abstract.ts` | The two ports, memoized on static fields the way `AbstractPostgresDataSource` does |
 | `datasources/base.ts` | `buildBeginStatement()`, the `beginMode` patch, and a `getConnectionString()` that returns the libsql url |
 | `drivers/libsql.ts` | `LibSqlDriver` - the only file that imports `@libsql/client` |
-| `repositories/executor.ts` | `SqliteQueryExecutor`, the seven verbs against `BaseSQLiteDatabase` |
-| `repositories/dialect/` | `SqliteQueryOperators`, `SqliteFilterBuilder`, `SqliteUpdateBuilder`, `SqliteQueryDialect` |
-| `repositories/core/` | Five thin subclasses binding `ISqliteExtraOptions` + `ISqliteDataSource` |
+| `query/executor.ts` | `SqliteQueryExecutor`, the seven verbs against `BaseSQLiteDatabase` |
+| `query/` | `SqliteQueryOperators`, `SqliteFilterBuilder`, `SqliteUpdateBuilder`, `SqliteQueryDialect` |
+| `repositories/` | Five thin subclasses binding `ISqliteExtraOptions` + `ISqliteDataSource` |
 | `models/` | `BaseSqliteEntity` and five enrichers over `sqlite-core` column factories |
 
 ## libsql, and why not `bun:sqlite`
@@ -171,9 +171,10 @@ different SQL.
   `(strftime('%Y-%m-%dT%H:%M:%fZ','now'))`. The parens are mandatory, and `CURRENT_TIMESTAMP` is
   second-resolution and does not round-trip. A value read back with no zone designator - what
   `CURRENT_TIMESTAMP` and most external writers produce - is taken as UTC, not as host-local time.
-- **Omitting `enable` on a tz option opts the column in.** `{ deleted: { columnName: 'deleted_at' } }`
-  emits `deletedAt`; only `enable: false` drops a column. Leaving the key out entirely keeps the
-  enricher default - `modified` on, `deleted` off.
+- **The tz options are `TToggle`s**, on both engines: `{ use: false }` or `{ use: true, columnName }` (`TToggle` from helpers, read by `Toggle`).
+  Only a plain object with its own boolean `use` switches a column; anything else throws. An option that
+  is missing or `undefined` keeps the default - `modified` on, `deleted` off. An `enable` key is a
+  type error and is not read.
 - **Column defaults are gated on presence, not truthiness**, so `0`, `''` and `false` reach the DDL.
 - **`.returning()` works** on insert, update and delete - unlike MySQL. No read-then-write emulation.
 

@@ -16,10 +16,10 @@ import type {
 } from '../common';
 import {
   commonResponseHeaders,
-  defaultRequestHeaders,
+  DefaultRequestHeadersSchema,
   findResponseHeaders,
   RestPaths,
-  trackableHeaders,
+  TrackableHeadersSchema,
 } from '../common';
 
 /** Picks user-overridden response schema if present (and non-undefined), else the default. */
@@ -118,6 +118,7 @@ export class RouteConfigResolver {
   >(opts: { config: C; defaultSchema: D }): TResolvedResponseSchema<C, D> {
     const { config, defaultSchema } = opts;
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a generic `C` is known only by its constraint, so the resolved schema type cannot be proven from the value
     return (config?.response?.schema ?? defaultSchema) as TResolvedResponseSchema<C, D>;
   }
 
@@ -126,7 +127,7 @@ export class RouteConfigResolver {
     isStrict: boolean;
   }) {
     const { config, isStrict } = opts;
-    const defaultQuery = z
+    const DefaultQuerySchema = z
       .object({
         where: isStrict
           ? WhereSchema
@@ -136,8 +137,8 @@ export class RouteConfigResolver {
 
     return {
       request: {
-        query: config?.request?.query ?? defaultQuery,
-        headers: config?.request?.headers ?? trackableHeaders,
+        query: config?.request?.query ?? DefaultQuerySchema,
+        headers: config?.request?.headers ?? TrackableHeadersSchema,
       },
       response: {
         description: 'Total count of matching records',
@@ -158,7 +159,7 @@ export class RouteConfigResolver {
     return {
       request: {
         query: config?.request?.query ?? defaultQuery,
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Array of matching records (with optional count)',
@@ -182,7 +183,7 @@ export class RouteConfigResolver {
       request: {
         params: RouteConfigResolver.resolveIdParams({ config, idType }),
         query: config?.request?.query ?? defaultQuery,
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Single record matching ID or null',
@@ -205,7 +206,7 @@ export class RouteConfigResolver {
     return {
       request: {
         query: config?.request?.query ?? defaultQuery,
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'First matching record or null',
@@ -238,7 +239,7 @@ export class RouteConfigResolver {
             route: 'create',
             serverStampedKeys,
           }),
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Created record with generated fields (id, createdAt, etc.)',
@@ -272,7 +273,7 @@ export class RouteConfigResolver {
             route: 'updateById',
             serverStampedKeys,
           }),
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Updated record with all current fields',
@@ -293,7 +294,7 @@ export class RouteConfigResolver {
     serverStampedKeys: string[];
   }) {
     const { config, selectSchema, updateSchema, serverStampedKeys } = opts;
-    const defaultQuery = z.object({ where: WhereSchema.optional() }).openapi({
+    const DefaultQuerySchema = z.object({ where: WhereSchema.optional() }).openapi({
       description:
         'Where condition selecting the records to update - here or in the body, not both',
     });
@@ -317,9 +318,9 @@ export class RouteConfigResolver {
 
     return {
       request: {
-        query: config?.request?.query ?? defaultQuery,
+        query: config?.request?.query ?? DefaultQuerySchema,
         body: config?.request?.body ?? buildDefaultBody(),
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Array of updated records',
@@ -339,7 +340,7 @@ export class RouteConfigResolver {
     return {
       request: {
         params: RouteConfigResolver.resolveIdParams({ config, idType }),
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Deleted record data',
@@ -354,7 +355,7 @@ export class RouteConfigResolver {
     SelectSchema extends TAnyObjectSchema,
   >(opts: { config: C; selectSchema: SelectSchema }) {
     const { config, selectSchema } = opts;
-    const defaultQuery = z.object({ where: WhereSchema.optional() }).openapi({
+    const DefaultQuerySchema = z.object({ where: WhereSchema.optional() }).openapi({
       description:
         'Where condition selecting the records to delete - here or in the body, not both',
     });
@@ -362,12 +363,12 @@ export class RouteConfigResolver {
 
     return {
       request: {
-        query: config?.request?.query ?? defaultQuery,
+        query: config?.request?.query ?? DefaultQuerySchema,
         // No DEFAULT body schema. Declaring one makes `@hono/zod-openapi` gate the media type, and a
         // client that sends `content-type: application/json` with no body then gets 400 where it used
         // to get 200. The handler reads the body itself; name one here to get the Swagger editor.
         body: config?.request?.body,
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Array of deleted records',
@@ -387,7 +388,7 @@ export class RouteConfigResolver {
     return {
       request: {
         params: RouteConfigResolver.resolveIdParams({ config, idType }),
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Restored record data',
@@ -402,15 +403,15 @@ export class RouteConfigResolver {
     SelectSchema extends TAnyObjectSchema,
   >(opts: { config: C; selectSchema: SelectSchema }) {
     const { config, selectSchema } = opts;
-    const defaultQuery = z.object({ where: WhereSchema.optional() }).openapi({
+    const DefaultQuerySchema = z.object({ where: WhereSchema.optional() }).openapi({
       description: 'Where condition selecting the deleted records to restore',
     });
     const defaultSchema = RouteConfigResolver.conditionalCountResponse(z.array(selectSchema));
 
     return {
       request: {
-        query: config?.request?.query ?? defaultQuery,
-        headers: config?.request?.headers ?? defaultRequestHeaders,
+        query: config?.request?.query ?? DefaultQuerySchema,
+        headers: config?.request?.headers ?? DefaultRequestHeadersSchema,
       },
       response: {
         description: 'Array of restored records',
@@ -421,28 +422,24 @@ export class RouteConfigResolver {
   }
 
   /**
-   * The authentication of one route: its own `authenticate` wins over the controller's, and
-   * `{ skip: true }` leaves the route with no strategy at all. Shared by every controller factory so
-   * the priority is written once.
+   * The authentication of one route: its own `authenticate` wins over the controller's, field by field. A public route
+   * has none: `{ skip: true }`, or no `authenticate` anywhere. Shared by every controller factory so the priority is
+   * written once.
    */
   static resolveAuthenticate(opts: {
     controller?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
     endpoint?: TRouteAuthenticateConfig;
-  }): { strategies?: TAuthStrategy[]; mode?: TAuthMode } {
-    const { controller = {}, endpoint } = opts;
-    const { strategies: defaultStrategies = [], mode: defaultMode } = controller;
+  }): { strategies?: TAuthStrategy[]; mode?: TAuthMode } | undefined {
+    const { controller, endpoint } = opts;
 
-    if (endpoint == null) {
-      return { strategies: defaultStrategies, mode: defaultMode };
+    if (endpoint?.skip === true || (!endpoint && !controller)) {
+      return undefined;
     }
 
-    if (endpoint.skip === true) {
-      return { strategies: [] };
-    }
-
+    // A config that names no strategy is kept: building the route refuses it.
     return {
-      strategies: endpoint.strategies ?? defaultStrategies,
-      mode: endpoint.mode ?? defaultMode,
+      strategies: endpoint?.strategies ?? controller?.strategies,
+      mode: endpoint?.mode ?? controller?.mode,
     };
   }
 
@@ -494,7 +491,7 @@ export class RouteConfigResolver {
     const {
       isStrict,
       idType,
-      authenticate: controllerAuth = {},
+      authenticate: controllerAuth,
       authorize: controllerAuthorize,
       schema: { select: selectSchema, create: createSchema, update: updateSchema },
       serverStampedKeys = [],
@@ -652,7 +649,13 @@ export class RouteConfigResolver {
             }),
             headers: create.request.headers,
           },
-          responses: OpenApiResponses.jsonResponse(create.response),
+          responses: {
+            [HTTP.ResultCodes.RS_2.Created]: {
+              ...OpenApiResponses.jsonContent(create.response),
+              headers: create.response.headers,
+            },
+            ...OpenApiResponses.errorResponses(),
+          },
         },
       }),
 

@@ -26,7 +26,7 @@ binding the socket - `setupMiddlewares` is not itself a boot step.
 `configs.artifacts` index into the container. Not to be confused with a claude.ai Artifact. See
 [artifact registration](/architecture/boot-lifecycle.md).
 
-**BaseHelper** - `packages/helpers/src/modules/base.ts`. The base class every helper (and most
+**BaseHelper** - `packages/helpers/src/modules/base/base.ts`. The base class every helper (and most
 core/inversion classes) extends for a `scope`-tagged, per-method logger via `this.logger.for(...)`.
 See [helpers](/packages/helpers.md).
 
@@ -108,8 +108,8 @@ with a Drizzle or document schema via `getSchema()`, plus `@model` settings (`pr
 
 **OKF** - The knowledge-bundle format this directory (`.agents/knowledge/`) is written in:
 frontmattered markdown concept files, generated and gated by VULCAN's okf tooling
-(`vulcan x okf`: `gen`, `check`, `coverage`, `viz`; the `make okf-*` targets). VULCAN's atlas
-(`vulcan x atlas mcp`, `@venizia/vulcan-atlas` outside this repo) serves the same bundle over MCP.
+(`vulcan okf`: `gen`, `check`, `coverage`, `viz`; the `make okf-*` targets). VULCAN's atlas
+(`vulcan atlas mcp`, `@venizia/vulcan-atlas` outside this repo) serves the same bundle over MCP.
 
 **Provider** - `BaseProvider<T>` in `packages/kernel/src/base/providers/base.ts`, implementing
 `IProvider<T>` - a class that produces a bound value (e.g. a middleware handler) rather than being

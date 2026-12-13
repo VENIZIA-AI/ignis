@@ -1,6 +1,6 @@
 import type { TConstValue } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { QueryOperators, Sorts } from '@venizia/ignis-filter';
 
 /** What a request filter holds that a query reads: `where`, `order`, the `include` scopes, and the `fields` that can decide the order it reads them in. */
@@ -11,9 +11,6 @@ export interface IRequestFilterShape {
   fields?: unknown;
 }
 
-/** Which part of a filter a key came from: the refusal reads like the query's own refusal of an unknown column of that part. */
-export type TRequestFilterKeyKind = 'where' | 'order';
-
 /** The parts of a request filter a query reads, one at a time, in an order the query decides. */
 export class RequestFilterParts {
   static readonly WHERE = 'where';
@@ -23,6 +20,9 @@ export class RequestFilterParts {
 
 /** A part of a request filter: `where`, `order` or `include`. */
 export type TRequestFilterPart = TConstValue<typeof RequestFilterParts>;
+
+/** Which part of a filter a key came from: the refusal reads like the query's own refusal of an unknown column of that part. */
+export type TRequestFilterClause = Exclude<TRequestFilterPart, typeof RequestFilterParts.INCLUDE>;
 
 /** One piece of a request filter, as the query reads it on its own: a `where` of one key, one `order` entry, or one `include` entry. */
 export type TRequestFilterPiece =
@@ -44,7 +44,7 @@ export interface IRequestFilterJudge {
   isHidden(opts: { key: string }): boolean;
 
   /** The error to throw for a key that is hidden: the one an unknown column or field gets, so a caller cannot tell them apart. */
-  refuse(opts: { kind: TRequestFilterKeyKind; key: string; tableName: string }): Error;
+  refuse(opts: { clause: TRequestFilterClause; key: string; tableName: string }): Error;
 
   /** The judge of the model a relation of this model points to; `undefined` when the relation is unknown (the query refuses it). A nested include is judged by the relation judge's own `relation`. */
   relation?(opts: { relation: string }): IRequestFilterJudge | undefined;
@@ -149,7 +149,7 @@ export class RequestFilterGuard {
     const { walk, judge, tableName, key, piece } = opts;
 
     if (judge.isHidden({ key })) {
-      throw walk.refusal ?? judge.refuse({ kind: piece.part, key, tableName });
+      throw walk.refusal ?? judge.refuse({ clause: piece.part, key, tableName });
     }
 
     walk.refusal ??= judge.queryRefusal?.({ ...piece, tableName });
@@ -163,7 +163,7 @@ export class RequestFilterGuard {
   }): void {
     const { filter, judge, tableName, walk } = opts;
 
-    if (typeof filter !== 'object' || filter === null) {
+    if (!Parser.isRecord(filter)) {
       return;
     }
 
@@ -198,12 +198,12 @@ export class RequestFilterGuard {
   }): void {
     const { where, judge, tableName, walk } = opts;
 
-    if (typeof where !== 'object' || where === null) {
+    if (!Parser.isRecord(where)) {
       return;
     }
 
     for (const key of Object.keys(where)) {
-      const value = (where as Record<string, unknown>)[key];
+      const value = where[key];
 
       if (QueryOperators.LOGICAL_GROUP_OPERATORS.has(key)) {
         for (const branch of Array.isArray(value) ? value : [value]) {
@@ -287,13 +287,13 @@ export class RequestFilterGuard {
         tableName,
       });
 
-      if (typeof entry !== 'object' || entry === null) {
+      if (!Parser.isRecord(entry)) {
         continue;
       }
 
-      const { relation, scope } = entry as { relation?: unknown; scope?: IRequestFilterShape };
+      const { relation, scope } = entry;
 
-      if (typeof relation !== 'string' || scope === undefined) {
+      if (typeof relation !== 'string' || !Parser.isRecord(scope)) {
         continue;
       }
 

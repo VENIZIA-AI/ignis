@@ -126,7 +126,7 @@ const probe = async (opts: {
     return new Response('unreachable');
   });
   application.onError(middleware.value());
-  application.notFound(notFoundHandler({ logger }));
+  application.notFound(notFoundHandler());
 
   const url = `http://ignis.internal${opts.path ?? REQUEST_PATH}`;
   const response = await application.request(new Request(url), undefined, opts.env);
@@ -319,6 +319,69 @@ describe('a Hono HTTPException keeps its client status', () => {
     expect(status).toBe(HTTP.ResultCodes.RS_5.InternalServerError);
     expect(body.message).toBe('Internal Server Error');
     expect(JSON.stringify(body)).not.toContain('10.0.0.7');
+  });
+});
+
+describe('the level a failed request is logged at', () => {
+  const levelsOf = async (thrower: () => void) => {
+    const { logger } = await probe({ thrower });
+
+    return logger.linesFrom({ sink: 'log' }).map((line) => line.level);
+  };
+
+  const refusal = (opts: { statusCode: number; logLevel?: TLogLevel }) => () => {
+    throw getError({ ...opts, message: 'refused' });
+  };
+
+  const rows: Array<{ statusCode: number; level: TLogLevel }> = [
+    { statusCode: 400, level: 'error' },
+    { statusCode: 401, level: 'warn' },
+    { statusCode: 403, level: 'warn' },
+    { statusCode: 404, level: 'warn' },
+    { statusCode: 409, level: 'error' },
+    { statusCode: 422, level: 'error' },
+    { statusCode: 500, level: 'error' },
+    { statusCode: 503, level: 'error' },
+  ];
+
+  test.each(rows)('$statusCode is logged at $level', async (row) => {
+    const levels = await levelsOf(refusal({ statusCode: row.statusCode }));
+
+    expect(levels).toEqual([row.level]);
+  });
+
+  test('a Hono HTTPException 401 is logged at warn', async () => {
+    const levels = await levelsOf(() => {
+      throw new HTTPException(401, { message: 'refused' });
+    });
+
+    expect(levels).toEqual(['warn']);
+  });
+
+  test('a logLevel the throw site set wins', async () => {
+    const raised = await levelsOf(refusal({ statusCode: 401, logLevel: 'error' }));
+    const lowered = await levelsOf(refusal({ statusCode: 500, logLevel: 'info' }));
+
+    expect([raised, lowered]).toEqual([['error'], ['info']]);
+  });
+
+  const unexpected = [
+    {
+      name: 'a foreign error with statusCode 404',
+      failure: Object.assign(new Error('upstream'), { statusCode: 404 }),
+    },
+    {
+      name: 'a malformed logLevel on a 404',
+      failure: Object.assign(getError({ statusCode: 404, message: 'gone' }), { logLevel: 'loud' }),
+    },
+  ];
+
+  test.each(unexpected)('$name is logged at error', async (row) => {
+    const levels = await levelsOf(() => {
+      throw row.failure;
+    });
+
+    expect(levels).toEqual(['error']);
   });
 });
 
@@ -595,19 +658,19 @@ describe('the `extra` a response carries', () => {
     expect(body.extra.upstream.stack).toBeUndefined();
   });
 
-  test('in production the message args are masked by key name, even on a server error', async () => {
+  test('in production the message args are masked by key name', async () => {
     const { status, body } = await probe({
       middleware: production(),
       thrower: () => {
         throw getError({
-          statusCode: HTTP.ResultCodes.RS_5.BadGateway,
+          statusCode: HTTP.ResultCodes.RS_4.Conflict,
           message: 'upstream %{name} failed',
           messageArgs: { name: 'payments', apiKey: 'sk_live_ARGS' },
         });
       },
     });
 
-    expect(status).toBe(HTTP.ResultCodes.RS_5.BadGateway);
+    expect(status).toBe(HTTP.ResultCodes.RS_4.Conflict);
     expect(body.normalized.args.apiKey).toBe('[REDACTED]');
     expect(JSON.stringify(body)).not.toContain('sk_live_ARGS');
   });
@@ -717,7 +780,9 @@ describe('the response message fills its %{key} placeholders', () => {
     });
 
     expect(logger.rendered()).toContain(`- message: ${ITEM_LOCKED_TEXT}`);
-    expect(logger.rendered()).not.toContain('Latte');
+    // The value is logged in the redacted args line, never inside the message.
+    expect(logger.rendered()).toContain('- args: {"itemName":"Latte","orderCount":3}');
+    expect(logger.rendered().split('Latte')).toHaveLength(2);
   });
 
   test('a missing arg stays as written and logs one warning naming the code and the key', async () => {
@@ -776,4 +841,37 @@ describe('MessageTemplate.render', () => {
       missing: [],
     });
   });
+});
+
+/** Hono 5 hands `onError` an `Error` with the thrown value as its `cause`; a string is kept as the message. */
+describe('a thrown value that is not an Error', () => {
+  const SECRET = 'postgres://admin:hunter2@db.internal/orders';
+
+  test.each([
+    ['a string', () => SECRET],
+    ['a plain object', () => ({ dsn: SECRET, code: 'E_RAW' })],
+    ['null', () => null],
+    ['a number', () => 42],
+  ])(
+    '%s is the 500 envelope with nothing of it in the body, logged like any unexpected error',
+    async (_label, value) => {
+      const { status, contentType, body, logger } = await probe({
+        thrower: () => {
+          throw value();
+        },
+      });
+
+      expect(status).toBe(HTTP.ResultCodes.RS_5.InternalServerError);
+      expect(contentType).toContain(HTTP.HeaderValues.APPLICATION_JSON);
+      expect(body.message).toBe('Internal Server Error');
+      expect(body.requestId).toBe(REQUEST_ID);
+      expect(JSON.stringify(body)).not.toContain('hunter2');
+      expect(JSON.stringify(body)).not.toContain('E_RAW');
+      const baseline = await probe({ thrower: throwUnexpected });
+
+      expect(logger.lines.map((line) => line.sink)).toEqual(
+        baseline.logger.lines.map((line) => line.sink),
+      );
+    },
+  );
 });

@@ -5,7 +5,7 @@ description: "Every export of @venizia/ignis-helpers/socket-io, from the built d
 
 # `@venizia/ignis-helpers/socket-io`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 12 exports, 12 with TSDoc. 5 more are re-exported from other entries (listed at the end).
 
@@ -120,6 +120,8 @@ export declare class SocketIOServerHelper extends BaseHelper {
     private serverOptions;
     private io;
     private emitter;
+    /** What `on` bound for each handler: the listener the server holds, per topic, so `off` can remove it. */
+    private readonly boundListeners;
     private clients;
     private redisPub;
     private redisSub;
@@ -134,10 +136,10 @@ export declare class SocketIOServerHelper extends BaseHelper {
     private setRuntime;
     private initRedisClients;
     getIOServer(): IOServer;
-    /** Handlers run inside socket.io event listeners - a sync throw there kills the process; voidExecution only catches promise rejections since its argument evaluates before the try/catch. */
+    /** Handlers run inside socket.io event listeners - a sync throw there kills the process; fireAndForget only catches promise rejections since its argument evaluates before the try/catch. */
     protected invokeHook(opts: {
         scope: string;
-        execution: () => ValueOrPromise<void>;
+        execution: () => TValueOrPromise<void>;
     }): void;
     getEngine(): object | undefined;
     getClients(opts?: {
@@ -145,7 +147,12 @@ export declare class SocketIOServerHelper extends BaseHelper {
     }): ISocketIOClient | Map<string, ISocketIOClient> | undefined;
     on<HandlerArgsType extends unknown[] = unknown[], HanderReturnType = void>(opts: {
         topic: string;
-        handler: (...args: HandlerArgsType) => ValueOrPromise<HanderReturnType>;
+        handler: (...args: HandlerArgsType) => TValueOrPromise<HanderReturnType>;
+    }): void;
+    /** Removes a handler that `on` bound: what the server holds is its listener, not the handler itself. */
+    off<Args extends unknown[]>(opts: {
+        topic: string;
+        handler: (...args: Args) => unknown;
     }): void;
     configure(): Promise<void>;
     private initIOServer;
@@ -157,16 +164,6 @@ export declare class SocketIOServerHelper extends BaseHelper {
     onClientAuthenticated(opts: {
         socket: IOSocket;
     }): void;
-    /**
-     * Narrows an untrusted room payload to the strings it actually contains.
-     *
-     * The listeners below run on data any authenticated client sends. Destructuring `{ rooms = [] }`
-     * out of an `any` and testing `rooms?.length` accepts a STRING - `{"rooms":"lobby"}` has a
-     * length of 5 - and the next line calls `rooms.map`, which a string does not have. socket.io
-     * dispatches on `process.nextTick` with no try/catch around the handler, so that TypeError
-     * escapes as an uncaught exception and takes the process with it.
-     */
-    private static toRoomList;
     private registerRoomHandlers;
     ping(opts: {
         socket: IOSocket;
@@ -185,7 +182,13 @@ export declare class SocketIOServerHelper extends BaseHelper {
         callback?: () => void;
     }): void;
     private close;
+    /**
+     * Set by the first call; a later call returns it, so the sockets close and Redis quits once. A
+     * failed shutdown is not retried: later calls return the same rejection.
+     */
+    private shutdownRun?;
     shutdown(): Promise<void>;
+    private runShutdown;
 }
 ```
 
@@ -198,7 +201,7 @@ Source: `packages/helpers/src/modules/socket/socket-io/server/helper.ts`
 Decides whether a connecting client is authenticated from its handshake; resolves `true` to accept.
 
 ```ts
-export type TSocketIOAuthenticateFn = (args: IHandshake) => ValueOrPromise<boolean>;
+export type TSocketIOAuthenticateFn = (args: IHandshake) => TValueOrPromise<boolean>;
 ```
 
 Source: `packages/helpers/src/modules/socket/socket-io/common/types/hooks.ts`
@@ -224,7 +227,7 @@ Called after a client has authenticated and been set up.
 ```ts
 export type TSocketIOClientConnectedFn = (opts: {
     socket: IOSocket;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/socket/socket-io/common/types/hooks.ts`
@@ -263,7 +266,7 @@ Returns the subset of the requested `rooms` the socket may join.
 export type TSocketIOValidateRoomFn = (opts: {
     socket: IOSocket;
     rooms: string[];
-}) => ValueOrPromise<string[]>;
+}) => TValueOrPromise<string[]>;
 ```
 
 Source: `packages/helpers/src/modules/socket/socket-io/common/types/hooks.ts`

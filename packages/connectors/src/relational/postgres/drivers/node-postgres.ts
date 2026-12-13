@@ -1,11 +1,10 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { DuckTypingUtility } from '@/common/internal';
 import { RelationalDialects } from '@/relational/core/drivers';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
-import type { TRelationalConnection, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
 
 /** Driver over a `pg` `Pool`. Throws on construction if given anything without pool accounting, such as a bare `pg.Client`. */
 export class NodePostgresDriver<
@@ -36,7 +35,7 @@ export class NodePostgresDriver<
   }
 
   createConnector(opts: { schema: Schema }): TRelationalConnector<Schema> {
-    return drizzle({ client: this.client, schema: opts.schema }) as TRelationalConnector<Schema>;
+    return drizzle({ client: this.client, schema: opts.schema });
   }
 
   async acquire(opts: { schema: Schema }): Promise<TRelationalConnection<Schema>> {
@@ -52,7 +51,7 @@ export class NodePostgresDriver<
     let connector: TRelationalConnector<Schema>;
 
     try {
-      connector = drizzle({ client, schema: opts.schema }) as TRelationalConnector<Schema>;
+      connector = drizzle({ client, schema: opts.schema });
     } catch (error) {
       client.release();
       throw error;
@@ -63,11 +62,12 @@ export class NodePostgresDriver<
       execute: async (executeOpts: { statement: string }) => {
         const result = await client.query(executeOpts.statement);
 
-        return { count: result.rowCount ?? 0 };
+        return { count: result.rowCount ?? 0, command: result.command };
       },
       query: async <R>(queryOpts: { statement: string }) => {
         const result = await client.query(queryOpts.statement);
 
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the row type of the query; the driver types rows loosely and nothing here checks them
         return (result.rows ?? []) as Array<R>;
       },
       release: (releaseOpts?: { destroy?: boolean }) => {

@@ -13,7 +13,7 @@ export class LogFormatUtility {
   private static resolveDepth(): number {
     const configured = process.env.APP_ENV_LOGGER_INSPECT_DEPTH;
 
-    // Not `ParseUtility.toInt()`: it answers 0 for an ABSENT value, which would silently mean "depth 0" - the one setting that hides everything.
+    // Not a read that answers 0 for an ABSENT value: that would silently mean "depth 0", the one setting that hides everything.
     if (configured === undefined || configured.trim() === '') {
       return DEFAULT_INSPECT_DEPTH;
     }

@@ -1,4 +1,4 @@
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HttpDataSource } from '@/http/datasource';
 import { HttpRepository } from '@/http/repository';
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -23,12 +23,11 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string; status?: numbe
   return urls;
 };
 
-const build = (opts?: { countPath?: string; findOnePath?: string }) =>
+const build = (paths?: { count?: string; findOne?: string }) =>
   new HttpRepository<{ id: string }>({
     dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
-    countPath: opts?.countPath,
-    findOnePath: opts?.findOnePath,
+    paths,
   });
 
 describe('the total comes from the header, not from the page', () => {
@@ -73,7 +72,7 @@ describe('an unknown total is not a total, and the message says which', () => {
   test('count refuses, naming the header it got', async () => {
     stubFetch({ body: [{ id: 'a' }], contentRange: UNKNOWN });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: build().count({ where: {} }),
       message: /Content-Range "records 0-24\/\*" carries no readable total/,
     });
@@ -82,7 +81,7 @@ describe('an unknown total is not a total, and the message says which', () => {
   test('find with a range refuses the same way', async () => {
     stubFetch({ body: [{ id: 'a' }], contentRange: UNKNOWN });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: build().find({ filter: {}, options: { shouldQueryRange: true } }),
       message: /carries no readable total/,
     });
@@ -102,7 +101,7 @@ describe('no header means no total, and it says so', () => {
   test('count refuses rather than reporting the page size', async () => {
     stubFetch({ body: [{ id: 'a' }] });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: build().count({ where: {} }),
       message: /no Content-Range/,
     });
@@ -111,7 +110,7 @@ describe('no header means no total, and it says so', () => {
   test('a range that was asked for and not answered refuses too', async () => {
     stubFetch({ body: [{ id: 'a' }] });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: build().find({ filter: {}, options: { shouldQueryRange: true } }),
       message: /no Content-Range/,
     });
@@ -132,11 +131,11 @@ describe('no header means no total, and it says so', () => {
   });
 });
 
-describe('countPath is opt-in convention', () => {
+describe('paths.count is opt-in convention', () => {
   test('when named, the count route is asked instead', async () => {
     const urls = stubFetch({ body: { count: 42 } });
 
-    const result = await build({ countPath: 'count' }).count({ where: {} });
+    const result = await build({ count: 'count' }).count({ where: {} });
     expect(result).toEqual({ count: 42 });
     expect(urls[0]).toContain('/tickets/count');
   });
@@ -150,11 +149,11 @@ describe('countPath is opt-in convention', () => {
   });
 });
 
-describe('findOnePath is opt-in convention', () => {
+describe('paths.findOne is opt-in convention', () => {
   test('when named, the find-one route is asked and its row comes back bare', async () => {
     const urls = stubFetch({ body: { id: 'a' } });
 
-    const result = await build({ findOnePath: 'find-one' }).findOne({
+    const result = await build({ findOne: 'find-one' }).findOne({
       filter: { where: { id: 'a' } },
     });
     expect(result).toEqual({
@@ -168,7 +167,7 @@ describe('findOnePath is opt-in convention', () => {
   test('a missing row is a 200 with a null body, and answers null', async () => {
     stubFetch({ body: null });
 
-    const result = await build({ findOnePath: 'find-one' }).findOne({ filter: {} });
+    const result = await build({ findOne: 'find-one' }).findOne({ filter: {} });
     expect(result).toBeNull();
   });
 
@@ -235,7 +234,7 @@ describe('a body that is not a list, and a count route that answers no count', (
   test('an envelope missing count is refused, not read as one row', async () => {
     stubFetch({ body: { data: [], page: 1 }, contentRange: 'records */0' });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: build().find({}),
       message: /neither an array nor a \{ count, data \} envelope/,
     });
@@ -244,7 +243,7 @@ describe('a body that is not a list, and a count route that answers no count', (
   test('existsWith does not answer true for that body', async () => {
     stubFetch({ body: { data: [], page: 1 } });
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: build().existsWith({ where: {} }),
       message: /neither an array/,
     });
@@ -253,8 +252,8 @@ describe('a body that is not a list, and a count route that answers no count', (
   test('a count route answering a different shape is refused, not read as 0', async () => {
     stubFetch({ body: { total: 42 } });
 
-    await RejectionHelper.expectRejection({
-      task: build({ countPath: 'count' }).count({ where: {} }),
+    await RejectionUtility.expectRejection({
+      task: build({ count: 'count' }).count({ where: {} }),
       message: /no numeric count/,
     });
   });
@@ -274,5 +273,14 @@ describe('a body that is not a list, and a count route that answers no count', (
 
     const result = await build().existsWith({ where: {} });
     expect(result).toBe(false);
+  });
+});
+
+describe('a remote resource has no local model', () => {
+  test('the repository carries no entity and no getEntity', () => {
+    const repository = build();
+
+    expect('entity' in repository).toBe(false);
+    expect('getEntity' in repository).toBe(false);
   });
 });

@@ -18,7 +18,7 @@ import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { DurationUnits } from '@venizia/ignis-helpers/common';
-import type { IDuration, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
@@ -34,7 +34,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 class ServiceApplication extends BaseApplication {
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'direct-upload-service-app', version: '0.0.0', description: '' };
   }
 
@@ -155,10 +155,10 @@ const failureOf = async (
 
 describe('the policy and commit service bindings', () => {
   test('the keys are `@app/static-asset/{policy,commit}-service/<entry key>`', () => {
-    expect(StaticAssetBindingKeys.policyService({ name: 'photos' })).toBe(
+    expect(String(StaticAssetBindingKeys.policyService({ name: 'photos' }))).toBe(
       '@app/static-asset/policy-service/photos',
     );
-    expect(StaticAssetBindingKeys.commitService({ name: 'photos' })).toBe(
+    expect(String(StaticAssetBindingKeys.commitService({ name: 'photos' }))).toBe(
       '@app/static-asset/commit-service/photos',
     );
   });
@@ -171,12 +171,18 @@ describe('the policy and commit service bindings', () => {
     expect(policyService).toBeInstanceOf(StaticAssetUploadPolicyService);
     expect(commitService).toBeInstanceOf(StaticAssetUploadCommitService);
 
-    for (const key of [
-      StaticAssetBindingKeys.policyService({ name: 'plain' }),
-      StaticAssetBindingKeys.commitService({ name: 'plain' }),
-    ]) {
-      expect(application.get({ key, isOptional: true })).toBeUndefined();
-    }
+    expect(
+      application.get({
+        key: StaticAssetBindingKeys.policyService({ name: 'plain' }),
+        isOptional: true,
+      }),
+    ).toBeUndefined();
+    expect(
+      application.get({
+        key: StaticAssetBindingKeys.commitService({ name: 'plain' }),
+        isOptional: true,
+      }),
+    ).toBeUndefined();
   });
 });
 

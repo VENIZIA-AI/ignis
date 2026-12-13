@@ -4,11 +4,12 @@ import type { IAuthorizationSpec } from '@/base/auth/authorize/common/types';
 import type { AbstractEntity } from '@/base/models';
 import { AuditFields, SchemaTypes } from '@/base/models/common/constants';
 import type { TAnyObjectSchema } from '@/base/controllers/common/schema-builders';
+import { VirtualSchema } from './virtual-schema';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, MetadataRegistry } from '@/helpers/inversion';
-import type { TClass, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { isClass } from '@venizia/ignis-inversion';
+import { ResolverUtility } from '@venizia/ignis-inversion';
 import type { Env, Schema } from 'hono';
 import type {
   ICrudControllerOptions,
@@ -60,7 +61,10 @@ export class CrudControllerFactory extends BaseHelper {
       target,
       index: 0,
       metadata: {
-        key: BindingKeys.build({ namespace: BindingNamespaces.REPOSITORY, key: repositoryName }),
+        key: BindingKeys.build<unknown>({
+          namespace: BindingNamespaces.REPOSITORY,
+          key: repositoryName,
+        }),
         index: 0,
         isOptional: false,
       },
@@ -85,7 +89,7 @@ export class CrudControllerFactory extends BaseHelper {
     });
     CrudControllerFactory.assertRestoreRoutesSupported({ repository, routes });
 
-    const model = MetadataRegistry.getInstance().getRepositoryBinding({
+    const model = MetadataRegistry.getInstance().repositories.binding({
       target: repository,
     })?.model;
 
@@ -95,9 +99,9 @@ export class CrudControllerFactory extends BaseHelper {
       });
     }
 
-    const entityClass = isClass(model) ? model : model();
+    const entityClass = ResolverUtility.isClass(model) ? model : model();
     const entityInstance = new entityClass();
-    const settings = MetadataRegistry.getInstance().getModelMetadata({
+    const settings = MetadataRegistry.getInstance().models.metadata({
       target: entityClass,
     })?.settings;
 
@@ -108,11 +112,15 @@ export class CrudControllerFactory extends BaseHelper {
       authorize,
       routes,
       schema: {
-        select: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.SELECT }),
+        select: VirtualSchema.extend({
+          schema: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.SELECT }),
+          virtual: settings?.properties?.virtual,
+          hidden: settings?.properties?.hidden,
+        }),
         create: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.CREATE }),
         update: entityInstance.getSchema<TAnyObjectSchema>({ type: SchemaTypes.UPDATE }),
       },
-      serverStampedKeys: [...(settings?.properties?.stamped ?? AuditFields.SCHEME_SET)],
+      serverStampedKeys: [...(settings?.properties?.stamped ?? AuditFields.values())],
     });
 
     const controllerClass = class extends PersistableCrudController<
@@ -134,10 +142,10 @@ export class CrudControllerFactory extends BaseHelper {
       }
 
       /** The routes of a generated controller come from `routes`; a subclass adds its own here. */
-      override binding(): ValueOrPromise<void> {}
+      override binding(): TValueOrPromise<void> {}
 
       /** Registers each listed CRUD route, after `binding()`: a custom static path is never taken by `/{id}`. */
-      override bindDefaultRoutes(): ValueOrPromise<void> {
+      override bindDefaultRoutes(): TValueOrPromise<void> {
         if (routeDefinitions.COUNT) {
           this.defineRoute({
             configs: routeDefinitions.COUNT,

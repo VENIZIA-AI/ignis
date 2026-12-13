@@ -40,7 +40,7 @@ export class ItemController extends CrudControllerFactory.build({
 @controller({ path: '/orders' })
 export class OrderController extends BaseRestController {
   constructor(
-    @inject({ key: 'services.OrderService' })
+    @inject({ key: BindingKeys.build<OrderService>({ key: 'services.OrderService' }) })
     private orderService: OrderService,
   ) {
     super({ scope: OrderController.name });
@@ -95,7 +95,7 @@ export class NotificationComponent extends BaseComponent {
       initDefault: { enable: true, container: application },
       bindings: {
         // Default configuration - applications can rebind to override
-        'notification.options': Binding.bind({ key: 'notification.options' }).toValue({
+        'notification.options': Binding.bind({ key: BindingKeys.build<unknown>({ key: 'notification.options' }) }).toValue({
           email: { enabled: true },
           sms: { enabled: false },
         }),
@@ -105,7 +105,7 @@ export class NotificationComponent extends BaseComponent {
 
   // Called when the application configures components (registerComponents)
   override binding(): void {
-    const options = this.application.get({ key: 'notification.options' });
+    const options = this.application.get({ key: BindingKeys.build<unknown>({ key: 'notification.options' }) });
     // Register notification services based on the resolved options
     this.application.service(EmailNotificationService);
   }
@@ -230,7 +230,7 @@ export class UserController extends BaseRestController {
       return context.json(user, HTTP.ResultCodes.RS_2.Created);
     } catch (error) {
       // Format error for API response - the code is always lower-cased by ApplicationError
-      if (isApplicationError(error) && error.normalized.code === 'app.user.duplicate_email') {
+      if (ApplicationError.isApplicationError(error) && error.normalized.code === 'app.user.duplicate_email') {
         return context.json({ error: 'Email already exists' }, HTTP.ResultCodes.RS_4.BadRequest);
       }
       throw error; // Let global handler catch unknown errors
@@ -244,7 +244,7 @@ export class UserController extends BaseRestController {
 ```typescript
 export class UserService extends BaseService {
   constructor(
-    @inject({ key: 'repositories.UserRepository' })
+    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) })
     private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
@@ -410,16 +410,16 @@ const nearby = await connector.execute(sql`
 ### Environment Variables
 
 ```typescript
-import { applicationEnvironment } from '@venizia/ignis-helpers';
+import { AppEnvs } from '@venizia/ignis-helpers';
 
 // Use for: secrets, environment-specific values
 const config = {
   database: {
-    host: applicationEnvironment.get('APP_ENV_POSTGRES_HOST'),
-    password: applicationEnvironment.get('APP_ENV_POSTGRES_PASSWORD'),
+    host: AppEnvs.get('APP_ENV_POSTGRES_HOST'),
+    password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD'),
   },
   stripe: {
-    secretKey: applicationEnvironment.get('APP_ENV_STRIPE_SECRET_KEY'),
+    secretKey: AppEnvs.get('APP_ENV_STRIPE_SECRET_KEY'),
   },
 };
 ```

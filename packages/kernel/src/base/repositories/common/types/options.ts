@@ -18,6 +18,8 @@ export type TDrizzleQueryOptions = Partial<{
   where: SQL;
   with: Record<string, true | TDrizzleQueryOptions>;
   columns: Record<string, boolean>;
+  /** Computed columns: only expressions IGNIS built for a virtual column are read; any other entry is refused. */
+  extras: Record<string, unknown>;
 }>;
 
 /** Configuration for repository operation logging. */
@@ -38,7 +40,7 @@ export type TLockOptions = {
   config?: TLockConfig;
 };
 
-/** Neutral transaction association - postgres narrows to its own `IDatabaseTransaction` (via `isDatabaseTransaction`) where it needs `.connector`. */
+/** Neutral transaction association - postgres narrows to its own `IDatabaseTransaction` (via `AbstractPostgresDataSource.isDatabaseTransaction`) where it needs `.connector`. */
 export interface IWithTransaction {
   transaction?: ITransaction;
 }

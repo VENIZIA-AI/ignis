@@ -1,5 +1,5 @@
-import type { TClass, TConstValue, ValueOrPromise } from '@venizia/ignis-helpers/common';
-import type { TBindingScope } from '@venizia/ignis-inversion';
+import type { TClass, TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
 import { type ArtifactTypes } from '../constants';
 
 /** Decorator target for any constructable class (includes Function for ClassDecorator). */
@@ -11,7 +11,7 @@ export type TArtifactType = TConstValue<typeof ArtifactTypes>;
 /** Decides at registration time whether the class is registered at all. Sync or async; runs before `preConfigure`, so it may read config and env, never another artifact's binding. */
 export type TArtifactCondition<ApplicationType = unknown> = (opts: {
   application: ApplicationType;
-}) => ValueOrPromise<boolean>;
+}) => TValueOrPromise<boolean>;
 
 /** Registration defaults a class carries for itself; an explicit `TMixinOpts` at the call site still wins. */
 export interface IArtifactRegistrationOptions<ApplicationType = unknown> {
@@ -29,17 +29,17 @@ export interface IArtifactRegistrationOptions<ApplicationType = unknown> {
   after?: ReadonlyArray<TClass<unknown>>;
 }
 
-/** Registration options of an artifact plus its `type`. */
+/** Registration options of an artifact plus its `type`: a built-in one (`TArtifactType`) or one `ArtifactTypes.define` declared. */
 export interface IArtifactMetadata<
   ApplicationType = unknown,
 > extends IArtifactRegistrationOptions<ApplicationType> {
-  type: TArtifactType;
+  type: TArtifactType | (string & {});
 }
 
 /** One `@provide` method: the key it binds, and the binding scope of the value. */
 export interface IProvideMetadata {
   methodName: string | symbol;
-  key: string;
+  key: TBindingKey;
 
   /** @default BindingScopes.SINGLETON */
   scope?: TBindingScope;

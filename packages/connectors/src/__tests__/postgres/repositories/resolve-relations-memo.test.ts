@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, spyOn } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
-import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
+import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 
 const parentTable = pgTable('memo_parent', {
@@ -51,8 +51,14 @@ describe('FilterBuilder - resolveRelations guard + memoization', () => {
     };
 
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
-      getModelEntryBySchema: () => undefined,
-      getModelEntry: () => ({ relationsResolver, metadata: { type: 'entity', settings: {} } }),
+      models: {
+        isShared: () => false,
+        getBySchema: () => ({
+          relationsResolver,
+          metadata: { type: 'entity', settings: {} },
+        }),
+        get: () => undefined,
+      },
     } as any);
     installedSpies.push(mockGetInstance);
 

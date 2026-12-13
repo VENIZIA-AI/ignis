@@ -9,7 +9,6 @@ const validateIdFixtureTable = pgTable('validate_id_fixture_entities', {
 /** Real entity (not a mock) so the guard's error message resolves via the actual `entity.name`. */
 class ValidateIdFixtureEntity extends BasePostgresEntity {
   static override schema = validateIdFixtureTable;
-  static override TABLE_NAME = 'TestEntity';
 }
 
 /** A null/undefined id must NOT reach the database: `{ id: undefined }` collapses to an empty where, turning updateById/deleteById into a table-wide mutation. Falsy-but-valid ids (0, '') are fine. */

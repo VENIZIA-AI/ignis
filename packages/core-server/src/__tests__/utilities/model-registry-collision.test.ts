@@ -18,7 +18,7 @@ class CollisionTestDataSource implements IDataSource {
   configure() {}
 }
 
-/** `datasourceModels` must hold model CLASSES: names round-tripped through the name-keyed `modelRegistry` collapse two same-named classes onto one entry, silently resolving the WRONG class (wrong settings, wrong hidden properties, empty schema). */
+/** `datasources` must hold model CLASSES: names round-tripped through the name-keyed `models` registry collapse two same-named classes onto one entry, silently resolving the WRONG class (wrong settings, wrong hidden properties, empty schema). */
 const buildModelClass = (opts: { name: string; hidden: string[] }) => {
   const { name, hidden } = opts;
 
@@ -37,7 +37,7 @@ const buildModelClass = (opts: { name: string; hidden: string[] }) => {
   Object.defineProperty(modelClass, 'name', { value: name });
 
   const registry = MetadataRegistry.getInstance();
-  registry.setModelMetadata({
+  registry.models.setMetadata({
     target: modelClass,
     metadata: { settings: { properties: { hidden } } },
   });
@@ -59,42 +59,42 @@ describe('MetadataRegistry - two datasources may own same-named model classes', 
     const alphaProduct = buildModelClass({ name: 'CollidingProduct', hidden: ['alphaSecret'] });
     const betaProduct = buildModelClass({ name: 'CollidingProduct', hidden: ['betaSecret'] });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class AlphaProductRepository {},
       model: alphaProduct,
       dataSource: AlphaDataSource,
     });
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class BetaProductRepository {},
       model: betaProduct,
       dataSource: BetaDataSource,
     });
 
-    const alphaClasses = registry.getModelClasses({ dataSource: AlphaDataSource });
-    const betaClasses = registry.getModelClasses({ dataSource: BetaDataSource });
+    const alphaClasses = registry.datasources.modelClasses({ dataSource: AlphaDataSource });
+    const betaClasses = registry.datasources.modelClasses({ dataSource: BetaDataSource });
 
     expect(alphaClasses).toEqual([alphaProduct]);
     expect(betaClasses).toEqual([betaProduct]);
 
     // The whole point: the settings that come back must be the ones the class was decorated with.
-    const alphaSettings = registry.getModelMetadata({ target: alphaClasses[0] });
-    const betaSettings = registry.getModelMetadata({ target: betaClasses[0] });
+    const alphaSettings = registry.models.metadata({ target: alphaClasses[0] });
+    const betaSettings = registry.models.metadata({ target: betaClasses[0] });
 
     expect(alphaSettings?.settings?.properties?.hidden).toEqual(['alphaSecret']);
     expect(betaSettings?.settings?.properties?.hidden).toEqual(['betaSecret']);
   });
 
-  test('hasModels reflects the datasource that actually owns models', () => {
+  test('datasources.has reflects the datasource that actually owns models', () => {
     class OwnerDataSource extends CollisionTestDataSource {}
     class EmptyDataSource extends CollisionTestDataSource {}
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class OwnedRepository {},
       model: buildModelClass({ name: 'OwnedDocument', hidden: [] }),
       dataSource: OwnerDataSource,
     });
 
-    expect(registry.hasModels({ dataSource: OwnerDataSource })).toBe(true);
-    expect(registry.hasModels({ dataSource: EmptyDataSource })).toBe(false);
+    expect(registry.datasources.has({ dataSource: OwnerDataSource })).toBe(true);
+    expect(registry.datasources.has({ dataSource: EmptyDataSource })).toBe(false);
   });
 });

@@ -5,7 +5,7 @@ description: "Every export of @venizia/dev-configs/linters/oxlint, from the buil
 
 # `@venizia/dev-configs/linters/oxlint`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 30 exports, 30 with TSDoc.
 
@@ -194,7 +194,10 @@ The selectors are the LoopBack 4 set the base preset carried, kept one for one.
 export declare class NamingConventionRule {
     static readonly NAME = "@typescript-eslint/naming-convention";
     static readonly SELECTORS: readonly TNamingSelector[];
-    /** `extraSelectors` go last, so they win over a base selector they overlap. */
+    /**
+     * `extraSelectors` are appended, but position decides nothing: typescript-eslint orders selectors by how specific
+     * they are. To let a name through the base type selectors, give a selector a `filter` and `format: null`.
+     */
     static build(opts?: {
         severity?: TRuleSeverity;
         extraSelectors?: TNamingSelector[];
@@ -217,7 +220,9 @@ export declare class NoRestrictedImportsRule {
     static build(opts?: {
         severity?: TRuleSeverity;
         extraPaths?: IRestrictedImportPath[];
-    }): TOxlintRuleEntry<'no-restricted-imports'>;
+    }): [TRuleSeverity, {
+        paths: IRestrictedImportPath[];
+    }];
 }
 ```
 
@@ -269,7 +274,18 @@ export declare class NoUnusedVarsRule {
         varsIgnorePattern?: string;
         caughtErrorsIgnorePattern?: string;
         destructuredArrayIgnorePattern?: string;
-    }): TOxlintRuleEntry<'no-unused-vars'>;
+    }): [
+        TRuleSeverity,
+        {
+            vars: TUnusedVarsScope;
+            args: TUnusedArgsMode;
+            ignoreRestSiblings: boolean;
+            varsIgnorePattern: string;
+            argsIgnorePattern?: string;
+            caughtErrorsIgnorePattern?: string;
+            destructuredArrayIgnorePattern?: string;
+        }
+    ];
 }
 ```
 

@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis",
-  "version": "0.4.8",
+  "version": "0.5.0-33",
   "description": "TypeScript server framework with decorator-based DI, the repository pattern and a component system, on Hono. Features auto-generated OpenAPI docs, Drizzle ORM type-safe SQL, JWT/Basic authentication, Casbin authorization, convention-based bootstrapping, and pluggable components for health checks, Swagger UI, mail, Socket.IO, and static assets. Built for Bun.",
   "keywords": [
     "access-control",
@@ -130,10 +130,11 @@
     "access": "public"
   },
   "scripts": {
-    "test": "bun test ./src",
+    "test": "bun test --max-concurrency=6 ./src",
     "force-update": "sh ../../scripts/build/force-update.sh"
   },
   "dependencies": {
+    "@hono/bun": "^1.0.1",
     "@venizia/ignis-connectors": "workspace:*",
     "@venizia/ignis-filter": "workspace:*",
     "@venizia/ignis-helpers": "workspace:*",
@@ -143,9 +144,11 @@
   },
   "devDependencies": {
     "@asteasolutions/zod-to-openapi": "^9.1.0",
+    "@bufbuild/protobuf": "^2.17.0",
     "@connectrpc/connect": "catalog:",
-    "@electric-sql/pglite": "^0.5.10",
-    "@hono/swagger-ui": "^0.6.1",
+    "@connectrpc/connect-node": "catalog:",
+    "@electric-sql/pglite": "^0.6.3",
+    "@hono/swagger-ui": "^0.6.3",
     "@libsql/client": "^0.17.4",
     "@socket.io/bun-engine": "catalog:",
     "@types/bun": "catalog:",
@@ -155,7 +158,7 @@
     "@venizia/ignis-boot": "workspace:*",
     "casbin": "^5.51.1",
     "eslint": "catalog:",
-    "meilisearch": "^0.62.0",
+    "meilisearch": "^0.64.0",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
     "postgres": "catalog:",
@@ -167,6 +170,7 @@
     "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@aws-sdk/client-sesv2": "^3.1154.0",
     "@connectrpc/connect": "^2.2.0",
+    "@connectrpc/connect-node": "^2.2.0",
     "@hono/swagger-ui": "^0.6.1",
     "@hono/zod-openapi": "^1.6.3",
     "@scalar/hono-api-reference": "^0.12.13",
@@ -177,7 +181,7 @@
     "casbin": "^5.51.1",
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
-    "hono": "^4.13.13",
+    "hono": "^5.0.1",
     "jose": "^6.2.13",
     "mailgun.js": "^14.1.0",
     "nodemailer": "^10.1.7",
@@ -189,6 +193,9 @@
       "optional": true
     },
     "@connectrpc/connect": {
+      "optional": true
+    },
+    "@connectrpc/connect-node": {
       "optional": true
     },
     "@hono/swagger-ui": {

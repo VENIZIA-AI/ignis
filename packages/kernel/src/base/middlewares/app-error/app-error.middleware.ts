@@ -3,9 +3,11 @@ import type { TNullable } from '@venizia/ignis-helpers/common';
 import {
   BaseHelper,
   EnvironmentNames,
+  ApplicationError,
   LogLevels,
   MessageCode,
   MessageTemplate,
+  Parser,
 } from '@venizia/ignis-helpers/core';
 import { HTTP, RedactUtility } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
@@ -22,6 +24,14 @@ import type { IResolvedApplicationError, TApplicationErrorType } from './common'
 import { ZodErrorHandler } from './zod.handler';
 
 const DEFAULT_INTERNAL_ERROR_MESSAGE = 'Internal Server Error';
+const MAX_ERROR_STATUS = 599;
+/** The refusals a caller causes in normal use. */
+const EXPECTED_REFUSALS = new Set<number>([
+  HTTP.ResultCodes.RS_4.Unauthorized,
+  HTTP.ResultCodes.RS_4.Forbidden,
+  HTTP.ResultCodes.RS_4.NotFound,
+  HTTP.ResultCodes.RS_4.MethodNotAllowed,
+]);
 
 /**
  * Set by `ApplicationError.fromUnknown` on an error it wrapped from a value with no usable HTTP status. Read by registry key, so
@@ -38,12 +48,13 @@ const DEFAULT_UNEXPECTED_STACK_FRAMES = 10;
 export type TErrorLogFormatter = (opts: {
   error: unknown;
   messageCode?: string;
-  extra?: Record<string, unknown>;
+  extra?: unknown;
   includeStack?: boolean;
   maxStackFrames?: number;
 }) => string;
 
 type TThrown = Error | HTTPResponseError;
+type TErrorLogUrlReader = (opts: { context: Context }) => string;
 type TDatabaseClientError = ReturnType<typeof DatabaseErrorHandler.isDatabaseClientError>;
 
 /**
@@ -79,7 +90,7 @@ const renderValue = (opts: { value: unknown }): string => {
       );
 
       return rendered ?? String(value);
-      // eslint-disable-next-line venizia/no-silent-catch -- the marker returned below is the report; the only thing lost is the unrenderable value's text in the log line
+      // eslint-disable-next-line @venizia/no-silent-catch -- the marker returned below is the report; the only thing lost is the unrenderable value's text in the log line
     } catch {
       // Not a swallowed failure: this marker IS the report, and it lands in the log line the caller
       // is building.
@@ -116,6 +127,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
 
   /** Replaces {@link renderErrorForLog} - `@venizia/ignis` passes `ErrorPrettier`, which reaches `node:util` and so cannot live here. */
   private readonly formatErrorOverride?: TErrorLogFormatter;
+  private readonly logUrlOverride?: TErrorLogUrlReader;
 
   constructor(opts?: {
     logger?: ILogger;
@@ -124,6 +136,8 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     unexpectedStackFrames?: number;
     environment?: () => string | undefined;
     formatError?: TErrorLogFormatter;
+    /** @internal The URL a log line names; the request's own without it. */
+    logUrl?: TErrorLogUrlReader;
   }) {
     // `new.target`, not a literal: a subclass logs under its own name, so `@venizia/ignis`'s
     // `AppErrorMiddleware` keeps the scope it has always logged under.
@@ -134,6 +148,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     this.unexpectedStackFrames = opts?.unexpectedStackFrames ?? DEFAULT_UNEXPECTED_STACK_FRAMES;
     this.environment = opts?.environment;
     this.formatErrorOverride = opts?.formatError;
+    this.logUrlOverride = opts?.logUrl;
 
     if (opts?.logger) {
       this.logger = opts.logger;
@@ -144,7 +159,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
   protected formatError(opts: {
     error: unknown;
     messageCode?: string;
-    extra?: Record<string, unknown>;
+    extra?: unknown;
     includeStack?: boolean;
     maxStackFrames?: number;
   }): string {
@@ -161,21 +176,30 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
   private renderErrorForLog(opts: {
     error: unknown;
     messageCode?: string;
-    extra?: Record<string, unknown>;
+    extra?: unknown;
     includeStack?: boolean;
     maxStackFrames?: number;
   }): string {
     const { error, messageCode, extra, includeStack = true, maxStackFrames } = opts;
-    const thrown = error as Partial<Error> | null | undefined;
+    // Anything can be thrown, a function included.
+    const thrown: { name?: unknown; message?: unknown; stack?: unknown; normalized?: unknown } =
+      Parser.isRecord(error) || typeof error === 'function' ? error : {};
     const lines: Array<string> = [];
 
-    if (typeof thrown?.name === 'string') {
+    if (typeof thrown.name === 'string') {
       lines.push(`name: ${thrown.name}`);
     }
 
     lines.push(
-      `message: ${typeof thrown?.message === 'string' ? thrown.message : renderValue({ value: error })}`,
+      `message: ${typeof thrown.message === 'string' ? thrown.message : renderValue({ value: error })}`,
     );
+
+    const args = Parser.isRecord(thrown.normalized) ? thrown.normalized.args : undefined;
+
+    // The values of the message's placeholders: a production 5xx response carries none, so the log is where they stay.
+    if (Parser.isRecord(args) && Object.keys(args).length > 0) {
+      lines.push(`args: ${renderValue({ value: args })}`);
+    }
 
     if (messageCode) {
       lines.push(`code: ${messageCode}`);
@@ -185,7 +209,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       lines.push(`extra: ${renderValue({ value: extra })}`);
     }
 
-    if (includeStack && typeof thrown?.stack === 'string') {
+    if (includeStack && typeof thrown.stack === 'string') {
       const frames = thrown.stack.split('\n').filter((line) => line.trimStart().startsWith('at '));
       const capped = maxStackFrames === undefined ? frames : frames.slice(0, maxStackFrames);
 
@@ -217,7 +241,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
           env,
           context.req.path,
           context.req.method,
-          context.req.url,
+          this.readLogUrl({ context }),
           this.formatError({ error }),
         );
       } else {
@@ -236,6 +260,11 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
 
   private classify(opts: { error: TThrown; dbError: TDatabaseClientError }): TApplicationErrorType {
     const { error, dbError } = opts;
+
+    // A typed application error already says what happened and with which status; the Postgres error in its `cause` is the reason, not the answer.
+    if (ApplicationError.isApplicationError(error) && !(UNEXPECTED_ERROR_MARKER in error)) {
+      return ApplicationErrorTypes.INTENTIONAL;
+    }
 
     if (dbError.isClientError) {
       return ApplicationErrorTypes.DATABASE_CLIENT;
@@ -271,15 +300,62 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     return isClientError ? error.status : undefined;
   }
 
-  /** `getError` sets `statusCode`, and it wins when a foreign error carries both. Neither usable is a 500. */
+  /** `getError` sets `statusCode`, and it wins when a foreign error carries both. Anything but an integer from 400 to 599 is a 500. */
   private readIntentionalStatus(opts: { error: TThrown }): number {
     const { error } = opts;
+    const status =
+      'statusCode' in error && typeof error.statusCode === 'number'
+        ? error.statusCode
+        : this.readClientErrorStatus({ error });
+    const isErrorStatus =
+      status !== undefined &&
+      Number.isInteger(status) &&
+      status >= HTTP.ResultCodes.RS_4.BadRequest &&
+      status <= MAX_ERROR_STATUS;
 
-    if ('statusCode' in error && typeof error.statusCode === 'number') {
-      return error.statusCode;
+    return isErrorStatus ? status : HTTP.ResultCodes.RS_5.InternalServerError;
+  }
+
+  /** A throw site's own answer. A server error (5xx) in production keeps its status and code only: the message is for the log. */
+  private resolveIntentional(opts: {
+    error: TThrown;
+    isProduction: boolean;
+  }): IResolvedApplicationError {
+    const { error, isProduction } = opts;
+    const resolved = this.build({
+      error,
+      type: ApplicationErrorTypes.INTENTIONAL,
+      statusCode: this.readIntentionalStatus({ error }),
+      message: error.message,
+    });
+
+    if (!isProduction || resolved.statusCode < HTTP.ResultCodes.RS_5.InternalServerError) {
+      return resolved;
     }
 
-    return this.readClientErrorStatus({ error }) ?? HTTP.ResultCodes.RS_5.InternalServerError;
+    // A foreign error's own `normalized` may be anything; its code is kept only when it is one.
+    const authored: unknown = resolved.normalized;
+    const code =
+      Parser.isRecord(authored) && typeof authored.code === 'string'
+        ? authored.code
+        : this.readMessageCode({ error });
+
+    return {
+      ...resolved,
+      message: DEFAULT_INTERNAL_ERROR_MESSAGE,
+      normalized: { text: DEFAULT_INTERNAL_ERROR_MESSAGE, code, args: {} },
+    };
+  }
+
+  /** A foreign error's own `messageCode`, else the default one. */
+  private readMessageCode(opts: { error: TThrown }): string {
+    const { error } = opts;
+
+    return MessageCode.resolve(
+      'messageCode' in error && typeof error.messageCode === 'string'
+        ? error.messageCode
+        : undefined,
+    );
   }
 
   /** An ApplicationError's `normalized` is authoritative - a `transform` may have reworded `text`. */
@@ -293,15 +369,14 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     const { error, statusCode, message, type, messageCode } = opts;
 
     // Fallback for a FOREIGN error that sets its own code; an ApplicationError reports via `normalized`.
-    const code =
-      messageCode ??
-      MessageCode.resolve('messageCode' in error ? (error.messageCode as string) : undefined);
+    const code = messageCode ?? this.readMessageCode({ error });
 
     // An error wrapped from a foreign value keeps that value's text in `normalized`: the response must carry the answer chosen
     // here (generic in production), never the wrapped text.
     const normalized =
       'normalized' in error && !(UNEXPECTED_ERROR_MARKER in error)
-        ? (error.normalized as IResolvedApplicationError['normalized'])
+        ? // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the application's `transform` owns this value; a guard here could replace its answer with the default message
+          (error.normalized as IResolvedApplicationError['normalized'])
         : { text: message, code, args: {} };
 
     return { statusCode, message, normalized, type };
@@ -320,6 +395,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
           statusCode: HTTP.ResultCodes.RS_4.BadRequest,
           // The fallback is unreachable today; it keeps the driver's raw text from ever surfacing.
           message: dbError.message ?? DEFAULT_INTERNAL_ERROR_MESSAGE,
+          messageCode: dbError.messageCode,
         });
       }
 
@@ -334,12 +410,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       }
 
       case ApplicationErrorTypes.INTENTIONAL: {
-        return this.build({
-          error,
-          type,
-          statusCode: this.readIntentionalStatus({ error }),
-          message: error.message,
-        });
+        return this.resolveIntentional({ error, isProduction });
       }
 
       default: {
@@ -354,15 +425,31 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     }
   }
 
-  /** A throw site may set `logLevel` via `getError`; anything unset or malformed logs at `error`. */
-  private resolveLogLevel(opts: { error: TThrown }): TLogLevel {
-    const candidate = (opts.error as { logLevel?: unknown }).logLevel;
+  /**
+   * A throw site may set `logLevel` via `getError`. Without one, a 401, 403 or 404 of `getError` or `HTTPException` logs
+   * at `warn`; everything else, a malformed `logLevel` included, logs at `error`.
+   */
+  private resolveLogLevel(opts: { error: TThrown; statusCode: number }): TLogLevel {
+    const { error, statusCode } = opts;
+    const candidate = 'logLevel' in error ? error.logLevel : undefined;
 
     if (typeof candidate === 'string' && LogLevels.isValid(candidate)) {
-      return candidate as TLogLevel;
+      return candidate;
     }
 
-    return LogLevels.ERROR;
+    // A foreign error with such a status is no refusal the application wrote: it stays at `error`.
+    const isRefusal =
+      candidate === undefined &&
+      EXPECTED_REFUSALS.has(statusCode) &&
+      (ApplicationError.isApplicationError(error) ||
+        this.readClientErrorStatus({ error }) !== undefined);
+
+    return isRefusal ? LogLevels.WARN : LogLevels.ERROR;
+  }
+
+  /** The URL a log line names. */
+  private readLogUrl(opts: { context: Context }): string {
+    return this.logUrlOverride?.(opts) ?? opts.context.req.url;
   }
 
   /** The one place a thrown error reaches the log - called once the status is known, so it carries it. */
@@ -377,17 +464,17 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     const { error, context, requestId, statusCode, messageCode, type } = opts;
 
     this.logger.log(
-      this.resolveLogLevel({ error }),
+      this.resolveLogLevel({ error, statusCode }),
       '[%s] REQUEST ERROR | %s | %s %s\n%s',
       requestId,
       statusCode,
       context.req.method,
-      context.req.url,
+      this.readLogUrl({ context }),
       this.formatError({
         error,
         // The default code means "no code" - logging it on every error would be a noise line.
         messageCode: messageCode === MessageCode.DEFAULT ? undefined : messageCode,
-        extra: 'extra' in error ? (error.extra as Record<string, unknown>) : undefined,
+        extra: 'extra' in error ? error.extra : undefined,
         includeStack: true,
         // An intentional error still needs its throw site; it just does not need the caller chain behind it.
         maxStackFrames:
@@ -458,7 +545,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       });
 
       return text === undefined ? undefined : JSON.parse(text);
-      // eslint-disable-next-line venizia/no-silent-catch -- the marker returned below is the report: the response carries it where the value would have been
+      // eslint-disable-next-line @venizia/no-silent-catch -- the marker returned below is the report: the response carries it where the value would have been
     } catch {
       return '[unrenderable]';
     }
@@ -472,20 +559,19 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
   private pickCorrelationIds(opts: { extra: unknown }): Record<string, unknown> | undefined {
     const { extra } = opts;
 
-    if (typeof extra !== 'object' || extra === null) {
+    if (!Parser.isRecord(extra)) {
       return undefined;
     }
 
-    const source = extra as Record<string, unknown>;
     const isId = (value: unknown): value is string =>
       typeof value === 'string' && value.length <= 128;
     const picked: Record<string, unknown> = {};
 
-    if (isId(source.requestId)) {
-      picked.requestId = source.requestId;
+    if (isId(extra.requestId)) {
+      picked.requestId = extra.requestId;
     }
 
-    const chain = source.upstreamRequestIds;
+    const chain = extra.upstreamRequestIds;
 
     if (Array.isArray(chain) && chain.length <= 32 && chain.every(isId)) {
       picked.upstreamRequestIds = chain;
@@ -505,13 +591,9 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       return normalized;
     }
 
-    return {
-      ...normalized,
-      args: RedactUtility.redactSecrets({
-        value: normalized.args,
-        force: true,
-      }) as typeof normalized.args,
-    };
+    const args = RedactUtility.redactSecrets({ value: normalized.args, force: true });
+
+    return { ...normalized, args: Parser.isRecord(args) ? args : {} };
   }
 
   value(): ErrorHandler {
@@ -536,10 +618,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
           messageCode: rs.response.normalized.code,
         });
 
-        return context.json(
-          this.withRootKey(rs.response),
-          rs.statusCode as Parameters<typeof context.json>[1],
-        );
+        return context.json(this.withRootKey(rs.response), rs.statusCode);
       }
 
       const resolved = this.resolve({ error, isProduction });
@@ -561,6 +640,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
         },
       };
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the status is a number read off an error; Hono types a status as the union of known codes
       return context.json(this.withRootKey(rs), statusCode as Parameters<typeof context.json>[1]);
     };
   }

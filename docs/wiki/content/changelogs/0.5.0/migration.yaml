@@ -1,0 +1,3152 @@
+url-safety-hosts:
+  symbols: [IUrlSafetyPolicy.allowedHosts, IUrlSafetyPolicy.hosts, IUrlTrustedHosts, TTrustedOrigin]
+  upgrade:
+    before: |-
+      await UrlIngest.fetchGuarded({
+        url,
+        policy: { allowedHosts: ['cdn.example.com'] },
+      });
+    after: |-
+      import { NativeFetcher, UrlGuard } from '@venizia/ignis-helpers';
+
+      const fetcher = new NativeFetcher({ name: 'cdn', guardEngine: UrlGuard });
+      await fetcher.get({
+        url,
+        guard: { hosts: { trusted: ['https://cdn.example.com'], strict: true } },
+      });
+    steps:
+      - "Replace each allowedHosts name with an origin in policy.hosts.trusted: the scheme, the host and a non-default port, written as new URL(entry).origin writes it (https://cdn.example.com, http://vault.corp.local:8200)."
+      - "Add strict: true to keep nothing but the listed origins passing; leave it out to trust those origins in addition to the public internet."
+      - "Check what a trusted origin now allows: it passes even when it resolves to a private address, which allowedHosts never did, so list only origins you mean to reach."
+      - "Remove allowedHosts everywhere: a policy that still carries it throws a configuration error."
+      - "UrlIngest.fetchGuarded no longer exists: make the call with a NativeFetcher or AxiosFetcher built with guardEngine: UrlGuard, and pass the policy as guard (see fetch-guarded-removed)."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-helpers to 0.4.8, which reads allowedHosts and ignores hosts.
+      - Replace each trusted origin with its host name in allowedHosts. The scheme and the port are lost, and a private address is refused again.
+  data: Nothing stored changes. allowedHosts compared the host name only; a trusted origin is exact, so another port or scheme of the same host is not covered.
+
+jwks-trusted-origins:
+  symbols: [IJWKSHosts, jwks.hosts, jwks.trusted, IJWKSVerifierOptions.jwks, IServiceAuthOptions.jwks]
+  upgrade:
+    before: |-
+      options: {
+        mode: JWKSModes.VERIFIER,
+        jwksUrl: 'http://identity-service:3000/certs',
+        jwks: { hosts: { http: ['identity-service', '10.0.0.5:8080', '[fd00::1]:8443'] } },
+      }
+      { name: 'inventory', callers: { commerce: 'http://commerce:3000/svc-certs' }, jwks: { hosts: { http: ['commerce'] } } }
+    after: |-
+      options: {
+        mode: JWKSModes.VERIFIER,
+        jwksUrl: 'http://identity-service:3000/certs',
+        jwks: { trusted: ['http://identity-service:3000', 'http://10.0.0.5:8080', 'http://[fd00::1]:8443'] },
+      }
+      { name: 'inventory', callers: { commerce: 'http://commerce:3000/svc-certs' }, jwks: { trusted: ['http://commerce:3000'] } }
+    steps:
+      - "Turn each jwks.hosts.http entry into an origin in jwks.trusted: http:// then the entry (identity-service becomes http://identity-service)."
+      - "List each port in use. An entry without a port covered every port of the host before; an origin is exact, so http://identity-service is port 80 only."
+      - "Write the origin as the URL parser does: lower case, no trailing slash, no :80, an IPv6 address in brackets. An entry that is not exactly an origin refuses the boot, naming it."
+      - "Remove jwks.hosts: the key is gone from IJWKSVerifierOptions.jwks and IServiceAuthOptions.jwks."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel and @venizia/ignis to 0.4.8, which reads jwks.hosts.http and ignores jwks.trusted.
+      - Turn each origin back into a host entry (http://10.0.0.5:8080 becomes 10.0.0.5:8080); an entry without a port covers every port again.
+  data: Nothing stored changes. A jwks.hosts.http entry without a port covered every port of the host; an origin covers one port, so list each port in use.
+jwt-inner-option-keys:
+  symbols: [AuthenticateBindingKeys.JWT_OPTIONS, AuthenticateBindingKeys.JWKS_OPTIONS, AuthenticateBindingKeys.JWS_OPTIONS, AuthenticateBindingKeys.JWKS_ISSUER_OPTIONS, AuthenticateBindingKeys.JWKS_VERIFIER_OPTIONS]
+  upgrade:
+    before: |-
+      class MyJwtReader {
+        constructor(
+          @inject({ key: AuthenticateBindingKeys.JWT_OPTIONS })
+          private options: IJWSTokenServiceOptions,
+        ) {}
+      }
+
+      class MyKeySetReader {
+        constructor(
+          @inject({ key: AuthenticateBindingKeys.JWKS_OPTIONS })
+          private options: IJWKSVerifierOptions,
+        ) {}
+      }
+    after: |-
+      class MyJwtReader {
+        constructor(
+          @inject({ key: AuthenticateBindingKeys.JWS_OPTIONS })
+          private options: TBindingKeyValue<typeof AuthenticateBindingKeys.JWS_OPTIONS>,
+        ) {}
+      }
+
+      class MyKeySetReader {
+        constructor(
+          @inject({ key: AuthenticateBindingKeys.JWKS_VERIFIER_OPTIONS })
+          private options: TBindingKeyValue<typeof AuthenticateBindingKeys.JWKS_VERIFIER_OPTIONS>,
+        ) {}
+      }
+    steps:
+      - "Search your code for AuthenticateBindingKeys.JWT_OPTIONS and AuthenticateBindingKeys.JWKS_OPTIONS in an @inject or a container.get that expects the inner options. Binding JWT_OPTIONS with the TJWTTokenServiceOptions wrapper stays as it is."
+      - "Inject AuthenticateBindingKeys.JWS_OPTIONS where you read IJWSTokenServiceOptions, JWKS_ISSUER_OPTIONS where you read IJWKSIssuerOptions, and JWKS_VERIFIER_OPTIONS where you read IJWKSVerifierOptions."
+      - "Replace every use of AuthenticateBindingKeys.JWKS_OPTIONS: the key is removed, and so is the string '@app/authenticate/jwks-options'."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel and @venizia/ignis to 0.4.8, where the component binds the inner JWS options at JWT_OPTIONS and the JWKS options at JWKS_OPTIONS.
+      - Inject JWT_OPTIONS and JWKS_OPTIONS again where you now inject JWS_OPTIONS, JWKS_ISSUER_OPTIONS or JWKS_VERIFIER_OPTIONS.
+  data: Nothing stored changes. The key strings @app/authenticate/jws-options, @app/authenticate/jwks-issuer-options and @app/authenticate/jwks-verifier-options are new; @app/authenticate/jwks-options no longer exists.
+binding-keys-required-brand:
+  symbols: [TBindingKey, BindingKeys.build, IContainer.get, IContainer.getBinding, IContainer.isBound, TMetadataKey, TInjectionGetter]
+  upgrade:
+    before: |-
+      class Notifier {
+        constructor(
+          @inject({ key: 'services.Mailer' })
+          private mailer: Mailer,
+        ) {}
+      }
+
+      const mailer = container.get<Mailer>({ key: 'services.Mailer' });
+      const repository = container.get({ key: { namespace: 'repositories', key: name } });
+      container.bind({ key: Symbol.for('app.clock') }).toValue(clock);
+
+      class Keys {
+        static readonly MAILER = 'services.Mailer';
+      }
+
+      const viaConstant = container.get<Mailer>({ key: Keys.MAILER });
+    after: |-
+      import { BindingKeys } from '@venizia/ignis';
+
+      class Notifier {
+        constructor(
+          @inject({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) })
+          private mailer: Mailer,
+        ) {}
+      }
+
+      const mailer = container.get({ key: BindingKeys.build<Mailer>({ key: 'services.Mailer' }) });
+      const repository = container.get({
+        key: BindingKeys.build<unknown>({ namespace: 'repositories', key: name }),
+      });
+      container.bind({ key: BindingKeys.build<Clock>({ key: 'app.clock' }) }).toValue(clock);
+
+      class Keys {
+        static readonly MAILER = BindingKeys.build<Mailer>({ key: 'services.Mailer' });
+      }
+
+      // The use site is unchanged: the constant now carries Mailer.
+      const viaConstant = container.get<Mailer>({ key: Keys.MAILER });
+    steps:
+      - "Install the dependencies and run `bun node_modules/.bin/devz codemod binding-keys [paths...] --write` (or `--write --all`) from the project root, with the files committed. When class-renames ran first, run it with --write, then git add -A, then this: a staged file counts as saved, the staged part is the class-renames output and the unstaged part is this codemod's. It reads your project through its tsconfig and rewrites only calls the TypeScript checker resolves to the framework's container, `inject` or `provide` (a redis.get or a worker pool is left alone). It rewrites a string key, a substitution-free template, a { namespace, key } object and a ${namespace}.Name template to BindingKeys.build<T>, and moves the type argument of your call (or the type of the decorated parameter, without undefined) into build<T>."
+      - "A key your app keeps in a constant (a key class such as `static readonly MAILER = 'services.Mailer'`, a module `const`, a property of an `as const` object map) is built where it is declared, in any file of the run: `static readonly MAILER = BindingKeys.build<Mailer>({ key: 'services.Mailer' })`. The codemod does it for you. The places that use `Keys.MAILER` are not edited: the constant is still a string and now carries its value type. `T` is the one type your code already claims where the key is used (`container.get<Mailer>`, the type of the decorated parameter), kept only when every name in it means the same type in the declaring file (no import is added); with no claim, with sites that differ, or with a type that file cannot see, it writes `unknown` and lists the site as `type`: name the type there. A key written inline with no claimed type (`bind({ key: 'x' })`, an `@inject({ key })` on an untyped parameter) is `build<unknown>` too, so a `type` list can be long; name each from your typecheck. A key written as `SomeClass.name` is not a constant of yours (it is the built-in `name` of a class): the codemod builds it in place, `BindingKeys.build<SomeClass>({ key: SomeClass.name })`. Run it once over the whole project (from the root, or with every package path as arguments): a constant declared in a file outside the run is listed as `manual` and not edited, so a run per package leaves the constants shared between packages. The codemod uses the compiler options of the nearest `tsconfig.json` above the folder you run it in; the files you pass are its roots, not the tsconfig's `include`, and there is no flag to choose another tsconfig: a test file whose imports need its own package's tsconfig (path aliases, test types) can leave a receiver unresolved, and the site is listed \"the receiver's type is not resolved\" and left alone. Run the codemod again from that package's folder for those files, or change them by hand. A keys file that imports nothing from the framework is listed \"pass --import-from\" and is not built until you pass `--import-from @venizia/ignis`. Where your code needs the literal type of the constant (`typeof Keys.MAILER` as a type, a literal union, a parameter typed `'services.Mailer'`) or assigns to it, the typecheck now names the site: use `string` or the key type there. A computed value is wrapped as it is (`` `${namespace}.Name` ``, `Mailer.name`), and `build` throws on an empty key, so a computed constant that comes out `''` now throws when its class loads."
+      - "By hand, build the keys the codemod lists as `manual` the same way: a `let`, a property that is not `readonly`, an object literal without `as const`, a declaration with a type annotation, a parameter, a call that returns a key, a declaration in a file you did not pass, and a constant of a library you use that is still a plain string."
+      - "Name the real type at every site the codemod lists as `type` (it wrote BindingKeys.build<unknown>), and fix each `manual` site: a key made at run time, a Symbol key, a string constant of another module (a key of a library you use, such as ARDOR before its typed keys), a receiver the checker could not resolve, and a key whose type names a type parameter."
+      - "Replace a Symbol key by a string key made with BindingKeys.build<T>({ key: 'name' }); symbols are no longer container keys. In generic code, where T is not known yet, build `unknown` and return it typed as TBindingKey<T> (the brand is bivariant); BindingKeys.build<T> with a type parameter does not compile."
+      - "Build the keys of `@provide`, of an event handler `{ type: BINDING_KEY, key }` and of the auth controller `serviceKey` with BindingKeys.build<T>."
+      - "Where a metadata key was a binding key, use TMetadataKey (a string or a symbol) with MetadataRegistry.define, get, has and delete."
+      - "Run your typecheck: every raw key it still finds is a site the codemod did not read (a .js file, a key held in a variable that is not a const of the file)."
+  downgrade:
+    steps:
+      - Restore the files the codemod changed from git, and pin @venizia/ignis-inversion, @venizia/ignis-kernel and @venizia/ignis to 0.4.8, where a raw string key and the { namespace, key } form still compile.
+      - A key built with BindingKeys.build<T> keeps working there, so a partial downgrade of the call sites is optional.
+  codemod: binding-keys
+  data: Nothing stored changes. Key strings are unchanged; the symbol keys the container used to store as `Symbol(description)` no longer exist.
+fetch-guarded-removed:
+  symbols: [UrlIngest.fetchGuarded, UrlIngest.capStream, UrlIngest.readCappedBody, UrlGuard, BodyLimit, IFetcherDefaults.guard]
+  upgrade:
+    before: |-
+      const response = await UrlIngest.fetchGuarded({ url, policy, method: 'POST', headers, body: JSON.stringify(event), signal });
+      const bytes = await UrlIngest.readCappedBody({ response, policy });
+      const stream = UrlIngest.capStream({ source: response.body, policy });
+    after: |-
+      import { BodyLimit, NativeFetcher, UrlGuard } from '@venizia/ignis-helpers';
+
+      const fetcher = new NativeFetcher({ name: 'webhooks', guardEngine: UrlGuard });
+      const response = await fetcher.post({ url, guard: policy, headers, body: event, signal, maxBytes: policy.maxBytes });
+      const bytes = await BodyLimit.readBytes({ response, maxBytes });
+      const stream = response.body;
+    steps:
+      - "Build a NativeFetcher (or an AxiosFetcher) once with guardEngine: UrlGuard."
+      - "Replace each UrlIngest.fetchGuarded call with fetcher.<verb>({ url, guard: policy, ... }); body is the object itself, not JSON.stringify of it."
+      - "Move policy.maxBytes to the call's maxBytes; the body that crosses it fails while it is read. policy.timeout is now the call's timeout in milliseconds, per attempt."
+      - "Replace UrlIngest.readCappedBody with BodyLimit.readBytes (it returns a Uint8Array, where readCappedBody returned a Buffer: use Buffer.from(bytes) if you need one) and UrlIngest.capStream with BodyLimit.capStream."
+      - "A guarded call that names no maxBytes is now capped at 10 MiB (policy.maxBytes default), where fetchGuarded had no cap on a raw body; set maxBytes for a larger one."
+      - "With a guard, AxiosFetcher accepts only plain-data request options (withCredentials, responseType except stream, responseEncoding, the xsrf options, maxContentLength, maxBodyLength, maxRate, decompress, transitional, rejectUnauthorized never false). Agents, socketPath, lookup, transport, proxy, httpVersion, http2Options, adapter, every function option (transformRequest, transformResponse, paramsSerializer, formSerializer, progress callbacks), auth, baseURL and allowAbsoluteUrls are refused: send Authorization in headers, pass one absolute url, transform the body and answer yourself. NativeFetcher accepts credentials, mode, cache, referrer, referrerPolicy, integrity, keepalive and priority. Use a NativeFetcher for a proxy or a stream."
+      - "A status outside 2xx now throws UrlFetchError on its own; drop any manual status check or pass acceptStatus."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.4.8, where UrlIngest.fetchGuarded, readCappedBody and capStream exist."
+      - "Call UrlIngest.fetchGuarded({ url, policy, method, headers, body, signal }) again, with the body as text or bytes."
+  data: Nothing stored changes.
+
+native-fetcher-rename:
+  symbols: [NativeFetcher, NativeFetchNetworkRequest, INativeFetchRequestOptions, INativeFetchNetworkRequestOptions, FetcherVariants.NATIVE]
+  upgrade:
+    before: |-
+      import { NodeFetcher, NodeFetchNetworkRequest, FetcherVariants, type INodeFetchRequestOptions } from '@venizia/ignis-helpers';
+
+      class Client extends NodeFetchNetworkRequest {}
+      const variant = FetcherVariants.NODE_FETCH; // 'node-fetch'
+    after: |-
+      import { NativeFetcher, NativeFetchNetworkRequest, FetcherVariants, type INativeFetchRequestOptions } from '@venizia/ignis-helpers';
+
+      class Client extends NativeFetchNetworkRequest {}
+      const variant = FetcherVariants.NATIVE; // 'native'
+    steps:
+      - "Rename by hand, in this order: NodeFetchNetworkRequest to NativeFetchNetworkRequest, INodeFetchNetworkRequestOptions to INativeFetchNetworkRequestOptions, INodeFetchRequestOptions to INativeFetchRequestOptions, NodeFetcher to NativeFetcher, FetcherVariants.NODE_FETCH to FetcherVariants.NATIVE."
+      - "Replace the string 'node-fetch' with 'native' wherever you compare a fetcher variant or type a BaseNetworkRequest<'node-fetch'>."
+      - "Import path ./node-fetcher no longer exists; import from the package root or @venizia/ignis-helpers/core."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.4.8 and reverse the table above."
+  data: Nothing stored changes. A log line or a metric that carried the variant string now reads native.
+
+fetch-send-type-argument-removed:
+  symbols: [IFetchable.send, IFetchParsed, FetchSchemaError]
+  upgrade:
+    before: |-
+      const response = await fetcher.send<User>({ url, method: 'get' });
+      const user = response.data;
+    after: |-
+      import { z } from 'zod';
+
+      const User = z.object({ id: z.number(), name: z.string() });
+      const { data: user } = await fetcher.get({ url, schema: User });
+    steps:
+      - "Describe the body with a zod schema and pass it as schema; read the typed body from data."
+      - "A call without a schema keeps its raw answer (Response, or AxiosResponse with its data typed unknown)."
+      - "Catch FetchSchemaError (502) where a body can be wrong; it carries paths and rule codes, never the body."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to 0.4.8, where send<T> exists and nothing checks the body."
+  data: Nothing stored changes.
+
+fetch-non-2xx-throws:
+  symbols: [UrlFetchError, IRequestOptions.acceptStatus]
+  upgrade:
+    before: |-
+      const response = await fetcher.get({ url });
+
+      if (response.status === 404) {
+        return null;
+      }
+    after: |-
+      try {
+        return await fetcher.get({ url });
+      } catch (error) {
+        if (UrlFetchError.is(error) && error.status === 404) {
+          return null;
+        }
+
+        throw error;
+      }
+    steps:
+      - "Wrap a call whose non-2xx answer you handle in try/catch and read error.status, error.headers and error.response from the UrlFetchError."
+      - "Or pass acceptStatus: (status) => status === 404 || status < 300 to keep the answer as data."
+      - "AxiosNetworkRequest no longer sets validateStatus; a 4xx answers a UrlFetchError too."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.4.8, where a 404 or 500 came back as a response."
+  data: Nothing stored changes.
+
+fetch-headers-merge:
+  symbols: [IFetcherDefaults.headers, THttpHeaders, NativeFetcher, IRequestOptions.timeout]
+  upgrade:
+    before: |-
+      const fetcher = new NodeFetcher({ name: 'uploads', defaultConfigs: { headers: { 'content-type': 'application/json' } } });
+      // a call that sends its own headers replaced every default
+      await fetcher.post({ url, body: form, headers: { authorization: token } });
+    after: |-
+      const fetcher = new NativeFetcher({ name: 'uploads', defaults: { headers: { 'content-type': 'application/json' } } });
+      // headers merge; null removes a default
+      await fetcher.post({ url, body: form, headers: { authorization: token, 'content-type': null } });
+    steps:
+      - "Move defaultConfigs.headers to defaults.headers; defaultConfigs keeps only RequestInit settings such as credentials and mode, and has no headers or signal."
+      - "A call that sent its own headers to REPLACE the defaults now merges with them; set a default you do not want to null."
+      - "timeout is per attempt now; set retry.maxTotalMs when you need a total budget."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to 0.4.8 and put the headers back in defaultConfigs."
+  data: Nothing stored changes.
+
+url-ingest-merged-into-guard:
+  symbols: [UrlGuard.assertPublicHost, UrlGuard.assertReachableUrl, UrlGuard.resolvePublicAddresses, UrlGuard.createRoute]
+  upgrade:
+    before: |-
+      import { UrlIngest } from '@venizia/ignis-helpers';
+
+      await UrlIngest.assertPublicHost({ hostname });
+      const url = await UrlIngest.assertReachableUrl({ url: input, policy });
+      const addresses = await UrlIngest.resolvePublicAddresses({ hostname, policy });
+    after: |-
+      import { UrlGuard } from '@venizia/ignis-helpers';
+
+      await UrlGuard.assertPublicHost({ hostname });
+      const url = await UrlGuard.assertReachableUrl({ url: input, policy });
+      const addresses = await UrlGuard.resolvePublicAddresses({ hostname, policy });
+    steps:
+      - "Rename by hand: UrlIngest.assertPublicHost to UrlGuard.assertPublicHost, UrlIngest.assertReachableUrl to UrlGuard.assertReachableUrl, UrlIngest.resolvePublicAddresses to UrlGuard.resolvePublicAddresses. The arguments and the answers are unchanged."
+      - "Change the import of UrlIngest to UrlGuard; both come from the package root, never from @venizia/ignis-helpers/core (UrlGuard reaches node:dns)."
+      - "Change any type or doc reference to UrlIngest, and any import of the url-safety/ingest file path, to UrlGuard and url-safety/guard."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.4.8, where UrlIngest exists, and reverse the rename."
+  data: Nothing stored changes.
+
+remove-unused-network-exports:
+  symbols: [QueryStringNullishModes, QueryStringNestedModes, TQueryStringNullishMode, TQueryStringNestedMode, TFetchResult, TUrlScheme, BodyLimit.DEFAULT_MAX_BYTES, FetchErrors, THttpQuery, TAuthTokenResolver, THttpHeadersResolver, HttpResourceEntity, THttpRepositoryOptions, UrlPolicy.readHosts]
+  upgrade:
+    before: |-
+      import { QueryStringNullishModes, QueryStringNestedModes } from '@venizia/ignis-helpers';
+      import type { THttpQuery } from '@venizia/ignis-connectors/http';
+
+      const options = { nullish: QueryStringNullishModes.SKIP, nested: QueryStringNestedModes.JSON };
+      const query: THttpQuery<Product> = { filter: { where: { isActive: true } } };
+    after: |-
+      import type { TFilter } from '@venizia/ignis-filter';
+
+      const options = { nullish: 'skip', nested: 'json' } as const;
+      const query: { filter?: TFilter<Product> } = { filter: { where: { isActive: true } } };
+    steps:
+      - "QueryStringNullishModes.EMPTY / .SKIP are the strings 'empty' / 'skip'; QueryStringNestedModes.DROP / .JSON are 'drop' / 'json'. Write the string; the option types are the literal unions."
+      - "TQueryStringNullishMode and TQueryStringNestedMode: use NonNullable<IQueryStringOptions['nullish']> and NonNullable<IQueryStringOptions['nested']>."
+      - "THttpFetch stays exported from @venizia/ignis-connectors/http, now an alias of TNativeFetchSender (same shape); nothing to change."
+      - "THttpHeadersResolver and TAuthTokenResolver: use NonNullable<NonNullable<IHttpDataSourceSettings['resolvers']>['headers']> and NonNullable<NonNullable<IHttpDataSourceSettings['resolvers']>['authToken']>, both from @venizia/ignis-connectors/http. THttpQuery<E>: write { filter?: TFilter<E> }."
+      - "TFetchResult<RS, S>: write S extends z.ZodType ? IFetchParsed<z.infer<S>, RS> : RS, or type the call's answer from the fetcher method."
+      - "TUrlScheme: use string; UrlSchemes.HTTP and UrlSchemes.HTTPS are still exported."
+      - "BodyLimit.DEFAULT_MAX_BYTES: use UrlSafetyDefaults.MAX_BYTES."
+      - "FetchErrors: nothing to change for the error; FetchSchemaError and its code core.fetch.schema_mismatch are unchanged."
+      - "HttpResourceEntity: not public; HttpRepository is the public name. THttpRepositoryOptions: use NonNullable<Parameters<HttpRepository<E>['existsWith']>[0]['options']>."
+      - "UrlPolicy.readHosts: not public."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers, @venizia/ignis-connectors and @venizia/ignis to the release before this one, where every name above is exported, and reverse the table."
+  data: Nothing stored changes.
+get-request-url-strict-join:
+  symbols: [BaseNetworkRequest.getRequestUrl, BaseNetworkRequest.getRequestPath, UrlBuilder.join]
+  upgrade:
+    before: |-
+      // accepted, and sent as written
+      client.getRequestUrl({ paths: ['users', '..', 'admin'] });  // http://api.example.com/users/../admin
+      client.getRequestUrl({ paths: ['files', 'a%5Cb'] });         // http://api.example.com/files/a%5Cb
+      client.getRequestUrl({ paths: ['users', 'a b'] });           // http://api.example.com/users/a b
+    after: |-
+      // the first two answer a 400; a name that is not '.' or '..' is a segment like any other
+      client.getRequestUrl({ paths: ['users', name] });
+      client.getRequestUrl({ paths: ['files', 'a', 'b'] });
+      client.getRequestUrl({ paths: ['users', 'a b'] });           // http://api.example.com/users/a%20b
+    steps:
+      - "A path that is a dot segment now answers a 400 ('..', '.', '%2e%2e', '.%2e', '%2e.', any of them with a trailing space, or followed by '?' or '#', or after an encoded slash '%2f'). encodeURIComponent does not help ('..' stays '..'): reject a value that is '.' or '..' before the call, or send it as a query parameter."
+      - "A path with a backslash, an encoded backslash (%5c) or a control character (tab, newline, NUL) answers a 400. Remove it, or percent-encode the whole value."
+      - "A '?' inside a path segment is passed through, as it always was: it starts the query ('users?page=2' is /users?page=2). Use the request's params for a query."
+      - "A double slash ('a//b', 'v1/' then 'users') is NOT refused: it cannot leave the base, and it joins as written."
+      - "A baseUrl with a '?' or a '#' answers a 500; pass the base without them and put query parameters in the request's params. A path-relative base ('api', 'localhost:3000') answers a 500: pass '/api' or an absolute url."
+      - "A relative base ('/api') now answers the absolute url (the page's origin + '/api/...'); on a server with no page location it answers a 500, so pass an absolute base there."
+      - "getRequestUrl answers URL.toString(): the host is lower case, a space is %20, and an empty path after an origin is '/'. A test that compares the exact string checks it against that form."
+      - "getRequestPath is unchanged: it only prefixes each path with a slash and does not check."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.4.8, where getRequestUrl joined the strings as written (base without its trailing slash, then each path with one leading slash); the refused paths are accepted again."
+      - "Or keep the new version and join by hand: drop the base's trailing slash, then add each path with one leading slash, as plain string concatenation."
+  data: Nothing stored changes.
+mail-template-missing-empty:
+  symbols: [TemplateEngineService.render, TemplateEngineService.renderSimpleTemplate, IMailTemplateEngine.render, IMailMessage.missing, MailTemplateMissingModes]
+  upgrade:
+    before: |-
+      // a missing key stayed in the mail, an object printed as text
+      const html = templateEngine.render({
+        templateData: 'Hi {{name}}, {{reason}} {{title}}',
+        data: { name: 'Ada', title: { en: 'Dr', vi: 'Bs' } },
+      });
+      // 'Hi Ada, {{reason}} [object Object]'
+    after: |-
+      import { MailTemplateMissingModes } from '@venizia/ignis/mail';
+
+      // resolve the locale first; a missing key renders empty
+      const html = templateEngine.render({
+        templateData: 'Hi {{name}}, {{reason}} {{title}}',
+        data: { name: 'Ada', title: title[locale] },
+      });
+      // 'Hi Ada,  Dr'
+
+      // the old output, while you migrate
+      templateEngine.render({ templateData, data, missing: MailTemplateMissingModes.KEEP });
+    steps:
+      - "A template that relied on a missing key staying as {{key}} (to spot it in a test mail) passes missing: 'keep', or fails loudly with missing: 'throw' (or requireValidate: true to list every missing key)."
+      - "A value that is an object, an array or a Date in a {{key}} slot now throws core.mail.template_invalid. Resolve the locale ({ en, vi } to the string of the recipient's locale) and format dates in your code before render() or sendTemplate()."
+      - "A value that is a function throws core.mail.template_invalid; call it and pass the result."
+      - "Text that was literal before has a meaning now. {{#x}} and {{^x}} open a section (a template with one and no {{/x}} throws); {{/x}}, {{! x}}, {{> x}}, {{= x =}} and {{& x}} throw core.mail.template_invalid, where they used to be printed as text. To keep one as literal text, pass it as data and insert it with triple braces: data { note: '{{! kept }}' } and the template {{{note}}} (a value is never parsed as a template)."
+      - "A {{ that is no tag ('{{ not a tag }}', a lone '{{') is still left as written."
+      - "Sections nest to 64; a deeper template throws core.mail.template_invalid."
+      - "A render that leaves a value empty now logs one warning with the keys (never the values): a template that renders empty on purpose can pass missing: 'keep' or give the key a value."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to 0.4.8, where a missing key stays as written and an object prints as text; sections are not available there."
+      - "Or stay on the new version and pass missing: 'keep' on every render and sendTemplate call; the object and function refusals have no switch."
+  data: Nothing stored changes. A template registered in memory is unchanged text.
+
+http-response-reader-in-helpers:
+  symbols: [HttpResponseReader, HttpResponseReader.isPlainObject, HttpResponseReader.toText]
+  upgrade:
+    before: |-
+      import { HttpResponseReader } from '@venizia/ignis-kernel/repository';
+      // or: import { HttpResponseReader } from '@venizia/ignis-connectors/http';
+
+      const isObject = HttpResponseReader.isPlainObject(body);
+    after: |-
+      import { HttpResponseReader, RecordUtility } from '@venizia/ignis-helpers';
+
+      const isObject = RecordUtility.isPlainObject(body);
+    steps:
+      - "There is no codemod for this move: connector-imports only moves the connector sub-paths of @venizia/ignis, and class-renames renames a class, it does not move it between packages. Change the import by hand."
+      - "Import HttpResponseReader from @venizia/ignis-helpers (or @venizia/ignis-helpers/core) instead of @venizia/ignis-kernel/repository or @venizia/ignis-connectors/http, and add @venizia/ignis-helpers as a direct dependency if your project lacks it."
+      - "Replace HttpResponseReader.isPlainObject(value) with RecordUtility.isPlainObject(value) from @venizia/ignis-helpers; it also accepts an object with a null prototype."
+      - "HttpResponseReader.toText is private: an empty string as absent is yours to write where you used it."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis-connectors to 0.4.8 and import HttpResponseReader from @venizia/ignis-kernel/repository again."
+  data: Nothing stored changes.
+
+parse-content-disposition-in-reader:
+  symbols: [RequestUtility.parseContentDisposition, HttpResponseReader.parseContentDisposition]
+  upgrade:
+    before: |-
+      import { RequestUtility } from '@venizia/ignis-helpers';
+
+      const { type, filename } = RequestUtility.parseContentDisposition({ header });
+    after: |-
+      import { HttpResponseReader } from '@venizia/ignis-helpers';
+
+      const { type, filename } = HttpResponseReader.parseContentDisposition({ header });
+    steps:
+      - "Replace RequestUtility.parseContentDisposition with HttpResponseReader.parseContentDisposition; the options and the answer are the same."
+      - "RequestUtility.buildContentDispositionHeader stays where it is."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.4.8 and call RequestUtility.parseContentDisposition again."
+  data: Nothing stored changes.
+
+http-datasource-headers-object:
+  symbols: [HttpDataSource.configuredHeaders, HttpDataSource.resolveHeaders, HttpDataSource.buildHeaders, THttpHeaders]
+  upgrade:
+    before: |-
+      import type { THttpHeaders } from '@venizia/ignis-connectors/http';
+
+      class AppDataSource extends HttpDataSource {
+        protected override buildHeaders(opts: { requestHeaders?: Array<[string, string]> }): Headers {
+          const headers = super.buildHeaders(opts);
+          headers.set('x-tenant', this.tenant);
+          return headers;
+        }
+      }
+    after: |-
+      import type { THttpHeaders } from '@venizia/ignis-helpers';
+
+      class AppDataSource extends HttpDataSource {
+        protected override buildHeaders(opts: { requestHeaders?: Headers }): Headers {
+          const headers = super.buildHeaders(opts);
+          headers.set('x-tenant', this.tenant);
+          return headers;
+        }
+      }
+    steps:
+      - "Import THttpHeaders from @venizia/ignis-helpers instead of @venizia/ignis-connectors/http."
+      - "In a subclass, type the requestHeaders option of buildHeaders as Headers, not Array<[string, string]>, and treat the result of resolveHeaders() and the configuredHeaders field as a Headers (read with get/has/forEach, not by index or spread)."
+      - "A subclass that only calls super.buildHeaders(opts) and sets headers on the result needs no other change."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors and @venizia/ignis to 0.4.8 and put the pair arrays back in the overrides."
+  data: Nothing stored changes.
+
+retry-helper-is-utility:
+  symbols: [RetryHelper, RetryUtility]
+  upgrade:
+    before: |-
+      import { RetryHelper } from '@venizia/ignis-helpers';
+
+      await RetryHelper.executeWithRetry({ operation: 'send', execution: () => send(), maxAttempts: 3 });
+    after: |-
+      import { RetryUtility } from '@venizia/ignis-helpers';
+
+      await RetryUtility.executeWithRetry({ operation: 'send', execution: () => send(), maxAttempts: 3 });
+    steps:
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] --write from the project root, with the files committed (or --write --all). A staged file counts as saved, so after another codemod run git add -A first: the staged part is that codemod's output and the unstaged part is this one's. It renames RetryHelper to RetryUtility at its import from @venizia/ignis-helpers and at every use in the file."
+      - "Rename by hand what the codemod does not read: a .js file, import('@venizia/ignis-helpers').RetryHelper and a relative import of your own copy."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.4.8 and run devz codemod class-renames --reverse --write."
+  data: "Nothing stored changes. After the codemod, rename by hand: a .js/.cjs/.mjs file, an `import('...').Old` type, a `require()` or a dynamic import."
+  codemod: class-renames
+
+slug-helper-is-utility:
+  symbols: [SlugHelper, SlugUtility]
+  upgrade:
+    before: |-
+      import { SlugHelper } from '@venizia/ignis-helpers';
+
+      const slug = SlugHelper.slugify({ value: title });
+    after: |-
+      import { SlugUtility } from '@venizia/ignis-helpers';
+
+      const slug = SlugUtility.slugify({ value: title });
+    steps:
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] --write from the project root, with the files committed (or --write --all). A staged file counts as saved, so after another codemod run git add -A first: the staged part is that codemod's output and the unstaged part is this one's. It renames SlugHelper to SlugUtility at its import from @venizia/ignis-helpers and at every use in the file."
+      - "Rename by hand what the codemod does not read: a .js file, import('@venizia/ignis-helpers').SlugHelper and a relative import of your own copy."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.4.8 and run devz codemod class-renames --reverse --write."
+  data: "Nothing stored changes. After the codemod, rename by hand: a .js/.cjs/.mjs file, an `import('...').Old` type, a `require()` or a dynamic import."
+  codemod: class-renames
+
+credential-helper-is-utility:
+  symbols: [CredentialHelper, CredentialUtility]
+  upgrade:
+    before: |-
+      import { CredentialHelper } from '@venizia/ignis-helpers';
+
+      const hash = await CredentialHelper.hash({ password });
+    after: |-
+      import { CredentialUtility } from '@venizia/ignis-helpers';
+
+      const hash = await CredentialUtility.hash({ password });
+    steps:
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] --write from the project root, with the files committed (or --write --all). A staged file counts as saved, so after another codemod run git add -A first: the staged part is that codemod's output and the unstaged part is this one's. It renames CredentialHelper to CredentialUtility at its import from @venizia/ignis-helpers and at every use in the file."
+      - "Rename by hand what the codemod does not read: a .js file, import('@venizia/ignis-helpers').CredentialHelper and a relative import of your own copy."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.4.8 and run devz codemod class-renames --reverse --write."
+  data: "Nothing stored changes. After the codemod, rename by hand: a .js/.cjs/.mjs file, an `import('...').Old` type, a `require()` or a dynamic import."
+  codemod: class-renames
+
+rejection-helper-is-utility:
+  symbols: [RejectionHelper, RejectionUtility]
+  upgrade:
+    before: |-
+      import { RejectionHelper } from '@venizia/dev-configs/testing';
+
+      const error = await RejectionHelper.rejectionOf({ task: run() });
+    after: |-
+      import { RejectionUtility } from '@venizia/dev-configs/testing';
+
+      const error = await RejectionUtility.rejectionOf({ task: run() });
+    steps:
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] --write from the project root, with the files committed (or --write --all). A staged file counts as saved, so after another codemod run git add -A first: the staged part is that codemod's output and the unstaged part is this one's. It renames RejectionHelper to RejectionUtility at its import from @venizia/dev-configs/testing and at every use in the file."
+      - "Rename by hand what the codemod does not read: a .js file, import('@venizia/dev-configs/testing').RejectionHelper and a relative import of your own copy."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.4.8 and run devz codemod class-renames --reverse --write."
+  data: "Nothing stored changes. After the codemod, rename by hand: a .js/.cjs/.mjs file, an `import('...').Old` type, a `require()` or a dynamic import."
+  codemod: class-renames
+
+spawn-helper-is-utility:
+  symbols: [SpawnHelper, SpawnUtility]
+  upgrade:
+    before: |-
+      import { SpawnHelper } from '@venizia/dev-configs/testing';
+
+      const result = SpawnHelper.spawnSyncBounded({ cmd: ['bun', '--version'] });
+    after: |-
+      import { SpawnUtility } from '@venizia/dev-configs/testing';
+
+      const result = SpawnUtility.spawnSyncBounded({ cmd: ['bun', '--version'] });
+    steps:
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] --write from the project root, with the files committed (or --write --all). A staged file counts as saved, so after another codemod run git add -A first: the staged part is that codemod's output and the unstaged part is this one's. It renames SpawnHelper to SpawnUtility at its import from @venizia/dev-configs/testing and at every use in the file."
+      - "Rename by hand what the codemod does not read: a .js file, import('@venizia/dev-configs/testing').SpawnHelper and a relative import of your own copy."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.4.8 and run devz codemod class-renames --reverse --write."
+  data: "Nothing stored changes. After the codemod, rename by hand: a .js/.cjs/.mjs file, an `import('...').Old` type, a `require()` or a dynamic import."
+  codemod: class-renames
+
+const-class-base:
+  symbols: [ConstClass, SCHEME_SET, isValid, values]
+  upgrade:
+    before: |-
+      import { AuthenticationModes } from '@venizia/ignis';
+
+      if (AuthenticationModes.SCHEME_SET.has(mode)) {
+        use(mode);
+      }
+
+      const modes = [...AuthenticationModes.SCHEME_SET];
+    after: |-
+      import { AuthenticationModes } from '@venizia/ignis';
+
+      if (AuthenticationModes.isValid(mode)) {
+        use(mode);
+      }
+
+      const modes = AuthenticationModes.values();
+    steps:
+      - "Upgrade the packages, commit or git add your files, then run bun node_modules/.bin/devz codemod const-classes [paths...] --write from the project root (or --write --all). It rewrites X.SCHEME_SET.has(value) to X.isValid(value) and [...X.SCHEME_SET] to X.values() for a class from IGNIS, and moves a class of your own with the same old shape (string members, a SCHEME_SET listing them, an isValid that checks it) onto ConstClass. Use --import-from to say where ConstClass is imported from if it is not @venizia/ignis-helpers/common. The same command also turns every exported string-literal union of your code (export type TMode = 'a' | 'b') into a ConstClass class, so read the dry run first (run it without --write): --emit-map names.json writes the proposals, and setting one to `{ \"skip\": true }` in that file and passing --map names.json leaves it alone."
+      - "Change by hand every other use the codemod lists as manual: .size becomes values().length, for...of over the set loops over values(), and a function that took the set takes values() or calls isValid."
+      - "values() is a readonly tuple. Copy it with [...X.values()] where a mutable array is needed, for example before .sort()."
+      - "Delete a SCHEME_SET or isValid that a subclass of one of these classes declares on its own; the subclass inherits both, and values() of a subclass lists the values of its base class first."
+      - "Run your typecheck: a TConstValue import that only the removed isValid used is now unused."
+  downgrade:
+    steps:
+      - "Pin the @venizia packages to 0.4.8 and restore the files the codemod changed from git."
+  data: "Nothing stored changes; the values of every class are the same strings. SCHEME_SET stays on the classes that hold more than a list of strings, so only a class that extends ConstClass loses it."
+  codemod: const-classes
+
+fetch-timeout-error:
+  symbols: [AxiosFetcher, AxiosNetworkRequest, TimeoutError]
+  upgrade:
+    before: |-
+      try {
+        await request.getNetworkService().get({ url });
+      } catch (error) {
+        if (axios.isAxiosError(error) && error.code === 'ECONNABORTED') {
+          retryLater();
+        }
+      }
+    after: |-
+      try {
+        await request.getNetworkService().get({ url });
+      } catch (error) {
+        if (error instanceof Error && error.name === 'TimeoutError') {
+          retryLater();
+        }
+      }
+    steps:
+      - "Search for ECONNABORTED and for code checks on a rejected AxiosFetcher or AxiosNetworkRequest call."
+      - "Catch a timeout by error.name === 'TimeoutError'. A non-2xx answer is a UrlFetchError (see fetch-non-2xx-throws)."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to 0.4.8 and catch ECONNABORTED again."
+  data: Nothing stored changes.
+
+body-cap-one-refusal:
+  symbols: [BodyLimit.refuse, UrlSafetyErrors, UrlSafetyRefusals.isBodyTooLarge, UrlSafetyRefusals.is]
+  upgrade:
+    before: |-
+      try {
+        await fetcher.get({ url, maxBytes: 1_000_000 });
+      } catch (error) {
+        if (UrlSafetyRefusals.is({ error })) {
+          reject('address refused or body too big');
+        }
+      }
+    after: |-
+      try {
+        await fetcher.get({ url, maxBytes: 1_000_000 });
+      } catch (error) {
+        if (UrlSafetyRefusals.isBodyTooLarge({ error })) {
+          reject('body too big');
+        } else if (UrlSafetyRefusals.is({ error })) {
+          reject('address refused');
+        }
+      }
+    steps:
+      - "A body over the cap now carries the code core.url_safety.body_too_large and status 413 (it was core.url_safety.url_refused and 400). The text begins [fetch] Body exceeds the cap; it used to begin [capStream] or [readBytes] in the helpers."
+      - "UrlSafetyRefusals.is and UrlPolicy.isRefusedError are still true for both, so a retry or drop rule keeps working. Search for the code url_refused or the status 400 on a fetch error and use UrlSafetyRefusals.isBodyTooLarge where you meant too big."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to 0.4.8."
+  data: Nothing stored changes.
+
+http-datasource-query-values:
+  symbols: [HttpDataSource.buildUrl, HttpDataSource.read, HttpDataSource.request, QueryStringUtility.toQueryString]
+  upgrade:
+    before: |-
+      dataSource.buildUrl({ paths: ['x'], query: { a: null, d: [], arr: [1, 2], o: { k: 1 } } });
+      // .../x?a=null&d=%5B%5D&arr=%5B1%2C2%5D&o=%7B%22k%22%3A1%7D
+      dataSource.buildUrl({ paths: ['x?y=1'], query: { y: 2 } });
+      // .../x?y=2   (the path's own y was replaced)
+    after: |-
+      dataSource.buildUrl({ paths: ['x'], query: { a: null, d: [], arr: [1, 2], o: { k: 1 } } });
+      // .../x?arr=1&arr=2&o=%7B%22k%22%3A1%7D
+      dataSource.buildUrl({ paths: ['x?y=1'], query: { y: 2 } });
+      // .../x?y=1&y=2
+
+      // a server that read the list as JSON
+      dataSource.buildUrl({ paths: ['x'], query: { arr: JSON.stringify([1, 2]) } });
+    steps:
+      - "A null, an undefined and an empty array are no longer sent (a=null, d=%5B%5D became nothing). A server that needed the key present gets it by sending an empty string (a: '')."
+      - "A list of strings, numbers and booleans repeats its key (arr=1&arr=2), where it was one JSON parameter (arr=%5B1%2C2%5D). A server that parsed JSON there gets the old text by passing JSON.stringify(list) as a string."
+      - "A list that holds an object or a list, and an object, are still one JSON parameter: the HTTP repository's filter and where are unchanged."
+      - "A parameter that is also in the path's own query (paths: ['x?y=1'], query: { y: 2 }) now adds to it: y=1&y=2. It used to replace the path's value."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors to 0.4.8."
+  data: Nothing stored changes.
+
+house-rules-framework-use:
+  symbols: [houseConfigs, PreferTNullableRule, PreferPromiseSleepRule, NoShadowFrameworkTypeRule, PreferFrameworkApiRule, BrowserApiPatterns, ImportSupport]
+  upgrade:
+    before: |-
+      type Name = string | null | undefined;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    after: |-
+      import type { TNullable } from '@venizia/ignis-helpers/common';
+      import { Execution } from '@venizia/ignis-helpers/core';
+
+      type Name = TNullable<string>;
+      await Execution.sleep({ ms: 100 });
+    steps:
+      - "Run eslint --fix on a tree that was lint-clean: it then changes only what prefer-tnullable and prefer-execution-sleep report. Review the diff before you commit it."
+      - "An app that does not depend on @venizia/ignis-helpers sets the module the names are imported from, or turns the fix off: { rules: { '@venizia/prefer-tnullable': ['error', { source: '#src/types' }] } } (source: null reports without a fix)."
+      - "no-shadow-framework-type has no fix: replace your own ValueOrPromise, TNullable, TConstValue and the like with the framework's (the message names the module), or list a type that is yours on purpose in { allow: ['Name'] }."
+      - "prefer-framework-api (reactHouseConfigs) has no fix: replace the browser API with the @venizia/ardor-react hook the message names, keep one on purpose with an eslint-disable-next-line and the reason, or list its id in { ignore: ['confirm'] }."
+      - "Keep a hand-written pattern on purpose with an eslint-disable-next-line and the reason, or demote a rule after ...houseConfigs: { rules: { '@venizia/prefer-tnullable': 'warn' } }."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one, or set the four rules to 'off' after ...houseConfigs."
+  data: Nothing stored changes. The rules read your source and rewrite it only under --fix.
+
+bulk-empty-where-needs-force:
+  symbols: [PersistableRepository.updateBy, PersistableRepository.deleteBy, SoftDeletableRepository.restoreBy]
+  upgrade:
+    before: |-
+      // On a model with `access` or a default filter, the scope or filter made this non-empty: it deleted the caller's rows.
+      await orderRepository.deleteBy({ where: {} });
+      await orderRepository.updateBy({ where: {}, data: { status: 'closed' } });
+    after: |-
+      // The caller's where is empty: say so with force. Still only the rows the caller's write scope allows.
+      await orderRepository.deleteBy({ where: {}, options: { force: true } });
+      await orderRepository.updateBy({ where: {}, data: { status: 'closed' }, options: { force: true } });
+    steps:
+      - "Find updateBy, deleteBy and restoreBy calls with where: {} (or a where that builds to nothing: { and: [] }) on models that declare access or a default filter (settings.query.filter), and add options: { force: true } where you mean every row in the caller's scope."
+      - "Anything that builds the where from a request now fails on an empty one with 'Empty where condition' instead of reaching the caller's rows: that is the intended safety, keep it or validate the where in the route."
+      - "A model with neither access nor a default filter, and a call with a non-empty where, need no change."
+      - "If you subclass PersistableRepository and call validateWhereCondition, pass callerWhere: the where the caller wrote, before any filter or scope joined it."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors to the release before this one."
+  data: Nothing stored changes.
+
+authorization-subject-always-string:
+  symbols: [Model.AUTHORIZATION_SUBJECT, BaseRelationalEntity, BaseSearchEntity]
+  upgrade:
+    before: |-
+      const subject = Role.AUTHORIZATION_SUBJECT!;
+      const name = Order.AUTHORIZATION_SUBJECT ?? 'Order';
+
+      @model({ type: ModelTypes.ENTITY })
+      class Order extends OrderBase {}
+    after: |-
+      const subject = Role.AUTHORIZATION_SUBJECT;
+      const name = Order.AUTHORIZATION_SUBJECT;
+
+      // A rule names the resource by this value: say it, so a minified build cannot rename it.
+      @model({ type: ModelTypes.ENTITY, settings: { authorize: { principal: 'Order' } } })
+      class Order extends OrderBase {}
+    steps:
+      - "Remove the `!` after every `AUTHORIZATION_SUBJECT` and every `?? 'Name'` fallback: the value is a string."
+      - "Give `authorize.principal` to every model a rule names. A model without one answers its parent's subject or its class name, and `bun build --minify` renames classes, so the name differs between development and production."
+      - "A model class used straight from `ModelFactory.defineEntity` answers 'DefinedEntity': give it a class of your own and a principal."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one."
+  data: Nothing stored changes. A rule that names a model's class name now matches it, where the subject used to be undefined and the rule never matched.
+
+http-write-result-status:
+  symbols: [IHttpWriteResult, HttpDataSource.write]
+  upgrade:
+    before: |-
+      class PartnerDataSource extends HttpDataSource {
+        override async write<R>(
+          opts: Parameters<HttpDataSource['write']>[0],
+        ): Promise<IHttpWriteResult<R>> {
+          const result = await super.write<R>(opts);
+
+          return { data: result.data, count: result.count };
+        }
+      }
+
+      const stub: IHttpWriteResult<{ id: number }> = { data: { id: 1 }, count: 1 };
+    after: |-
+      class PartnerDataSource extends HttpDataSource {
+        override async write<R>(
+          opts: Parameters<HttpDataSource['write']>[0],
+        ): Promise<IHttpWriteResult<R>> {
+          const result = await super.write<R>(opts);
+
+          return { ...result };
+        }
+      }
+
+      const stub: IHttpWriteResult<{ id: number }> = {
+        data: { id: 1 },
+        count: 1,
+        status: HTTP.ResultCodes.RS_2.Ok,
+      };
+    steps:
+      - "Add `status` (the number the route answered) to the result of every `HttpDataSource.write` override: spread the result of `super.write`, or copy `result.status`."
+      - "Add `status: HTTP.ResultCodes.RS_2.Ok` to every stub of an `IHttpWriteResult` in your tests."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors to the release before this one."
+  data: Nothing stored changes.
+
+access-scope-hardening:
+  symbols: [IModelAccessSettings, ModelMetadataMixin.registerModel, ScopeFilterUtility.assertScopeFilterSupported]
+  upgrade:
+    before: |-
+      // Two decorated classes on one table: the app refuses to boot now.
+      @model({ type: ModelTypes.ENTITY, settings: { access: { resolve: () => ({ merchantId: currentMerchantId() }) } } })
+      class Order extends OrderBase {}
+
+      @model({ type: ModelTypes.ENTITY })
+      class OrderSummary extends OrderBase {}
+    after: |-
+      // One decorated class per table, passed as the repository's entityClass.
+      @model({ type: ModelTypes.ENTITY, settings: { access: { resolve: () => ({ merchantId: currentMerchantId() }) } } })
+      class Order extends OrderBase {}
+
+      const repository = new OrderRepository(dataSource, { entityClass: Order });
+    steps:
+      - "Give every table that has a model with `access` one decorated class, and pass that class as `entityClass`. Two `@model` classes on one table, under the same registry name or different ones, make the application refuse to boot."
+      - "A table two classes have claimed stays unclaimed: a third class cannot take it back, so remove the extra decorator rather than adding a class."
+      - "A scope key that names a JSON member deeper than one level (`metadata.a.b`) is refused as unverifiable on a write; one level (`metadata.merchantId`) is held. Use a real column or one level."
+      - "A scope whose operator has an `undefined` operand (`{ merchantId: { in: undefined } }`) is an unresolved scope now, as `{ merchantId: undefined }` already was: the query follows `onMissing` (by default it matches nothing). Check a resolver that builds one from a value that may be missing."
+      - "`write.mode: 'assign'` stamps the scope value as the resolver wrote it (a number stays a number): check a column that compared the text."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors, @venizia/ignis-kernel and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+principal-policy-row-edge:
+  symbols: [TPrincipalPolicyRow.edge, PrincipalPolicyEdges, ScopedCasbinAdapter.queryPrincipalPolicies]
+  upgrade:
+    before: |-
+      import { PrincipalPolicyEdges, ScopedCasbinAdapter } from '@venizia/ignis';
+
+      class AppAdapter extends ScopedCasbinAdapter {
+        protected override async queryPrincipalPolicies(
+          opts: Parameters<ScopedCasbinAdapter['queryPrincipalPolicies']>[0],
+        ) {
+          const rows = await super.queryPrincipalPolicies(opts);
+
+          return rows.filter((row) => {
+            switch (row.kind) {
+              case PrincipalPolicyEdges.DOMAIN_EDGE: {
+                return this.isKnownDomain({ id: row.targetId });
+              }
+              default: {
+                return true;
+              }
+            }
+          });
+        }
+      }
+    after: |-
+      import { PrincipalPolicyEdges, ScopedCasbinAdapter } from '@venizia/ignis';
+
+      class AppAdapter extends ScopedCasbinAdapter {
+        protected override async queryPrincipalPolicies(
+          opts: Parameters<ScopedCasbinAdapter['queryPrincipalPolicies']>[0],
+        ) {
+          const rows = await super.queryPrincipalPolicies(opts);
+
+          return rows.filter((row) => {
+            switch (row.edge) {
+              case PrincipalPolicyEdges.DOMAIN_EDGE: {
+                return this.isKnownDomain({ id: row.targetId });
+              }
+              default: {
+                return true;
+              }
+            }
+          });
+        }
+      }
+    steps:
+      - "Read row.edge where you read row.kind, in every override or subclass of ScopedCasbinAdapter that handles a TPrincipalPolicyRow (the values are the same PrincipalPolicyEdges)."
+      - "If you replace the whole statement of queryPrincipalPolicies, select the discriminant column as \"edge\" (it was \"kind\"): the four branches of the UNION each carry it, and a missing alias leaves row.edge undefined."
+      - "A fixture or a stub of a TPrincipalPolicyRow in a test says edge: 'direct' where it said kind: 'direct'."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one and rename edge back to kind."
+  data: Nothing stored changes. The rows are built by a query at load time; no table has a kind or edge column.
+
+request-filter-clause:
+  symbols: [TRequestFilterKeyKind, TRequestFilterClause, IRequestFilterJudge.refuse, columnNotFoundError, fieldNotFoundError]
+  upgrade:
+    before: |-
+      import type { TRequestFilterKeyKind } from '@venizia/ignis-kernel';
+
+      const judge: IRequestFilterJudge = {
+        ...base,
+        refuse: ({ kind, key, tableName }) => new Error(`${kind}|${tableName}|${key}`),
+      };
+
+      dialect.fieldNotFoundError({ kind: 'where', field: 'nope' });
+    after: |-
+      import type { TRequestFilterClause } from '@venizia/ignis-kernel';
+
+      const judge: IRequestFilterJudge = {
+        ...base,
+        refuse: ({ clause, key, tableName }) => new Error(`${clause}|${tableName}|${key}`),
+      };
+
+      dialect.fieldNotFoundError({ clause: 'where', field: 'nope' });
+    steps:
+      - "Rename the type TRequestFilterKeyKind to TRequestFilterClause."
+      - "In a custom IRequestFilterJudge, read clause (not kind) in refuse, and pass clause to columnNotFoundError and fieldNotFoundError: they take { clause, ... } now. The values stay 'where' and 'order'."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the release before this one and rename clause back to kind."
+  data: Nothing stored changes.
+
+artifact-pick-categories:
+  symbols: [ArtifactGroup.pick, IArtifactGroup.categories, IArtifactPickOptions.categories]
+  upgrade:
+    before: |-
+      const slice = (entry: TArtifactIndexInput, kinds: Array<keyof IArtifactIndex>): TArtifactIndexInput =>
+        ArtifactGroup.isGroup(entry) ? ArtifactGroup.pick({ group: entry, kinds }) : entry;
+    after: |-
+      const slice = (entry: TArtifactIndexInput, categories: Array<keyof IArtifactIndex>): TArtifactIndexInput =>
+        ArtifactGroup.isGroup(entry) ? ArtifactGroup.pick({ group: entry, categories }) : entry;
+    steps:
+      - "Pass categories (not kinds) to ArtifactGroup.pick({ group, categories })."
+      - "A custom group that implements IArtifactGroup names its slice field categories, not kinds."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis-boot to the release before this one and rename categories back to kinds."
+  data: Nothing stored changes.
+
+discover-definitions-label:
+  symbols: [AbstractDataSource.discoverDefinitions]
+  upgrade:
+    before: |-
+      return this.discoverDefinitions<IMyDefinition>({
+        kind: 'view',
+        read: (modelClass) => readView(modelClass),
+      });
+    after: |-
+      return this.discoverDefinitions<IMyDefinition>({
+        label: 'view',
+        read: (modelClass) => readView(modelClass),
+      });
+    steps:
+      - "A datasource that calls discoverDefinitions passes label (the noun used in its log lines and in the duplicate-name error) where it passed kind."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to the release before this one and rename label back to kind."
+  data: Nothing stored changes.
+
+test-controls-manifest-type:
+  symbols: [IControlEntry.type]
+  upgrade:
+    before: |-
+      {
+        "gate": "scanner",
+        "file": "fixtures/plain.service.ts",
+        "kind": "file"
+      }
+    after: |-
+      {
+        "gate": "scanner",
+        "file": "fixtures/plain.service.ts",
+        "type": "file"
+      }
+    steps:
+      - "In the manifest that devz check test-controls reads (scripts/checks/controls.json in IGNIS), rename the kind key of an entry to type; the values (test, file) are unchanged."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one and rename type back to kind."
+  data: Nothing stored changes.
+
+schema-and-type-names:
+  symbols: [TrackableHeadersSchema, CountableHeadersSchema, DefaultRequestHeadersSchema, TErrorOutput, VaultAuthSchema, TSecretsRegistration, TRelationalDataSourceOpening]
+  upgrade:
+    before: |-
+      import { trackableHeaders, type TErrorResponse } from '@venizia/ignis-kernel';
+    after: |-
+      import { TrackableHeadersSchema, type TErrorOutput } from '@venizia/ignis-kernel';
+    steps:
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] to see what it would change, then add --write. Then run your typecheck."
+      - "Edit by hand a .js file, a dynamic import() and a barrel of your own that re-exports an old name."
+  downgrade:
+    steps:
+      - "Run the same codemod with --reverse. It also renames back the classes of earlier rows, so review the diff."
+  data: Nothing stored changes.
+
+zod-and-type-name-rules:
+  symbols: [ZodSchemaConventionRule, NamingConventionRule, houseConfigs, reactHouseConfigs, eslintConfigs, namingConventionConfigs, reactNamingConventionConfigs]
+  upgrade:
+    before: |-
+      const saleOrder = z.object({ id: z.string() });
+      type SaleOrder = z.infer<typeof saleOrder>;
+    after: |-
+      const SaleOrderSchema = z.object({ id: z.string() });
+      type TSaleOrder = z.infer<typeof SaleOrderSchema>;
+    steps:
+      - "Run your lint and rename each reported name, with every use of it: the rules have no rename fix, because a rename reaches other files."
+      - "The type and interface names also come from eslintConfigs, namingConventionConfigs and reactNamingConventionConfigs, and they apply to tests: your test files are reported too."
+      - "An exported name other packages import is a change to your own API: rename it in a release that says so, or list it in ignore (zod-schema-convention) or in an extraSelectors entry of NamingConventionRule with a filter and format: null."
+      - "To check strict objects and z.any() in some files: { rules: { '@venizia/zod-schema-convention': ['error', { strictPaths: ['src/dto/**'], noAnyPaths: ['src/dto/**'] }] } }. z.object(x).strict() is fixed to z.strictObject(x)."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one, or set '@venizia/zod-schema-convention' and '@typescript-eslint/naming-convention' to 'off' after ...houseConfigs."
+  data: Nothing stored changes.
+
+framework-api-rows:
+  symbols: [PreferFrameworkApiRule, FrameworkApiPatterns, houseConfigs, reactHouseConfigs]
+  upgrade:
+    before: |-
+      if (error instanceof ApplicationError) {
+        return;
+      }
+
+      const secret = process.env.APP_ENV_JWT_SECRET;
+    after: |-
+      import { AppEnvs } from '@venizia/ignis-helpers';
+      import { isApplicationError } from '@venizia/ignis-helpers/core';
+
+      if (isApplicationError(error)) {
+        return;
+      }
+
+      const secret = AppEnvs.get('APP_ENV_JWT_SECRET');
+    steps:
+      - "Run your lint and replace each reported form with the one the message names. The rule has no fix."
+      - "AppEnvs copies process.env once, when it is first imported. A test or a loader that sets process.env.APP_ENV_* after that import calls AppEnvs.set or merge instead."
+      - "AppEnvs keeps only the names under APPLICATION_ENV_PREFIX (APP_ENV when unset). With another prefix, or where the process value is what you mean, switch the row off: { rules: { '@venizia/prefer-framework-api': ['error', { hooks: false, ignore: ['process-env'] }] } }."
+      - "A config that sets options for this rule states hooks again: false for a backend, true for React."
+      - |-
+        An app made from an earlier IGNIS preset reads its address in src/application.ts, and lint reports the two APP_ENV_ reads. Replace this:
+
+            host: process.env.HOST ?? process.env.APP_ENV_SERVER_HOST ?? '0.0.0.0',
+            port: Number(process.env.PORT ?? process.env.APP_ENV_SERVER_PORT ?? '3000'),
+
+        by removing both lines from config and writing the defaults above `new Application`, with your own port:
+
+            process.env.APP_ENV_SERVER_HOST ||= '0.0.0.0';
+            process.env.APP_ENV_SERVER_PORT ||= '3000';
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one, or ignore the ids application-error-instanceof, process-env, web-storage and localhost-url."
+  data: Nothing stored changes.
+
+lint-rule-namespace:
+  symbols: [HOUSE_PLUGIN_NAMESPACE, houseEslintPlugin, houseConfigs, reactHouseConfigs]
+  upgrade:
+    before: |-
+      export default [...houseConfigs, { rules: { 'venizia/no-new-error': 'off' } }];
+      // eslint-disable-next-line venizia/no-silent-catch -- the reason
+    after: |-
+      export default [...houseConfigs, { rules: { '@venizia/no-new-error': 'off' } }];
+      // eslint-disable-next-line @venizia/no-silent-catch -- the reason
+    steps:
+      - "In your ESLint configs, replace venizia/ with @venizia/ in every rule name. Leave the package names (@venizia/...) as they are."
+      - "In your source, replace venizia/ with @venizia/ in every eslint-disable comment."
+      - "A config that registers houseEslintPlugin itself uses the key '@venizia' in plugins."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one and replace @venizia/<rule> with venizia/<rule> in your ESLint configs and eslint-disable comments."
+  data: Nothing stored changes.
+
+middleware-options-unknown:
+  symbols: [AbstractApplication.setupMiddlewares, QuerySchemaFactory.build]
+  upgrade:
+    before: |-
+      override setupMiddlewares(opts?: { middlewares?: Record<string | symbol, any> }) {
+        const name: string = opts?.middlewares?.name;
+      }
+    after: |-
+      override setupMiddlewares(opts?: { middlewares?: Record<string | symbol, unknown> }) {
+        const value = opts?.middlewares?.name;
+        const name = typeof value === 'string' ? value : undefined;
+      }
+    steps:
+      - "Where an override of setupMiddlewares reads a value out of middlewares, check its type before use."
+      - "Code that read the parsed where or include scope of QuerySchemaFactory as any types it as TWhere or TFilter."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis-filter to the release before this one."
+  data: Nothing stored changes.
+
+oxlint-base-rules:
+  symbols: [oxlintConfigs, OxlintConfigs, BrowserOxlintConfigs, ReactOxlintConfigs]
+  codemod: function-to-arrow
+  upgrade:
+    before: |-
+      export default defineConfig(oxlintConfigs);
+    after: |-
+      export default defineConfig({
+        ...oxlintConfigs,
+        overrides: [
+          ...(oxlintConfigs.overrides ?? []),
+          { files: ['**/src/logging/console-logger.ts'], rules: { 'no-console': 'off' } },
+        ],
+      });
+    steps:
+      - "func-style: oxlint --fix does not rewrite it. Run bun node_modules/.bin/devz codemod function-to-arrow src (a dry run), then again with --write."
+      - "Go through what lint still reports among the declarations the codemod lists with a reason. Used before declared: move it above its first use, then run the codemod again. A generator: write it as a function expression (const read = function* () {}). this, arguments, new.target, new or merged declarations: rewrite by hand. An assertion signature: type the const with the signature, or disable the rule on that line with the reason. The rule does not report export default functions or overloads."
+      - "default-case: edit by hand. Add a default branch, or the comment // no default as the last line of a switch that is meant to have none."
+      - "no-console: edit by hand. Log through the framework logger (LoggerFactory.getLogger(['scope']) from @venizia/ignis-helpers). Do not run oxlint --fix-suggestions or --fix-dangerously for this: they delete the console lines."
+      - "For files whose job is writing to the console (a CLI, a script), turn the rule off for them with an override, as in the example; a glob such as scripts/** covers a folder."
+      - "Run your typecheck, formatter and tests."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one."
+  data: Nothing stored changes.
+
+websocket-payload-types:
+  symbols: [TWebSocketServerOptions, TWebSocketAuthOptions, IWebSocketSchemaAuthOptions, IWebSocketRecordAuthOptions, IWebSocketServerBaseOptions, IBunWebSocketHandler, WebSocketBindingKeys, WebSocketServerHelper]
+  codemod: class-renames
+  upgrade:
+    before: |-
+      new WebSocketServerHelper<{ token: string }>({
+        ...options,
+        authenticateFn: data => verify(data.token),
+        handshakeFn: ({ data }) => exchange(data.token),
+      });
+    after: |-
+      new WebSocketServerHelper({
+        ...options,
+        authenticate: {
+          schema: z.object({ token: z.string() }),
+          fn: data => verify(data.token),
+        },
+        handshake: { fn: ({ data }) => exchange(data.token) },
+      });
+    steps:
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] --write, then your typecheck."
+      - "TWebSocketServerOptions is a union, which an interface cannot extend: change interface X extends IWebSocketServerOptions to type X = TWebSocketServerOptions & { ... }."
+      - "By hand (the codemod does not move options): authenticateFn: f becomes authenticate: { fn: f }, and handshakeFn: g becomes handshake: { fn: g }."
+      - "Where you named the type of the authentication data, pass authenticate.schema instead, or narrow the Record<string, unknown> the hook receives."
+      - "Make every client send data as an object in its authenticate message; send {} where there is nothing to send."
+      - "Through WebSocketComponent, bind the schema to WebSocketBindingKeys.AUTH_SCHEMA; the hooks bound there keep the Record<string, unknown> type."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to the release before this one and write the options flat again (authenticateFn, handshakeFn)."
+  data: Nothing stored changes.
+
+zod-strict-and-passthrough:
+  symbols: [ZodSchemaConventionRule, houseConfigs, reactHouseConfigs]
+  upgrade:
+    before: |-
+      const SaleOrderSchema = z.object({ id: z.string() }).strict();
+      const MetaSchema = z.object({}).passthrough();
+    after: |-
+      const SaleOrderSchema = z.strictObject({ id: z.string() });
+      const MetaSchema = z.looseObject({});
+    steps:
+      - "Run your lint with --fix for .strict(). A call with an argument or a comment is reported and left alone."
+      - "Rewrite .passthrough() by hand: z.looseObject({ ... }) where the object is declared, .loose() on a schema declared elsewhere."
+      - "To refuse z.coerce in some files: { rules: { '@venizia/zod-schema-convention': ['error', { noCoercePaths: ['src/dto/**'] }] } }, and declare those values with z.codec."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one, or set strictCall and noPassthrough to false."
+  data: Nothing stored changes.
+
+typed-route-context:
+  symbols: [TContextOf, TRouteContext, TRouteHandler, IValidRequestProps, TResponseBodyOf]
+  upgrade:
+    before: |-
+      @post({ configs: SaleRoutes.CREATE })
+      create(context: TRouteContext<AppEnv, TSale>) {
+        const body: TSaleInput = context.req.valid('json');
+      }
+    after: |-
+      @post({ configs: SaleRoutes.CREATE })
+      create(context: TContextOf<typeof SaleRoutes.CREATE, AppEnv>) {
+        const body = context.req.valid('json');
+      }
+    steps:
+      - "Change a route config declared as : IAuthRouteConfig, or Record<string, IAuthRouteConfig>, to satisfies: your lint reports each one."
+      - "Run bun node_modules/.bin/devz codemod typed-route-context [paths...] --write on files git has saved."
+      - "Run bun node_modules/.bin/devz codemod class-renames [paths...] --write as well (entry schema-and-type-names): defaultRequestHeaders and the other renamed exports have their own codemod. Stage its result (git add) before the next codemod."
+      - "The typed-route-context codemod asks the types of each file's project (its nearest tsconfig.json), so install the new packages first. It lists the files where it kept valid<T>() arguments: a call that would answer unknown without one (the route config carries no schema type there: write satisfies, not an annotation), or every call of a method that no longer type-checks without them (your type differs from the schema's, for example a filter typed from the query schema that a repository's typed filter refuses). Make the schema and the type agree and remove the argument, or keep it and turn the lint rule off on that line with the reason. The codemod takes about twice as long as your typecheck, and lists every type error a rewritten file still has as check by hand: those lines, and files it did not rewrite, are what is left to do."
+      - "Run your typecheck. Where a type you wrote by hand differs from the schema, correct the one that is wrong."
+      - "Where the codemod left a handler (a CRUD override, a method serving several routes), keep valid<T>() with TRouteContext, or add the type argument where a line relied on its annotation."
+      - "Drop the second argument of TRouteContext and the response argument of TRouteHandler, defineRoute, defineJSXRoute, bindRoute().to and toHonoHandler. json() no longer carries a body type, because that argument is what typed it: the codemod keeps the check by writing body satisfies Body on each json() of such a context, and turns a TJsonResponse<X> return type of the function into TJsonResponse<unknown>, which is what json() now answers. By hand, do the same."
+      - "In a package that emits .d.ts files, where TS2883 names context.internal, write the type of the exported value: TRouteContext['req'] or TContextOf<typeof CONFIG>['req'] (add ['valid'] for the method)."
+      - "Replace TResponseBodyOf with z.output of your response schema. IValidRequestProps has no replacement: write the targets you need."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one, and write TContextOf<typeof CONFIG> back to TRouteContext with the type arguments on valid()."
+  data: Nothing stored changes.
+  codemod: typed-route-context
+
+typed-route-context-rule:
+  symbols: [TypedRouteContextRule, houseConfigs, reactHouseConfigs]
+  upgrade:
+    before: |-
+      const SaleRoutes: Record<string, IAuthRouteConfig> = { CREATE: { method: 'post', path: '/', responses } };
+    after: |-
+      const SaleRoutes = { CREATE: { method: 'post', path: '/', responses } } satisfies Record<string, IAuthRouteConfig>;
+    steps:
+      - "Run your lint and fix what @venizia/typed-route-context reports."
+      - "Where a config is built step by step at run time, disable the rule on that line with the reason."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one, or turn @venizia/typed-route-context off."
+  data: Nothing stored changes.
+
+http-datasource-resolvers:
+  symbols: [IHttpDataSourceSettings, HttpDataSource]
+  upgrade:
+    before: |-
+      new HttpDataSource({
+        baseUrl: '/api',
+        headersResolver: () => ({ 'x-locale': session.locale }),
+        authTokenResolver: () => session.token,
+      });
+    after: |-
+      new HttpDataSource({
+        baseUrl: '/api',
+        resolvers: {
+          headers: () => ({ 'x-locale': session.locale }),
+          authToken: () => session.token,
+        },
+      });
+    steps:
+      - "Move headersResolver to resolvers.headers and authTokenResolver to resolvers.authToken. Run your typecheck: a settings object literal with an old name is an excess-property error."
+      - "Search for the old names too: a settings object built by spread or typed loosely still compiles, and an old name in it is refused when the datasource is built."
+      - "Where the settings come from a library, such as super({ baseUrl, ...dataProvider.getDataSourceAuth() }) with ARDOR, take the release of that library that returns resolvers."
+      - "A subclass reading this.settings.headersResolver or .authTokenResolver reads this.settings.resolvers?.headers or ?.authToken."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+prefer-http-method-rule:
+  symbols: [PreferHttpMethodRule, houseConfigs, reactHouseConfigs]
+  upgrade:
+    before: |-
+      const route = { method: 'get', path: '/', responses };
+    after: |-
+      import { HTTP } from '@venizia/ignis-helpers/common';
+      const route = { method: HTTP.Methods.GET, path: '/', responses };
+    steps:
+      - "Run your lint with --fix: it rewrites each exact lowercase value and adds the import."
+      - "Rewrite the other spellings by hand. For a plain fetch, write HTTP.Methods.PATCH.toUpperCase(): fetch sends patch as written."
+      - "Where the file must keep the string, turn the rule off on that line with the reason."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one, or turn @venizia/prefer-http-method off."
+  data: Nothing stored changes.
+
+to-boolean-words:
+  symbols: [ParseUtility, LoggerConfigUtility, PreferFrameworkApiRule, FrameworkApiPatterns]
+  upgrade:
+    before: |-
+      const isSecure = AppEnvs.get('APP_ENV_MAIL_SECURE') !== 'false';
+    after: |-
+      const isSecure = ParseUtility.toBoolean({
+        input: AppEnvs.get('APP_ENV_MAIL_SECURE', { defaultValue: 'true' }),
+      });
+    steps:
+      - "Check every value you pass to ParseUtility.toBoolean: one that is no boolean word now throws a 400. Where the input is free text and presence is what you mean, test for presence instead."
+      - "Check your environments for no, off, n or disabled, which used to read as true, and for other words in ALLOW_EMPTY_ENV_VALUE and APP_ENV_AUTO_PROVISION_COLLECTION, which now stop the boot."
+      - "Run your lint and replace each reported comparison; give the default the comparison implied."
+      - "To keep a comparison, set { ignore: ['env-boolean-comparison'] } on @venizia/prefer-framework-api, stating its hooks option again."
+  downgrade:
+    steps:
+      - "Pin the @venizia/ignis packages and @venizia/dev-configs to the release before this one."
+  data: Nothing stored changes.
+
+light-route-config:
+  symbols: [IAuthRouteConfig, IDefineRouteOptions, IBindRouteOptions]
+  upgrade:
+    before: |-
+      const route = { method: 'post', path: '/{id}', requestBody: body, responses } satisfies IAuthRouteConfig;
+      const path = this.defineRoute({ configs: route, handler }).configs.getRoutingPath();
+    after: |-
+      const route = { method: 'post', path: '/{id}', request: { body }, responses } satisfies IAuthRouteConfig;
+      const path = route.path.replace(/\{([^}]+)\}/g, ':$1'); // getRoutingPath() answered '/:id'
+
+      // A test that reads a request part off a value typed IAuthRouteConfig
+      const readQueryKeys = (config: IAuthRouteConfig) => {
+        const query = config.request?.query; // was a zod type, is now { _zod: unknown }
+
+        if (!(query instanceof z.ZodObject)) {
+          throw getError({ message: 'query is not a zod object' });
+        }
+
+        return Object.keys(query.shape);
+      };
+    steps:
+      - "Run your typecheck. Move requestBody to request.body, and register a query route as post or get."
+      - "Remove a member the type does not name, or write it as an x- extension."
+      - "Where you called getRoutingPath() on configs, use the path you declared: getRoutingPath() answered it with {id} written as :id."
+      - "Where you pass an IAuthRouteConfig to createRoute or another Hono API, convert the type there."
+      - "Where code or a test calls zod on request.query, params, cookies or headers of a value typed IAuthRouteConfig, narrow it first: instanceof z.ZodObject (z from @hono/zod-openapi) for .shape, instanceof z.ZodType for .safeParse. headers may also be a list."
+      - "A route you declare yourself keeps your schema's type when it is written with satisfies IAuthRouteConfig instead of a type annotation: then nothing needs narrowing."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+crud-create-declares-201:
+  symbols: [RouteConfigResolver, CrudControllerFactory]
+  upgrade:
+    before: |-
+      // generated client: create answers 200
+    after: |-
+      // generated client: create answers 201
+    steps:
+      - "Regenerate clients from the OpenAPI document, and update a test that reads the 200 entry of a create route."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+method-not-allowed-always:
+  symbols: [RestApplication.registerDefaultMiddlewares]
+  upgrade:
+    before: |-
+      // DELETE /items, only GET and POST are routed
+      expect(response.status).toBe(404);
+    after: |-
+      expect(response.status).toBe(405);
+      expect(response.headers.get('allow')).toBe('GET, HEAD, POST');
+    steps:
+      - "Update a client, a gateway rule or a test that treats 404 as 'wrong method': it now receives 405 with an Allow header and the JSON error envelope."
+      - "A path no route serves is still 404."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+execution-run-sync-value:
+  symbols: [Execution.run, IExecutionRunner.run, TExecutionRunOptions]
+  upgrade:
+    before: |-
+      Execution.run({ mode: ExecutionModes.SCOPED, task: () => compute() }).then(use);
+    after: |-
+      use(await Execution.run({ mode: ExecutionModes.SCOPED, task: () => compute() }));
+    steps:
+      - "Where you call .then, .catch or .finally on the result of Execution.run with a task that may be synchronous, await it or wrap it in Promise.resolve first."
+      - "An await of the result keeps working; drop it where a lint rule says the task is synchronous and the value is not a promise."
+      - "A runner of your own (IExecutionRunner) must return what the task returns from run, and a test double must not be async."
+      - "Call ExecutionTestHarness.install() in a test that boots no application: a call without a runner now throws at the call, also for an async task."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+delete-by-body-checked:
+  symbols: [deleteBy]
+  upgrade:
+    before: |-
+      DELETE /items   body: { "where": "everything" }   # passed on unchecked
+    after: |-
+      DELETE /items   body: { "where": { "status": "old" } }   # a { where? } filter, or no body and ?where=
+    steps:
+      - "Send the filter as { where: { ... } } in the body, or in the where query; a body that is not that shape answers 400."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+
+mail-verification-utility-removed:
+  symbols: [MailVerificationUtility.getExpiryTime, MailVerificationUtility.getExpiryTimeInHours]
+  upgrade:
+    before: |-
+      import { MailVerificationUtility } from '@venizia/ignis/mail';
+
+      const expiresAt = MailVerificationUtility.getExpiryTime({ minutes: 10 });
+      const tokenExpiresAt = MailVerificationUtility.getExpiryTimeInHours({ hours: 24 });
+    after: |-
+      const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      const tokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000);
+    steps:
+      - "Replace each call with the date it computed: now plus the minutes or hours."
+      - "Remove the MailVerificationUtility import."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+http-namespace:
+  symbols: [HTTP]
+  upgrade:
+    before: |-
+      class Statuses extends HTTP {}
+    after: |-
+      import { HTTP } from '@venizia/ignis-helpers/common';
+
+      const statuses = HTTP.ResultCodes;
+    steps:
+      - "Run your typecheck. Replace a class use of HTTP (extends, new, instanceof) by the group you meant."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.
+
+typesense-client-typed:
+  symbols: [ITypesenseClientLike]
+  upgrade:
+    before: |-
+      collections: () => ({ create: async (schema: unknown) => schema, retrieve: async () => [] })
+    after: |-
+      import type { CollectionCreateSchema } from 'typesense/lib/Typesense/Collections';
+      import type { CollectionSchema } from 'typesense/lib/Typesense/Collection';
+
+      collections: () => ({
+        create: async (schema: CollectionCreateSchema): Promise<CollectionSchema> => store.create(schema),
+        retrieve: async (): Promise<CollectionSchema[]> => store.list(),
+      })
+    steps:
+      - "Run your typecheck. Only a client or a fake you wrote yourself is affected; the SDK Client needs no change."
+      - "Answer a full CollectionSchema from collections().create, collections().retrieve and collections(name).retrieve, a string from documents().export and one TImportResponse per document from documents().import (a failed one carries its error)."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors to the release before this one."
+  data: Nothing stored changes.
+
+claims-source-verify-typed:
+  symbols: [IClaimsConfigSource]
+  upgrade:
+    before: |-
+      const source: IClaimsConfigSource = { claims, verify: loadedFromConfig };
+    after: |-
+      import type { IJWTVerifyOptions } from '@venizia/ignis-kernel';
+
+      const verify: IJWTVerifyOptions = { algorithms: ['RS256'] };
+      const source: IClaimsConfigSource = { claims, verify };
+    steps:
+      - "Run your typecheck. Type the value you pass as verify as IJWTVerifyOptions."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+bun-compile-target-checked:
+  symbols: [BunCompiler]
+  upgrade:
+    before: |-
+      await BunCompiler.compile({ target: 'bun-linux-x64-musl-baseline' });
+    after: |-
+      await BunCompiler.compile({ target: 'bun-linux-x64-baseline-musl' });
+    steps:
+      - "Check the target of your compile script and BUN_TARGET: write it as bun-<darwin|linux|windows>-<x64|arm64|aarch64>, then -<baseline|modern>, then, on linux, -<glibc|musl>, in that order."
+      - "A target that pins a Bun version is refused: remove the version."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one."
+  data: Nothing stored changes.
+
+caller-chosen-types:
+  symbols: [IRedisHelper.get, IRedisHelper.mGet, IRedisHelper.getObject, IRedisHelper.getObjects, IRedisHelper.jGet, IRedisHelper.jPop, IRedisHelper.jPush, IRedisHelper.jStringAppend, IRedisHelper.execute, ISecretsHelper.get, IGetSecretOptions, ParseUtility.getDeepProperty]
+  upgrade:
+    before: |-
+      const user = await redis.getObject<IUser>({ key });
+      const users = await redis.getObjects({ keys }); // any[]
+      const ids = await redis.mGet<number>({ keys });
+      const profile = await redis.jGet<IProfile>({ key });
+      const job = await redis.jPop<IJob>({ key, path: '$.jobs' });
+      const size = await redis.execute<number>('DBSIZE');
+      const port = await secrets.get<number>({ path, key: 'PORT' });
+      const name = ParseUtility.getDeepProperty<typeof config, string>({ source: config, path: 'app.name' });
+    after: |-
+      import { ParseUtility, RecordUtility, getError } from '@venizia/ignis-helpers';
+
+      // UserSchema and the other schemas are your own zod schemas
+      const user = await redis.get({ key, transform: (text) => UserSchema.parse(JSON.parse(text)) });
+      const users = (await redis.getObjects({ keys })).map((entry) => (entry === null ? null : UserSchema.parse(entry)));
+      const ids = await redis.mGet({ keys, transform: (text) => ParseUtility.toInt({ input: text }) });
+      const profileText = await redis.jGet({ key }); // the path '$' answers a JSON list
+      const profile = profileText === null ? null : ProfileListSchema.parse(JSON.parse(profileText))[0];
+      const jobs = await redis.jPop({ key, path: '$.jobs' });
+      const job = Array.isArray(jobs) && typeof jobs[0] === 'string' ? JobSchema.parse(JSON.parse(jobs[0])) : null;
+      const size = ParseUtility.toNumber({ input: await redis.execute('DBSIZE') });
+      const port = ParseUtility.toNumber({ input: await secrets.get({ path, key: 'PORT' }) });
+      const name = RecordUtility.read({ value: config, path: ['app', 'name'] });
+
+      if (typeof name !== 'string') {
+        throw getError({ message: 'app.name is not a string' });
+      }
+    steps:
+      - "Run your typecheck and fix each line it reports. The old type argument never converted or checked the value: it was the stored text, or what JSON.parse made of it."
+      - "redis.get and mGet: drop the type argument and read a string, or pass a transform that turns the text into your type and checks it. A transform that is only JSON.parse answers any, so your typecheck reports nothing and nothing is checked."
+      - "redis.getObject takes no type argument and answers unknown, as do the entries of getObjects: read with redis.get and a transform that parses and checks."
+      - "redis.jGet answers the JSON text or null: parse it, then check it. redis.jPop answers unknown: Redis sends a list for a $ path and one text for a legacy path."
+      - "redis.jPush and jStringAppend answer Array<number | null> for a $ path and a number for a legacy path, where the type said number[]: narrow with Array.isArray."
+      - "redis.execute answers unknown: check the reply (ParseUtility.toNumber, typeof, Array.isArray)."
+      - "secrets.get answers string | undefined for a key, string | your default type with a defaultValue, and the bundle without a key. It takes no type of the answer: convert the string, and handle undefined. IGetSecretOptions lost its type parameter, and an empty key no longer answers the whole bundle."
+      - "ParseUtility.getDeepProperty answers unknown: check the value. RecordUtility.read({ value, path: ['a', 'b'] }) reads a path without throwing and answers unknown too."
+      - "A class of your own that implements IRedisHelper or ISecretsHelper takes the same signatures."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.
+
+stylistic-6:
+  symbols: ['@stylistic/eslint-plugin']
+  upgrade:
+    before: |-
+      rules: { '@stylistic/jsx-indent': ['error', 2], '@stylistic/jsx-props-no-multi-spaces': 'error' }
+    after: |-
+      rules: { '@stylistic/indent': ['error', 2], '@stylistic/no-multi-spaces': 'error' }
+    steps:
+      - "Run your lint. Only a rule you set yourself is affected."
+      - "Replace jsx-indent by indent and jsx-props-no-multi-spaces by no-multi-spaces; remove jsx-sort-props, which has no replacement in the plugin."
+      - "Where you set indent, keyword-spacing, dot-location or no-multi-spaces, read the plugin's version 6 notes: their defaults or coverage changed."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one."
+  data: Nothing stored changes.
+
+error-response-policy:
+  symbols: [BaseAppErrorMiddleware, AppErrorMiddleware, getError, ApplicationError, fromError]
+  upgrade:
+    before: |-
+      throw getError({ statusCode: 503, message: 'Payments are closed' });
+    after: |-
+      throw getError({ statusCode: 503, message: 'Payments are closed', messageCode: 'app.payments.closed' });
+    steps:
+      - "This applies outside the development environments (local, debug, development, dev, sit): NODE_ENV=test, staging and an unset NODE_ENV answer the generic message too."
+      - "Where a client shows the message of a 5xx, give the error a messageCode and translate normalized.code. A test that asserts the message of a 5xx asserts normalized.code."
+      - "A 5xx carries no dynamic value there: normalized.args is empty, so a translation with placeholders (a retry time, for example) has nothing to fill. Where the caller needs the message or a value, answer a 4xx."
+      - "Between services: an error rebuilt with fromError from an upstream 5xx now reads Internal Server Error with empty args, and so does anything that stores its toFilledText(), such as the failure reason of a queue job. Find the cause in the upstream service's log, by requestId or extra.upstreamRequestIds."
+      - "Where an error is thrown with a status below 400 or above 599, it now answers 500: throw a 4xx or 5xx, or return the response from the route."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel to the release before this one."
+  data: Nothing stored changes.
+
+grpc-gate-ends-call:
+  symbols: [BaseGrpcController, AbstractGrpcController, TRpcMiddleware]
+  upgrade:
+    before: |-
+      override buildRpcMiddlewares() {
+        return [(context) => { this.logger.info('RPC %s', context.req.path); }];
+      }
+    after: |-
+      override buildRpcMiddlewares() {
+        return [async (context, next) => { this.logger.info('RPC %s', context.req.path); await next(); }];
+      }
+    steps:
+      - "Only a middleware you add yourself by overriding buildRpcMiddlewares is affected; authenticate and authorize need no change."
+      - "Call await next() in every middleware that lets the call go on."
+      - "Every middleware runs before the handler starts: next() only marks the call as passed on. Move work that must wrap the handler (a finally, an async context, a catch) into an interceptor or into the handler."
+      - "To refuse a call, throw getError with a statusCode: the client reads the code of the status and the message."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+strict-filter-keys:
+  symbols: [FilterSchema, InclusionSchema, QuerySchemaFactory, SearchInputSchema]
+  upgrade:
+    before: |-
+      // dropped without a word: every post came back
+      FilterSchema.parse({ wher: { status: 'published' } });
+    after: |-
+      FilterSchema.parse({ where: { status: 'published' } });
+    steps:
+      - "Find the clients and callers that send a key a filter does not have: a route now answers 422 with the code unrecognized_keys and names the key."
+      - "A filter has where, fields, include, order, limit, offset and skip; an include entry has relation and scope; a search filter has no include."
+      - "Do not send shouldSkipDefaultFilter from a client. Server code passes it in the repository options, as before."
+      - "Server code that parses a filter carrying its own extra keys through these schemas removes them first."
+  downgrade:
+    steps:
+      - "Pin the @venizia/ignis packages to the release before this one."
+  data: Nothing stored changes.
+
+grpc-adapter-routes:
+  symbols: [GrpcRequestAdapter, IConnectAdapterResult, IConnectRpcModule, BaseGrpcController, AbstractGrpcController, GrpcComponent]
+  upgrade:
+    before: |-
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+        module: { connect: { createConnectRouter }, protocol },
+      });
+    after: |-
+      import * as connect from '@connectrpc/connect';
+      import * as protocol from '@connectrpc/connect/protocol';
+
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({ module: { connect, protocol } });
+    steps:
+      - "A client that used the native gRPC protocol (application/grpc) on the HTTP port never got a status back and now gets 415 there: use the Connect or gRPC-Web transport, or point it at the native gRPC port (GrpcComponent option native)."
+      - "Where you build the module yourself, pass the whole modules, so createContextKey and createContextValues are there."
+      - "Code that calls GrpcRequestAdapter.build() mounts the answer with router.route('/', adapter.router) instead of router.use('*', adapter.middleware)."
+      - "A test that read the { message, code } body of a failure outside ConnectRPC reads the application error handler's answer."
+      - "Another HTTP method on an RPC path now answers 404 through the application, not an empty 405."
+      - "AbstractGrpcController.basePath is removed: read the base path from the application's configs (path.base)."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+grpc-route-body:
+  symbols: [BodyLimits, GrpcComponent, IGrpcComponentConfig, RequestSpyMiddleware]
+  upgrade:
+    before: |-
+      middlewares: { bodyLimit: { maxSize: 20 * 1024 * 1024 } },
+    after: |-
+      // Keep this for the REST routes.
+      middlewares: { bodyLimit: { maxSize: 20 * 1024 * 1024 } },
+
+      // And limit each RPC message.
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+        limits: { messageSize: 20 * 1024 * 1024 },
+      });
+    steps:
+      - "Where middlewares.bodyLimit.maxSize was meant for RPCs too, set limits.messageSize in the gRPC component options; the default is 5 MiB."
+      - "A middleware of your own that reads the body of an RPC route is now bounded only by server.maxRequestBodySize."
+      - "A client or a test that expects HTTP 413 reads resource_exhausted; one that expects the REST 400 of malformed JSON reads invalid_argument."
+      - "To log RPC messages, use a ConnectRPC interceptor: the request spy no longer prints them."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis and @venizia/ignis-kernel to the release before this one."
+  data: Nothing stored changes.
+
+grpc-idle-after-gate:
+  symbols: [BaseGrpcController, GrpcTimeoutGuard]
+  upgrade:
+    before: |-
+      const answer = await client.slowReport({});
+    after: |-
+      const answer = await client.slowReport({}, { timeoutMs: 30_000 });
+    steps:
+      - "A call that passed authenticate or authorize is no longer closed at server.idleTimeout: send a deadline from the client where it relied on that."
+      - "In the handler, pass rpc.signal to slow work, so a deadline or a client that leaves stops it."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+grpc-rpc-kind:
+  symbols: [BaseGrpcController, unary, serverStream, clientStream, bidiStream]
+  upgrade:
+    before: |-
+      @unary({ configs: { name: 'listHellos' } }) // listHellos is "returns (stream ...)" in the .proto
+    after: |-
+      @serverStream({ configs: { name: 'listHellos' } })
+    steps:
+      - "Start the application: the error names each RPC declared as another kind, with the decorator to use. Declare it as the .proto does."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+execution-class:
+  symbols: [Execution, PromiseUtility, executeWithLimit, voidExecution, PreferExecutionSleepRule]
+  upgrade:
+    before: |-
+      import { PromiseUtility } from '@venizia/ignis-helpers';
+
+      await PromiseUtility.executeWithLimit({ tasks, limit: 5 });
+      PromiseUtility.voidExecution({ logger: this.logger, scope: 'send', execution: this.send() });
+    after: |-
+      import { Execution } from '@venizia/ignis-helpers';
+
+      await Execution.withLimit({ tasks, limit: 5 });
+      Execution.fireAndForget({ logger: this.logger, scope: 'send', execution: this.send() });
+    steps:
+      - "Run bun node_modules/.bin/devz codemod execution-class [paths...] --write, then your typecheck: it reports a method taken apart from the class, which the codemod leaves."
+      - "Rename the lint rule @venizia/prefer-promise-sleep to @venizia/prefer-execution-sleep in your ESLint configs and disable comments."
+  downgrade:
+    steps:
+      - "Run bun node_modules/.bin/devz codemod execution-class [paths...] --reverse --write, then pin the @venizia packages to the release before this one."
+  data: Nothing stored changes.
+
+public-type-names:
+  symbols: [TValueOf, TValueOrPromise, TClass, TAbstractClass, ResolverUtility.isClass, Binding.isClassProvider, ApplicationError.isApplicationError, Execution.isPromiseLike, AbstractRedisHelper.isRedisHelper, DataSourceRoot.isDataSourceClass, AbstractRelationalDataSource.isRelationalTransaction, AbstractPostgresDataSource.isDatabaseTransaction, RecordUtility.isObjectLike]
+  upgrade:
+    before: |-
+      import {
+        isPromiseLike,
+        type TAbstractConstructor,
+        type TConstructor,
+        type ValueOf,
+        type ValueOrPromise,
+      } from '@venizia/ignis-helpers';
+
+      type TBase = TAbstractConstructor<object>;
+      type TCode = ValueOf<typeof Codes>;
+
+      const build = (target: TConstructor<object>, result: ValueOrPromise<object>) =>
+        isPromiseLike(result) ? result : target;
+    after: |-
+      import {
+        Execution,
+        type TAbstractClass,
+        type TClass,
+        type TValueOf,
+        type TValueOrPromise,
+      } from '@venizia/ignis-helpers';
+
+      type TBase = TAbstractClass<object>;
+      type TCode = TValueOf<typeof Codes>;
+
+      const build = (target: TClass<object>, result: TValueOrPromise<object>) =>
+        Execution.isPromiseLike(result) ? result : target;
+    steps:
+      - "The types: ValueOf -> TValueOf, ValueOrPromise -> TValueOrPromise, TConstructor -> TClass, TAbstractConstructor -> TAbstractClass."
+      - "Run bun node_modules/.bin/devz codemod public-names [paths...] --write: it renames the imported types and their uses, keeps your aliases, and moves each guard call to its class."
+      - "Change by hand what it lists: a guard used as a value (passed to filter, in typeof), a re-export or a type-only import of a guard, a type whose name is declared again in the same file, and an import x = require('...') of a .cts file that reaches an old name through x."
+      - "Run your typecheck: the codemod does not read .js files or import('pkg').Name, does not follow a name through a barrel of your own, and a re-export of an old type name now exports the new name."
+      - "Rename a type of your own called ValueOf or ValueOrPromise if your lint now reports it."
+  downgrade:
+    steps:
+      - "Pin the @venizia packages to the release before this one and restore the old names from version control: the codemod has no --reverse, because TConstructor and TClass became one name."
+  data: Nothing stored changes.
+
+casbin-policy-filter:
+  symbols: [ICasbinPolicyFilter, ScopedCasbinAdapter]
+  upgrade:
+    before: |-
+      import type { IScopedCasbinPolicyFilter } from '@venizia/ignis';
+
+      const filter: IScopedCasbinPolicyFilter = { principal: { type: 'User', id: userId } };
+    after: |-
+      import type { ICasbinPolicyFilter } from '@venizia/ignis';
+
+      const filter: ICasbinPolicyFilter = { principal: { type: 'User', id: userId } };
+    steps:
+      - "Run bun node_modules/.bin/devz codemod public-names [paths...] --write: it renames the imported type and its uses, and merges it into an import of ICasbinPolicyFilter that is already there."
+      - "Run your typecheck: the codemod does not read .js files or import('pkg').Name, and does not follow a name through a barrel of your own."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one. ICasbinPolicyFilter exists there too, so code that uses it keeps compiling."
+  data: Nothing stored changes.
+
+execution-frames:
+  symbols: [Execution, ExecutionRunner, useRequestContext, RequestContextRegistry, ScopeFilterUtility]
+  upgrade:
+    before: |-
+      import { getContext } from 'hono/context-storage';
+
+      const config = { path: { base: '/api', isStrict: true }, asyncContext: { enable: true } };
+      const userId = getContext().get(Authentication.AUDIT_USER_ID);
+    after: |-
+      import { useRequestContext } from '@venizia/ignis';
+
+      const config = { path: { base: '/api', isStrict: true } };
+      const userId = useRequestContext()?.get(Authentication.AUDIT_USER_ID);
+    steps:
+      - "Run bun node_modules/.bin/devz codemod async-context [paths...] --write: it removes the key from application configs and lists what it leaves to you: other asyncContext properties, overrides of getDefaultAsyncContextEnabled and reads of configs.asyncContext."
+      - "Replace Hono's getContext() and tryGetContext() with useRequestContext(), or mount contextStorage() yourself."
+      - "Where you call ScopeFilterUtility.assertScopeFilterSupported, drop asyncContextEnabled."
+      - "A script or a test that queries models with an access, without an application, calls ExecutionRunner.install() and runs inside Execution.run."
+  downgrade:
+    steps:
+      - "Add asyncContext back where you set enable to false, then pin the @venizia packages to the release before this one."
+  data: Nothing stored changes.
+
+execution-entries:
+  symbols: [BullMQHelper, CronHelper, SequentialQueueHelper, EventBus, ExecutionFrames]
+  upgrade:
+    before: |-
+      // the tick ran with whatever started the job
+      new CronHelper({ cronTime: '0 3 * * *', onTick: () => this.reapAll() });
+    after: |-
+      new CronHelper({
+        cronTime: '0 3 * * *',
+        onTick: () =>
+          Execution.run({
+            mode: ExecutionModes.SYSTEM,
+            reason: 'draft order reaper',
+            task: () => this.reapAll(),
+          }),
+      });
+    steps:
+      - "Find the consumers, ticks, socket handlers and event handlers that relied on the request or the system rights of whoever registered or published them."
+      - "Open the frame each needs with Execution.run where it is handled: scoped with the user and values it serves, or system with a reason."
+      - "Do not copy values or a user from a message or a payload without checking them: they are claims of your code."
+      - "A queue job carries no identity by itself: pass the user and values through the job metadata you opt into, and open the frame in the processor."
+      - "A listener you register on a client yourself, such as a Redis client's message, opens its own frame."
+      - "Remove a handler bound with SocketIOServerHelper.on through its off, not through the io server."
+      - "A runner written by hand: runFrame and ExecutionFrames.run answer what the task answers, synchronously."
+  downgrade:
+    steps:
+      - "Pin the @venizia packages to the release before this one."
+  data: Nothing stored changes.
+
+execution-scope:
+  symbols: [IModelAccessSettings, Execution, ExecutionModes, ScopeFilters, RepositoryErrorCodes]
+  upgrade:
+    before: |-
+      // a job with no request: silently updated nothing
+      await this.productRepository.updateBy({ where: { stale: true }, data: { stale: false } });
+    after: |-
+      await Execution.run({
+        mode: ExecutionModes.SYSTEM,
+        reason: 'catalog refresh',
+        task: () => this.productRepository.updateBy({ where: { stale: true }, data: { stale: false } }),
+      });
+    steps:
+      - "Find the updates, deletes and restores that run with no user: jobs, ticks, consumers, event handlers, scripts. They now throw 403 core.repository.scope_write_denied where they counted 0."
+      - "Run each in the frame it needs: scoped, with the values your resolve reads, or system with a reason."
+      - "Check that resolve narrows by the request's user first and treats scope.values as a narrowing, never a replacement."
+      - "Replace a hand-written system-scope store that returned UNRESTRICTED with a system run."
+      - "Where you call AuditUserResolver.resolveAuditUserId<T>(), replace it with resolveAuditUserNumber or resolveAuditUserText, or drop the type argument and narrow the string | number | bigint | null it returns."
+  downgrade:
+    steps:
+      - "Pin the @venizia packages to the release before this one."
+  data: Nothing stored changes.
+
+grpc-empty-strategies:
+  symbols: [BaseGrpcController, AbstractGrpcController, unary, serverStream, clientStream, bidiStream]
+  upgrade:
+    before: |-
+      @unary({ configs: { name: 'signIn', authenticate: { strategies: [] } } })
+    after: |-
+      // A public RPC has no authenticate.
+      @unary({ configs: { name: 'signIn' } })
+    steps:
+      - "Start the application: the error names the controller and the RPC whose authenticate names no strategy."
+      - "Remove authenticate where the RPC is meant to be public; name its strategies where it is not, and check which calls reached it without signing in."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+rest-empty-strategies:
+  symbols: [BaseRestController, AbstractRestController, CrudControllerFactory, RouteConfigResolver.resolveAuthenticate, ISearchResolvedOptions.authenticate]
+  upgrade:
+    before: |-
+      @get({ configs: { path: '/health', authenticate: { strategies: [] }, responses } })
+    after: |-
+      // A public route has no authenticate.
+      @get({ configs: { path: '/health', responses } })
+    steps:
+      - "Start the application: the error names the controller and the route whose authenticate names no strategy."
+      - "Remove authenticate where the route is meant to be public; name its strategies where it is not, and check which requests reached it without signing in."
+      - "Search for strategies built at run time, such as a list read from configuration: leave authenticate out when the list is meant to be empty."
+      - "Where your code reads RouteConfigResolver.resolveAuthenticate, handle undefined: it is the answer for a public route."
+      - "Where your code reads ISearchResolvedOptions.authenticate, handle undefined: search routes opened with skip have none."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+refusal-log-level:
+  symbols: [BaseAppErrorMiddleware, AppErrorMiddleware, getError]
+  upgrade:
+    before: |-
+      // logged at error
+      throw getError({ statusCode: 403, message: 'Not your order' });
+    after: |-
+      // logged at warn; name the level where it must stay an error
+      throw getError({ statusCode: 403, message: 'Not your order', logLevel: 'error' });
+    steps:
+      - "Find the alerts, dashboards and log filters that count error lines for 401, 403 or 404 requests: include warn lines in them."
+      - "Check that the log level of your deployment keeps warn lines."
+      - "Set logLevel: 'error' on a refusal that must stay an error."
+  downgrade:
+    steps:
+      - "Pin the @venizia packages to the release before this one."
+  data: Nothing stored changes.
+
+stop-bounded:
+  symbols: [BaseApplication, ServerApplication, IGrpcNativeOptions.shutdownTimeout]
+  upgrade:
+    before: |-
+      // stop() waited for a 30 second export to finish
+      await application.stop();
+    after: |-
+      // the export is cut after 11 seconds; with the native gRPC port its shutdownTimeout sets the limit
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+        native: { use: true, port: 50051, shutdownTimeout: 40_000 },
+      });
+    steps:
+      - "Find the requests that may run longer than 11 seconds: exports, uploads, downloads, long polls, streams and WebSocket connections."
+      - "Make each safe to cut and retry, or move the work to a queue."
+      - "With the native gRPC port on, set native.shutdownTimeout to the time they need, and keep the installShutdownSignals timeoutMs above it plus one second."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes. Work a handler had not finished when its connection closed may be half done.
+
+grpc-interceptors-typed:
+  symbols: [IGrpcComponentConfig, AbstractGrpcController]
+  upgrade:
+    before: |-
+      const interceptors: unknown[] = [logInterceptor];
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({ interceptors });
+    after: |-
+      import type { Interceptor } from '@connectrpc/connect';
+
+      const interceptors: Interceptor[] = [logInterceptor];
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({ interceptors });
+    steps:
+      - "Type each interceptor, and the list that holds them, as Interceptor from @connectrpc/connect."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+toggle-boolean-use:
+  symbols: [ToggleUtility, TToggle, IGrpcNativeOptions, TStaticAssetEntry, IModelMigrationSettings, ICasbinEnforcerOptions, IScopedCasbinEntities, TRepositoryLogOptions]
+  upgrade:
+    before: |-
+      // a string from the environment: read as on
+      await this.productRepository.create({
+        data,
+        options: { log: { use: process.env.APP_ENV_REPOSITORY_LOG } },
+      });
+    after: |-
+      await this.productRepository.create({
+        data,
+        options: { log: { use: process.env.APP_ENV_REPOSITORY_LOG === 'true' } },
+      });
+    steps:
+      - "Find every toggle built from a config file, an environment variable or plain JavaScript: static-asset serverUpload, directUpload, directUpload.validation, metaLink, auth.publicRead and routes, the gRPC native and native.tls, the model migration setting, the casbin enforcer cached, the scoped casbin softDelete and the repository log option."
+      - "Give use a boolean: compare the text you read, do not pass it through."
+      - "Write a switch that is off as { use: false }, or leave it out where it is optional. false, null and {} now throw, except the model migration: {}, which stays on."
+      - "Replace softDelete: null and log: null with { use: false }, or leave the key out."
+      - "Replace migration: false or migration: null with migration: { use: false }. migration left out, or with no use, stays on."
+      - "Write each toggle as an object literal, or parsed JSON, that carries use itself: a class instance, an array or an object that inherits use is refused."
+      - "Where you set entities.softDelete to { use: true }, give columnName a non-empty string: the scoped casbin adapter now checks it when it is built."
+      - "A caller of ToggleUtility.isUsed or pick may pass { name } to have its own option path in the error. Nothing requires it."
+      - "A test that expects status 400 for a toggle read by ToggleUtility expects 500 now."
+      - "A test that reads the value from a search toggle error reads the types now, and its status is 500."
+  downgrade:
+    steps:
+      - "Pin the @venizia packages to the release before this one."
+  data: Nothing stored changes.
+
+parsed-filter-fits-model:
+  symbols: [TFields, FilterSchema, FilterQuerySchema, QuerySchemaFactory.build]
+  upgrade:
+    before: |-
+      const wanted: z.output<typeof FilterSchema> = { fields: ['id'] };
+
+      const keys: ReadonlyArray<keyof TProduct> = Array.isArray(selected) ? selected : [];
+    after: |-
+      const wanted: TFilter<TProduct> = { fields: ['id'] };
+
+      const names: ReadonlyArray<string> = Array.isArray(selected) ? selected : [];
+    steps:
+      - "Type a filter you build by hand as TFilter<Model>, or make it with FilterSchema.parse; the parsed filter type takes array fields only from the schema."
+      - "Where you pass an array narrowed out of a TFields<Model> where keys of the model are wanted (an assignment or return typed keyof, new Set<keyof Model>, pick(row, fields)), or index a row with an element of Extract<TFields<Model>, ReadonlyArray<unknown>>, check each element against the model first."
+      - "A cast you wrote to pass a parsed filter to a repository can be removed."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-filter, @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one."
+      - "Put the cast back where a parsed filter is passed to a repository, and remove any use of TParsedFieldNames."
+  data: Nothing stored changes.
+
+id-type-required:
+  symbols: [OpenApiSchemas.idParams, AuthModelColumns.buildUser]
+  upgrade:
+    before: |-
+      request: { params: OpenApiSchemas.idParams() }
+
+      export const users = pgTable('User', { ...AuthModelColumns.buildUser() });
+    after: |-
+      request: { params: OpenApiSchemas.idParams({ idType: 'number' }) }
+
+      export const users = pgTable('User', { ...AuthModelColumns.buildUser({ idType: 'number' }) });
+    steps:
+      - "Add { idType: 'number' } to every idParams and buildUser call that passes no option; pass { idType: 'string' } where the id is a string."
+      - "Where devz codemod namespace-functions rewrote idParamsSchema() or extraUserColumns(), add the option to the new call."
+      - "Typecheck: a comparison such as id === 1 on a string id, and a number written to parentId of a user table with string ids, are now errors. Compare and write the type the id has."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis to the release before this one. Calls that pass idType need no change there."
+  data: Nothing stored changes. The columns and the SQL they generate are the same.
+
+zod-schema-numbered-names:
+  symbols: [ZodSchemaConventionRule]
+  upgrade:
+    before: |-
+      const LateOrderSchema2 = z.string();
+      type TLateOrderSchema2 = z.infer<typeof LateOrderSchema2>;
+    after: |-
+      const LateOrder2Schema = z.string();
+      type TLateOrder2 = z.infer<typeof LateOrder2Schema>;
+    steps:
+      - "Run bun node_modules/.bin/devz codemod zod-schema-names [paths...] --write on files git has saved, then your lint."
+      - "Rename by hand what the codemod lists, such as a name a package others install exports, or pass it to the rule's ignore."
+  downgrade:
+    steps:
+      - "Pin @venizia/dev-configs to the release before this one."
+  data: Nothing stored changes.
+
+server-shutdown-timeout:
+  symbols: [BaseApplication, ServerApplication, IServerRuntimeConfigs, IShutdownSignalsOptions, IGrpcNativeOptions]
+  upgrade:
+    before: |-
+      // the native timeout also gave application-port requests their time
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+        native: { use: true, port: 50051, shutdownTimeout: 40_000 },
+      });
+      this.installShutdownSignals({ timeoutMs: 15_000 });
+    after: |-
+      // configs: server: { shutdownTimeout: 40_000 }
+      this.bind({ key: GrpcBindingKeys.GRPC_COMPONENT_OPTIONS }).toValue({
+        native: { use: true, port: 50051, shutdownTimeout: 40_000 },
+      });
+      this.installShutdownSignals();
+    steps:
+      - "Where you set native.shutdownTimeout for requests of the application port, set server.shutdownTimeout in the application configs; keep the native one for the native port."
+      - "Remove a timeoutMs of installShutdownSignals that is not above the longer shutdown timeout plus 1 s, or raise it: the application warns when the signal arrives."
+      - "Give your deployment a grace period longer than the forced exit (26 s unless you set a value)."
+      - "Check that health and readiness checks may fail from the moment stop() starts."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one and remove server.shutdownTimeout from the configs."
+  data: Nothing stored changes.
+
+kafka-shutdown-timeout:
+  symbols: [BaseKafkaHelper, KafkaProducerHelper, KafkaConsumerHelper, KafkaAdminHelper]
+  upgrade:
+    before: |-
+      class OrdersConsumer extends KafkaConsumerHelper {
+        protected override closeClient() {
+          return this.closeClientWithCallback();
+        }
+      }
+    after: |-
+      class OrdersConsumer extends KafkaConsumerHelper {
+        protected override closeClient() {
+          return this.client.close(true);
+        }
+      }
+    steps:
+      - "Check every shutdownTimeout you pass, values read from the environment included: it must be a number above 0 and at most 2147483647. 0, a negative number, NaN, Infinity and a numeric string now stop the construction. Where you passed 0, pass 1, which means no waiting: a rebuild whose old client takes longer than 1 ms to close then logs a warning."
+      - "In a subclass, replace closeClientWithCallback() with this.client.close(true), and pass { client } to closeOldClient, which now rejects when the client does not close in time."
+      - "A check of the status of a timed-out gracefulCloseClient() reads 504, not 400."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.
+
+grpc-shutdown-timeout-signal:
+  symbols: [AbstractGrpcController, GrpcRequestAdapter]
+  upgrade:
+    before: |-
+      this.shutdownSignal?.addEventListener('abort', () => this.closeWatchers(), { once: true });
+    after: |-
+      this.shutdownTimeoutSignal?.addEventListener('abort', () => this.closeWatchers(), { once: true });
+    steps:
+      - "Rename every use of a gRPC controller's shutdownSignal, and the shutdownSignal option of GrpcRequestAdapter.build, to shutdownTimeoutSignal; run your typecheck."
+      - "To end work as stop() starts instead, inject CoreBindings.APPLICATION_SHUTDOWN_SIGNAL."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one and use shutdownSignal again."
+  data: Nothing stored changes.
+
+server-start-once:
+  symbols: [ServerApplication]
+  upgrade:
+    before: |-
+      await application.stop();
+      await application.start();
+    after: |-
+      await application.stop();
+      const next = new Application({ scope: 'Application', config });
+      next.init();
+      await next.start();
+    steps:
+      - "Find every start() on an application that was stopped, tests included, and create a new application there."
+      - "In an override of start(), call super.start() before any work that must not run on a stopped application."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+server-stop-during-start:
+  symbols: [ServerApplication]
+  upgrade:
+    before: |-
+      await application.start();
+    after: |-
+      try {
+        await application.start();
+      } catch (error) {
+        // A signal or a stop() during the start lands here too, with everything already closed.
+        logger.error('Application did not start | error: %s', error);
+        process.exitCode = 1;
+      }
+    steps:
+      - "Handle the rejection of start() where a stop can arrive while it runs. Exiting 1 there also turns a SIGTERM during the start into exit 1."
+      - "Check that no post-stop hook relies on running at every stop(), and that none awaits stop()."
+      - "In a start hook that awaits before it opens something, register the closer after opening, or check CoreBindings.APPLICATION_SHUTDOWN_SIGNAL after the await and close what you opened."
+      - "Expect a SIGTERM during the start to wait for the running step or hook; check your container grace period against it."
+      - "Do not rely on a boot step or setupMiddlewares() running once stop() was called: the running step finishes, the later ones are skipped. An override of initialize() or runBootSequence() must call super."
+      - "Where you call start() again after a failed start() and a stop(), create a new application."
+      - "Register a post-stop hook for everything a boot step or a start hook opens."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+parser-namespace:
+  symbols: [ParseUtility, RecordUtility, ErrorUtility, Parser]
+  upgrade:
+    before: |-
+      import { ParseUtility, RecordUtility } from '@venizia/ignis-helpers';
+      
+      if (RecordUtility.isRecord(body)) {
+        const limit = ParseUtility.toNumber({ input: body.limit });
+      }
+    after: |-
+      import { Parser } from '@venizia/ignis-helpers';
+      
+      if (Parser.isRecord(body)) {
+        const limit = Parser.toNumber({ input: body.limit });
+      }
+    steps:
+      - "Run bun node_modules/.bin/devz codemod public-names [paths...] --write, then your typecheck and tests. Change by hand what it lists; it does not read .js files, require(), import() or mock.module()."
+      - "Coming from 0.4.x: these functions have no codemod, and your typecheck reports their imports: int and float (see parser-to-int, parser-to-float), isInt, isFloat, toCamel, keysToCamel, snakeToCamel, getUID, toTrimmed, getDeepProperty, parseArrayToMapWithKey (see the entry of each)."
+      - "A step or example of an older entry that names ParseUtility, RecordUtility or ErrorUtility was written before this rename: it means the Parser function of the same name (toBoolean, toNumber, toDelimitedArray, blankToUndefined, toError, read, isRecord, isPlainObject, isObjectLike), and HrTimeUtility means PerformanceUtility. toInt, toFloat, isInt, isFloat, toCamel, keysToCamel, getDeepProperty, getUID, toTrimmed and parseArrayToMapWithKey are not renames: see the entry of each."
+      - "A member of Parser is read-only: an assignment throws a TypeError and TypeScript reports TS2540. Replace one in a test with spyOn."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-number-or-else:
+  symbols: [Parser.toNumber, Parser.toInteger, Parser.toFloat]
+  upgrade:
+    steps:
+      - "A call now throws for undefined, null and blank text, so ?? x, || x and === undefined after it never run, and the compiler does not report them: move the fallback into orElse, as orElse: ({ result }) => { if (result.isMissing) { return x; } throw result.error; }."
+      - "This entry replaces what parser-namespace, parser-to-int, parser-to-float, parser-is-int, parser-is-float and parser-integer-and-case say about a missing value: it throws and no longer answers undefined. Their published toInteger({ input: query.limit }) ?? 10 now throws for a missing limit, status 400, and an isInt or isFloat replacement written as they say throws for null and blank text: give an orElse first."
+      - "An AppEnvs.get read whose transform only calls the number function keeps working with a defaultValue that is never undefined (see app-envs-default-skips-transform). Decide each other read: AppEnvs.getRequired for a variable the app needs, or an orElse for an optional one."
+      - "An optional query, header or body value can now end in an error answered to the client (status 400) where the request used to go on: give each one an orElse."
+      - "A function passed as a callback, and a mock or wrapper of these functions, is typed to answer number, and a missing or bad input throws: change one that returns undefined, and tests that expect undefined. Annotate the parameter of a mock typed as typeof Parser.toNumber."
+      - "The types do not show an orElse carried by options of a function passed uncalled, by options declared with a narrower type, or by a spread of a Record<string, any>: the answer is typed number and can be what orElse returns. Wrap the call and give it the options' full type: (row) => Parser.toNumber(row)."
+      - "With strictNullChecks off and noImplicitAny on, write the return type of an orElse that returns undefined, also the one devz codemod env-get writes: orElse: ({ result }): undefined => { if (result.isMissing) { return undefined; } throw result.error; }."
+      - "A check for NaN on the result is not needed: the functions never answer NaN unless your orElse returns it."
+      - "orElse: () => 10 also hides a bad value. For money, do not answer 0 unless the owner of the amount decided it."
+      - "No codemod makes these changes to your own calls: only you know what each missing value should answer. Read every call, also those that devz codemod public-names moved from ParseUtility, and run your tests."
+      - "devz codemod env-get --numbers from this version writes an orElse that answers undefined for a missing value unless the read has a number literal as defaultValue. A transform an earlier version of the codemod wrote needs that orElse by hand when its read has no defaultValue, or one that can be undefined."
+  downgrade:
+    steps:
+      - "Remove every orElse by hand and write the fallback after the call (?? x) or in defaultValue again: an earlier version ignores orElse and answers undefined for a missing value."
+  data: Nothing stored changes.
+
+app-envs-default-skips-transform:
+  symbols: [AppEnvs.get, applicationEnvironment.get]
+  upgrade:
+    steps:
+      - "Two common reads change without an error, for an unset, empty or blank variable: with Parser.toBoolean and defaultValue: true the read answered false and now answers true; with Parser.toDelimitedArray and defaultValue: ['a'] it answered [] and now answers ['a']."
+      - "Find each transform on a read with a defaultValue whose own handling of undefined matters: it logs, throws an error, or answers a value other than the default. It is no longer called for an unset or blank variable. Use AppEnvs.getRequired when the value must be there. Otherwise a transform on a read without a defaultValue must call Parser.blankToUndefined itself, because it gets '' for KEY=, and must answer every fallback it still needs, also for a set value that it turns into null or undefined. Options held in a variable can hide such a read."
+      - "A transform that answers null or undefined for text it cannot read still gets the default: make it throw if that should stop the app."
+  downgrade:
+    steps:
+      - "A transform on a read with a defaultValue is called with undefined again for an unset or blank variable: make each one answer null or undefined for it, so the default applies."
+  data: Nothing stored changes.
+
+parser-to-int:
+  symbols: [ParseUtility.toInt, int, Parser.toInteger]
+  upgrade:
+    before: |-
+      const limit = ParseUtility.toInt({ input: query.limit }) || 10;
+    after: |-
+      const limit = Parser.toInteger({ input: query.limit }) ?? 10;
+    steps:
+      - "Find every toInt call; the typecheck does not see a comparison with 0, String(x), ?? 0 or || 1 that relied on 0."
+      - "Commas are no longer dropped: remove them yourself where users type them. Old to new: undefined, null and blank text: 0 to undefined. false, true, {}, [], [1.5], a boxed number, a Date, a bigint, 'abc', '12px', '0x10', '1_000', '1,000', 'Infinity', NaN: 0 (or the digits found) to a thrown error. '3.7': 3 to 4; ' 12.5 ': 12 to 13; '1e3': 1 to 1000."
+      - "A value that read 0 before now throws, which can roll back a transaction: check where your values come from before you change a call, and do not add ?? 0 by reflex."
+      - "To keep the cut where you need it, read with Parser.toNumber, test undefined at that place, and call Math.trunc: toInt(total / size) cut the fraction, toInteger rounds it, and -3.7 becomes -4. Choose the value for nothing set at each place; 0 fits only where nothing set means zero."
+      - "toInt(x) || 10 gave 10 for '0'; Parser.toInteger({ input: x }) ?? 10 gives 0. Keep || 10 where zero must still take the default."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-to-float:
+  symbols: [ParseUtility.toFloat, float]
+  upgrade:
+    before: |-
+      const price = ParseUtility.toFloat({ input: row.price });
+    after: |-
+      const price = Parser.toFloat({ input: row.price, digits: 2 });
+    steps:
+      - "Pass digits at every call: it was digit, optional, default 2."
+      - "Old to new: undefined, null and blank text: 0 to undefined. false, true, {}, a Date, a boxed number, 'abc', '0x10', '1_000', '1,000', 'Infinity', NaN, a bigint, [1.5]: 0 (or a number) to a thrown error. '1e3', '+5', ' 12.5 ', '5.' and the rounding of a number are unchanged."
+      - "The typecheck does not see ===, String(x), ?? 0 or || 1 that relied on 0; a value that now throws can roll back a transaction."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-is-int:
+  symbols: [ParseUtility.isInt]
+  upgrade:
+    before: |-
+      if (ParseUtility.isInt({ input })) {}
+    after: |-
+      if (Number.isInteger(Parser.toNumber({ input }))) {}
+    steps:
+      - "isInt answered true for null, blank text, a boolean, [], a Date and '0x10', and false for 'abc': now null and blank text give false, and all the others here throw."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-is-float:
+  symbols: [ParseUtility.isFloat]
+  upgrade:
+    before: |-
+      if (ParseUtility.isFloat({ input })) {}
+    after: |-
+      const value = Parser.toNumber({ input });
+      if (value !== undefined && !Number.isInteger(value)) {}
+    steps:
+      - "isFloat answered false for what is not a number, where toNumber throws; it answered true for Infinity."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-array-to-map:
+  symbols: [ParseUtility.parseArrayToMapWithKey]
+  upgrade:
+    before: |-
+      const byId = ParseUtility.parseArrayToMapWithKey({ items, key: 'id' });
+    after: |-
+      const byId = new Map(items.map((item) => [item.id, item]));
+    steps:
+      - "The old function threw when an element lacked the key: add that check where you need it."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-to-trimmed:
+  symbols: [ParseUtility.toTrimmed]
+  upgrade:
+    before: |-
+      const name = ParseUtility.toTrimmed({ input });
+    after: |-
+      const name = String(input ?? '').trim();
+    steps:
+      - "Replace each call."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-deep-property:
+  symbols: [ParseUtility.getDeepProperty, Parser.read]
+  upgrade:
+    before: |-
+      const id = ParseUtility.getDeepProperty({ source, path: 'user.id' });
+    after: |-
+      const id = Parser.read({ value: source, path: ['user', 'id'] });
+    steps:
+      - "Parser.read answers undefined for a missing step, where getDeepProperty threw, and reads own properties only."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-case-functions:
+  symbols: [ParseUtility.toCamel, ParseUtility.keysToCamel, ModelUtility.snakeToCamel]
+  upgrade:
+    before: |-
+      const body = ParseUtility.keysToCamel({ source: raw });
+    after: |-
+      const parsed: unknown = JSON.parse(text);
+
+      if (Parser.isPlainObject(parsed)) {
+        const body = Parser.toCamelCase({ input: parsed, nested: true });
+      }
+    steps:
+      - "keysToCamel changed every depth: use nested: true to keep that, after you check that no inner key is data (a code, an enum value, an id)."
+      - "Old to new: ORDER_ITEM_ID: ORDERITEMID to orderItemId; OrderItemId: unchanged to orderItemId; address_2: unchanged to address2; _id: Id to _id; userID: unchanged to userId; 000_BUYER: 000BUYER to 000Buyer."
+      - "The old function kept the last of two keys that got one name and emptied a Map; the new one throws on the first and keeps the Map."
+      - "For snakeToCamel, parse with your schema and rename in a .transform."
+      - "An any input, such as JSON.parse returns, is typed string, and unknown[] with nested, whatever it holds: narrow it first, as in the example."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-get-uid:
+  symbols: [ParseUtility.getUID]
+  upgrade:
+    before: |-
+      const suffix = ParseUtility.getUID();
+    after: |-
+      const suffix = UuidHelper.getInstance().v4();
+    steps:
+      - "Check anything that relied on ten characters, a column length or a TCP connection id included."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+parser-hr-time:
+  symbols: [HrTimeUtility]
+  upgrade:
+    before: |-
+      const at = HrTimeUtility.getSeconds();
+    after: |-
+      const at = PerformanceUtility.getSeconds();
+    steps:
+      - "Run bun node_modules/.bin/devz codemod public-names [paths...] --write."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+slug-utility-is-helper:
+  symbols: [SlugUtility, SlugHelper]
+  upgrade:
+    before: |-
+      const slug = SlugUtility.slugify({ value: title });
+    after: |-
+      const slug = SlugHelper.slugify({ value: title });
+    steps:
+      - "An app coming from 0.4.x skips slug-helper-is-utility: SlugHelper keeps its name. An app that ran a 0.5.0 prerelease has SlugUtility: find it in your sources, tests and scripts (grep -rn --exclude-dir=node_modules --exclude-dir=dist SlugUtility .) and replace it with SlugHelper."
+      - "An app coming from 0.4.x: SlugHelper no longer extends BaseHelper. Call the static SlugHelper.slugify; remove a subclass that calls super({ scope }), new SlugHelper({ scope }), an instanceof BaseHelper test and any use of the logger or identifier of an instance. Your typecheck reports these, except the instanceof test, which now answers false."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+redis-port-whole-number:
+  symbols: [RedisSingleHelper, RedisClusterHelper, RedisSentinelHelper]
+  upgrade:
+    before: |-
+      new RedisSingleHelper({ name, host, port: process.env.REDIS_PORT ?? '' });
+    after: |-
+      new RedisSingleHelper({ name, host, port: process.env.REDIS_PORT });
+    steps:
+      - "Check every configured port: it must be a whole number from 1 to 65535, or blank for the default."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+roles-priority-integer:
+  symbols: [AuthenticationFieldCodecs.ROLES_CODEC]
+  upgrade:
+    before: |-
+      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: row.priority }));
+    after: |-
+      import { getError } from '@venizia/ignis-helpers';
+
+      const toPriority = (row: { identifier: string; priority: number | string | bigint | null }) => {
+        // Test the text first: Number(null) and Number('') are 0.
+        const text = String(row.priority);
+        const priority = Number(text);
+
+        if (!/^-?\d+$/.test(text) || !Number.isSafeInteger(priority)) {
+          throw getError({ message: `Role ${row.identifier} has no whole-number priority` });
+        }
+
+        return priority;
+      };
+
+      const roles = rows.map((row) => ({ id: row.id, identifier: row.identifier, priority: toPriority(row) }));
+    steps:
+      - "Before you upgrade, check that every role has a priority that is an integer of type number, and that no role id or identifier holds |, the separator."
+      - "A priority written as digits in a string or as a bigint read correctly before and now fails the sign-in: a numeric or bigint column, or JSON configuration, can answer one where the type says number. Convert only a value that is there and written as digits, a bigint included, as in the example; Parser.toNumber refuses a bigint."
+      - "Where a priority is missing, blank or not digits, fix the data. Do not turn it into 0: Number(null) and Number('') are 0, and so are ?? 0 and || 0 on a missing value."
+      - "A token written before with a | in a role id or identifier is refused with 401: its user signs in again."
+      - "An old token with another priority is refused with 401: its user signs in again."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+dgram-port-whole-number:
+  symbols: [APP_ENV_LOGGER_DGRAM_PORT]
+  upgrade:
+    before: |-
+      APP_ENV_LOGGER_DGRAM_PORT=0
+    after: |-
+      APP_ENV_LOGGER_DGRAM_PORT=
+    steps:
+      - "Unset the variable to leave DGRAM off, or give a port from 1 to 65535."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+crypto-key-size:
+  symbols: [BaseCryptoAlgorithm]
+  upgrade:
+    before: |-
+      class ChaCha extends BaseCryptoAlgorithm<'chacha20-poly1305'> {}
+    after: |-
+      class ChaCha extends BaseCryptoAlgorithm<'chacha20-poly1305'> {
+        override getAlgorithmKeySize() {
+          return 32;
+        }
+      }
+    steps:
+      - "In a subclass whose algorithm name carries no key size in bits, override getAlgorithmKeySize()."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+raw-sql-on-relational:
+  symbols: ["@venizia/ignis-connectors/raw-sql", BaseRawSqlDataSource, BaseRawSqlRepository, RawSqlEntity, IRawSqlConnector, IRawSqlResult, TRawSqlQuery, TRawSqlDriver, TRawSqlSchema, AbstractDriverDataSource, AbstractRelationalDataSource]
+  upgrade:
+    before: |-
+      import type { TRawSqlDriver } from '@venizia/ignis-connectors/raw-sql';
+      import { BaseRawSqlDataSource, BaseRawSqlRepository } from '@venizia/ignis-connectors/raw-sql';
+
+      class ReportDriver implements TRawSqlDriver<ReportConnector, ReportClient> { /* ... */ }
+
+      @datasource({ driver: ReportDriver })
+      class ReportDataSource extends BaseRawSqlDataSource<IReportSettings, ReportClient, ReportConnector> {
+        constructor() {
+          super({ name: ReportDataSource.name, config });
+        }
+      }
+
+      @repository({ type: RepositoryTypes.REMOTE, dataSource: ReportDataSource })
+      class ReportRepository extends BaseRawSqlRepository<ReportConnector> {
+        readDaily() {
+          return this.connector.execute('select 1');
+        }
+      }
+    after: |-
+      import { AbstractRelationalDataSource } from '@venizia/ignis-connectors/relational';
+      import type { IConnectorDriver } from '@venizia/ignis-connectors/relational';
+      import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
+
+      class ReportDriver implements IConnectorDriver<ReportConnector, ReportClient> { /* ... */ }
+
+      @datasource({ driver: ReportDriver })
+      class ReportDataSource extends AbstractRelationalDataSource<
+        IReportSettings,
+        TAnyDataSourceSchema,
+        {},
+        ReportClient,
+        ReportConnector
+      > {
+        constructor() {
+          super({ name: ReportDataSource.name, config, schema: {} });
+        }
+      }
+
+      @service()
+      class ReportService {
+        constructor(@inject({ target: ReportDataSource }) private readonly dataSource: ReportDataSource) {}
+
+        readDaily() {
+          return this.dataSource.getConnector().execute('select 1');
+        }
+      }
+    steps:
+      - "Install drizzle-orm, drizzle-zod, hono and @hono/zod-openapi if your app does not have them: the relational entry does not load without them. An app that uses @venizia/ignis already has them."
+      - "The order of the type parameters changes: BaseRawSqlDataSource<Settings, Client, Connector, Options> is AbstractRelationalDataSource<Settings, TAnyDataSourceSchema, Options, Client, Connector>. Pass schema: {} to super(): without a schema the driver cannot be wired."
+      - "dataSource.execute(query), and this.execute(query) in a BaseRawSqlRepository subclass, are dataSource.getConnector().execute(query)."
+      - "IRawSqlConnector, IRawSqlResult and TRawSqlQuery: declare the type in your app. The old shape is interface IRawSqlConnector { execute(query: string | SQLWrapper): Promise<{ rows: Array<Record<string, unknown>> }> }, with SQLWrapper from drizzle-orm. TRawSqlSchema is Record<string, never>."
+      - "BaseRawSqlRepository: bind a service in its place, as in the example, and change what injects the repository: its binding key moves from repositories.<Class> to services.<Class>. To keep @repository({ type: RepositoryTypes.REMOTE, dataSource }), write your own class with dataSource, entity and getEntity(), and replace RawSqlEntity with your own AbstractEntity subclass."
+      - "AbstractDriverDataSource: extend AbstractRelationalDataSource. The six type parameters and their order are the same; call super({ name, config, schema }) instead of super({ scope }), and remove your own assignments of name, settings and schema."
+      - "A class that extends AbstractRelationalDataSource directly and has a connection string, a dialect, an executor or transactions: extend BaseRelationalDataSource. Call super({ name, config, schema? }) and write buildBeginStatement(); keep your own getCapabilities(), getSchema() and beginTransaction() if they differ from its defaults. Search for open: { on: 'first-use' } too: on the abstract class the boot now refuses it, and your typecheck does not report it."
+      - "Where AbstractRelationalDataSource is the type of a full SQL datasource, use IRelationalDataSource or BaseRelationalDataSource. The abstract class has no getConnectionString(), getQueryDialect() or getQueryExecutor(), its beginTransaction() answers a transaction with no connector, it is not an IRelationalDataSource, and a Postgres datasource is not assignable to it when the type names the client, such as Pool."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one and import from @venizia/ignis-connectors/raw-sql again."
+  data: Nothing stored changes.
+
+tz-enricher-use:
+  symbols: [PostgresTzEnricher, SqliteTzEnricher, TTzEnricherOptions, TIsEnabled]
+  upgrade:
+    before: |-
+      PostgresTzEnricher.generateColumnDefs({
+        modified: { enable: false },
+        deleted: { enable: true, columnName: 'deleted_at', withTimezone: true },
+      });
+    after: |-
+      PostgresTzEnricher.generateColumnDefs({
+        modified: { use: false },
+        deleted: { use: true, columnName: 'deleted_at', withTimezone: true },
+      });
+    steps:
+      - "In every modified and deleted option of PostgresTzEnricher and SqliteTzEnricher, generateColumnDefs() and enrich() alike, also in shared option objects and helpers: write enable: false as use: false, and drop the other keys."
+      - "Write enable: true, with its columns, as use: true with the same columns."
+      - "An object with columns and no enable turned the column on: add use: true. Never write use: false for it, which would drop the column."
+      - "Leave an option you did not write as it is: modifiedAt stays on and deletedAt stays off. created does not change."
+      - "Only a plain object with its own boolean use switches a column; anything else throws when the columns are generated, with a message that names the option. An option that is missing or undefined keeps its default."
+      - "If an option object is a class instance, or was made with a custom prototype, pass a plain object: it may have worked before and now throws. The type check may not report it."
+      - "The type check reports an enable key, also beside use, and a missing use in typed code. Untyped code (JavaScript, any, parsed configuration) is not checked: without use it throws, and with use the enable key is not read."
+      - "Other options named enable are not part of this change: do not rename them."
+      - "TIsEnabled is removed with no replacement: declare your own type if you used it."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one and write enable again."
+  data: "No migration when the options are changed to their equivalents: the columns are the same."
+
+search-scope-usable-where:
+  symbols: [SearchControllerFactory.build, TSearchScopeResolver]
+  upgrade:
+    before: |-
+      SearchControllerFactory.build({
+        repository: ArticleRepository,
+        routes: { search: { use: true } },
+        authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+        scope: ({ injected }) => injected.access.scopeOfCaller(),
+      });
+    after: |-
+      SearchControllerFactory.build({
+        repository: ArticleRepository,
+        routes: { search: { use: true } },
+        authenticate: { strategies: [Authentication.STRATEGY_JWT] },
+        scope: ({ injected }) => {
+          const { merchantId, region } = injected.access.caller();
+
+          if (region === undefined) {
+            return null;
+          }
+
+          return { merchantId, region };
+        },
+      });
+    steps:
+      - "Check every scope function of a search controller: what it returns for each kind of caller. A value that is not a usable where now refuses the request with 403."
+      - "When the scope depends on a value, return null if the value is missing, so the request is refused. Leave a key out only when it is not an access limit."
+      - "Operator values must be defined: { region: { eq: region } } is refused when region is undefined."
+      - "Write and and or as lists, and make every branch a usable filter; an and needs at least one entry: { and: [{ status: 'active' }] }."
+      - "When a caller may search everything, return ScopeFilters.UNRESTRICTED, on purpose and only in that branch."
+      - "Return a plain object. A class instance whose values are only prototype getters is refused."
+      - "A controller you extended to allow raw mode and that also has a scope: a scope that is not usable now answers 403 instead of 400."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+relational-fields-without-true:
+  symbols: [FilterBuilder.build, TFields]
+  upgrade:
+    steps:
+      - "Search for fields selections with no true entry: {}, [] or only false entries, in calls, include scopes and model default filters. They now return every visible column."
+      - "A false entry does not leave a column out: a default filter fields: { x: false } returns x, in find as in a findOne without its own fields or include. To keep a property out of results, list it in the model's hidden properties; to read only some columns, set those to true."
+      - "Beside an include, or in an include scope with its own include, such a selection returned only the relations; it now returns the visible columns too. Adjust code that expects the relations alone."
+      - "Code or subclasses that read FilterBuilder.build().columns: the key is now absent for such a selection, where it was an empty object."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+search-field-lists-nested:
+  symbols: [SearchControllerFactory.build]
+  upgrade:
+    steps:
+      - "Check defaultQueryBy of every search model and the queryBy of every search controller and call: a name above a hidden path is now refused."
+      - "Name the visible fields instead, for example meta.title in place of meta."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+search-nested-results:
+  symbols: [DefaultSearchRepository]
+  upgrade:
+    steps:
+      - "Check code that reads a value under a dotted hidden name from a search result or a write response: it is no longer there."
+      - "Code that relies on a class instance above a hidden path gets a plain object, or what its toJSON returns."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+search-bulk-write-where:
+  symbols: ["DefaultSearchRepository.updateBy", "DefaultSearchRepository.deleteBy"]
+  upgrade:
+    before: |-
+      await repository.updateBy({ where: {}, data: { status: 'ARCHIVED' } });
+    after: |-
+      await repository.updateBy({ where: {}, data: { status: 'ARCHIVED' }, options: { force: true } });
+    steps:
+      - "Search for updateBy and deleteBy calls on search repositories whose where can be empty, including one built from optional values."
+      - "Add options.force only where the call is meant to write everything the default filter leaves."
+      - "With shouldSkipDefaultFilter, or on a model with no default filter, a forced deleteBy empties the collection."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+relational-find-one-defaults:
+  symbols: ["ReadableRelationalRepository.findOne", "ReadableRelationalRepository.findById"]
+  upgrade:
+    steps:
+      - "For each model whose default filter has fields or include, check every findOne and findById call."
+      - "Pass filter.fields with every column the call reads. Do not use shouldSkipDefaultFilter for this: it also drops the default where."
+      - "Pass include: [] where a default include is not wanted."
+      - "To change the defaults in a repository, override getDefaultFilter; overriding applyDefaultFilter alone does not choose the query API."
+      - "A repository or test double with no resolvable model that overrides findWithCoreAPI must also override getDefaultFilter. Otherwise findOne and findById, locked or not, throw 'Cannot resolve entity' unless shouldSkipDefaultFilter is set."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+relational-update-column-twice:
+  symbols: ["RelationalUpdateBuilder.transform"]
+  upgrade:
+    steps:
+      - "Search update data that names a JSON column and a dotted path into the same column; send one of the two."
+      - "Where updateEach runs in a transaction you opened, roll it back when the call throws."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+typesense-sort-trailing-comma:
+  symbols: ["TypesenseQueryDialect.toWireParams"]
+  upgrade:
+    steps:
+      - "Remove trailing commas from every sortBy string, including a search controller's fixed and default tuning."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+search-blank-fixed-sort:
+  symbols: [SearchControllerFactory.build]
+  upgrade:
+    steps:
+      - "Remove a blank query.fixed.tuning.sortBy, or give it a sort."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+http-list-data-array:
+  symbols: ["HttpDataSource.read", HttpRepository]
+  upgrade:
+    steps:
+      - "Check each server a list read talks to: in a { count, data } answer, data must be an array."
+      - "A direct read() of one record passes shape: 'one' and reads data from the body itself."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+application-error-throw:
+  symbols: [ApplicationError, throwNotSupported, NotSupportedUtility, CoreErrorCodes, TCoreErrorCode]
+  upgrade:
+    before: |-
+      import { throwNotSupported } from '@venizia/ignis-kernel';
+
+      throwNotSupported({ scope, feature, logger });
+    after: |-
+      import { ApplicationError } from '@venizia/ignis-helpers/core';
+
+      ApplicationError.throwNotSupported({ scope, feature });
+    steps:
+      - "Add @venizia/ignis-helpers, at the matching release, to the direct dependencies of every package that imports these names."
+      - "Change by hand every throwNotSupported call (devz codemod namespace-functions lists them and leaves them) and every NotSupportedUtility.throwNotSupported call: import ApplicationError from @venizia/ignis-helpers/core and call ApplicationError.throwNotSupported({ scope, feature })."
+      - "If the file already has its own ApplicationError, import ours under another name."
+      - "Remove logger. If the app still wants the warning, log it before the call. Search variables and spreads for logger too: TypeScript may not report it there."
+      - "Import CoreErrorCodes and TCoreErrorCode from @venizia/ignis-helpers/core."
+      - "Code that catches this error and wants a log writes it."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+      - "Put the old import, call and logger back by hand; import CoreErrorCodes from @venizia/ignis or the kernel again."
+      - "Change ApplicationError.throw(opts) to throw getError(opts)."
+      - "Search by hand for stored or passed ApplicationError.throw and ApplicationError.throwNotSupported, and for calls through a namespace import or an import from @venizia/ignis-inversion: the reverse codemod does not list them."
+      - "Remove the @venizia/ignis-helpers dependency only if nothing else uses it."
+  data: Nothing stored changes.
+
+toggle-in-helpers:
+  symbols: [Toggle, ToggleUtility, TToggle, StaticAssetToggleUtility]
+  upgrade:
+    before: |-
+      import { ToggleUtility } from '@venizia/ignis';
+    after: |-
+      import { Toggle } from '@venizia/ignis-helpers/core';
+    steps:
+      - "Add @venizia/ignis-helpers, at the matching release, to the direct dependencies of every package that imports these names."
+      - "Change each import of ToggleUtility or StaticAssetToggleUtility to Toggle from @venizia/ignis-helpers/core and rename every use; no codemod does this. Rename your own import if the file already has a Toggle."
+      - "Import TToggle from @venizia/ignis-helpers/core or /common. A type-only import from @venizia/ignis still resolves."
+      - "A check of the full refusal message expects [Toggle]."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one, rename Toggle back to ToggleUtility and import it and TToggle from @venizia/ignis or the kernel."
+      - "Remove the @venizia/ignis-helpers dependency only if nothing else uses it."
+  data: Nothing stored changes.
+
+id-column-name-never:
+  symbols: [PostgresIdEnricher, TIdEnricherOptions]
+  upgrade:
+    before: |-
+      PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string', columnName: 'id' } });
+    after: |-
+      PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } });
+    steps:
+      - "Delete columnName from every id option of PostgresIdEnricher.generateColumnDefs() and enrich(), also in shared option objects. The option was never read: the column was and stays id."
+      - "Do not rename a database column because of this value."
+      - "The type check does not report a key carried by a value of a wider type, such as any or a variable of a narrower type: search for those by hand."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one. Nothing else changes."
+  data: Nothing stored changes.
+
+model-name-table:
+  symbols: [model, IModelMetadata.name, ModelFactory.defineEntity, BaseRelationalEntity.getTableConfig, BaseRelationalEntity.table, IModelRegistryEntry.table, IModelTable]
+  upgrade:
+    before: |-
+      @model({ type: 'entity', tableName: 'user_accounts' })
+      export class User extends BasePostgresEntity<typeof userTable> {
+        static override TABLE_NAME = 'user_accounts';
+        static override schema = userTable;
+      }
+
+      // a hand-keyed schema, keyed by the SQL table name
+      schema: { [User.TABLE_NAME]: userTable }
+    after: |-
+      @model({ type: 'entity', name: 'user_accounts' }) // optional: the class name when left out
+      export class User extends BasePostgresEntity<typeof userTable> {
+        static override schema = userTable;
+      }
+
+      User.getTableConfig(); // Drizzle's own config; the SQL name is User.table.name
+
+      // a hand-keyed schema, keyed by the model name
+      schema: { user_accounts: userTable }
+    steps:
+      - "Replace @model({ tableName: 'x' }) with @model({ name: 'x' }), or drop it to name the model by its class. Delete every static TABLE_NAME; both are refused when the class is decorated."
+      - "A model built with ModelFactory.defineEntity used to be named by its SQL table. It is now named by its class, unless @model({ name }) says otherwise: add name: '<table name>' to keep the old registry key and entity name."
+      - "A datasource schema you wrote by hand ({ [tableName]: table }) must be keyed by the model name. A datasource built from the registry needs no change."
+      - "Give every model a name of its own. Two classes with one name are refused when the second is decorated (500, naming the key and both classes). The one exception is a subclass of a model with the same Drizzle schema: it takes the name over and replaces its parent everywhere (registry, repositories, controllers, OpenAPI). A subclass with a different schema and the same name is refused."
+      - "Read the SQL table name with Model.table.name or Model.getTableConfig().name instead of TABLE_NAME. Names written into code that looked a model up by its table name (the registry, resolveModelKey) need the model name."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one, rename name back to tableName and add static TABLE_NAME where it was set."
+  data: Nothing stored changes. The model name is a code-level key; the SQL table and its migrations are the same.
+
+include-one-statement:
+  symbols: [IncludeStatement, IncludeQuery, SqliteQueryExecutor, PostgresQueryExecutor]
+  upgrade:
+    before: |-
+      // read through Drizzle's relational query API
+      await repository.find({ filter: { include: [{ relation: 'posts' }], order: ['id'] } });
+    after: |-
+      // the same call is read by one Core select; order by a column, not a position
+      await repository.find({ filter: { include: [{ relation: 'posts', scope: { order: ['createdAt DESC'] } }] } });
+    steps:
+      - "Register every table before the first read, with the exact table objects the relations use; do not change a schema object after its first read."
+      - "Check each relation: key lists not empty and equal in length, key columns on the relation's own table objects, related table registered."
+      - "Keep names that start with __ignis_ free for IGNIS, and keep the columns and relations on each level below the main table at 100 or fewer."
+      - "On PostgreSQL, do not select a column of an unsupported type on related rows (for example a two-dimensional array, money, int4range): read it in a separate query."
+      - "Replace an order by position with an order by column."
+      - "SQLite: IGNIS asks each connector once, with a tiny statement that touches no table, whether its parser accepts an order inside json_group_array. If it does, a level's order stays inside the aggregate; if not, a numbered column is added and the reader sorts by it. Each transaction's connector asks once for itself. Only a syntax error means no; any other error reaches the caller. The result rows are the same; do not depend on the form."
+      - "Remove any extras you give to an include level or a find: an entry that IGNIS did not build for a virtual column is refused, at every level, with a 500. Before, Drizzle's relational query accepted it."
+      - "On SQLite, check the version is at least 3.38.0 (window functions arrived in 3.25.0, the built-in JSON functions in 3.38.0). The version of remote and embedded builds is not confirmed."
+      - "Check the values that can differ from a plain read: PGlite bytea and custom int8, postgres-js null elements of a text array, SQLite -0.0. An application's own driver parsers are not applied to related values."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+include-shared-table-refused:
+  symbols: [FilterBuilder.toInclude, ScopeThroughLink.entryOf]
+  upgrade:
+    before: |-
+      // two models over one Drizzle table, included from a third
+      include: [{ relation: 'sharedItems' }]
+    after: |-
+      // one model per table
+      include: [{ relation: 'items' }]
+    steps:
+      - "Give each table that an include reaches one model. If two models must share a table, read one of them with its own query."
+      - "A model is found for an included table by its schema only; there is no look-up by the SQL table name any more. A schema you wrote by hand with two table objects for one SQL table is refused at every level of an include, a leaf too."
+  downgrade:
+    steps:
+      - "Pin the packages to the release before this one."
+  data: Nothing stored changes.
+
+registry-namespaces:
+  symbols: [MetadataRegistry, ArtifactRegistry, ModelRegistry, DatasourceRegistry, RepositoryRegistry, ControllerRegistry, RestControllerRegistry, GrpcControllerRegistry]
+  upgrade:
+    before: |-
+      registry.setModelMetadata({ target, metadata });
+      registry.getModelMetadata({ target });
+      registry.registerModel({ target, metadata });
+      registry.getModelEntry({ name });
+      registry.getModelEntryBySchema({ schema });
+      registry.getAllModels();
+      registry.getModelAuthorizeSettings({ name });
+      registry.getAuthorizeModelPrincipals({ format });
+      registry.getAuthorizeModelSettings({ format });
+      registry.resolveModelRelations(entry);
+      registry.resolveModelKey({ modelClass });
+      registry.setDataSourceMetadata({ target, metadata });
+      registry.getDataSourceMetadata({ target });
+      registry.getDataSourceModelClasses({ dataSource });
+      registry.getModelClasses({ dataSource });
+      registry.getModels({ dataSource });
+      registry.buildSchema({ dataSource });
+      registry.hasModels({ dataSource });
+      registry.setRepositoryMetadata({ target, metadata });
+      registry.getRepositoryMetadata({ target });
+      registry.registerRepositoryBinding(binding);
+      registry.getRepositoryBinding({ target } | { name });
+      registry.setControllerMetadata({ target, metadata });
+      registry.getControllerMetadata({ target });
+      registry.getRestControllerMetadata({ target });
+      registry.getGrpcControllerMetadata({ target });
+      registry.getRoutes({ target });
+      registry.getRoute({ target, methodName });
+      registry.hasRoutes({ target });
+      registry.addRoute({ target, methodName, configs });
+      registry.getRpcs({ target });
+      registry.getRpc({ target, methodName });
+      registry.hasRpcs({ target });
+      registry.addRpc({ target, methodName, configs });
+      registry.setArtifactMetadata({ target, metadata });
+      registry.getArtifactMetadata({ target });
+      registry.addProvideMetadata({ target, metadata });
+      registry.getProvideMetadata({ target });
+      registry.addDiscoveredArtifact({ target });
+      registry.getDiscoveredArtifacts();
+      registry.clearDiscoveredArtifacts();
+    after: |-
+      registry.models.setMetadata({ target, metadata });
+      registry.models.metadata({ target });
+      registry.models.register({ target, metadata });
+      registry.models.get({ name });
+      registry.models.getBySchema({ schema });
+      registry.models.list();
+      registry.models.get({ name })?.metadata.settings?.authorize;
+      registry.models.authorize.principals({ format });
+      registry.models.authorize.settings({ format });
+      registry.models.relations({ entry });
+      registry.models.keyOf({ modelClass });
+      registry.datasources.setMetadata({ target, metadata });
+      registry.datasources.metadata({ target });
+      registry.datasources.modelClasses({ dataSource });
+      registry.datasources.modelClasses({ dataSource });
+      registry.datasources.models({ dataSource });
+      registry.datasources.schema({ dataSource });
+      registry.datasources.has({ dataSource });
+      registry.repositories.setMetadata({ target, metadata });
+      registry.repositories.metadata({ target });
+      registry.repositories.bind(binding);
+      registry.repositories.binding({ target } | { name });
+      registry.controllers.setMetadata({ target, metadata });
+      registry.controllers.metadata({ target });
+      registry.controllers.rest.metadata({ target });
+      registry.controllers.grpc.metadata({ target });
+      registry.controllers.rest.routes({ target });
+      registry.controllers.rest.route({ target, methodName });
+      registry.controllers.rest.has({ target });
+      registry.controllers.rest.addRoute({ target, methodName, configs });
+      registry.controllers.grpc.rpcs({ target });
+      registry.controllers.grpc.rpc({ target, methodName });
+      registry.controllers.grpc.has({ target });
+      registry.controllers.grpc.addRpc({ target, methodName, configs });
+      registry.artifacts.register({ target, metadata });
+      registry.artifacts.get({ target });
+      registry.artifacts.addProvide({ target, metadata });
+      registry.artifacts.provides({ target });
+      registry.artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } });
+      registry.artifacts.list();
+      registry.artifacts.reset();
+    steps:
+      - "Replace each call with the line at the same position in the second block. The options object is the same, except resolveModelRelations(entry) is models.relations({ entry }). getModelAuthorizeSettings({ name }) has no member of its own: read models.get({ name })?.metadata.settings?.authorize. The compiler lists every call that is left."
+      - "`getModelMetadata({ target })` is `models.metadata({ target })`; `models.get({ name })?.metadata` is the record of the class registered under that name; `models.metadata({ target })` reads the class's own metadata, and an undecorated subclass inherits its parent's record."
+      - "`artifacts.register({ target, metadata: { type: ArtifactTypes.SERVICE } })` registers a discovered class; `setArtifactMetadata` does not. `addDiscoveredArtifact({ target })` is `artifacts.register`: a class is discovered when its options are registered. `metadata.type` is required. To keep existing options, use `artifacts.get({ target }) ?? { type: ArtifactTypes.SERVICE }`; register replaces them."
+      - "In a test that restored the discovered list with addDiscoveredArtifact, read each class's options with artifacts.get and register them again."
+      - "`AuthorizeModelFormats` values unchanged; a non-array/non-record format throws in `models.authorize.principals` and `models.authorize.settings`."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel (and @venizia/ignis) to the release before this one, which has the flat members and no namespaces.
+  data: Nothing stored changes. clearAll(), unchanged, empties models, repository bindings, datasource links.
+
+registry-stores-removed:
+  symbols: [modelRegistry, modelsBySchema, ambiguousSchemas, repositoryBindings, repositoryBindingsByClass, datasourceModels, discoveredArtifacts, ArtifactRegistry.discover]
+  upgrade:
+    before: |-
+      registry.modelRegistry.get(name);
+      registry.modelsBySchema.get(schema);
+      registry.ambiguousSchemas.has(schema);
+      registry.repositoryBindings.get(repositoryClass.name);
+      registry.repositoryBindingsByClass.get(repositoryClass);
+      registry.datasourceModels.get(dataSourceClass);
+      registry.discoveredArtifacts;
+      registry.artifacts.discover({ target });
+    after: |-
+      registry.models.get({ name });
+      registry.models.getBySchema({ schema });
+      registry.models.isShared({ schema });
+      registry.repositories.binding({ name: repositoryClass.name });
+      registry.repositories.binding({ target: repositoryClass });
+      registry.datasources.modelClasses({ dataSource: dataSourceClass });
+      registry.artifacts.list();
+      registry.artifacts.register({ target, metadata });
+    steps:
+      - "Read the namespace member, not the store: stores were public fields, so a read compiles on the old version and is undefined on this one."
+      - "Nothing reads a store. Do not write to one."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel to the release before this one.
+  data: Nothing stored changes.
+
+registry-return-types:
+  symbols: [getAllModels, models.list, getDataSourceModelClasses, datasources.modelClasses]
+  upgrade:
+    before: |-
+      const all: Map<string, IModelRegistryEntry> = registry.getAllModels();
+      all.delete('Account');
+      const owned: Set<TClass<unknown>> = registry.getDataSourceModelClasses({ dataSource: 'PgDataSource' });
+    after: |-
+      const all: ReadonlyMap<string, IModelRegistryEntry> = registry.models.list();
+      registry.models.remove({ name: 'Account' });
+      const owned: Array<TClass<unknown>> = registry.datasources.modelClasses({ dataSource: 'PgDataSource' });
+    steps:
+      - "`models.list()` is a `ReadonlyMap`: `set`, `delete`, `clear` no longer compile. Read only; `models.remove({ name })` and `models.reset()` are for tests."
+      - "`datasources.modelClasses` is a copy, so changing it never changes the registry. Before, `getDataSourceModelClasses` with a string key returned the registry's own `Set`."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel to the release before this one.
+  data: Nothing stored changes.
+
+registry-errors-and-guards:
+  symbols: [MetadataRegistry.getInstance, ModelRegistry.register, DatasourceRegistry.schema, ModelRegistry.relations]
+  upgrade:
+    before: |-
+      // [buildSchema] The model name 'X' is held by two different tables | ...
+      // [RepositoryMetadataMixin][resolveModelRelations] Model declares relations but no relation builder is registered | ...
+      // [getAuthorizeModelPrincipals] Invalid format | [getAuthorizeModelSettings] Invalid format
+      // getInstance() refused a registry made by an older kernel copy only when it had no artifacts
+      registry.registerModel({ target: () => undefined, metadata }); // accepted
+      spyOn(MetadataRegistry.getInstance(), 'buildSchema');
+    after: |-
+      // [DatasourceRegistry][schema] The model name 'X' is held by two different tables | ...
+      // [ModelRegistry][relations] Model declares relations but no relation builder is registered | ...
+      // [ModelAuthorization][principals] Invalid format | [ModelAuthorization][settings] Invalid format
+      // getInstance() refuses a registry that lacks any namespace, naming it: 500, Two versions of @venizia/ignis-kernel are loaded | Missing: controllers
+      registry.models.register({ target: () => undefined, metadata }); // 500: [@model] The target is not a class
+      spyOn(MetadataRegistry.getInstance().datasources, 'schema');
+    steps:
+      - "Update any test or log filter matching the old message prefix. Status codes are unchanged (500)."
+      - "If `getInstance()` throws `Two versions of @venizia/ignis-kernel are loaded`, install one version: a nested second copy is in the install. An older copy can't name it and fails with a `TypeError` such as `getRepositoryBinding is not a function`."
+      - "Spy on the namespace member: IGNIS calls namespaces itself, so a spy or mock on a flat member never fires — the member is gone."
+      - "A class decorator passes only a class. A model with @model is unaffected by the refusal of a non-class."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel to the release before this one.
+  data: Nothing stored changes.
+
+include-read-permission:
+  symbols: [ReadPermissionRegistry, IReadPermissionChecker, AuthorizeReadChecker, extractUserRoles, AuthorizeComponent]
+  upgrade:
+    before: |-
+      // A read with include returned related models without checking read permission on each related model's principal.
+    after: |-
+      // A read with include asks the default enforcer for action 'read' on the principal of every related model at every level of the include, before any SQL runs. Each model is checked once.
+      // Refusal is 403 with code core.authorization.denied and a message like "[include] Authorization denied | action: read | resource: invoice".
+    steps:
+      - "A request that worked before may now get 403: the include check requires a read rule for the principal of every model clients include."
+      - "Add a read rule for the principal of every included model, in the tenant domain when a domainResolver is set."
+      - "A read with no request, such as a background job, is 403 in a scoped frame. Run only such a job in a SYSTEM frame (Execution.run with mode ExecutionModes.SYSTEM and a reason), never a client read."
+      - "A model without a principal in its @model authorize settings is not checked."
+      - "A model reached only by a relation path in a where filter is not checked yet."
+  downgrade:
+    steps:
+      - Pin @venizia/ignis-kernel, @venizia/ignis-connectors and @venizia/ignis to the release before this one.
+  data: Nothing stored changes.
+
+repository-base-constraint:
+  symbols: [IBaseRepository, IRepositoryMixin]
+  upgrade:
+    before: |-
+      override repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts) {
+        return super.repository(target, opts);
+      }
+    after: |-
+      override repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts) {
+        return super.repository(target, opts);
+      }
+    steps:
+      - "Only a class that overrides repository() or implements IRepositoryMixin needs this: change its constraint from Base extends IRepository to Base extends IBaseRepository, imported from the same place."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Change the constraint back to Base extends IRepository, and give every repository you register an entity and getEntity()."
+  data: Nothing stored changes.
+
+http-repository-paths:
+  symbols: [HttpRepository]
+  upgrade:
+    before: |-
+      super({ dataSource, resource: 'products', countPath: 'count', findOnePath: 'find-one' });
+    after: |-
+      super({ dataSource, resource: 'products', paths: { count: 'count', findOne: 'find-one' } });
+    steps:
+      - "Move `countPath`, `findOnePath` and `searchPath` from the constructor options into `paths.count`, `paths.findOne` and `paths.search`."
+      - "In HttpRepository subclasses, replace reads of the protected fields `this.countPath`, `this.findOnePath` and `this.searchPath` with `this.paths.count`, `this.paths.findOne` and `this.paths.search`."
+      - "If you call from JavaScript, check any caller that passed the old option names, because they are ignored silently instead of erroring."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Move `paths.count`, `paths.findOne` and `paths.search` back to the flat options `countPath`, `findOnePath` and `searchPath`, and restore subclass reads of the old protected fields."
+  data: Nothing stored changes.
+
+capability-contracts-no-entity:
+  symbols: [IReadableRepository, ICreatableRepository, IUpdatableRepository, IDeletableRepository, IRestorableRepository, HttpRepository]
+  upgrade:
+    before: |-
+      class TicketRepository extends HttpRepository<TTicket> {
+        describe() {
+          return this.getEntity().name;
+        }
+      }
+    after: |-
+      class TicketRepository extends HttpRepository<TTicket> {
+        describe() {
+          return this.resource;
+        }
+      }
+    steps:
+      - "If a variable typed as one of the five capability interfaces reads `.entity` or calls `getEntity()`, intersect the interface you use with `IRepository` (for example `IReadableRepository<T> & IRepository`), or type it `IPersistableRepository`."
+      - "If code reads `httpRepository.entity` or calls `httpRepository.getEntity()`, drop it; an `HttpRepository` subclass that needs the resource name reads the protected `resource` field. From JavaScript the old reads give `undefined` or throw a `TypeError`."
+      - "Where an `HttpRepository` fills a slot typed `IRepository` or `TClass<IRepository>`, type that slot `IBaseRepository`."
+      - "A class implementing a capability interface may now drop its `entity` and `getEntity()` members; keeping them still compiles, so no change is required there."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-kernel and @venizia/ignis-connectors to the release before this one, and give back `entity` and `getEntity()` to any class that implements a capability interface and dropped them."
+  data: Nothing stored changes.
+
+base-interface-names:
+  symbols: [IBaseRepositoryMetadata]
+  upgrade:
+    before: |-
+      import type { IRepositoryMetadataBase } from '@venizia/ignis-kernel';
+    after: |-
+      import type { IBaseRepositoryMetadata } from '@venizia/ignis-kernel';
+    steps:
+      - "Replace every import and usage of `IRepositoryMetadataBase` with `IBaseRepositoryMetadata`, keeping the existing import from `@venizia/ignis-kernel` or `@venizia/ignis`."
+      - "Run your typecheck."
+  downgrade:
+    steps:
+      - "Rename the type back to `IRepositoryMetadataBase` in code that must compile against the older version; no alias is provided in either direction."
+  data: Nothing stored changes.
+
+unknown-query-operator-is-refused:
+  symbols: [FilterBuilder.toWhere]
+  upgrade:
+    before: |-
+      await repository.find({ filter: { where: { data: { in: 'north', zone: 2 } } } });
+    after: |-
+      await repository.find({ filter: { where: { data: { eq: { in: 'north', zone: 2 } } } } });
+    steps:
+      - "Fix any misspelt operator in a `where`: it is now a 400."
+      - "Where a JSON column is compared with an object whose keys include an operator name, wrap the object in `eq`."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-connectors to the release before this one; the `eq` wrapper keeps working there."
+  data: Nothing stored changes.
+
+winston-exit-on-uncaught:
+  symbols: [WinstonLoggerFactory.defineCustomLogger]
+  upgrade:
+    before: |-
+      setInterval(() => poll(), 1000); // a throw was logged and the process went on
+    after: |-
+      setInterval(() => {
+        try {
+          poll();
+        } catch (error) {
+          logger.error('Poll failed | error: %s', error);
+        }
+      }, 1000);
+    steps:
+      - "Find callbacks and event listeners that can throw with nothing to catch them: such a throw now ends the process with exit code 1."
+      - "Make sure whatever runs the process restarts it after exit code 1."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers to the release before this one."
+  data: Nothing stored changes.
+
+redis-string-append-json:
+  symbols: [IRedisHelper.jStringAppend]
+  upgrade:
+    before: |-
+      await redis.jStringAppend({ key: 'doc', path: '$.name', value: JSON.stringify('bar') });
+    after: |-
+      await redis.jStringAppend({ key: 'doc', path: '$.name', value: 'bar' });
+    steps:
+      - "Remove the `JSON.stringify` (or the hand-written quotes) around the value of every `jStringAppend` call."
+  downgrade:
+    steps:
+      - "Quote the value with `JSON.stringify` again."
+  data: A string appended with a quoted value after the upgrade holds the quotes; fix such values by hand.
+
+postgres-4:
+  symbols: [PostgresJsDriver, "sql.array", Sql, "sql.begin"]
+  upgrade:
+    before: |-
+      sql`select * from t where id = any(${ sql.array(ids) })`
+    after: |-
+      sql`select * from t where id = any(${ ids }::int[])`
+    steps:
+      - "Upgrade the optional peer dependency postgres from ^3.4.9 to ^4.3.0 if your app uses the postgres-js driver (PostgresJsDriver); apps using pg (node-postgres) are not affected."
+      - "Ensure your runtime supports ES-module-only postgres 4 (Node.js 20 or later, Bun, or Cloudflare Workers); CommonJS and Deno builds are removed, and require('postgres') requires Node 20.19 or 22.12 followed by .default."
+      - "Remove all sql.array() calls (which now throw ARRAY_REMOVED) and pass the array directly, adding a cast such as ${ ids }::int[] where the query does not decide the array type."
+      - "Review your app's own raw postgres-js queries for infer: false (the new default, where the server decides every parameter type): outside UTC, a Date written to or compared with a timestamp or date column is read as UTC instead of session local time, and a Date in an expression such as date_trunc('day', ${ date }) needs a cast (${ date }::timestamptz). Set infer: true to keep v3 behaviour."
+      - "Account for stricter transaction and protocol validation: a transaction rolled back by the server rejects with TRANSACTION_ROLLED_BACK, a query that cannot be serialized inside a transaction aborts it, begin outside sql.begin, a reserved connection, or max: 1 rejects with UNSAFE_TRANSACTION, and a NUL character in any protocol string rejects."
+      - "Update direct TypeScript imports to `import postgres, { type Sql } from 'postgres'`, and do not access options on reserved connections (which are now typed as narrower than Sql). PostgresJsDriver.acquire() sets the options itself, so callers using the driver need no change."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis and @venizia/ignis-connectors to the previous release, which accepts postgres 3.4 (^3.4.9), and downgrade postgres to ^3.4.9."
+  data: "No schema migration required. If raw postgres-js queries run outside UTC against timestamp or date columns, verify Date values under infer: false or set infer: true to preserve v3 behaviour."
+
+hono-5:
+  symbols: ["@hono/bun", serveStatic, getConnInfo, matchedRoutes, createMiddleware, defineMiddleware, HonoRequest.json, HonoRequest.matchedRoutes]
+  upgrade:
+    before: |-
+      import { serveStatic } from 'hono/bun';
+      import { createMiddleware } from 'hono/factory';
+
+      const logRoute = createMiddleware(async (c, next) => {
+        const routes = c.req.matchedRoutes;
+        const body = await c.req.json();
+        await next();
+      });
+
+      app.use('/static/*', serveStatic({ root: './public' }));
+    after: |-
+      import { serveStatic } from '@hono/bun';
+      import { defineMiddleware } from 'hono/handler';
+      import { matchedRoutes } from 'hono/route';
+
+      const logRoute = defineMiddleware(async (c, next) => {
+        const routes = matchedRoutes(c);
+        const body = await c.req.json<{ name: string }>();
+        await next();
+      });
+
+      app.use('/static/*', serveStatic({ root: './public' }));
+    steps:
+      - "Upgrade hono to ^5.0.1 and remove or raise any overrides or resolutions entry that pins hono to 4.13.x."
+      - "Confirm the runtime is Bun or Node.js 22.12 or later (hono 5 is ESM-only) and TypeScript moduleResolution is bundler, node16 or nodenext."
+      - "Install the matching @hono/<runtime> package (such as @hono/bun) and move runtime adapter imports from hono/<runtime> to @hono/<runtime>; remove any use of hono/cloudflare-pages."
+      - "Add a type argument to c.req.json<T>() calls or use a validator because c.req.json() now returns Promise<unknown>, and handle string | undefined values from c.req.query() without a key."
+      - "Replace c.req.matchedRoutes with matchedRoutes(c) from hono/route, and replace deprecated createMiddleware from hono/factory with defineMiddleware from hono/handler."
+      - "Remove calls to c.json(undefined), which now throws a TypeError, and update onError handlers that expect non-Error thrown values (now wrapped in an Error with the original value in err.cause)."
+      - "Replace app.fire() with fire() from @hono/service-worker, replace app.mount() with mount() from hono/mount, and rewrite unsupported wildcard routes such as /x*y or /files/*/:name?."
+      - "Review CORS settings if you rely on default cors() Access-Control-Allow-Methods, which now includes QUERY unless allowMethods is set."
+  downgrade:
+    steps:
+      - "Pin the IGNIS packages to the previous release, which accepts hono 4."
+  data: "Signed cookies include the cookie name in the signature in hono 5. Cookies signed by hono 4 fail verification after the upgrade, so users are treated as signed out until the cookie is set again; the signing secret can stay."
+
+not-found-handler-no-log:
+  symbols: [notFoundHandler, notFoundLogger]
+  upgrade:
+    before: |-
+      server.notFound(notFoundHandler({ logger }));
+    after: |-
+      server.use(notFoundLogger({ logger }));
+      server.notFound(notFoundHandler());
+    steps:
+      - "Call notFoundHandler() with no argument."
+      - "To keep the warning line, install notFoundLogger({ logger }) with server.use before the routes. An application on BaseApplication needs nothing: it installs both."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: Nothing stored changes.
+
+auth-service-parsed-body:
+  symbols: [IAuthService.signIn, IAuthService.signUp, IAuthService.changePassword]
+  upgrade:
+    before: |-
+      const SignUpRequestSchema = z.object({ username: z.string(), credential: z.string().trim() });
+      const SignInCredentialSchema = z.string();
+    after: |-
+      const CredentialSchema = z.string().trim();
+      const SignUpRequestSchema = z.object({ username: z.string(), credential: CredentialSchema });
+      const SignInCredentialSchema = CredentialSchema;
+    steps:
+      - "Declare in the route schema every key your service reads: an undeclared key no longer reaches it."
+      - "Give sign-up, sign-in and change-password the same transforms on the identifier and the credential, or none."
+      - "Check stored credentials if a schema already transformed one side only: what sign-up received raw before is now received transformed."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis to the release before this one."
+  data: A credential or identifier stored after the upgrade holds the transformed value; rows stored before hold the raw one.

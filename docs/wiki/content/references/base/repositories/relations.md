@@ -31,7 +31,7 @@ const user = await userRepository.findOne({
 ```
 
 > [!NOTE]
-> An `include` in the filter routes the query through Drizzle's Query API (`connector.query`) instead of the Core API. The `canUseCoreAPI` check in `ReadableRelationalRepository` makes that choice automatically. Core API is ~15-20% faster but skips relations and field selection. See [Performance Optimization](./advanced#performance-optimization).
+> An `include` builds one SQL statement with a Drizzle Core select: main rows plus every related level, with related rows as JSON. A read with `fields` and no `include` is also one Core select. `canUseCoreAPI` in `ReadableRelationalRepository` picks the plain path when a read has neither. See [Performance Optimization](./advanced#performance-optimization).
 
 ## `TInclusion` options
 
@@ -44,6 +44,76 @@ Each element of the `include` array accepts:
 | `shouldSkipDefaultFilter` | `boolean` | `false` | Skip the related model's default filter for this inclusion only |
 
 `scope` takes the same shape as a top-level filter - see the [Filter System](/references/base/filter-system/) reference for every `where` operator.
+
+## How an include is read
+
+### Reading
+
+Each level reads its own table with its own `where`, `order`, `limit` and `offset`. Main table columns are read as in a read without include.
+
+A related record gives one object, or `null` when none. A related list with no rows gives an empty list.
+
+Related values are turned back into what the driver gives for the column, with the exceptions listed below.
+
+### Matching
+
+The database compares the parent's key columns with the child's, all of them when there are several. A null key matches nothing.
+
+### Refusals before any SQL
+
+| Case | Why |
+|---|---|
+| Key lists that are empty or of different lengths | The relation cannot be matched |
+| A key column that belongs to another table object | The relation names a table it does not read |
+| A related table object not registered in the schema, or a second table object with the same name | The relation cannot be told apart |
+| An include through a table that several models share | Hidden columns and the row scope of the related rows are unknown. Give the table one model |
+| More than 100 columns and relations on one level below the main table | Fixed size limit of the statement (the main table has no such limit) |
+| A name that starts with `__ignis_` | The prefix is reserved for IGNIS |
+| A column type that cannot be carried exactly (PostgreSQL) | A wrong value is worse than a refusal |
+
+Rule: register all tables before the first read, and register the exact table object the relation uses. Changing a schema object after its first read is not supported.
+
+### Order
+
+| Order | Guaranteed? |
+|---|---|
+| Plain columns, ascending or descending, on main rows and related rows at every level | Yes |
+| Rows with equal sort values, unless the order has a column that tells them apart | No; any order |
+| An order that is raw SQL, a JSON path, or a node the application built | Not guaranteed on a related level |
+
+Order by a column, not by a position (`order by 3`): a position may mean something else in a read without include. Never change an order node IGNIS built; build a new one.
+
+### Column types (PostgreSQL)
+
+Carried exactly: integers, serial types, boolean, text, varchar, char, uuid, inet, cidr, macaddr, macaddr8, bigint, numeric, date, time, timestamp (with or without time zone), interval, real, double precision, json, jsonb, bytea, enums, Drizzle point, line and binary vector columns, and one-dimensional arrays of integer, smallint, boolean, text, varchar or uuid.
+
+Any other type is refused with the error:
+
+```
+Column '<table>.<column>' has a type that cannot be included exactly.
+```
+
+Fix: do not select that column on related rows, or read it in a separate query.
+
+### SQLite
+
+No column type is refused. Each related value is carried by its stored type (integer, real, text or blob). An integer too large for a safe JavaScript number is an error, as in a plain read. A value that cannot be read back is an error, not a wrong value. A UTF-16 SQLite database is refused for an include.
+
+### Values that differ from a read without include
+
+| Driver | Column or value | In an include | Plain read |
+|---|---|---|---|
+| PGlite | bytea | `Buffer` | `Uint8Array` |
+| PGlite | custom int8 | text | `bigint` |
+| postgres-js | null element of a text array | `null` | the text `"NULL"` |
+| SQLite | -0.0 | `0` | not confirmed |
+
+An application's own driver parsers are not applied to related values. Checked on local libsql, PGlite, pg and postgres-js; other setups were not checked.
+
+### SQLite version
+
+Both ways of keeping a related list's order return the same rows. Window functions came with SQLite 3.25.0 (2018-09-15); the JSON functions an include uses are built in by default from 3.38.0 (2022-02-22). The remote libSQL server used in the checks ran 3.47.0. The version of other remote or embedded SQLite builds is not confirmed.
+
 
 ## Declaring relations on a model
 
@@ -382,7 +452,7 @@ See [Hidden Properties](./advanced#hidden-properties) for the top-level equivale
 |---|---|---|
 | `[FilterBuilder][toInclude] Relation NOT FOUND \| relation: 'x'` | `include` names a relation absent from the model's `relations` array | Check the model's `relations` definition and match the name exactly |
 | `[FilterBuilder][toInclude] Invalid include format \| include: ...` | An `include` element has no `relation` string | Give every include element a `relation` field |
-| `[<Repository>] Schema key mismatch \| Entity name 'X' not found in connector.query` | The model's `TABLE_NAME` doesn't match its schema registration | See [Query Interface Validation](./advanced#query-interface-validation) |
+| `[<Repository>] Schema key mismatch \| Entity name 'X' not found in connector.query` | The model's name (`@model({ name })`, else the class name) doesn't match its schema registration key | See [Query Interface Validation](./advanced#query-interface-validation) |
 
 ## Performance tips
 
@@ -428,6 +498,6 @@ const comments = await commentRepository.find({
 
 - [`packages/filter/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/types.ts) - `TFilter`, `TInclusion`
 - [`packages/kernel/src/base/repositories/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/common/constants.ts) - `RelationTypes`
-- [`packages/connectors/src/relational/postgres/repositories/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/common/types.ts) - `TRelationConfig`
-- [`packages/connectors/src/relational/core/repositories/dialect/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/dialect/filter.ts) - `FilterBuilder` (`resolveRelations`, `toInclude`)
-- [`packages/connectors/src/relational/postgres/repositories/dialect/relation.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/dialect/relation.ts) - `RelationsFactory` re-export; `RelationsFactory.create` (config -> Drizzle `relations()`)
+- [`packages/connectors/src/relational/core/models/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/common/types.ts) - `TRelationConfig`
+- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder` (`resolveRelations`, `toInclude`)
+- [`packages/connectors/src/relational/core/models/relation-factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/relation-factory.ts) - `RelationsFactory.create` (config -> Drizzle `relations()`)

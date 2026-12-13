@@ -60,7 +60,7 @@ const answer = async (opts: { thrown: unknown; nodeEnv: 'production' | 'developm
     throw ApplicationError.fromUnknown({ error: opts.thrown });
   });
   application.onError(middleware.value());
-  application.notFound(notFoundHandler({ logger }));
+  application.notFound(notFoundHandler());
 
   const response = await application.request(new Request('http://ignis.internal/x'), undefined, {
     NODE_ENV: opts.nodeEnv,
@@ -130,7 +130,7 @@ describe('a wrapped value with no usable HTTP status is answered as unexpected',
   });
 });
 
-describe('a wrapped value that carries a valid HTTP status keeps it and its message', () => {
+describe('a wrapped value that carries a valid HTTP status, in production', () => {
   test.each([
     [
       'a 409 statusCode',
@@ -142,7 +142,7 @@ describe('a wrapped value that carries a valid HTTP status keeps it and its mess
       'a 503 statusCode',
       Object.assign(new Error('Upstream is down'), { statusCode: 503 }),
       503,
-      'Upstream is down',
+      'Internal Server Error',
     ],
     [
       'a 404 status (an HTTPException or a client error)',

@@ -1,5 +1,7 @@
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
+import { RetryJitterModes } from '@/modules/retry/common/constants';
+import { RetryUtility } from '@/utilities/retry.utility';
 import type {
   IClock,
   IGetSecretOptions,
@@ -12,6 +14,7 @@ import type {
   TSecretRotationHandler,
   TTimerHandle,
 } from '../common';
+import { ExecutionFrames } from '@/modules/execution';
 
 interface ICacheEntry {
   value: Record<string, string>;
@@ -43,8 +46,6 @@ const TIMEOUT_MAX_MS = 2_147_483_647;
 const MIN_RENEW_DELAY_MS = 1_000;
 // Bounded exponential backoff for the renewal retry loop when Vault is unreachable.
 const BACKOFF_BASE_MS = 1_000;
-// Capped at 31 to keep 2 ** (attempt - 1) inside double range: past ~1024 it overflows to Infinity and clampDelayMs's non-finite branch returns the FLOOR, collapsing a long backoff into a 1/sec retry storm.
-const MAX_BACKOFF_ATTEMPT_EXPONENT = 31;
 
 /** Base for secrets providers: caches bundles for `cacheTtlSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1]. */
 export abstract class AbstractSecretsHelper extends BaseHelper implements ISecretsHelper {
@@ -111,17 +112,24 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
     return fresh.value;
   }
 
-  async get(opts: IGetSecretOptions<string>): Promise<string>;
-  async get<TValue>(opts: IGetSecretOptions<TValue>): Promise<TValue>;
-  async get<TValue = string>(opts: IGetSecretOptions<TValue>): Promise<TValue> {
+  get(opts: { path: string; key: string; defaultValue?: undefined }): Promise<string | undefined>;
+  get<TDefault>(opts: {
+    path: string;
+    key: string;
+    defaultValue: TDefault;
+  }): Promise<string | TDefault>;
+  get(opts: { path: string; key?: undefined }): Promise<Record<string, string>>;
+  get(opts: IGetSecretOptions): Promise<unknown>;
+  async get(opts: IGetSecretOptions): Promise<unknown> {
     const bundle = await this.getBundle({ path: opts.path });
-    const raw = opts.key
-      ? Object.hasOwn(bundle, opts.key)
-        ? bundle[opts.key]
-        : undefined
-      : bundle;
+    const raw =
+      opts.key === undefined
+        ? bundle
+        : Object.hasOwn(bundle, opts.key)
+          ? bundle[opts.key]
+          : undefined;
 
-    return (raw ?? opts.defaultValue) as TValue;
+    return raw ?? opts.defaultValue;
   }
 
   async lease(opts: { path: string; key: string }): Promise<ISecretLease> {
@@ -221,13 +229,18 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
       this.timers.clear(existing);
     }
 
-    const handle = this.timers.set(() => {
-      this.handleRenewal({ key: opts.key }).catch((error) => {
-        this.logger
-          .for(this.armTimer.name)
-          .error('Renewal handler crashed | key: %s | error: %s', opts.key, error);
-      });
-    }, opts.delayMs);
+    const handle = this.timers.set(
+      ExecutionFrames.listener({
+        handler: () => {
+          this.handleRenewal({ key: opts.key }).catch((error) => {
+            this.logger
+              .for(this.armTimer.name)
+              .error('Renewal handler crashed | key: %s | error: %s', opts.key, error);
+          });
+        },
+      }),
+      opts.delayMs,
+    );
     this.timerHandles.set(opts.key, handle);
   }
 
@@ -251,8 +264,14 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
 
     const attempt = (this.backoffAttempts.get(opts.key) ?? 0) + 1;
     this.backoffAttempts.set(opts.key, attempt);
-    const cappedAttempt = Math.min(attempt, MAX_BACKOFF_ATTEMPT_EXPONENT);
-    const delayMs = this.clampDelayMs({ delayMs: BACKOFF_BASE_MS * 2 ** (cappedAttempt - 1) });
+    const delayMs = RetryUtility.computeBackoffDelayMs({
+      attempt,
+      backoff: {
+        initialDelayMs: BACKOFF_BASE_MS,
+        maxDelayMs: TIMEOUT_MAX_MS,
+        jitter: RetryJitterModes.NONE,
+      },
+    });
     this.armTimer({ key: opts.key, delayMs });
   }
 
@@ -339,7 +358,7 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
 
     for (const handler of this.rotateHandlers) {
       try {
-        await handler(event);
+        await ExecutionFrames.root({ task: () => handler(event) });
       } catch (error) {
         logger.error('onRotate handler failed | key: %s | error: %s', event.key, error);
       }
@@ -349,7 +368,9 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
 
     for (const target of targets) {
       try {
-        await target.onSecretRotated({ key: event.key, secret: event.lease.value });
+        await ExecutionFrames.root({
+          task: () => target.onSecretRotated({ key: event.key, secret: event.lease.value }),
+        });
       } catch (error) {
         logger.error('Rotatable failed | key: %s | error: %s', event.key, error);
       }

@@ -1,10 +1,10 @@
 import type { Binding } from '@/helpers/inversion';
-import type { TClass, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplication, TArtifactIndexInput } from '../../applications';
 import type { BaseComponent } from '../../components';
 import type { BaseConfiguration } from '../../configurations';
 import type { IDataSource } from '../../datasources';
-import type { IRepository } from '../../repositories';
+import type { IBaseRepository } from '../../repositories';
 import type { IService } from '../../services';
 
 /** Options of the registration itself, never of the artifact - what the artifact needs goes on its class. */
@@ -27,7 +27,7 @@ export interface IConfigurationMixin {
     target: TClass<Base>,
     opts?: TMixinOpts<Options>,
   ): Binding<Base>;
-  registerConfigurations(): ValueOrPromise<void>;
+  registerConfigurations(): TValueOrPromise<void>;
 }
 
 /** Mixin contract for registering components on the application. */
@@ -36,21 +36,21 @@ export interface IComponentMixin {
     target: TClass<Base>,
     opts?: TMixinOpts<Options>,
   ): Binding<Base>;
-  registerComponents(): ValueOrPromise<void>;
+  registerComponents(): TValueOrPromise<void>;
 }
 
 /** Mixin contract for the application lifecycle hooks of a server and its reported version. */
 export interface IServerConfigMixin {
-  staticConfigure(): ValueOrPromise<void>;
-  preConfigure(): ValueOrPromise<void>;
-  postConfigure(): ValueOrPromise<void>;
-  getApplicationVersion(): ValueOrPromise<string>;
+  staticConfigure(): TValueOrPromise<void>;
+  preConfigure(): TValueOrPromise<void>;
+  postConfigure(): TValueOrPromise<void>;
+  getApplicationVersion(): TValueOrPromise<string>;
 }
 
 /** Mixin contract for registering controllers on the application. */
 export interface IControllerMixin {
   controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-  registerControllers(): ValueOrPromise<void>;
+  registerControllers(): TValueOrPromise<void>;
 }
 
 /** Mixin contract for registering datasources and repositories on the application. */
@@ -59,7 +59,7 @@ export interface IRepositoryMixin {
     target: TClass<Base>,
     opts?: TMixinOpts<Options>,
   ): Binding<Base>;
-  repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
+  repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }
 /** Mixin contract for registering services on the application. */
 export interface IServiceMixin {

@@ -1,6 +1,7 @@
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import type { TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ExecutionModes } from '@venizia/ignis-helpers/core';
 import {
   datasource,
   model,
@@ -8,11 +9,11 @@ import {
   ScopeThrough,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import { isApplicationError } from '@venizia/ignis-helpers/core';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';
@@ -57,6 +58,7 @@ const ProductBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: PRODUCT_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -81,6 +83,7 @@ const VariantBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: VARIANT_TABLE,
   type: 'entity',
   settings: {
     access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) },
@@ -94,6 +97,7 @@ const OptionBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: OPTION_TABLE,
   type: 'entity',
   settings: {
     access: { through: ScopeThrough.of({ entity: OptionBase, relation: 'variant' }) },
@@ -142,7 +146,7 @@ class ThroughSqliteDataSource extends BaseSqliteDataSource<
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 }
 
 let client: Client;
@@ -219,6 +223,22 @@ describe('access.through on SQLite', () => {
     expect(unresolved).toEqual([]);
   });
 
+  test('a system frame leaves a missing parent to the database, not to the scope', async () => {
+    const previous = globalThis.ignisExecutionRunner;
+    globalThis.ignisExecutionRunner = {
+      read: () => ({ mode: ExecutionModes.SYSTEM, reason: 'test', values: {} }),
+      capture: () => ({ values: {} }),
+      run: (run) => run.task(),
+      runFrame: (run) => run.task(),
+    };
+    const [outcome] = await Promise.allSettled([
+      variants.create({ data: { productId: 999, name: 'orphan' } }),
+    ]);
+    globalThis.ignisExecutionRunner = previous;
+
+    expect(outcome).not.toMatchObject({ status: 'rejected', reason: { statusCode: 403 } });
+  });
+
   test('an included relation applies its own through scope', async () => {
     const scoped = await variants.find({
       filter: { include: [{ relation: 'options' }], order: ['id asc'] },
@@ -281,7 +301,7 @@ describe('a write to a through model on SQLite', () => {
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
     const afterUpdate = await variantNames();
 
@@ -325,10 +345,10 @@ describe('upsert on a through model', () => {
 
   const expectDenied = async (task: () => Promise<unknown>) => {
     const before = await variantRows();
-    const error = await RejectionHelper.rejectionOf({ task: task() });
+    const error = await RejectionUtility.rejectionOf({ task: task() });
     const after = await variantRows();
 
-    expect(isApplicationError(error) ? error.statusCode : undefined).toBe(403);
+    expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(403);
     expect(error instanceof Error ? error.message : String(error)).toContain(
       'write refused by the access scope',
     );

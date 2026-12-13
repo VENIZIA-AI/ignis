@@ -94,7 +94,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
       const injectAtIndex0 = injects?.find((entry) => entry.index === 0);
 
       expect(injectAtIndex0).toBeDefined();
-      expect(injectAtIndex0?.key).toBe('datasources.AppSearchDataSource');
+      expect(String(injectAtIndex0?.key)).toBe('datasources.AppSearchDataSource');
       expect(injectAtIndex0?.isOptional).toBe(false);
     });
 
@@ -107,7 +107,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
 
     test('the registered repository binding round-trips model + dataSource', () => {
       const registry = MetadataRegistry.getInstance();
-      const binding = registry.getRepositoryBinding({ name: ProductSearchRepository.name });
+      const binding = registry.repositories.binding({ name: ProductSearchRepository.name });
 
       expect(binding).toBeDefined();
       expect(binding?.model).toBe(ProductDocument);
@@ -135,7 +135,7 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
       expect(schema['Product']).toBeUndefined();
     });
 
-    // `datasourceModels` is keyed by the datasource CLASS NAME, so a same-named class in another
+    // `datasources` also finds the models attached under a string equal to the datasource's name, so a same-named class in another
     // test file merges its models into this one's set - and the whole suite shares one
     // realm-anchored MetadataRegistry. An exact set, not a spot check: a spot check stays green
     // through a merge and leaves the collision to be discovered by whichever assertion the next
@@ -153,9 +153,9 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
     test('both @repository bindings were registered for the dual-schema entity', () => {
       const registry = MetadataRegistry.getInstance();
 
-      expect(registry.getRepositoryBinding({ name: ProductSqlRepository.name })).toBeDefined();
+      expect(registry.repositories.binding({ name: ProductSqlRepository.name })).toBeDefined();
       expect(
-        registry.getRepositoryBinding({ name: ProductDualSearchRepository.name }),
+        registry.repositories.binding({ name: ProductDualSearchRepository.name }),
       ).toBeDefined();
     });
   });
@@ -213,12 +213,12 @@ describe('End-to-end search wiring - dual-schema, @repository, controller factor
       expect(params['filter_by']).toBe('(isActive:=true && title:=`foo`)');
     });
 
-    test('deleteBy with no where falls back to filter-delete (defaultWhere), not truncate', async () => {
+    test('a forced deleteBy with no where deletes by the default filter, not a truncate', async () => {
       const dataSource = new AppSearchDataSource({ name: 'wiring-search-ds-6', config: {} });
       const repositoryInstance = new SprocketSearchRepository(dataSource);
       dataSource.fakeConnector.deleteByFilterResponse = 2;
 
-      const result = await repositoryInstance.deleteBy({ where: {} });
+      const result = await repositoryInstance.deleteBy({ where: {}, options: { force: true } });
 
       expect(result).toEqual({ count: 2, data: null });
       expect(dataSource.fakeConnector.deleteByFilterCalls[0]?.filterBy).toBe('isActive:=true');

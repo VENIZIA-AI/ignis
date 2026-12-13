@@ -28,6 +28,9 @@ const SECRET_KEY_PATTERN = new RegExp(
     '|^(x-)?(api|auth|access|secret|session|csrf|xsrf|vault)-(key|token|secret|id)$',
     '|^(cookie|set-cookie|proxy-authorization|www-authenticate)$',
 
+    // Signed assertions travel in a header such as `x-service-assertion`; the signed value is a bearer credential for its lifetime.
+    '|(^|-)assertion$',
+
     // Named secrets that no suffix rule reaches. An explicit list, never a blanket `*Key` or `code`: those would mask
     // `primaryKey`, `cacheKey` and every status `code`. Cloud and signing keys, session and one-time values, signatures,
     // card and national-id numbers, and the kebab spellings of tokens and secrets (the suffix rules above need a letter or
@@ -76,7 +79,7 @@ const scrubString = (value: string): string => {
     .replace(QUERY_CREDENTIAL_PATTERN, `$1$2=${'[REDACTED]'}`);
 };
 
-/** Kill-switch for local debugging: only the literal `false` disables redaction (fail-closed); read per call so it can be flipped at runtime. Never disable in production. `force` is the caller opting out of the switch: it always masks. */
+/** Kill-switch for local debugging: only the literal `false` disables redaction. It deliberately does not read the other false words (fail-closed). Read per call so it can be flipped at runtime. Never disable in production. `force` is the caller opting out of the switch: it always masks. */
 const isRedactionEnabled = (force?: boolean): boolean =>
   force === true || globalThis.process?.env?.APP_ENV_LOGGER_DO_REDACT !== 'false';
 
@@ -152,7 +155,7 @@ const deepSanitize = (value: unknown, context: TSanitizeContext): unknown => {
   }
 
   if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) {
-    return `[Binary ${(value as ArrayBufferView).byteLength ?? 0} bytes]`;
+    return `[Binary ${value.byteLength ?? 0} bytes]`;
   }
 
   if (depth <= 0) {

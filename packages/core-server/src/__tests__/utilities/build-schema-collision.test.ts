@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test';
+import { afterAll, beforeEach, describe, expect, test } from 'bun:test';
 import { AbstractEntity, type IDataSource, MetadataRegistry } from '@venizia/ignis-kernel';
 
 /** Only its class is registered (never built), so it carries just enough to satisfy `IDataSource`. */
@@ -18,7 +18,7 @@ class SchemaTestDataSource implements IDataSource {
   configure() {}
 }
 
-/** `getModels()` must read straight off the class, never round-trip through the NAME-keyed `modelRegistry`: two `@model` classes resolving to the same key collapse onto one entry, and one datasource silently gets the OTHER's schema and relations at boot, with no error. */
+/** `datasources.models()` reads straight off the class, never through the NAME-keyed `models` registry: a name is one model, so a datasource can only get the schema its own class declares. */
 const buildModelClass = (opts: { name: string; schema: unknown }) => {
   const { name, schema } = opts;
 
@@ -36,7 +36,7 @@ const buildModelClass = (opts: { name: string; schema: unknown }) => {
 
   Object.defineProperty(modelClass, 'name', { value: name });
 
-  MetadataRegistry.getInstance().registerModel({
+  MetadataRegistry.getInstance().models.register({
     target: modelClass,
     metadata: { settings: {} },
   });
@@ -44,34 +44,80 @@ const buildModelClass = (opts: { name: string; schema: unknown }) => {
   return modelClass;
 };
 
-describe('buildSchema - two datasources may own same-named model classes', () => {
+describe('datasources.schema - two datasources own models of the same class name only under different names', () => {
   let registry: MetadataRegistry;
 
   beforeEach(() => {
     registry = MetadataRegistry.getInstance();
   });
 
-  test('each datasource gets ITS OWN schema, not the last-registered same-named one', () => {
+  afterAll(() => {
+    for (const key of ['Shared', 'OrderAlpha', 'OrderBeta', 'Invoice', 'Moved']) {
+      MetadataRegistry.getInstance().models.remove({ name: key });
+    }
+  });
+
+  test("a second class under a name that is held is refused, even for another datasource's models", () => {
+    class HeldAlphaDataSource extends SchemaTestDataSource {}
+    class HeldBetaDataSource extends SchemaTestDataSource {}
+
+    const alpha = buildModelClass({ name: 'Shared', schema: { marker: 'FIRST' } });
+
+    registry.repositories.bind({
+      repository: class HeldAlphaRepository {},
+      model: alpha,
+      dataSource: HeldAlphaDataSource,
+    });
+
+    const take = () => buildModelClass({ name: 'Shared', schema: { marker: 'SECOND' } });
+
+    expect(take).toThrow("The name 'Shared' is held by Shared");
+    expect(registry.datasources.models({ dataSource: HeldBetaDataSource })).toHaveLength(0);
+    expect(registry.datasources.models({ dataSource: HeldAlphaDataSource })[0].schema).toEqual({
+      marker: 'FIRST',
+    });
+  });
+
+  test('datasources.models reads the schema off the class, not off the registry entry of its name', () => {
+    class MovedDataSource extends SchemaTestDataSource {}
+
+    const moved = buildModelClass({ name: 'Moved', schema: { marker: 'AT_REGISTRATION' } });
+    registry.repositories.bind({
+      repository: class MovedRepository {},
+      model: moved,
+      dataSource: MovedDataSource,
+    });
+    Reflect.set(moved, 'schema', { marker: 'ON_THE_CLASS' });
+
+    expect(registry.models.get({ name: 'Moved' })?.schema).toEqual({
+      marker: 'AT_REGISTRATION',
+    });
+    expect(registry.datasources.models({ dataSource: MovedDataSource })[0].schema).toEqual({
+      marker: 'ON_THE_CLASS',
+    });
+  });
+
+  test('each datasource gets ITS OWN schema when the two classes are named apart', () => {
     class SchemaAlphaDataSource extends SchemaTestDataSource {}
     class SchemaBetaDataSource extends SchemaTestDataSource {}
 
-    // Same class name in two modules - the single most likely way this happens.
-    const alphaOrder = buildModelClass({ name: 'Order', schema: { marker: 'ALPHA' } });
-    const betaOrder = buildModelClass({ name: 'Order', schema: { marker: 'BETA' } });
+    // Two modules that would both call it `Order`: each gives its own @model({ name }).
+    const alphaOrder = buildModelClass({ name: 'OrderAlpha', schema: { marker: 'ALPHA' } });
+    const betaOrder = buildModelClass({ name: 'OrderBeta', schema: { marker: 'BETA' } });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class SchemaAlphaOrderRepository {},
       model: alphaOrder,
       dataSource: SchemaAlphaDataSource,
     });
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class SchemaBetaOrderRepository {},
       model: betaOrder,
       dataSource: SchemaBetaDataSource,
     });
 
-    const alphaModels = registry.getModels({ dataSource: SchemaAlphaDataSource });
-    const betaModels = registry.getModels({ dataSource: SchemaBetaDataSource });
+    const alphaModels = registry.datasources.models({ dataSource: SchemaAlphaDataSource });
+    const betaModels = registry.datasources.models({ dataSource: SchemaBetaDataSource });
 
     expect(alphaModels).toHaveLength(1);
     expect(betaModels).toHaveLength(1);
@@ -81,18 +127,18 @@ describe('buildSchema - two datasources may own same-named model classes', () =>
     expect(betaModels[0].schema).toEqual({ marker: 'BETA' });
   });
 
-  test('buildSchema assembles each datasource from its own classes', () => {
+  test('datasources.schema assembles each datasource from its own classes', () => {
     class OnlySchemaAlphaDataSource extends SchemaTestDataSource {}
 
     const alphaOnly = buildModelClass({ name: 'Invoice', schema: { marker: 'ONLY_ALPHA' } });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: class SchemaInvoiceRepository {},
       model: alphaOnly,
       dataSource: OnlySchemaAlphaDataSource,
     });
 
-    const { schema } = registry.buildSchema({ dataSource: OnlySchemaAlphaDataSource });
+    const { schema } = registry.datasources.schema({ dataSource: OnlySchemaAlphaDataSource });
 
     expect(schema.Invoice).toEqual({ marker: 'ONLY_ALPHA' });
   });

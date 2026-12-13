@@ -111,10 +111,10 @@ const DEFAULT_SERVER_OPTIONS: Partial<IServerOptions> = {
 Bind custom server options before registering the component:
 
 ```typescript
-import { SocketIOBindingKeys } from '@venizia/ignis/socket-io';
-import type { ServerOptions } from 'socket.io';
+import { type IServerOptions, SocketIOBindingKeys } from '@venizia/ignis/socket-io';
 
-const customOptions: Partial<ServerOptions> = {
+const customOptions: Partial<IServerOptions> = {
+  identifier: 'notification-server',
   path: '/socket.io',
   cors: { origin: ['https://myapp.com'], methods: ['GET', 'POST'], credentials: true },
   pingTimeout: 60000,
@@ -122,7 +122,7 @@ const customOptions: Partial<ServerOptions> = {
   maxHttpBufferSize: 1e6, // 1MB
 };
 
-this.bind<Partial<ServerOptions>>({ key: SocketIOBindingKeys.SERVER_OPTIONS }).toValue(customOptions);
+this.bind({ key: SocketIOBindingKeys.SERVER_OPTIONS }).toValue(customOptions);
 this.component(SocketIOComponent);
 ```
 
@@ -133,7 +133,7 @@ this.component(SocketIOComponent);
 
 | Binding key | Constant | Type | Required | Default |
 |---|---|---|---|---|
-| `@app/socket-io/server-options` | `SERVER_OPTIONS` | `Partial<ServerOptions>` | No | [Default server options](#default-server-options) |
+| `@app/socket-io/server-options` | `SERVER_OPTIONS` | `Partial<IServerOptions>` | No | [Default server options](#default-server-options) |
 | `@app/socket-io/redis-connection` | `REDIS_CONNECTION` | `IRedisHelper` (`RedisSingleHelper` / `RedisClusterHelper` / `RedisSentinelHelper`) | **Yes** | `null` |
 | `@app/socket-io/authenticate-handler` | `AUTHENTICATE_HANDLER` | `TSocketIOAuthenticateFn` | **Yes** | `null` |
 | `@app/socket-io/validate-room-handler` | `VALIDATE_ROOM_HANDLER` | `TSocketIOValidateRoomFn` | No | `null` |
@@ -220,7 +220,7 @@ executePostStartHooks()  <- 'socket-io-initialize' hook runs:
 // Register a hook, during the binding phase
 application.registerPostStartHook({
   identifier: string,
-  hook: () => ValueOrPromise<void>,
+  hook: () => TValueOrPromise<void>,
 });
 
 // Get the server instance, available only after start
@@ -429,7 +429,7 @@ Reads every binding key from the DI container and validates the required ones.
 | Binding | Validation | Error on failure |
 |---|---|---|
 | `SERVER_OPTIONS` | Optional, merged with defaults via `Object.assign()` | - |
-| `REDIS_CONNECTION` | Must pass `isRedisHelper()` | `"Invalid instance of redisConnection..."` |
+| `REDIS_CONNECTION` | Must pass `AbstractRedisHelper.isRedisHelper()` | `"Invalid instance of redisConnection..."` |
 | `AUTHENTICATE_HANDLER` | Must be a truthy function | `"[DANGER][SocketIOComponent] Invalid authenticateFn to setup io socket server!"` |
 | `VALIDATE_ROOM_HANDLER` | Optional, resolved from the container, `null` coerced to `undefined` | - |
 | `CLIENT_CONNECTED_HANDLER` | Optional, resolved from the container, `null` coerced to `undefined` | - |
@@ -569,28 +569,7 @@ Both handlers parse the payload defensively: `const { rooms = [] } = payload || 
 
 ### Graceful shutdown
 
-Shut down Socket.IO before stopping the application:
-
-```typescript
-override async stop(): Promise<void> {
-  // 1. Shut down Socket.IO (disconnects all clients, closes the IO server, quits Redis)
-  const socketIOHelper = this.get<SocketIOServerHelper>({
-    key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
-    isOptional: true,
-  });
-  if (socketIOHelper) {
-    await socketIOHelper.shutdown();
-  }
-
-  // 2. Disconnect the Redis helper
-  if (this.redisHelper) {
-    await this.redisHelper.disconnect();
-  }
-
-  // 3. Stop the HTTP/Bun server
-  await super.stop();
-}
-```
+The component registers a post-stop hook once its helper is ready, so `shutdown()` runs by itself during `stop()` and you do not call it. The hook runs among the post-stop hooks, after those registered before the server started, and always before the server cuts the connections still open; `stop()` waits for it. A Socket.IO client is disconnected by the server with reason `io server disconnect` at once, and the helper quits its own Redis clients. The component's hook runs once per application, and `socketIOHelper.shutdown()` is idempotent, so an app that also calls it itself on stop can keep the call; removing it is optional.
 
 `socketIOHelper.shutdown()` runs the 4 steps under [Shutdown](#shutdown) above. `clientHelper.shutdown()` does the client-side equivalent: remove listeners, disconnect if connected, reset state.
 
@@ -645,11 +624,11 @@ interface ISocketIOClientOptions {
   module?: typeof import('socket.io-client');
 
   // Lifecycle callbacks (all optional)
-  onConnected?: () => ValueOrPromise<void>;
-  onDisconnected?: (reason: string) => ValueOrPromise<void>;
-  onError?: (error: Error) => ValueOrPromise<void>;
-  onAuthenticated?: () => ValueOrPromise<void>;
-  onUnauthenticated?: (message: string) => ValueOrPromise<void>;
+  onConnected?: () => TValueOrPromise<void>;
+  onDisconnected?: (reason: string) => TValueOrPromise<void>;
+  onError?: (error: Error) => TValueOrPromise<void>;
+  onAuthenticated?: () => TValueOrPromise<void>;
+  onUnauthenticated?: (message: string) => TValueOrPromise<void>;
 }
 
 // Socket connection options (extends socket.io-client's SocketOptions)
@@ -658,7 +637,7 @@ interface IOptions extends SocketOptions {
   extraHeaders: Record<string, string>;
 }
 
-type TSocketIOEventHandler<T = unknown> = (data: T) => ValueOrPromise<void>;
+type TSocketIOEventHandler<T = unknown> = (data: T) => TValueOrPromise<void>;
 
 type TSocketIOClientState = TConstValue<typeof SocketIOClientStates>;
 // Resolves to: 'unauthorized' | 'authenticating' | 'authenticated'
@@ -680,14 +659,14 @@ interface IHandshake {
   auth: { [key: string]: unknown };
 }
 
-type TSocketIOAuthenticateFn = (args: IHandshake) => ValueOrPromise<boolean>;
+type TSocketIOAuthenticateFn = (args: IHandshake) => TValueOrPromise<boolean>;
 
 type TSocketIOValidateRoomFn = (opts: {
   socket: IOSocket;
   rooms: string[];
-}) => ValueOrPromise<string[]>;
+}) => TValueOrPromise<string[]>;
 
-type TSocketIOClientConnectedFn = (opts: { socket: IOSocket }) => ValueOrPromise<void>;
+type TSocketIOClientConnectedFn = (opts: { socket: IOSocket }) => TValueOrPromise<void>;
 
 // Extended ServerOptions with identifier
 interface IServerOptions extends ServerOptions {

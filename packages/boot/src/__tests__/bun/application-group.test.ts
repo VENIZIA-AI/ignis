@@ -70,6 +70,16 @@ describe('the application group', () => {
       }),
     ).toThrow(/ignore is not an array of string literals/);
   });
+
+  test('a build refuses an ignore list that mixes literals and names', () => {
+    expect(() =>
+      IgnisArtifactsPlugin.rewriteGroups({
+        filePath: GROUPS_FILE,
+        source:
+          "import { ArtifactGroup } from '@venizia/ignis-kernel';\nconst pattern = 'services/**';\nexport const Own = ArtifactGroup.application({ ignore: ['models/**', pattern] });\n",
+      }),
+    ).toThrow(/ignore is not an array of string literals/);
+  });
 });
 
 describe('the auto module\x27s root', () => {

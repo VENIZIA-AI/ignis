@@ -57,7 +57,7 @@ throw getError({
 });
 ```
 
-Any key `getError` does not model rides into `extra`. That's how a throw site attaches context the framework knows nothing about. The response renders `extra` through the same redaction as the log line (secret-shaped keys read `[REDACTED]`, a cycle reads `[Circular]`, a BigInt becomes text), and in production a server error (5xx) carries no `extra` at all except the correlation ids `requestId` and `upstreamRequestIds`: the log has the rest, a client has no use for it. Outside production it is kept, masked. The `message` of an intentional error is returned as written, so never interpolate a secret or a connection string into it.
+Any key `getError` does not model rides into `extra`. That's how a throw site attaches context the framework knows nothing about. The response renders `extra` through the same redaction as the log line (secret-shaped keys read `[REDACTED]`, a cycle reads `[Circular]`, a BigInt becomes text), and in production a server error (5xx) carries no `extra` at all except the correlation ids `requestId` and `upstreamRequestIds`: the log has the rest, a client has no use for it. Outside production it is kept, masked. The `message` of an intentional 4xx error is returned as written, so never interpolate a secret or a connection string into it. Outside the development environments (`local`, `debug`, `development`, `dev`, `sit`) a 5xx answers `Internal Server Error` with its status and `normalized.code`; the thrown message stays in the log. A `statusCode` outside 400-599 answers 500.
 
 > [!NOTE]
 > The trade-off: a **misspelling** rides the same path. `getError({ message, statuscode: 503 })` compiles. `statusCode` stays `400`, and `503` sits in `extra.statuscode`. The framework can't tell your context from your typo - spell option keys carefully.
@@ -219,7 +219,7 @@ The global middleware already converts constraint violations for you (see [Choos
   "statusCode": 400,
   "normalized": {
     "text": "Unique constraint violation\nDetail: Key (email)=(test@example.com) already exists.\nTable: User\nConstraint: UQ_User_email",
-    "code": "core.system_error",
+    "code": "core.database.unique_violation",
     "args": {}
   },
   "requestId": "abc123",
@@ -238,7 +238,7 @@ In production the message is the **base message only**. `Detail:` (which echoes 
 {
   "message": "Unique constraint violation",
   "statusCode": 400,
-  "normalized": { "text": "Unique constraint violation", "code": "core.system_error", "args": {} },
+  "normalized": { "text": "Unique constraint violation", "code": "core.database.unique_violation", "args": {} },
   "requestId": "abc123",
   "details": { "url": "http://localhost:3000/users", "path": "/users" }
 }
@@ -275,7 +275,7 @@ IGNIS wires a built-in handler by default. `AppErrorMiddleware` from `@venizia/i
 
 ```typescript
 import { BaseApplication } from '@venizia/ignis';
-import { HTTP, isApplicationError, MessageCode } from '@venizia/ignis-helpers';
+import { ApplicationError, HTTP, MessageCode } from '@venizia/ignis-helpers';
 
 export class Application extends BaseApplication {
   override setupMiddlewares(): void {
@@ -289,9 +289,9 @@ export class Application extends BaseApplication {
       // Log all errors
       this.logger.error('[%s] Error | %s', requestId, error);
 
-      // Handle known application errors - isApplicationError(), never `instanceof
+      // Handle known application errors - ApplicationError.isApplicationError(), never `instanceof
       // ApplicationError` (unreliable across package boundaries)
-      if (isApplicationError(error)) {
+      if (ApplicationError.isApplicationError(error)) {
         // `statusCode` is a plain number, so build the Response directly instead of casting it
         // to the narrower status union that `context.json` accepts.
         return Response.json(

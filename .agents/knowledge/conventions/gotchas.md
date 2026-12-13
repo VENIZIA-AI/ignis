@@ -17,7 +17,7 @@ tags: [conventions, gotchas, debugging]
 - [A purity verdict can change with the Bun version, and a waiver is exact both ways](#a-purity-verdict-can-change-with-the-bun-version-and-a-waiver-is-exact-both-ways)
 - [`bun update` rewrites peerDependencies floors, not only devDependencies](#bun-update-rewrites-peerdependencies-floors-not-only-devdependencies)
 - [Kernel state is realm-anchored, so never reach for `instanceof` across packages](#kernel-state-is-realm-anchored-so-never-reach-for-instanceof-across-packages)
-- [The PGlite pin lives in the root package.json](#the-pglite-pin-lives-in-the-root-packagejson)
+- [One PGlite version for the whole workspace](#one-pglite-version-for-the-whole-workspace)
 - [RedisClusterHelper deliberately skips buildDefaultOpts](#redisclusterhelper-deliberately-skips-builddefaultopts)
 - [Every constructor parameter needs @inject](#every-constructor-parameter-needs-inject)
 - [An error catalog code must be a literal, not MessageCode.build()](#an-error-catalog-code-must-be-a-literal-not-messagecodebuild)
@@ -34,7 +34,7 @@ tags: [conventions, gotchas, debugging]
 - [A self-refreshing cache must gate its retry on the last attempt, not the last success](#a-self-refreshing-cache-must-gate-its-retry-on-the-last-attempt-not-the-last-success)
 - [A const-value alias without the empty intersection widens to string](#a-const-value-alias-without-the-empty-intersection-widens-to-string)
 - [bun-types 1.4 types binary data as typed arrays and DataView, never a bare ArrayBufferView](#bun-types-14-types-binary-data-as-typed-arrays-and-dataview-never-a-bare-arraybufferview)
-- [Four transitive advisories stay by decision - do not "fix" them with an override](#four-transitive-advisories-stay-by-decision---do-not-fix-them-with-an-override)
+- [Some transitive advisories stay by decision - do not "fix" them with an override](#some-transitive-advisories-stay-by-decision---do-not-fix-them-with-an-override)
 - [A middleware never reads a request body it does not own](#a-middleware-never-reads-a-request-body-it-does-not-own)
 - [Outside development, only the request spy's JSON check parses a body](#outside-development-only-the-request-spys-json-check-parses-a-body)
 - [Under `path.isStrict: false`, a route declared with a trailing slash is unreachable](#under-pathisstrict-false-a-route-declared-with-a-trailing-slash-is-unreachable)
@@ -99,9 +99,9 @@ Traps worth knowing before you hit them yourself. Look for yours here first.
 **Dependencies and pinning**
 
 - [`bun update` rewrites peerDependencies floors](#bun-update-rewrites-peerdependencies-floors-not-only-devdependencies)
-- [The PGlite pin lives in the root `package.json`](#the-pglite-pin-lives-in-the-root-packagejson)
+- [One PGlite version for the whole workspace](#one-pglite-version-for-the-whole-workspace)
 - [`RedisClusterHelper` deliberately skips `buildDefaultOpts`](#redisclusterhelper-deliberately-skips-builddefaultopts)
-- [Four transitive advisories stay by decision](#four-transitive-advisories-stay-by-decision---do-not-fix-them-with-an-override)
+- [Some transitive advisories stay by decision](#some-transitive-advisories-stay-by-decision---do-not-fix-them-with-an-override)
 
 **Correctness and security**
 
@@ -165,8 +165,7 @@ the probe matches the **bundled text**, not the import graph, so a node global s
 list, so the bare `'fs'` spelling is caught alongside `'node:fs'`.
 
 Anything needing a filesystem, a real cwd, or the environment is a method the kernel leaves empty and
-core's `ServerApplication` overrides - `getProjectRoot` and `getDefaultAsyncContextEnabled` (which
-gates `hono/context-storage`, hence `node:async_hooks`). Add the override, do not reach for `process`
+core's `ServerApplication` overrides - `getProjectRoot`. What needs `node:async_hooks` (the execution runner) lives in core-server. Add the override, do not reach for `process`
 in the kernel. Address resolution is not a seam at all: `host`/`port` live on `ServerApplication`
 only, since a host with no socket has no use for either.
 
@@ -250,7 +249,7 @@ The probe spawns the `bun` on `PATH`, so the bundler's own bugs are part of the 
 1.4.0 emitted `connectors/postgres/supabase` under `--target=browser` with the `drizzle-orm/supabase`
 re-exports listed but unbound, and the row was waived as impure; Bun 1.4.1 binds them, and the same
 waiver failed a connectors release with "STALE WAIVER" because the workflow then installed
-`bun-version: latest`; the release workflow now pins `'1.4.4'` and `ci.yml` installs `latest`. Before a
+`bun-version: latest`; every workflow now pins `'1.4.5'`. Before a
 release, run `make purity-<package>` on the Bun version the release workflow pins, and when a waiver goes stale, delete it rather than loosening the gate.
 
 ## `bun update` rewrites peerDependencies floors, not only devDependencies
@@ -272,8 +271,8 @@ consumer to buy a guarantee it only half provides. Two copies are made harmless 
 
 Two copies happen without anyone changing a package: each consumer pins a range, and the day those
 ranges stop intersecting a package manager installs a nested second copy rather than failing. Nothing
-throws - `@repository` writes into one copy's `datasourceModels` while `discoverSchema()` reads the
-other's, `buildSchema()` returns `{}`, and every query fails for a reason that points nowhere near
+throws - `@repository` writes into one copy's `datasources` registry while `discoverSchema()` reads the
+other's, `datasources.schema()` returns `{}`, and every query fails for a reason that points nowhere near
 the cause.
 
 So every cross-package singleton resolves through `SingletonRealm.resolve`
@@ -297,30 +296,27 @@ six.
 
 Anchoring cannot save class identity - two copies are two classes, and `instanceof` between them is
 `false`. `@repository`'s first-parameter check used to be exactly that, and rejected a valid
-repository at import time. It now reads a `Symbol.for` brand through `isDataSourceClass`, the same
-move `isApplicationError` already makes for `ApplicationError`, and `isRedisHelper` for the
+repository at import time. It now reads a `Symbol.for` brand through `DataSourceRoot.isDataSourceClass`, the same
+move `ApplicationError.isApplicationError` already makes for `ApplicationError`, and `AbstractRedisHelper.isRedisHelper` for the
 `redisConnection` binding the socket.io and websocket components validate. A browser tab and its
 Worker are separate realms and still get one registry each, which is correct - they run separate
 applications.
 
-The same rule holds in helpers, which has no `SingletonRealm`: `LoggerFactory`'s provider and level, `applicationEnvironment`
+The same rule holds in helpers, which has no `SingletonRealm`: `LoggerFactory`'s provider and level, `AppEnvs`
 and `ModuleUtility`'s registry each live in a `globalThis` slot keyed `Symbol.for('ignis:<name>')` (2026-09-06;
 two of the three were bare module instances before, and a consumer's `AppEnvs.set()` in one copy was invisible to
 the other). A new module-level singleton in helpers follows the same shape, and its test loads the module
 twice through `require` plus `delete require.cache[path]` - a `?query` import does not give Bun a second copy.
 
 The brand goes where the check looks: `static readonly [BRAND] = true` when the check receives a
-CLASS (`isDataSourceClass`), an instance field when it receives an INSTANCE (`isRedisHelper`).
+CLASS (`DataSourceRoot.isDataSourceClass`), an instance field when it receives an INSTANCE (`AbstractRedisHelper.isRedisHelper`).
 
-## The PGlite pin lives in the root package.json
+## One PGlite version for the whole workspace
 
-The root `package.json` carries `"overrides": { "@electric-sql/pglite": "0.5.8" }`, an exact version,
-repository-wide. It looks like something to relax or delete. It is not.
-
-Pinning it in one package alone forks `drizzle-orm` into two Bun store entries, because Bun keys a
-store entry by resolved peer set and PGlite is one of Drizzle's optional peers. Two entries break
-Drizzle type identity across a package boundary. `examples/browser-bff` does not install without the
-override.
+PGlite is one of Drizzle's optional peers, and Bun keys a store entry by the resolved peer set: two
+PGlite versions in the lockfile fork `drizzle-orm` into two entries, and Drizzle's types stop matching
+across a package boundary. The root `package.json` pinned one version with `overrides` until
+2026-11-27; the manifests now resolve to one version without it. If two appear, pin it there again.
 
 ## RedisClusterHelper deliberately skips buildDefaultOpts
 
@@ -439,7 +435,7 @@ pool at import cannot leak into a build.
 it reaches (`BaseHelper`, the logger, `env`) into lazy `__esm` initializers, and the `export *`
 barrel never calls the initializer for `env/app-env` - a bundle of
 `import { Environment } from '@venizia/ignis-helpers'` printed `undefined` for `Environment`,
-`applicationEnvironment` and `LoggerFactory`, and every compiled example crashed at import. Import
+`AppEnvs` and `LoggerFactory`, and every compiled example crashed at import. Import
 our own modules statically; keep optional peers behind `ModuleUtility.load`. Guard:
 `packages/helpers/src/__tests__/env/bundle-safe-reads.test.ts` bundles the barrel with the
 `bun build` CLI in a subprocess and reads the exports back.
@@ -488,7 +484,7 @@ The two ways to get it wrong are opposites, which is the whole trap:
   `warn` naming the route and the environment - because it cannot know whether the port is
   reachable, and on a cluster-internal one this is often the right call.
 - **A blank `secretKey`** fails CLOSED: `isStatsAuthorized` refuses every request. Routing that read
-  through `ParseUtility.blankToUndefined` would therefore turn a locked route into an open one, the opposite of
+  through `Parser.blankToUndefined` would therefore turn a locked route into an open one, the opposite of
   what that helper buys everywhere else.
 
 The closed-by-default shape is `stats: { enable: Boolean(secretKey), secretKey }` - a host with no
@@ -503,7 +499,7 @@ key never mounts the route, and nothing depends on `NODE_ENV`.
   1.4.1 with a two-class fixture: plain build and `--compile` without minify keep `X`,
   `--minify-syntax` and `--compile --minify-syntax` still produce `X_1`. `--keep-names` does not
   help. Keys and scopes built from `Class.name` stay consistent with each other; a literal
-  `'services.X'` does not. Build keys with `BindingKeys.build({ namespace, key: X.name })`, never
+  `'services.X'` does not. Build keys with `BindingKeys.build<X>({ namespace, key: X.name })`, never
   from a string. `--minify` (identifiers) turns names into `Aw`/`Iw` - use
   `--minify-whitespace --minify-syntax`.
 - If the bundle holds two copies of helpers (two installed versions), `LoggerFactory` keeps the provider
@@ -522,7 +518,7 @@ A short-lived `DomainHierarchyStore` in `core-server`'s casbin enforcer shipped 
 
 ## A const-value alias without the empty intersection widens to string
 
-A `static readonly X = 'a'` member has a *widening* literal type. `Extract<ValueOf<T>, ...>` passes
+A `static readonly X = 'a'` member has a *widening* literal type. `Extract<TValueOf<T>, ...>` passes
 it through unchanged, so before 2026-10-09 a `TConstValue` value became `string` in an object
 literal, a `let`, an inferred generic, or an unannotated method return. That once turned
 `AuthorizationPolicyBuilder.grant()`'s `effect` into `string`, which was patched with an explicit
@@ -533,7 +529,7 @@ return type before the alias was fixed.
   looks redundant and is not.
 - `Extract<...> & {}` was chosen over a template literal (`` `${Extract<..., string>}` ``): the
   template form leaves numbers widening, and in generic code is not assignable back to
-  `Extract<ValueOf<T>, ...>`.
+  `Extract<TValueOf<T>, ...>`.
 - The cost: a generic inferred from such a value keeps the union, so `expect(value).toBe(aString)`
   fails to compile. Widen the generic (`expect<string>(value)`), as the fixed IGNIS tests do.
 - A consumer that declares its own copy of these aliases (a frontend framework's kernel does) does not get
@@ -547,15 +543,11 @@ declares `data: string | ArrayBufferView | ArrayBuffer` (`IWebSocket.send`, `IBu
 core-server fails to build. Mirror Bun with concrete types: `string | ArrayBuffer | SharedArrayBuffer |
 Uint8Array | DataView`. Narrowing a parameter keeps older bun-types assignable (contravariance).
 
-## Four transitive advisories stay by decision - do not "fix" them with an override
+## Some transitive advisories stay by decision - do not "fix" them with an override
 
-`bun audit` reports `decode-uri-component` (now through `query-string`, no longer through `minio`, which
-`@venizia/ignis-helpers` dropped with `MinioHelper`; `stream-json` went with it) and `esbuild`/`vite` 5 under
-`vitepress` and `drizzle-kit`. The patched release of `decode-uri-component` is ESM-only while its
-consumer uses `require()`. A workspace-wide
-`esbuild` override forces `vite` 5 onto an esbuild it does not support, and `vitepress` 1.6.4 is the
-latest and pins `vite` 5. All four are dev-server or self-built-input exposures; the changelog
-`2026-09-04-dependency-floors-raised` carries the reasoning. A new advisory beyond these six is a real finding.
+`bun audit` still reports packages that a dependent's range holds back; the list lives in the maintainers'
+private report. A workspace-wide override forces a dependent onto a version it does not support. Refresh
+what the ranges allow with `bun audit fix`; compare what is left with the report before calling it new.
 
 ## A middleware never reads a request body it does not own
 
@@ -604,7 +596,7 @@ silently replaced by a `$ref` to the first.
 ## The model says what the server stamps
 
 The CRUD factory reads `settings.properties.stamped` from the model metadata and falls back to
-`AuditFields.SCHEME_SET`. A search document is stamped by nothing, so its model declares `stamped: []`
+`AuditFields.values()`. A search document is stamped by nothing, so its model declares `stamped: []`
 to keep a writable `createdAt`.
 
 ## Only tsconfig.json stays at a project root

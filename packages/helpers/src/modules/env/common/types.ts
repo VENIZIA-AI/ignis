@@ -1,4 +1,6 @@
-/** Options of `get` that run a `transform` over the raw value; `defaultValue` applies when the value is absent or the transform answers null or undefined. */
+import type { TNullable } from '@/common/types';
+
+/** Options of `get` that run a `transform` over the raw value; `defaultValue` applies when the value is unset or blank, without calling `transform`, or when `transform` answers null or undefined. */
 export interface IApplicationEnvironmentTransformOptions<R> {
   transform: (raw: string | undefined) => R;
   defaultValue?: R;
@@ -6,7 +8,7 @@ export interface IApplicationEnvironmentTransformOptions<R> {
 
 /** A `transform` that may answer null or undefined, with the `defaultValue` that then applies: the read answers `R`. */
 export interface IApplicationEnvironmentDefaultedTransformOptions<R> {
-  transform: (raw: string | undefined) => R | null | undefined;
+  transform: (raw: string | undefined) => TNullable<R>;
   defaultValue: R;
 }
 
@@ -14,10 +16,11 @@ export interface IApplicationEnvironmentDefaultedTransformOptions<R> {
 export interface IApplicationEnvironment {
   get(key: string): string | undefined;
   get(key: string, opts: { defaultValue: string }): string;
+  /** A transform that may answer nothing, with the `defaultValue` that then applies: the `defaultValue` fixes `R`. */
   get<R>(key: string, opts: IApplicationEnvironmentDefaultedTransformOptions<R>): R;
-  // oxlint-disable-next-line typescript/unified-signatures -- one union parameter infers `R` from the transform alone (`number | undefined`); two overloads let the `defaultValue` fix `R`
+  /** What the transform makes of the raw string: `R` is inferred from the transform. */
   get<R>(key: string, opts: IApplicationEnvironmentTransformOptions<R>): R;
   getRequired(key: string): string;
-  getRequired<R>(key: string, opts: { transform: (raw: string) => R | null | undefined }): R;
+  getRequired<R>(key: string, opts: { transform: (raw: string) => TNullable<R> }): R;
   set(key: string, value: string | undefined): void;
 }

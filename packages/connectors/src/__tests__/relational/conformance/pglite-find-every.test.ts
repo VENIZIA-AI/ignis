@@ -3,12 +3,13 @@ import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteCRUDRepository } from '@/relational/postgres/repositories';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { datasource, model, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, pgTable, primaryKey, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import type { IFindEveryHarness } from './find-every-conformance';
 import { runFindEveryConformance } from './find-every-conformance';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const ITEMS = 'pglite_find_every_items';
 const COMPOSITE = 'pglite_find_every_composite';
@@ -30,6 +31,7 @@ const compositeTable = pgTable(
 let currentTenant = 'a';
 
 @model({
+  name: ITEMS,
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
@@ -38,31 +40,34 @@ let currentTenant = 'a';
   },
 })
 class ScopedItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { query: { limit: { max: 20_000 } } } })
+@model({
+  name: `${ITEMS}_OpenItem`,
+  type: 'entity',
+  settings: { query: { limit: { max: 20_000 } } },
+})
 class OpenItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { query: { limit: { max: 3 } } } })
+@model({ name: `${ITEMS}_CappedItem`, type: 'entity', settings: { query: { limit: { max: 3 } } } })
 class CappedItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity', settings: { properties: { hidden: ['id'] } } })
+@model({
+  name: `${ITEMS}_HiddenKeyItem`,
+  type: 'entity',
+  settings: { properties: { hidden: ['id'] } },
+})
 class HiddenKeyItem extends BasePostgresEntity<typeof itemsTable> {
-  static override TABLE_NAME = ITEMS;
   static override schema = itemsTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: COMPOSITE, type: 'entity' })
 class CompositeItem extends BasePostgresEntity<typeof compositeTable> {
-  static override TABLE_NAME = COMPOSITE;
   static override schema = compositeTable;
 }
 
@@ -85,7 +90,7 @@ class FindEveryDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
   }
 }
 
-const client = new PGlite();
+const client = EmptyPGlite.create();
 const dataSource = new FindEveryDataSource({ client });
 
 beforeAll(async () => {

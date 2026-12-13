@@ -2,6 +2,17 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
+import type { TConstValue } from '../linters/rules/common';
+
+/** What a ledger line expects of the candidate test under the mutant. */
+export class CandidateExpectations {
+  static readonly RED = 'red';
+  static readonly VACUOUS = 'vacuous';
+}
+
+/** One of `CandidateExpectations`. */
+export type TCandidateExpectation = TConstValue<typeof CandidateExpectations>;
+
 /**
  * Replays the mutation proof of the trim-tests method. A ledger line says: "this test (the
  * candidate) is redundant because that test (the survivor) already catches the same break". The
@@ -47,7 +58,7 @@ export interface ILedgerLine {
    *
    * @default 'red'
    */
-  expectCandidate?: 'red' | 'vacuous';
+  expectCandidate?: TCandidateExpectation;
   secondMutant?: IMutant | IMutant[];
 }
 
@@ -67,10 +78,15 @@ export interface ILedgerResult {
   problem?: string;
 }
 
+const CANDIDATE_EXPECTATIONS: ReadonlySet<string> = new Set([
+  CandidateExpectations.RED,
+  CandidateExpectations.VACUOUS,
+]);
+
 const TEST_TIMEOUT_MILLISECONDS = 300_000;
 
 /** The one place this tool builds an `Error`: `getError` would make dev-configs depend on inversion, which depends on dev-configs. */
-// eslint-disable-next-line venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
+// eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
 const replayError = (message: string): Error => new Error(message);
 
 /** The nearest folder at or above the test file that holds a `package.json`: where `bun test` runs. */
@@ -96,7 +112,7 @@ const packageDirectoryOf = (opts: { root: string; file: string }): string => {
 const runIsRed = (opts: { root: string; file: string; name?: string }): boolean => {
   const directory = packageDirectoryOf({ root: opts.root, file: opts.file });
   const target = join(opts.root, opts.file).slice(directory.length + 1);
-  const args = ['test', target, ...(opts.name ? ['-t', opts.name] : [])];
+  const args = ['test', target, '--max-concurrency=6', ...(opts.name ? ['-t', opts.name] : [])];
   const result = spawnSync('bun', args, {
     cwd: directory,
     encoding: 'utf8',
@@ -216,6 +232,15 @@ export class TestMutateCheck {
     const scratch = opts.scratch ?? join(root, '.agents/local/tmp');
     const results: ILedgerResult[] = [];
 
+    // Every line first: a typo in the last one must not cost the test runs of the others.
+    for (const { id, expectCandidate } of opts.ledger.mutants) {
+      if (expectCandidate !== undefined && !CANDIDATE_EXPECTATIONS.has(expectCandidate)) {
+        throw replayError(
+          `[test-mutate][${id}] unknown expectCandidate '${expectCandidate}' | expected: ${[...CANDIDATE_EXPECTATIONS].join(', ')}`,
+        );
+      }
+    }
+
     for (const line of opts.ledger.mutants) {
       const { survivorRed, candidateRed } = withMutants({
         root,
@@ -228,17 +253,17 @@ export class TestMutateCheck {
         }),
       });
       const result: ILedgerResult = { id: line.id, survivorRed, candidateRed, ok: true };
-      const expectation = line.expectCandidate ?? 'red';
+      const expectation = line.expectCandidate ?? CandidateExpectations.RED;
 
       if (!survivorRed) {
         result.ok = false;
         result.problem =
           'the survivor stayed green under the mutant: it does not cover the behaviour';
-      } else if (expectation === 'red' && !candidateRed) {
+      } else if (expectation === CandidateExpectations.RED && !candidateRed) {
         result.ok = false;
         result.problem =
           'the candidate stayed green under the mutant: record it as vacuous with a second mutant, or pick a mutant it checks';
-      } else if (expectation === 'vacuous') {
+      } else if (expectation === CandidateExpectations.VACUOUS) {
         if (!line.secondMutant) {
           result.ok = false;
           result.problem = 'a vacuous line needs a secondMutant';

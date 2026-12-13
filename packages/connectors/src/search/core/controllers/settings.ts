@@ -1,16 +1,18 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { Sorts } from '@venizia/ignis-filter';
 import { RequestFilterGuard } from '@venizia/ignis-kernel';
 import type { TInjected, TInjectMap, TRouteContext } from '@venizia/ignis-kernel';
 import type { Env } from 'hono';
 import { SearchFieldTypes } from '@/search/core/models';
 import { SearchEngineParams } from './engine-params';
-import type { ISearchQueryDialect, TSearchInput } from '@/search/core/repositories/common';
+import type {
+  ISearchQueryDialect,
+  TSearchInput,
+  TTranslatableSearchInput,
+} from '@/search/core/repositories/common';
 import { SearchInputSchema, SearchModes } from '@/search/core/repositories/common';
-
-type TNonRawInput = Exclude<TSearchInput, { mode: typeof SearchModes.RAW }>;
 
 /** `ISearchQuerySettings` with its names as plain strings: what the build-time and per-request checks read, whatever the document. */
 export interface ISearchLooseSettings {
@@ -27,7 +29,7 @@ export interface ISearchSourceOptions<
   Inject extends TInjectMap,
 > {
   context: TRouteContext<RouteEnv>;
-  input: TNonRawInput & TExtra;
+  input: TTranslatableSearchInput & TExtra;
   injected: TInjected<Inject>;
 }
 
@@ -36,7 +38,7 @@ export type TSearchLooseFunction<
   RouteEnv extends Env = Env,
   TExtra extends object = {},
   Inject extends TInjectMap = {},
-> = (opts: ISearchSourceOptions<RouteEnv, TExtra, Inject>) => ValueOrPromise<unknown>;
+> = (opts: ISearchSourceOptions<RouteEnv, TExtra, Inject>) => TValueOrPromise<unknown>;
 
 /** A `query.fixed` or `query.default` as the controller keeps it: checked settings, or a function checked per request. */
 export type TSearchLooseSource<
@@ -52,7 +54,7 @@ export type TSearchLooseNormalize<
   Inject extends TInjectMap = {},
 > = (
   opts: ISearchSourceOptions<RouteEnv, TExtra, Inject> & { text: string },
-) => ValueOrPromise<unknown>;
+) => TValueOrPromise<unknown>;
 
 /** What the model says about its fields, read once when the controller is built. */
 export interface ISearchFieldCatalog {
@@ -78,9 +80,6 @@ export interface ISearchResolvedQuery<
 }
 
 const SETTING_KEYS = new Set(['queryBy', 'queryByWeights', 'order', 'tuning']);
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
 
 /** Reads, checks and merges the `query` settings of a search controller. */
 export class SearchSettingsUtility {
@@ -133,7 +132,9 @@ export class SearchSettingsUtility {
   private static toKnob(opts: { value: unknown; names?: readonly string[] }): unknown {
     const { value, names } = opts;
 
-    return isPlainObject(value) ? SearchSettingsUtility.toList({ record: value, names }) : value;
+    return Parser.isPlainRecord(value)
+      ? SearchSettingsUtility.toList({ record: value, names })
+      : value;
   }
 
   /**
@@ -152,7 +153,7 @@ export class SearchSettingsUtility {
     const { settings, scope, catalog, allowedTuning, isFixed, statusCode } = opts;
     const fail = (message: string) => SearchSettingsUtility.fail({ scope, message, statusCode });
 
-    if (!isPlainObject(settings)) {
+    if (!Parser.isPlainRecord(settings)) {
       throw fail(`the settings must be an object | got: ${typeof settings}`);
     }
 
@@ -196,7 +197,7 @@ export class SearchSettingsUtility {
     const checkKeyed = (keyed: { record: unknown; where: string }) => {
       const { record, where } = keyed;
 
-      if (!isPlainObject(record)) {
+      if (!Parser.isPlainRecord(record)) {
         throw fail(`${where} must be an object keyed by field name`);
       }
 
@@ -226,6 +227,11 @@ export class SearchSettingsUtility {
         throw fail('tuning.sortBy must be a string');
       }
 
+      // At build only (no status code): a settings function is judged per request, as before.
+      if (isFixed && statusCode === undefined && value.trim() === '') {
+        throw fail('tuning.sortBy is blank | give a sort, or leave it out');
+      }
+
       for (const token of SearchSettingsUtility.sortTokens({ value })) {
         if (RequestFilterGuard.isHiddenByName({ key: token, hidden: catalog.hidden })) {
           throw fail(`tuning.sortBy names a hidden field | field: ${token}`);
@@ -250,7 +256,7 @@ export class SearchSettingsUtility {
     if (queryByWeights !== undefined) {
       checkKeyed({ record: queryByWeights, where: 'queryByWeights' });
 
-      for (const [name, weight] of isPlainObject(queryByWeights)
+      for (const [name, weight] of Parser.isPlainRecord(queryByWeights)
         ? Object.entries(queryByWeights)
         : []) {
         if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0) {
@@ -283,7 +289,7 @@ export class SearchSettingsUtility {
     }
 
     if (tuning !== undefined) {
-      if (!isPlainObject(tuning)) {
+      if (!Parser.isPlainRecord(tuning)) {
         throw fail('tuning must be an object');
       }
 
@@ -294,6 +300,11 @@ export class SearchSettingsUtility {
       }
 
       for (const [name, value] of Object.entries(tuning)) {
+        // An undefined value is not given: nothing to check, and nothing it can clash with.
+        if (value === undefined) {
+          continue;
+        }
+
         // `sortBy` is the one name that selects order and is allowed here: it is read below like `order`. The others select rows or fields.
         if (name !== 'sortBy' && SearchEngineParams.isNeverAllowed({ name })) {
           throw fail(
@@ -314,7 +325,7 @@ export class SearchSettingsUtility {
 
         if (name === 'sortBy') {
           checkSortBy(value);
-        } else if (isPlainObject(value)) {
+        } else if (Parser.isPlainRecord(value)) {
           checkKeyed({ record: value, where: `tuning.${name}` });
         }
       }
@@ -386,7 +397,7 @@ export class SearchSettingsUtility {
   >(opts: {
     source?: TSearchLooseSource<RouteEnv, TExtra, Inject>;
     context: TRouteContext<RouteEnv>;
-    input: TNonRawInput & TExtra;
+    input: TTranslatableSearchInput & TExtra;
     injected: TInjected<Inject>;
     query: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
     isFixed: boolean;
@@ -434,7 +445,7 @@ export class SearchSettingsUtility {
    * `serverTuning` is the part of `engineParams` the server chose.
    */
   static merge(opts: {
-    input: TNonRawInput;
+    input: TTranslatableSearchInput;
     fixed: ISearchLooseSettings;
     defaults: ISearchLooseSettings;
     catalog: ISearchFieldCatalog;
@@ -549,15 +560,16 @@ export class SearchSettingsUtility {
 
       if (fixed.tuning?.[name] !== undefined) {
         if (
-          Object.keys(clientTuning).some((sent) =>
-            SearchEngineParams.isSameName({ left: sent, right: name }),
+          Object.entries(clientTuning).some(
+            ([sent, value]) =>
+              value !== undefined && SearchEngineParams.isSameName({ left: sent, right: name }),
           )
         ) {
           throw refuse(`tuning '${name}'`);
         }
 
         // A semantic search has no `queryBy`, so a keyed knob has nothing to align to: it is left out, as a fixed `queryBy` is.
-        if (input.mode === SearchModes.SEMANTIC && isPlainObject(fixed.tuning[name])) {
+        if (input.mode === SearchModes.SEMANTIC && Parser.isPlainRecord(fixed.tuning[name])) {
           continue;
         }
 
@@ -569,10 +581,10 @@ export class SearchSettingsUtility {
 
         tuning[name] = value;
         serverTuning[name] = value;
-      } else if (name in clientTuning) {
+      } else if (clientTuning[name] !== undefined) {
         tuning[name] = clientTuning[name];
       } else {
-        if (input.mode === SearchModes.SEMANTIC && isPlainObject(defaults.tuning?.[name])) {
+        if (input.mode === SearchModes.SEMANTIC && Parser.isPlainRecord(defaults.tuning?.[name])) {
           continue;
         }
 
@@ -604,9 +616,9 @@ export class SearchSettingsUtility {
   >(opts: {
     query: ISearchResolvedQuery<RouteEnv, TExtra, Inject>;
     context: TRouteContext<RouteEnv>;
-    input: TNonRawInput & TExtra;
+    input: TTranslatableSearchInput & TExtra;
     injected: TInjected<Inject>;
-  }): Promise<TNonRawInput & TExtra> {
+  }): Promise<TTranslatableSearchInput & TExtra> {
     const { query, context, input, injected } = opts;
     const text = input.mode === SearchModes.SEMANTIC ? input.queryText : input.query;
 

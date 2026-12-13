@@ -13,7 +13,7 @@ Every option, binding key, class, and method the Authorization component exposes
 - [`packages/core-server/src/components/auth/authorize/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize) - component, providers, enforcers, adapters, models, middleware
 - [`packages/kernel/src/base/auth/base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts) - `AbstractAuthRegistry` (shared with Authentication)
 - [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` populating `AUTHORIZATION_SUBJECT`
-- [`packages/kernel/src/helpers/inversion/mixins/model.mixin.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/mixins/model.mixin.ts) - `MetadataRegistry` authorize-settings queries
+- [`packages/kernel/src/helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts) - `models.authorize` queries
 
 ## Find what you need
 
@@ -80,7 +80,7 @@ import type {
   ICasbinEnforcerOptions, ICasbinEnforcerCachedRedis,
 
   // Adapter types
-  ICasbinPolicyFilter, ICasbinPolicySource, IScopedCasbinEntities, IScopedCasbinPolicyFilter,
+  ICasbinPolicyFilter, ICasbinPolicySource, IScopedCasbinEntities,
 
   // Function & utility types
   TAuthorizeFn, TAuthorizationVoter, TAuthorizationConditions, TRegistryDescriptor,
@@ -274,13 +274,14 @@ When the fallback applies, `deny` (the default) throws a named 403 and `allow` p
 | 1 | Resolve `IAuthorizeOptions` from the container via `AuthorizeBindingKeys.OPTIONS` | Throws `[AuthorizeComponent] No authorize options found` |
 | 2 | `bindAlwaysAllowRoles()` - binds `alwaysAllowRoles` to `AuthorizeBindingKeys.ALWAYS_ALLOW_ROLES` if present | Skipped if no roles configured |
 | 3 | `AuthorizationEnforcerRegistry.getInstance().setOptions({ options })` | - |
+| 4 | If `includeCheck` is absent or `{ use: true }`, call `AuthorizeReadChecker.install()`; if `{ use: false }`, call `ReadPermissionRegistry.clear()` | A value other than `{ use: true }` or `{ use: false }` throws a 500 error naming `[AuthorizeComponent] includeCheck`; since the value is validated right after step 1, nothing gets bound |
 
 Step 3 matters in exactly one case. The registry otherwise finds options only through a registered enforcer's container, so `defaultDecision` would be unreadable when no enforcer is registered - which is the one situation where it decides the request.
 
 ```typescript
 class AuthorizeComponent extends BaseComponent {
   constructor(@inject({ key: CoreBindings.APPLICATION_INSTANCE }) private application: BaseApplication);
-  override binding(): ValueOrPromise<void>;
+  override binding(): TValueOrPromise<void>;
   private bindAlwaysAllowRoles(opts: { options: IAuthorizeOptions }): void;
 }
 ```
@@ -288,7 +289,7 @@ class AuthorizeComponent extends BaseComponent {
 > [!NOTE]
 > Enforcer registration is separate - `AuthorizeComponent` only validates global options. Register enforcers via `AuthorizationEnforcerRegistry.register()`.
 
-Source -> [`component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize/component.ts)
+Source -> [`component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize/component/component.ts)
 
 ## Binding keys
 
@@ -323,6 +324,7 @@ Global settings, bound before registering `AuthorizeComponent`.
 | `defaultDecision` | `TAuthorizationDecision` | - | **Required.** Decision applied when the enforcer returns `ABSTAIN` |
 | `alwaysAllowRoles` | `string[]` | `[]` | Roles that bypass all authorization checks (global) |
 | `domainResolver` | `TAuthorizationDomainResolver` | - | Fallback domain resolver, used when a route sets no `spec.domain` |
+| `includeCheck` | `TToggle` | `{ use: true }` | With `{ use: false }`, the include read check is skipped for every read, in a route handler and in a read with no request, while the route's own authorize, row scope (`access`) and hidden columns still apply. |
 
 The resolver returns `{ type, id }`, or `null` for `SYSTEM_WIDE`.
 
@@ -331,6 +333,7 @@ interface IAuthorizeOptions {
   defaultDecision: TAuthorizationDecision;
   alwaysAllowRoles?: string[];
   domainResolver?: TAuthorizationDomainResolver;
+  includeCheck?: TToggle;
 }
 ```
 
@@ -367,6 +370,7 @@ interface ICasbinEnforcerOptions<E extends Env = Env, TAction = string, TResourc
 ```
 
 > [!NOTE]
+> `cached` is required, and its `use` must be a boolean: `configure` throws otherwise.
 > `cached.options.expiresIn` must be `>= 10_000` ms (`MIN_EXPIRES_IN`). Caching is **Redis-only** - the in-memory driver was removed.
 
 ### Domain hierarchy edges (`g3`)
@@ -388,7 +392,7 @@ interface ICasbinEnforcerCachedRedis {
   options: {
     connection: IRedisHelper;
     expiresIn: number;
-    keyFn: (opts: { user: IAuthorizationUser }) => ValueOrPromise<string>;
+    keyFn: (opts: { user: IAuthorizationUser }) => TValueOrPromise<string>;
   };
 }
 ```
@@ -431,7 +435,7 @@ interface IAuthorizationDomainSource {
 
 type TAuthorizationDomainResolver<E extends Env = Env> = (opts: {
   context: TContext<E, string>;
-}) => ValueOrPromise<TNullable<{ type: string; id: IdType }>>;
+}) => TValueOrPromise<TNullable<{ type: string; id: IdType }>>;
 ```
 
 `RequestDomainResolver.resolveRequestDomain({ spec, context, options })` (`providers/request-domain.ts`) turns either shape into a casbin domain string. Precedence: `spec.domain` (resolver, then declarative `RequestDomainResolver.readDeclarative()`) -> `IAuthorizeOptions.domainResolver` -> `AuthorizationDomainScopes.SYSTEM_WIDE`.
@@ -446,7 +450,7 @@ type TAuthorizationConditions<KeyType extends string | symbol = string | symbol,
 
 type TAuthorizationVoter<E extends Env = Env, TAction = string, TResource = string> = (opts: {
   user: IAuthUser; action: TAction; resource: TResource; context: TContext<E, string>;
-}) => ValueOrPromise<TAuthorizationDecision>;
+}) => TValueOrPromise<TAuthorizationDecision>;
 
 type TAuthorizeFn<E extends Env = Env, TAction = string, TResource = string> = (opts: {
   spec: IAuthorizationSpec<E, TAction, TResource>;
@@ -472,7 +476,7 @@ Source -> [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/pack
 
 ## Constants
 
-All constant classes follow the same pattern: static readonly values + `SCHEME_SET: Set<string>` + `isValid(input): boolean`, plus a companion type alias via `TConstValue<typeof ClassName>`.
+Constant classes hold static readonly values and extend `ConstClass`, which adds `values()` and `isValid(input)`, plus a companion type alias via `TConstValue<typeof ClassName>`. `AuthorizationActions`, `AuthorizationRoles` and `AuthorizationPolicyVariants` build their values from other data, so they keep their own `SCHEME_SET` and validators.
 
 **`Authorization`** - context keys.
 
@@ -755,10 +759,10 @@ Source -> [`enforcers/enforcer-registry.ts`](https://github.com/VENIZIA-AI/ignis
 ```typescript
 interface IAuthorizationEnforcer<
   E extends Env = Env, TAction = string, TResource = string, TRules = unknown,
-  TBuildRulesReturn = ValueOrPromise<TRules>, TEvaluateReturn = ValueOrPromise<TAuthorizationDecision>,
+  TBuildRulesReturn = TValueOrPromise<TRules>, TEvaluateReturn = TValueOrPromise<TAuthorizationDecision>,
 > {
   name: string;
-  configure(): ValueOrPromise<void>;
+  configure(): TValueOrPromise<void>;
   buildRules(opts: { user: IAuthorizationUser; context: TContext<E, string> }): TBuildRulesReturn;
   evaluate(opts: { rules: TRules; request: IAuthorizationRequest<TAction, TResource>; context: TContext<E, string> }): TEvaluateReturn;
 
@@ -773,8 +777,8 @@ interface IAuthorizationEnforcer<
 | `E` | `Env` | Hono `Env` type for typed context access |
 | `TAction` / `TResource` | `string` | Action / resource type |
 | `TRules` | `unknown` | Rules type produced by `buildRules`, consumed by `evaluate` |
-| `TBuildRulesReturn` | `ValueOrPromise<TRules>` | Return type of `buildRules` |
-| `TEvaluateReturn` | `ValueOrPromise<TAuthorizationDecision>` | Return type of `evaluate` |
+| `TBuildRulesReturn` | `TValueOrPromise<TRules>` | Return type of `buildRules` |
+| `TEvaluateReturn` | `TValueOrPromise<TAuthorizationDecision>` | Return type of `evaluate` |
 
 | Method | Input | Returns | Called by |
 |--------|-------|---------|-----------|
@@ -951,7 +955,7 @@ Source -> [`adapters/base-filtered.ts`](https://github.com/VENIZIA-AI/ignis/blob
 The generic, read-only `FilteredAdapter` for the scoped RBAC model. Reads **one principal's edges** plus the **shared structural hierarchy** from a single `PolicyDefinition` table (joined to `Permission` for codes) and emits casbin lines. No subclassing - configure it with `IScopedCasbinEntities`.
 
 ```typescript
-class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicyFilter> {
+class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter> {
   protected readonly entities: IScopedCasbinEntities;
   protected readonly resolveDomainEdges?: TResolveDomainEdgesFn;
   constructor(opts: {
@@ -960,7 +964,7 @@ class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicyFilter>
     resolveDomainEdges?: TResolveDomainEdgesFn;
   });
 
-  async loadFilteredPolicy(model: Model, filter: IScopedCasbinPolicyFilter): Promise<void>;
+  async loadFilteredPolicy(model: Model, filter: ICasbinPolicyFilter): Promise<void>;
 
   protected async queryPrincipalPolicies(opts: {
     principal: { type: string; id: IdType };
@@ -977,7 +981,7 @@ class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicyFilter>
 ```
 
 ```typescript
-/** The `kind` discriminator values in `TPrincipalPolicyRow`, one per UNION ALL branch of `queryPrincipalPolicies`. */
+/** The `edge` discriminator values in `TPrincipalPolicyRow`, one per UNION ALL branch of `queryPrincipalPolicies`. */
 class PrincipalPolicyEdges {
   static readonly DIRECT = 'direct';
   static readonly ROLE_EDGE = 'roleEdge';
@@ -997,9 +1001,9 @@ type TGrantRow = {
   metadata?: unknown;
 };
 
-/** A row from the single principal-policy statement; `kind` says which branch produced it. */
+/** A row from the single principal-policy statement; `edge` says which branch produced it. */
 type TPrincipalPolicyRow = TGrantRow & {
-  kind: TConstValue<typeof PrincipalPolicyEdges>;
+  edge: TConstValue<typeof PrincipalPolicyEdges>;
   variant: string;
   targetType: TNullable<string>;
   targetId: IdType;
@@ -1028,17 +1032,15 @@ interface IScopedCasbinEntities {
   domainTypes: string[];                          // e.g. ['Merchant', 'Organizer']
   softDelete?: { use: false } | { use: true; columnName: string };
 }
-
-interface IScopedCasbinPolicyFilter { principal: { type: string; id: IdType }; }
 ```
 
 **`loadFilteredPolicy()` runs one wave of two independent statements:**
 
 1. `Promise.all` of two statements, neither waiting on the other:
 
-   **`queryPrincipalPolicies`** covers everything scoped to the principal, tagged by `kind`:
+   **`queryPrincipalPolicies`** covers everything scoped to the principal, tagged by `edge`:
 
-   | `kind` | Rows |
+   | `edge` | Rows |
    |---|---|
    | `DIRECT` | The principal's own `assign_role` / `join_domain` / `grant` rows |
    | `ROLE_EDGE` | `role_inherits` edges reachable from its roles |
@@ -1051,7 +1053,7 @@ interface IScopedCasbinPolicyFilter { principal: { type: string; id: IdType }; }
 
 2. **Row routing:**
 
-   | `kind` | Routed to |
+   | `edge` | Routed to |
    |---|---|
    | `direct` | `collectDirectRow` - `g` for `assign_role`, `g2` for `join_domain`, or the direct-grant batch for `grant` |
    | `roleEdge` | `g` lines, inline |
@@ -1072,7 +1074,7 @@ Only reachable edges are emitted: `role_inherits` edges from the principal's rol
 
 **The permission join is a `LEFT JOIN`, not `INNER JOIN`.** A grant whose target does not resolve (missing or soft-deleted `Permission` row) is logged and skipped by `buildGrantLines`, not silently dropped from the result set.
 
-All queries use the `sql` template tag from `drizzle-orm`. Tables are schema-qualified via `sql.identifier` (injection-safe); interpolated values are bound parameters. The soft-delete clause (`AND <alias>.<col> IS NULL`) is appended when `entities.softDelete.use` is true.
+All queries use the `sql` template tag from `drizzle-orm`. Tables are schema-qualified via `sql.identifier` (injection-safe); interpolated values are bound parameters. The soft-delete clause (`AND <alias>.<col> IS NULL`) is appended when `entities.softDelete.use` is true. Leave `softDelete` out to turn it off. The adapter checks it when it is built: `null`, a `use` that is not a boolean, or `use: true` without a non-empty `columnName` throws.
 
 ```typescript
 import { ScopedCasbinAdapter } from '@venizia/ignis';
@@ -1445,16 +1447,21 @@ Source -> [`builders/grant.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob
 
 `@model({ settings: { authorize: { principal } } })` (see [Persistent Models](/guides/core-concepts/persistent/models#authorization-settings)) drives two things:
 
-**1. `AUTHORIZATION_SUBJECT` static.** The `@model` decorator (`base/metadata/persistents/model.ts`) copies `settings.authorize.principal` onto the class as `AUTHORIZATION_SUBJECT`, unless the class already declares its own:
+**1. `AUTHORIZATION_SUBJECT` static.** The `@model` decorator (`base/metadata/persistents/model.ts`) defines `AUTHORIZATION_SUBJECT` on the class from `settings.authorize.principal`, unless the class already declares its own; with no principal it does nothing:
 
 ```typescript
 const principal = metadata.settings?.authorize?.principal;
 if (principal && !Object.hasOwn(target, 'AUTHORIZATION_SUBJECT')) {
-  target.AUTHORIZATION_SUBJECT = principal;
+  Reflect.defineProperty(target, 'AUTHORIZATION_SUBJECT', {
+    value: principal,
+    writable: true,
+    enumerable: true,
+    configurable: true,
+  });
 }
 ```
 
-Declared on both entity bases: `BasePostgresEntity.AUTHORIZATION_SUBJECT?: string` and `BaseSearchEntity.AUTHORIZATION_SUBJECT?: string`.
+Declared on both entity bases as `static get AUTHORIZATION_SUBJECT(): string`, which answers the class name for a class with no principal, so the value is always a `string`. The matching setter defines an own value, so a subclass's `static readonly AUTHORIZATION_SUBJECT = '...'`, which `tsc` compiles to an assignment, works too. A class name is renamed by a minified build: give `authorize.principal` to any model a rule names.
 
 **2. `IModelAuthorizeSettings`.**
 
@@ -1465,19 +1472,17 @@ interface IModelAuthorizeSettings {
 }
 ```
 
-**3. `MetadataRegistry` queries** (mixed in by `ModelMetadataMixin`) - retrieve every model's authorization principal at runtime, e.g. to seed Casbin `Permission` rows:
+**3. `MetadataRegistry.getInstance().models.authorize` queries** - retrieve every model's authorization principal at runtime, e.g. to seed Casbin `Permission` rows:
 
 ```typescript
-getModelAuthorizeSettings(opts: { name: string }): IModelAuthorizeSettings | undefined;
+principals(opts: { format: 'array' }): string[];
+principals(opts: { format: 'record' }): Record<string, string>; // modelName -> principal
 
-getAuthorizeModelPrincipals(opts: { format: 'array' }): string[];
-getAuthorizeModelPrincipals(opts: { format: 'record' }): Record<string, string>; // modelName -> principal
-
-getAuthorizeModelSettings(opts: { format: 'array' }): Array<{ name: string; authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
-getAuthorizeModelSettings(opts: { format: 'record' }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
+settings(opts: { format: 'array' }): Array<{ name: string; authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
+settings(opts: { format: 'record' }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
 ```
 
-Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts), [`helpers/inversion/mixins/model.mixin.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/mixins/model.mixin.ts)
+Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts), [`helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts)
 
 ## Controller integration
 
@@ -1489,9 +1494,13 @@ Authorization is supported in both **REST** and **gRPC** controllers, injected r
 
 ```typescript
 buildRouteMiddlewares<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {
-  const { authenticate = {}, authorize, ...restConfig } = opts.configs;
+  const { authenticate, authorize, ...restConfig } = opts.configs;
   const mws = [];
-  if (strategies.length > 0) mws.push(authenticateFn({ strategies, mode }));       // 1. authenticate
+  if (authenticate) {                                                              // 1. authenticate
+    const { strategies, mode = AuthenticationModes.ANY } = authenticate;
+    // an authenticate that names no strategy throws here, at boot
+    mws.push(authenticateFn({ strategies, mode }));
+  }
   if (authorize) {                                                                 // 2. authorize (single or array)
     for (const spec of Array.isArray(authorize) ? authorize : [authorize]) mws.push(authorizeFn({ spec }));
   }
@@ -1501,7 +1510,8 @@ buildRouteMiddlewares<RouteConfig extends IAuthRouteConfig>(opts: { configs: Rou
 ```
 
 ```typescript
-interface IAuthRouteConfig extends HonoRouteConfig {
+interface IAuthRouteConfig {
+  // ...the route's own members: method, path, request, responses and the rest
   authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }

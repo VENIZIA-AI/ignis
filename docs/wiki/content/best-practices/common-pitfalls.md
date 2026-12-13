@@ -39,14 +39,14 @@ The class must be a named export. See [Registering artifacts](/guides/core-conce
 ```typescript
 // ✅ GOOD
 @inject({
-  key: BindingKeys.build({
+  key: BindingKeys.build<unknown>({
     namespace: BindingNamespaces.REPOSITORY,
     key: ConfigurationRepository.name,
   }),
 })
 
 // ❌ BAD - typo in string (note: "Repository" is misspelled)
-@inject({ key: 'repositories.ConfigurationRepositry' })
+@inject({ key: BindingKeys.build<unknown>({ key: 'repositories.ConfigurationRepositry' }) })
 ```
 
 ## 3. Business Logic in Controllers
@@ -171,31 +171,24 @@ await userRepository.updateBy({
 
 **Error Message:**
 ```
-[UserRepository] Schema key mismatch | Entity name 'User' not found in connector.query | Available keys: [users, Post] | Ensure the model's TABLE_NAME matches the schema registration key
+[UserRepository] Schema key mismatch | Entity name 'User' not found in connector.query | Available keys: [users, Post] | Ensure the model's name (@model({ name }), else the class name) matches the schema registration key
 ```
 
-**Cause:** Two keys are resolved by *different* rules:
-
-| Key | Rule |
-|-----|------|
-| Schema registration key | `@model({ tableName })` > `static TABLE_NAME` > class name |
-| Repository lookup key (`entity.name`) | `static TABLE_NAME` > class name |
-
-`@model({ tableName })` moves the registration key but not the lookup key. Setting it alone is what breaks:
+**Cause:** The repository looks its entity up by the model's name: `@model({ name })`, else the class name. The datasource's schema is keyed the same way when it is built from the registry. A schema you wrote by hand under another key (the SQL table name, for example) is not found.
 
 ```typescript
 export const userTable = pgTable('users', { /* ... */ });
 
-// ❌ BAD - registered under 'user_accounts', looked up as 'users'
-@model({ tableName: 'user_accounts' })
-export class User extends ModelFactory.defineEntity({ table: userTable }) {}
+// ❌ BAD - the model is named 'User', the hand-written schema key is 'users'
+const schema = { users: userTable };
 
-// ✅ GOOD - set no `tableName`; both keys are the table's name, 'users'
-@model()
+// ✅ GOOD - the key is the model name
+@model() // named 'User', the class name
 export class User extends ModelFactory.defineEntity({ table: userTable }) {}
+const schema = { User: userTable };
 ```
 
-`ModelFactory.defineEntity` reads `TABLE_NAME` off the table, so it already moves both keys together. Leave `tableName` out of `@model`.
+The SQL table name is never part of the key: `User.getTableConfig().name` gives it. `@model({ tableName })` and `static TABLE_NAME` are refused when the class is decorated.
 
 ## 8. Validation Error Response Structure
 
@@ -275,7 +268,7 @@ if (response.status === HTTP.ResultCodes.RS_4.UnprocessableEntity) {
 
 **Cause:** Two models reference each other's schema. With a cycle, one module is still mid-evaluation when the other reads its exports, so `User.schema` is `undefined`.
 
-**Solution:** `relations` accepts a resolver function. Use it - the framework calls it in `buildSchema()`, after every model has finished loading:
+**Solution:** `relations` accepts a resolver function. Use it - the framework calls it in `datasources.schema()`, after every model has finished loading:
 
 ```typescript
 import { User } from './user.model';
@@ -436,6 +429,31 @@ await userRepository.updateById({
   data: { name: 'New Name' }, // Only updates 'name', leaves other fields intact
 });
 ```
+
+## 14. Renaming Wire Keys Before Parsing Them
+
+**Problem:** A response or a raw row arrives in `snake_case`, and the code runs `Parser.toCamelCase` and then parses the result with a second schema.
+
+**Cause:** `toCamelCase` answers `Record<string, unknown>`, so nothing is validated or typed until the second parse. With `nested: true` it also renames every key at every depth, including free-form maps and metadata whose keys are data (`{ 'x-request-id': ... }` becomes `xRequestId`).
+
+**Solution:** Parse once at the boundary. A schema with `.transform` validates the shape, types it, and renames only the fields you declare:
+
+```typescript
+import { z } from 'zod';
+
+// ❌ BAD - two passes, and every key is renamed, declared or not
+const renamed = Parser.toCamelCase({ input: raw, nested: true });
+const user = CamelUserSchema.parse(renamed);
+
+// ✅ GOOD - one pass: validated, typed and renamed where you say so
+const WireUserSchema = z
+  .object({ user_id: z.string(), created_at: z.string() })
+  .transform((value) => ({ userId: value.user_id, createdAt: value.created_at }));
+
+const user = WireUserSchema.parse(raw); // { userId: string; createdAt: string }
+```
+
+Keep `toCamelCase` for data of unknown shape that only needs its keys renamed, such as logs or a display of arbitrary metadata. See [Parser](/references/utilities/parse).
 
 ## See Also
 

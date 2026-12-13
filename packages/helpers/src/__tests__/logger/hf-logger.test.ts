@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { AbstractLogger, HfLogFlusher, HfLogger } from '@/modules/logger';
 import type { ILogger, THfSinkBatch } from '@/modules/logger';
-import { ParseUtility } from '@/utilities/parse.utility';
+import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
 
 const LINE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[(\w+)\] (\S+) (.*)$/;
 
@@ -116,7 +116,9 @@ describe('HfLogger implements ILogger', () => {
     const { flusher, lines } = await collectingFlusher();
     HfLogger.get('DebugGate').debug('gated line');
     await flusher.flush();
-    expect(lines().length).toBe(ParseUtility.toBoolean({ input: process.env.DEBUG }) ? 1 : 0);
+    expect(lines().length).toBe(
+      LoggerDebugGate.evaluate({ env: { DEBUG: process.env.DEBUG } }) ? 1 : 0,
+    );
   });
 
   test('for() composes the scope with a dash and returns a working logger', async () => {
@@ -172,6 +174,7 @@ describe('HfLogFlusher lifecycle and sinks', () => {
   });
 
   test('filePath default sink appends parseable lines and a lap marker when dropped > 0', async () => {
+    fs.mkdirSync('./app_data/logs', { recursive: true });
     const filePath = path.join('./app_data/logs', `hf-sink-test-${process.pid}.log`);
     fs.rmSync(filePath, { force: true });
     const flusher = new HfLogFlusher({ filePath });
@@ -184,6 +187,7 @@ describe('HfLogFlusher lifecycle and sinks', () => {
   });
 
   test('filePath default sink writes the lap marker line when the ring is lapped', async () => {
+    fs.mkdirSync('./app_data/logs', { recursive: true });
     const filePath = path.join('./app_data/logs', `hf-sink-lap-test-${process.pid}.log`);
     fs.rmSync(filePath, { force: true });
     const flusher = new HfLogFlusher({ filePath });

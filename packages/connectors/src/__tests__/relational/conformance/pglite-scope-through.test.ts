@@ -1,7 +1,7 @@
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import { isSQLWrapper } from 'drizzle-orm';
 import { PgDialect } from 'drizzle-orm/pg-core';
-import type { TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   model,
@@ -10,17 +10,18 @@ import {
   type TScopeOperation,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RejectionHelper } from '@venizia/dev-configs/testing';
-import { isApplicationError } from '@venizia/ignis-helpers/core';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { AnyPgColumn } from 'drizzle-orm/pg-core';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { relatedOf } from './related-rows';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `access.through`: a child with only a foreign key is scoped by the parent's own `access`. Option goes
@@ -65,6 +66,7 @@ const ProductBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: PRODUCT_TABLE,
   type: 'entity',
   settings: {
     access: {
@@ -91,6 +93,7 @@ const VariantBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: VARIANT_TABLE,
   type: 'entity',
   settings: {
     access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) },
@@ -148,9 +151,9 @@ class ThroughDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema,
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -166,7 +169,7 @@ let variants: PGliteDefaultRepository<typeof variantTable>;
 let options: PGliteDefaultRepository<typeof optionTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE through_product (id serial primary key, merchant_id text not null, name text not null);
@@ -430,7 +433,7 @@ describe('a write to a through model must name a parent the caller may reach', (
     await variants.updateBy({
       where: {},
       data: { name: 'renamed' },
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     const afterUpdate = await variantNames();
@@ -551,10 +554,10 @@ describe('upsert on a through model', () => {
 
   const expectDenied = async (task: () => Promise<unknown>) => {
     const before = await variantRows();
-    const error = await RejectionHelper.rejectionOf({ task: task() });
+    const error = await RejectionUtility.rejectionOf({ task: task() });
     const after = await variantRows();
 
-    expect(isApplicationError(error) ? error.statusCode : undefined).toBe(403);
+    expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(403);
     expect(error instanceof Error ? error.message : String(error)).toContain(
       'write refused by the access scope',
     );

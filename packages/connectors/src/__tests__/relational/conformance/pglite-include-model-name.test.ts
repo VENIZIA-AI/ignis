@@ -1,16 +1,17 @@
 import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import { BasePostgresDataSource } from '@/relational/postgres/datasources';
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { DefaultCRUDRepository } from '@/relational/postgres/repositories';
 import type { IDatabaseExtraOptions } from '@/relational/postgres/repositories/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
-import { PGlite } from '@electric-sql/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.
@@ -48,9 +49,8 @@ const childRelationsConfig: TRelationConfig[] = [
 ];
 
 // The owner names its table; the child does not.
-@model({ type: 'entity' })
+@model({ name: OWNER_TABLE, type: 'entity' })
 class ModelNameOwner extends BasePostgresEntity<typeof ownerTable> {
-  static override TABLE_NAME = OWNER_TABLE;
   static override schema = ownerTable;
   static override relations = (): TRelationConfig[] => ownerRelationsConfig;
 }
@@ -91,9 +91,9 @@ class ModelNameDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite> {
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -128,7 +128,7 @@ let ownerRepository: TRepository<typeof ownerTable>;
 let childRepository: TRepository<typeof childTable>;
 
 beforeAll(async () => {
-  const client = new PGlite();
+  const client = EmptyPGlite.create();
   await client.waitReady;
   await client.exec(`
     CREATE TABLE ${OWNER_TABLE} (id serial primary key, name text not null);

@@ -10,7 +10,7 @@ import { HealthCheckReporter } from '@/components/health-check/reporter';
 import { AppErrorMiddleware } from '@/base/middlewares';
 import { notFoundHandler } from '@venizia/ignis-kernel';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BuildInfoRegistry } from '@venizia/ignis-helpers/core';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
@@ -24,7 +24,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 class StatsTestApplication extends BaseApplication {
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'stats-app', version: '9.9.9', description: 'Stats probe' };
   }
 
@@ -55,7 +55,7 @@ const boot = async (opts?: {
   const server = application.getServer();
   server.onError(new AppErrorMiddleware({ logger: application.logger }).value());
   // Mirrors `RestApplication.registerDefaultMiddlewares`: the refusal has to meet the real handler.
-  server.notFound(notFoundHandler({ logger: application.logger }));
+  server.notFound(notFoundHandler());
   server.route(TEST_CONFIGS.path.base, application.getRootRouter());
 
   return server;

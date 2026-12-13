@@ -9,7 +9,7 @@ With `directUpload` the bytes never touch your process. Your app signs a permiss
 
 ```ts
 import { Authentication } from '@venizia/ignis';
-import { applicationEnvironment } from '@venizia/ignis-helpers';
+import { AppEnvs } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
 
@@ -24,7 +24,7 @@ export const buildUploads = (opts: { storage: BunS3Helper }): TStaticAssetCompon
     metaLink: { use: false },
     directUpload: {
       use: true,
-      secretKey: applicationEnvironment.getRequired('APP_ENV_UPLOAD_SECRET'),
+      secretKey: AppEnvs.getRequired('APP_ENV_UPLOAD_SECRET'),
       maxBytes: 100 * 1024 * 1024,
       validation: { use: false },
       resolvers: {
@@ -633,7 +633,7 @@ Binding key: `StaticAssetBindingKeys.commitService({ name })`
 Commit while you save your own record, and clean up when the save fails. `'helpers.AssetStorage'` is a placeholder for the key your own application bound the entry's helper under, not one IGNIS provides.
 
 ```ts
-import { BaseService, inject } from '@venizia/ignis';
+import { BaseService, inject, BindingKeys } from '@venizia/ignis';
 import type { IStorageHelper } from '@venizia/ignis-helpers';
 import { StaticAssetBindingKeys } from '@venizia/ignis/static-asset';
 import type { StaticAssetUploadCommitService } from '@venizia/ignis/static-asset';
@@ -643,7 +643,7 @@ export abstract class OrderImportService extends BaseService {
     @inject({ key: StaticAssetBindingKeys.commitService({ name: 'orderImport' }) })
     private assetCommit: StaticAssetUploadCommitService,
     // Your own binding of the helper the entry was configured with.
-    @inject({ key: 'helpers.AssetStorage' }) private storage: IStorageHelper,
+    @inject({ key: BindingKeys.build<IStorageHelper>({ key: 'helpers.AssetStorage' }) }) private storage: IStorageHelper,
   ) {
     super({ scope: OrderImportService.name });
   }
@@ -805,7 +805,7 @@ The pending object must outlive `expires.commit`; see [clean up the pending pref
 |---|---|---|---|
 | `secretKey` | `string` | - | **Required.** Signs the commit token |
 | `maxBytes` | `number` | - | **Required.** The ceiling the policy carries as `content-length-range` |
-| `authorize` | `({ context }) => ValueOrPromise<boolean>` | the entry's `auth` | Who may use direct upload |
+| `authorize` | `({ context }) => TValueOrPromise<boolean>` | the entry's `auth` | Who may use direct upload |
 | `resolvers` | `{ owner, metadata?, commit?: { destination? } }` | - | **Required**, `owner` included - see [Resolvers](#resolvers) |
 | `maxFiles` | `number` | `20` | Most files one policy request may name |
 | `pendingPrefix` | `string` | `'pending/'` | Where a policy may write |

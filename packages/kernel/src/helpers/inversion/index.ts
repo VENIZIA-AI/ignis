@@ -4,11 +4,10 @@ export {
   BindingKeys,
   BindingScopes,
   BindingValueTypes,
-  isClass,
-  isClassProvider,
   ResolverUtility,
   type IProvider,
   type TBindingKey,
+  type TBindingKeyValue,
   type TBindingScope,
   type TBindingValueType,
   type IBindingTag,
@@ -17,4 +16,5 @@ export {
 
 export * from './common';
 export * from './container';
+export * from './registries';
 export * from './registry';

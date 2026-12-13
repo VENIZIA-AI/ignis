@@ -2,17 +2,18 @@
 /** Augment `IErrorKeyRegistry` via whichever module the file imports - see `registry-augmentation.test.ts`. */
 export {
   ApplicationError,
+  CoreErrorCodes,
   ErrorLogLevels,
   ErrorScopes,
   fromError,
   getError,
-  isApplicationError,
   MessageCode,
   MessageTemplate,
 } from '@venizia/ignis-inversion';
 
 export type {
   IErrorKeyRegistry,
+  TCoreErrorCode,
   TError,
   TErrorByDefinition,
   TErrorByField,

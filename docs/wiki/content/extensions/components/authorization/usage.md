@@ -256,15 +256,87 @@ routes: {
 
 Per-route config is typed `TRouteAuthorizeConfig = { skip: true } | IAuthorizationSpec | IAuthorizationSpec[]`. See the [API Reference](./api#crud-factory-authorization) for the full resolver signature.
 
+## Reading related models with include
+
+When `AuthorizeComponent` is registered, a read with `include` asks the default enforcer for action `read` on the principal of every related model, at every level of the include, before any SQL runs. Each model is asked once.
+
+The principal is the model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value. A model with no principal is not checked.
+
+Example: `GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `order` and `Invoice` has principal `invoice`.
+
+| Signed-in sales role has | Result |
+| --- | --- |
+| A read rule on `order` only | 403 |
+| A read rule on `invoice` too | 200 with the invoices |
+
+On a route that runs the authorize middleware, a request with no signed-in user is 401.
+
+### Which requests are checked
+
+The include read check follows the route. The authorize middleware marks the request as guarded when it runs (`Authorization.GUARDED`, `@venizia/ignis-kernel`), and `AuthorizeReadChecker` checks includes only on a guarded request. A route without the middleware reads includes unchecked, with or without a user. On a route that declares authorize, reads with include are checked only once the authorize middleware has run, so reads in the route handler are checked while a read inside an authentication strategy or an app-level middleware is not, because it runs before the mark is set. For reads in the handler, the check is unchanged: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal.
+
+| Route | Includes |
+|---|---|
+| Route that runs the authorize middleware (CRUD factory, custom REST, gRPC, ConnectRPC, static assets, array specs) | Checked: 401 with no user, 403 `core.authorization.denied` without a read grant on the related model's principal |
+| Public route (no authorize spec) | Unchecked, with or without a user |
+| `authorize { skip: true }` or `authenticate { skip: true }` | Unchecked, with or without a user |
+| Read with no request (jobs, consumers, root frames) | Refused: 403 |
+| SYSTEM frame (`Execution.run` with `ExecutionModes.SYSTEM` and a reason) | Allowed |
+
+### Turning the check off
+
+Pass `includeCheck: { use: false }` in the options bound under `AuthorizeBindingKeys.OPTIONS` to disable the include read check for every read. A read with `include` no longer asks `read` on the related model's principal, both in route handlers and in reads with no request such as jobs and consumers, which are no longer refused for their includes. The component does not install the checker and clears any checker already installed. The route's own authorize still applies, so a request without the route grant is still `403`, and row scope (`access`) and hidden columns still apply. Because the caller chooses the include and nested relations at any depth, a route grant with the check off exposes every related model the include reaches, limited only by row scope and hidden columns. This fits permission setups where roles are granted per route and a grant on a route is meant to cover the related data that route includes. Any other value, such as `{ use: 'false' }` or `null`, fails the component's binding at boot with status `500`, before anything is bound.
+
+```typescript
+this.bind({ key: AuthorizeBindingKeys.OPTIONS }).toValue({ defaultDecision: 'deny', includeCheck: { use: false } });
+```
+
+### The refusal
+
+The refusal is 403 with code `core.authorization.denied` and a message like `[include] Authorization denied | action: read | resource: invoice`. It names the principal only, never data.
+
+### How the rules apply
+
+| Rule | Behavior |
+| --- | --- |
+| Rules used | The ones the route middleware uses: the always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered |
+| Rule building | Rules the route built are reused only when the route uses the default enforcer. Otherwise the include builds its own rules once per request. |
+| Rule building under concurrency | Built once per request even when two reads of the request run at the same time (one shared build per enforcer) |
+| `evaluate` | Runs once per distinct model |
+| No request, scoped frame | 403 |
+| No request, SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason) | Allowed |
+
+### Domain
+
+When the global `domainResolver` option is set, it is resolved once per request, the same way the route middleware does, and passed to `evaluate`. A per-route `spec.domain` does not apply to includes, because an include has no route spec. With a per-route `spec.domain` and no global `domainResolver`, the include is judged with no domain, which scoped Casbin treats as system-wide, so a grant that holds only in a tenant is refused with 403, not leaked. With no `domainResolver`, no domain is passed.
+
+### Enforcer
+
+Includes are always judged by the default enforcer. A route on a non-default enforcer (`enforcerName`) still has its include judged by the default enforcer.
+
+### Differences from a route check
+
+| Difference | Include | Route |
+| --- | --- | --- |
+| No enforcer registered and `defaultDecision` not `allow` | 403 `core.authorization.denied` | `ENFORCER_NOT_REGISTERED` |
+| Voters and `spec.allowedRoles` | Do not apply (always-allow roles do) | Apply |
+| Read with no request | Message lists every subject, joined with a comma; a read outside every frame is also 403 | N/A |
+
+### Limits
+
+- Not checked yet: a model reached only by a relation path in a where filter.
+- Without `AuthorizeComponent` nothing changes.
+- The check is installed by the component through `ReadPermissionRegistry` (kernel), whose checker is `AuthorizeReadChecker`.
+
 ## Dynamic skip authorization
 
 Set `Authorization.SKIP_AUTHORIZATION` from an earlier middleware to bypass authorization for that one request (pipeline step 1). This is useful for trusted service-to-service calls.
 
 ```typescript
 import { Authorization } from '@venizia/ignis';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
-const conditionalAuthzMiddleware = createMiddleware(async (context, next) => {
+const conditionalAuthzMiddleware = defineMiddleware(async (context, next) => {
   if (context.req.header('X-Internal-Service') === 'trusted-key') {
     context.set(Authorization.SKIP_AUTHORIZATION, true);
   }
@@ -301,7 +373,7 @@ import {
   IAuthorizationEnforcer, IAuthorizationRequest, IAuthUser, TAuthorizationDecision,
   AuthorizationDecisions, TContext,
 } from '@venizia/ignis';
-import { BaseHelper, ValueOrPromise } from '@venizia/ignis-helpers';
+import { BaseHelper, TValueOrPromise } from '@venizia/ignis-helpers';
 import { Env } from 'hono';
 
 type MyRules = Map<string, Set<string>>;
@@ -408,7 +480,7 @@ customRole.identifier; // '100-editor'
 
 ## Model-Based Resource References
 
-Instead of hardcoding resource strings, declare `authorize.principal` on the model - `@model` auto-populates the static `AUTHORIZATION_SUBJECT` from it.
+Instead of hardcoding resource strings, declare `authorize.principal` on the model - `@model` sets the static `AUTHORIZATION_SUBJECT` from it (a `string`; a model without a principal answers its class name, which a minified build renames: give `authorize.principal` to any model a rule names).
 
 ```typescript
 import { BasePostgresEntity, model, PostgresIdEnricher } from '@venizia/ignis';
@@ -444,13 +516,13 @@ import { MetadataRegistry } from '@venizia/ignis';
 
 const registry = MetadataRegistry.getInstance();
 
-registry.getAuthorizeModelPrincipals({ format: 'array' });
+registry.models.authorize.principals({ format: 'array' });
 // ['article', 'user', 'configuration']
 
-registry.getAuthorizeModelPrincipals({ format: 'record' });
+registry.models.authorize.principals({ format: 'record' });
 // { Article: 'article', User: 'user', Configuration: 'configuration' }
 
-registry.getAuthorizeModelSettings({ format: 'array' });
+registry.models.authorize.settings({ format: 'array' });
 // [{ name: 'Article', authorize: { principal: 'article' }, entry: IModelRegistryEntry }]
 ```
 

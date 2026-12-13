@@ -1,5 +1,4 @@
 import { ModuleUtility } from '@/utilities/module.utility';
-import { ParseUtility } from '@/utilities/parse.utility';
 import type { Redis } from 'ioredis';
 import { AbstractRedisHelper } from './../base';
 import { RedisDefaults } from './../common';
@@ -30,7 +29,12 @@ export class RedisSingleHelper extends AbstractRedisHelper<Redis> {
       client: new ioredis.Redis({
         name,
         host,
-        port: ParseUtility.toInt({ input: port ?? RedisDefaults.PORT }),
+        port: AbstractRedisHelper.readPort({
+          scope: RedisSingleHelper.name,
+          option: 'port',
+          port,
+          fallback: RedisDefaults.PORT,
+        }),
         username,
         password,
         db: database,

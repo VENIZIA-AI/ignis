@@ -29,7 +29,7 @@ export class RestComponent<
       scope: RestComponent.name,
       initDefault: { enable: true, container: application },
       bindings: {
-        [RestBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind<IRestComponentConfig>({
+        [RestBindingKeys.REST_COMPONENT_OPTIONS]: Binding.bind({
           key: RestBindingKeys.REST_COMPONENT_OPTIONS,
         }).toValue(DEFAULT_OPTIONS),
       },
@@ -50,7 +50,7 @@ export class RestComponent<
           return;
         }
 
-        const metadata = MetadataRegistry.getInstance().getControllerMetadata({ target });
+        const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
         // Skip gRPC controllers - they are configured by GrpcComponent
         if (metadata?.transport === ControllerTransports.GRPC) {

@@ -1,13 +1,14 @@
 import type { IRequestFilterJudge, ITransaction, TRequestFilterPart } from '@venizia/ignis-kernel';
+import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
 import { RequestFilterParts } from '@venizia/ignis-kernel/repository';
 import type { TFields, TFilter, TLockOptions, TWhere } from '@venizia/ignis-kernel';
 import { AbstractRepository } from '@venizia/ignis-kernel/repository';
 import { DEFAULT_MAX_LIMIT } from '@venizia/ignis-kernel/repository';
 import { SearchErrors } from '@/search/core/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import type { AbstractSearchDataSource } from '@/search/core/datasources';
 import type { BaseSearchEntity } from '@/search/core/models';
-import { NotSupportedUtility } from '@venizia/ignis-kernel/repository';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import type {
   ISearchQuery,
@@ -15,7 +16,7 @@ import type {
   TCompiledWhere,
 } from '@/search/core/repositories/common';
 import { SearchFilterOutcomes } from '@/search/core/repositories/common';
-import { SearchDialectHelper } from '@/search/core/repositories/common/dialect-helpers';
+import { SearchDialectUtility } from '@/search/core/repositories/common/dialect.utility';
 
 /** The order a search query reads a filter in: `build` reads the order entries, then the caller's where is compiled. */
 const SEARCH_READ_ORDER: ReadonlyArray<TRequestFilterPart> = [
@@ -33,9 +34,23 @@ export abstract class SearchBaseRepository<
     opts?: { scope?: string; entityClass?: TClass<BaseSearchEntity> },
   ) {
     super(dataSource, opts);
+
+    // A search repository never reads `virtual`: a model that declares one would silently return none of them.
+    // The model comes from `entityClass` or from the `@repository` binding; a repository with neither has no model to read.
+    const hasModel =
+      opts?.entityClass !== undefined ||
+      MetadataRegistry.getInstance().repositories.binding({ target: new.target }) !== undefined;
+
+    if (hasModel && this.modelSettings?.properties?.virtual) {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: `[${this.constructor.name}] The model '${this.entity.name}' declares virtual columns, which only a relational model reads`,
+      });
+    }
   }
 
   override get dataSource(): TDataSource {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the base class stores it wider; this class only ever receives its own generic
     return super.dataSource as TDataSource;
   }
 
@@ -44,6 +59,7 @@ export abstract class SearchBaseRepository<
   }
 
   override get entity(): BaseSearchEntity {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the base getter has no generic of its own; a search repository only ever receives a `BaseSearchEntity`
     return super.entity as BaseSearchEntity;
   }
 
@@ -56,6 +72,7 @@ export abstract class SearchBaseRepository<
   }
 
   protected get connector(): ReturnType<TDataSource['getConnector']> {
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the data source answers its connector through the shared contract; the type names it from the same generic
     return this.dataSource.getConnector() as ReturnType<TDataSource['getConnector']>;
   }
 
@@ -73,7 +90,7 @@ export abstract class SearchBaseRepository<
 
     return {
       ...judge,
-      refuse: ({ kind, key }) => this.queryDialect.fieldNotFoundError({ kind, field: key }),
+      refuse: ({ clause, key }) => this.queryDialect.fieldNotFoundError({ clause, field: key }),
       readOrder: () => SEARCH_READ_ORDER,
       filterRefusal: ({ filter }) =>
         filter.include ? this.queryDialect.includeNotSupportedError() : undefined,
@@ -126,12 +143,90 @@ export abstract class SearchBaseRepository<
     }
 
     const visible = { ...document };
-
-    for (const field of hiddenFields) {
-      Reflect.deleteProperty(visible, field);
-    }
+    this.deleteHidden({ target: visible, path: '' });
 
     return visible;
+  }
+
+  private _hiddenPaths?: {
+    names: ReadonlySet<string>;
+    parents: ReadonlySet<string>;
+    prefixes: readonly string[];
+  };
+
+  /** The hidden names, every dotted prefix of one, and each name with its trailing dot. Memoized per repository instance, like `nullableFields`. */
+  private get hiddenPaths(): NonNullable<typeof this._hiddenPaths> {
+    this._hiddenPaths ??= {
+      names: new Set(this.hiddenFields),
+      prefixes: this.hiddenFields.map((name) => `${name}.`),
+      parents: new Set(
+        this.hiddenFields.flatMap((name) => {
+          const parts = name.split('.');
+
+          return parts.slice(1).map((_, index) => parts.slice(0, index + 1).join('.'));
+        }),
+      ),
+    };
+
+    return this._hiddenPaths;
+  }
+
+  /** Deletes from `target`, a copy at the dotted `path`, every key that is hidden: nested, or written flat as `meta.pin`. */
+  private deleteHidden(opts: { target: object; path: string }): void {
+    const { target, path } = opts;
+    const { names, parents, prefixes } = this.hiddenPaths;
+
+    for (const key of Object.keys(target)) {
+      const name = path === '' ? key : `${path}.${key}`;
+
+      const isUnderHidden = name.includes('.') && prefixes.some((item) => name.startsWith(item));
+
+      if (names.has(name) || isUnderHidden) {
+        Reflect.deleteProperty(target, key);
+        continue;
+      }
+
+      if (parents.has(name)) {
+        const value: unknown = Reflect.get(target, key);
+        Reflect.set(target, key, this.copyWithoutHidden({ value, key, path: name }));
+      }
+    }
+  }
+
+  /** A copy of `value`, found at `path` above a hidden field, without it; the engine's own object is not changed. */
+  private copyWithoutHidden(opts: { value: unknown; key: string; path: string }): unknown {
+    const { value, key, path } = opts;
+
+    if (value === null || typeof value !== 'object') {
+      return value;
+    }
+
+    // Once per value, with its key, as JSON.stringify calls it; what it returns is not converted again.
+    const toJson: unknown = Reflect.get(value, 'toJSON');
+    const json: unknown =
+      typeof toJson === 'function' ? Reflect.apply(toJson, value, [key]) : value;
+
+    // A Date, for one, is sent as a primitive: nothing is nested under it, so it stays as it is.
+    if (json === null || typeof json !== 'object') {
+      return value;
+    }
+
+    if (Array.isArray(json)) {
+      return json.map((item, index) =>
+        this.copyWithoutHidden({ value: item, key: String(index), path }),
+      );
+    }
+
+    const copy = { ...json };
+
+    // Left on the copy, it would convert the value a second time when the answer is written.
+    if (typeof Reflect.get(copy, 'toJSON') === 'function') {
+      Reflect.deleteProperty(copy, 'toJSON');
+    }
+
+    this.deleteHidden({ target: copy, path });
+
+    return copy;
   }
 
   private _nullableFields?: readonly string[];
@@ -151,7 +246,7 @@ export abstract class SearchBaseRepository<
    * choice and `TRow` says so. No selection, or an empty one the engine reads as none: all of them.
    */
   protected selectedNullableFields(opts: { fields?: TFields }): readonly string[] {
-    const names = opts.fields ? SearchDialectHelper.toFieldNames({ fields: opts.fields }) : [];
+    const names = opts.fields ? SearchDialectUtility.toFieldNames({ fields: opts.fields }) : [];
 
     return names.length === 0
       ? this.nullableFields
@@ -176,11 +271,15 @@ export abstract class SearchBaseRepository<
     }
 
     if (Array.isArray(highlight)) {
+      const judge = this.createRequestFilterJudge();
+
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a filtered list is a list of the same entries, which the unresolved `R` cannot show
       return highlight.filter((entry) => {
         const name =
           entry !== null && typeof entry === 'object' ? Reflect.get(entry, 'field') : undefined;
 
-        return typeof name !== 'string' || !hiddenFields.includes(name.split('.')[0] ?? name);
+        // An entry for a parent of a hidden field goes too: its snippet is built from the whole value.
+        return typeof name !== 'string' || !judge.isHidden({ key: name });
       }) as R;
     }
 
@@ -218,10 +317,9 @@ export abstract class SearchBaseRepository<
       return;
     }
 
-    NotSupportedUtility.throwNotSupported({
+    ApplicationError.throwNotSupported({
       scope: this.dataSource.constructor.name,
       feature: 'Transactions',
-      logger: this.logger,
     });
   }
 
@@ -231,10 +329,9 @@ export abstract class SearchBaseRepository<
       return;
     }
 
-    NotSupportedUtility.throwNotSupported({
+    ApplicationError.throwNotSupported({
       scope: this.dataSource.constructor.name,
       feature: 'Row-level locking',
-      logger: this.logger,
     });
   }
 

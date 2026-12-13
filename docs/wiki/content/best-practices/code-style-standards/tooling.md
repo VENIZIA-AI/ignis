@@ -72,7 +72,7 @@ my-app/
 
 Inside a file in `.configs/builders/`, every path is relative to that folder: `"include": ["../../src"]`. `bun check` follows the references, like `tsc -b`.
 
-A monorepo root also keeps `.configs/vulcan.config.mts`, where VULCAN reads it.
+A monorepo root also keeps `.configs/vulcan.config.mts` and the group files in `.configs/vulcan/`, where VULCAN reads them.
 
 ## Skipping paths: `.ignore`
 
@@ -103,7 +103,7 @@ export default defineConfig(oxlintConfigs);
 
 **Includes:**
 - The ESLint recommended and typescript-eslint rules, ported
-- `unicorn/switch-case-braces: ['error', 'always']` and `curly: ['error', 'all']`; the ESLint-only `eslintConfigs` preset runs the same switch-case check as `venizia/no-unbraced-case`
+- `unicorn/switch-case-braces: ['error', 'always']` and `curly: ['error', 'all']`; the ESLint-only `eslintConfigs` preset runs the same switch-case check as `@venizia/no-unbraced-case`
 - `@typescript-eslint/no-explicit-any` off by default
 
 **Customization:** each rule has a class in `@venizia/dev-configs/linters`. A class exposes the rule's `NAME` and a `build()` that returns its entry with the IGNIS defaults. Pass only what you change:
@@ -133,7 +133,11 @@ The rule classes and their options are in the [package README](https://github.co
 
 ## ESLint Configuration (what oxlint cannot run)
 
-ESLint runs what oxlint cannot express: `@typescript-eslint/naming-convention`, and the house rules - `venizia/max-params-own` (a function we write takes at most 5 positional parameters; beyond that, one options object), `venizia/no-new-error` (throw through `getError`, never `new Error`), and two that only warn: `venizia/const-class-values` (a string-literal union in an exported declaration is a const class plus `TConstValue`) and `@typescript-eslint/consistent-type-assertions` (`as X` casts; `as const` and `satisfies` pass).
+ESLint runs what oxlint cannot express: `@typescript-eslint/naming-convention` (also: a type alias starts with `T` or ends with `Type`, and an interface starts with `I`; `ValueOptional`, `ValueOptionalExcept` and `PGliteCRUDRepository` (a type that shares its name with a class value) keep their names, and so do the interfaces `declare module` adds to (`ContextRenderer`, `ContextVariableMap`, `ImportMeta`, `ImportMetaEnv`, `Matchers`, `ProcessEnv`, `Register`, `Window`), listed by name because the rule cannot see where an interface is declared. Another name passes through an `extraSelectors` entry with a `filter` and `format: null`), and the house rules - `@venizia/max-params-own` (a function we write takes at most 5 positional parameters; beyond that, one options object), `@venizia/no-new-error` (throw through `getError`, never `new Error`), `@venizia/prefer-tnullable` (`X | null | undefined` is `TNullable<X>`, autofixed with its import), `@venizia/static-execution-reason` (the `reason` of a system `Execution.run` is a fixed, non-blank string: a literal, a template without expressions, a `const` of the file or a `static readonly` field; off in tests), `@venizia/restrict-execution-call-sites` (off by default: `Execution.run` only in the files of `allow`, and `isRoot`, `ExecutionFrames.run` and `ExecutionFrames.root` only in the files of `allowRoot`), `@venizia/prefer-execution-sleep` (a hand-written `new Promise(resolve => setTimeout(resolve, ms))` is `Execution.sleep({ ms })`, autofixed; off in tests), `@venizia/no-shadow-framework-type` (a type or interface named like a type the `@venizia/*` packages you depend on export, such as `TNullable` or `TValueOrPromise`, is imported instead; message only, option `allow`; off in tests; it reads the installed packages once per run, so restart the ESLint server after an upgrade), `@venizia/prefer-framework-api` (anywhere in a file: `instanceof ApplicationError` and an `APP_ENV_` read of `process.env` in a package that depends on `@venizia/ignis*`, a member of `localStorage` or `sessionStorage` with `@venizia/ardor*`, and a `localhost` URL used as a fallback; your own rows go in the `extra` option; in `reactHouseConfigs` also a browser API that `@venizia/ardor-react` wraps in a hook - `window.matchMedia`, a `ResizeObserver`, `navigator.onLine`, a `beforeunload` listener, `navigator.clipboard.writeText`, `window.confirm` - is used through the hook; message only, and only inside a component or a hook; option `ignore` takes row ids; off in tests, and silent in the `@venizia/ardor-react` package itself), `@venizia/zod-schema-convention` (a zod schema const is PascalCase ending in `Schema`, a type inferred from `XSchema` is `TX` or `XType`, `z.object().strict()` is written `z.strictObject()` and `.passthrough()` is refused; `noCoercePaths` refuses `z.coerce` in the files you list; strict objects and no `z.any()` in the files you list), and two that only warn: `@venizia/const-class-values` (a string-literal union in an exported declaration is a const class plus `TConstValue`) and `@typescript-eslint/consistent-type-assertions` (`as X` casts; `as const` and `satisfies` pass).
+
+The oxlint preset also reports `func-style`, `no-console` and `default-case` as errors, off in test files. `func-style` asks for expressions, so a function that needs overloads is a static method of a class. A file whose job is writing to the console turns `no-console` off for itself in its package config.
+
+`@venizia/no-parent-import` (an import starting with `../` is written `#src/...`; autofixed when `package.json` maps `#src/*`) is off in every preset. Turn it on after the preset: `{ files: ['**/*.{ts,tsx,mts,cts}'], rules: { '@venizia/no-parent-import': 'warn' } }`.
 
 **`.configs/lints/eslint.config.mjs`:**
 ```typescript
@@ -144,7 +148,7 @@ export default houseConfigs;
 
 `houseConfigs` also carries the four [async style rules](./async-style.md) (`reactHouseConfigs`: those and the two hook rules). A project that adds its own entries spreads it: `export default [...houseConfigs, { ... }];`.
 
-The two warnings never fail `make lint`: oxlint is the one that runs with `--deny-warnings`, and these two rules run in ESLint. `const-class-values` skips key sets (`Pick`, `Omit`, `Extract`, `Exclude`, `Record` arguments and mapped-type keys). Both are off in tests.
+The warnings never fail `make lint`: oxlint is the one that runs with `--deny-warnings`, and the warning rules run in ESLint. `const-class-values` skips key sets (`Pick`, `Omit`, `Extract`, `Exclude`, `Record` arguments and mapped-type keys). `const-class-values` and the cast rule are off in tests.
 
 `max-params-own` does not count a signature that belongs to someone else: a callback passed inline to a call (`map`, `sort`, a library handler) or to a JSX prop, a function a declared type fixes, or a constructor whose parameters are all `@inject`. A hook callback (`useCallback(...)`) is yours, so it counts. Tests are exempt from `no-new-error`, because a test throws a plain `Error` to stand in for a driver. For a bootstrap that cannot import `getError`, disable the rule on that line and give the reason.
 
@@ -218,7 +222,7 @@ Bun's defaults already match the rest of the old IGNIS style: `tabWidth` 2, `tra
 
 ## Running the tools
 
-`@venizia/dev-configs` ships a `devz` command that runs all three tools with the paths above. An app or a library created by `vulcan add` calls it from its scripts:
+`@venizia/dev-configs` ships a `devz` command that runs all three tools with the paths above. An app or a library created by `vulcan package add` calls it from its scripts:
 
 ```json
 {
@@ -255,7 +259,7 @@ node_modules/.bin/devz lint
 
 `node_modules/.bin/<bin>` is the strict form: `bun run <name>` falls back to your `$PATH` when no local bin matches, so a global copy of the same name would run. Remove any global copy (`bun pm ls -g`, `npm ls -g`).
 
-Use the same form in a Makefile, a git hook and a workflow; inside a `package.json` script the bare `devz` is the linked bin and is fine. Every `devz ...` command on this page runs as `bun run devz ...`. A scoped package (`bun x @venizia/vulcan init`) is ours; pin its version when a command repeats.
+Use the same form in a Makefile, a git hook and a workflow; inside a `package.json` script the bare `devz` is the linked bin and is fine. Every `devz ...` command on this page runs as `bun run devz ...`. A scoped package (`bun x @venizia/vulcan@next project init`; drop `@next` once VULCAN has a stable release with it) is ours; pin its version when a command repeats.
 
 To drop a copy an earlier run cached, delete `~/.bun/install/cache/.bunx-*/{vulcan,devz,ardor,ignis,vulcan-atlas}@*` and `~/.npm/_npx/*/node_modules/{vulcan,devz,ardor,ignis}`. If you find one, assume the foreign code ran: check that machine and rotate the tokens it held.
 
@@ -323,7 +327,7 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 
 **`devz codemod const-classes [paths...] [--write [--all] \| --check]`**
 
-- Turns a string-literal union in an exported type alias, or in a property of an exported interface or object type, into a const class (`SCHEME_SET`, `isValid`) plus `TConstValue<typeof X>`, the shape the `venizia/const-class-values` rule asks for.
+- Turns a string-literal union in an exported type alias, or in a property of an exported interface or object type, into a const class (it extends `ConstClass`) plus `TConstValue<typeof X>`, the shape the `@venizia/const-class-values` rule asks for. It also moves an existing class with a `SCHEME_SET` and a plain `isValid` onto `ConstClass` and rewrites `X.SCHEME_SET.has(v)` to `X.isValid(v)` and `[...X.SCHEME_SET]` to `X.values()`; any other use of `SCHEME_SET` on a moved class is listed for you to change.
 - It writes no comment of its own above the class.
 - It proposes the class and member names and prints them; `--emit-map` writes them to a file you edit, `--map` applies your names.
 - `--write` needs a path or `--all` (the whole tree). The values stay the same, so no call site changes.
@@ -347,11 +351,74 @@ Every codemod below is a dry run unless you pass `--write`, and `--check` exits 
 - `--write` refuses a file with local changes. `--check` exits 1 while a file would change.
 - `--reverse` moves the specifiers back to `@venizia/ignis/<sub-path>` for a downgrade.
 
+**`devz codemod execution-class [paths...] [--write [--all] \| --check] [--reverse]`**
+
+- `PromiseUtility` is `Execution`; `executeWithLimit` is `withLimit` and `voidExecution` is `fireAndForget`.
+- Reads files as `class-renames` does. A method taken apart from the class is left for the typecheck.
+
+**`devz codemod execution-scope --map <file.json> [paths...] [--write [--all] \| --check] [--rewrite-nested]`**
+
+- An application's own scope helpers, named in the map, become `Execution.run`. A helper from a package needs `"from"` in its entry; without it only your application's modules are read. A system call gets a `TODO: reason` string for you to write.
+- Lists every call it cannot read, every system call inside a scoped one (rewritten only with `--rewrite-nested`), and event handlers and consumers as `review`.
+- No `--reverse`.
+
+**`devz codemod async-context [paths...] [--write [--all] \| --check]`**
+
+- Removes `asyncContext: { enable }` and the comment above it from an application config (an object with another config key, under `config`, or typed `...ApplicationConfigs`).
+- Lists, and leaves to you, any other `asyncContext` property, an override of `getDefaultAsyncContextEnabled` and a read of `configs.asyncContext`. `--check` exits 1 while one remains.
+
+**`devz codemod class-renames [paths...] [--write [--all] \| --check] [--reverse]`**
+
+- Renames the exports IGNIS renamed: `trackableHeaders`, `countableHeaders` and `defaultRequestHeaders` to `TrackableHeadersSchema`, `CountableHeadersSchema` and `DefaultRequestHeadersSchema`, `TErrorResponse` to `TErrorOutput` (`@venizia/ignis-kernel`); `vaultAuthSchema` to `VaultAuthSchema`, `ISecretsRegistration` to `TSecretsRegistration` (`@venizia/ignis-helpers`); `IRelationalDataSourceOpening` to `TRelationalDataSourceOpening` (`@venizia/ignis-connectors`); `RetryHelper` and `CredentialHelper` (`@venizia/ignis-helpers`) to `RetryUtility` and `CredentialUtility`; `RejectionHelper` and `SpawnHelper` (`@venizia/dev-configs/testing`) to `RejectionUtility` and `SpawnUtility`.
+- It renames the name in the import (or re-export) from the owning package and every use of it in the file. An aliased import (`Old as Alias`) keeps its alias; a namespace import's member (`ns.Old`) is renamed too. It does not read `import('pkg').Old` or a `.js` file.
+- `--write` refuses a file with local changes and needs a path or `--all`. `--check` exits 1 while a file would change. `--reverse` renames back for a downgrade.
+- A file that already imports the new name has the old import merged into it. A file that declares the old name again as a type is listed and left.
+- One table, `ClassRenameTable` in `cli/codemod/class-renames.ts`: a later rename adds a row.
+
+**`devz codemod public-names [paths...] [--write [--all] \| --check]`**
+
+- Renames `ValueOf` and `ValueOrPromise` to `TValueOf` and `TValueOrPromise`, `TConstructor` to `TClass` and `TAbstractConstructor` to `TAbstractClass`, where they are imported from `@venizia/ignis-inversion`, `@venizia/ignis-helpers` or `@venizia/ignis`. An aliased import keeps its alias.
+- Moves each call of a former guard function to the static method of its class, such as `isPromiseLike(value)` to `Execution.isPromiseLike(value)`, and fixes the import.
+- Lists, and leaves to you, a guard used as a value, a re-export or a type-only import of a guard, a type whose name is declared again in the same file, and an `import x = require('...')` of a `.cts` file that reaches an old name through `x`.
+- It does not read `.js` files or `import('pkg').Name`, and does not follow a name through a barrel of your own. Run your typecheck afterwards.
+- `--write` needs a path, or `--all`, and refuses a file with local changes. `--check` exits 1 while a file would change or a line is left to you. There is no `--reverse`.
+
+**`devz codemod typed-route-context [paths...] [--write [--all] \| --check]`**
+
+- Writes a route config declared as `IAuthRouteConfig` with `satisfies`, so it keeps its schemas: `const A: IAuthRouteConfig = {...}` becomes `const A = {...} satisfies IAuthRouteConfig`. It covers `Record`, `Omit` and `Readonly` of it, a type alias of those in the same file, a `readonly` class property and `as IAuthRouteConfig` on an object literal.
+- Then, in the same run, types the route handlers from those configs with `TContextOf`. See [typed route handlers](/references/base/controllers).
+- Lists as `left`, with the reason, and keeps: `let`, `var`, a property that is not `readonly`, no initializer, a value that is no object literal, a destructuring pattern, an optional property, an assertion to another type, a type written as `import('...').IAuthRouteConfig`, a declaration the lint rule is turned off on, a binding that is written to later, a `Record` indexed with a key that is not a literal (without `noImplicitAny`, also with one it does not hold), and a config whose rewrite adds a type error. An empty `{}` filled later is not listed.
+- A type error the rewrite adds is traced to its config through what the failing statement reads, a member such as `ALL.A` and what a function declaration returns included. Where that leads to several configs, the codemod writes the others at once, then those by halves. Where it leads to none, it writes the configs away from the failing file and its imports at once, then those near it by halves. It keeps what passes. Of two configs that only fail together, one is left.
+- Each typecheck round prints a `proving` line. After 40 rounds the configs not tried are counted on one `not tried` line with their files. To try them, run with `--write`, then `git add` or commit the files (a file with local changes is refused), then run the codemod again.
+- It typechecks only the projects (`tsconfig.json`) of the files it reads, and a package that imports a rewritten config through its build output is read as it was last built. Rebuild, then typecheck the packages that import it. A `Readonly<...>` type is checked by `satisfies` but no longer makes the value read-only.
+- The summary counts the exported configs it rewrites: typecheck their importers outside the run.
+- The run takes a few times as long as your typecheck, and each extra round adds about one typecheck of the projects that read a config. Nothing is remembered between runs, so every run, `--check` too, proves the left configs again.
+- `--write` needs a path, or `--all`, and refuses a file with local changes. `--check` exits 1 while a file would change or a config is not tried; a config left as it is does not fail it. There is no `--reverse`.
+- Unlike `public-names` above, a left config does not fail `--check`: some are kept on purpose, such as one built at run time or one whose reader depends on the annotation, so such a check could never pass. The lint rule `@venizia/typed-route-context` reports the left configs it can see.
+
 **`devz codemod env-get [paths...] [--write [--all] \| --check]`**
 
 - Rewrites the type arguments of `applicationEnvironment.get()` and `AppEnvs.get()` for the release where `get()` reads strings: `get<string>(key)` becomes `get(key)`, and `get<R, B>(key, { transform })` becomes `get<R>(key, { transform })`.
 - Any other type argument (`get<number>(key)`) was a cast the new `get()` refuses: it is listed as `manual` with its file and line and left alone. Use a `transform`.
 - `--write` needs a path, or `--all` for the whole tree, and refuses a file with local changes. `--check` exits 1 while a call would change or is manual. There is no `--reverse`: a downgrade restores the files from git.
+
+**`devz codemod zod-schema-names [paths...] [--write [--all] \| --check] [--ignore <name>]`**
+
+- Fixes the two naming checks of `@venizia/zod-schema-convention`: a schema const becomes PascalCase ending in `Schema` (`userSchema` to `UserSchema`, `lateOrderSchema2` to `LateOrder2Schema`), and a type inferred from `XSchema` becomes `TX`, or `TXInput` for an input type next to an output type. When something else holds `TX`, it becomes `XType` (`XInputType`), which the rule accepts too. Of two types of one schema that want one name, the one declared first takes it and the other is listed. It runs the rule itself to find them. Pass the rule's `ignore` names with `--ignore`.
+- Renames every reference with TypeScript's language service, in the whole git repository, whatever paths you give; the paths choose the declarations. Test files are rewritten too, although they declare nothing it renames.
+- A shorthand property keeps its key (`{ user }` becomes `{ user: UserSchema }`), an export alias keeps its public name, and comments and strings are not edited (a `{@link}` follows the name). A const and a type that share one name become two: each use takes its side, and an import or export takes what it needs.
+- Lists with a reason, and leaves alone:
+  - a name nothing can be derived from (`schema`), and a type of a schema whose name holds no word (`schema2`): name the schema first;
+  - a new name that is already visible where the old one is used;
+  - a place that reads the name by a string;
+  - an exported value whose module is read as a value (`Object.keys(namespace)`, `export * as`, a passed-on `import()`, `require`), since export names are keys there. A type is no key, so it is renamed;
+  - an exported name that a JavaScript or template file imports, or that is imported through a specifier that resolves to no source file, such as a sibling package read from its `dist`;
+  - an exported name of a package others can install (not `"private": true`, with `exports`, `main`, `module`, `types` or `typings`);
+  - a rename after which the project would have a new type error.
+- It cannot see a name built at run time, such as `import.meta.glob`, or code outside the repository. It leaves the rule's other checks (strict objects, `z.any`, `z.coerce`, `.passthrough`) and deprecated zod APIs to you.
+- `--write` needs a path, or `--all`, and refuses a whole rename that reaches a file with local changes. A name it would never rename is listed with its own reason instead. There is no `--reverse`.
+- `--check` exits 1 while a file would change, and also while a name is listed: pass a listed name you keep to `--ignore` (and to the rule's `ignore`) to get exit 0.
+- It does not read your ESLint config: pass the rule's `ignore` names with `--ignore`. A schema declared in a test file is neither renamed nor listed, also with `ignoreTests: false`.
 
 ### Checking browser purity
 
@@ -441,7 +508,7 @@ The React tier adds these on top of the browser tier:
 | Adds | Setting |
 |---|---|
 | React correctness (`jsx-key`, `no-children-prop`, ... - 13 rules) and `jsx-a11y` (15 rules) | `error`, `.jsx`/`.tsx` |
-| `venizia/no-leaked-render` (ESLint, `reactHouseConfigs`) | `error`; `{count && <X />}` draws `0`, write `count ? <X /> : null` |
+| `@venizia/no-leaked-render` (ESLint, `reactHouseConfigs`) | `error`; `{count && <X />}` draws `0`, write `count ? <X /> : null` |
 | `react/rules-of-hooks`, `react/exhaustive-deps` | `error`, every source file |
 | `typescript/consistent-type-imports` | `['error', { prefer: 'type-imports' }]` |
 | `naming-convention` (ESLint) | the base rule, plus PascalCase functions (`function App()`) on `.jsx`/`.tsx` |

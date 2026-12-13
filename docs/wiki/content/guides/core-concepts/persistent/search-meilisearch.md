@@ -70,17 +70,19 @@ No `driver` in the decorator, and that is not an omission. A relational datasour
 Configured through `IMeilisearchDataSourceSettings`:
 
 ```typescript
+import { AppEnvs } from '@venizia/ignis-helpers';
+
 new ArticleSearchDataSource({
   name: 'search',
   config: {
-    host: process.env.APP_ENV_MEILISEARCH_HOST,
-    apiKey: process.env.APP_ENV_MEILISEARCH_API_KEY,
+    host: AppEnvs.get('APP_ENV_MEILISEARCH_HOST'),
+    apiKey: AppEnvs.get('APP_ENV_MEILISEARCH_API_KEY'),
     taskTimeoutMs: 5 * 60_000,
   },
 });
 ```
 
-Provisioning is governed by the same `APP_ENV_AUTO_PROVISION_COLLECTION` flag as every other search datasource. It is **off** unless set to `true` or `1`.
+Provisioning is governed by the same `APP_ENV_AUTO_PROVISION_COLLECTION` flag as every other search datasource. It is **off** unless set to a true word (`true`, `1`, `yes`, `on`, `y`, `enabled`); a value that is no boolean word stops the boot.
 
 ## Writes await their task
 

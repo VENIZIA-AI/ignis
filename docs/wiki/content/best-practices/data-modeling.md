@@ -42,7 +42,7 @@ Each enricher is a class with a static `generateColumnDefs` and `enrich` (SQLite
 |----------|-------------|---------------|
 | `PostgresIdEnricher.generateColumnDefs` | Adds a Primary Key | `id` (text, number, or big-number) |
 | `PostgresPrincipalEnricher.generateColumnDefs` | Adds polymorphic relation fields | `{discriminator}Id`, `{discriminator}Type` |
-| `PostgresTzEnricher.generateColumnDefs` | Adds timestamps | `createdAt`, `modifiedAt` (auto-updating); `deletedAt` via `{ deleted: { enable: true, ... } }` |
+| `PostgresTzEnricher.generateColumnDefs` | Adds timestamps | `createdAt`, `modifiedAt` (auto-updating); `deletedAt` via `{ deleted: { use: true, ... } }` |
 | `PostgresUserAuditEnricher.generateColumnDefs` | Adds audit fields | `createdBy`, `modifiedBy` (supports `allowAnonymous` option) |
 | `PostgresDataTypeEnricher.generateColumnDefs` | Adds generic value fields | `dataType`, `nValue` (number), `tValue` (text), `bValue` (bytea), `jValue` (jsonb), `boValue` (boolean) |
 | `AuthModelColumns.buildUser` | Auth user fields | `realm`, `status`, `type`, `activatedAt`, `lastLoginAt`, `parentId` |
@@ -309,7 +309,7 @@ DataSources automatically discover their schema from the repositories that bind 
 
 ```typescript
 // src/datasources/postgres.datasource.ts
-import { datasource, ValueOrPromise } from '@venizia/ignis';
+import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
@@ -332,7 +332,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     });
   }
 
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     // getSchema() automatically collects all schemas from bound repositories
     this.logger.debug('[configure] Auto-discovered schema | Keys: %o', Object.keys(this.getSchema()));
 
@@ -341,7 +341,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
     this.client = new Pool(this.settings);
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
     return `postgresql://${user}:${password}@${host}:${port}/${database}`;
   }
@@ -371,7 +371,7 @@ If you need to perform custom initialization or inject additional dependencies, 
 @repository({ model: User, dataSource: PostgresDataSource })
 export class UserRepository extends ReadableRepository<typeof User.schema> {
   constructor(
-    @inject({ key: 'datasources.PostgresDataSource' })
+    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource,
   ) {
     super(dataSource);
@@ -432,13 +432,13 @@ export class User extends BaseRelationalEntity<typeof User.schema> {
   });
 }
 
-// User.AUTHORIZATION_SUBJECT === 'user' (auto-populated)
+// User.AUTHORIZATION_SUBJECT === 'user' (a string, set by @model)
 ```
 
 **Key points:**
 
-- `AUTHORIZATION_SUBJECT` is auto-set from `authorize.principal` by the `@model` decorator
-- Use `Model.AUTHORIZATION_SUBJECT` in route configs instead of hardcoded strings
+- `AUTHORIZATION_SUBJECT` is a `string`: the `@model` decorator sets it from `authorize.principal`, and a model without one answers its class name (give the principal to any model a rule names: a minified build renames classes)
+- Use `Model.AUTHORIZATION_SUBJECT` in route configs instead of hardcoded strings; it needs no `!`
 - Explicit `static AUTHORIZATION_SUBJECT = '...'` on the class takes precedence
 - The `authorize` settings are extensible via index signature for custom metadata
 

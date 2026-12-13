@@ -1,5 +1,5 @@
-import { type TNullable } from '@/common/types';
 import { ObjectUtility } from '@/common/utilities';
+import { CoreErrorCodes } from './core-error-codes';
 import { MessageCode } from './message-code';
 import { MessageTemplate } from './message-template';
 import type { TError, TErrorLogLevel, TErrorNormalized, TResponsedError } from './common';
@@ -23,6 +23,7 @@ const MIN_WRAPPED_STATUS = 400;
 const MAX_WRAPPED_STATUS = 599;
 const MAX_CLIENT_STATUS = 499;
 const DEFAULT_WRAPPED_STATUS = 500;
+const NOT_SUPPORTED_STATUS = 501;
 
 /**
  * Set (not enumerable) on an error `fromUnknown` wrapped from a value that carried no usable HTTP status. It is the
@@ -34,29 +35,6 @@ const UNEXPECTED_ERROR_MARKER = Symbol.for('@venizia/ignis-inversion:unexpected-
 
 /** Fixed text for a value that carries no message; the value itself is never printed, it only rides as the cause. */
 const UNKNOWN_VALUE_MESSAGE = 'An unknown value was thrown';
-
-/**
- * An `ApplicationError` by shape - a numeric `statusCode` and a `normalized` with its `text` - so it
- * holds across the CJS and ESM copies of this class, where `instanceof` does not. A plain `Error`
- * that merely carries a `statusCode` (an HTTP client's, an engine's) is not one.
- *
- * An error from a copy older than 0.2.2-0 matches but has no `toFilledText()`.
- */
-export const isApplicationError = (error: unknown): error is ApplicationError => {
-  if (!(error instanceof Error) || !('statusCode' in error) || !('normalized' in error)) {
-    return false;
-  }
-
-  const { statusCode, normalized } = error;
-
-  return (
-    typeof statusCode === 'number' &&
-    typeof normalized === 'object' &&
-    normalized !== null &&
-    'text' in normalized &&
-    typeof normalized.text === 'string'
-  );
-};
 
 /** The error type the framework throws; `normalized` holds the resolved text, code and args a client renders. */
 export class ApplicationError extends Error {
@@ -78,7 +56,7 @@ export class ApplicationError extends Error {
     // `?.message?.` has to guard BOTH: `error` reaches here from an untyped call site as anything at all, and a bare `definition?.message.text` throws on a malformed one.
     const message = override?.text ?? definition?.message?.text ?? '';
     const messageCode = MessageCode.resolve(
-      override?.code ?? definition?.message?.code ?? (opts.messageCode as TNullable<string>),
+      override?.code ?? definition?.message?.code ?? opts.messageCode,
     );
     const args = override?.args ?? messageArgs ?? definition?.message?.args;
 
@@ -122,6 +100,46 @@ export class ApplicationError extends Error {
     return new ApplicationError(opts);
   }
 
+  /** Throws what `getError` builds: always a plain `ApplicationError`, also when called on a subclass. */
+  static throw(opts: TError): never {
+    throw ApplicationError.getError(opts);
+  }
+
+  /** Throws the 501 of a capability an implementation deliberately does not provide. It logs nothing: a caller that wants a log writes it where it catches the error. */
+  static throwNotSupported(opts: { scope: string; feature: string }): never {
+    const { scope, feature } = opts;
+
+    return ApplicationError.throw({
+      statusCode: NOT_SUPPORTED_STATUS,
+      messageCode: CoreErrorCodes.NOT_SUPPORTED,
+      message: `[${scope}] ${feature} is not supported.`,
+    });
+  }
+
+  /**
+   * An `ApplicationError` by shape - a numeric `statusCode` and a `normalized` with its `text` - so it
+   * holds across the CJS and ESM copies of this class, where `instanceof` does not. A plain `Error`
+   * that merely carries a `statusCode` (an HTTP client's, an engine's) is not one. A type guard, so it
+   * keeps its positional `error`.
+   *
+   * An error from a copy older than 0.2.2-0 matches but has no `toFilledText()`.
+   */
+  static isApplicationError(error: unknown): error is ApplicationError {
+    if (!(error instanceof Error) || !('statusCode' in error) || !('normalized' in error)) {
+      return false;
+    }
+
+    const { statusCode, normalized } = error;
+
+    return (
+      typeof statusCode === 'number' &&
+      typeof normalized === 'object' &&
+      normalized !== null &&
+      'text' in normalized &&
+      typeof normalized.text === 'string'
+    );
+  }
+
   /** One property read that cannot throw: a getter or a Proxy trap that throws reads as absent. */
   private static readProperty(opts: { value: unknown; key: string }): unknown {
     const { value, key } = opts;
@@ -133,7 +151,7 @@ export class ApplicationError extends Error {
 
     try {
       return Reflect.get(value, key);
-      // eslint-disable-next-line venizia/no-silent-catch -- the contract is "never throws": a throwing getter or Proxy trap reads as absent
+      // eslint-disable-next-line @venizia/no-silent-catch -- the contract is "never throws": a throwing getter or Proxy trap reads as absent
     } catch {
       return undefined;
     }
@@ -196,7 +214,7 @@ export class ApplicationError extends Error {
 
   /**
    * The `ApplicationError` for a caught value of any type: the same instance when it already is one
-   * (`isApplicationError` shape, so an error from another copy of the class counts), else a new one
+   * (`ApplicationError.isApplicationError` shape, so an error from another copy of the class counts), else a new one
    * with the original as `cause`. Never throws, whatever the value.
    *
    * What the client may see depends on what the value carried:
@@ -213,10 +231,10 @@ export class ApplicationError extends Error {
     const { error } = opts;
 
     try {
-      if (error instanceof ApplicationError || isApplicationError(error)) {
+      if (error instanceof ApplicationError || ApplicationError.isApplicationError(error)) {
         return error;
       }
-      // eslint-disable-next-line venizia/no-silent-catch -- a Proxy or hostile getter threw while the shape was checked: it is foreign, so it is wrapped below
+      // eslint-disable-next-line @venizia/no-silent-catch -- a Proxy or hostile getter threw while the shape was checked: it is foreign, so it is wrapped below
     } catch {
       // Falls through to the wrap.
     }

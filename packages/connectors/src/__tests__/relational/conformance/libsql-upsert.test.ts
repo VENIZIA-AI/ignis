@@ -1,7 +1,7 @@
 import type { TScopeResolution } from './scope-resolution';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   model,
@@ -73,15 +73,16 @@ const SETTINGS = {
 };
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: { ...SETTINGS, access: { resolve: (context) => resolver(context) } },
 })
 class UpsertLiteItem extends BaseSqliteEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_UpsertLiteAssignItem`,
   type: 'entity',
   settings: {
     ...SETTINGS,
@@ -92,7 +93,6 @@ class UpsertLiteItem extends BaseSqliteEntity<typeof itemTable> {
   },
 })
 class UpsertLiteAssignItem extends BaseSqliteEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
@@ -113,7 +113,7 @@ class UpsertLiteDataSource extends BaseSqliteDataSource<
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
   endDriver(): Promise<void> {
     return this.resolveDriver().end();

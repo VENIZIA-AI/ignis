@@ -6,7 +6,7 @@ difficulty: intermediate
 
 # Network - Full Reference
 
-Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS client-server hierarchy, `NetworkUdpClient`, the `UrlPolicy`/`UrlIngest` safety guard, and every option type. For a readable introduction and the most common tasks, start with the [Network overview](/extensions/helpers/network/).
+Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS client-server hierarchy, `NetworkUdpClient`, the `UrlPolicy`/`UrlGuard` safety guard, and every option type. For a readable introduction and the most common tasks, start with the [Network overview](/extensions/helpers/network/).
 
 ## Find what you need
 
@@ -14,7 +14,9 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 |---|---|
 | The HTTP client base class and URL helpers | [BaseNetworkRequest](#basenetworkrequest) |
 | Axios-backed HTTP client | [AxiosFetcher](#axiosfetcher) / [AxiosNetworkRequest](#axiosnetworkrequest) |
-| Native-`fetch`-backed HTTP client | [NodeFetcher](#nodefetcher) / [NodeFetchNetworkRequest](#nodefetchnetworkrequest) |
+| Native-`fetch`-backed HTTP client | [NativeFetcher](#nativefetcher) / [NativeFetchNetworkRequest](#nativefetchnetworkrequest) |
+| Schema, retry, hooks, status check on every call | [AbstractNetworkFetchableHelper](#abstractnetworkfetchablehelper) |
+| One signal out of several, also without `AbortSignal.any` | [AbortSignals](#abortsignals) |
 | Why the `QUERY` method must reach the wire uppercase | [HTTP.Methods](#http-methods) |
 | Secret redaction in request logs | [Request Logging and Redaction](#request-logging-and-redaction) |
 | Plain TCP or TLS server, client tracking, authentication | [BaseNetworkTcpServer](#basenetworktcpserver) |
@@ -25,20 +27,21 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 
 **Files:**
 
-- [`packages/helpers/src/modules/network/http-request/base-network-request.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/base-network-request.helper.ts) - `BaseNetworkRequest`
+- [`packages/helpers/src/modules/network/http-request/base-network-request.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/base-network-request.ts) - `BaseNetworkRequest`
 - [`packages/helpers/src/modules/network/http-request/fetcher/base-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/base-fetcher.ts) - `IFetchable`, `IRequestOptions`, `AbstractNetworkFetchableHelper`
-- [`packages/helpers/src/modules/network/http-request/fetcher/node-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/node-fetcher.ts) - `NodeFetcher`, `NodeFetchNetworkRequest`
+- [`packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/native-fetcher.ts) - `NativeFetcher`, `NativeFetchNetworkRequest`
 - [`packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher.ts) - `AxiosFetcher`, `AxiosNetworkRequest` (`@venizia/ignis-helpers/axios` sub-path)
-- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-server.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-server.helper.ts) - `BaseNetworkTcpServer`, `ITcpSocketClient`, `ITcpSocketServerOptions`
-- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-client.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.helper.ts) - `BaseNetworkTcpClient`, `INetworkTcpClientProps`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-server.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-server.helper.ts) - `NetworkTcpServer`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-client.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-client.helper.ts) - `NetworkTcpClient`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.helper.ts) - `NetworkTlsTcpServer`
-- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.helper.ts) - `NetworkTlsTcpClient`
-- [`packages/helpers/src/modules/network/udp-socket/network-udp-client.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/udp-socket/network-udp-client.helper.ts) - `NetworkUdpClient`, `INetworkUdpClientProps`
+- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts) - `BaseNetworkTcpServer`, `ITcpSocketClient`, `ITcpSocketServerOptions`
+- [`packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts) - `BaseNetworkTcpClient`, `INetworkTcpClientProps`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-server.ts) - `NetworkTcpServer`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tcp-client.ts) - `NetworkTcpClient`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts) - `NetworkTlsTcpServer`
+- [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts) - `NetworkTlsTcpClient`
+- [`packages/helpers/src/modules/network/udp-socket/network-udp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/udp-socket/network-udp-client.ts) - `NetworkUdpClient`, `INetworkUdpClientProps`
 - [`packages/helpers/src/modules/network/utilities/url-safety/policy.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/policy.ts) - `UrlPolicy`
-- [`packages/helpers/src/modules/network/utilities/url-safety/ingest.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/ingest.ts) - `UrlIngest`
+- [`packages/helpers/src/modules/network/utilities/url-safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/guard.ts) - `UrlGuard`
 - [`packages/helpers/src/modules/network/utilities/url-safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/common) - `IUrlSafetyPolicy`, `UrlSafetyDefaults`, `UrlSchemes`, `UrlSafetyErrors`
+- [`packages/helpers/src/utilities/abort-signals.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/abort-signals.ts) - `AbortSignals`
 - [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `RedactUtility.redactSecrets`, `RedactUtility.redactUrlCredentials`
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THttpMethod`
 
@@ -48,7 +51,7 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 BaseHelper
   ├── BaseNetworkRequest<T extends TFetcherVariant>
   │     ├── AxiosNetworkRequest        (T = 'axios')
-  │     └── NodeFetchNetworkRequest    (T = 'node-fetch')
+  │     └── NativeFetchNetworkRequest  (T = 'native')
   │
   ├── BaseNetworkTcpServer<ServerOpts, ServerType, ClientType>
   │     ├── NetworkTcpServer           (net.createServer, net.Socket)
@@ -62,7 +65,7 @@ BaseHelper
 
 AbstractNetworkFetchableHelper<V, RQ, RS>  (implements IFetchable, NOT a BaseHelper)
   ├── AxiosFetcher                     (V = 'axios')
-  └── NodeFetcher                      (V = 'node-fetch')
+  └── NativeFetcher                    (V = 'native')
 ```
 
 Every class that extends `BaseHelper` inherits scoped logging via `this.logger`. `AbstractNetworkFetchableHelper` and its two fetchers do **not** extend `BaseHelper`. They accept an optional `logger` parameter per call instead - see [Request Logging and Redaction](#request-logging-and-redaction).
@@ -99,7 +102,7 @@ constructor(opts: {
 
 ##### `getRequestUrl(opts)`
 
-Builds a full URL by combining a base URL with path segments. Throws if no base URL is available.
+Builds a full URL by combining a base URL with path segments, through [`UrlBuilder.join`](#urlbuilder). Throws if no base URL is available, or a path is refused.
 
 ```typescript
 getRequestUrl(opts: {
@@ -111,9 +114,11 @@ getRequestUrl(opts: {
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `baseUrl` | `string` | Overrides the instance's base URL; falls back to `this.baseUrl` |
-| `paths` | `string[]` | Path segments to append. Each is prefixed with `/` if missing |
+| `paths` | `string[]` | Path segments to append. Each is prefixed with `/` if missing. A dot segment (`..`, `%2e%2e`), a backslash and a control character are refused with a `400` |
 
 An explicit empty `baseUrl` does **not** fall back - it throws.
+
+**Refuses (400):** a path that is a dot segment or hides one, or carries a backslash or a control character; the message starts with `[<client name>] A request path must stay under the base path`. The base may not carry a `?` or a `#` (500).
 
 **Throws:** `ApplicationError` (via `getError`, `statusCode: 500`) with message `'[getRequestUrl] Invalid configuration for third party request base url!'` when both `opts.baseUrl` and `this.baseUrl` resolve to empty.
 
@@ -168,31 +173,64 @@ interface IFetchable<
   RQ extends IRequestOptions,
   RS extends TFetcherResponse<V>,
 > {
-  send(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
-  get(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
-  post(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
-  put(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
-  patch(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
-  delete(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
-  query(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
+  send(opts: RQ & { schema?: undefined }, logger?: TFetcherLogger): Promise<RS>;
+  send<S extends z.ZodType>(opts: RQ & { schema: S }, logger?: TFetcherLogger): Promise<IFetchParsed<z.infer<S>, RS>>;
+  // get, post, put, patch, delete and query have the same two overloads
 
   getWorker(): TFetcherWorker<V>;
 }
 ```
 
-All HTTP method shortcuts (`get`, `post`, `put`, `patch`, `delete`, `query`) delegate to `send()` with the `method` field set accordingly. `query` sends the HTTP `QUERY` method ([RFC 9110/10008](https://www.ietf.org/archive/id/draft-ietf-httpbis-safe-method-w-body-10.html)). It behaves like `GET` but carries a body - useful for search payloads too large to fit a query string.
+Without `schema` a call answers the raw `Response` (`AxiosResponse` for Axios). With `schema` it answers `IFetchParsed`:
+
+```typescript
+interface IFetchParsed<D, RS> {
+  data: D;          // z.infer of the schema
+  status: number;
+  headers: Headers;
+  response: RS;     // the raw answer
+}
+```
+
+All shortcuts (`get`, `post`, `put`, `patch`, `delete`, `query`) set `method` and call the same pipeline as `send()`. `query` sends the HTTP `QUERY` method ([RFC 9110/10008](https://www.ietf.org/archive/id/draft-ietf-httpbis-safe-method-w-body-10.html)). It behaves like `GET` but carries a body - useful for search payloads too large to fit a query string. `send<T>()` no longer exists: pass a `schema` to get a typed body.
 
 ### IRequestOptions
 
+Every field is per call, and wins over the fetcher's `defaults`.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `url` | `string` | Absolute url |
+| `method` | `THttpMethod` | Defaults to `get`; either case |
+| `params` | `Record<string, unknown>` | Written into the url query |
+| `headers` | `Headers \| Record<string, string \| null \| undefined>` | Merged per header with the defaults; the call wins; `null` or `undefined` removes a default |
+| `body` | per fetcher | The request body |
+| `timeout` | `number` | Milliseconds, **per attempt** |
+| `signal` | `AbortSignal` | The caller's own abort. It rejects with the caller's reason, apart from a timeout (`TimeoutError`) |
+| `schema` | `z.ZodType` | Parse the JSON body; a mismatch is a [`FetchSchemaError`](#fetchschemaerror) |
+| `acceptStatus` | `number[] \| (status: number) => boolean` | The one opt-out of "a status outside 2xx throws": a list adds to 2xx, a function decides alone. See [Status check](#status-check) |
+| `retry` | `IHttpRetryOptions` | Present turns retrying on. See [Retry](#retry) |
+| `guard` | `IUrlSafetyPolicy` | Present turns the [url guard](#url-safety) on for this call |
+| `maxBytes` | `number` | Cap on the response body |
+| `maxRedirects` | `number` | `0` returns a 3xx as a `UrlFetchError`; a positive number walks the redirects by hand |
+
+### AbortSignals
+
+`AbortSignals.any` gives one signal out of several. iOS before 17.4 has no `AbortSignal.any`, so use this where code must run there.
+
 ```typescript
-interface IRequestOptions {
-  url: string;
-  method?: THttpMethod;
-  params?: Record<string, unknown>;
-  timeout?: number;
-  [extra: symbol | string]: unknown;
-}
+import { AbortSignals } from '@venizia/ignis-helpers/core';
+
+const caller = new AbortController();
+const signal = AbortSignals.any({ signals: [caller.signal, AbortSignal.timeout(10_000)] });
 ```
+
+- Import the value from `@venizia/ignis-helpers/core` or `@venizia/ignis-helpers`. `@venizia/ignis` exposes only the type.
+- The result aborts with the first input that aborts, with that input's `reason`. It is already aborted when an input is.
+- Where `AbortSignal.any` exists, it is called. The fetchers use `AbortSignals.any` for a call with a signal and a timeout.
+
+> [!WARNING]
+> Without `AbortSignal.any`, the listeners stay on every input until one input aborts, also after the work has ended. With a timeout among the inputs, they stay at the longest until it fires. Many requests that share one long-lived signal hold memory for that long, with no cap.
 
 ### HTTP.Methods
 
@@ -204,7 +242,7 @@ HTTP.Methods = {
   DELETE: 'delete', HEAD: 'head', OPTIONS: 'options', QUERY: 'query',
 } as const;
 
-type THttpMethod = ValueOf<typeof HTTP.Methods> | Uppercase<ValueOf<typeof HTTP.Methods>>;
+type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 ```
 
 > [!IMPORTANT]
@@ -224,52 +262,93 @@ abstract class AbstractNetworkFetchableHelper<
 > implements IFetchable<V, RQ, RS>
 ```
 
-Abstract base for fetcher implementations. Provides convenience HTTP method wrappers and protocol detection. Does **not** extend `BaseHelper` - it has no `this.logger`.
+The one pipeline both fetchers run. A concrete fetcher supplies only the exchange (one request on the wire); the status check, the schema, retries, hooks, the guard, redirects and the body cap are shared. Does **not** extend `BaseHelper` - it has no `this.logger`.
 
 #### Constructor
 
 ```typescript
-constructor(opts: { name: string; variant: V })
+constructor(opts: {
+  name: string;
+  variant: V;
+  defaults?: IFetcherDefaults;
+  hooks?: IFetcherHooks;
+  guardEngine?: IFetchGuard;
+})
 ```
+
+| Option | Meaning |
+|---|---|
+| `defaults` | `{ timeout, headers, retry, maxBytes, guard }` for every call, see below |
+| `hooks` | `{ onRequest, onResponse, onError }`, see [Hooks](#hooks) |
+| `guardEngine` | The server half of the url guard: pass `UrlGuard` |
+
+A call replaces `timeout`, `retry`, `maxBytes` and `guard`; `headers` merge per header. A call can replace a default `guard` with its own policy, never remove it. A call with `guard` and no engine fails with an error that says so.
+
+#### Pipeline order
+
+For each attempt: `onRequest` → the guard vets the url and pins its addresses → the request is sent → redirects are walked by hand → `onResponse` → the status check → the body cap and the schema. A retry repeats all of it, so a signature and a DNS lookup are fresh each time.
+
+#### Status check
+
+A status outside 2xx throws `UrlFetchError<RS>` with `status`, `url`, `headers`, `location` (a redirect) and the `response`, whose body (the first 64 KiB) is still readable: `await error.response.json()` reads the server's error envelope. A 3xx the client followed is judged on its final answer.
+
+`acceptStatus` is the only opt-out. A list adds to 2xx:
+
+```typescript
+const response = await fetcher.get({
+  url,
+  acceptStatus: [HTTP.ResultCodes.RS_4.NotFound],
+});
+```
+
+A function decides alone, for the cases a list cannot say (it can refuse a 2xx too):
+
+```typescript
+await fetcher.get({ url, acceptStatus: (status) => status < 500 });
+```
+
+An empty list is 2xx only. An accepted status is an answer, so it is never retried.
+
+#### Retry
+
+`retry` is `IHttpRetryOptions`: `maxAttempts` (default 3), `maxTotalMs` (the budget across every attempt and wait), `backoff`, `shouldRetry`, `onRetry`. It runs on `RetryUtility.executeWithRetry`.
+
+- Retried by default: a network error, a timeout, a 5xx and a 429.
+- Never retried by default: any other 4xx, a 3xx, a guard refusal, a schema mismatch, a caller abort.
+- A `Retry-After` header (seconds or an HTTP date) on a 429 or 503 is the least wait before the next attempt. A wait above `backoff.maxDelayMs` (30 seconds by default) or above `maxTotalMs` ends the retries: the last error is thrown. A negative or garbled value is ignored.
+- A POST is retried only because the caller passed `retry`. Keep the call idempotent (an idempotency key).
+- A body that can be sent only once (a stream) cannot be retried when `maxAttempts` is above 1: the call fails before anything is sent. A string, bytes, a `Blob`, `URLSearchParams`, a standard `FormData`, an array and a plain object can.
+- `shouldRetry` replaces the default decision; it may return a promise (`async`).
+
+#### Hooks
+
+Exactly three functions, none returns a value.
+
+| Hook | Runs | Gets |
+|---|---|---|
+| `onRequest` | Before every send, each retry attempt included | `{ method, url, headers, attempt }` |
+| `onResponse` | Once per attempt, before the status check and the schema | `{ request, status, headers, durationMs }` |
+| `onError` | Once, with the final error, which is then rethrown | `{ request, error, attempt }` |
+
+`headers` of `onRequest` is mutable; its `url` is read-only, so a hook cannot send the call to a host the guard did not vet. `onError` sees a timeout, a network failure, a refused status, a schema mismatch and a guard refusal. A hook that throws fails the call. For signed service calls see [the signed service calls hook](/extensions/components/authentication/usage).
+
+#### FetchSchemaError
+
+A body that does not fit the `schema` (or is not JSON, or is empty) throws `FetchSchemaError`: status code 502, code `core.fetch.schema_mismatch`, with `status`, `url` and `issues: Array<{ path, code }>`. It names the paths and the rules. It never carries the body or the values.
 
 #### Methods
 
-##### `abstract send(opts, logger?)`
+##### `send` / `get` / `post` / `put` / `patch` / `delete` / `query`
 
-Subclasses must implement the actual request dispatch.
-
-```typescript
-abstract send(opts: RQ, logger?: TFetcherLogger): Promise<RS>;
-```
-
-##### `get(opts, logger?)` / `post(opts, logger?)` / `put(opts, logger?)` / `patch(opts, logger?)` / `delete(opts, logger?)` / `query(opts, logger?)`
-
-```typescript
-get(opts: RQ, logger?: TFetcherLogger): Promise<RS>
-post(opts: RQ, logger?: TFetcherLogger): Promise<RS>
-put(opts: RQ, logger?: TFetcherLogger): Promise<RS>
-patch(opts: RQ, logger?: TFetcherLogger): Promise<RS>
-delete(opts: RQ, logger?: TFetcherLogger): Promise<RS>
-query(opts: RQ, logger?: TFetcherLogger): Promise<RS>
-```
-
-Each calls `send()` with `method` set to the matching `HTTP.Methods` token (`get` → `HTTP.Methods.GET`, ... `query` → `HTTP.Methods.QUERY`). Any other field on `opts` (`body`, `headers`, `params`, ...) passes through untouched.
+See [IFetchable](#ifetchable-interface). Each takes `(opts, logger?)`.
 
 ##### `getProtocol(url)`
 
 Returns `HTTP.Protocols.HTTP` (`'http'`) if `url` starts with `'http:'`, otherwise `HTTP.Protocols.HTTPS` (`'https'`).
 
-```typescript
-getProtocol(url: string): 'http' | 'https'
-```
-
 ##### `getWorker()`
 
-Returns the underlying HTTP client instance (set by the concrete fetcher's constructor).
-
-```typescript
-getWorker(): TFetcherWorker<V>
-```
+Returns the underlying HTTP client instance (`fetch` or the axios instance).
 
 ---
 
@@ -279,54 +358,38 @@ getWorker(): TFetcherWorker<V>
 class AxiosFetcher extends AbstractNetworkFetchableHelper<
   'axios',
   IAxiosRequestOptions,
-  AxiosResponse['data']
+  AxiosResponse<unknown>,
+  AxiosInstance
 >
 ```
 
-Axios-based fetcher implementation. Creates an `axios` instance with the provided default configuration.
+Axios as the client. The status check, redirects and deadline belong to the pipeline: the instance runs with `validateStatus: () => true`, so axios no longer throws on a status.
 
 #### Constructor
 
 ```typescript
 constructor(opts: {
   name: string;
-  defaultConfigs: AxiosRequestConfig;
-  logger?: TFetcherLogger;
+  defaultConfigs?: AxiosRequestConfig;
+  defaults?: IFetcherDefaults;
+  hooks?: IFetcherHooks;
+  guardEngine?: IFetchGuard;
+  logger?: ILogger;
+  rejectUnauthorized?: boolean;
 })
 ```
 
-`opts.logger`, if provided, logs `'Creating new network request worker instance! Name: %s'` once at construction time. This is unrelated to the per-call `logger` argument on `send()`.
+`opts.logger`, if provided, logs `'Creating new network request worker instance! Name: %s'` once at construction time.
 
 #### IAxiosRequestOptions
 
-```typescript
-interface IAxiosRequestOptions extends AxiosRequestConfig, IRequestOptions {
-  url: string;
-  method?: THttpMethod;
-  params?: Record<string, unknown>;
-  body?: Record<string, unknown>;       // Mapped to Axios `data`
-  headers?: Record<string, string>;
-}
-```
+An axios config where `body` is sent as axios `data`, plus [`IRequestOptions`](#irequestoptions). The fields the pipeline owns (`url`, `method`, `params`, `data`, `headers`, `signal`, `timeout`, `maxRedirects`, `validateStatus`) are not taken from the axios config.
 
 > [!NOTE]
-> - **`body` maps to Axios's `data`** field internally.
-> - **Query `params` are serialized** using `node:querystring` via Axios's `paramsSerializer`.
-> - **HTTPS gets an `https.Agent` automatically.** Certificate verification is ON, and connections are kept alive. Pass `rejectUnauthorized: false` - on the fetcher, for the whole instance, or on a single request - only when you genuinely mean to accept an unverified certificate. A caller-supplied `httpsAgent` always wins, so a custom CA, pinning or mTLS agent is honoured as given.
-
-#### Methods
-
-##### `send(opts, logger?)`
-
-```typescript
-override send<T = unknown>(opts: IAxiosRequestOptions, logger?: ILogger): Promise<AxiosResponse<T>>
-```
-
-Dispatches the request via the internal `axios` instance.
-
-- `method` defaults to `HTTP.Methods.GET` and is uppercased before dispatch.
-- HTTPS URLs automatically get an `https.Agent` configured.
-- If `logger` is passed, logs `'URL: %s | Props: %s'` at `info` level with the assembled request config run through `RedactUtility.redactSecrets()`.
+> - **`maxBytes` is `maxContentLength` in axios.** Axios stops the read when the body crosses it, with its own error, not the cap's message.
+> - **HTTPS gets a shared `https.Agent`** with certificate verification ON and keep-alive. Pass `rejectUnauthorized: false` only when you mean to accept an unverified certificate. A caller `httpsAgent` wins.
+> - **A guarded call accepts only an allowlist of plain-data request options**, per call and in `defaultConfigs`: `withCredentials`, `responseType` (not `stream`), `responseEncoding`, `xsrfCookieName`, `xsrfHeaderName`, `withXSRFToken`, `maxContentLength`, `maxBodyLength`, `maxRate`, `decompress`, `transitional` and `rejectUnauthorized` (never `false`; neither is `rejectUnauthorized: false` on the fetcher). Any other key is refused with a message that names it. That covers an agent, `socketPath`, `lookup`, `transport`, `proxy`, `httpVersion`, `http2Options`, a custom `adapter` and any option axios adds later. Functions are refused too: `transformRequest`, `transformResponse`, `paramsSerializer`, `formSerializer` and the progress callbacks run with the axios config as `this` and could rewrite the url or the socket. `auth` (axios re-applies it after a cross-origin redirect) and `baseURL` / `allowAbsoluteUrls` (axios combines urls) are refused, and so is an `AxiosNetworkRequest` built with `baseUrl`: a guarded call needs one absolute url, so use an `AxiosFetcher` without `baseUrl`, or a `NativeFetcher`. pass `Authorization` in `headers`, one absolute `url`, and transform the body and the answer yourself.
+> - **A guarded call never uses the shared agent.** It gets an agent of its own whose `lookup` answers only the vetted addresses, with keep-alive off, destroyed after the exchange: no pin outlives the call, and the certificate is still verified for the name you asked for. A test pins SNI, certificate verification and the environment proxy on a real TLS server.
 
 ---
 
@@ -338,128 +401,100 @@ class AxiosNetworkRequest extends BaseNetworkRequest<'axios'>
 
 Pre-configured HTTP client using Axios. Import only from the sub-path - `import { AxiosNetworkRequest } from '@venizia/ignis-helpers/axios'`.
 
-#### Constructor
-
-```typescript
-constructor(opts: IAxiosNetworkRequestOptions)
-```
-
 ```typescript
 interface IAxiosNetworkRequestOptions {
   name: string;
-  networkOptions: Omit<AxiosRequestConfig, 'baseURL'> & {
+  networkOptions: Omit<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'> & {
     baseUrl?: string;
+    headers?: Record<string, string>;
+    timeout?: number;
   };
+  defaults?: IFetcherDefaults;
+  hooks?: IFetcherHooks;
+  guardEngine?: IFetchGuard;
 }
 ```
-
-**Default configuration applied:**
 
 | Setting | Default |
 |---------|---------|
 | `headers['content-type']` | `'application/json; charset=utf-8'` |
 | `withCredentials` | `true` |
-| `validateStatus` | `(status) => status < 500` |
-| `timeout` | `60000` (1 minute) |
+| `timeout` | `60000` (1 minute), per attempt |
 
-User-provided values in `networkOptions` override all defaults. `networkOptions.baseUrl` maps to Axios's `baseURL`.
+`validateStatus` is gone: a status outside 2xx throws a `UrlFetchError`; use `acceptStatus` per call. `networkOptions.baseUrl` maps to Axios's `baseURL`.
 
 ---
 
-### NodeFetcher
+### NativeFetcher
 
 ```typescript
-class NodeFetcher extends AbstractNetworkFetchableHelper<
-  'node-fetch',
-  INodeFetchRequestOptions,
-  Awaited<ReturnType<typeof fetch>>
+class NativeFetcher extends AbstractNetworkFetchableHelper<
+  'native',
+  INativeFetchRequestOptions,
+  Response,
+  typeof fetch
 >
 ```
 
-Native `fetch`-based fetcher implementation.
+Native `fetch` as the client.
 
 #### Constructor
 
 ```typescript
 constructor(opts: {
   name: string;
-  defaultConfigs: RequestInit;
+  defaultConfigs?: TNativeRequestInit;
+  defaults?: IFetcherDefaults;
+  hooks?: IFetcherHooks;
+  guardEngine?: IFetchGuard;
+  fetch?: TNativeFetchSender;
   queryString?: IQueryStringOptions;
   logger?: TFetcherLogger;
 })
 ```
 
-`queryString` decides how `params` are written into the url (see [`QueryStringUtility.toQueryString`](#querystringutility-toquerystring)); omitted, it is `node:querystring`'s behavior. `TFetcherLogger` is `Pick<ILogger, 'debug' | 'info'>`: a logger with only those two methods is accepted as is. `getWorker()` returns the global `fetch`.
+`fetch` is what sends a request, in place of the global `fetch` (read at call time): `(url: string, init: RequestInit) => Promise<Response>`, for a test double, a proxy or an instrumented client. `defaultConfigs` carries the `RequestInit` settings the pipeline does not own (`credentials`, `mode`, `cache`, ...); `headers` and `signal` are not part of it, they belong to `defaults` and to the call. `queryString` decides how `params` are written into the url (see [`QueryStringUtility.toQueryString`](#querystringutility-toquerystring)). `TFetcherLogger` is `Pick<ILogger, 'debug' | 'info'>`. `getWorker()` returns the global `fetch`.
 
-#### INodeFetchRequestOptions
+#### INativeFetchRequestOptions
 
-```typescript
-interface INodeFetchRequestOptions extends RequestInit, IRequestOptions {
-  url: string;
-  method?: THttpMethod;
-  params?: Record<string, unknown>;
-}
-```
+`RequestInit` (less `body`, `headers`, `method`, `signal`, `redirect`, which the pipeline owns) plus [`IRequestOptions`](#irequestoptions).
 
-#### Methods
+#### Behavior
 
-##### `send(opts, logger?)`
-
-```typescript
-override async send(opts: INodeFetchRequestOptions, logger?: TFetcherLogger): Promise<Response>
-```
-
-Dispatches the request using the native `fetch` API. Behavior:
-
-- `method` defaults to `HTTP.Methods.GET` and is uppercased before dispatch.
-- `body` is sent as given when it is a string, `Blob`, `ArrayBuffer`, typed array, `FormData`, `URLSearchParams` or `ReadableStream`; a plain object or an array is JSON-encoded; `null` or `undefined` sends no body.
-- `headers` of the call replace `defaultConfigs.headers` (a caller sending a `FormData` body leaves the content type out so `fetch` writes the boundary); a call that passes none keeps the defaults.
-- Query `params` are serialized by [`QueryStringUtility.toQueryString`](#querystringutility-toquerystring) (with the fetcher's `queryString` options) and appended to `url`. The separator adapts: `?` when the URL carries no query string yet, `&` when it already does - never a double `?`.
-- If `timeout` is provided, an internal `AbortController` aborts the request after that many milliseconds.
-  - The internal timeout signal is **composed**, never substituted, with a caller-supplied `signal`. When both are present, IGNIS builds `AbortSignal.any([signal, timeoutController.signal])`. That way a caller aborting its own signal still cancels the request, even while a timeout is also armed.
-  - The timer is cleared as soon as the request settles.
-- If `logger` is passed, logs `'[send] URL: %s | Props: %s | Timeout: %s'` at `debug` level with the request config run through `RedactUtility.redactSecrets()`; the body is never logged, only its size. With no logger nothing is logged and no default logger is built, so the call is safe in a browser.
+- `method` defaults to `get` and is uppercased before dispatch.
+- `body` is sent as given when it is a string, `Blob`, `ArrayBuffer`, typed array, `FormData`, `URLSearchParams` or `ReadableStream`; a plain object or an array is JSON-encoded; `null` or `undefined` sends no body. A `GET` or `HEAD` with a body is refused.
+- Query `params` are appended to `url`; the separator is `?` when the url has no query yet, `&` when it has.
+- `timeout` is per attempt and composed with the caller's `signal`, never substituted.
+- With `guard`, the request goes to the address the guard vetted (`Host` and TLS server name stay the url's own), and `HTTP_PROXY` / `HTTPS_PROXY` is ignored on that connection. With a guard only `credentials`, `mode`, `cache`, `referrer`, `referrerPolicy`, `integrity`, `keepalive` and `priority` are accepted besides the pipeline's own options, per call and in `defaultConfigs`; any other key (`unix`, `dispatcher`, `proxy`, `tls`, one Bun adds later) is refused. `guard.proxy` is the one way through a proxy.
 
 ---
 
-### NodeFetchNetworkRequest
+### NativeFetchNetworkRequest
 
 ```typescript
-class NodeFetchNetworkRequest extends BaseNetworkRequest<'node-fetch'>
+class NativeFetchNetworkRequest extends BaseNetworkRequest<'native'>
 ```
 
 Pre-configured HTTP client using native `fetch`. Exported from the root barrel - no extra dependency.
 
-#### Constructor
-
 ```typescript
-constructor(opts: INodeFetchNetworkRequestOptions)
-```
-
-```typescript
-interface INodeFetchNetworkRequestOptions {
+interface INativeFetchNetworkRequestOptions {
   name: string;
   networkOptions: RequestInit & {
     baseUrl?: string;
     queryString?: IQueryStringOptions;
   };
+  defaults?: IFetcherDefaults;
+  hooks?: IFetcherHooks;
+  guardEngine?: IFetchGuard;
 }
 ```
-
-**Default configuration applied:**
 
 | Setting | Default |
 |---------|---------|
 | `headers['content-type']` | `'application/json; charset=utf-8'` |
 
-If `headers` is a `Headers` instance, it is converted to a plain object via `Object.fromEntries(headers.entries())` before merging with the default.
-
-> [!WARNING] `timeout` is per-call, not per-instance
-> `networkOptions` is `RequestInit`, which has no `timeout` field. Passing one there has no effect on request cancellation. `NodeFetcher.send()` only reads `timeout` from the arguments of each individual `send()`/`get()`/... call. Pass it every time you need an abort:
->
-> ```typescript
-> await this.getNetworkService().send({ url: '/slow-endpoint', method: 'get', timeout: 5000 });
-> ```
+A caller's `Content-Type`, in any case, replaces the default. Set `timeout` in `defaults` or on the call: it is per attempt.
 
 ---
 
@@ -469,39 +504,36 @@ If `headers` is a `Headers` instance, it is converted to a plain object via `Obj
 QueryStringUtility.toQueryString(opts: { params: Record<string, unknown>; nullish?: 'empty' | 'skip'; nested?: 'drop' | 'json' }): string
 ```
 
-Writes `params` as a query string without `node:querystring`, so it works in a browser. The defaults match `node:querystring`: an array repeats its key (`a=1&a=2`), `null` and `undefined` give an empty value (`a=`), an object gives an empty value, a space is `%20`.
+Writes `params` as a query string without `node:querystring`, so it works in a browser. It matches `node:querystring` except for the empty values: an array repeats its key (`a=1&a=2`), `null`, `undefined` and an empty array leave the pair out (`nullish: 'empty'` writes `a=` for a `null` or `undefined` instead), an object gives an empty value, a space is `%20`.
 
 | Option | Value | Effect |
 |---|---|---|
-| `nullish` | `'empty'` (default) | `a=` |
-| `nullish` | `'skip'` | The pair is left out (inside an array too) |
+| `nullish` | `'skip'` (default) | The pair is left out (inside an array too) |
+| `nullish` | `'empty'` | `a=`, as `node:querystring` writes it |
 | `nested` | `'drop'` (default) | An object is an empty value; an array repeats its key |
 | `nested` | `'json'` | An object **or an array** is ONE JSON parameter |
 
 With `nested: 'json'` an array becomes `ids=%5B1%2C2%5D` and an object `filter=%7B%22where%22...`; primitives are unchanged.
 
-A client that sends a JSON filter passes `{ nullish: 'skip', nested: 'json' }`, through `NodeFetchNetworkRequest`'s `networkOptions.queryString`.
+A client that sends a JSON filter passes `{ nested: 'json' }`, through `NativeFetchNetworkRequest`'s `networkOptions.queryString`.
 
 ---
 
 ### Request Logging and Redaction
 
-Neither fetcher logs anything by default. `send()` and every shortcut accept an **optional** `logger` as the second argument, guarded internally with `logger?.debug(...)` (the axios fetcher keeps `logger?.for(...)` and `info`). Pass a logger to get a line per request - typically `this.logger`, whether the caller is a `BaseHelper` subclass or extends `BaseNetworkRequest` directly:
+Neither fetcher logs anything by default. `send()` and every shortcut accept an **optional** `logger` as the second argument. With one, each request writes one `debug` line, in both fetchers. Pass a logger to get it - typically `this.logger`, whether the caller is a `BaseHelper` subclass or extends `BaseNetworkRequest` directly:
 
 ```typescript
 await this.getNetworkService().post({ url, body }, this.logger);
 ```
 
-Whenever a logger is passed, IGNIS runs the assembled request config through `RedactUtility.redactSecrets()` before the log line is written. That covers `url`, `method`, `headers`, `body`/`data`, and any other option. Redaction matches by key name, case-insensitively, at any depth, against `SECRET_KEY_PATTERN`:
+The line holds the url, the timeout and `{ method, headerNames, body }`:
 
-- **Options-object (camelCase):** `pass`, `password`, `passphrase`, `secret`, `token`, `apiKey`, `accessKey`, `secretKey`, `privateKey`, `key`, `cert`, `ca`, `pfx`, `credential`, `credentials`, `authorization`, `auth`, `jwtSecret`, `applicationSecret`, `connectionString`.
-- **Options-object (snake_case):** `api_key`, `access_key`, `secret_key`, `private_key`.
-- **Prefixed suffix rules:** any key ending in `_token` / `Token`, `_secret` / `Secret`, `_password` / `Password`, or `_credential(s)` / `Credential(s)` (`dbCredential`, `webhookSecret`, `admin_password`).
-- **HTTP header spellings:** `cookie`, `set-cookie`, `proxy-authorization`, `www-authenticate`, and any `(x-)?(api\|auth\|access\|secret\|session\|csrf\|xsrf)-(key\|token\|secret\|id)` pattern (for example `x-api-key`, `x-auth-token`, `x-csrf-token`).
-
-Source: [`redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) `SECRET_KEY_PATTERN`.
-
-A matched value is replaced with `'[REDACTED]'`. `Buffer`/typed-array values under a non-matching key are summarized as `'[Binary N bytes]'` rather than serialized. There is nothing to configure beyond passing the logger - you never call `redactSecrets()` yourself at the call site.
+| Part | What is written |
+|---|---|
+| `headerNames` | The header names. No header value is written. |
+| `body` | `[body N chars]` for a string, `[body]` for anything else, nothing when there is none. |
+| url | The url as the call gave it. IGNIS's log formatter masks a url password and credential-like query parameters; a logger of your own receives the url whole. |
 
 ---
 
@@ -538,7 +570,7 @@ The constructor calls `configure()`, which creates the server via `createServerF
 | `authenticateOptions` | `{ required: boolean; duration?: number }` | Auth settings |
 | `clients` | `Record<string, ITcpSocketClient<SocketClientType>>` | Connected client registry |
 | `server` | `SocketServerType` | The underlying server instance |
-| `extraEvents` | `Record<string, (opts) => ValueOrPromise<void>>` | Additional per-client socket events to register |
+| `extraEvents` | `Record<string, (opts) => TValueOrPromise<void>>` | Additional per-client socket events to register |
 
 - **Hooks never crash the process.** `onClientData`, `onClientConnected`, `onClientClose`, `onClientError`, `onServerReady`, `onServerError`, and each `extraEvents` entry all run through an internal `invokeHook()` wrapper.
 - **Why it exists.** A hook throwing synchronously inside a raw `net`/`tls` event listener would otherwise be an uncaught exception. That crashes the process. `invokeHook()` catches the throw and logs it instead.
@@ -557,7 +589,7 @@ configure(): void
 
 Handles a new client connection:
 
-- Assigns a unique ID via `ParseUtility.getUID()`.
+- Assigns a unique ID, a UUID v4.
 - Registers `data`/`error`/`close`/`extraEvents` listeners on the socket.
 - Tracks the client in the `clients` registry.
 - Invokes `onClientConnected`.
@@ -823,7 +855,7 @@ With `maxReconnect === -1`, `currentReconnect` starts at `0` and `0 >= -1` is al
 > [!IMPORTANT]
 > - **`maxReconnect: -1` does not mean unlimited reconnects - it disables reconnection entirely.** That is the opposite of the "`-1` = unlimited" convention used elsewhere in the framework - the Redis retry helper, for example.
 > - **A second guard further down the method is dead code.** `if (maxReconnect > -1 && currentReconnect >= maxReconnect)` can never be true. By the time control reaches it, the first guard has already ruled out `currentReconnect >= maxReconnect`.
-> - Source: [`base-tcp-client.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.helper.ts).
+> - Source: [`base-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/base-tcp-client.ts).
 
 The reconnect delay is a **fixed 5000 ms**. There is no backoff growth on the TCP/TLS client, unlike the Redis helper's exponential strategy.
 
@@ -980,10 +1012,10 @@ handleError(opts: { identifier: string; error: Error }): void
 ### TFetcherVariant / TFetcherResponse / TFetcherWorker
 
 ```typescript
-type TFetcherVariant = TConstValue<typeof FetcherVariants>; // 'node-fetch' | 'axios'
+type TFetcherVariant = TConstValue<typeof FetcherVariants>; // 'native' | 'axios'
 
 type TFetcherResponse<T extends TFetcherVariant> =
-  T extends 'node-fetch' ? Response : AxiosResponse;
+  T extends 'native' ? Response : AxiosResponse<unknown>;
 
 type TFetcherWorker<T extends TFetcherVariant> =
   T extends 'axios' ? AxiosInstance : typeof fetch;
@@ -992,7 +1024,7 @@ type TFetcherWorker<T extends TFetcherVariant> =
 ### THttpMethod
 
 ```typescript
-type THttpMethod = ValueOf<typeof HTTP.Methods> | Uppercase<ValueOf<typeof HTTP.Methods>>;
+type THttpMethod = TValueOf<typeof HTTP.Methods> | Uppercase<TValueOf<typeof HTTP.Methods>>;
 // 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'query'
 // | 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE' | 'HEAD' | 'OPTIONS' | 'QUERY'
 ```
@@ -1014,7 +1046,7 @@ interface ITcpSocketServerOptions<
 
   extraEvents?: Record<
     string,
-    (opts: { id: string; socket: SocketClientType; args: unknown }) => ValueOrPromise<void>
+    (opts: { id: string; socket: SocketClientType; args: unknown }) => TValueOrPromise<void>
   >;
 
   createServerFn: (
@@ -1050,8 +1082,8 @@ interface INetworkTcpClientProps<
     options: SocketClientOptions,
     connectionListener?: () => void,
   ) => SocketClientType;
-  onConnected?: (opts: { client: SocketClientType }) => ValueOrPromise<void>;
-  onData?: (opts: { identifier: string; message: string | Buffer }) => ValueOrPromise<void>;
+  onConnected?: (opts: { client: SocketClientType }) => TValueOrPromise<void>;
+  onData?: (opts: { identifier: string; message: string | Buffer }) => TValueOrPromise<void>;
   onClosed?: (opts: { client: SocketClientType }) => void;
   onError?: (error: unknown) => void;
 }
@@ -1084,7 +1116,7 @@ interface INetworkUdpClientProps {
     port: number;
     reuseAddr?: boolean;
     multicastAddress?: { groups?: Array<string>; interface?: string };
-  }) => ValueOrPromise<void>;
+  }) => TValueOrPromise<void>;
 }
 ```
 
@@ -1097,34 +1129,35 @@ The guard for a url your application did not choose - a webhook target, an avata
 It ships as part of the network module, so the root barrel carries it:
 
 ```typescript
-import { UrlPolicy, UrlIngest, UrlSchemes, UrlSafetyDefaults } from '@venizia/ignis-helpers';
-import type { IUrlSafetyPolicy } from '@venizia/ignis-helpers';
+import { UrlPolicy, UrlGuard, UrlSchemes, UrlSafetyDefaults } from '@venizia/ignis-helpers';
+import type { IUrlSafetyPolicy, TTrustedOrigin } from '@venizia/ignis-helpers';
+import { UrlFetchError } from '@venizia/ignis-helpers';
 ```
 
 ### Two halves, split on purpose
 
 | Class | Needs | Decides |
 |---|---|---|
-| `UrlPolicy` | nothing but string and number work | The shape of a url: scheme, host allow-list, and a literal IP address |
-| `UrlIngest` | `node:dns`, and `fetch` | What a hostname resolves to, and the request itself |
+| `UrlPolicy` | nothing but string and number work | The shape of a url: scheme, trusted origins, and a literal IP address |
+| `UrlGuard` | `node:dns` | What a hostname resolves to, and the per-call vetting a fetcher runs: resolve, check every address, pin, re-check each redirect hop |
 
-`UrlPolicy` is re-exported from the browser-pure `@venizia/ignis-helpers/core` subpath. It never imports `ingest.ts`, and `make purity` fails the build if that changes. `UrlIngest` stays out of `/core`.
+`UrlPolicy` is re-exported from the browser-pure `@venizia/ignis-helpers/core` subpath. It never imports `guard.ts`, and `make purity` fails the build if that changes. `UrlGuard` stays out of `/core`.
 
-The split has a consequence you must know: a hostname that **resolves** to a private address passes `UrlPolicy` on purpose. Only `UrlIngest` catches that. Call `UrlPolicy` alone only where DNS does not exist.
+The split has a consequence you must know: a hostname that **resolves** to a private address passes `UrlPolicy` on purpose. Only `UrlGuard` catches that. Call `UrlPolicy` alone only where DNS does not exist.
 
 ### IUrlSafetyPolicy
 
-Every field is per call. An application that must reach plain `http` on one route says so at that call site, rather than weakening a constant for everyone.
+Passed as `guard` on a fetcher call or in the fetcher's `defaults`. Every field is per call. An application that must reach plain `http` on one route says so at that call site, rather than weakening a constant for everyone.
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `allowedSchemes` | `string[]` | `['https:']` | The schemes a guarded fetch will speak. `file:` and `gopher:` are the classic pivots, and neither is reachable |
+| `allowedSchemes` | `string[]` | `['https:']` | The schemes a guarded call will speak. `file:` and `gopher:` are the classic pivots, and neither is reachable |
 | `allowPrivateAddress` | `boolean` | `false` | Turning it on in a path that takes user input re-opens the hole this guard exists to close |
-| `allowedHosts` | `string[]` | - | When set, nothing outside the list passes, whatever it resolves to |
-| `maxRedirects` | `number` | `3` | Hops allowed. Each one is re-checked |
+| `hosts` | `{ trusted: TTrustedOrigin[]; strict?: boolean }` | - | Origins you trust, and whether to trust nothing else (see [Trusted origins](#trusted-origins)) |
+| `maxRedirects` | `number` | `3` | Hops allowed. Each one is re-checked. `0` returns the 3xx as a `UrlFetchError` |
 | `timeout` | `IDuration` | 10 seconds | A slow host holds a worker slot for exactly this long |
 | `maxBytes` | `number` | `10485760` (10 MB) | The read stops and cancels the moment the body crosses it |
-| `proxy` | `string` | - | `http://host:port` of a proxy `fetchGuarded` sends the request through |
+| `proxy` | `string` | - | `http://host:port` of a proxy the guarded request goes through |
 
 `proxy`: the address check still runs, but the connection is NOT pinned, because the proxy resolves the name. The environment proxy is never used.
 
@@ -1135,80 +1168,156 @@ Every field is per call. An application that must reach plain `http` on one rout
 | Method | Signature | Does |
 |---|---|---|
 | `assertSafeUrl` | `(opts: { url: string; policy?: IUrlSafetyPolicy }): URL` | Parses and checks the url. Returns the parsed `URL`, or throws |
+| `resolveTrustedOrigins` | `(opts: { scope: string; trusted?: unknown; label?: string }): ReadonlySet<string>` | Validates a list of trusted origins and returns it as a set; throws a configuration error naming the bad entry |
+| `isMetadataAddress` | `(opts: { address: string }): boolean` | `true` for a cloud metadata address (`169.254.0.0/16`, `100.100.100.200`, `fd00:ec2::254`, `fe80::/10`) |
+| `isLoopbackHost` | `(opts: { hostname: string }): boolean` | `true` for `localhost`, `127.0.0.0/8` and `::1`, as the URL parser writes them |
 | `isNonPublicAddress` | `(opts: { address: string }): boolean` | `true` for any address an untrusted url must never reach. Takes an IP literal only: a domain name answers `true` |
 | `readHostAddress` | `(opts: { hostname: string }): string` | Strips the brackets off an IPv6 literal - `[::1]` becomes `::1` |
 
-`assertSafeUrl` refuses, in this order: a malformed url, a scheme outside `allowedSchemes`, a url that carries a username or a password (always, no policy flag; an empty `https://@host/` has none and passes), a host outside `allowedHosts`, and a literal address that is not public.
+`assertSafeUrl` checks, in this order: a malformed url (refused); a url that carries a username or a password (always, no policy flag; an empty `https://@host/` has none and passes); the policy's `hosts` (a leftover `allowedHosts` or an invalid trusted entry throws a configuration error); a trusted origin, which returns here; `hosts.strict`, which refuses any other origin; a scheme outside `allowedSchemes`; and a literal address that is not public.
 
 `isNonPublicAddress` fails closed. An address it cannot parse counts as non-public, because a guard that fails open on a string it does not understand is not a guard. It covers loopback, the private v4 ranges, carrier-grade NAT, link-local (`169.254.0.0/16`, the metadata address), benchmarking, multicast, and the v6 equivalents. It also unwraps both spellings of an IPv4-mapped v6 address, because `new URL` rewrites `::ffff:169.254.169.254` into the hex form and a dotted-quad check alone would read green.
 
 An IPv6 literal is expanded to its eight 16-bit groups before it is classified, so `::1`, `0:0:0:0:0:0:0:1` and `0000:0000:0000:0000:0000:0000:0000:0001` get one answer. An address that carries an IPv4 one is judged by the IPv4 rules: v4-mapped (`::ffff:0:0/96`), v4-compatible (`::a.b.c.d`), NAT64 (`64:ff9b::/96`, so `64:ff9b::a9fe:a9fe` is the metadata address) and 6to4 (`2002::/16`). Multicast (`ff00::/8`), site-local (`fec0::/10`), documentation (`2001:db8::/32`, `3fff::/20`), the IETF protocol assignments `2001::/23` (Teredo among them), discard (`100::/64`), SRv6 (`5f00::/16`), the rest of `64:ff9b::/32` and the reserved `::/8` are non-public. IPv4 text must be canonical dotted decimal: `0177.0.0.1` (octal to some parsers) and `1e2.0.0.1` answer `true`. A url is canonicalised by `new URL` first, so this matters to a caller that passes a raw string. A string longer than 45 characters is not an IPv6 address and answers `true` at once.
 
-### UrlIngest
+### UrlGuard
 
 | Method | Signature | Does |
 |---|---|---|
 | `assertPublicHost` | `(opts: { hostname: string; policy? }): Promise<void>` | Resolves the host and rejects if **any** address is non-public |
 | `assertReachableUrl` | `(opts: { url: string; policy? }): Promise<URL>` | Both halves, in the order they must run: shape, then network |
-| `fetchGuarded` | `(opts: { url: string; policy?; method?; headers?; body? }): Promise<Response>` | A request an untrusted url cannot steer inside your network; connects to the address it vetted |
-| `readCappedBody` | `(opts: { response: Response; policy? }): Promise<Buffer>` | Reads a body, cancelling the moment it crosses `maxBytes` |
-| `capStream` | `(opts: { source: ReadableStream<Uint8Array>; policy? }): ReadableStream<Uint8Array>` | Enforces `maxBytes` on a stream you pipe onward instead of buffering |
+| `resolvePublicAddresses` | `(opts: { hostname: string; trusted?; policy?; signal? }): Promise<string[]>` | The vetted addresses of a host |
 
-`fetchGuarded` sends a GET by default; `method`, `headers` and `body` (text or bytes) make it a signed webhook dispatch.
+`assertPublicHost` checks every resolved address, not the first. A host can publish one public A record beside an internal one. Called on their own, these only check: the address can change before your own connect, so send through a fetcher with `guard`.
 
-`assertPublicHost` checks every resolved address, not the first. A host can publish one public A record beside an internal one.
+### UrlBuilder
 
-`fetchGuarded` resolves the host once per hop, checks every answer, and connects to those addresses and no other, so a DNS answer that changes after the check (DNS rebinding) is never looked up again. The `Host` header and, for https, the TLS server name stay the url's own: the certificate is still verified for the name you asked for. If the first address fails to connect it tries the next vetted one. A `Host` in `headers` is ignored.
+`UrlBuilder.join({ baseUrl, paths, scope, origin? })` returns the `URL` of a request and is the one place a base and path segments are joined: `BaseNetworkRequest.getRequestUrl` and the connectors' `HttpDataSource` both use it.
 
-It follows redirects by hand, with `redirect: 'manual'`, so every hop is checked and pinned again. Letting `fetch` follow them would land on an internal host with no second look. A 301 or 302 on a POST, and a 303, become a GET without the body. A 307 or 308 repeats the request; with a body it is refused when it leaves the origin, so a signed payload is never replayed to a host a redirect chose. When a hop changes origin, every caller header is dropped except `accept`, `accept-language` and `user-agent`: a tenant's `x-api-key` or signature never follows a redirect to a host that tenant did not name. The one deadline (`timeout`) covers the whole call, every lookup and every hop. Only 301, 302, 303, 307 and 308 are followed; any other status is returned or raised as a failed request. A request that may already have reached the server (a reset after the body went out) is not repeated on the next vetted address unless it is a GET or HEAD, so a webhook is not delivered twice; a refused connection does move on.
+| Method | Does |
+|---|---|
+| `join` | Checks the base and the paths, joins them, resolves a relative base (`/api`) against `origin` (the page's, by default) and refuses a result that leaves the base's origin or path |
+| `assertBase` | The base is absolute or a path from the origin, and carries no `?` or `#` |
+| `assertPaths` | No path is a dot segment, hides one (`%2e%2e`, `.%2e`, a trailing space, a `?` or `#` after the dots), or carries a backslash, `%5c` or a control character |
+| `toText` | `baseUrl` (no trailing slash) and each path with one leading slash |
 
-It returns the body unread, so you choose between `readCappedBody` and `capStream`. Nothing is buffered for you.
+A `?` or `#` inside a path segment is not escaped: it starts the query or the fragment, as it always did (use `params` for a query, or `%3F` and `%23` for the characters themselves). A `%` that is not an escape (`100%`) is written `%25`; a valid escape (`%20`) is left alone. A double slash (`a//b`) is not refused: it cannot leave the base.
 
-`readCappedBody` checks `content-length` first because it is free, then counts anyway, because the header may be absent or may lie.
+`HttpResponseReader.readText({ response, maxBytes? })` turns a `Response` into text, the one way every reader does it: `''` for a 204, an empty body or no body, and the read fails at `maxBytes`. The fetchers' schema path uses it too.
+
+`UrlGuard` is also what you hand a fetcher as `guardEngine` (`createRoute`). The name `UrlIngest` is gone, with `fetchGuarded`, `readCappedBody` and `capStream`: the fetchers do that work now, and `BodyLimit` holds the body cap.
+
+### Guarded fetching
+
+Pass `guard` to a call, or set it in the fetcher's `defaults`, and give the fetcher the engine:
 
 ```typescript
-const response = await UrlIngest.fetchGuarded({
-  url: userSuppliedUrl,
-  policy: { maxBytes: 2 * 1024 * 1024, timeout: { value: 5, unit: 'second' } },
-});
+import { NativeFetcher, UrlGuard } from '@venizia/ignis-helpers';
 
-const body = await UrlIngest.readCappedBody({ response, policy: { maxBytes: 2 * 1024 * 1024 } });
-```
+const fetcher = new NativeFetcher({ name: 'webhooks', guardEngine: UrlGuard });
 
-```typescript
-import { HTTP } from '@venizia/ignis-helpers/common';
-
-// A signed webhook dispatch to a customer-supplied url.
-const response = await UrlIngest.fetchGuarded({
+const response = await fetcher.post({
   url: customerWebhookUrl,
-  method: 'POST',
-  headers: {
-    [HTTP.Headers.CONTENT_TYPE]: HTTP.HeaderValues.APPLICATION_JSON,
-    'x-signature': signature,
-  },
-  body: JSON.stringify(event),
+  body: event,
+  headers: { 'x-signature': signature },
+  guard: { maxRedirects: 0 },
+  maxBytes: 2 * 1024 * 1024,
+  timeout: 5000,
+  retry: { maxAttempts: 3 },
 });
 ```
+
+Per attempt the guard resolves the host, checks every answer, and the request connects to those addresses and no other, so a DNS answer that changes after the check (DNS rebinding) is never looked up again. The `Host` header and, for https, the TLS server name stay the url's own: the certificate is still verified for the name you asked for. A `Host` in `headers` is ignored.
+
+Redirects are walked by hand, so every hop is checked and pinned again. A 301 or 302 on a POST, and a 303, become a GET without the body. A 307 or 308 repeats the request; with a body it is refused when it leaves the origin, so a signed payload is never replayed to a host a redirect chose. When a hop changes origin, every caller header is dropped except `accept`, `accept-language` and `user-agent`. Running out of hops is the "Too many redirects" refusal. A request that may already have reached the server (a reset after the body went out) is not repeated on the next vetted address unless it is a GET or HEAD, so a webhook is not delivered twice; a refused connection does move on.
+
+`timeout` is per attempt; `retry.maxTotalMs` is the total budget. A guard in `defaults` can be replaced by a call's own policy, never removed. A call with `guard` and no `guardEngine` fails with an error that says what to pass, and sends nothing.
+
+Both fetchers can guard. The Axios fetcher connects through a per-exchange agent whose `lookup` answers only the vetted addresses; an option outside the allowlist is refused with a guard, and so is `guard.proxy` (use `NativeFetcher`). A guarded call always caps the body it reads: `maxBytes` defaults to the policy's 10 MB.
+
+To store what comes back without buffering it, `fetcher.get({ url, guard, maxBytes })` returns a response whose body fails the moment it crosses `maxBytes`; pipe `response.body` onward.
 
 > [!WARNING]
-> Two windows remain, and both are on purpose. `assertPublicHost` and `assertReachableUrl` called on their own only check: the address can change before your own connect, so connect through `fetchGuarded`. And `policy.proxy` sends the request through a proxy you chose, which resolves the name itself: the address check still runs, the connection is not pinned. The environment's `HTTP_PROXY` / `HTTPS_PROXY` is ignored on a pinned connection, so it cannot undo the pin.
+> `policy.proxy` sends the request through a proxy you chose, which resolves the name itself: the address check still runs, the connection is not pinned. The environment's `HTTP_PROXY` / `HTTPS_PROXY` is ignored on a pinned connection, so it cannot undo the pin.
+
+### Trusted origins
+
+`hosts` names the origins your application trusts. It is the one setting for "this internal service is allowed" and for "nothing but these".
+
+```typescript
+// An internal service, reached on purpose. Every other url keeps the full guard.
+await fetcher.get({
+  url: 'http://vault.corp.local:8200/v1/secret',
+  guard: { hosts: { trusted: ['http://vault.corp.local:8200'] } },
+});
+
+// Only the CDN, nothing else.
+const policy = { hosts: { trusted: ['https://cdn.example.com' as const], strict: true } };
+```
+
+- **Exact origins.** An entry is scheme, host and a non-default port, written as `new URL(entry).origin` writes it. Another port, scheme or host is another origin.
+- **Passes whatever it resolves to.** A trusted origin is reached even when it resolves to a private address. The request still connects to the addresses that were checked.
+- **Trust is entered only through a trusted hop.** A trusted origin passes as a private target when the first url is trusted, or when every hop before it was trusted (trusted to trusted). Once a hop is not trusted, every later hop gets the full guard: a public url cannot redirect into a trusted internal origin, and a trusted metadata literal is not reachable that way. Each hop is judged again and pinned to the addresses that were checked; a redirect from a trusted origin to an untrusted private address is refused on that hop.
+- **`strict: true`.** Only trusted origins pass; a public origin that is not listed is refused before any request. It needs at least one trusted origin.
+- **`allowedSchemes`.** Applies to urls that are not trusted. A trusted origin carries its own scheme.
+- **Metadata addresses.** `169.254.169.254` and its kin open only when the trusted origin's host IS that IP literal. A trusted host name that resolves to one is refused.
+- **Credentials.** A url with a username or a password is refused even on a trusted origin.
+
+An entry that is not exactly an origin - a path, a trailing slash, credentials, upper case, a default port (`:443`), a wildcard, an odd IP spelling such as `http://2130706433` - throws a configuration error naming the entry. It is never ignored.
+
+`allowedHosts` was removed. A policy that still carries it throws, because dropping it would widen "only these hosts" to "any public host".
+
+### A typed error for an answer you did not get
+
+Any status outside 2xx, and a redirect that was not followed, raise a `UrlFetchError<RS>` (`RS` is the raw response type):
+
+| Field | Meaning |
+|---|---|
+| `status` | The status the upstream answered with |
+| `url` | The url you asked for |
+| `headers` | The response headers |
+| `response` | The upstream's answer, with the first 64 KiB (`UrlFetchError.MAX_BODY_BYTES`) of its body still readable |
+| `location` | The raw `Location` header of a redirect, when it had one |
+
+`statusCode` (the status this server answers with) stays 400. `UrlFetchError.is(error)` narrows an error.
+
+```typescript
+try {
+  await fetcher.get({ url, guard: { maxRedirects: 0 } });
+} catch (error) {
+  if (UrlFetchError.is(error) && error.status === 302) {
+    return error.location; // the redirect target, for you to judge
+  }
+
+  if (UrlFetchError.is(error) && error.status === 404) {
+    return null;
+  }
+
+  throw error;
+}
+```
+
+With `maxRedirects: 0` the first 3xx is that error and nothing is followed. A `Location` that is not a url raises it too, instead of a bare `TypeError`. With a positive `maxRedirects`, running out of hops is still the "Too many redirects" refusal.
+
+### Cancelling a request
+
+`signal` joins the one deadline: an abort by the caller rejects with the caller's own reason (`signal.reason`, an `AbortError` by default), the deadline with a `TimeoutError`. Tell them apart by `error.name`, or by `signal.aborted`. An already aborted signal rejects before any lookup.
+
+```typescript
+const controller = new AbortController();
+const response = await fetcher.get({ url, guard: policy, signal: controller.signal });
+```
 
 ### Telling a refusal from a retryable failure
 
-Every refusal carries the same code, `core.url_safety.url_refused`, from the `UrlSafetyErrors.URL_REFUSED` definition. `UrlPolicy.isRefusedError({ error })` tests it.
+A refusal carries `core.url_safety.url_refused` (`UrlSafetyErrors.URL_REFUSED`), except a body over the cap: that one carries `core.url_safety.body_too_large` (`UrlSafetyErrors.BODY_TOO_LARGE`, status 413). `UrlPolicy.isRefusedError({ error })` is true for both; `UrlSafetyRefusals.isBodyTooLarge({ error })` tells the oversized body from a refused address.
 
-A refused url is refused forever. A bad scheme, a non-public address, a host outside the allow-list, a malformed url, too many hops, an oversized body - retrying any of those repeats the same rejection and turns your retry loop into a repeat scanner. Drop the work instead.
+A refused url is refused forever. A bad scheme, a non-public address, an origin outside a strict trusted list, a malformed url, too many hops, an oversized body - retrying any of those repeats the same rejection and turns your retry loop into a repeat scanner. Drop the work instead.
 
-A timeout, a DNS failure, or a 5xx answers `false`. Those are worth another attempt, and `fetchGuarded` raises them as a plain error with no refusal code.
+A timeout, a DNS failure, or a 5xx answers `false`. Those are worth another attempt, and the fetcher raises them without a refusal code (a 4xx or 5xx as a [`UrlFetchError`](#a-typed-error-for-an-answer-you-did-not-get)). The fetcher's own `retry` already applies this rule: it never retries a guard refusal.
 
 ```typescript
-import { RetryHelper, UrlIngest, UrlPolicy } from '@venizia/ignis-helpers';
-
-await RetryHelper.executeWithRetry({
-  operation: 'fetchAvatar',
-  execution: () => UrlIngest.fetchGuarded({ url: userSuppliedUrl }),
-  shouldRetry: context => !UrlPolicy.isRefusedError({ error: context.error }),
-});
+await fetcher.get({ url: userSuppliedUrl, guard: {}, retry: { maxAttempts: 3 } });
 ```
 
 ## See also

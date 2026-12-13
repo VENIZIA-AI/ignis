@@ -1,4 +1,3 @@
-import type { TNullable } from '@/common/types';
 import type { TError } from './common';
 
 type TErrorFactory = (opts: TError) => Error;
@@ -12,7 +11,7 @@ export class MessageCode {
 
   // The one permitted raw `new Error`, used only until `src/index.ts` registers `getError`.
   private static errorFactory: TErrorFactory = (opts) =>
-    // eslint-disable-next-line venizia/no-new-error -- the bootstrap factory, replaced by getError at init
+    // eslint-disable-next-line @venizia/no-new-error -- the bootstrap factory, replaced by getError at init
     new Error(typeof opts.message === 'string' ? opts.message : JSON.stringify(opts.message));
 
   /**
@@ -62,7 +61,7 @@ export class MessageCode {
   }
 
   /** Normalizes an absent, empty or non-string code to {@link DEFAULT}. */
-  static resolve(code?: TNullable<string>): string {
+  static resolve(code?: unknown): string {
     return typeof code === 'string' && code.length
       ? code.toLowerCase()
       : this.DEFAULT.toLowerCase();

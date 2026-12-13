@@ -15,14 +15,14 @@ Exhaustive reference for `Container`, `Binding`, `MetadataRegistry`, the `@injec
 - [`packages/inversion/src/modules/container/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/container/abstract.ts) - `AbstractContainer`
 - [`packages/inversion/src/modules/binding/binding.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/binding.ts) - `Binding`
 - [`packages/inversion/src/modules/binding/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/common/constants.ts) - `BindingScopes`, `BindingValueTypes`, `BindingKeys`
-- [`packages/inversion/src/modules/binding/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/common/types.ts) - `IBinding`, `IProvider`, `isClassProvider`
+- [`packages/inversion/src/modules/binding/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/binding/common/types.ts) - `IBinding`, `IProvider`
 - [`packages/inversion/src/modules/metadata/injectors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/metadata/injectors.ts) - `@inject`
 - [`packages/inversion/src/modules/metadata/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/metadata/common/constants.ts) - `MetadataKeys`
 - [`packages/inversion/src/modules/registry/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/registry.ts) - `MetadataRegistry`, `metadataRegistry`
 - [`packages/inversion/src/modules/registry/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/common/types.ts) - `IInjectMetadata`, `IPropertyMetadata`, `IBindingKeyRecord`
-- [`packages/inversion/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) - `TNullable`, `ValueOrPromise`, `TClass`, `TConstValue`
-- [`packages/inversion/src/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts) - `isClass`
-- [`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts) - `ApplicationError`, `getError`, `isApplicationError`
+- [`packages/inversion/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) - `TNullable`, `TValueOrPromise`, `TClass`, `TConstValue`
+- [`packages/inversion/src/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts) - `ResolverUtility`, `ObjectUtility`
+- [`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts) - `ApplicationError`, `getError`
 - [`packages/inversion/src/modules/error/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/common/types.ts) - `TError`, `TErrorDefinition`, `TErrorNormalized`, `IErrorKeyRegistry`
 - [`packages/inversion/src/common/logger.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/logger.ts) - `Logger`
 
@@ -54,21 +54,17 @@ import {
   BaseHelper,
   ApplicationError,
   getError,
-  isApplicationError,
   MessageCode,
   ErrorScopes,
   Logger,
-  isClass,
-  isClassProvider,
 } from '@venizia/ignis-inversion';
 
 import type {
   TNullable,
-  ValueOrPromise,
-  ValueOf,
+  TValueOrPromise,
+  TValueOf,
   TClass,
-  TConstructor,
-  TAbstractConstructor,
+  TAbstractClass,
   TConstValue,
   TBindingKey,
   TBindingScope,
@@ -86,7 +82,7 @@ import type {
 <!-- docs-code: on -->
 
 > [!NOTE]
-> The framework package `@venizia/ignis` re-exports these DI symbols from `@venizia/ignis-inversion`, types included: `Binding`, `BindingKeys`, `BindingScopes`, `BindingValueTypes`, `IProvider`, `isClass`, `isClassProvider`, `TBindingScope`, `TBindingValueType`, `IBindingTag`. It also adds higher-level helpers of its own (`app.controller()`, `app.service()`, etc.).
+> The framework package `@venizia/ignis` re-exports these DI symbols from `@venizia/ignis-inversion`, types included: `Binding`, `BindingKeys`, `BindingScopes`, `BindingValueTypes`, `IProvider`, `ResolverUtility`, `TBindingScope`, `TBindingValueType`, `IBindingTag`. It also adds higher-level helpers of its own (`app.controller()`, `app.service()`, etc.).
 
 ## Class Hierarchy
 
@@ -116,10 +112,10 @@ const container = new Container({ scope: 'MyApp' });
 
 | Method | Signature | Description |
 |--------|-----------|--------------|
-| `bind` | `bind<T>(opts: { key: TBindingKey }): Binding<T>` | Create a new `Binding`, register it under `String(key)`, and return it |
-| `get` | `get<T>(opts: { key: TBindingKey \| { namespace, key }, isOptional?: boolean }): T \| undefined` | Resolve a dependency by key. Throws if not found and `isOptional` is falsy |
+| `bind` | `bind<T>(opts: { key: TBindingKey<T> }): Binding<T>` | Create a new `Binding`, register it under `String(key)`, and return it |
+| `get` | `get<T>(opts: { key: TBindingKey<T> \| { namespace, key }, isOptional?: boolean }): T \| undefined` | Resolve a dependency by key. Throws if not found and `isOptional` is falsy |
 | `gets` | `gets<T extends unknown[]>({ bindings }): { [K in keyof T]: T[K] \| undefined }` | Resolve several dependencies as a tuple; each entry is re-issued with `isOptional: true` |
-| `getBinding` | `getBinding<T>(opts: { key: TBindingKey \| { namespace, key } }): Binding<T> \| undefined` | Retrieve the raw `Binding` without resolving it |
+| `getBinding` | `getBinding<T>(opts: { key: TBindingKey<T> \| { namespace, key } }): Binding<T> \| undefined` | Retrieve the raw `Binding` without resolving it |
 | `set` | `set<T>(opts: { binding: Binding<T> }): void` | Register an externally created `Binding` under its own `.key` |
 | `isBound` | `isBound(opts: { key: TBindingKey }): boolean` | Check whether a key is registered |
 | `unbind` | `unbind(opts: { key: TBindingKey }): boolean` | Remove a binding; returns `true` if one was removed |
@@ -130,7 +126,7 @@ const container = new Container({ scope: 'MyApp' });
 | `reset` | `reset(): void` | Remove all bindings entirely |
 | `getMetadataRegistry` | `getMetadataRegistry(): MetadataRegistry` | Return the shared `metadataRegistry` singleton |
 
-All keys passed to `bind`, `isBound`, and `unbind` are normalized with `String(key)` before being used as the `Map` key. A `Symbol` key resolves to its `.toString()` form (`'Symbol(...)'`), so a `symbol` and the equivalent string are distinct entries.
+A key is the string `BindingKeys.build` made, and the container stores it under that string. A symbol is not a key.
 
 ### `instantiate()` - two-phase algorithm
 
@@ -169,20 +165,20 @@ Otherwise, for each `[propertyKey, metadata]` entry, resolves the key with `reso
 `get`, `getBinding`, and `gets` accept three key shapes:
 
 ```typescript
-container.get<UserService>({ key: 'services.UserService' });
+container.get({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) });
 container.get<UserService>({ key: Symbol.for('services.UserService') });
-container.get<UserService>({ key: { namespace: 'services', key: 'UserService' } });
+container.get({ key: BindingKeys.build<UserService>({ namespace: 'services', key: 'UserService' }) });
 ```
 
-`getBinding` throws `[getBinding] Invalid binding key type | ...` if `opts.key` is not a `string`, `symbol`, or `{ namespace, key }` object.
+A key that is not a string made by `BindingKeys.build` does not compile.
 
 ### `gets()` behavior
 
 ```typescript
 const [svcA, svcB] = container.gets<[ServiceA, ServiceB]>({
   bindings: [
-    { key: 'services.ServiceA' },
-    { key: 'services.ServiceB', isOptional: true },
+    { key: BindingKeys.build<unknown>({ key: 'services.ServiceA' }) },
+    { key: BindingKeys.build<unknown>({ key: 'services.ServiceB' }), isOptional: true },
   ],
 });
 ```
@@ -224,10 +220,10 @@ Splits `key` on `.`. If there is more than one segment, the first segment is aut
 |----------------|----------|--------------|
 | `VALUE` | Returns the stored value directly | Never |
 | `PROVIDER` (plain function) | Calls `provider(container)` | No `container` argument was passed - `[getValue] Invalid context/container to get provider value` |
-| `PROVIDER` (class, matched via `isClassProvider`) | `container.instantiate()`s the class, then calls `.value(container)` on the instance | Same as above |
+| `PROVIDER` (class, matched via `Binding.isClassProvider`) | `container.instantiate()`s the class, then calls `.value(container)` on the instance | Same as above |
 | `CLASS` | `container.instantiate(this.resolver.value)` | No `container` argument was passed - `[getValue] Invalid context/container to instantiate class` |
 
-`isClassProvider` matches a class whose prototype has a `value()` method - see [Class-based provider](#class-based-provider) below.
+`Binding.isClassProvider` matches a class whose prototype has a `value()` method - see [Class-based provider](#class-based-provider) below.
 
 If `bindScope` is `SINGLETON`, the resolved instance is cached on `this.cached`. Every subsequent call returns it directly without re-invoking the resolver - caching is per-`Binding` instance, not per-container.
 
@@ -235,25 +231,26 @@ If `bindScope` is `SINGLETON`, the resolved instance is cached on `this.cached`.
 
 ```typescript
 import type { IContainer, IProvider } from '@venizia/ignis-inversion';
+import { BindingKeys } from '@venizia/ignis';
 
 class DatabaseConnectionProvider implements IProvider<DatabaseConnection> {
   value(container: IContainer): DatabaseConnection {
-    const config = container.get<Config>({ key: 'config.database' });
+    const config = container.get({ key: BindingKeys.build<Config>({ key: 'config.database' }) });
     return new DatabaseConnection(config);
   }
 }
 
-container.bind<DatabaseConnection>({ key: 'db.connection' }).toProvider(DatabaseConnectionProvider);
+container.bind({ key: BindingKeys.build<DatabaseConnection>({ key: 'db.connection' }) }).toProvider(DatabaseConnectionProvider);
 ```
 
-`isClassProvider` detects this shape at runtime: `typeof target === 'function' && target.prototype && typeof target.prototype.value === 'function'`.
+`Binding.isClassProvider` detects this shape at runtime: `typeof target === 'function' && target.prototype && typeof target.prototype.value === 'function'`.
 
 ### Static factory
 
 ```typescript
-import { Binding, BindingScopes } from '@venizia/ignis-inversion';
+import { Binding, BindingScopes, BindingKeys } from '@venizia/ignis-inversion';
 
-const binding = Binding.bind<IHealthCheckOptions>({ key: 'options.healthCheck' })
+const binding = Binding.bind({ key: BindingKeys.build<IHealthCheckOptions>({ key: 'options.healthCheck' }) })
   .toValue({ restOptions: { path: '/health' } });
 
 container.set({ binding }); // registers under binding.key
@@ -368,12 +365,12 @@ Note which field each branch writes. A constructor parameter stores the key unde
 ```typescript
 class UserService {
   constructor(
-    @inject({ key: 'repositories.UserRepository' }) private userRepository: UserRepository,
+    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) }) private userRepository: UserRepository,
     @inject({ target: AuditRepository }) private auditRepository: AuditRepository,
-    @inject({ key: 'services.Logger', isOptional: true }) private logger?: Logger,
+    @inject({ key: BindingKeys.build<Logger>({ key: 'services.Logger' }), isOptional: true }) private logger?: Logger,
   ) {}
 
-  @inject({ key: 'config.retryCount' })
+  @inject({ key: BindingKeys.build<number>({ key: 'config.retryCount' }) })
   private retryCount: number;
 }
 ```
@@ -383,20 +380,27 @@ class UserService {
 ```typescript
 import { BindingKeys } from '@venizia/ignis-inversion';
 
-BindingKeys.build({ namespace: 'services', key: 'UserService' });
+BindingKeys.build<unknown>({ namespace: 'services', key: 'UserService' });
 // => 'services.UserService'
 
-BindingKeys.build({ namespace: '', key: 'UserService' });
+BindingKeys.build<unknown>({ namespace: '', key: 'UserService' });
 // => 'UserService' (empty namespace segment is dropped)
 
-BindingKeys.build({ namespace: 'services', key: '' });
+BindingKeys.build<unknown>({ namespace: 'services', key: '' });
 // throws: [BindingKeys][build] Invalid key to build | key:
 ```
 
 `key` is required and must be non-empty. `namespace` is optional - it's silently omitted from the joined string when empty.
 
+The signature is `build<T = unknown>(opts: { namespace?: string; key: string }): TBindingKey<T> & string`. The type argument names the value bound under the key; `bind`, `get`, `getBinding`, `gets` and `Binding.bind` read it. The result is the plain string at run time, so a key built with or without `T` is the same string. See [Typed keys](/extensions/helpers/inversion/#typed-keys).
+
 ```typescript
-container.bind({ key: 'workers.EmailWorker' }).toClass(EmailWorker).setTags('background', 'email');
+const MAILER = BindingKeys.build<IMailer>({ namespace: 'services', key: 'Mailer' });
+container.get({ key: MAILER }); // IMailer
+```
+
+```typescript
+container.bind({ key: BindingKeys.build<EmailWorker>({ key: 'workers.EmailWorker' }) }).toClass(EmailWorker).setTags('background', 'email');
 // tags: ['workers', 'background', 'email']
 
 const serviceBindings = container.findByTag({ tag: 'services' });
@@ -503,33 +507,36 @@ Logger.debug('Resolved binding: %s', key);          // console.log('[DEBUG] ...'
 
 ### Type guards and shared types
 
-`Source ->` [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) and [`common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts) (`isClass`)
+`Source ->` [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) and [`common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts) (`ResolverUtility.isClass`)
 
 ```typescript
 type TNullable<T> = T | undefined | null;
-type ValueOrPromise<T> = T | Promise<T>;
-type ValueOf<T> = T[keyof T];
-type TConstructor<T> = new (...args: never[]) => T;
-type TAbstractConstructor<T> = abstract new (...args: never[]) => T;
-type TClass<T> = TConstructor<T>;
-type TConstValue<T extends TClass<unknown>> = Extract<ValueOf<T>, string | number> & {};
-type TBindingKey = string | symbol;
+type TValueOrPromise<T> = T | Promise<T>;
+type TValueOf<T> = T[keyof T];
+type TClass<T> = new (...args: never[]) => T;
+type TAbstractClass<T> = abstract new (...args: never[]) => T;
+type TConstValue<T extends TClass<unknown>> = Extract<TValueOf<T>, string | number> & {};
+type TBindingKey<T = unknown> = string & {
+  readonly valueType: { bivarianceHack(value: T): void }['bivarianceHack'];
+};
+type TMetadataKey = string | symbol; // a reflect-metadata key, not a container key
+type TBindingKeyValue<K> = /* the value type a key names */;
 
 interface IBindingTag {
   [name: string]: unknown;
 }
 
-function isClass<T>(target: unknown): target is TClass<T>;
+ResolverUtility.isClass<T>(target: unknown): target is TClass<T>;
 ```
 
-`isClass` tests `typeof target === 'function' && target.prototype !== undefined` plus a regex match on the function's stringified source (`/^class[\s{]/`). It relies on the class being emitted as an ES2015+ `class`, not transpiled down to an ES5 constructor function.
+`ResolverUtility.isClass` tests `typeof target === 'function' && target.prototype !== undefined` plus a regex match on the function's stringified source (`/^class[\s{]/`). It relies on the class being emitted as an ES2015+ `class`, not transpiled down to an ES5 constructor function.
 
 ```typescript
 interface IProvider<T> {
   value(container: IContainer): T;
 }
 
-function isClassProvider<T>(target: unknown): target is TClass<IProvider<T>>;
+Binding.isClassProvider<T>(target: unknown): target is TClass<IProvider<T>>;
 ```
 
 `value` takes `IContainer`, the interface, not the concrete `Container` class. `binding/` and `container/` talk only through that interface, which is what keeps the two folders free of an import cycle.
@@ -578,15 +585,15 @@ function isClassProvider<T>(target: unknown): target is TClass<IProvider<T>>;
 
 ### "[getBinding] Invalid binding key type"
 
-**Cause:** The key passed to `getBinding()` is not a `string`, `symbol`, or `{ namespace, key }` object.
+**Cause:** Gone with the raw key forms: the container takes only a key made by `BindingKeys.build`, which the compiler checks.
 
-**Fix:** Use one of the three supported key formats.
+**Fix:** Build the key: `BindingKeys.build<T>({ namespace, key })`.
 
 ### "[BindingKeys][build] Invalid key to build"
 
 **Cause:** `BindingKeys.build()` was called with an empty `key`.
 
-**Fix:** Provide a non-empty `key`: `BindingKeys.build({ namespace: 'services', key: 'UserService' })`.
+**Fix:** Provide a non-empty `key`: `BindingKeys.build<UserService>({ namespace: 'services', key: 'UserService' })`.
 
 ### "[ClassName] Constructor parameter N has no @inject"
 

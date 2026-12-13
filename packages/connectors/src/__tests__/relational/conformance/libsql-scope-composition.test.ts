@@ -1,11 +1,11 @@
 import type { TScopeResolution } from './scope-resolution';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { datasource, model, ScopeThrough, type TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { afterAll, beforeAll } from 'bun:test';
 import { integer, sqliteTable, text } from 'drizzle-orm/sqlite-core';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/sqlite/models';
@@ -85,7 +85,11 @@ const ProductBase = ModelFactory.defineEntity({
   }),
 });
 
-@model({ type: 'entity', settings: { access: { resolve: () => productScope } } })
+@model({
+  name: PRODUCT_TABLE,
+  type: 'entity',
+  settings: { access: { resolve: () => productScope } },
+})
 class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
@@ -94,6 +98,7 @@ const VariantBase = ModelFactory.defineEntity({
 });
 
 @model({
+  name: VARIANT_TABLE,
   type: 'entity',
   settings: {
     access: { through: ScopeThrough.of({ entity: VariantBase, relation: 'product' }) },
@@ -118,6 +123,7 @@ class Note extends NoteBase {}
 const ItemBase = ModelFactory.defineEntity({ table: itemTable });
 
 @model({
+  name: ITEM_TABLE,
   type: 'entity',
   settings: {
     access: { resolve: () => itemScope },
@@ -167,7 +173,7 @@ class CompositionDataSource extends BaseSqliteDataSource<
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
   endDriver(): Promise<void> {
     return this.resolveDriver().end();

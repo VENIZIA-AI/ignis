@@ -1,8 +1,8 @@
 import type { TScopeResolution } from './scope-resolution';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import type { TClass, TNullable, ValueOrPromise } from '@venizia/ignis-helpers/common';
-import { isApplicationError } from '@venizia/ignis-helpers/core';
+import type { TClass, TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import {
   datasource,
   model,
@@ -40,51 +40,60 @@ const itemsTable = sqliteTable(TABLE_NAME, {
 let scope: TScopeResolution = { merchantId: 'm-a' };
 const resolve = () => scope;
 
-@model({ type: 'entity', settings: { access: { resolve } } })
+@model({ name: TABLE_NAME, type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
-  static override schema = itemsTable;
-}
-
-@model({ type: 'entity', settings: { access: { resolve, write: { mode: 'assign' } } } })
-class AssignItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
-  static override schema = itemsTable;
-}
-
-@model({ type: 'entity', settings: { access: { resolve, write: { sharedRows: true } } } })
-class SharedItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
-  static override schema = itemsTable;
-}
-
-@model({ type: 'entity', settings: { access: { resolve, columns: ['merchantId'] } } })
-class DeclaredItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_AssignItem`,
+  type: 'entity',
+  settings: { access: { resolve, write: { mode: 'assign' } } },
+})
+class AssignItem extends BaseSqliteEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: `${TABLE_NAME}_SharedItem`,
+  type: 'entity',
+  settings: { access: { resolve, write: { sharedRows: true } } },
+})
+class SharedItem extends BaseSqliteEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: `${TABLE_NAME}_DeclaredItem`,
+  type: 'entity',
+  settings: { access: { resolve, columns: ['merchantId'] } },
+})
+class DeclaredItem extends BaseSqliteEntity<typeof itemsTable> {
+  static override schema = itemsTable;
+}
+
+@model({
+  name: `${TABLE_NAME}_AllowItem`,
   type: 'entity',
   settings: {
     access: { resolve, onMissing: ScopeFilterMissingBehaviors.ALLOW },
   },
 })
 class AllowItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_SoftItem`,
   type: 'entity',
   settings: { access: { resolve }, query: { filter: { where: { deletedAt: null } } } },
 })
 class SoftItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_SoftSharedItem`,
   type: 'entity',
   settings: {
     access: { resolve, write: { sharedRows: true } },
@@ -92,7 +101,6 @@ class SoftItem extends BaseSqliteEntity<typeof itemsTable> {
   },
 })
 class SoftSharedItem extends BaseSqliteEntity<typeof itemsTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemsTable;
 }
 
@@ -113,7 +121,7 @@ class ResolveSqliteDataSource extends BaseSqliteDataSource<
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 }
 
 let client: Client;
@@ -135,7 +143,7 @@ const NOT_SUPPORTED_CODE = 'core.not_supported';
 
 /** The normalized code of an application error, or `undefined` for anything else. */
 const errorCode = (error: unknown): string | undefined => {
-  return isApplicationError(error) ? error.normalized.code : undefined;
+  return ApplicationError.isApplicationError(error) ? error.normalized.code : undefined;
 };
 
 beforeAll(async () => {
@@ -207,7 +215,7 @@ const refusal = async (task: Promise<unknown>) => {
   try {
     await task;
   } catch (error) {
-    if (isApplicationError(error)) {
+    if (ApplicationError.isApplicationError(error)) {
       return error;
     }
 
@@ -298,7 +306,7 @@ describe('access.resolve on SQLite - write verbs are scoped', () => {
     await buildSoft(SoftItem).updateBy({
       data: { name: 'renamed' },
       where: {},
-      options: { shouldReturn: false },
+      options: { force: true, shouldReturn: false },
     });
 
     const result = await names();
@@ -306,7 +314,10 @@ describe('access.resolve on SQLite - write verbs are scoped', () => {
   });
 
   test("a soft deleteBy only soft-deletes the current merchant's active row", async () => {
-    await buildSoft(SoftItem).deleteBy({ where: {}, options: { shouldReturn: false } });
+    await buildSoft(SoftItem).deleteBy({
+      where: {},
+      options: { force: true, shouldReturn: false },
+    });
 
     const result = await allRows();
     expect(result.map((row) => row.deletedAt !== null)).toEqual([true, true, false, true]);
@@ -337,7 +348,10 @@ describe('access.resolve on SQLite - write verbs are scoped', () => {
   });
 
   test('restoreBy only reaches the current merchant', async () => {
-    await buildSoft(SoftItem).restoreBy({ where: {}, options: { shouldReturn: false } });
+    await buildSoft(SoftItem).restoreBy({
+      where: {},
+      options: { force: true, shouldReturn: false },
+    });
 
     const result = await allRows();
     expect(result.map((row) => row.deletedAt !== null)).toEqual([false, false, false, true]);
@@ -371,12 +385,12 @@ describe("access.resolve on SQLite - onMissing: 'deny' (the default)", () => {
     expect(count).toBe(0);
   });
 
-  test('restoreById denies a row that exists when the scope cannot be resolved', async () => {
+  test('restoreById is refused when the scope cannot be resolved', async () => {
     scope = null;
 
-    const result = await buildSoft(SoftItem).restoreById({ id: 2 });
+    const error = await refusal(buildSoft(SoftItem).restoreById({ id: 2 }));
 
-    expect(result.count).toBe(0);
+    expect(error.statusCode).toBe(403);
     const rowsAfter = await allRows();
     expect(rowsAfter[1].deletedAt).not.toBeNull();
   });
@@ -393,12 +407,12 @@ describe("access.resolve on SQLite - onMissing: 'deny' (the default)", () => {
     expect(untouched).toHaveLength(4);
   });
 
-  test('an update under an unresolved scope is left to the scoped where, which matches no row', async () => {
+  test('an update under an unresolved scope is refused', async () => {
     scope = undefined;
 
-    const result = await build(RejectItem).updateById({ id: 1, data: { name: 'changed' } });
+    const error = await refusal(build(RejectItem).updateById({ id: 1, data: { name: 'changed' } }));
 
-    expect(result.count).toBe(0);
+    expect(error.normalized.code).toBe(RepositoryErrorCodes.SCOPE_WRITE_DENIED);
     const untouched = await names();
     expect(untouched[0]).toBe('a-active');
   });
@@ -436,9 +450,12 @@ describe('access.resolve on SQLite - a throwing resolver propagates', () => {
       throw new ResolutionError('scope resolution blew up');
     };
 
-    @model({ type: 'entity', settings: { access: { resolve: throwing } } })
+    @model({
+      name: `${TABLE_NAME}_ThrowingItem`,
+      type: 'entity',
+      settings: { access: { resolve: throwing } },
+    })
     class ThrowingItem extends BaseSqliteEntity<typeof itemsTable> {
-      static override TABLE_NAME = TABLE_NAME;
       static override schema = itemsTable;
     }
 
@@ -803,7 +820,10 @@ describe('access.resolve on SQLite - a scope that cannot be verified, more shape
       { or: [{ merchantId: 'm-a', name: 'one' }] },
       /several conditions/,
     ],
-    ['a nested path', { 'meta.merchant': 'm-a' }, /nested path/],
+    ['a path deeper than one member', { 'meta.merchant.id': 'm-a' }, /depth 1/],
+    ['the same, in bracket spelling', { 'meta[merchant][id]': 'm-a' }, /depth 1/],
+    ['a numeric part', { 'meta[0]': 'm-a' }, /plain member/],
+    ['a member that reaches the prototype', { 'meta.__proto__': 'm-a' }, /plain member/],
   ])(
     '%s refuses the write with its own message, never a skip',
     async (_label, resolved, pattern) => {

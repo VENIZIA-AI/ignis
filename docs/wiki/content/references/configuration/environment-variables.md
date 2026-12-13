@@ -5,7 +5,7 @@ Complete reference of all environment variables used by the IGNIS framework, gro
 **Files:**
 
 - [`packages/core-server/src/common/environments.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/common/environments.ts) - `EnvironmentKeys`
-- [`packages/helpers/src/modules/env/app-env.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/env/app-env.ts) - `applicationEnvironment`, `Environment`
+- [`packages/helpers/src/modules/env/app-env.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/env/app-env.ts) - `AppEnvs`, `Environment`
 - [`packages/core-server/src/base/applications/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/applications/base.ts) - `validateEnvs()`, `registerSecrets()`, `hydrateSecrets()`
 - [`packages/core-server/src/base/applications/server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/applications/server.ts) - host/port resolution priority
 - [`packages/helpers/src/modules/secrets/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/secrets/common/constants.ts) - `SecretProviders`, `VaultAuthMethods`
@@ -26,13 +26,14 @@ POSTGRES_HOST=localhost
 ### Accessing Environment Variables
 
 ```typescript
-// Direct access
-const host = process.env.APP_ENV_POSTGRES_HOST;
-
-// Using applicationEnvironment helper (recommended)
-import { applicationEnvironment } from '@venizia/ignis-helpers';
 import { EnvironmentKeys } from '@venizia/ignis';
-const host = applicationEnvironment.get(EnvironmentKeys.APP_ENV_POSTGRES_HOST);
+import { AppEnvs } from '@venizia/ignis-helpers';
+
+// 1. By name
+const host = AppEnvs.get('APP_ENV_POSTGRES_HOST');
+
+// 2. By a key constant (recommended)
+const sameHost = AppEnvs.get(EnvironmentKeys.APP_ENV_POSTGRES_HOST);
 ```
 
 
@@ -166,10 +167,11 @@ APP_ENV_POSTGRES_DATABASE=my_app_prod
 ### DataSource Configuration
 
 ```typescript
-import { datasource, ValueOrPromise } from '@venizia/ignis';
+import { datasource, TValueOrPromise } from '@venizia/ignis';
 import { BaseDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 import { Pool } from 'pg';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 interface IDataSourceConfigs {
   host: string;
@@ -185,22 +187,25 @@ export class PostgresDataSource extends BaseDataSource<IDataSourceConfigs> {
     super({
       name: PostgresDataSource.name,
       config: {
-        host: process.env.APP_ENV_POSTGRES_HOST ?? 'localhost',
-        port: +(process.env.APP_ENV_POSTGRES_PORT ?? 5432),
-        database: process.env.APP_ENV_POSTGRES_DATABASE ?? 'mydb',
-        user: process.env.APP_ENV_POSTGRES_USERNAME ?? 'postgres',
-        password: process.env.APP_ENV_POSTGRES_PASSWORD ?? '',
+        host: AppEnvs.get('APP_ENV_POSTGRES_HOST') ?? 'localhost',
+        port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
+          transform: raw => Parser.toNumber({ input: raw }),
+          defaultValue: 5432,
+        }),
+        database: AppEnvs.get('APP_ENV_POSTGRES_DATABASE') ?? 'mydb',
+        user: AppEnvs.get('APP_ENV_POSTGRES_USERNAME') ?? 'postgres',
+        password: AppEnvs.get('APP_ENV_POSTGRES_PASSWORD', { defaultValue: '' }),
       },
     });
   }
 
   // Both members are abstract on the base. `configure()` only has to build `this.client`;
   // naming the driver in `@datasource` is what wires the connector.
-  override configure(): ValueOrPromise<void> {
+  override configure(): TValueOrPromise<void> {
     this.client = new Pool(this.settings);
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     const { host, port, user, password, database } = this.settings;
     return `postgresql://${user}:${password}@${host}:${port}/${database}`;
   }
@@ -262,8 +267,8 @@ APP_ENV_JWT_EXPIRES_IN=86400
 | `APP_ENV_LOGGER_FORMAT` | No | `text` | Log output format |
 | `APP_ENV_LOGGER_LEVEL` | No | `debug` | Logger-level floor; transports without their own level inherit it |
 | `APP_ENV_LOGGER_INSPECT_DEPTH` | No | `5` | How deep a `%s` argument is inspected; a non-negative integer, else `5` |
-| `APP_ENV_LOGGER_DO_REDACT` | No | `true` | Secret redaction in logged values. ONLY the literal `false` disables it |
-| `APP_ENV_LOGGER_COLOR` | No | _(unset)_ | ANSI color on console log lines; unset means auto (see below) |
+| `APP_ENV_LOGGER_DO_REDACT` | No | `true` | Secret redaction in logged values. ONLY the literal `false` disables it: on purpose it reads no other false word |
+| `APP_ENV_LOGGER_COLOR` | No | _(unset)_ | ANSI color on console log lines, a boolean word; unset, or any other value, means auto (see below) |
 | `APP_ENV_LOGGER_FILE_FREQUENCY` | No | `1h` | Log file rotation frequency |
 | `APP_ENV_LOGGER_FILE_MAX_SIZE` | No | `100m` | Max size per log file |
 | `APP_ENV_LOGGER_FILE_MAX_FILES` | No | `5d` | Log file retention |
@@ -362,7 +367,7 @@ APP_ENV_MAIL_REFRESH_TOKEN=your-oauth2-refresh-token
 |----------|----------|---------|-------------|
 | `APP_ENV_AUTO_PROVISION_COLLECTION` | No | `false` | Lets a search datasource create a missing collection on first use |
 
-`true` or `1` enables `APP_ENV_AUTO_PROVISION_COLLECTION`; the `autoProvision` constructor option overrides it.
+`APP_ENV_AUTO_PROVISION_COLLECTION` is read with [`Parser.toBoolean`](/references/utilities/parse): a value that is no boolean word stops the boot. The `autoProvision` constructor option overrides it.
 
 > [!CAUTION] Removed on 2026-09-11: the DS name variables
 > `APP_ENV_APPLICATION_DS_MIGRATION`, `APP_ENV_APPLICATION_DS_AUTHORIZE` and
@@ -377,9 +382,9 @@ APP_ENV_MAIL_REFRESH_TOKEN=your-oauth2-refresh-token
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `DEBUG` | No | - | Enable debug mode |
+| `DEBUG` | No | - | Turns `debug` log lines on. Not a boolean: it is a namespace pattern other libraries share (`app:*`), so only a blank value or `false`, `0`, `no`, `off`, `n`, `disabled` leaves them off |
 | `NODE_ENV` | No | `development` | Environment mode. One of `local`, `debug`, `development`, `dev`, `sit`, `uat`, `alpha`, `beta`, `staging`, `production` |
-| `ALLOW_EMPTY_ENV_VALUE` | No | _(unset, which allows empty values)_ | Whether an empty `APP_ENV_*` value is accepted. Unset means allowed. Set it to `false` or `0` to turn the rejection ON |
+| `ALLOW_EMPTY_ENV_VALUE` | No | _(unset, which allows empty values)_ | Whether an empty `APP_ENV_*` value is accepted. Unset means allowed. Set it to `false` (or another false word) to turn the rejection ON; a value that is no boolean word stops the boot |
 | `RUN_MODE` | No | - | Printed in the startup banner; the framework never branches on it |
 
 Read `RUN_MODE` yourself to split a migrate run from a serve run.
@@ -403,7 +408,7 @@ NODE_ENV=production
 ## Secrets & Vault
 
 - **A `.env` file is one option, not a requirement.** IGNIS can load these variables from a vault (HashiCorp Vault, an encrypted `.env.vault`, or plain `process.env`). It **hydrates** them into the same `APP_ENV_*` keys at boot.
-- **Hydration is transparent to your code.** Code that reads `process.env.APP_ENV_*` keeps working unchanged - the values arrive from the vault instead of a file.
+- **Hydration is transparent to your code.** Code that reads `AppEnvs.get` or `process.env` is unchanged - the values arrive from the vault instead of a file.
 - **Hydration runs before datasources are configured** (after `preConfigure()`, before `registerDataSources()`), so a hydrated `APP_ENV_DB_PASSWORD` is available exactly where a file-based one would be.
 - **Vault values take precedence over `process.env`** when the provider is live - a hydrated key overwrites whatever was already in `process.env`.
 
@@ -482,7 +487,7 @@ validation covers required values, for example the authentication component's `j
 > emptiness rejected, the value you need is `false` or `0`.
 
 `ALLOW_EMPTY_ENV_VALUE` carries no `APP_ENV` prefix, so it is read straight off `process.env` and
-never appears on `applicationEnvironment`. It is not a member of `EnvironmentKeys`.
+never appears on `AppEnvs`. It is not a member of `EnvironmentKeys`.
 
 
 ## Security Best Practices
@@ -544,7 +549,7 @@ APP_ENV_LOGGER_FOLDER_PATH=./logs
 
 ## See also
 
-- [Configuration Reference](./index.md) - `EnvironmentKeys` constants and the `applicationEnvironment` helper
+- [Configuration Reference](./index.md) - `EnvironmentKeys` constants and the `AppEnvs` helper
 - [Secrets & Vault Guide](/guides/core-concepts/secrets-vault) - setup walkthrough for vault-backed secrets
 - [Secrets & Vault Reference](/references/base/secrets) - full provider API (`registerSecrets`, `SecretProviders`, `VaultAuthMethods`)
 - [DataSources Guide](/guides/core-concepts/persistent/datasources) - wiring `APP_ENV_POSTGRES_*` into a DataSource

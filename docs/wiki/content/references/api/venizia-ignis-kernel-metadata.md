@@ -5,9 +5,9 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 # `@venizia/ignis-kernel/metadata`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-21 exports, 21 with TSDoc. 2 more are re-exported from other entries (listed at the end).
+28 exports, 28 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
 ## `ArtifactBindingKeys`
 
@@ -30,7 +30,7 @@ export declare class ArtifactBindingKeys {
             key: string;
         };
     }): {
-        key: string;
+        key: TBindingKey;
         isDerived: boolean;
     };
     /**
@@ -84,7 +84,7 @@ export declare class ArtifactGroup implements IArtifactGroup {
     static readonly SINGLETON_REALM_KEY = "artifact-group-resolver";
     readonly isArtifactGroup: true;
     readonly resolve: (() => Promise<IArtifactIndex>) | undefined;
-    readonly kinds: ReadonlyArray<keyof IArtifactIndex> | undefined;
+    readonly categories: ReadonlyArray<keyof IArtifactIndex> | undefined;
     private constructor();
     readonly folder: string | undefined;
     readonly site: string | undefined;
@@ -100,10 +100,10 @@ export declare class ArtifactGroup implements IArtifactGroup {
         ignore?: ReadonlyArray<string>;
         content?: IArtifactIndex;
     }): ArtifactGroup;
-    /** A group carrying only `kinds` - for a slicer that splits `configs.artifacts` by run mode. The source group is resolved when artifacts are registered, never here. */
+    /** A group carrying only `categories` - for a slicer that splits `configs.artifacts` by run mode. `custom` is one category for every type the application defined: a slice keeps all of them or none. The source group is resolved when artifacts are registered, never here. */
     static pick(opts: {
         group: IArtifactGroup;
-        kinds: ReadonlyArray<keyof IArtifactIndex>;
+        categories: ReadonlyArray<keyof IArtifactIndex>;
     }): ArtifactGroup;
     /** A group's classes: inlined by a build, else its own `resolve()`, else the resolver `@venizia/ignis-boot/auto` installs. */
     static resolveContent(opts: {
@@ -115,8 +115,8 @@ export declare class ArtifactGroup implements IArtifactGroup {
         resolve: TGroupResolver | undefined;
     }): void;
     static getResolver(): TGroupResolver | undefined;
-    /** The error a walker over `configs.artifacts` gets for reading a kind off a group - loud, never an empty list. */
-    static unreadKindError(opts: {
+    /** The error a walker over `configs.artifacts` gets for reading a category off a group - loud, never an empty list. */
+    static unreadCategoryError(opts: {
         folder: string | undefined;
     }): Error;
     get configurations(): never;
@@ -125,6 +125,7 @@ export declare class ArtifactGroup implements IArtifactGroup {
     get repositories(): never;
     get services(): never;
     get controllers(): never;
+    get custom(): never;
     private static holder;
     /** The module that declared the group, read from the call stack. */
     private static callSite;
@@ -145,11 +146,14 @@ Source: `packages/kernel/src/base/applications/artifact-group.ts`
 
 *class*
 
-Artifact kind -> namespace. `registerArtifact` gets its namespace from the call site; `@injectable` has only the class.
+Artifact type -> namespace. `registerArtifact` gets its namespace from the call site; `@injectable` has only the class.
 
 ```ts
 export declare class ArtifactNamespaces {
-    private static readonly BY_TYPE;
+    private static builtInByType?;
+    /** Built on first use: `ArtifactTypes.define` reaches `BindingNamespaces`, so this module must not read `ArtifactTypes` while it loads. */
+    private static builtIn;
+    /** A built-in type's namespace, else the namespace its `ArtifactTypes.define` gave. */
     static resolve(opts: {
         type: string;
     }): TBindingNamespace;
@@ -158,14 +162,63 @@ export declare class ArtifactNamespaces {
 
 Source: `packages/kernel/src/common/bindings.ts`
 
+## `ArtifactRegistry`
+
+*class*
+
+The one place that knows what an artifact is: the classes a stereotype decorated, the registration options each
+carries and the `@provide` methods. Built-in and custom (`ArtifactTypes.define`) types are queried the same way.
+
+```ts
+export declare class ArtifactRegistry {
+    /** Every class a stereotype decorated, in decoration order - which is import order, and is identical in a bundle. Registration order still comes from `order` and the configuration sort. */
+    private discovered;
+    /** Records the options of a class and adds it to the discovery list, once. */
+    register<Target extends object = object, ApplicationType = unknown>(opts: {
+        target: Target;
+        metadata: IArtifactMetadata<ApplicationType>;
+    }): void;
+    /** Own metadata only: a subclass of a decorated class is not itself an artifact. */
+    get<Target extends object = object>(opts: {
+        target: Target;
+    }): IArtifactMetadata | undefined;
+    has<Target extends object = object>(opts: {
+        target: Target;
+    }): boolean;
+    /**
+     * The discovered classes in decoration order, narrowed by `type` and/or `namespace` (the namespace a class binds
+     * under: its own `binding.namespace`, else the one its type maps to). A type or namespace nothing uses gives `[]`.
+     */
+    list(opts?: {
+        type?: string;
+        namespace?: string;
+    }): ReadonlyArray<object>;
+    /** The built-in types followed by the ones the application declared with `ArtifactTypes.define`. */
+    types(): string[];
+    addProvide<Target extends object = object>(opts: {
+        target: Target;
+        metadata: IProvideMetadata;
+    }): void;
+    provides<Target extends object = object>(opts: {
+        target: Target;
+    }): IProvideMetadata[];
+    /** Tests only: the list is process-wide and a suite that decorates classes would leak into the next one. */
+    reset(): void;
+    private namespaceOf;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/artifact.registry.ts`
+
 ## `ArtifactTypes`
 
 *class*
 
-What a decorated class is to the application - the one fact the artifact generator and the registration methods both read.
+What a decorated class is to the application - the one fact the artifact generator and the registration methods both read. The seven constants are the built-in types; an application adds its own with `define`.
 
-```ts
-export declare class ArtifactTypes {
+````ts
+export declare class ArtifactTypes extends ConstClass {
+    #private;
     static readonly CONFIGURATION = "configuration";
     static readonly COMPONENT = "component";
     static readonly CONTROLLER = "controller";
@@ -173,10 +226,32 @@ export declare class ArtifactTypes {
     static readonly REPOSITORY = "repository";
     static readonly DATASOURCE = "datasource";
     static readonly MODEL = "model";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(value: string): boolean;
+    /**
+     * Declares an artifact type of the application and returns its decorator: `@emitter()` registers the class like a
+     * stereotype does, in `namespace`, bound with `scope`. Declaring the same type again with the same namespace and scope
+     * (a module imported twice) changes nothing; with another one, it throws.
+     *
+     * @example
+     * ```typescript
+     * export const emitter = ArtifactTypes.define({
+     *   type: 'emitter',
+     *   namespace: 'emitters',
+     *   scope: BindingScopes.SINGLETON,
+     * });
+     *
+     * export @emitter()
+     * class OrderEmitter {}
+     * ```
+     */
+    static define(opts: IArtifactTypeDefinition): <ApplicationType = unknown>(registration?: IArtifactRegistrationOptions<ApplicationType>) => ClassDecorator;
+    /** The names of the types `define` recorded, in the order they were defined. */
+    static definedTypes(): string[];
+    /** The definition `define` recorded for `type`; `undefined` for a built-in type and for a name nobody defined. */
+    static definitionOf(opts: {
+        type: string;
+    }): IArtifactTypeDefinition | undefined;
 }
-```
+````
 
 Source: `packages/kernel/src/helpers/inversion/common/constants.ts`
 
@@ -203,6 +278,10 @@ export declare class BindingNamespaces {
      * alone - a name carrying '.' or whitespace yields a key no boot step can drain by tag.
      */
     static isValid(opts: {
+        name: string;
+    }): boolean;
+    /** Whether `name` is the namespace of a built-in artifact type (or of the middlewares and providers the framework binds). */
+    static isBuiltIn(opts: {
         name: string;
     }): boolean;
     static createNamespace(opts: {
@@ -268,6 +347,30 @@ export declare const configuration: <ApplicationType = unknown>(opts?: IArtifact
 
 Source: `packages/kernel/src/base/metadata/injectable.ts`
 
+## `ControllerRegistry`
+
+*class*
+
+The controllers: what `@controller` declared, and the routes and rpcs of each transport.
+
+```ts
+export declare class ControllerRegistry {
+    readonly rest: RestControllerRegistry;
+    readonly grpc: GrpcControllerRegistry;
+    /** Merged over what the class already reads, so a subclass keeps what its parent declared. */
+    setMetadata(opts: {
+        target: object;
+        metadata: TControllerMetadata;
+    }): void;
+    /** Read along the prototype chain, so a subclass reads what its parent declared. */
+    metadata(opts: {
+        target: object;
+    }): TControllerMetadata | undefined;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
+
 ## `datasource`
 
 *const*
@@ -295,6 +398,106 @@ export declare const datasource: (metadata?: IDataSourceMetadata) => ClassDecora
 
 Source: `packages/kernel/src/base/metadata/persistents/datasource.ts`
 
+## `DatasourceRegistry`
+
+*class*
+
+The datasources: which models each owns, the schema they assemble and what `@datasource` declared.
+
+```ts
+export declare class DatasourceRegistry {
+    private readonly modelRegistry;
+    /**
+     * The model classes each datasource owns, keyed by the datasource class - or by the string a
+     * repository named it with (`dataSource: 'PgDataSource'`), which only a class of that name
+     * can match. Never by class name alone: a minified build gives two datasources one name.
+     */
+    private modelsByDataSource;
+    constructor(opts: {
+        models: ModelRegistry;
+    });
+    /** Records that `modelClass` belongs to `dataSource`; the same model twice is one entry. */
+    attach(opts: {
+        dataSource: string | Function;
+        modelClass: TClass<unknown>;
+    }): void;
+    /** A class finds what was attached under it, and under a string equal to its name. */
+    modelClasses(opts: {
+        dataSource: TDataSourceRef;
+    }): Array<TClass<unknown>>;
+    has(opts: {
+        dataSource: TDataSourceRef;
+    }): boolean;
+    /**
+     * Models of a datasource, relations resolved lazily. `schema`/`relations` stay `unknown`: the registry is
+     * shared across connectors, so each connector narrows at its call site. A model with no schema is left out.
+     */
+    models(opts: {
+        dataSource: TDataSourceRef;
+    }): Array<{
+        name: string;
+        schema: unknown;
+        relations?: unknown;
+    }>;
+    /** Assembles table schemas and relations for the models of a datasource. */
+    schema(opts: {
+        dataSource: TDataSourceRef;
+    }): {
+        schema: Record<string, unknown>;
+        relations: Record<string, unknown>;
+    };
+    /** Stores what `@datasource` declared; `autoDiscovery` is on unless it says otherwise. */
+    setMetadata(opts: {
+        target: object;
+        metadata?: IDataSourceMetadata;
+    }): void;
+    /** Read along the prototype chain, so a subclass reads what its parent declared. */
+    metadata(opts: {
+        target: object;
+    }): IDataSourceMetadata | undefined;
+    /** Drops every attachment. Tests only. */
+    reset(): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/datasource.registry.ts`
+
+## `GrpcControllerRegistry`
+
+*class*
+
+The gRPC side of the controllers: what a gRPC controller declared and its rpcs.
+
+```ts
+export declare class GrpcControllerRegistry {
+    private readonly controllers;
+    constructor(opts: {
+        controllers: ControllerRegistry;
+    });
+    /** The metadata of a gRPC controller; `undefined` for any other. */
+    metadata(opts: {
+        target: object;
+    }): IGrpcControllerMetadata | undefined;
+    rpcs(opts: {
+        target: object;
+    }): Map<string | symbol, IRpcMetadata> | undefined;
+    rpc(opts: {
+        target: object;
+        methodName: string | symbol;
+    }): IRpcMetadata | undefined;
+    has(opts: {
+        target: object;
+    }): boolean;
+    addRpc(opts: {
+        target: object;
+        methodName: string | symbol;
+        configs: IRpcMetadata;
+    }): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
+
 ## `IArtifactGroup`
 
 *interface*
@@ -312,8 +515,8 @@ export interface IArtifactGroup extends Partial<Record<keyof IArtifactIndex, nev
     /** Globs relative to the package `src` whose classes the group leaves out (`ArtifactGroup.application`). */
     readonly ignore?: ReadonlyArray<string>;
     resolve?(): Promise<IArtifactIndex>;
-    /** Set on a slice (`ArtifactGroup.pick`): only these kinds are registered, and an empty slice is not an error. */
-    readonly kinds?: ReadonlyArray<keyof IArtifactIndex>;
+    /** Set on a slice (`ArtifactGroup.pick`): only these categories are registered, and an empty slice is not an error. */
+    readonly categories?: ReadonlyArray<keyof IArtifactIndex>;
 }
 ```
 
@@ -323,16 +526,18 @@ Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
 
 *interface*
 
-The shape `@venizia/ignis-boot`'s generator emits and `registerArtifacts()` consumes. Kinds are registered in this field order.
+The shape `@venizia/ignis-boot`'s generator emits and `registerArtifacts()` consumes. Fields are registered in this order.
 
 ```ts
 export interface IArtifactIndex {
     configurations?: ReadonlyArray<TClass<BaseConfiguration>>;
     dataSources?: ReadonlyArray<TClass<IDataSource>>;
     components?: ReadonlyArray<TClass<BaseComponent>>;
-    repositories?: ReadonlyArray<TClass<IRepository>>;
+    repositories?: ReadonlyArray<TClass<IBaseRepository>>;
     services?: ReadonlyArray<TClass<IService>>;
     controllers?: ReadonlyArray<TClass<unknown>>;
+    /** The classes of the types the application declared with `ArtifactTypes.define`, by type name. Registered after the services and before the controllers; a type with no loaded definition is an error. */
+    custom?: Readonly<Record<string, ReadonlyArray<TClass<unknown>>>>;
 }
 ```
 
@@ -342,11 +547,11 @@ Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
 
 *interface*
 
-Registration options of an artifact plus its `type`.
+Registration options of an artifact plus its `type`: a built-in one (`TArtifactType`) or one `ArtifactTypes.define` declared.
 
 ```ts
 export interface IArtifactMetadata<ApplicationType = unknown> extends IArtifactRegistrationOptions<ApplicationType> {
-    type: TArtifactType;
+    type: TArtifactType | (string & {});
 }
 ```
 
@@ -427,592 +632,27 @@ Source: `packages/kernel/src/base/metadata/injectable.ts`
 
 *class*
 
-Central metadata registry: decorator metadata, the model registry, repository bindings and auto-discovery.
+Central metadata registry: one property per concern, each the single home of its records.
 
 ```ts
-export declare class MetadataRegistry extends BaseRegistry {
+export declare class MetadataRegistry extends _MetadataRegistry {
     static readonly SINGLETON_REAL_KEY = "metadata-registry";
+    /** Every namespace a registry made by this copy carries; `getInstance` refuses a shared registry that lacks one. */
+    static readonly NAMESPACES: readonly ["artifacts", "models", "datasources", "repositories", "controllers"];
+    /** Every artifact a stereotype decorated: discovery, registration options and `@provide` methods, built-in and custom types alike. */
+    readonly artifacts: ArtifactRegistry;
+    /** Every registered model: entries by name and by table schema, shared schemas, `@model` metadata, relations and authorize settings. */
+    readonly models: ModelRegistry;
+    /** The model classes each datasource owns and what `@datasource` declared. */
+    readonly datasources: DatasourceRegistry;
+    /** Each repository's binding and what `@repository` declared. */
+    readonly repositories: RepositoryRegistry;
+    /** What `@controller` declared, and the routes and rpcs of each transport. */
+    readonly controllers: ControllerRegistry;
     private constructor();
     static getInstance(): MetadataRegistry;
     clearAll(): void;
 }
-
-declare const BaseRegistry: {
-    new (...args: any[]): {
-        discoveredArtifacts: object[];
-        addDiscoveredArtifact<Target extends object = object>(opts: {
-            target: Target;
-        }): void;
-        getDiscoveredArtifacts(): ReadonlyArray<object>;
-        clearDiscoveredArtifacts(): void;
-        setArtifactMetadata<Target extends object = object, ApplicationType = unknown>(opts: {
-            target: Target;
-            metadata: import("./common/index.js").IArtifactMetadata<ApplicationType>;
-        }): void;
-        getArtifactMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IArtifactMetadata | undefined;
-        addProvideMetadata<Target extends object = object>(opts: {
-            target: Target;
-            metadata: import("./common/index.js").IProvideMetadata;
-        }): void;
-        getProvideMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IProvideMetadata[];
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TBindingKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: import("@venizia/ignis-inversion").TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-    };
-} & {
-    new (...args: any[]): {
-        addRpc<Target extends object = object>(opts: {
-            target: Target;
-            methodName: string | symbol;
-            configs: import("./common/index.js").IRpcMetadata;
-        }): void;
-        getRpcs<Target extends object = object>(opts: {
-            target: Target;
-        }): Map<string | symbol, import("./common/index.js").IRpcMetadata> | undefined;
-        getRpc<Target extends object = object>(opts: {
-            target: Target;
-            methodName: string | symbol;
-        }): import("./common/index.js").IRpcMetadata | undefined;
-        hasRpcs<Target extends object = object>(opts: {
-            target: Target;
-        }): boolean;
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TBindingKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: import("@venizia/ignis-inversion").TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-    };
-} & {
-    new (...args: any[]): {
-        getRoutes<Target extends object = object>(opts: {
-            target: Target;
-        }): Map<string | symbol, import("../../index.js").IAuthRouteConfig> | undefined;
-        getRoute<Target extends object = object>(opts: {
-            target: Target;
-            methodName: string | symbol;
-        }): import("../../index.js").IAuthRouteConfig | undefined;
-        hasRoutes<Target extends object = object>(opts: {
-            target: Target;
-        }): boolean;
-        addRoute<Target extends object = object>(opts: {
-            target: Target;
-            methodName: string | symbol;
-            configs: import("../../index.js").IAuthRouteConfig;
-        }): void;
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TBindingKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: import("@venizia/ignis-inversion").TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-    };
-} & {
-    new (...args: any[]): {
-        setControllerMetadata<Target extends object = object>(opts: {
-            target: Target;
-            metadata: import("./common/index.js").TControllerMetadata;
-        }): void;
-        getControllerMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").TControllerMetadata | undefined;
-        getRestControllerMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IRestControllerMetadata | undefined;
-        getGrpcControllerMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IGrpcControllerMetadata | undefined;
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TBindingKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: import("@venizia/ignis-inversion").TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-    };
-} & {
-    new (...args: any[]): {
-        repositoryBindings: Map<string, IRepositoryBinding<import("../../index.js").AbstractEntity>>;
-        repositoryBindingsByClass: Map<Function, IRepositoryBinding<import("../../index.js").AbstractEntity>>;
-        datasourceModels: Map<string | Function, Set<TClass<unknown>>>;
-        setRepositoryMetadata<Target extends object = object, Model extends import("../../index.js").AbstractEntity = import("../../index.js").AbstractEntity<unknown>, DataSource extends import("../../index.js").IDataSource = import("../../index.js").IDataSource<{}, import("../../index.js").TAnyDataSourceSchema, {}>>(opts: {
-            target: Target;
-            metadata: import("./common/index.js").TRepositoryMetadata<Model, DataSource> & {
-                _resolved?: import("./common/index.js").IResolvedRepositoryMetadata<Model, DataSource> | undefined;
-            };
-        }): void;
-        getRepositoryMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): (import("./common/index.js").TRepositoryMetadata & {
-            _resolved?: import("./common/index.js").IResolvedRepositoryMetadata;
-        }) | undefined;
-        registerRepositoryBinding<Model extends import("../../index.js").AbstractEntity = import("../../index.js").AbstractEntity<unknown>, DataSource extends import("../../index.js").IDataSource = import("../../index.js").IDataSource<{}, import("../../index.js").TAnyDataSourceSchema, {}>>(opts: IRepositoryBinding<Model, DataSource>): void;
-        getRepositoryBinding(opts: {
-            target: Function;
-        } | {
-            name: string;
-        }): IRepositoryBinding<import("../../index.js").AbstractEntity> | undefined;
-        getDataSourceModelClasses(opts: {
-            dataSource: string | TClass<import("../../index.js").IDataSource>;
-        }): Set<TClass<unknown>>;
-        resolveModelRelations(modelMeta: Pick<IModelRegistryEntry, "schema" | "relationsResolver" | "_builtRelations">): unknown;
-        getModels(opts: {
-            dataSource: string | TClass<import("../../index.js").IDataSource>;
-        }): {
-            tableName: string;
-            schema: unknown;
-            relations?: unknown;
-        }[];
-        getModelClasses(opts: {
-            dataSource: string | TClass<import("../../index.js").IDataSource>;
-        }): Array<TClass<unknown>>;
-        resolveModelKey(opts: {
-            modelClass: TClass<unknown>;
-        }): string;
-        buildSchema(opts: {
-            dataSource: string | TClass<import("../../index.js").IDataSource>;
-        }): {
-            schema: Record<string, unknown>;
-            relations: Record<string, unknown>;
-        };
-        hasModels(opts: {
-            dataSource: string | TClass<import("../../index.js").IDataSource>;
-        }): boolean;
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TBindingKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: import("@venizia/ignis-inversion").TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-        modelRegistry: Map<string, IModelRegistryEntry>;
-        getModelMetadata: (opts: {
-            target: object;
-        }) => import("./common/index.js").IModelMetadata | undefined;
-    };
-} & {
-    new (...args: any[]): {
-        modelRegistry: Map<string, IModelRegistryEntry>;
-        modelsBySchema: WeakMap<object, IModelRegistryEntry>;
-        setModelMetadata<Target extends object = object>(opts: {
-            target: Target;
-            metadata: import("./common/index.js").IModelMetadata;
-        }): void;
-        getModelMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IModelMetadata | undefined;
-        registerModel<Model extends import("../../index.js").AbstractEntity = import("../../index.js").AbstractEntity<unknown>>(opts: {
-            target: import("./common/index.js").TDecoratorModelTarget<Model>;
-            metadata: import("./common/index.js").IModelMetadata;
-        }): void;
-        getModelEntry(opts: {
-            name: string;
-        }): IModelRegistryEntry | undefined;
-        getModelEntryBySchema(opts: {
-            schema: object;
-        }): IModelRegistryEntry | undefined;
-        getAllModels(): Map<string, IModelRegistryEntry>;
-        getModelAuthorizeSettings(opts: {
-            name: string;
-        }): import("./common/index.js").IModelAuthorizeSettings | undefined;
-        getAuthorizeModelPrincipals(opts: {
-            format: "array";
-        }): string[];
-        getAuthorizeModelPrincipals(opts: {
-            format: "record";
-        }): Record<string, string>;
-        getAuthorizeModelSettings(opts: {
-            format: "array";
-        }): {
-            name: string;
-            authorize: import("./common/index.js").IModelAuthorizeSettings;
-            entry: IModelRegistryEntry;
-        }[];
-        getAuthorizeModelSettings(opts: {
-            format: "record";
-        }): Record<string, {
-            authorize: import("./common/index.js").IModelAuthorizeSettings;
-            entry: IModelRegistryEntry;
-        }>;
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TBindingKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: import("@venizia/ignis-inversion").TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-    };
-} & {
-    new (...args: any[]): {
-        setDataSourceMetadata<Target extends object = object>(opts: {
-            target: Target;
-            metadata?: import("./common/index.js").IDataSourceMetadata;
-        }): void;
-        getDataSourceMetadata<Target extends object = object>(opts: {
-            target: Target;
-        }): import("./common/index.js").IDataSourceMetadata | undefined;
-        define: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            value: Value;
-        }) => void;
-        get: <Target extends object = object, Value = unknown>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => Value | undefined;
-        has: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        delete: <Target extends object = object>(opts: {
-            target: Target;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-        }) => boolean;
-        getKeys: <Target extends object = object>(opts: {
-            target: Target;
-        }) => import("@venizia/ignis-inversion").TBindingKey[];
-        getMethodNames: <T = unknown>(opts: {
-            target: import("@venizia/ignis-inversion").TClass<T>;
-        }) => string[];
-        clearMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => void;
-        setPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-            metadata: import("@venizia/ignis-inversion").IPropertyMetadata;
-        }) => void;
-        getPropertiesMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => Map<string | symbol, import("@venizia/ignis-inversion").IPropertyMetadata> | undefined;
-        getPropertyMetadata: <T extends object = object>(opts: {
-            target: T;
-            propertyName: string | symbol;
-        }) => import("@venizia/ignis-inversion").IPropertyMetadata | undefined;
-        setInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-            index: number;
-            metadata: import("@venizia/ignis-inversion").IInjectMetadata;
-        }) => void;
-        getInjectMetadata: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").IInjectMetadata[] | undefined;
-        setBindingKey: <T extends object = object>(opts: {
-            target: T;
-            key: import("@venizia/ignis-inversion").TBindingKey;
-            isProvisional?: boolean;
-        }) => void;
-        getBindingKey: <T extends object = object>(opts: {
-            target: T;
-        }) => import("@venizia/ignis-inversion").TBindingKey | undefined;
-        scope: string;
-        identifier: string;
-    };
-} & typeof _MetadataRegistry;
 ```
 
 Source: `packages/kernel/src/helpers/inversion/registry.ts`
@@ -1041,6 +681,71 @@ export declare const model: (input?: IModelMetadata) => ClassDecorator;
 
 Source: `packages/kernel/src/base/metadata/persistents/model.ts`
 
+## `ModelRegistry`
+
+*class*
+
+The one place that knows the registered models: the entry of each name, the entry of each table schema, the
+schemas two classes share, the `@model` metadata of a class and the relations of an entry.
+
+```ts
+export declare class ModelRegistry {
+    private entries;
+    private bySchema;
+    /** Schemas two model classes have claimed: no model answers for them, and a later class cannot take the claim back. */
+    private shared;
+    readonly authorize: ModelAuthorization;
+    /** Registers a model (called by @model) - relations are stored as a resolver, not resolved immediately, so circular references between models resolve lazily in `datasources.schema`. */
+    register<Model extends AbstractEntity = AbstractEntity>(opts: {
+        target: TDecoratorModelTarget<Model>;
+        metadata: IModelMetadata;
+    }): void;
+    /** The entry registered under a model name. */
+    get(opts: {
+        name: string;
+    }): IModelRegistryEntry | undefined;
+    /** The model of a table schema; none when two classes share the table. */
+    getBySchema(opts: {
+        schema: object;
+    }): IModelRegistryEntry | undefined;
+    /** Whether two model classes claimed this table schema, so no model answers for it. */
+    isShared(opts: {
+        schema: object;
+    }): boolean;
+    /** Every registered model by name, in registration order. */
+    list(): ReadonlyMap<string, IModelRegistryEntry>;
+    /** The `@model` metadata of a class (inherited along the prototype chain, as the decorator metadata is). */
+    metadata<Target extends object = object>(opts: {
+        target: Target;
+    }): IModelMetadata | undefined;
+    setMetadata<Target extends object = object>(opts: {
+        target: Target;
+        metadata: IModelMetadata;
+    }): void;
+    /** The name a model class is registered under: its `@model({ name })`, or its class name when it has none. */
+    keyOf(opts: {
+        modelClass: {
+            name: string;
+        };
+    }): string;
+    /**
+     * Resolves and caches the relations of an entry - called lazily when a datasource assembles its schema, so that
+     * every `@model` class is registered first, which avoids circular-dependency ordering issues.
+     */
+    relations(opts: {
+        entry: Pick<IModelRegistryEntry, 'schema' | 'relationsResolver' | '_builtRelations'>;
+    }): unknown;
+    /** Drops one model by name; its table claim stays, as a claim of a class that was loaded. Tests only. */
+    remove(opts: {
+        name: string;
+    }): void;
+    /** Tests only: the registry is process-wide and a suite that registers models would leak into the next one. */
+    reset(): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/model.registry.ts`
+
 ## `provide`
 
 *const*
@@ -1049,7 +754,7 @@ Marks a component method as the provider of `key`. `registerArtifacts` binds the
 
 ```ts
 export declare const provide: (opts: {
-    key: string;
+    key: TBindingKey;
     scope?: TBindingScope;
 }) => MethodDecorator;
 ```
@@ -1078,6 +783,81 @@ export declare const repository: <Model extends AbstractEntity = AbstractEntity,
 ```
 
 Source: `packages/kernel/src/base/metadata/persistents/repository/index.ts`
+
+## `RepositoryRegistry`
+
+*class*
+
+The repositories: each one's model and datasource, and what `@repository` declared.
+
+```ts
+export declare class RepositoryRegistry {
+    private readonly datasources;
+    /** By repository class name, for the by-name API. Two classes may share a name; `bindingsByClass` cannot confuse them. */
+    private bindingsByName;
+    /** By repository class: a minified build renames classes, and two chunks may give two of them one name. */
+    private bindingsByClass;
+    constructor(opts: {
+        datasources: DatasourceRegistry;
+    });
+    /** Links a repository to its model and datasource (called by `@repository`); the model joins the datasource's models. */
+    bind<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource>(opts: IRepositoryBinding<Model, DataSource>): void;
+    /** By class, walking up to the nearest decorated parent; by name only for callers holding a name. */
+    binding(opts: {
+        target: Function;
+    } | {
+        name: string;
+    }): IRepositoryBinding<AbstractEntity> | undefined;
+    setMetadata<Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource>(opts: {
+        target: object;
+        metadata: TStoredRepositoryMetadata<Model, DataSource>;
+    }): void;
+    /** Read along the prototype chain, so a subclass reads what its parent declared. */
+    metadata(opts: {
+        target: object;
+    }): TStoredRepositoryMetadata | undefined;
+    /** Drops every binding; the datasource links are `datasources.reset`'s. Tests only. */
+    reset(): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/repository.registry.ts`
+
+## `RestControllerRegistry`
+
+*class*
+
+The REST side of the controllers: what a REST controller declared and its routes.
+
+```ts
+export declare class RestControllerRegistry {
+    private readonly controllers;
+    constructor(opts: {
+        controllers: ControllerRegistry;
+    });
+    /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC controller. */
+    metadata(opts: {
+        target: object;
+    }): IRestControllerMetadata | undefined;
+    routes(opts: {
+        target: object;
+    }): Map<string | symbol, IAuthRouteConfig> | undefined;
+    route(opts: {
+        target: object;
+        methodName: string | symbol;
+    }): IAuthRouteConfig | undefined;
+    has(opts: {
+        target: object;
+    }): boolean;
+    addRoute(opts: {
+        target: object;
+        methodName: string | symbol;
+        configs: IAuthRouteConfig;
+    }): void;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
 
 ## `service`
 

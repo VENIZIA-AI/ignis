@@ -1,9 +1,10 @@
 import type { TContext } from '@/base/controllers/common/types';
+import { ContextUtility } from '@/base/controllers/context';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
 import type { Env } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { IAuthUser, TAuthenticateFn, TAuthMode } from '../common';
 import { Authentication, AuthenticationErrors, AuthenticationModes } from '../common';
 import { AuthenticationStrategyRegistry } from '../strategies/strategy-registry';
@@ -31,7 +32,7 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
     const { strategies, mode = AuthenticationModes.ANY } = opts;
     const registry = AuthenticationStrategyRegistry.getInstance();
 
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       const isSkipAuthenticate = context.get(Authentication.SKIP_AUTHENTICATION);
 
       if (isSkipAuthenticate) {
@@ -51,7 +52,7 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
       switch (mode) {
         case AuthenticationModes.ANY: {
           await this.executeAnyMode({
-            context: context as TContext,
+            context: ContextUtility.asTypedContext({ context }),
             strategies,
             registry,
             next,
@@ -61,7 +62,7 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
         }
         case AuthenticationModes.ALL: {
           await this.executeAllMode({
-            context: context as TContext,
+            context: ContextUtility.asTypedContext({ context }),
             strategies,
             registry,
             next,
@@ -137,7 +138,7 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
     let authUser: IAuthUser | null = null;
 
     for (const strategyName of strategies) {
-      const strategy = registry.resolveStrategy({ name: strategyName });
+      const strategy = this.resolveRequired({ context, registry, name: strategyName });
       const user = await strategy.authenticate(context);
 
       authUser ??= user;
@@ -157,6 +158,34 @@ export class AuthenticationProvider<RouteEnv extends Env = Env>
     }
 
     return next();
+  }
+
+  /** A strategy `all` mode requires. One that does not resolve is the server's fault: the log names it, the client does not. */
+  private resolveRequired(opts: {
+    context: TContext;
+    registry: AuthenticationStrategyRegistry;
+    name: string;
+  }) {
+    const { context, registry, name } = opts;
+
+    try {
+      return registry.resolveStrategy({ name });
+    } catch (error) {
+      this.logger
+        .for(this.resolveRequired.name)
+        .error(
+          'A required strategy does not resolve | strategy: %s | path: %s | %s',
+          name,
+          context.req.path,
+          error,
+        );
+      // The line above is the report: the error handler's own goes to debug.
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+        message: 'Authentication is not available',
+        logLevel: 'debug',
+      });
+    }
   }
 
   private setCurrentUser(opts: { context: TContext; user: IAuthUser }) {

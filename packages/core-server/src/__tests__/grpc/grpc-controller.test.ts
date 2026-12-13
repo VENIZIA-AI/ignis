@@ -1,15 +1,16 @@
+import * as connect from '@connectrpc/connect';
 import 'reflect-metadata';
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ModuleUtility } from '@venizia/ignis-helpers';
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { ControllerTransports } from '@venizia/ignis-kernel';
+import { BodyLimits, ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { BaseGrpcController } from '@/base/controllers/grpc/base';
 import type { IConnectRpcModule } from '@/base/controllers/grpc/common/types';
 import { GRPC } from '@venizia/ignis-helpers/common';
-import type { ConnectRouter } from '@connectrpc/connect';
+import type { ConnectRouter, Interceptor } from '@connectrpc/connect';
+import type { IGrpcComponentConfig } from '@/components/controller/grpc';
 import type { UniversalHandler } from '@connectrpc/connect/protocol';
 
 /** A router that only records that a service was registered on it. */
@@ -61,7 +62,7 @@ describe('BaseGrpcController', () => {
       async binding() {}
     }
 
-    registry.setControllerMetadata({
+    registry.controllers.setMetadata({
       target: DecoratedCtrl,
       metadata: {
         path: '/grpc/decorated',
@@ -190,7 +191,7 @@ describe('BaseGrpcController', () => {
       await ctrl['binding']();
     });
 
-    test('should throw on non-unary streaming methods', () => {
+    test('should register a streaming method', async () => {
       class TestCtrl extends BaseGrpcController {
         async binding() {
           this.bindRoute({
@@ -200,7 +201,9 @@ describe('BaseGrpcController', () => {
       }
 
       const ctrl = new TestCtrl({ scope: 'TestCtrl', path: '/grpc' });
-      expect(() => ctrl['binding']()).toThrow('Only unary RPCs are supported');
+      await ctrl['binding']();
+
+      expect(ctrl.definitions['StreamMethod'].configs.method).toBe('server_streaming');
     });
   });
 
@@ -235,7 +238,7 @@ describe('BaseGrpcController', () => {
       }
     }
 
-    registry.addRpc({
+    registry.controllers.grpc.addRpc({
       target: TestCtrl.prototype,
       methodName: 'myRpcMethod',
       configs: { name: 'MyRpc', method: GRPC.Methods.UNARY },
@@ -266,7 +269,7 @@ describe('BaseGrpcController', () => {
       }
     }
 
-    registry.addRpc({
+    registry.controllers.grpc.addRpc({
       target: TestCtrl.prototype,
       methodName: 'decoratedMethod',
       configs: { name: 'DecoratedMethod', method: GRPC.Methods.UNARY },
@@ -348,6 +351,8 @@ describe('BaseGrpcController - ConnectRPC module handed over through the options
     const routerOpts: Array<Record<string, unknown> | undefined> = [];
     const module: IConnectRpcModule = {
       connect: {
+        createContextKey: connect.createContextKey,
+        createContextValues: connect.createContextValues,
         createConnectRouter: (opts) => {
           calls.push('createConnectRouter');
           routerOpts.push(opts);
@@ -395,7 +400,7 @@ describe('BaseGrpcController - ConnectRPC module handed over through the options
 });
 
 describe('BaseGrpcController - interceptors from the component options', () => {
-  const buildController = async (interceptors?: unknown[]) => {
+  const buildController = async (interceptors?: Interceptor[]) => {
     class TestCtrl extends BaseGrpcController {
       async binding() {}
     }
@@ -406,6 +411,8 @@ describe('BaseGrpcController - interceptors from the component options', () => {
     ctrl.interceptors = interceptors;
     ctrl.connectRpcModule = {
       connect: {
+        createContextKey: connect.createContextKey,
+        createContextValues: connect.createContextValues,
         createConnectRouter: (opts) => {
           routerOpts.push(opts);
 
@@ -421,22 +428,25 @@ describe('BaseGrpcController - interceptors from the component options', () => {
   };
 
   test('reaches createConnectRouter', async () => {
-    const first = () => {};
-
-    const second = () => {};
+    const first: Interceptor = (next) => next;
+    const second: Interceptor = (next) => next;
 
     const result = await buildController([first, second]);
-    expect(result).toEqual({ interceptors: [first, second] });
+    expect(result).toEqual({
+      grpc: false,
+      readMaxBytes: BodyLimits.DEFAULT_MAX_SIZE,
+      interceptors: [first, second],
+    });
   });
 
-  test('an empty list passes no router option', async () => {
+  test('an empty list passes no interceptors', async () => {
     const result = await buildController([]);
-    expect(result).toEqual({});
+    expect(result).toEqual({ grpc: false, readMaxBytes: BodyLimits.DEFAULT_MAX_SIZE });
   });
 
-  test('no interceptors passes no router option', async () => {
+  test('no interceptors passes none', async () => {
     const result = await buildController();
-    expect(result).toEqual({});
+    expect(result).toEqual({ grpc: false, readMaxBytes: BodyLimits.DEFAULT_MAX_SIZE });
   });
 });
 
@@ -478,6 +488,8 @@ describe('BaseGrpcController - ConnectRPC peers registered through ModuleUtility
     ModuleUtility.register({
       modules: {
         '@connectrpc/connect': {
+          createContextKey: connect.createContextKey,
+          createContextValues: connect.createContextValues,
           createConnectRouter: () => {
             calls.push('createConnectRouter');
 
@@ -512,5 +524,19 @@ describe('BaseGrpcController - ConnectRPC peers registered through ModuleUtility
     }
 
     expect(String(error)).toContain("Please install '@connectrpc/connect'");
+  });
+});
+
+describe('gRPC interceptors are typed', () => {
+  test('a ConnectRPC interceptor compiles, another value does not', () => {
+    const passThrough: Interceptor = (next) => (request) => next(request);
+    const valid: IGrpcComponentConfig = { interceptors: [passThrough] };
+    // @ts-expect-error a name is not an interceptor
+    const named: IGrpcComponentConfig = { interceptors: ['log'] };
+    const onController: BaseGrpcController['interceptors'] = [passThrough];
+    // @ts-expect-error an object is not an interceptor
+    const wrong: BaseGrpcController['interceptors'] = [{ name: 'log' }];
+
+    expect([valid.interceptors, named.interceptors, onController, wrong]).toHaveLength(4);
   });
 });

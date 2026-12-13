@@ -1,5 +1,5 @@
 import { EnvironmentKeys } from '@/common/environments';
-import { datasource, type TAnyDataSourceSchema, type ValueOrPromise } from '@venizia/ignis';
+import { datasource, type TAnyDataSourceSchema, type TValueOrPromise } from '@venizia/ignis';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PostgresJsDriver } from '@venizia/ignis-connectors/postgres/postgres-js';
 import {
@@ -7,7 +7,7 @@ import {
   PoolerModes,
   type TPoolerMode,
 } from '@venizia/ignis-connectors/postgres/supabase';
-import { applicationEnvironment, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import { migrate } from 'drizzle-orm/postgres-js/migrator';
 import postgres from 'postgres';
@@ -35,20 +35,33 @@ export class SupabaseDataSource extends BasePostgresDataSource<
     super({
       name: SupabaseDataSource.name,
       config: {
-        url: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_SUPABASE_DATABASE_URL),
-        mode: applicationEnvironment.get<TPoolerMode>(
-          EnvironmentKeys.APP_ENV_SUPABASE_POOLER_MODE,
-          {
-            transform: (raw) =>
-              raw !== undefined && PoolerModes.isValid(raw) ? raw : PoolerModes.DIRECT,
+        url: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_SUPABASE_DATABASE_URL),
+        mode: AppEnvs.get<TPoolerMode>(EnvironmentKeys.APP_ENV_SUPABASE_POOLER_MODE, {
+          transform: (raw) =>
+            raw !== undefined && PoolerModes.isValid(raw) ? raw : PoolerModes.DIRECT,
+        }),
+        max: AppEnvs.get(EnvironmentKeys.APP_ENV_SUPABASE_POOL_MAX, {
+          transform: (raw) => {
+            const size = Parser.toNumber({
+              input: raw,
+              orElse: ({ result }) => {
+                if (result.isMissing) {
+                  return undefined;
+                }
+
+                throw result.error;
+              },
+            });
+
+            if (size !== undefined && !Number.isInteger(size)) {
+              throw getError({
+                message: `[${SupabaseDataSource.name}] ${EnvironmentKeys.APP_ENV_SUPABASE_POOL_MAX} must be a whole number`,
+              });
+            }
+
+            return size;
           },
-        ),
-        max: applicationEnvironment.get<number | undefined>(
-          EnvironmentKeys.APP_ENV_SUPABASE_POOL_MAX,
-          {
-            transform: (value) => (value ? ParseUtility.toInt({ input: value }) : undefined),
-          },
-        ),
+        }),
       },
       // NO schema property - auto-discovered from @repository bindings.
     });
@@ -65,7 +78,7 @@ export class SupabaseDataSource extends BasePostgresDataSource<
     await migrate(drizzle({ client: this.client }), { migrationsFolder: './migration' });
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return this.settings.url;
   }
 }

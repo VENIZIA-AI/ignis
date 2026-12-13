@@ -3,10 +3,10 @@ import { BaseRelationalDataSource } from '@/relational/core/datasources';
 import type {
   IRelationalQueryDialect,
   IRelationalQueryExecutor,
-} from '@/relational/core/repositories/common';
+} from '@/relational/core/query/common';
 import type { TSqliteConnector } from '@/relational/sqlite/drivers';
-import { SqliteQueryExecutor } from '@/relational/sqlite/repositories/executor';
-import { SqliteQueryDialect } from '@/relational/sqlite/repositories/dialect/query-dialect';
+import { SqliteQueryExecutor } from '@/relational/sqlite/query/executor';
+import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
 
 /**
  * SQLite branch root: supplies the SQLite dialect and executor on
@@ -37,8 +37,6 @@ export abstract class AbstractSqliteDataSource<
   override getQueryExecutor(): IRelationalQueryExecutor<TSqliteConnector<Schema>> {
     AbstractSqliteDataSource.queryExecutor ??= new SqliteQueryExecutor();
 
-    return AbstractSqliteDataSource.queryExecutor as IRelationalQueryExecutor<
-      TSqliteConnector<Schema>
-    >;
+    return AbstractSqliteDataSource.queryExecutor;
   }
 }

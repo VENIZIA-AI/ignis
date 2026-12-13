@@ -315,7 +315,7 @@ Those five plugins and that zone are what IGNIS configured. Then point every imp
 | `getPreviousWeekday({ date })` | `temporal.previousWeekday({ value })` |
 | `getDateTz({ date, timezone })` | `temporal.format({ value, tz })` for text, with `dddd` for the weekday name; `temporal.parts({ value, tz })` for fields |
 | `getDateTz({ ..., timeOffset })` | `temporal.add({ value, amount: timeOffset, unit: TemporalUnits.HOUR })` |
-| `sleep()`, `hrTime()` | `PromiseUtility.sleep({ ms })` and `HrTimeUtility.getSeconds()`, both from `@venizia/ignis-helpers` |
+| `sleep()`, `hrTime()` | `Execution.sleep({ ms })` and `PerformanceUtility.getSeconds()`, both from `@venizia/ignis-helpers` |
 
 The new weekday methods read the day in the helper's zone. The removed ones read it in the server's own zone.
 
@@ -493,7 +493,7 @@ interface ITemporalAdapter {
 
 **Files:**
 
-- [`packages/helpers/src/modules/temporal/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/temporal/helper.ts) - `TemporalHelper`
+- [`packages/helpers/src/modules/temporal/helper/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/temporal/helper/helper.ts) - `TemporalHelper`
 - [`packages/helpers/src/modules/temporal/pattern/pattern.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/temporal/pattern/pattern.ts) - the pattern dialect
 - [`packages/helpers/src/modules/temporal/calendar/calendar.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/temporal/calendar/calendar.ts) - day and month arithmetic
 - [`packages/helpers/src/modules/temporal/adapters/intl.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/temporal/adapters/intl.ts) - `IntlTemporalAdapter`

@@ -27,7 +27,7 @@ describe('notFoundHandler', () => {
       context.set(RequestSpyMiddleware.REQUEST_ID_KEY, 'req-404');
       await next();
     });
-    application.notFound(notFoundHandler({ logger }));
+    application.notFound(notFoundHandler());
 
     const response = await application.request('/nowhere');
     expect(response.status).toBe(HTTP.ResultCodes.RS_4.NotFound);

@@ -7,8 +7,13 @@ import { join } from 'node:path';
  * nobody measures is not one.
  */
 const HTTP_ENTRY = join(process.cwd(), 'src/http/index.ts');
-/** The measured size is about 28 KB; the 60 KB it was carried the `reflect-metadata` polyfill, the DI registry and the node transport. */
-const CEILING_BYTES = 45 * 1024;
+/**
+ * The measured size is 64,339 bytes: the data source sends through `NativeFetcher`, whose pipeline (status check, retry,
+ * hooks, the error classes) is browser-pure and ships with it; the guard's `UrlPolicy`, the duration units and the secret
+ * key list stay out. The SQL stack was 140 KB more. A static of a class that ships is not tree-shaken, so a type guard
+ * costs its bytes whether or not this entry calls it. The ceiling is the measured size rounded up to a multiple of 64.
+ */
+const CEILING_BYTES = 62 * 1024 + 896;
 
 const bundle = async () => {
   const built = await Bun.build({ entrypoints: [HTTP_ENTRY], target: 'browser', minify: true });
@@ -21,8 +26,10 @@ const bundle = async () => {
 };
 
 describe('the http connector stays free of the SQL stack', () => {
-  test(`it bundles under ${CEILING_BYTES / 1024} KB minified`, async () => {
+  test(`it bundles under ${CEILING_BYTES} bytes minified`, async () => {
     const text = await bundle();
+    // Printed so a CI log shows how close the bundle is to its ceiling.
+    console.log(`connectors/http: ${Buffer.byteLength(text)} of ${CEILING_BYTES} bytes`);
 
     expect(
       Buffer.byteLength(text),
@@ -33,9 +40,12 @@ describe('the http connector stays free of the SQL stack', () => {
   const forbiddens = [
     'drizzle',
     'ZodObject',
-    // The `reflect-metadata` polyfill, and the node transport's log line.
+    // The `reflect-metadata` polyfill, and the node logger provider.
     'getOwnMetadataKeys',
-    'Creating new network request worker instance',
+    'winston',
+    // The axios fetcher and anything of node's.
+    'axios',
+    'node:',
   ] as const;
 
   for (const forbidden of forbiddens) {

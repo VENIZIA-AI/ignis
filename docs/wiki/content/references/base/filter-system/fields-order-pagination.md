@@ -45,6 +45,8 @@ await userRepository.find({
 
 > [!NOTE]
 > The object format is inclusion-only. A key set to `false` is ignored, not excluded - it neither adds nor removes the column. To exclude a column, omit its key or use the array format.
+>
+> A selection with no `true` entry (an empty list or object, or only `false`) selects nothing in particular: the query reads every visible column. `{ name: false }` therefore returns `name` too, also as a model's default filter. To keep a property out of results, list it in the model's [hidden properties](/guides/core-concepts/persistent/model-settings#_2-properties-hidden).
 
 ### The result type follows `fields`
 
@@ -62,7 +64,7 @@ await userRepository.find({ filter: { fields: ['id', 'emial'] } }); // error: 'e
 | Call | Row type |
 |---|---|
 | `fields: ['id', 'email']` or `{ id: true, email: true }` | `Pick<T, 'id' \| 'email'>`, plus the model's optional (relation) keys |
-| no `fields`, an empty selection, or an object with no `true` | the whole row `T` |
+| no `fields`, an empty selection, or an object with no `true` | the whole row `T` (a hidden property is still never read) |
 | a `fields` that is not a literal (`Array<keyof T>` held in a variable) | the whole row `T` |
 | `find<MyRow>(...)` | `MyRow`, whatever `fields` says |
 
@@ -147,7 +149,7 @@ import { sql } from 'drizzle-orm';
 const queryDialect = dataSource.getQueryDialect();
 
 const orderBy = queryDialect.toOrderBy({
-  tableName: 'item',
+  tableName: 'item', // the SQL table name this method takes, not a model name
   schema: itemTable,
   order: ['groupLabel ASC', 'displayName DESC'],
   expressions: {
@@ -369,9 +371,9 @@ console.log(`Showing ${range.start}-${range.end} of ${range.total}`);
 
 **Files:**
 
-- [`packages/connectors/src/relational/core/repositories/dialect/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/dialect/filter.ts) - `FilterBuilder`, `toColumns`/`toOrderBy`, the `expressions` resolution
-- [`packages/connectors/src/relational/core/repositories/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/common/types.ts) - `IRelationalQueryDialect.toOrderBy`'s `expressions` option
-- [`packages/connectors/src/relational/core/repositories/core/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/readable.ts) - `find()`'s `filter.limit ?? getDefaultLimit() ?? DEFAULT_LIMIT` resolution
+- [`packages/connectors/src/relational/core/query/filter.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/filter.ts) - `FilterBuilder`, `toColumns`/`toOrderBy`, the `expressions` resolution
+- [`packages/connectors/src/relational/core/query/common/dialect.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/query/common/dialect.ts) - `IRelationalQueryDialect.toOrderBy`'s `expressions` option
+- [`packages/connectors/src/relational/core/repositories/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/readable.ts) - `find()`'s `filter.limit ?? getDefaultLimit() ?? DEFAULT_LIMIT` resolution
 - [`packages/kernel/src/base/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/core/abstract.ts) - `assertLimitWithinCeiling`/`assertFilterLimits`, the `settings.query.limit.max` check
 - [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - the parser, `Sorts.parseEntry`
 - [`packages/filter/src/common/operators.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/filter/src/common/operators.ts) - `Sorts` constants

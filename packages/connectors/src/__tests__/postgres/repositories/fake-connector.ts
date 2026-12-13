@@ -1,5 +1,5 @@
 import { DuckTypingUtility } from '@/common/internal';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
+import type { TRelationalConnector } from '@/relational/postgres/drivers';
 
 /** The write verbs a fake chain carries, stated as a guard so it can be handed over as a connector. */
 const isConnector = (value: unknown): value is TRelationalConnector =>

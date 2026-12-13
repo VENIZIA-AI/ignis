@@ -13,7 +13,7 @@ import {
   BasePostgresEntity,
   DefaultCRUDRepository,
 } from '@venizia/ignis-connectors/postgres';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import {
@@ -22,6 +22,7 @@ import {
   CoreBindings,
   type IApplicationInfo,
   OpenApiResponses,
+  BindingKeys,
 } from '@venizia/ignis-kernel';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 import type { Context } from 'hono';
@@ -93,18 +94,21 @@ class AccountRepository extends DefaultCRUDRepository<typeof Account.schema> {}
 @service()
 class AccountService {
   constructor(
-    @inject({ key: 'repositories.AccountRepository' })
+    @inject({ key: BindingKeys.build<unknown>({ key: 'repositories.AccountRepository' }) })
     readonly accountRepository: AccountRepository,
   ) {}
 }
 
 @controller({ path: '/accounts' })
 class AccountController extends BaseRestController {
-  constructor(@inject({ key: 'services.AccountService' }) readonly accounts: AccountService) {
+  constructor(
+    @inject({ key: BindingKeys.build<unknown>({ key: 'services.AccountService' }) })
+    readonly accounts: AccountService,
+  ) {
     super({ scope: AccountController.name });
   }
 
-  override binding(): ValueOrPromise<void> {}
+  override binding(): TValueOrPromise<void> {}
 
   @get({ configs: { path: '/', responses: okResponse } })
   list(context: Context) {
@@ -117,17 +121,23 @@ class DetachedService {}
 
 @controller({ path: '/broken' })
 class BrokenController extends BaseRestController {
-  constructor(@inject({ key: 'services.DetachedService' }) readonly detached: DetachedService) {
+  constructor(
+    @inject({ key: BindingKeys.build<unknown>({ key: 'services.DetachedService' }) })
+    readonly detached: DetachedService,
+  ) {
     super({ scope: BrokenController.name });
   }
 
-  override binding(): ValueOrPromise<void> {}
+  override binding(): TValueOrPromise<void> {}
 }
 
 /** Registered, but its dependency never was; no controller references it. */
 @service()
 class OrphanService {
-  constructor(@inject({ key: 'services.NeverRegistered' }) readonly missing: unknown) {}
+  constructor(
+    @inject({ key: BindingKeys.build<unknown>({ key: 'services.NeverRegistered' }) })
+    readonly missing: unknown,
+  ) {}
 }
 
 @controller({ path: '/dup' })
@@ -136,7 +146,7 @@ class FirstDuplicateController extends BaseRestController {
     super({ scope: FirstDuplicateController.name });
   }
 
-  override binding(): ValueOrPromise<void> {}
+  override binding(): TValueOrPromise<void> {}
 
   @get({ configs: { path: '/users/:id', responses: okResponse } })
   one(context: Context) {
@@ -150,7 +160,7 @@ class SecondDuplicateController extends BaseRestController {
     super({ scope: SecondDuplicateController.name });
   }
 
-  override binding(): ValueOrPromise<void> {}
+  override binding(): TValueOrPromise<void> {}
 
   @get({ configs: { path: '/users/:userId', responses: okResponse } })
   one(context: Context) {
@@ -165,7 +175,7 @@ class ValidatedController extends BaseRestController {
     super({ scope: ValidatedController.name });
   }
 
-  override binding(): ValueOrPromise<void> {}
+  override binding(): TValueOrPromise<void> {}
 
   @get({
     configs: {
@@ -186,7 +196,7 @@ class SelfDuplicateController extends BaseRestController {
     super({ scope: SelfDuplicateController.name });
   }
 
-  override binding(): ValueOrPromise<void> {}
+  override binding(): TValueOrPromise<void> {}
 
   @get({ configs: { path: '/same', responses: okResponse } })
   first(context: Context) {
@@ -205,7 +215,7 @@ class CountingComponent extends BaseComponent {
     super({ scope: CountingComponent.name, initDefault: { enable: true, container: application } });
   }
 
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     calls.component += 1;
   }
 }
@@ -219,7 +229,7 @@ class ThrowingComponent extends BaseComponent {
     super({ scope: ThrowingComponent.name, initDefault: { enable: true, container: application } });
   }
 
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     throw BINDING_FAILURE;
   }
 }
@@ -260,7 +270,7 @@ class ContributingComponent extends BaseComponent {
     });
   }
 
-  override binding(): ValueOrPromise<void> {
+  override binding(): TValueOrPromise<void> {
     this.application.dataSource(CountingDataSource);
   }
 }
@@ -285,7 +295,7 @@ class PlannedApplication extends BaseApplication {
     });
   }
 
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'planned', version: '0.0.0', description: '' };
   }
 
@@ -576,10 +586,16 @@ describe('ApplicationBootAssertion.assert - datasources and components', () => {
     });
 
     expect(calls.failing).toBe(0);
-    expect(application.isBound({ key: 'repositories.AccountRepository' })).toBe(true);
-    expect(application.get({ key: 'controllers.AccountController' })).toBeInstanceOf(
-      AccountController,
-    );
+    expect(
+      application.isBound({
+        key: BindingKeys.build<unknown>({ key: 'repositories.AccountRepository' }),
+      }),
+    ).toBe(true);
+    expect(
+      application.get({
+        key: BindingKeys.build<unknown>({ key: 'controllers.AccountController' }),
+      }),
+    ).toBeInstanceOf(AccountController);
   });
 
   test.each([
@@ -720,7 +736,7 @@ describe('ApplicationBootAssertion.assert - a failing component names the way ou
 
     try {
       await ApplicationBootAssertion.assert({ application });
-      // eslint-disable-next-line venizia/no-silent-catch -- the boot fails on purpose; this test checks only the logged hints, not the error
+      // eslint-disable-next-line @venizia/no-silent-catch -- the boot fails on purpose; this test checks only the logged hints, not the error
     } catch {
       // The rejection is expected.
     }
@@ -734,7 +750,7 @@ describe('ApplicationBootAssertion.assert - a failing component names the way ou
 
     try {
       await ApplicationBootAssertion.assert({ application });
-      // eslint-disable-next-line venizia/no-silent-catch -- the boot fails on purpose; this test checks only the logged hints, not the error
+      // eslint-disable-next-line @venizia/no-silent-catch -- the boot fails on purpose; this test checks only the logged hints, not the error
     } catch {
       // The rejection is expected.
     }
@@ -807,7 +823,7 @@ describe('ApplicationBootAssertion.assert - guards', () => {
 
     try {
       await ApplicationBootAssertion.assert({ application: bad });
-      // eslint-disable-next-line venizia/no-silent-catch -- the first call fails on purpose; the test asserts the second call, not this error
+      // eslint-disable-next-line @venizia/no-silent-catch -- the first call fails on purpose; the test asserts the second call, not this error
     } catch {
       // The rejection is expected.
     }
@@ -831,7 +847,7 @@ describe('ApplicationBootAssertion.assert - guards', () => {
 
     try {
       await application.initialize();
-      // eslint-disable-next-line venizia/no-silent-catch -- this boot only marks the application as booted (it fails at the datasource); the test asserts the helper's refusal, not this error
+      // eslint-disable-next-line @venizia/no-silent-catch -- this boot only marks the application as booted (it fails at the datasource); the test asserts the helper's refusal, not this error
     } catch {
       // The rejection is expected.
     }
@@ -885,7 +901,7 @@ describe('ApplicationBootAssertion.assert - guards', () => {
 
     try {
       await ApplicationBootAssertion.assert({ application: failed });
-      // eslint-disable-next-line venizia/no-silent-catch -- the failing call is on purpose; the test asserts what is restored afterwards, not this error
+      // eslint-disable-next-line @venizia/no-silent-catch -- the failing call is on purpose; the test asserts what is restored afterwards, not this error
     } catch {
       // The rejection is expected.
     }
@@ -899,7 +915,9 @@ describe('ApplicationBootAssertion.assert - guards', () => {
     }
 
     expect(FailingDataSource.prototype.configure).toBe(configureBefore);
-    const dataSource = passed.get<FailingDataSource>({ key: 'datasources.FailingDataSource' });
+    const dataSource = passed.get({
+      key: BindingKeys.build<FailingDataSource>({ key: 'datasources.FailingDataSource' }),
+    });
     expect(Object.hasOwn(dataSource, 'configure')).toBe(false);
   });
 

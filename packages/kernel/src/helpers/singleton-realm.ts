@@ -4,8 +4,8 @@
  * Two copies of `@venizia/ignis-kernel` can end up in one install without either package changing:
  * `@venizia/ignis` and `@venizia/ignis-connectors` each pin a range, and the day those ranges stop
  * intersecting a package manager installs a nested second copy rather than failing. Module-level
- * statics then split in two, and nothing throws - `@repository` writes into one `datasourceModels`
- * map while `discoverSchema()` reads the other, `buildSchema()` returns `{}`, and every query fails
+ * statics then split in two, and nothing throws - `@repository` writes into one `datasources`
+ * registry while `discoverSchema()` reads the other, `datasources.schema()` returns `{}`, and every query fails
  * for a reason that points nowhere near the cause.
  *
  * `Symbol.for` is keyed on a global registry per realm, so both copies resolve the same symbol and
@@ -33,7 +33,7 @@ export class SingletonRealm {
     if (anchor in globalThis) {
       const existing: unknown = Reflect.get(globalThis, anchor);
 
-      // The slot is filled by `create()` below, under this same `key`, so its value is the caller's `T`; no type reaches the realm.
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the slot under `key` is filled only by `create()` below, so its value is the caller's `T`; no type reaches the realm
       return existing as T;
     }
 

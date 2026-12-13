@@ -1,18 +1,18 @@
 import { defineConfig } from 'drizzle-kit';
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, Parser } from '@venizia/ignis-helpers';
 
 /**
- * drizzle-kit reads the model file directly - it bundles with esbuild, so the `@model` decorator
- * and the framework import are erased before the table export is evaluated. No compiled
- * re-export step is needed, unlike an entity whose table lives on a `.schema` static.
+ * drizzle-kit reads the model files directly: no compiled re-export step is needed, unlike an
+ * entity whose table lives on a `.schema` static. Loading a model file loads the framework, so
+ * `migrate:generate` runs drizzle-kit under Bun.
  */
 export default defineConfig({
   dialect: 'sqlite',
   out: './migration',
-  schema: './src/models/note.model.ts',
+  schema: './src/models/*.model.ts',
   dbCredentials: {
     url:
-      ParseUtility.blankToUndefined({ input: process.env.APP_ENV_SQLITE_URL }) ??
+      Parser.blankToUndefined({ input: AppEnvs.get('APP_ENV_SQLITE_URL') }) ??
       'file:./app_data/database/local.db',
   },
 });

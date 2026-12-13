@@ -1,3 +1,4 @@
+import { Parser } from '@/modules/parser';
 import { DurationMultipliers, type IDuration } from '@/common';
 import { HTTP } from '@/common/constants';
 import { getError } from '@/modules/error';
@@ -8,16 +9,16 @@ export class StorageUtility {
   /** "Not there", across SDKs. Both minio and Bun report `S3Error` in `name`, so `code` and status decide. */
   static isNotFoundError(opts: { error: unknown }): boolean {
     const { error } = opts;
-    const source = error as { statusCode?: number; status?: number; code?: string; name?: string };
 
-    if (
-      source?.statusCode === HTTP.ResultCodes.RS_4.NotFound ||
-      source?.status === HTTP.ResultCodes.RS_4.NotFound
-    ) {
+    if (StorageUtility.hasStatus({ error, status: HTTP.ResultCodes.RS_4.NotFound })) {
       return true;
     }
 
-    const marker = `${source?.code ?? ''} ${source?.name ?? ''}`.toLowerCase();
+    if (!Parser.isRecord(error)) {
+      return false;
+    }
+
+    const marker = `${error.code ?? ''} ${error.name ?? ''}`.toLowerCase();
 
     return ['nosuchkey', 'nosuchbucket', 'notfound'].some((needle) => marker.includes(needle));
   }
@@ -31,12 +32,16 @@ export class StorageUtility {
 
   /** "The expected content is gone", across SDKs: S3 and MinIO answer 412. */
   static isPreconditionFailedError(opts: { error: unknown }): boolean {
-    const source = opts.error as { statusCode?: number; status?: number } | null | undefined;
+    return StorageUtility.hasStatus({
+      error: opts.error,
+      status: HTTP.ResultCodes.RS_4.PreconditionFailed,
+    });
+  }
 
-    return (
-      source?.statusCode === HTTP.ResultCodes.RS_4.PreconditionFailed ||
-      source?.status === HTTP.ResultCodes.RS_4.PreconditionFailed
-    );
+  private static hasStatus(opts: { error: unknown; status: number }): boolean {
+    const { error, status } = opts;
+
+    return Parser.isRecord(error) && (error.statusCode === status || error.status === status);
   }
 
   /** S3 presigns in whole seconds. An unknown unit is refused; `null` would read as "no expiry". */

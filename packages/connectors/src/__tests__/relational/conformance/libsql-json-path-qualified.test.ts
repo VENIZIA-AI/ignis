@@ -1,17 +1,17 @@
 import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import { datasource, model, RelationTypes } from '@venizia/ignis-kernel';
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type { TRelationConfig } from '@/relational/core/models/common';
 import type { TTableInsert, TTableObject, TTableSchemaWithId } from '@/relational/core/models';
 import { BaseSqliteDataSource } from '@/relational/sqlite/datasources';
 import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import { BaseSqliteEntity } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
 import type { ISqliteExtraOptions } from '@/relational/sqlite/repositories/common';
-import { SqliteFilterBuilder } from '@/relational/sqlite/repositories/dialect/filter';
+import { SqliteFilterBuilder } from '@/relational/sqlite/query/filter';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import type { SQL } from 'drizzle-orm';
 import { eq } from 'drizzle-orm';
@@ -95,7 +95,7 @@ class JsonPathSqliteDataSource extends BaseSqliteDataSource<{ url: string }, {},
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 }
 
 type TRepository<Schema extends TTableSchemaWithId> = DefaultSqliteRepository<

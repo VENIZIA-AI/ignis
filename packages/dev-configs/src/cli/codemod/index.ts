@@ -1,10 +1,20 @@
 import { AnyAliasesCommand } from './any-aliases';
+import { AsyncContextCommand } from './async-context';
 import { AsyncStyleCommand } from './async-style';
+import { BindingKeysCommand } from './binding-keys';
+import { ClassRenamesCommand } from './class-renames';
 import { ConnectorImportsCommand } from './connector-imports';
 import { ConstClassesCommand } from './const-classes';
 import { EnvGetCommand } from './env-get';
+import { ExecutionClassCommand } from './execution-class';
+import { ExecutionScopeCommand } from './execution-scope';
+import { FunctionToArrowCommand } from './function-to-arrow';
 import { DropRedundantCastsCommand } from './drop-redundant-casts';
 import { NamespaceFunctionsCommand } from './namespace-functions';
+import { PublicNamesCommand } from './public-names';
+import { TypedRouteContextCommand } from './typed-route-context';
+import { ZodSchemaNamesCommand } from './zod-schema-names';
+import { CliOutput } from '../../common/cli-output';
 
 const USAGE = [
   DropRedundantCastsCommand.USAGE,
@@ -14,6 +24,15 @@ const USAGE = [
   ConnectorImportsCommand.USAGE,
   EnvGetCommand.USAGE,
   AnyAliasesCommand.USAGE,
+  BindingKeysCommand.USAGE,
+  ClassRenamesCommand.USAGE,
+  ExecutionClassCommand.USAGE,
+  ExecutionScopeCommand.USAGE,
+  FunctionToArrowCommand.USAGE,
+  TypedRouteContextCommand.USAGE,
+  AsyncContextCommand.USAGE,
+  PublicNamesCommand.USAGE,
+  ZodSchemaNamesCommand.USAGE,
 ].join('\n\n');
 
 /** The codemods `devz codemod <name>` runs. */
@@ -25,6 +44,15 @@ const NAME_LIST = [
   'connector-imports',
   'env-get',
   'any-aliases',
+  'binding-keys',
+  'class-renames',
+  'execution-class',
+  'execution-scope',
+  'async-context',
+  'function-to-arrow',
+  'typed-route-context',
+  'public-names',
+  'zod-schema-names',
 ];
 const NAMES = NAME_LIST.join(', ');
 
@@ -38,6 +66,11 @@ const NOT_REVERSIBLE = new Set([
   'async-style',
   'env-get',
   'any-aliases',
+  'binding-keys',
+  'function-to-arrow',
+  'typed-route-context',
+  'public-names',
+  'zod-schema-names',
 ]);
 
 /** `devz codemod <name> [args]`: hands the arguments to the codemod called `name`. */
@@ -47,13 +80,13 @@ export class CodemodCommand {
     const [name, ...rest] = args;
 
     if (name === '--list') {
-      console.log(NAME_LIST.join('\n'));
+      CliOutput.log(NAME_LIST.join('\n'));
 
       return 0;
     }
 
     if (name !== undefined && NOT_REVERSIBLE.has(name) && rest.includes('--reverse')) {
-      console.error(`devz codemod ${name}: not reversible`);
+      CliOutput.error(`devz codemod ${name}: not reversible`);
 
       return USAGE_ERROR_CODE;
     }
@@ -86,13 +119,49 @@ export class CodemodCommand {
       return AnyAliasesCommand.run({ root: opts.root, args: rest });
     }
 
+    if (name === 'binding-keys') {
+      return BindingKeysCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'function-to-arrow') {
+      return FunctionToArrowCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'typed-route-context') {
+      return TypedRouteContextCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'execution-class') {
+      return ExecutionClassCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'execution-scope') {
+      return ExecutionScopeCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'async-context') {
+      return AsyncContextCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'public-names') {
+      return PublicNamesCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'zod-schema-names') {
+      return ZodSchemaNamesCommand.run({ root: opts.root, args: rest });
+    }
+
+    if (name === 'class-renames') {
+      return ClassRenamesCommand.run({ root: opts.root, args: rest });
+    }
+
     if (args.includes('--help') || args.includes('-h')) {
-      console.log(USAGE);
+      CliOutput.log(USAGE);
 
       return 0;
     }
 
-    console.error(
+    CliOutput.error(
       `devz codemod: unknown codemod "${name ?? ''}" | the codemods are: ${NAMES}\n\n${USAGE}`,
     );
 

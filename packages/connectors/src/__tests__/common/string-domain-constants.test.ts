@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { HttpReadShapes } from '@/http/common/constants';
 import { BigIntModes } from '@/relational/postgres/models/common/constants';
-import type { TEnricherIdSample } from './string-domain-constants.types';
+import type { TEnricherIdSample } from './string-domain-constants.type';
 
 /**
  * Each string domain that used to be a raw literal union is a const class now. The values are the
@@ -15,7 +15,7 @@ describe('string domains as const classes', () => {
 
   for (const { name, domain, values } of domains) {
     test(`${name} holds exactly its old literals and validates them`, () => {
-      expect([...domain.SCHEME_SET]).toEqual(values);
+      expect<string[]>([...domain.values()]).toEqual(values);
 
       for (const value of values) {
         expect(domain.isValid(value)).toBe(true);

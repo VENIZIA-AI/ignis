@@ -1,6 +1,6 @@
 import { IsolationLevels } from '@/relational/postgres/datasources';
 import { SqliteBeginModes } from '@/relational/sqlite/datasources';
-import { PGlite } from '@electric-sql/pglite';
+import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -16,6 +16,7 @@ import {
   TransactionSqliteDataSource,
 } from './engine-fixtures';
 import { TransactionEndStatements, captureRejection } from './parity-suite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** `runInTransaction` over a real connection on each in-process engine: rows really land or not. */
 
@@ -27,7 +28,7 @@ let postgresRepository: PostgresTransactionRepository;
 let sqliteRepository: SqliteTransactionRepository;
 
 beforeAll(async () => {
-  pgliteClient = new PGlite();
+  pgliteClient = EmptyPGlite.create();
   await pgliteClient.waitReady;
   await pgliteClient.exec(POSTGRES_TABLE_DDL);
 

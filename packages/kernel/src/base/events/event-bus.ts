@@ -1,17 +1,17 @@
 import { ObjectUtility } from '@venizia/ignis-helpers/common';
 import type { Container } from '@/helpers/inversion/container';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseHelper,
   getError,
   RetryBackoffStrategies,
-  RetryHelper,
+  RetryUtility,
   RetryJitterModes,
+  ExecutionFrames,
 } from '@venizia/ignis-helpers/core';
 import { EventDispatchRetry, EventHandlerTypes } from './common/constants';
 import type {
   IDomainEvent,
-  IEventHandler,
   IEventHandlerRetryOptions,
   TEventHandlerReference,
 } from './common/types';
@@ -21,7 +21,7 @@ import type {
  * `dispatch` never has to branch on either. */
 interface IResolvedEventRegistration {
   // A method signature on purpose: its parameter is bivariant, so a registration holds the invoker of any payload type, which the registry cannot tell apart.
-  invokeHandler(opts: { event: IDomainEvent<unknown> }): ValueOrPromise<void>;
+  invokeHandler(opts: { event: IDomainEvent<unknown> }): TValueOrPromise<void>;
   /** For the exhaustion log line only - a binding key or `<function fn.name>`. */
   description: string;
   maxAttempts: number;
@@ -56,7 +56,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
     let totalWindowMs = 0;
 
     for (let attempt = 1; attempt < maxAttempts; attempt++) {
-      totalWindowMs += RetryHelper.computeBackoffDelayMs({
+      totalWindowMs += RetryUtility.computeBackoffDelayMs({
         attempt,
         backoff: {
           strategy: RetryBackoffStrategies.EXPONENTIAL,
@@ -117,7 +117,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
     handler: TEventHandlerReference<TPayload>;
     name: string;
   }): {
-    invokeHandler: (opts: { event: IDomainEvent<TPayload> }) => ValueOrPromise<void>;
+    invokeHandler: (opts: { event: IDomainEvent<TPayload> }) => TValueOrPromise<void>;
     description: string;
   } {
     const { container, handler, name } = opts;
@@ -127,6 +127,9 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
         message: `[EventBus][register] Invalid handler | name: ${name} | Got: ${handler}`,
       });
     }
+
+    // Read before the `switch` narrows `handler` to `never` for the message of an unknown type.
+    const type: unknown = handler.type;
 
     switch (handler.type) {
       case EventHandlerTypes.BINDING_KEY: {
@@ -139,7 +142,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
         }
 
         return {
-          invokeHandler: ({ event }) => container.get<IEventHandler>({ key }).handle({ event }),
+          invokeHandler: ({ event }) => container.get({ key }).handle({ event }),
           description: `binding-key:${key}`,
         };
       }
@@ -161,7 +164,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
 
       default: {
         throw getError({
-          message: `[EventBus][register] Unknown handler.type | name: ${name} | Expected one of: ${[...EventHandlerTypes.SCHEME_SET].join(', ')} | Got: ${(handler as { type?: unknown }).type}`,
+          message: `[EventBus][register] Unknown handler.type | name: ${name} | Expected one of: ${EventHandlerTypes.values().join(', ')} | Got: ${type}`,
         });
       }
     }
@@ -248,11 +251,15 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
       return;
     }
 
+    // The handlers, retries included, run for whoever publishes: the request, the user and the values, never system
+    // rights.
+    const run = ExecutionFrames.handOff({ name, isRequestKept: true });
+
     for (const registration of registrations) {
       queueMicrotask(() => {
         // `dispatch` catches every failure path itself and never rejects - this `.catch` is an
         // unreachable backstop, kept (and logged) rather than left floating, for the day it isn't.
-        this.dispatch({ event, registration }).catch((error: unknown) => {
+        run(() => this.dispatch({ event, registration })).catch((error: unknown) => {
           this.logger.error(
             '[publish] Unexpected dispatch failure | name: %s | Error: %s',
             event.name,
@@ -271,10 +278,10 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
    * once (`FUNCTION`) - see `buildHandlerInvoker` - so this method calls it uniformly. A handler that
    * throws synchronously is caught exactly like one that returns a rejected promise: `execution`
    * here is itself `async`, and JS converts a synchronous throw inside an async function body into a
-   * rejection of that function's own promise - `RetryHelper.executeWithRetry`'s attempt loop never
+   * rejection of that function's own promise - `RetryUtility.executeWithRetry`'s attempt loop never
    * sees the difference.
    *
-   * `RetryHelper.executeWithRetry` is used without its own `logger` - its internal per-attempt/exhaustion
+   * `RetryUtility.executeWithRetry` is used without its own `logger` - its internal per-attempt/exhaustion
    * logging knows nothing about the event name or `traceId`, so it cannot be the trace anyone
    * relies on. The one line below, logged only on final failure, is.
    */
@@ -287,7 +294,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
     let lastAttempt = 0;
 
     try {
-      await RetryHelper.executeWithRetry({
+      await RetryUtility.executeWithRetry({
         operation: `EventBus.dispatch:${event.name}`,
         maxAttempts,
         backoff: {

@@ -31,7 +31,7 @@ const HELLO_BODY = { message: 'Hello from IGNIS!' };
 const SERVER_TIMEOUT_MS = 15_000;
 const POLL_INTERVAL_MS = 100;
 const DOCKER = process.env.SMOKE_DOCKER === '1';
-/** Counts the shared-kind step too once `smoke` finds the pinned VULCAN can run it. */
+/** Counts the shared-variant step too once `smoke` finds the pinned VULCAN can run it. */
 let totalSteps = DOCKER ? 14 : 13;
 const IMAGE = 'ignis-preset-smoke';
 /** Planted in the app's .env before the image builds: it must never reach a layer. */
@@ -51,7 +51,7 @@ const LIB = 'billing';
 const LIB_DIR = 'libs';
 const SHARED = 'common';
 const SHARED_DIR = 'libs';
-/** The first VULCAN that has `vulcan add --shared`; the shared-kind step runs from the pinned version on. */
+/** The first VULCAN that has `vulcan package add --shared` (`vulcan add --shared` before 0.5.0-7); the shared-variant step runs from the pinned version on. */
 const SHARED_MIN_VULCAN = '0.4.9-0';
 const LIB_SCRIPTS = ['clean', 'lint', 'lint:fix', 'test', 'typecheck'];
 /** Exported while the app compiles; the stamp keeps 12 characters of a commit, so this is exactly 12. */
@@ -145,11 +145,20 @@ const findFreePort = async (): Promise<number> => {
 };
 
 /** Every path the preset's `urls` names must answer 200: VULCAN prints them as the pages to open. Served by the compiled binary. */
-const assertHello = async (opts: { cwd: string; urls: string[] }): Promise<void> => {
+const assertHello = async (opts: {
+  cwd: string;
+  urls: string[];
+  /** The variables that give the app `port`; by default `PORT`. */
+  envFor?: (port: number) => Record<string, string>;
+}): Promise<void> => {
   const port = await findFreePort();
   const server = Bun.spawn([join(opts.cwd, BINARY)], {
     cwd: opts.cwd,
-    env: { ...process.env, PORT: String(port), APP_BUILD_COMMIT: '' },
+    env: {
+      ...process.env,
+      ...(opts.envFor?.(port) ?? { PORT: String(port) }),
+      APP_BUILD_COMMIT: '',
+    },
     stdout: 'ignore',
     stderr: 'inherit',
   });
@@ -242,7 +251,7 @@ const assertScaffold = (opts: { appDir: string }): void => {
 
   assertIgnoreFiles({ dir: opts.appDir });
 
-  if (!application.includes(`?? '${DEV_PORT}'`)) {
+  if (!application.includes(`||= '${DEV_PORT}'`)) {
     throw new Error(`[preset-smoke] src/application.ts did not get the dev port ${DEV_PORT}`);
   }
 
@@ -553,8 +562,8 @@ export class PresetSmoke {
     return `bun x @venizia/vulcan@${PresetSmoke.getPinnedVulcanVersion(opts)}`;
   }
 
-  /** True when this VULCAN version has `vulcan add --shared`: at or above `SHARED_MIN_VULCAN`, prereleases ordered by semver. */
-  static supportsSharedKind(opts: { version: string }): boolean {
+  /** True when this VULCAN version has `vulcan package add --shared`: at or above `SHARED_MIN_VULCAN`, prereleases ordered by semver. */
+  static supportsShared(opts: { version: string }): boolean {
     return Bun.semver.order(opts.version, SHARED_MIN_VULCAN) >= 0;
   }
 }
@@ -565,14 +574,14 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
   )
     .split(/\s+/)
     .filter(Boolean);
-  const runsShared = PresetSmoke.supportsSharedKind({
+  const runsShared = PresetSmoke.supportsShared({
     version: PresetSmoke.getPinnedVulcanVersion({ root: opts.root }),
   });
   if (runsShared) {
     totalSteps += 1;
   } else {
     console.log(
-      `[preset-smoke] the shared-kind step is skipped: the pinned VULCAN is below ${SHARED_MIN_VULCAN}, the first with \`vulcan add --shared\``,
+      `[preset-smoke] the shared-variant step is skipped: the pinned VULCAN is below ${SHARED_MIN_VULCAN}, the first with \`vulcan package add --shared\``,
     );
   }
   const tarballDir = join(opts.scratch, 'tgz');
@@ -597,10 +606,11 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
   step({ label: 'extract the preset from the @venizia/ignis tarball' });
   await run({ command: ['tar', '-xzf', ignisTarball, '-C', presetDir], cwd: opts.scratch });
 
-  step({ label: 'vulcan init --preset (from the packed preset)' });
+  step({ label: 'vulcan project init --preset (from the packed preset)' });
   await run({
     command: [
       ...vulcan,
+      'project',
       'init',
       '--preset',
       `file:${join(presetDir, 'package')}`,
@@ -641,10 +651,10 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
 
   writeFileSync(manifestFile, `${JSON.stringify({ ...manifest, overrides }, null, 2)}\n`);
 
-  step({ label: 'bun install, vulcan sync' });
+  step({ label: 'bun install, vulcan project sync' });
   await run({ command: ['git', 'init', '-q', '-b', 'develop'], cwd: projectDir });
   await run({ command: ['bun', 'install'], cwd: projectDir });
-  await run({ command: ['bun', 'run', 'vulcan', 'sync'], cwd: projectDir });
+  await run({ command: ['bun', 'run', 'vulcan', 'project', 'sync'], cwd: projectDir });
 
   step({ label: 'the app: typecheck, lint, test, then test again with .env.example as its .env' });
   for (const check of ['typecheck', 'lint', 'test']) {
@@ -663,10 +673,10 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
   });
   assertStampBaked({ binary: join(appDir, BINARY) });
 
-  step({ label: 'the project: vulcan doctor, okf check' });
-  await run({ command: ['bun', 'run', 'vulcan', 'doctor'], cwd: projectDir });
+  step({ label: 'the project: vulcan project doctor, okf check' });
+  await run({ command: ['bun', 'run', 'vulcan', 'project', 'doctor'], cwd: projectDir });
   await run({
-    command: ['bun', 'run', 'vulcan', 'x', 'okf', 'check', '--strict'],
+    command: ['bun', 'run', 'vulcan', 'okf', 'check', '--strict'],
     cwd: projectDir,
   });
 
@@ -681,6 +691,16 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
     throw new Error('[preset-smoke] the packed preset names no urls');
   }
   await assertHello({ cwd: appDir, urls: preset.urls });
+  // With another env prefix the server still takes its port from APP_ENV_SERVER_PORT.
+  await assertHello({
+    cwd: appDir,
+    urls: preset.urls,
+    envFor: (port) => ({
+      PORT: '',
+      APPLICATION_ENV_PREFIX: 'OTHER_ENV',
+      APP_ENV_SERVER_PORT: String(port),
+    }),
+  });
 
   step({ label: 'the app: clean removes dist' });
   await run({ command: ['bun', 'run', 'clean'], cwd: appDir });
@@ -688,12 +708,15 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
     throw new Error('[preset-smoke] `clean` left dist behind');
   }
 
-  step({ label: 'vulcan add --lib (from the packed preset): install, sync and its checks' });
+  step({
+    label: 'vulcan package add --lib (from the packed preset): install, sync and its checks',
+  });
   await run({
     command: [
       'bun',
       'x',
       'vulcan',
+      'package',
       'add',
       '--preset',
       `file:${join(presetDir, 'package')}`,
@@ -715,13 +738,14 @@ const smoke = async (opts: { root: string; scratch: string }): Promise<void> => 
   if (runsShared) {
     step({
       label:
-        'vulcan add --shared (from the packed preset): install, sync, and the shared package checks',
+        'vulcan package add --shared (from the packed preset): install, sync, and the shared package checks',
     });
     await run({
       command: [
         'bun',
         'x',
         'vulcan',
+        'package',
         'add',
         '--preset',
         `file:${join(presetDir, 'package')}`,

@@ -1,4 +1,5 @@
 export * from './datasources';
 export * from './drivers';
 export * from './models';
+export * from './query';
 export * from './repositories';

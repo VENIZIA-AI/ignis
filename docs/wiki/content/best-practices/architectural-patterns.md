@@ -20,9 +20,9 @@ graph TD
     Repo --> DataSource[DataSources]
     DataSource --> DB[(Database)]
 
-    style Service fill:#e1f5ff
-    style Repo fill:#fff4e1
-    style Controller fill:#ffe1f5
+    style Service fill:#e1f5ff,color:#212529
+    style Repo fill:#fff4e1,color:#212529
+    style Controller fill:#ffe1f5,color:#212529
 ```
 
 | Layer | Responsibility | Example |
@@ -87,7 +87,7 @@ export class ConfigurationController extends _Controller {
     // The @inject decorator tells the container to provide
     // an instance of ConfigurationRepository here.
     @inject({
-      key: BindingKeys.build({
+      key: BindingKeys.build<ConfigurationRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: ConfigurationRepository.name,
       }),
@@ -131,7 +131,7 @@ Components bundle a group of related, reusable, and pluggable features into self
 
 export class Application extends BaseApplication {
   // ...
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     // ...
     // Registering components plugs their functionality into the application.
     this.component(HealthCheckComponent);
@@ -154,7 +154,7 @@ You can encapsulate your own logic or third-party integrations (like Socket.IO, 
 **Example (`SocketIOComponent`):**
 
 ```typescript
-import { BaseApplication, BaseComponent, inject, CoreBindings, Binding } from '@venizia/ignis';
+import { BaseApplication, BaseComponent, inject, CoreBindings, Binding, BindingKeys } from '@venizia/ignis';
 
 export class MySocketComponent extends BaseComponent {
   constructor(
@@ -166,14 +166,14 @@ export class MySocketComponent extends BaseComponent {
       initDefault: { enable: true, container: application },
       bindings: {
         // Define default configuration binding
-        'my.socket.options': Binding.bind({ key: 'my.socket.options' }).toValue({ port: 8080 }),
+        'my.socket.options': Binding.bind({ key: BindingKeys.build<unknown>({ key: 'my.socket.options' }) }).toValue({ port: 8080 }),
       },
     });
   }
 
   // The binding method is called when the application configures components (registerComponents)
   override binding(): void {
-    const options = this.application.get({ key: 'my.socket.options' });
+    const options = this.application.get({ key: BindingKeys.build<unknown>({ key: 'my.socket.options' }) });
     
     this.logger.info('Initializing Socket.IO with options: %j', options);
     
@@ -255,7 +255,7 @@ export const beConfigs: IApplicationConfigs = {
 
 export class Application extends BaseApplication {
   // Runs after `registerArtifacts`. Only what the index cannot express belongs here.
-  preConfigure(): ValueOrPromise<void> {
+  preConfigure(): TValueOrPromise<void> {
     AuthenticationStrategyRegistry.getInstance().register({
       container: this,
       strategies: [
@@ -267,8 +267,8 @@ export class Application extends BaseApplication {
   // Called after all registrations complete
   async postConfigure(): Promise<void> {
     // Access registered services
-    const userRepository = this.get<UserRepository>({
-      key: BindingKeys.build({
+    const userRepository = this.get({
+      key: BindingKeys.build<UserRepository>({
         namespace: BindingNamespaces.REPOSITORY,
         key: UserRepository.name,
       }),

@@ -1,6 +1,6 @@
 import type { TScopeResolution } from './scope-resolution';
-import { PGlite } from '@electric-sql/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { PGlite } from '@electric-sql/pglite';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   datasource,
   model,
@@ -23,6 +23,7 @@ import {
   type IUpsertRecord,
   type IUpsertRow,
 } from './upsert-cases';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** `upsert` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'upsert_pg_item';
@@ -94,15 +95,16 @@ const SETTINGS = {
 };
 
 @model({
+  name: TABLE_NAME,
   type: 'entity',
   settings: { ...SETTINGS, access: { resolve: (context) => resolver(context) } },
 })
 class UpsertItem extends BasePostgresEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
 @model({
+  name: `${TABLE_NAME}_UpsertAssignItem`,
   type: 'entity',
   settings: {
     ...SETTINGS,
@@ -113,13 +115,11 @@ class UpsertItem extends BasePostgresEntity<typeof itemTable> {
   },
 })
 class UpsertAssignItem extends BasePostgresEntity<typeof itemTable> {
-  static override TABLE_NAME = TABLE_NAME;
   static override schema = itemTable;
 }
 
-@model({ type: 'entity' })
+@model({ name: NND_TABLE, type: 'entity' })
 class UpsertNnd extends BasePostgresEntity<typeof nndTable> {
-  static override TABLE_NAME = NND_TABLE;
   static override schema = nndTable;
 }
 
@@ -135,9 +135,9 @@ class UpsertDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, 
     this.client = opts.client;
   }
 
-  override configure(): ValueOrPromise<void> {}
+  override configure(): TValueOrPromise<void> {}
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 
@@ -153,7 +153,7 @@ let assignItems: PGliteDefaultRepository<TTableSchemaWithId>;
 let nnd: PGliteDefaultRepository<typeof nndTable>;
 
 beforeAll(async () => {
-  client = new PGlite();
+  client = EmptyPGlite.create();
   await client.waitReady;
   // The database's arbiters come from this DDL, the repository's target from the Drizzle table: both declare the same keys.
   await client.exec(`

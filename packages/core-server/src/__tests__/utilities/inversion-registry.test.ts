@@ -25,7 +25,6 @@ class RegistryTestAlphaEntity extends RegistryTestEntity {
 }
 
 class RegistryTestBetaEntity extends RegistryTestEntity {
-  static TABLE_NAME = 'registry_test_beta_table';
   static schema = { name: 'registry_test_beta' };
 }
 
@@ -60,154 +59,154 @@ describe('core Container - metadata registry', () => {
     expect(first.getMetadataRegistry()).toBe(second.getMetadataRegistry());
   });
 
-  test('the core registry carries the core mixins, not just inversion primitives', () => {
+  test('the core registry carries the namespaces, not just inversion primitives', () => {
     const instance = MetadataRegistry.getInstance();
 
-    expect(typeof instance.registerModel).toBe('function');
-    expect(typeof instance.registerRepositoryBinding).toBe('function');
-    expect(typeof instance.buildSchema).toBe('function');
+    expect(typeof instance.models.register).toBe('function');
+    expect(typeof instance.repositories.bind).toBe('function');
+    expect(typeof instance.datasources.schema).toBe('function');
     expect(typeof instance.getInjectMetadata).toBe('function');
   });
 });
 
-describe('ModelMetadataMixin', () => {
-  test('an explicit tableName wins over the class name', () => {
-    registry.registerModel({
+describe('MetadataRegistry.models', () => {
+  test('an explicit name wins over the class name', () => {
+    registry.models.register({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
-    const entry = registry.getModelEntry({ name: 'registry_test_alpha' });
+    const entry = registry.models.get({ name: 'registry_test_alpha' });
 
     expect(entry).toBeDefined();
     expect(entry?.schema).toBe(RegistryTestAlphaEntity.schema);
-    expect(registry.getModelMetadata({ target: RegistryTestAlphaEntity })?.type).toBe('entity');
+    expect(registry.models.metadata({ target: RegistryTestAlphaEntity })?.type).toBe('entity');
   });
 
-  test('a static TABLE_NAME is honoured when no tableName is given', () => {
-    registry.registerModel({
+  test('the class name is the key when no name is given', () => {
+    registry.models.register({
       target: RegistryTestBetaEntity,
       metadata: { type: 'entity' },
     });
 
-    expect(registry.getModelEntry({ name: 'registry_test_beta_table' })).toBeDefined();
+    expect(registry.models.get({ name: 'RegistryTestBetaEntity' })).toBeDefined();
   });
 
   test('authorize principals are only reported for models that declare one', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
       metadata: {
         type: 'entity',
-        tableName: 'registry_test_alpha',
+        name: 'registry_test_alpha',
         settings: { authorize: { principal: 'RegistryTestAlpha' } },
       },
     });
 
-    const principals = registry.getAuthorizeModelPrincipals({ format: 'array' });
-    const record = registry.getAuthorizeModelPrincipals({ format: 'record' });
+    const principals = registry.models.authorize.principals({ format: 'array' });
+    const record = registry.models.authorize.principals({ format: 'record' });
 
     expect(principals).toContain('RegistryTestAlpha');
     expect(record['registry_test_alpha']).toBe('RegistryTestAlpha');
   });
 });
 
-describe('RepositoryMetadataMixin', () => {
+describe('MetadataRegistry.repositories and datasources', () => {
   test('a binding registered with plain classes is discoverable', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: RegistryTestAlphaRepository,
       model: RegistryTestAlphaEntity,
       dataSource: RegistryTestAlphaDataSource,
     });
 
-    expect(registry.getRepositoryBinding({ name: 'RegistryTestAlphaRepository' })).toBeDefined();
+    expect(registry.repositories.binding({ name: 'RegistryTestAlphaRepository' })).toBeDefined();
     expect(
-      registry.getModels({ dataSource: RegistryTestAlphaDataSource }).map((model) => {
-        return model.tableName;
+      registry.datasources.models({ dataSource: RegistryTestAlphaDataSource }).map((model) => {
+        return model.name;
       }),
     ).toEqual(['registry_test_alpha']);
-    expect(registry.hasModels({ dataSource: RegistryTestAlphaDataSource })).toBe(true);
+    expect(registry.datasources.has({ dataSource: RegistryTestAlphaDataSource })).toBe(true);
   });
 
   test('a binding registered with LAZY resolvers is discoverable too', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestBetaEntity,
       metadata: { type: 'entity' },
     });
 
     // IRepositoryBinding declares every member as TValueOrResolver - a resolver is the documented way out of a circular import, and it must key the datasource by the RESOLVED class name.
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: () => RegistryTestBetaRepository,
       model: () => RegistryTestBetaEntity,
       dataSource: () => RegistryTestBetaDataSource,
     });
 
-    expect(registry.getRepositoryBinding({ name: 'RegistryTestBetaRepository' })).toBeDefined();
+    expect(registry.repositories.binding({ name: 'RegistryTestBetaRepository' })).toBeDefined();
     expect(
-      registry.getModels({ dataSource: RegistryTestBetaDataSource }).map((model) => {
-        return model.tableName;
+      registry.datasources.models({ dataSource: RegistryTestBetaDataSource }).map((model) => {
+        return model.name;
       }),
-    ).toEqual(['registry_test_beta_table']);
-    expect(registry.hasModels({ dataSource: RegistryTestBetaDataSource })).toBe(true);
+    ).toEqual(['RegistryTestBetaEntity']);
+    expect(registry.datasources.has({ dataSource: RegistryTestBetaDataSource })).toBe(true);
   });
 
   test('a string datasource key is passed through untouched', () => {
-    registry.registerModel({
+    registry.models.register({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: RegistryTestAlphaRepository,
       model: RegistryTestAlphaEntity,
       dataSource: 'RegistryTestStringDataSource',
     });
 
-    expect(registry.hasModels({ dataSource: 'RegistryTestStringDataSource' })).toBe(true);
+    expect(registry.datasources.has({ dataSource: 'RegistryTestStringDataSource' })).toBe(true);
   });
 
-  test('buildSchema keys the schema by table name and stays empty for an unknown datasource', () => {
-    registry.registerModel({
+  test('datasources.schema keys the schema by model name and stays empty for an unknown datasource', () => {
+    registry.models.register({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: RegistryTestAlphaRepository,
       model: RegistryTestAlphaEntity,
       dataSource: RegistryTestAlphaDataSource,
     });
 
-    const built = registry.buildSchema({ dataSource: RegistryTestAlphaDataSource });
+    const built = registry.datasources.schema({ dataSource: RegistryTestAlphaDataSource });
     expect(built.schema['registry_test_alpha']).toBe(RegistryTestAlphaEntity.schema);
     expect(built.relations).toEqual({});
 
     class RegistryTestUnknownDataSource extends RegistryTestDataSource {}
-    expect(registry.getModels({ dataSource: RegistryTestUnknownDataSource })).toEqual([]);
-    expect(registry.hasModels({ dataSource: RegistryTestUnknownDataSource })).toBe(false);
-    expect(registry.buildSchema({ dataSource: RegistryTestUnknownDataSource })).toEqual({
+    expect(registry.datasources.models({ dataSource: RegistryTestUnknownDataSource })).toEqual([]);
+    expect(registry.datasources.has({ dataSource: RegistryTestUnknownDataSource })).toBe(false);
+    expect(registry.datasources.schema({ dataSource: RegistryTestUnknownDataSource })).toEqual({
       schema: {},
       relations: {},
     });
   });
 
-  test('getModelClasses resolves the model targets for a datasource', () => {
-    registry.registerModel({
+  test('datasources.modelClasses resolves the model targets for a datasource', () => {
+    registry.models.register({
       target: RegistryTestAlphaEntity,
-      metadata: { type: 'entity', tableName: 'registry_test_alpha' },
+      metadata: { type: 'entity', name: 'registry_test_alpha' },
     });
 
-    registry.registerRepositoryBinding({
+    registry.repositories.bind({
       repository: RegistryTestAlphaRepository,
       model: () => RegistryTestAlphaEntity,
       dataSource: RegistryTestAlphaDataSource,
     });
 
-    expect(registry.getModelClasses({ dataSource: RegistryTestAlphaDataSource })).toEqual([
+    expect(registry.datasources.modelClasses({ dataSource: RegistryTestAlphaDataSource })).toEqual([
       RegistryTestAlphaEntity,
     ]);
   });

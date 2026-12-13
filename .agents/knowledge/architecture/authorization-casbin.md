@@ -18,6 +18,7 @@ tags: [architecture, authorization, casbin, rbac, scoped]
 - [Evaluation is per-request on a pooled enforcer](#evaluation-is-per-request-on-a-pooled-enforcer)
 - [Domain hierarchy edges reach all three axes through one overlay](#domain-hierarchy-edges-reach-all-three-axes-through-one-overlay)
 - [The request path](#the-request-path)
+- [Reads with include](#reads-with-include)
 - [Related](#related)
 <!-- okf:generated:contents end -->
 
@@ -152,7 +153,7 @@ Three states, and NULL is one of them:
 
 `ScopedCasbinAdapter` is the canonical adapter. It is read-only and filtered. `loadFilteredPolicy(model, { principal })` issues **two** statements concurrently, neither waiting on the other (an opt-in third source, `resolveDomainEdges`, joins in after the first resolves - see "Per-principal domain edges" below):
 
-- `queryPrincipalPolicies` - one statement covering everything scoped to the principal: its own `assign_role` / `join_domain` / `grant` rows (`kind: 'direct'`), the `role_inherits` edges reachable from its roles (`kind: 'roleEdge'`), the grants of that role closure (`kind: 'roleGrant'`), and the `domain_inherits` edges reachable from its domains (`kind: 'domainEdge'`). Two `WITH RECURSIVE` CTEs share one clause: `role_closure` (unchanged) and `domain_closure`, which seeds from the principal's `join_domain` rows and walks **up** the parent chain over `domain_inherits`. Both recursive terms use `UNION`, not `UNION ALL` - the de-duplication is what terminates a cyclic graph. Only `role_inherits` edges reachable from the principal's roles, and only `domain_inherits` edges whose **child** is inside `domain_closure`, are emitted - narrower than emitting the whole tree to every user, and behavior-preserving, since an edge outside the closure could never be traversed by the matcher.
+- `queryPrincipalPolicies` - one statement covering everything scoped to the principal: its own `assign_role` / `join_domain` / `grant` rows (`edge: 'direct'`), the `role_inherits` edges reachable from its roles (`edge: 'roleEdge'`), the grants of that role closure (`edge: 'roleGrant'`), and the `domain_inherits` edges reachable from its domains (`edge: 'domainEdge'`). Two `WITH RECURSIVE` CTEs share one clause: `role_closure` (unchanged) and `domain_closure`, which seeds from the principal's `join_domain` rows and walks **up** the parent chain over `domain_inherits`. Both recursive terms use `UNION`, not `UNION ALL` - the de-duplication is what terminates a cyclic graph. Only `role_inherits` edges reachable from the principal's roles, and only `domain_inherits` edges whose **child** is inside `domain_closure`, are emitted - narrower than emitting the whole tree to every user, and behavior-preserving, since an edge outside the closure could never be traversed by the matcher.
 - `queryEdgePolicies` - the two code-fixed structural trees, `resource_inherits` (`g4`) and `action_inherits` (`g5`). Both stay load-all: a few hundred rows, constant regardless of tenant count. `domain_inherits` (`g3`) used to be a third branch here, loaded whole for every user; it moved into `queryPrincipalPolicies` because, unlike resource/action, the domain tree grows with the number of domains (many merchants under few organizers), and loading it whole through this per-principal path stopped scaling. See "Domain hierarchy edges" below for how those `g3` lines then reach `g` and `g2` as well.
 
 The permission join in `queryPrincipalPolicies` is a `LEFT JOIN`: a grant whose target does not resolve (missing or soft-deleted `Permission` row) is logged and skipped by the shared `buildGrantLines`, rather than vanishing from the result set silently. `buildGrantLines` also still drops a grant row with a null `action` (it cannot emit a valid `p` line without one), logging an error naming the subject and object rather than dropping it silently - a dropped row is a permission hole a caller cannot otherwise see.
@@ -260,7 +261,60 @@ Because these edges are ordinary per-principal, per-request state, freshness is 
 
 ## The request path
 
-`authorize({ spec, enforcerName })` wraps `AuthorizationProvider`. Per request: skip flag -> require an authenticated user (401 otherwise) -> `alwaysAllowRoles` / `spec.allowedRoles` bypass -> voters (`ALLOW` short-circuits, `DENY` throws 403, `ABSTAIN` continues) -> **if no enforcers are registered, this fails closed**: `defaultDecision: 'allow'` proceeds (logged as a warning), anything else - including unset, which defaults to `deny` - throws `ENFORCER_NOT_REGISTERED` (403), naming the missing enforcer rather than a generic denial -> resolve the enforcer from `AuthorizationEnforcerRegistry` -> resolve the request domain (only when `spec.domain` or a configured `domainResolver` is in play, to avoid an unnecessary DB hit) -> build rules -> evaluate. A `DENY` logs the deciding policy rule, or `<none - default-deny>` when nothing matched. The role bypass runs BEFORE the voters: a principal holding an `alwaysAllowRoles` or `spec.allowedRoles` role is let through and no voter can deny it, so a service principal (SERVICE strategy, `callerService` on the user) must hold no bypass role - give each caller its own principal and grant its routes with an explicit role and policy or a voter that returns `ALLOW`.
+`authorize({ spec, enforcerName })` wraps `AuthorizationProvider`. On entry, before the skip-flag check, every authorize middleware marks the request as guarded by setting `Authorization.GUARDED = 'authorization.guarded'` on the context, so that `AuthorizeReadChecker` runs the include read check only on routes that actually carry the middleware, whatever the skip flag decides afterwards. Per request: skip flag -> require an authenticated user (401 otherwise) -> `alwaysAllowRoles` / `spec.allowedRoles` bypass -> voters (`ALLOW` short-circuits, `DENY` throws 403, `ABSTAIN` continues) -> **if no enforcers are registered, this fails closed**: `defaultDecision: 'allow'` proceeds (logged as a warning), anything else - including unset, which defaults to `deny` - throws `ENFORCER_NOT_REGISTERED` (403), naming the missing enforcer rather than a generic denial -> resolve the enforcer from `AuthorizationEnforcerRegistry` -> resolve the request domain (only when `spec.domain` or a configured `domainResolver` is in play, to avoid an unnecessary DB hit) -> build rules -> evaluate. A `DENY` logs the deciding policy rule, or `<none - default-deny>` when nothing matched. The role bypass runs BEFORE the voters: a principal holding an `alwaysAllowRoles` or `spec.allowedRoles` role is let through and no voter can deny it, so a service principal (SERVICE strategy, `callerService` on the user) must hold no bypass role - give each caller its own principal and grant its routes with an explicit role and policy or a voter that returns `ALLOW`.
+
+## Reads with include
+
+`IncludeQuery.prepare` collects the subjects to check, then `ReadableRelationalRepository.prepareInclude` awaits `assertRead` before `findMany` or `findFirst` runs.
+
+### Where the check sits
+
+|Part|Where|
+|---|---|
+|`ReadPermissionRegistry`|kernel|
+|`AuthorizeReadChecker`|core-server, installed by `AuthorizeComponent`|
+
+### How it decides
+
+|Rule|Behavior|
+|---|---|
+|Action|`read`, asked of the default enforcer for every related model, at every include level, before any SQL runs|
+|Subjects|Each model is asked once; `evaluate` runs once per distinct model|
+|Principal|The model's `@model({ settings: { authorize: { principal: 'invoice' } } })` value; a model with no principal is not checked|
+|Rules|Same as the route middleware: always-allow roles and the skip flag allow; `defaultDecision` applies to an abstain and when no enforcer is registered; route rules are reused only when the route uses the default enforcer, otherwise built once per request (one shared build per enforcer, even for two concurrent reads)|
+|Enforcer|Always the default enforcer, even for a route on a non-default `enforcerName`|
+|Domain|With a global `domainResolver`, the domain is resolved once per request as the route does and passed to `evaluate`; the resolver runs again for the include, so when a route is authorized too it runs twice per request: it must be cheap and pure. The per-route `spec.domain` does not apply. With a per-route `spec.domain` and no global resolver, the include is judged system-wide, so a tenant-only grant is refused. With no `domainResolver`, no domain is passed.|
+|Which requests|Reads that run after the authorize middleware (in practice the route handler) on a route that runs it (CRUD factory, custom REST, gRPC or ConnectRPC methods, static-asset routes, array specs) have their includes checked: a SYSTEM frame, `Authorization.SKIP_AUTHORIZATION`, always-allow roles, a user with a read grant on the related model's principal allow; a read before that middleware (authentication strategy, app-level middleware) is unchecked; otherwise 401 with no user or 403 `core.authorization.denied`. Requests whose route has no authorize spec (public, `authorize { skip: true }`, `authenticate { skip: true }`, custom routes without one) read includes unchecked, with or without a user; a read with no request (jobs, consumers, root frames) is still 403.|
+| Turning it off | The new option `includeCheck` in `IAuthorizeOptions` (`@venizia/ignis-kernel`) is bound under `AuthorizeBindingKeys.OPTIONS` and read by `AuthorizeComponent` (`@venizia/ignis`); the default when absent is `{ use: true }`, so nothing changes for existing apps. With `{ use: false }` the include read check is off for every read: a read with `include` no longer asks `read` on the related model's principal, in a route handler and also in a read with no request (jobs, consumers), which is no longer refused for its includes; the component does not install the checker and clears any checker already installed. The route's own authorize still applies (a request without the route grant is still 403), and row scope (`access`) and hidden columns still apply. The caller chooses the include, nested relations at any depth, so with the check off a route grant exposes every related model the include reaches, limited only by row scope and hidden columns. |
+|No signed-in user|401 on a guarded route|
+|No request (background job)|403 in a scoped frame; allowed in a SYSTEM frame (`Execution.run` with mode `ExecutionModes.SYSTEM` and a reason); a read outside every frame is also 403|
+|Ranged read (`shouldQueryRange`)|No statement runs if any included model is refused, count included|
+|No user rules on the principal|403, code `core.authorization.denied`, message like `[include] Authorization denied | action: read | resource: invoice`; names the principal only, never data|
+
+### Example
+
+`GET /orders?filter={"include":[{"relation":"invoices"}]}` where `Order` has principal `'order'` and `Invoice` has principal `'invoice'`:
+
+|Rules held|Result|
+|---|---|
+|Read on `'order'` only|403|
+|Read on `'order'` and `'invoice'`|200 with the invoices|
+
+### Differences from the route check
+
+|Difference|Include|Route|
+|---|---|---|
+|No enforcer, `defaultDecision` not `'allow'`|403 `core.authorization.denied`|`ENFORCER_NOT_REGISTERED`|
+|Voters and `spec.allowedRoles`|Do not apply|Apply|
+|Read with no request|Message lists every subject, joined with a comma|N/A|
+
+### What the include check does not cover
+
+A request `where` may only name columns of the model being read, or a JSON path into one of its columns. A relation name, or a dotted path into a relation such as `invoices.amount`, in a request `where` is a 400 before any SQL runs, for `find`, `findOne` and `count` and for the `where` inside an include's `scope`. So a `where` cannot reach a related model, which is why the read check covers only `include`; a read of a child model scoped by `access.through` is not a read of the parent, since the parent's `read` permission is not checked and the row scope (the parent's `access`) is the guard.
+
+### Without the component
+
+Without `AuthorizeComponent` nothing changes.
 
 ## Related
 

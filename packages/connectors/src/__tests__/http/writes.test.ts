@@ -1,7 +1,7 @@
-import { RejectionHelper } from '@venizia/dev-configs/testing';
+import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { HttpDataSource } from '@/http/datasource';
 import { HttpRepository } from '@/http/repository';
-import { isApplicationError } from '@venizia/ignis-helpers/core';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 /**
@@ -62,7 +62,7 @@ const captureError = async (task: Promise<unknown>) => {
   try {
     await task;
   } catch (error) {
-    if (isApplicationError(error)) {
+    if (ApplicationError.isApplicationError(error)) {
       return error;
     }
 
@@ -137,7 +137,7 @@ describe('HttpDataSource.request - a body and headers on any method', () => {
   test('a per-request x-request-count is refused before anything is sent', async () => {
     const attempts = stubFetch([{ status: 200, body: {} }]);
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: buildDataSource().request({
         paths: ['tickets'],
         headers: { 'X-Request-Count': 'true' },
@@ -177,7 +177,7 @@ describe('HttpDataSource.write - rows, count and the server error', () => {
       body: { where: { id: { inq: ['a', 'b'] } }, status: 'closed' },
     });
 
-    expect(rs).toEqual({ data: [{ id: 'a' }, { id: 'b' }], count: 2 });
+    expect(rs).toEqual({ data: [{ id: 'a' }, { id: 'b' }], count: 2, status: 200 });
   });
 
   test('a non-2xx write throws with the server status, message and message code', async () => {
@@ -342,11 +342,11 @@ describe('HttpRepository - the write verbs map to the IGNIS CRUD routes', () => 
   test('an empty bulk where is refused before any request, as the server would refuse it', async () => {
     const attempts = stubFetch([{ status: 200, body: [] }]);
 
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: buildRepository().updateBy({ where: {}, data: { status: 'closed' } }),
       message: /where is required/,
     });
-    await RejectionHelper.expectRejection({
+    await RejectionUtility.expectRejection({
       task: buildRepository().deleteBy({ where: {} }),
       message: /where is required/,
     });

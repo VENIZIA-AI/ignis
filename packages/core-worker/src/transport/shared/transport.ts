@@ -1,9 +1,11 @@
-import { BaseHelper, getError, RequestIdGenerator } from '@venizia/ignis-helpers/core';
+import { BaseHelper, getError, RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { BffEnvelope } from '@/envelope/encode';
+import { BffEnvelopeGuard } from '@/envelope/guard';
 import type { IBffRequestEnvelope } from '@/envelope/common';
 import type { IBffTransport } from '../common/types';
 import { WorkerBffTransport } from '../worker';
-import { BffRoles, ChannelMessageKinds, DEFAULT_CHANNEL_NAME, DEFAULT_TIMEOUT_MS } from './common';
+import { BffRoles, ChannelMessageTypes, DEFAULT_CHANNEL_NAME, DEFAULT_TIMEOUT_MS } from './common';
 import type {
   IPendingRequest,
   ISharedBffTransportOptions,
@@ -347,7 +349,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
       }
 
       this.channel.postMessage({
-        kind: ChannelMessageKinds.REQUEST,
+        type: ChannelMessageTypes.REQUEST,
         envelope,
       } satisfies TChannelMessage);
     });
@@ -393,24 +395,46 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
    * someone else.
    */
   private readonly handleChannelMessage = (event: MessageEvent): void => {
-    const message = event.data as TChannelMessage | undefined;
+    const message: unknown = event.data;
 
-    switch (message?.kind) {
-      case ChannelMessageKinds.REQUEST: {
+    if (!Parser.isRecord(message)) {
+      return;
+    }
+
+    const { type, envelope } = message;
+    const id = BffEnvelopeGuard.readId(envelope);
+
+    // With no `id` there is no caller to answer.
+    if (id === undefined) {
+      return;
+    }
+
+    switch (type) {
+      case ChannelMessageTypes.REQUEST: {
         if (this.role !== BffRoles.LEADER) {
+          return;
+        }
+
+        if (!BffEnvelopeGuard.isRequest(envelope)) {
+          const error = getError({
+            statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
+            message: `[SharedBffTransport] Refused a malformed request envelope | id: ${id}`,
+          });
+          this.logger.for(this.handleChannelMessage.name).warn(error.message);
+          this.channel.postMessage({
+            type: ChannelMessageTypes.ERROR,
+            envelope: BffEnvelope.encodeError({ id, error }),
+          } satisfies TChannelMessage);
+
           return;
         }
 
         // `serveAsLeader` answers its own failures on the channel; this catch is for the one case
         // it cannot - the channel itself refusing the message, e.g. a body that will not clone.
-        this.serveAsLeader({ envelope: message.envelope }).catch((error: unknown) => {
+        this.serveAsLeader({ envelope }).catch((error: unknown) => {
           this.logger
             .for(this.serveAsLeader.name)
-            .error(
-              'Could not answer a follower at all | id: %s | error: %s',
-              message.envelope.id,
-              error,
-            );
+            .error('Could not answer a follower at all | id: %s | error: %s', id, error);
         });
 
         return;
@@ -420,26 +444,26 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
       // a secret, and version skew is the realistic trigger: a long-lived tab on v1 and a new tab
       // on v2 share the same channel and lock BY DESIGN. An envelope this build cannot read must
       // fail its caller, never leave the promise unsettled for the full timeout.
-      case ChannelMessageKinds.RESPONSE: {
-        const pending = this.takePending({ id: message.envelope.id });
+      case ChannelMessageTypes.RESPONSE: {
+        const pending = this.takePending({ id });
 
         if (!pending) {
           return;
         }
 
         try {
-          pending.resolve(BffEnvelope.decodeResponse({ envelope: message.envelope }));
+          if (!BffEnvelopeGuard.isResponse(envelope)) {
+            throw getError({ message: '[SharedBffTransport] Malformed response envelope' });
+          }
+
+          pending.resolve(BffEnvelope.decodeResponse({ envelope }));
         } catch (error) {
           this.logger
             .for(this.handleChannelMessage.name)
-            .error(
-              'Undecodable response envelope | id: %s | error: %s',
-              message.envelope.id,
-              error,
-            );
+            .error('Undecodable response envelope | id: %s | error: %s', id, error);
           pending.reject(
             getError({
-              message: `[SharedBffTransport] The leader's response could not be decoded | id: ${message.envelope.id}`,
+              message: `[SharedBffTransport] The leader's response could not be decoded | id: ${id}`,
               cause: error,
             }),
           );
@@ -448,19 +472,23 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
         return;
       }
 
-      case ChannelMessageKinds.ERROR: {
-        const pending = this.takePending({ id: message.envelope.id });
+      case ChannelMessageTypes.ERROR: {
+        const pending = this.takePending({ id });
 
         if (!pending) {
           return;
         }
 
         try {
-          pending.reject(BffEnvelope.decodeError({ envelope: message.envelope }));
+          if (!BffEnvelopeGuard.isError(envelope)) {
+            throw getError({ message: '[SharedBffTransport] Malformed error envelope' });
+          }
+
+          pending.reject(BffEnvelope.decodeError({ envelope }));
         } catch (error) {
           pending.reject(
             getError({
-              message: `[SharedBffTransport] The leader's error envelope could not be decoded | id: ${message.envelope.id}`,
+              message: `[SharedBffTransport] The leader's error envelope could not be decoded | id: ${id}`,
               cause: error,
             }),
           );
@@ -485,7 +513,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
 
       const result = await BffEnvelope.encodeResponse({ response, id: envelope.id });
       this.channel.postMessage({
-        kind: ChannelMessageKinds.RESPONSE,
+        type: ChannelMessageTypes.RESPONSE,
         envelope: result,
       } satisfies TChannelMessage);
     } catch (error) {
@@ -496,7 +524,7 @@ export class SharedBffTransport extends BaseHelper implements IBffTransport {
         .error('Failed to serve a follower request | id: %s | error: %s', envelope.id, error);
 
       this.channel.postMessage({
-        kind: ChannelMessageKinds.ERROR,
+        type: ChannelMessageTypes.ERROR,
         envelope: BffEnvelope.encodeError({ id: envelope.id, error }),
       } satisfies TChannelMessage);
     }

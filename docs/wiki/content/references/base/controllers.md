@@ -211,7 +211,7 @@ Internal method that extracts `authenticate`, `authorize`, and `middleware` from
 
 Returns `{ restConfig, security, mws }`.
 
-#### `binding(): ValueOrPromise<void>` (abstract)
+#### `binding(): TValueOrPromise<void>` (abstract)
 
 Override to register routes manually using `bindRoute` or `defineRoute`.
 
@@ -274,22 +274,22 @@ The one `Content-Range` formatter, exported from `@venizia/ignis-kernel`: `recor
 
 Sets `X-Response-Count` from `payload.count` and returns the whole envelope, or only `payload.data` when the request carried `x-request-count: false`.
 
-### `defineRoute<RouteConfig, ResponseType>(opts)`
+### `defineRoute<RouteConfig>(opts)`
 
 Defines and registers a route with its handler in a single call.
 
 <!-- docs-code: off -->
 ```typescript
-defineRoute<RouteConfig extends IAuthRouteConfig, ResponseType = unknown>(opts: {
+defineRoute<RouteConfig extends IAuthRouteConfig>(opts: {
   configs: RouteConfig;
-  handler: TRouteHandler<ResponseType, RouteEnv>;
-  hook?: Hook<any, RouteEnv, string, ValueOrPromise<any>>;
+  handler: (context: TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | TypedResponse<unknown>>;
+  hook?: Hook<any, RouteEnv, string, TValueOrPromise<any>>;
 }): IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>
 ```
 <!-- docs-code: on -->
 
 - **`configs`**: Route configuration including path, method, request/response schemas, and optional auth
-- **`handler`**: Route handler function `(context: TRouteContext) => Response`
+- **`handler`**: The route handler. Leave its parameter unannotated: `context.req.valid()` is typed from `configs`
 - **`hook`**: Optional Hono hook for validation error handling
 
 Returns `{ configs, route }`.
@@ -306,36 +306,45 @@ bindRoute<RouteConfig extends IAuthRouteConfig>(opts: {
 
 Returns `{ configs, to }` where `to({ handler })` completes the registration and returns `{ configs, route }`.
 
-### `defineJSXRoute<RouteConfig, ResponseType>(opts)`
+### `defineJSXRoute<RouteConfig>(opts)`
 
 Defines a route that renders server-side HTML via `context.html()`. Same signature as `defineRoute` but uses `getJSXRouteConfigs` instead of `getRouteConfigs`, which automatically adds an HTML response schema.
 
 <!-- docs-code: off -->
 ```typescript
-defineJSXRoute<RouteConfig extends IAuthRouteConfig, ResponseType = unknown>(opts: {
+defineJSXRoute<RouteConfig extends IAuthRouteConfig>(opts: {
   configs: RouteConfig;
-  handler: TRouteHandler<ResponseType, RouteEnv>;
-  hook?: Hook<any, RouteEnv, string, ValueOrPromise<any>>;
+  handler: (context: TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | TypedResponse<unknown>>;
+  hook?: Hook<any, RouteEnv, string, TValueOrPromise<any>>;
 }): IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>
 ```
 <!-- docs-code: on -->
 
-### `toHonoHandler<ResponseType>(opts: { handler })`
+### `toHonoHandler<RouteConfig>(opts: { handler })`
 
-Casts a `TRouteHandler` to Hono's OpenAPI handler type.
+Casts a route handler to Hono's OpenAPI handler type.
 
 ## Key Types
 
 ### `IAuthRouteConfig`
 
-Route configuration extended with optional authentication and authorization fields. Extends Hono's `RouteConfig`.
+A route of a controller: the OpenAPI operation, its request and responses, and the framework's `authenticate` and `authorize`. It is IGNIS's own type and does not extend Hono's `RouteConfig`, so that type checking a config never compares zod types structurally; the framework converts it where it registers the route. A member it does not name is a type error under `satisfies`.
 
+<!-- docs-code: off -->
 ```typescript
-interface IAuthRouteConfig extends HonoRouteConfig {
+/** Abbreviated: see the API reference for every member. */
+interface IAuthRouteConfig {
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete' | 'head' | 'options' | 'trace';
+  path: string;
+  request?: { params?; query?; cookies?; headers?; body? };
+  responses: Record<string | number, ...>; // by status, range ('4XX') or 'default'
+  // summary, description, tags, operationId, deprecated, security, hide, externalDocs,
+  // servers, parameters, callbacks, middleware, and `x-*` extensions
   authenticate?: { strategies?: TAuthStrategy[]; mode?: TAuthMode };
   authorize?: IAuthorizationSpec | IAuthorizationSpec[];
 }
 ```
+<!-- docs-code: on -->
 
 ### `IControllerOptions`
 
@@ -347,47 +356,81 @@ interface IControllerOptions {
 }
 ```
 
+### `TContextOf`
+
+The context of a handler of one route. `context.req.valid(target)` is typed from the config's request schemas:
+
+| Target | Read from |
+|---|---|
+| `json` | `request.body.content['application/json']` |
+| `form` | the `multipart/form-data` or `application/x-www-form-urlencoded` content |
+| `query`, `param`, `header`, `cookie` | `request.query`, `.params`, `.headers`, `.cookies` |
+
+<!-- docs-code: off -->
+```typescript
+type TContextOf<RouteConfig extends object, RouteEnv extends Env = Env>;
+
+@post({ configs: SaleRoutes.CREATE })
+create(context: TContextOf<typeof SaleRoutes.CREATE>) {
+  const body = context.req.valid('json'); // the output type of the body schema
+}
+```
+<!-- docs-code: on -->
+
+A handler of `defineRoute` or `bindRoute().to` needs no annotation. A decorated method does, because TypeScript cannot read a method's parameter type from its decorator.
+
+A part answers `unknown` when the config does not declare it, when `request.headers` is an array of schemas, and when the config's type no longer carries its schemas. That last case is what a `: IAuthRouteConfig` or `Record<string, IAuthRouteConfig>` annotation does: write `satisfies` instead. `response` bodies are not typed: `context.json()` takes any value.
+
+`valid<T>(target)` still compiles and answers `T`, so code can move one route at a time. TypeScript does not stop a context typed for one route from being passed to a method typed for another. The lint rule [`@venizia/typed-route-context`](/best-practices/code-style-standards/tooling) reports these; it reads syntax only, so it does not follow a context stored, passed further than one method, or handled in another file.
+
+**Declaration files.** In a package that emits `.d.ts` files, an exported value whose type TypeScript infers and that holds `context.req` or `context.req.valid` fails with TS2883. Write the type: `TContextOf<typeof CONFIG>['req']`, or `TContextOf<typeof CONFIG>['req']['valid']`.
+
+`bun node_modules/.bin/devz codemod typed-route-context [paths...] --write` first writes a config declared as `IAuthRouteConfig` with `satisfies`, and lists each one it cannot prove safe (see [the codemod](/best-practices/code-style-standards/tooling#the-devz-codemod-commands)). Then it moves decorated methods, and methods that serve one route's handlers, to `TContextOf`. It leaves CRUD overrides alone. It reads your project's types: a `valid<T>()` that would answer `unknown` without its argument keeps it, and is listed. An import or a local type its rewrite leaves unused is removed. Where a context named a body type, its `json()` calls take `body satisfies Body`, so the body stays checked, and a `TJsonResponse<X>` return type becomes `TJsonResponse<unknown>`.
+
 ### `TRouteContext`
 
-Lightweight typed context that provides type-safe `req.valid()` calls:
+The context of a handler written for no route in particular, such as a CRUD override or a helper shared by routes: `valid()` answers `unknown`, or the type you give it.
 
+<!-- docs-code: off -->
 ```typescript
-type TRouteContext<RouteEnv extends Env = Env, ResponseBody = unknown> = TContext<
-  RouteEnv,
-  keyof IValidRequestProps,
-  ResponseBody
->;
+type TRouteContext<RouteEnv extends Env = Env> = TContextOf<IAuthRouteConfig, RouteEnv>;
 ```
-
-Where `IValidRequestProps` supports: `json`, `query`, `param`, `header`, `cookie`, `form`.
+<!-- docs-code: on -->
 
 ### `TRouteHandler`
 
+<!-- docs-code: off -->
 ```typescript
-type TRouteHandler<ResponseType = unknown, RouteEnv extends Env = Env> = (
-  context: TRouteContext<RouteEnv, ResponseType>,
-) => ValueOrPromise<Response | TypedResponse<ResponseType>>;
+type TRouteHandler<RouteEnv extends Env = Env> = (
+  context: TRouteContext<RouteEnv>,
+) => TValueOrPromise<Response | TypedResponse<unknown>>;
 ```
+<!-- docs-code: on -->
 
 ### `IBindRouteOptions`
 
+<!-- docs-code: off -->
 ```typescript
 interface IBindRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath> {
   configs: RouteConfig;
-  to: <ResponseType = unknown>(opts: {
-    handler: TRouteHandler<ResponseType, RouteEnv>;
+  to: (opts: {
+    handler: (context: TContextOf<RouteConfig, RouteEnv>) => TValueOrPromise<Response | TypedResponse<unknown>>;
   }) => IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath>;
 }
 ```
+<!-- docs-code: on -->
 
 ### `IDefineRouteOptions`
 
+<!-- docs-code: off -->
 ```typescript
 interface IDefineRouteOptions<RouteConfig, RouteEnv, RouteSchema, BasePath> {
-  configs: ReturnType<typeof createRoute<string, RouteConfig>>;
+  /** Typed as the config you gave; at run time without `authenticate`/`authorize`, with the added middleware, tags and security. */
+  configs: RouteConfig;
   route: OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
 }
 ```
+<!-- docs-code: on -->
 
 ### `IController`
 
@@ -398,7 +441,7 @@ interface IController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions>
   extends IConfigurable<ConfigurableOptions, OpenAPIHono<RouteEnv, RouteSchema, BasePath>> {
   router: OpenAPIHono<RouteEnv, RouteSchema, BasePath>;
   bindRoute<RouteConfig>(opts: { configs: RouteConfig }): IBindRouteOptions<...>;
-  defineRoute<RouteConfig, ResponseType>(opts: { configs; handler; hook? }): IDefineRouteOptions<...>;
+  defineRoute<RouteConfig>(opts: { configs; handler; hook? }): IDefineRouteOptions<...>;
 }
 ```
 
@@ -670,18 +713,18 @@ this.defineJSXRoute({
 
 ## `IAuthRouteConfig` Options
 
-The `configs` object extends the OpenAPI 3.0 `RouteConfig` from `@hono/zod-openapi`.
+The `configs` object is an `IAuthRouteConfig`, which follows an OpenAPI operation as `@hono/zod-openapi` takes it, without `requestBody` (write `request.body`) and without the `query` method.
 
 | Property | Type | Description |
 | :--- | :--- | :--- |
 | `path` | `string` | Route path relative to the controller's base path (e.g., `/{id}`) |
-| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete'` | HTTP method (auto-set by `@get`, `@post`, etc.) |
+| `method` | `'get' \| 'post' \| 'put' \| 'patch' \| 'delete' \| 'head' \| 'options' \| 'trace'` | HTTP method (auto-set by `@get`, `@post`, etc.) |
 | `request` | `object` | Request definition: `params`, `query`, `body`, `headers` (Zod schemas) |
 | `responses` | `object` | HTTP status code to response description/schema mapping |
 | `tags` | `string[]` | OpenAPI tags. The controller's `scope` is automatically appended |
 | `summary` | `string` | Short summary of the operation |
 | `description` | `string` | Detailed description of the operation |
-| `authenticate` | `{ strategies?: TAuthStrategy[]; mode?: TAuthMode }` | Auth strategies. If provided, framework injects auth middleware automatically |
+| `authenticate` | `{ strategies?: TAuthStrategy[]; mode?: TAuthMode }` | Auth strategies, at least one. If provided, framework injects auth middleware automatically; leave it out for a public route |
 | `authorize` | `IAuthorizationSpec \| IAuthorizationSpec[]` | Authorization spec(s). If provided, framework injects authorize middleware after authenticate |
 | `middleware` | `MiddlewareHandler \| MiddlewareHandler[]` | Custom middleware(s) appended after auth middleware |
 
@@ -720,9 +763,9 @@ class RestPaths {
 
 | Constant | Headers Included |
 | :--- | :--- |
-| `trackableHeaders` | `x-request-id`, `x-request-channel`, `x-device-info` (all optional) |
-| `countableHeaders` | `x-request-count` - controls `{count, data}` vs data-only response format |
-| `defaultRequestHeaders` | `trackableHeaders` + `countableHeaders` combined |
+| `TrackableHeadersSchema` | `x-request-id`, `x-request-channel`, `x-device-info` (all optional) |
+| `CountableHeadersSchema` | `x-request-count` - controls `{count, data}` vs data-only response format |
+| `DefaultRequestHeadersSchema` | `TrackableHeadersSchema` + `CountableHeadersSchema` combined |
 | `commonResponseHeaders` | `x-request-id` (echo), `x-response-count`, `x-response-format` |
 | `findResponseHeaders` | `commonResponseHeaders` + `content-range` for pagination |
 
@@ -847,7 +890,7 @@ CrudControllerFactory.registerRepositoryInjection({
 
 `target` is the generated class itself, typed `TClass<unknown>` - a bare function or an abstract class is refused. `CrudControllerFactory.build` and `SearchControllerFactory.build` call it too. An empty `repositoryName` throws a message that names `factoryName`.
 
-`SearchControllerFactory.build` differs from the CRUD factory in two options: `routes` entries are toggles (`routes: { search: { use: true } }`, the `TToggle` shape from `@venizia/ignis-kernel`), and `authenticate` is required. See [Search Controller Factory](../../guides/core-concepts/persistent/search-typesense#search-controller-factory).
+`SearchControllerFactory.build` differs from the CRUD factory in two options: `routes` entries are toggles (`routes: { search: { use: true } }`, the `TToggle` shape from `@venizia/ignis-helpers/core`), and `authenticate` is required. See [Search Controller Factory](../../guides/core-concepts/persistent/search-typesense#search-controller-factory).
 
 ### Routes Configuration
 
@@ -892,8 +935,11 @@ type TCustomizableRouteConfig = TRouteAuthConfig & {
 When resolving authentication for a route:
 
 1. **Endpoint `authenticate: { skip: true }`** - No auth (ignores controller `authenticate`)
-2. **Endpoint `authenticate: { strategies }`** - Override controller (empty array = no auth)
+2. **Endpoint `authenticate: { strategies }`** - Override controller
 3. **Controller `authenticate`** - Default fallback
+4. **Neither** - The route is public
+
+An `authenticate` that ends up with no strategy, such as `strategies: []`, stops the boot.
 
 When resolving authorization for a route:
 

@@ -36,7 +36,7 @@ const dialect = new PgDialect();
 /** Compiled by the dialect, so a Drizzle column chunk renders as its qualified name. */
 const toRawSql = (value: SQL): string => dialect.sqlToQuery(value).sql;
 
-interface ITestCaseBase {
+interface IBaseTestCase {
   input: string;
   direction: TConstValue<typeof Sorts>;
   description: string;
@@ -45,8 +45,8 @@ interface ITestCaseBase {
 // An allowed key must emit the exact SQL, and a blocked key must be rejected for the stated reason:
 // a key blocked by accident is not a passing case.
 type TTestCase =
-  | (ITestCaseBase & { shouldPass: true; expectedSql: string })
-  | (ITestCaseBase & { shouldPass: false; expectedError: RegExp });
+  | (IBaseTestCase & { shouldPass: true; expectedSql: string })
+  | (IBaseTestCase & { shouldPass: false; expectedError: RegExp });
 
 const testCases: TTestCase[] = [
   {

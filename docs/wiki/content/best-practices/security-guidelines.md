@@ -54,7 +54,7 @@ String values are scrubbed as well: the password of a url (`scheme://user:passwo
 
 It also handles the shapes naive redaction breaks on. An `Error` is reprojected so its non-enumerable `message`/`stack` survive. Cycles become `'[Circular]'`, and buffers/typed arrays are summarized as `[Binary N bytes]` instead of serialized.
 
-These are the primitives the framework itself uses. Outbound HTTP request configs (`NodeFetcher`/`AxiosFetcher`, see [Network Helper](/extensions/helpers/network/)) and MQTT broker URLs (`MQTTClientHelper`, see [Queue Helper](/extensions/helpers/queue/)) are both redacted this way before they reach a log line.
+These are the primitives the framework itself uses. MQTT broker URLs (`MQTTClientHelper`, see [Queue Helper](/extensions/helpers/queue/)) are redacted this way before they reach a log line. The outbound HTTP fetchers (`NativeFetcher`/`AxiosFetcher`, see [Network Helper](/extensions/helpers/network/)) write header names and no header value. They pass the URL whole: IGNIS's log formatter masks a URL password and credential-like query parameters, a logger of your own does not.
 
 > [!WARNING]
 > `APP_ENV_LOGGER_DO_REDACT=false` turns both functions into the identity function. It is a local-debugging kill-switch and must never be set in production. The check is fail-closed - only the literal string `false` disables redaction - and is read per call, so it can be flipped at runtime.
@@ -341,12 +341,12 @@ Protect against brute force attacks and denial of service.
 **Basic Rate Limiter:**
 ```typescript
 import { HTTP } from '@venizia/ignis-helpers';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 const rateLimiter = (opts: { windowMs: number; max: number }) => {
   const requests = new Map<string, { count: number; resetAt: number }>();
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     const ip = context.req.header('x-forwarded-for') ?? context.req.header('x-real-ip') ?? 'unknown';
     const now = Date.now();
     const record = requests.get(ip);
@@ -388,14 +388,14 @@ server.use('/api/*', rateLimiter({ windowMs: 60 * 1000, max: 100 }));
 **Production Recommendation:** Use Redis-backed rate limiting for distributed deployments:
 
 ```typescript
-import { RedisSingleHelper } from '@venizia/ignis-helpers';
+import { AppEnvs, RedisSingleHelper } from '@venizia/ignis-helpers';
 
 // Rate limiter with Redis for multi-instance deployments
 const redisHelper = new RedisSingleHelper({
   name: 'rate-limiter',
-  host: process.env.APP_ENV_REDIS_HOST ?? 'localhost',
-  port: process.env.APP_ENV_REDIS_PORT ?? '6379',
-  password: process.env.APP_ENV_REDIS_PASSWORD ?? '',
+  host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
+  port: AppEnvs.get('APP_ENV_REDIS_PORT') ?? '6379',
+  password: AppEnvs.get('APP_ENV_REDIS_PASSWORD', { defaultValue: '' }),
 });
 
 const distributedRateLimiter = async (opts: { key: string; max: number; windowSeconds: number }) => {
@@ -534,9 +534,10 @@ The global error handler decides what a client sees by environment, and it is **
 |---|---|
 | Unexpected errors | Replaced with a generic `"Internal Server Error"` - raw text may carry SQL, schema names or connection details |
 | Database constraint errors (400) | Base message only; the driver's `Detail:` (which echoes row values like emails), `Table:` and `Constraint:` are stripped |
+| A 5xx error, `getError` included | Keeps its status and `normalized.code`; the message is the generic `"Internal Server Error"` |
 | `details.stack` / `details.cause` | Omitted |
 
-Deliberate `getError` messages are always returned verbatim, in every environment - so never put internal detail in one. Use `requestId` plus the server log to diagnose what the response no longer shows. See [Error Handling](./error-handling#the-error-response-shape).
+The message of a 4xx `getError` is returned in every environment - so never put internal detail in one. Use `requestId` plus the server log to diagnose what the response no longer shows. See [Error Handling](./error-handling#the-error-response-shape).
 
 **Events to Log:**
 - Failed login attempts
@@ -547,7 +548,7 @@ Deliberate `getError` messages are always returned verbatim, in every environmen
 - Admin actions
 
 > [!NOTE]
-> When logging a request or connection config that might carry credentials, wrap it in `RedactUtility.redactSecrets()` (or `RedactUtility.redactUrlCredentials()` for a URL) rather than logging it raw. See [Redaction at Log Time](#redaction-at-log-time) above. This is what the framework's own outbound HTTP and MQTT logging already does automatically.
+> When logging a request or connection config that might carry credentials, wrap it in `RedactUtility.redactSecrets()` (or `RedactUtility.redactUrlCredentials()` for a URL) rather than logging it raw. See [Redaction at Log Time](#redaction-at-log-time) above. The framework's MQTT logging does this; its outbound HTTP logging writes no header value.
 
 ## Security Checklist
 

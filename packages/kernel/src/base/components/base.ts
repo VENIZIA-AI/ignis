@@ -1,5 +1,5 @@
-import type { Binding, Container, TBindingKey } from '@/helpers/inversion';
-import type { IConfigurable, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { Binding, Container } from '@/helpers/inversion';
+import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 
 type TInitDefault = { enable: false } | { enable: true; container: Container };
@@ -9,7 +9,7 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
   extends BaseHelper
   implements IConfigurable<ConfigurableOptions>
 {
-  protected bindings: Record<TBindingKey, Binding>;
+  protected bindings: Record<string, Binding>;
 
   protected initDefault: TInitDefault;
   protected isConfigured = false;
@@ -20,7 +20,7 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
   constructor(opts: {
     scope: string;
     initDefault?: TInitDefault;
-    bindings?: Record<TBindingKey, Binding>;
+    bindings?: Record<string, Binding>;
   }) {
     super(opts);
 
@@ -28,7 +28,7 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
     this.bindings = opts.bindings ?? {};
   }
 
-  abstract binding(): ValueOrPromise<void>;
+  abstract binding(): TValueOrPromise<void>;
 
   /** Override this, not the field, to resolve options lazily. */
   getOptions(): ConfigurableOptions | undefined {
@@ -44,12 +44,12 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
       });
     }
 
-    for (const key in this.bindings) {
-      if (container.isBound({ key })) {
+    for (const binding of Object.values(this.bindings)) {
+      if (container.isBound({ key: binding.key })) {
         continue;
       }
 
-      container.set({ binding: this.bindings[key] });
+      container.set({ binding });
     }
   }
 

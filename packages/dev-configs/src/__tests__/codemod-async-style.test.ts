@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CodemodCommand } from '../cli/codemod';
 import { AsyncStyleCommand } from '../cli/codemod/async-style';
+import { CliOutput } from '../common/cli-output';
 
 describe('devz codemod async-style', () => {
   let root: string;
@@ -20,18 +21,19 @@ describe('devz codemod async-style', () => {
     logs = [];
     warnings = [];
     errors = [];
-    spyOn(console, 'log').mockImplementation((...args) => {
+    spyOn(CliOutput, 'log').mockImplementation((...args) => {
       logs.push(args.join(' '));
     });
-    spyOn(console, 'warn').mockImplementation((...args) => {
+    spyOn(CliOutput, 'warn').mockImplementation((...args) => {
       warnings.push(args.join(' '));
     });
-    spyOn(console, 'error').mockImplementation((...args) => {
+    spyOn(CliOutput, 'error').mockImplementation((...args) => {
       errors.push(args.join(' '));
     });
   });
 
   afterEach(() => {
+    mock.restore();
     rmSync(root, { recursive: true, force: true });
   });
 
@@ -68,7 +70,7 @@ describe('devz codemod async-style', () => {
   ].join('\n');
   const RETURN_AWAIT = 'export const run = async () => {\n  return await f();\n};\n';
   const RETURN_AWAIT_FIXED = 'export const run = async () => {\n  return f();\n};\n';
-  // The catch reads the error: `catch { return 0; }` would be a venizia/no-silent-catch finding.
+  // The catch reads the error: `catch { return 0; }` would be a @venizia/no-silent-catch finding.
   const RETURN_IN_TRY = [
     'export const run = async () => {',
     '  try {',
@@ -166,7 +168,7 @@ describe('devz codemod async-style', () => {
     expect(result).toBe(0);
     expect(read('src/a.ts')).toBe(TERNARY);
     expect(warnings.join('\n')).toContain('src/a.ts:2:');
-    expect(warnings.join('\n')).toContain('venizia/no-inline-await');
+    expect(warnings.join('\n')).toContain('@venizia/no-inline-await');
     expect(logs.join('\n')).toContain(
       'devz codemod async-style: 0 file(s) changed, 0 fix(es) applied, 1 left unfixed',
     );
@@ -205,8 +207,8 @@ describe('devz codemod async-style', () => {
     expect(result).toBe(0);
     expect(read('src/a.ts')).toBe(CHAIN_NOT_FIXABLE);
     expect(read('src/b.ts')).toContain('} catch {\n    user = null;\n  }');
-    expect(warnings.join('\n')).toContain('src/a.ts:2:16  venizia/no-await-promise-chain');
-    expect(warnings.join('\n')).toContain('src/b.ts:6:5  venizia/no-silent-catch');
+    expect(warnings.join('\n')).toContain('src/a.ts:2:16  @venizia/no-await-promise-chain');
+    expect(warnings.join('\n')).toContain('src/b.ts:6:5  @venizia/no-silent-catch');
     expect(logs.join('\n')).toContain('1 file(s) changed, 1 fix(es) applied, 2 left unfixed');
   });
 
@@ -218,7 +220,7 @@ describe('devz codemod async-style', () => {
     const result = await code(['--check']);
     expect(result).toBe(1);
     expect(read('src/a.ts')).toBe(source);
-    expect(warnings.join('\n')).toContain('src/a.ts:2:16  venizia/no-silent-catch');
+    expect(warnings.join('\n')).toContain('src/a.ts:2:16  @venizia/no-silent-catch');
   });
 
   test('the chain fix is idempotent, and --check is 0 once nothing is left', async () => {
@@ -294,7 +296,7 @@ describe('devz codemod async-style', () => {
     expect(read('src/b.ts')).toBe(RETURN_IN_TRY_FIXED);
   });
 
-  test('--write refuses a file with local changes, an untracked file and a staged one, and exits 1', async () => {
+  test('--write refuses a file with unstaged changes and an untracked file, accepts a staged one, and exits 1', async () => {
     write('src/a.ts', RETURN_AWAIT);
     write('src/b.ts', RETURN_AWAIT);
     write('src/c.ts', 'export const value = 1;\n');
@@ -307,15 +309,28 @@ describe('devz codemod async-style', () => {
     const result = await code(['--write', '--all']);
     expect(result).toBe(1);
     expect(read('src/a.ts')).toBe(`${RETURN_AWAIT}// edited\n`);
-    expect(read('src/c.ts')).toBe(RETURN_AWAIT);
+    expect(read('src/c.ts')).toBe(RETURN_AWAIT_FIXED);
     expect(read('src/d.ts')).toBe(RETURN_AWAIT);
     expect(read('src/b.ts')).toBe(RETURN_AWAIT_FIXED);
     expect(warnings.join('\n')).toContain('refused  src/a.ts  has local changes');
-    expect(warnings.join('\n')).toContain('refused  src/c.ts');
+    expect(warnings.join('\n')).not.toContain('refused  src/c.ts');
     expect(warnings.join('\n')).toContain('refused  src/d.ts');
     expect(logs.join('\n')).toContain(
-      '1 file(s) changed, 1 fix(es) applied, 0 left unfixed, 3 refused',
+      '2 file(s) changed, 2 fix(es) applied, 0 left unfixed, 2 refused',
     );
+  });
+
+  test('an unstaged edit on a staged file is refused', async () => {
+    write('src/a.ts', 'export const value = 1;\n');
+    commit();
+    write('src/a.ts', RETURN_AWAIT);
+    execFileSync('git', ['add', 'src/a.ts'], { cwd: root });
+    write('src/a.ts', `${RETURN_AWAIT}// edited\n`);
+
+    const result = await code(['--write', '--all']);
+    expect(result).toBe(1);
+    expect(read('src/a.ts')).toBe(`${RETURN_AWAIT}// edited\n`);
+    expect(warnings.join('\n')).toContain('refused  src/a.ts  has local changes');
   });
 
   test('a path argument narrows the files', async () => {
@@ -371,7 +386,7 @@ describe('devz codemod async-style', () => {
   });
 
   test('a disable directive for another rule is kept, though that rule is not run here', async () => {
-    const directive = '  // eslint-disable-next-line venizia/no-new-error -- a reason';
+    const directive = '  // eslint-disable-next-line @venizia/no-new-error -- a reason';
     const source = [
       'export const run = async () => {',
       directive,

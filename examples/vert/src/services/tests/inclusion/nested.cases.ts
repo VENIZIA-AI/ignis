@@ -1,4 +1,4 @@
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -35,6 +35,7 @@ export class NestedCases extends BaseTestCases {
         let totalChannels = 0;
 
         for (const product of testProducts) {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
           const scp = (product as any).saleChannelProducts ?? [];
           totalChannels += scp.length;
         }
@@ -56,7 +57,7 @@ export class NestedCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 5] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 5] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -72,15 +73,26 @@ export class NestedCases extends BaseTestCases {
     try {
       // Create channel with multiple products at different prices
       const channel = await saleChannelRepo.create({
-        data: { code: `NESTED_SCOPE_CH_${ParseUtility.getUID()}`, name: 'Nested Scope Channel' },
+        data: {
+          code: `NESTED_SCOPE_CH_${UuidHelper.getInstance().v4()}`,
+          name: 'Nested Scope Channel',
+        },
       });
 
       const products = await productRepo.createAll({
         data: [
-          { code: `NESTED_SCOPE_P1_${ParseUtility.getUID()}`, name: 'Cheap Product', price: 10 },
-          { code: `NESTED_SCOPE_P2_${ParseUtility.getUID()}`, name: 'Medium Product', price: 50 },
           {
-            code: `NESTED_SCOPE_P3_${ParseUtility.getUID()}`,
+            code: `NESTED_SCOPE_P1_${UuidHelper.getInstance().v4()}`,
+            name: 'Cheap Product',
+            price: 10,
+          },
+          {
+            code: `NESTED_SCOPE_P2_${UuidHelper.getInstance().v4()}`,
+            name: 'Medium Product',
+            price: 50,
+          },
+          {
+            code: `NESTED_SCOPE_P3_${UuidHelper.getInstance().v4()}`,
             name: 'Expensive Product',
             price: 200,
           },
@@ -114,6 +126,7 @@ export class NestedCases extends BaseTestCases {
         },
       });
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (channelWithExpensive as any)?.saleChannelProducts ?? [];
       const expensiveProducts = saleChannelProducts.filter((scp: any) => scp.product?.price > 100);
       const nullProducts = saleChannelProducts.filter(
@@ -156,7 +169,7 @@ export class NestedCases extends BaseTestCases {
 
       await saleChannelRepo.deleteBy({ where: { id: channel.data.id }, options: { force: true } });
     } catch (error) {
-      this.context.logger.error('[CASE 13] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 13] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

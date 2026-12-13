@@ -5,7 +5,7 @@ description: "Every export of @venizia/ignis-helpers/kafka, from the built decla
 
 # `@venizia/ignis-helpers/kafka`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
 40 exports, 40 with TSDoc.
 
@@ -19,6 +19,8 @@ Every member below is `protected`, not `private`, so a producer, consumer, or ad
 
 ```ts
 export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends BaseHelper {
+    /** The longest delay a timer takes; a larger one fires at once. */
+    private static readonly MAX_SHUTDOWN_TIMEOUT_MS;
     protected client: TClient;
     protected readonly shutdownTimeout: number;
     protected healthStatus: TKafkaHealthStatus;
@@ -27,6 +29,18 @@ export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>>
     protected readonly onBrokerConnect?: TKafkaBrokerEventCallback;
     protected readonly onBrokerDisconnect?: TKafkaBrokerEventCallback;
     constructor(opts: IKafkaBaseOptions<TClient>);
+    /** The client options every Kafka helper passes on, with the retry defaults; no other key of `opts` reaches the client. */
+    protected static buildConnectionOptions(opts: IKafkaConnectionOptions): {
+        clientId: string;
+        bootstrapBrokers: string[];
+        sasl: import("@platformatic/kafka").SASLOptions | undefined;
+        tls: import("node:tls").ConnectionOptions | undefined;
+        ssl: import("node:tls").ConnectionOptions | undefined;
+        connectTimeout: number | undefined;
+        requestTimeout: number | undefined;
+        retries: number;
+        retryDelay: number;
+    };
     isHealthy(): boolean;
     isReady(): boolean;
     getHealthStatus(): TKafkaHealthStatus;
@@ -39,13 +53,12 @@ export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>>
     protected swapClient(newClient: TClient): void;
     protected resetHealthState(): void;
     protected closeClient(): Promise<void>;
-    /** Force-close through the callback overload: only Producer and Consumer expose `close(force, cb)`, and the `Base` type this class is generic over declares no such overload - hence the guard. */
-    protected closeClientWithCallback(): Promise<void>;
+    /** Closes through `closeClient()`, and rejects when that takes longer than `shutdownTimeout`. */
     protected gracefulCloseClient(): Promise<void>;
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/base.ts`
+Source: `packages/helpers/src/modules/queue/kafka/base/base.ts`
 
 ## `IKafkaAdminOptions`
 
@@ -85,7 +98,7 @@ export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/base.ts`
+Source: `packages/helpers/src/modules/queue/kafka/base/base.ts`
 
 ## `IKafkaConnectionOptions`
 
@@ -317,7 +330,7 @@ export declare class KafkaAdminHelper extends BaseKafkaHelper<Admin> {
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/admin.ts`
+Source: `packages/helpers/src/modules/queue/kafka/admin/admin.ts`
 
 ## `KafkaBrokersDownReasons`
 
@@ -452,7 +465,10 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
         errorHandler?: TKafkaMessageErrorCallback<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
     }): Promise<void>;
     protected rebuildClient(): Promise<void>;
-    protected closeOldClient(oldClient: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>): Promise<void>;
+    /** Force-closes the client a rebuild replaced, and rejects when that takes longer than `shutdownTimeout`. */
+    protected closeOldClient(opts: {
+        client: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
+    }): Promise<void>;
     protected handleAllBrokersDown(reason: TKafkaBrokersDownReason): void;
     protected destroyDeadStream(): void;
     protected closeStream(): Promise<void>;
@@ -461,7 +477,7 @@ export declare class KafkaConsumerHelper<KeyType = string, ValueType = string, H
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/consumer.ts`
+Source: `packages/helpers/src/modules/queue/kafka/consumer/consumer.ts`
 
 ## `KafkaDefaults`
 
@@ -502,11 +518,9 @@ Source: `packages/helpers/src/modules/queue/kafka/common/constants.ts`
 Consumer group protocol: `classic` or `consumer`.
 
 ```ts
-export declare class KafkaGroupProtocol {
+export declare class KafkaGroupProtocol extends ConstClass {
     static readonly CLASSIC = "classic";
     static readonly CONSUMER = "consumer";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(mode: string): boolean;
 }
 ```
 
@@ -547,7 +561,7 @@ export declare class KafkaProducerHelper<KeyType = string, ValueType = string, H
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/producer.ts`
+Source: `packages/helpers/src/modules/queue/kafka/producer/producer.ts`
 
 ## `KafkaSchemaRegistryHelper`
 
@@ -576,7 +590,7 @@ Every `@platformatic/kafka` fix needed by `bun build --compile`: a service compi
 
 ```ts
 export declare class PlatformaticKafkaPlugins {
-    /** `@platformatic/kafka` 2.8-2.9 resolves some dependencies through `createRequire(import.meta.url)` at module scope; `bun build --compile` cannot see through that, so the specifier stays unresolved and the binary dies with "Cannot find package" before boot - this plugin hoists those calls to static imports at bundle time. 2.10 removed the module-scope require(), so on >= 2.10 the plugin matches nothing and is inert. */
+    /** `@platformatic/kafka` resolves some dependencies through `createRequire(import.meta.url)` at module scope (2.8-2.9, and 2.17 and later); `bun build --compile` cannot see through that, so the binary dies with "Cannot find module" before boot - this plugin hoists those calls to static imports of the file each `require` would load. A version with no such call is left as it is. */
     static buildRequirePlugin(): BunPlugin;
     /** `@platformatic/wasm-utils`'s default entrypoint reads `native.wasm` from disk at module load and `bun build --compile` embeds JS only, so it resolves against `/$bunfs` and the binary dies with ENOENT - this plugin redirects the import to the `/bundled` entrypoint (wasm inlined). */
     static buildWasmPlugin(): BunPlugin;
@@ -644,7 +658,7 @@ Called when a broker connects or disconnects.
 ```ts
 export type TKafkaBrokerEventCallback = (opts: {
     broker: Broker;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -672,7 +686,7 @@ export type TKafkaGroupJoinCallback = (opts: {
     groupId: string;
     memberId: string;
     generationId?: number;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -687,7 +701,7 @@ Called when the consumer leaves its group; `memberId` is `null` when it has none
 export type TKafkaGroupLeaveCallback = (opts: {
     groupId: string;
     memberId: string | null;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -713,7 +727,7 @@ Called when the consumer group rebalances.
 ```ts
 export type TKafkaGroupRebalanceCallback = (opts: {
     groupId: string;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -741,7 +755,7 @@ export type TKafkaHeartbeatErrorCallback = (opts: {
     error: Error;
     groupId?: string;
     memberId?: string | null;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -755,7 +769,7 @@ Called with the consumer lag offsets from the lag monitor.
 ```ts
 export type TKafkaLagCallback = (opts: {
     lag: Offsets;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -769,7 +783,7 @@ Called when the lag monitor fails to read lag.
 ```ts
 export type TKafkaLagErrorCallback = (opts: {
     error: Error;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -783,7 +797,7 @@ Called with each consumed message.
 ```ts
 export type TKafkaMessageCallback<KeyType = string, ValueType = string, HeaderKeyType = string, HeaderValueType = string> = (opts: {
     message: Message<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -797,7 +811,7 @@ Called after a message has been handled.
 ```ts
 export type TKafkaMessageDoneCallback<KeyType = string, ValueType = string, HeaderKeyType = string, HeaderValueType = string> = (opts: {
     message: Message<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -812,7 +826,7 @@ Called when handling fails; `message` is absent when the error is not tied to on
 export type TKafkaMessageErrorCallback<KeyType = string, ValueType = string, HeaderKeyType = string, HeaderValueType = string> = (opts: {
     error: Error;
     message?: Message<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -828,7 +842,7 @@ export type TKafkaReconnectErrorCallback = (opts: {
     error: Error;
     attempt: number;
     maxAttempts: number;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`
@@ -842,7 +856,7 @@ The stream 'error' event - falls back to `onMessageError` when unset.
 ```ts
 export type TKafkaStreamErrorCallback = (opts: {
     error: Error;
-}) => ValueOrPromise<void>;
+}) => TValueOrPromise<void>;
 ```
 
 Source: `packages/helpers/src/modules/queue/kafka/common/types/callbacks.ts`

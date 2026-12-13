@@ -1,3 +1,5 @@
+import type { Rule } from 'eslint';
+
 /** The estree node types the house rules visit - computed visitor keys, so the names stay PascalCase as ESLint needs them. */
 export class AstNodeTypes {
   static readonly NEW_EXPRESSION = 'NewExpression';
@@ -6,6 +8,13 @@ export class AstNodeTypes {
   static readonly FUNCTION_EXPRESSION = 'FunctionExpression';
   static readonly ARROW_FUNCTION_EXPRESSION = 'ArrowFunctionExpression';
   static readonly EXPORT_NAMED_DECLARATION = 'ExportNamedDeclaration';
+  static readonly EXPORT_ALL_DECLARATION = 'ExportAllDeclaration';
+  static readonly IMPORT_DECLARATION = 'ImportDeclaration';
+  static readonly IMPORT_SPECIFIER = 'ImportSpecifier';
+  static readonly IMPORT_EXPRESSION = 'ImportExpression';
+  static readonly CLASS_DECLARATION = 'ClassDeclaration';
+  static readonly CLASS_BODY = 'ClassBody';
+  static readonly INTERFACE_DECLARATION = 'TSInterfaceDeclaration';
   static readonly UNION_TYPE = 'TSUnionType';
   static readonly AWAIT_EXPRESSION = 'AwaitExpression';
   static readonly RETURN_STATEMENT = 'ReturnStatement';
@@ -15,14 +24,17 @@ export class AstNodeTypes {
   static readonly ARRAY_EXPRESSION = 'ArrayExpression';
   static readonly AS_EXPRESSION = 'TSAsExpression';
   static readonly ASSIGNMENT_EXPRESSION = 'AssignmentExpression';
+  static readonly ASSIGNMENT_PATTERN = 'AssignmentPattern';
   static readonly BINARY_EXPRESSION = 'BinaryExpression';
   static readonly CHAIN_EXPRESSION = 'ChainExpression';
+  static readonly CLASS_IMPLEMENTS = 'TSClassImplements';
   static readonly CONDITIONAL_EXPRESSION = 'ConditionalExpression';
   static readonly EMPTY_STATEMENT = 'EmptyStatement';
   static readonly EXPORT_DEFAULT_DECLARATION = 'ExportDefaultDeclaration';
   static readonly EXPORT_SPECIFIER = 'ExportSpecifier';
   static readonly EXPRESSION_STATEMENT = 'ExpressionStatement';
   static readonly IDENTIFIER = 'Identifier';
+  static readonly INTERFACE_HERITAGE = 'TSInterfaceHeritage';
   static readonly JSX_ATTRIBUTE = 'JSXAttribute';
   static readonly JSX_ELEMENT = 'JSXElement';
   static readonly JSX_EXPRESSION_CONTAINER = 'JSXExpressionContainer';
@@ -39,10 +51,12 @@ export class AstNodeTypes {
   static readonly PRIVATE_IDENTIFIER = 'PrivateIdentifier';
   static readonly PROGRAM = 'Program';
   static readonly PROPERTY = 'Property';
+  static readonly PROPERTY_DEFINITION = 'PropertyDefinition';
   static readonly SATISFIES_EXPRESSION = 'TSSatisfiesExpression';
   static readonly SEQUENCE_EXPRESSION = 'SequenceExpression';
   static readonly SPREAD_ELEMENT = 'SpreadElement';
   static readonly STATIC_BLOCK = 'StaticBlock';
+  static readonly TEMPLATE_ELEMENT = 'TemplateElement';
   static readonly TEMPLATE_LITERAL = 'TemplateLiteral';
   static readonly THIS_EXPRESSION = 'ThisExpression';
   static readonly TRY_STATEMENT = 'TryStatement';
@@ -57,8 +71,8 @@ export class AstNodeTypes {
   static readonly VARIABLE_DECLARATOR = 'VariableDeclarator';
 }
 
-/** The ESLint namespace the house rules live under: `venizia/<rule>`. */
-export const HOUSE_PLUGIN_NAMESPACE = 'venizia';
+/** The ESLint namespace the house rules live under: `@venizia/<rule>`. */
+export const HOUSE_PLUGIN_NAMESPACE = '@venizia';
 
 /** Reads an AST node without trusting its type: TypeScript nodes carry fields estree does not declare. */
 export class AstNode {
@@ -69,6 +83,11 @@ export class AstNode {
     return typeof node === 'object' && node !== null && key in node
       ? Reflect.get(node, key)
       : undefined;
+  }
+
+  /** Whether `value` is an AST node: an object with a string `type`. */
+  static isNode(value: unknown): value is Rule.Node {
+    return AstNode.getType({ node: value }) !== undefined;
   }
 
   /** The node's `type`, or `undefined` for anything that is not an AST node. */

@@ -22,7 +22,6 @@ const table = pgTable('test_entity', {
 /** Real entity (not a mock) so `this.entity.schema` resolves via the actual class. */
 class ValidateWhereFixtureEntity extends BasePostgresEntity {
   static override schema = table;
-  static override TABLE_NAME = 'test_entity';
 }
 
 /**
@@ -36,7 +35,12 @@ class TestRepository extends PersistableRepository<any> {
   }
 
   callValidateWhere(where: any, force?: boolean) {
-    return this.validateWhereCondition({ where, force, operationName: '_update' });
+    return this.validateWhereCondition({
+      where,
+      callerWhere: where,
+      force,
+      operationName: '_update',
+    });
   }
 }
 

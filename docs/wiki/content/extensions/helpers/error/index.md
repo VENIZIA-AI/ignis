@@ -27,6 +27,7 @@ The framework's `AppErrorMiddleware` catches `ApplicationError` instances and fo
 | You want to | Go to |
 |---|---|
 | Throw a one-off error with a status code | [Throw a free-form error](#throw-a-free-form-error) |
+| Throw from a `never` position, or refuse a missing capability | [Throw through the class](#throw-through-the-class) |
 | Re-throw an error you already caught and shaped | [Recognize an already-shaped error in a catch block](#recognize-an-already-shaped-error-in-a-catch-block) |
 | Wrap whatever a `catch` caught, even a string or `null` | [Wrap a caught value of any type](#wrap-a-caught-value-of-any-type) |
 | Declare a reusable, i18n-ready error once | [Catalog a reusable error](#catalog-a-reusable-error) |
@@ -35,7 +36,7 @@ The framework's `AppErrorMiddleware` catches `ApplicationError` instances and fo
 | See the exact JSON shape a client receives | [Read the error response shape](#read-the-error-response-shape) |
 | Read or rehydrate a server error in a browser app | [Consume the error response from a browser client](#consume-the-error-response-from-a-browser-client) |
 | Look up what a specific input produces | [Every shape and its output](#every-shape-and-its-output) |
-| Confirm you're checking errors the safe way | [How it works](#how-it-works) - `isApplicationError()`, never `instanceof` |
+| Confirm you're checking errors the safe way | [How it works](#how-it-works) - `ApplicationError.isApplicationError()`, never `instanceof` |
 
 ## How it works
 
@@ -68,7 +69,7 @@ The framework's `AppErrorMiddleware` catches `ApplicationError` instances and fo
 - **`error` is refused on the free-form branch (`error?: never`).** This makes `getError({ message, error: caughtError })` fail to compile, so the mistake is caught before runtime - use `cause` instead.
 
 > [!IMPORTANT]
-> **Use `isApplicationError()`, never `instanceof ApplicationError`.** There is one `ApplicationError` class, defined in `@venizia/ignis-inversion`. `helpers` re-exports it, so a browser app can raise and read the same errors the server does. But `instanceof` still fails across a package boundary: two installed copies of inversion (two versions nested by a package manager) give one source class two runtime constructors. `isApplicationError()` tests shape, not identity, so it works everywhere. The shape is an `Error` with a numeric `statusCode` and a `normalized` whose `text` is a string; a plain `Error` that only carries a `statusCode`, as an HTTP client's does, is not an `ApplicationError`.
+> **Use `ApplicationError.isApplicationError()`, never `instanceof ApplicationError`.** There is one `ApplicationError` class, defined in `@venizia/ignis-inversion`. `helpers` re-exports it, so a browser app can raise and read the same errors the server does. But `instanceof` still fails across a package boundary: two installed copies of inversion (two versions nested by a package manager) give one source class two runtime constructors. `ApplicationError.isApplicationError()` tests shape, not identity, so it works everywhere. The shape is an `Error` with a numeric `statusCode` and a `normalized` whose `text` is a string; a plain `Error` that only carries a `statusCode`, as an HTTP client's does, is not an `ApplicationError`.
 
 **Options shared by both forms**
 
@@ -81,7 +82,7 @@ The framework's `AppErrorMiddleware` catches `ApplicationError` instances and fo
 | `cause`         | `unknown`                              | The wrapped failure - reaches `Error.cause` |
 | `extra`         | `Record<string, unknown>`              | Explicit context, merged with any swept keys - and it wins on a clash                                           |
 | `transform`     | `TErrorNormalizeTransformFn`           | Builds `normalized` in place of the default |
-| `logLevel`      | `error \| emerg \| warn \| info \| debug` | The level the error handler logs this at. Defaults to `error` |
+| `logLevel`      | `error \| emerg \| warn \| info \| debug` | The level the error handler logs this at. Defaults to `warn` for a 401, 403 or 404, else `error` |
 | _anything else_ | `unknown`                              | Rides into `extra` under its own name. `getError({ message, transaction })` lands at `error.extra.transaction`  |
 
 Notes on the options:
@@ -89,7 +90,7 @@ Notes on the options:
 - `messageCode`: `message.code` and the definition's `message.code` both win over it.
 - `cause`: use it to wrap a caught error. `error` is refused on the free-form branch for exactly this case.
 - `transform`: receives `{ message: TErrorNormalized, statusCode, extra? }`. `message` is the default normalized being replaced, so `s => ({ ...s.message, text: 'x' })` amends one field.
-- `logLevel`: lower it for an expected failure (`getError({ message, statusCode: 404, logLevel: 'warn' })`), or raise it to `emerg`. It steers the server log only, never the response.
+- `logLevel`: lower it for an expected failure (`getError({ message, statusCode: 409, logLevel: 'warn' })`), or raise it to `error` or `emerg`. A 401, 403 or 404 logs at `warn` without it. It steers the server log only, never the response.
 
 > [!WARNING]
 > Spreading a definition is not the same as passing it as `error`. `getError({ error: DEF })` consumes the whole definition under one known key. `getError({ ...DEF })` hands its fields over individually. `category` and `description` are not in the consumed set, so they ride into `error.extra` under their own names. From there they reach the client response.
@@ -97,6 +98,22 @@ Notes on the options:
 > The `message`/`statusCode` half does resolve the same way, because a definition's `message` is `{ text, code, args? }`, exactly the shape the free-form input accepts. The metadata half is what leaks. Always use `{ error: DEF }`.
 
 The consumed keys are `error`, `message`, `messageCode`, `statusCode`, `messageArgs`, `cause`, `extra`, `transform`, `logLevel`, and `name`. Anything else you pass to `getError` lands in `error.extra`. That is the feature the last table row describes, and the reason the spread form is a trap.
+
+## Throw through the class
+
+`ApplicationError.throw(opts)` throws what `getError(opts)` builds. `ApplicationError.throwNotSupported({ scope, feature })` refuses a capability:
+
+```typescript
+import { ApplicationError } from '@venizia/ignis-helpers/core';
+
+ApplicationError.throwNotSupported({ scope: 'ReportStore', feature: 'transactions' });
+// 501, core.not_supported: "[ReportStore] transactions is not supported."
+```
+
+- Both return `never`.
+- Both build a plain `ApplicationError`, also when called on a subclass.
+- Neither writes a log line.
+- `CoreErrorCodes.NOT_SUPPORTED` is the code, from `@venizia/ignis-helpers/core`.
 
 ## Every shape and its output
 
@@ -195,12 +212,12 @@ throw getError({
 ### Recognize an already-shaped error in a catch block
 
 ```typescript
-import { isApplicationError } from '@venizia/ignis-helpers';
+import { ApplicationError } from '@venizia/ignis-helpers';
 
 try {
   await someOperation();
 } catch (error) {
-  if (isApplicationError(error)) {
+  if (ApplicationError.isApplicationError(error)) {
     throw error; // already shaped - surface as-is
   }
   throw getError({
@@ -236,7 +253,7 @@ The new error is built from three reads, each guarded so a throwing getter or a 
 - **`cause`.** The original value, as thrown. A thrown `undefined` leaves `cause` unset.
 
 > [!WARNING]
-> What a client reads depends on the value. A value that carries a valid HTTP status (above) keeps that status and its message: whoever threw it chose to answer with it. Any other value (a driver error, a string, an error with no status) becomes a 500 that the error middleware answers as an UNEXPECTED error: `Internal Server Error` in production, with nothing from the value in the response. Its real message (one line, control characters escaped), the original as `cause` and the stack stay in the log only. Outside production the message is shown, as for any unexpected error. To answer a client with a message you chose, build the error yourself with `getError`.
+> What a client reads depends on the value. A value that carries a valid HTTP status (above) keeps that status and its message: whoever threw it chose to answer with it. Outside the development environments (`local`, `debug`, `development`, `dev`, `sit`) a 5xx keeps the status, and its message is `Internal Server Error`. Any other value (a driver error, a string, an error with no status) becomes a 500 that the error middleware answers as an UNEXPECTED error: `Internal Server Error` in production, with nothing from the value in the response. Its real message (one line, control characters escaped), the original as `cause` and the stack stay in the log only. Outside production the message is shown, as for any unexpected error. To answer a client with a message you chose, build the error yourself with `getError`.
 
 ### Catalog a reusable error
 
@@ -302,14 +319,16 @@ const NOT_FOUND = MessageCode.build({ parts: ['core', 'user', 'not_found'] });
 | What was thrown                           | Status  | `normalized.code`                                        | `message`                                                             | `extra`                                               |
 | ----------------------------------------- | ------- | ------------------------------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------- |
 | `ZodError` (validation)                   | 422     | the first issue's `params.code`, else its raw Zod code | that issue's message; per-field list in `details.cause`               | never                                                 |
-| DB client error (SQLSTATE class 22/23/44) | 400     | `core.system_error`                                    | a fixed, safe summary - never the driver's text                       | never                                                 |
+| DB client error (SQLSTATE class 22/23/44) | 400     | a [`core.database.*` code](/references/base/middlewares#_2-postgresql-constraint-violations) | a fixed, safe summary - never the driver's text                       | never                                                 |
 | Transient DB conflict (40001/40P01)       | 409     | `database.conflict`                                    | a fixed retry message                                                 | never                                                 |
-| `getError(...)` - intentional             | its own | its own                                                | its own, with each `%{key}` filled from `normalized.args`             | when the throw site attached `extra` or unknown keys  |
+| `getError(...)` - intentional             | its own | its own                                                | its own, with each `%{key}` filled from `normalized.args`; `Internal Server Error` for a 5xx in production | when the throw site attached `extra` or unknown keys  |
 | Anything else                             | 500     | `core.system_error`                                    | `Internal Server Error` in production; the raw message in development | never                                                 |
 
 Only the intentional branch reports what the throw site wrote. The other four **replace** the message - a driver error can carry SQL, schema, and constraint names. `normalized` is built from that replacement, so it can never leak what `message` just scrubbed.
 
 `rootKey` (e.g. `new AppErrorMiddleware({ logger, rootKey: 'error' }).value()`) nests any of these under that key.
+
+A `statusCode` outside 400-599 answers 500.
 
 The handler is fail-closed on environment. It exposes `stack` and `cause` in `details` only for `Environment.DEVELOPMENT_ENVS`: `local`, `debug`, `development`, `dev`, `sit`. Everything else - including `alpha`, `staging`, a typo, or an unset `NODE_ENV` - gets the sanitized shape:
 
@@ -366,7 +385,7 @@ const processor = async (job: Job) => {
   try {
     return await handle(job);
   } catch (error) {
-    throw isApplicationError(error) ? new Error(error.toFilledText(), { cause: error }) : error;
+    throw ApplicationError.isApplicationError(error) ? new Error(error.toFilledText(), { cause: error }) : error;
   }
 };
 ```
@@ -403,10 +422,10 @@ translate(error.normalized.code, error.normalized.args);
 locally thrown one. `fromError` inverts the response the middleware emitted:
 
 ```ts
-import { fromError, isApplicationError } from '@venizia/ignis-inversion';
+import { ApplicationError, fromError } from '@venizia/ignis-inversion';
 
 const { error } = await response.json();
-throw fromError({ error }); // now an ApplicationError - isApplicationError() is true
+throw fromError({ error }); // now an ApplicationError - ApplicationError.isApplicationError() is true
 ```
 
 | Wire field   | Where it lands                                                                    |
@@ -424,7 +443,7 @@ older server actually sent. A body that is not an IGNIS error at all still yield
 a parse failure.
 
 > [!TIP]
-> Same rule here: prefer `isApplicationError()` over `instanceof ApplicationError`. See the [callout above](#how-it-works) for why - a browser app bundles its own copy of the class, so `instanceof` fails across the boundary.
+> Same rule here: prefer `ApplicationError.isApplicationError()` over `instanceof ApplicationError`. See the [callout above](#how-it-works) for why - a browser app bundles its own copy of the class, so `instanceof` fails across the boundary.
 
 **Common status codes**
 
@@ -448,8 +467,8 @@ a parse failure.
 **Files:**
 
 - [`packages/helpers/src/modules/error/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/error/index.ts) - module barrel
-- [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts) - `ErrorSchema`, `TErrorResponse` (the RESPONSE schema, for OpenAPI)
-- [`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts) - `ApplicationError` (with `fromError` and `fromUnknown`), `getError`, `fromError`, `isApplicationError`
+- [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts) - `ErrorSchema`, `TErrorOutput` (the RESPONSE schema, for OpenAPI)
+- [`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts) - `ApplicationError` (with `fromError`, `fromUnknown` and `ApplicationError.isApplicationError`), `getError`, `fromError`
 - [`packages/inversion/src/modules/error/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/common/types.ts) - `TError`, `TErrorDefinition`, `TErrorNormalized`, `TResponsedError`, `IErrorKeyRegistry`, `TRegisterErrors`
 - [`packages/inversion/src/modules/error/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/definition.ts) - `ErrorScopes`, `TErrorScope`
 - [`packages/inversion/src/modules/error/message-code.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/message-code.ts) - `MessageCode`

@@ -145,6 +145,7 @@ const createMockIOServer = () => {
     closed,
     io: {
       on: mock(() => {}),
+      off: mock(() => {}),
       adapter: mock(() => {}),
       close: mock((callback?: (error?: Error) => void) => {
         closed.push(() => {});
@@ -270,11 +271,25 @@ describe('SocketIOServerHelper | on', () => {
   test('binds the handler on the IO server', () => {
     const { helper, io } = createHelper();
 
-    const handler = () => {};
+    const received: unknown[] = [];
+    const handler = (value: unknown) => received.push(value);
 
     helper.on({ topic: 'a-topic', handler });
 
-    expect(io.on).toHaveBeenCalledWith('a-topic', handler);
+    // The bound listener is the handler in a frame of its own.
+    const call: unknown[] = io.on.mock.calls.at(-1) ?? [];
+    const [topic, listener] = call;
+    expect(topic).toBe('a-topic');
+
+    if (typeof listener !== 'function') {
+      throw getError({ message: 'no listener was bound' });
+    }
+
+    listener('payload');
+    helper.off({ topic: 'a-topic', handler });
+
+    expect(io.off).toHaveBeenCalledWith('a-topic', listener);
+    expect(received).toEqual(['payload']);
   });
 });
 
@@ -777,6 +792,25 @@ describe('SocketIOServerHelper | shutdown', () => {
 
     expect(socket.disconnect).toHaveBeenCalled();
     expect((helper.getClients() as Map<string, ISocketIOClient>).size).toBe(0);
+    expect(io.close).toHaveBeenCalledTimes(1);
+
+    for (const client of redisClients) {
+      expect(client.quit).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test('a second call resolves and closes and quits nothing again', async () => {
+    const { helper, io, redisClients } = createHelper();
+    const socket = createMockSocket('client-a');
+
+    helper.onClientConnect({ socket });
+    await authenticate({ socket });
+
+    await Promise.all([helper.shutdown(), helper.shutdown()]);
+    await helper.shutdown();
+    helpers.pop();
+
+    expect(socket.disconnect).toHaveBeenCalledTimes(1);
     expect(io.close).toHaveBeenCalledTimes(1);
 
     for (const client of redisClients) {

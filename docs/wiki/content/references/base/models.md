@@ -33,12 +33,13 @@ A `@repository` binds this model to a datasource, and the datasource auto-discov
 
 ## How it works
 
-- **Table first.** The table is a plain Drizzle table (`pgTable`, `pgSchema(...).table` or `sqliteTable`), exported so drizzle-kit sees it. `defineEntity` reads `TABLE_NAME` off it, so the name is written once.
-- **Registration.** The `@model` decorator registers the class in the framework's metadata registry, keyed by table name (resolved as `tableName` > static `TABLE_NAME` > class name).
+`@model` decoration wires a class to a Drizzle table and to Zod validation.
+
+- **Table first.** Export a plain Drizzle table (`pgTable`, `pgSchema(...).table` or `sqliteTable`) so drizzle-kit sees it. The SQL table name and schema come from this table; `@model({ name })` sets the model's name, else the class name.
+- **Registration.** `@model` registers the class in the framework's metadata registry. The key is the model name (`@model({ name })`, else the class name). `entry.table` holds the SQL `{ name, schema? }`, read once from the Drizzle table.
 - **Validation at decoration time.** It validates `settings.query.limit.default` and, when you declare an authorization principal, copies it onto the static `AUTHORIZATION_SUBJECT` property.
 - **Enrichers.** `PostgresIdEnricher.generateColumnDefs` and its siblings return column definitions you spread into the table, so common columns (id, timestamps, audit, principal) stay standardized across models.
-- **Zod on demand.** The entity generates Zod schemas from the table via `getSchema({ type })` - `'select'`, `'create'`, and `'update'` variants for validating query results, inserts, and updates.
-  - The generator is a shared lazy singleton, so there is no per-entity cost.
+- **Zod on demand.** The entity generates Zod schemas from the table via `getSchema({ type })` - `'select'`, `'create'`, and `'update'` variants for validating query results, inserts, and updates. The generator is a shared lazy singleton, so there is no per-entity cost.
 
 **Two layers**
 
@@ -157,7 +158,7 @@ See [Pagination](/references/base/filter-system/fields-order-pagination#default-
 
 ### Declare an authorization principal
 
-`settings.authorize.principal` names the model as an authorization subject. The decorator auto-populates the static `AUTHORIZATION_SUBJECT` from it.
+`settings.authorize.principal` names the model as an authorization subject. The decorator sets the static `AUTHORIZATION_SUBJECT` from it; without a principal the static is a `string` all the same, the class name.
 
 ```typescript
 @model({

@@ -1,7 +1,7 @@
 import { RelationTypes } from '@venizia/ignis-kernel';
-import type { TRelationConfig } from '@/relational/core/repositories/common';
-import type { TTableSchemaWithId } from './common';
 import type {
+  TRelationConfig,
+  TTableSchemaWithId,
   IManyRelation,
   IOneRelation,
   TRelationDefinitions,

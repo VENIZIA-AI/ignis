@@ -2,23 +2,24 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import type { Linter } from 'eslint';
 import { CodemodFiles } from './files';
+import { CliOutput } from '../../common/cli-output';
 
 const USAGE = `Usage: devz codemod async-style [paths...] [--write | --check]
 
 Applies the fixers of four house lint rules, so a repository can sweep them without a lint pass:
 
-  venizia/no-inline-await         \`expect(await f())\` becomes \`const result = await f(); expect(result)\`
-  venizia/no-return-await         \`return await f()\` becomes \`return f()\` (\`const result = await f(); return result;\` in a try)
-  venizia/no-await-new-chain      \`await new Runner(options).run()\` becomes
+  @venizia/no-inline-await         \`expect(await f())\` becomes \`const result = await f(); expect(result)\`
+  @venizia/no-return-await         \`return await f()\` becomes \`return f()\` (\`const result = await f(); return result;\` in a try)
+  @venizia/no-await-new-chain      \`await new Runner(options).run()\` becomes
                                   \`const runner = new Runner(options); await runner.run();\`
-  venizia/no-await-promise-chain  \`const x = await f().catch(() => null)\` becomes
+  @venizia/no-await-promise-chain  \`const x = await f().catch(() => null)\` becomes
                                   \`let x; try { x = await f(); } catch (error) { x = null; }\`
 
 It changes only what the fixers can change safely, and lists the rest with its file, line and rule:
 an \`await\` inside a ternary or logical operand, a loop test, an unbraced \`if\` branch, or after a call
 that may have effects; an awaited \`.then\` or \`.finally\`, a \`.catch\` whose handler has a block body or
 calls something, and an awaited chain that is not the whole initializer of a \`const\` or \`let\`; and
-every venizia/no-silent-catch finding (a handler or catch block that swallows the error), which it never
+every @venizia/no-silent-catch finding (a handler or catch block that swallows the error), which it never
 fixes: what to log is your decision.
 
   --write    write the changed files (without it, nothing is written)
@@ -28,7 +29,7 @@ fixes: what to log is your decision.
 
 With no flag it lists what would change and writes nothing. Inside a git repository it reads the
 files git knows (tracked, or untracked and not ignored), and --write refuses a file with local changes
-(changed, staged or untracked): commit or stash it first, so git can undo the codemod.`;
+(changed since staged, or untracked): commit, stash or "git add" it first, so git can undo the codemod.`;
 
 /** A usage error: nothing was read or written. */
 const USAGE_ERROR_CODE = 2;
@@ -105,7 +106,7 @@ export class AsyncStyle {
         files: ['**/*.{ts,tsx,mts,cts}'],
         languageOptions: { parser: tseslint.parser },
         linterOptions: { reportUnusedDisableDirectives: 'off' },
-        plugins: { '@typescript-eslint': tseslint.plugin as never },
+        plugins: { '@typescript-eslint': tseslint.plugin },
         rules: {
           '@typescript-eslint/no-redeclare': 'error',
           '@typescript-eslint/no-shadow': 'error',
@@ -222,7 +223,7 @@ export class AsyncStyleCommand {
     const { root, args } = opts;
 
     if (args.includes(AsyncStyleFlags.HELP) || args.includes(AsyncStyleFlags.HELP_SHORT)) {
-      console.log(USAGE);
+      CliOutput.log(USAGE);
 
       return 0;
     }
@@ -233,7 +234,7 @@ export class AsyncStyleCommand {
     const unknown = flags.filter((flag) => !AsyncStyleFlags.isValid(flag));
 
     if (unknown.length > 0) {
-      console.error(
+      CliOutput.error(
         `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
       );
 
@@ -244,7 +245,7 @@ export class AsyncStyleCommand {
     const isCheck = flags.includes(AsyncStyleFlags.CHECK);
 
     if (isWrite && isCheck) {
-      console.error(
+      CliOutput.error(
         `devz codemod: ${AsyncStyleFlags.WRITE} and ${AsyncStyleFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -259,7 +260,7 @@ export class AsyncStyleCommand {
     });
 
     if (refusal) {
-      console.error(`${refusal}\n${USAGE}`);
+      CliOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -270,7 +271,7 @@ export class AsyncStyleCommand {
       const { Linter: EslintLinter } = await import('eslint');
       linter = new EslintLinter({ cwd: root });
     } catch {
-      console.error('devz codemod: the "eslint" package is required to run the lint fixers');
+      CliOutput.error('devz codemod: the "eslint" package is required to run the lint fixers');
 
       return 1;
     }
@@ -288,7 +289,7 @@ export class AsyncStyleCommand {
       const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
 
       if (files.length === 0 && paths.length > 0) {
-        console.warn(
+        CliOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -305,7 +306,7 @@ export class AsyncStyleCommand {
 
         for (const report of result.reports) {
           reportCount += 1;
-          console.warn(
+          CliOutput.warn(
             `${shown}:${report.line}:${report.column}  ${report.ruleId ?? 'parse error'}  ${report.message}`,
           );
         }
@@ -316,15 +317,17 @@ export class AsyncStyleCommand {
 
         if (dirty?.has(file)) {
           refusedCount += 1;
-          console.warn(
-            `refused  ${shown}  has local changes (commit or stash them, then run again)`,
+          CliOutput.warn(
+            `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
           continue;
         }
 
         changedCount += 1;
         fixCount += result.fixes;
-        console.log(`${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.fixes} fix(es))`);
+        CliOutput.log(
+          `${isWrite ? 'changed' : 'would change'}  ${shown}  (${result.fixes} fix(es))`,
+        );
 
         if (isWrite) {
           writeFileSync(file, result.output);
@@ -332,13 +335,13 @@ export class AsyncStyleCommand {
       }
     }
 
-    console.log(
+    CliOutput.log(
       `devz codemod async-style: ${changedCount} file(s) ${isWrite ? 'changed' : 'would change'}, ${fixCount} fix(es) ${isWrite ? 'applied' : 'would be applied'}, ${reportCount} left unfixed` +
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
     if (!isWrite && changedCount > 0) {
-      console.log(`Nothing was written. Run again with ${AsyncStyleFlags.WRITE} to apply.`);
+      CliOutput.log(`Nothing was written. Run again with ${AsyncStyleFlags.WRITE} to apply.`);
     }
 
     if (isWrite && refusedCount > 0) {

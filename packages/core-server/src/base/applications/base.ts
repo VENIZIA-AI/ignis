@@ -1,6 +1,6 @@
 import { ScopeFilterUtility } from '@venizia/ignis-connectors';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
+import { BindingKeys, BindingNamespaces, CoreBindings } from '@venizia/ignis-kernel';
 import { EnvironmentKeys } from '@/common/environments';
 import { RequestTrackerComponent } from '@/components';
 import { GrpcComponent } from '@/components/controller/grpc';
@@ -9,29 +9,28 @@ import {
   BindingValueTypes,
   BootSequence,
   MetadataRegistry,
-  RequestContextRegistry,
 } from '@venizia/ignis-kernel';
 import type { ILogger } from '@venizia/ignis-helpers/core';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type {
   ISecretHydrateEntry,
   ISecretRotatable,
   ISecretsHelper,
-  ISecretsRegistration,
+  TSecretsRegistration,
 } from '@venizia/ignis-helpers';
-import { ParseUtility, getError } from '@venizia/ignis-helpers/core';
+import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import { DEFAULT_TEMPORAL_TZ } from '@venizia/ignis-helpers/temporal';
 import {
-  applicationEnvironment,
+  AppEnvs,
   SecretsHelperFactory,
   PerformanceUtility,
   Environment,
   SecretProviders,
 } from '@venizia/ignis-helpers';
-import { contextStorage, tryGetContext } from 'hono/context-storage';
+import { RequestFrameMiddleware } from '../execution';
 import { AppErrorMiddleware, EmojiFaviconMiddleware } from '../middlewares';
-import { serveStatic } from 'hono/bun';
+import { serveStatic } from '@hono/bun';
 import { ServerLoggerStartup } from './common';
 import { ServerBootSteps } from './boot-steps';
 import { ServerApplication } from './server';
@@ -92,7 +91,7 @@ const selectSecretEnvKeys = (opts: {
  */
 export abstract class BaseApplication extends ServerApplication implements IRestApplication {
   protected secretsProvider?: ISecretsHelper;
-  protected secretsRegistration?: ISecretsRegistration;
+  protected secretsRegistration?: TSecretsRegistration;
 
   protected normalizePath(...segments: string[]): string {
     const joined = segments.join('/').replace(/\/+/g, '/').replace(/\/$/, '');
@@ -141,7 +140,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
             continue;
           }
 
-          const metadata = MetadataRegistry.getInstance().getControllerMetadata({ target });
+          const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
           if (metadata?.transport !== ControllerTransports.GRPC) {
             continue;
@@ -159,7 +158,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     });
   }
 
-  registerSecrets(): ValueOrPromise<ISecretsRegistration> {
+  registerSecrets(): TValueOrPromise<TSecretsRegistration> {
     return { provider: SecretProviders.SYSTEM_ENVS };
   }
 
@@ -247,7 +246,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
   /** Applies each hydrate entry in declaration order; paths that resolve empty while declaring an expectation are collected in `emptyHydrations` rather than failing here. */
   protected async hydrateSecretEntries(opts: {
     provider: ISecretsHelper;
-    registration: ISecretsRegistration;
+    registration: TSecretsRegistration;
     emptyHydrations: string[];
     logger: ILogger;
   }): Promise<void> {
@@ -288,7 +287,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
       process.env[key] = value;
     }
 
-    applicationEnvironment.merge({ envs: merged });
+    AppEnvs.merge({ envs: merged });
 
     return merged;
   }
@@ -314,7 +313,10 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     }
 
     for (const entry of registration.lease) {
-      const instance = this.get<ISecretRotatable>({ key: entry.key, isOptional: true });
+      const instance = this.get({
+        key: BindingKeys.build<ISecretRotatable>({ key: entry.key }),
+        isOptional: true,
+      });
 
       if (instance && typeof instance.onSecretRotated === 'function') {
         provider.registerRotatable({ key: entry.key, target: instance });
@@ -352,7 +354,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
   protected printStartUpInfo(opts: { scope: string }) {
     const { scope } = opts;
     const read = (key: string, fallback: string): string =>
-      ParseUtility.blankToUndefined({ input: process.env[key] }) ?? fallback;
+      Parser.blankToUndefined({ input: process.env[key] }) ?? fallback;
     const divider = '------------------------------------------------------------------------';
 
     this.logger.for(scope).info(divider);
@@ -401,16 +403,13 @@ export abstract class BaseApplication extends ServerApplication implements IRest
       task: async () => {
         const server = this.getServer();
 
+        // First of all: every request starts in its own frame. Without it, what runs ahead would keep the frame the
+        // server was started in, which `Bun.serve` carries into each request.
+        server.use(RequestFrameMiddleware.create());
+        // A request sent straight to the root router, as a test does, skips the server's middleware.
+        this.getRootRouter().use(RequestFrameMiddleware.create());
+
         await super.registerDefaultMiddlewares();
-
-        // Always installed, not only under `asyncContext.enable`: `tryGetContext()` answers "no context"
-        // without a store, and a `contextStorage()` the application registered itself stays visible to
-        // the enrichers. Inside a method body because every package declares `sideEffects: false`.
-        RequestContextRegistry.setResolver({ resolver: () => tryGetContext() });
-
-        if (this.configs.asyncContext?.enable) {
-          server.use(contextStorage());
-        }
 
         // Request-body parsing and the access log; the request id it reads is already installed
         // above (also works around the Bun + Hono body-parsing bug: https://github.com/honojs/middleware/issues/81).
@@ -421,18 +420,20 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     });
   }
 
-  /** Lives here rather than on `AbstractApplication` - `applicationEnvironment` reads `process.env` at module load, so a kernel-pure ancestor cannot carry it; this is the layer that already depends on it. */
+  /** Lives here rather than on `AbstractApplication` - `AppEnvs` reads `process.env` at module load, so a kernel-pure ancestor cannot carry it; this is the layer that already depends on it. */
   protected validateEnvs() {
     const t = performance.now();
-    const envKeys = applicationEnvironment.keys();
+    const envKeys = AppEnvs.keys();
 
     // Permissive by DEFAULT: a name a host leaves empty is the host's business, and an empty value
     // already falls back to `defaultValue` at read time, so refusing to boot over one fights the
-    // reader rather than helping it. Set ALLOW_EMPTY_ENV_VALUE to `false` or `0` to turn the check
-    // on. Read once rather than per key, and a blank value reads as unset - the same rule every
-    // other env read follows.
-    const configured = ParseUtility.blankToUndefined({ input: process.env.ALLOW_EMPTY_ENV_VALUE });
-    const allowsEmpty = configured === undefined || ParseUtility.toBoolean({ input: configured });
+    // reader rather than helping it. Set ALLOW_EMPTY_ENV_VALUE to a false word (see
+    // `Parser.toBoolean`) to turn the check on; a value that is no boolean word stops the boot.
+    // Read once rather than per key, and a blank value reads as unset, as every other env read does.
+    const configured = Parser.blankToUndefined({ input: process.env.ALLOW_EMPTY_ENV_VALUE });
+    const allowsEmpty =
+      configured === undefined ||
+      Parser.toBoolean({ input: configured, name: 'ALLOW_EMPTY_ENV_VALUE' });
 
     this.logger
       .for(this.initialize.name)
@@ -454,7 +455,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     }
 
     for (const argKey of envKeys) {
-      const argValue = applicationEnvironment.get(argKey);
+      const argValue = AppEnvs.get(argKey);
 
       if (!ObjectUtility.isEmpty({ value: argValue })) {
         continue;
@@ -529,9 +530,6 @@ export abstract class BaseApplication extends ServerApplication implements IRest
    * silent at runtime and opposite: a search-backed model returns too many rows, a context-less one none.
    */
   protected validateScopeFilterSupport(): void {
-    ScopeFilterUtility.assertScopeFilterSupported({
-      asyncContextEnabled: this.configs.asyncContext?.enable ?? false,
-      logger: this.logger,
-    });
+    ScopeFilterUtility.assertScopeFilterSupported({ logger: this.logger });
   }
 }

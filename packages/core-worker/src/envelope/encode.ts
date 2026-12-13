@@ -1,5 +1,4 @@
-import type { ApplicationError } from '@venizia/ignis-helpers/core';
-import { fromError, getError, isApplicationError } from '@venizia/ignis-helpers/core';
+import { fromError, getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { IBffErrorEnvelope, IBffRequestEnvelope, IBffResponseEnvelope } from './common';
 
@@ -115,7 +114,7 @@ export class BffEnvelope {
    */
   static encodeError(opts: { id: string; error: unknown }): IBffErrorEnvelope {
     const { id, error } = opts;
-    const applicationError = isApplicationError(error)
+    const applicationError = ApplicationError.isApplicationError(error)
       ? error
       : getError({
           statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
@@ -135,6 +134,7 @@ export class BffEnvelope {
 
   static decodeError(opts: { envelope: IBffErrorEnvelope }): ApplicationError {
     const { envelope } = opts;
+    const { args } = envelope.error;
 
     return fromError({
       error: {
@@ -142,7 +142,7 @@ export class BffEnvelope {
         normalized: {
           text: envelope.error.text,
           code: envelope.error.code,
-          args: envelope.error.args as Record<string, unknown> | undefined,
+          args: Parser.isPlainRecord(args) ? args : undefined,
         },
       },
     });

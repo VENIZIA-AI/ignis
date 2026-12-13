@@ -5,12 +5,16 @@ import type { TNullable } from '@venizia/ignis-helpers/common';
 import type { IExtraOptions, TFindOneOptions, TFindOptions, TFindRangeOptions } from './options';
 import type { TCount, TDataWithRange } from './results';
 
+/** The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs. */
+export interface IBaseRepository {
+  dataSource: DataSourceRoot;
+}
+
 /**
  * Base repository interface shared by every engine - engine-specific accessors (postgres's
  * `getEntitySchema()`/`getConnector()`) stay on the connector's own repository tier.
  */
-export interface IRepository {
-  dataSource: DataSourceRoot;
+export interface IRepository extends IBaseRepository {
   entity: AbstractEntity;
   getEntity(): AbstractEntity;
 }
@@ -19,7 +23,7 @@ export interface IRepository {
 export interface IReadableRepository<
   TDataObject extends object = object,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IBaseRepository {
   count(opts: { where: TWhere<TDataObject>; options?: ExtraOptions }): Promise<TCount>;
   existsWith(opts: { where: TWhere<TDataObject>; options?: ExtraOptions }): Promise<boolean>;
 
@@ -50,7 +54,7 @@ export interface ICreatableRepository<
   TDataObject extends object = object,
   TPersistObject extends object = TDataObject,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IBaseRepository {
   create(opts: {
     data: TPersistObject;
     options: ExtraOptions & { shouldReturn: false };
@@ -77,7 +81,7 @@ export interface IUpdatableRepository<
   TDataObject extends object = object,
   TPersistObject extends object = TDataObject,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IBaseRepository {
   updateById(opts: {
     id: IdType;
     data: Partial<TPersistObject>;
@@ -107,7 +111,7 @@ export interface IUpdatableRepository<
 export interface IDeletableRepository<
   TDataObject extends object = object,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IBaseRepository {
   deleteById(opts: {
     id: IdType;
     options: ExtraOptions & { shouldReturn: false };
@@ -133,7 +137,7 @@ export interface IDeletableRepository<
 export interface IRestorableRepository<
   TDataObject extends object = object,
   ExtraOptions extends IExtraOptions = IExtraOptions,
-> extends IRepository {
+> extends IBaseRepository {
   restoreById<R = TDataObject>(opts: {
     id: IdType;
     options?: ExtraOptions & { shouldReturn?: boolean };
@@ -152,6 +156,7 @@ export interface IPersistableRepository<
   ExtraOptions extends IExtraOptions = IExtraOptions,
 >
   extends
+    IRepository,
     IReadableRepository<TDataObject, ExtraOptions>,
     ICreatableRepository<TDataObject, TPersistObject, ExtraOptions>,
     IUpdatableRepository<TDataObject, TPersistObject, ExtraOptions>,

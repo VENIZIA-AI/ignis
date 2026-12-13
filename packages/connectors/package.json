@@ -1,6 +1,6 @@
 {
   "name": "@venizia/ignis-connectors",
-  "version": "0.4.8",
+  "version": "0.5.0-31",
   "description": "Datasource and repository connectors for the IGNIS framework: the engine-neutral relational and search tiers, plus Postgres, SQLite, PGlite, Typesense and Meilisearch behind sub-paths.",
   "license": "MIT",
   "repository": {
@@ -27,10 +27,6 @@
     "./http": {
       "types": "./dist/esm/http/index.d.ts",
       "default": "./dist/esm/http/index.js"
-    },
-    "./raw-sql": {
-      "types": "./dist/esm/raw-sql/index.d.ts",
-      "default": "./dist/esm/raw-sql/index.js"
     },
     "./relational": {
       "types": "./dist/esm/relational/core/index.d.ts",
@@ -114,15 +110,15 @@
     "typescript": "catalog:"
   },
   "peerDependencies": {
-    "@electric-sql/pglite": "^0.5.10",
+    "@electric-sql/pglite": "^0.5.10 || ^0.6.1",
     "@hono/zod-openapi": "^1.6.3",
     "@libsql/client": "^0.17.4",
     "drizzle-orm": "^0.45.4",
     "drizzle-zod": "^0.8.3",
-    "hono": "^4.13.13",
-    "meilisearch": "^0.62.0",
+    "hono": "^5.0.1",
+    "meilisearch": "^0.62.0 || ^0.63.0 || ^0.64.0",
     "pg": "^8.23.1",
-    "postgres": "^3.4.9",
+    "postgres": "^4.3.0",
     "typesense": "^3.2.0"
   },
   "peerDependenciesMeta": {

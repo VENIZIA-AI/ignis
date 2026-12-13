@@ -4,7 +4,7 @@ import { BaseApplication } from '@/base/applications';
 import { PGlite } from '@electric-sql/pglite';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AbstractDataSource,
@@ -15,7 +15,11 @@ import {
   type IApplicationInfo,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { afterEach, describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
+
+// A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
+// threshold: up to 7.9 s here, in a parallel run on a small runner.
+setDefaultTimeout(30_000);
 
 @datasource({ driver: PGliteDriver, autoDiscovery: false })
 class StopProbeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema, {}, PGlite> {
@@ -29,13 +33,13 @@ class StopProbeDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchem
     this.client = client;
   }
 
-  override getConnectionString(): ValueOrPromise<string> {
+  override getConnectionString(): TValueOrPromise<string> {
     return 'pglite://memory';
   }
 }
 
 class StopApplication extends BaseApplication {
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'stop-app', version: '0.0.0', description: 'Datasource shutdown probe' };
   }
 
@@ -49,8 +53,8 @@ class StopApplication extends BaseApplication {
   setupMiddlewares(): void {}
 
   getProbeClient(): PGlite {
-    return this.get<StopProbeDataSource>({
-      key: BindingKeys.build({
+    return this.get({
+      key: BindingKeys.build<StopProbeDataSource>({
         namespace: BindingNamespaces.DATASOURCE,
         key: StopProbeDataSource.name,
       }),

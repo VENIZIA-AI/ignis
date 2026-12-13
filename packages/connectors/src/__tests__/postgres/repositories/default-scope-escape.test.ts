@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { PgDialect } from 'drizzle-orm/pg-core';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { TWhere } from '@venizia/ignis-kernel';
-import { PostgresFilterBuilder } from '@/relational/postgres/repositories/dialect/filter';
+import { PostgresFilterBuilder } from '@/relational/postgres/query/filter';
 
 /**
  * A `@model` `settings.query.filter` is a SCOPE (soft-delete, tenant, ownership): a caller filter may only

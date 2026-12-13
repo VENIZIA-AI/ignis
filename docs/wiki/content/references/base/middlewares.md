@@ -43,6 +43,11 @@ Before reading this document, you should understand:
 protected async registerDefaultMiddlewares() {
   const server = this.getServer();
 
+  // First of all, from BaseApplication: the request frame. Everything that follows runs inside it.
+  server.use(RequestFrameMiddleware.create());
+  // The root router too, for a request sent straight to it. Through the server it keeps the frame above.
+  this.getRootRouter().use(RequestFrameMiddleware.create());
+
   // The kernel's five, from RestApplication.registerDefaultMiddlewares():
   // 0. CORS - first of all, so a 413 or a 400 the framework answers itself still carries the
   // headers. Only when configs.middlewares.cors is set and enable !== false.
@@ -64,25 +69,19 @@ protected async registerDefaultMiddlewares() {
   server.onError(new AppErrorMiddleware({ logger, rootKey }).value());
 
   // 4. Not-found handler
-  server.notFound(notFoundHandler({ logger }));
+  server.notFound(notFoundHandler());
 
   // Then what only a listening server adds:
-  // 5. Async context storage (if enabled)
-  if (this.configs.asyncContext?.enable) {
-    server.use(contextStorage());
-  }
-
-  // 6. RequestTrackerComponent (RequestSpyMiddleware; the requestId it reads is already installed)
+  // 5. RequestTrackerComponent (RequestSpyMiddleware; the requestId it reads is already installed)
   this.component(RequestTrackerComponent);
 
-  // 7. Emoji favicon
+  // 6. Emoji favicon
   server.use(EmojiFaviconMiddleware.create({ icon: this.configs.favicon ?? '🔥' }));
 }
 ```
 
 Steps 0 to 4 live on the kernel's `RestApplication`, so a browser Worker answers with the same
-envelope. `BaseApplication` calls `super.registerDefaultMiddlewares()` first, then adds steps 5 to
-7.
+envelope. `BaseApplication` mounts the request frame, calls `super.registerDefaultMiddlewares()`, then adds steps 5 and 6.
 
 > [!NOTE]
 > `configs.middlewares.cors` and `configs.middlewares.bodyLimit` are the `IMiddlewareConfigs` keys the framework installs by itself - see [CORS](#cors-configs-middlewares-cors) and [Body limit](#body-limit-configs-middlewares-bodylimit) below. Every other key in `IMiddlewareConfigs` is a shape for your own `setupMiddlewares()` to read; the framework does not wire it.
@@ -219,6 +218,8 @@ const application = new MyApplication({
 
 ### A route's own limit
 
+A route that reads its body itself, as it arrives, carries `BodyLimits.stream()`: the default limit steps aside and the request spy does not read the body. The marker limits nothing, so the route must bound what it reads; every gRPC route uses it and bounds each message (`limits.messageSize`). As with `BodyLimits.route`, the marker counts for every handler matched on the request: a route of yours on the same path loses the default limit too.
+
 An upload or an import that takes bodies over the default puts `BodyLimits.route({ maxSize })` in the route's `middleware`. The default limit stands aside for that route, and this one answers instead - larger or smaller than the default, declared length or chunked.
 
 ```typescript
@@ -236,6 +237,10 @@ this.defineRoute({
 Raise `configs.server.maxRequestBodySize` to at least the largest route limit: Bun's own limit (default 128 MiB) answers first when it is lower. The static-asset upload route sets its own limit from `extra.maxBytes`, see [the upload route](/extensions/components/static-asset/api).
 
 Over the limit, and with no `onError`, the request answers `413` with `core.request.body_too_large` (`RequestErrors.BODY_TOO_LARGE`). Every other `IMiddlewareConfigs` key - `compress`, `csrf`, `ipRestriction` - is a type only; wire it yourself in `setupMiddlewares()`, as in [User-Defined Middlewares](#user-defined-middlewares).
+
+## Method not allowed
+
+`RestApplication.registerDefaultMiddlewares()` always installs Hono's `hono/method-not-allowed` after the body limit. A path that exists only under another method answers `405` with an `Allow` header and the same JSON error envelope as the `404`; a path no route serves stays `404`. There is no option to switch it off.
 
 > [!WARNING]
 > `extra.maxBytes` on a static-asset upload route bounds a declared `Content-Length` early, and the route now also carries its own body limit (`maxFiles` files of `maxBytes` plus multipart framing), so a chunked request with none is counted too. Raise `configs.server.maxRequestBodySize` above the largest limit, or Bun's own limit (default 128 MiB) answers `413` first, with no IGNIS envelope and no `core.request.body_too_large` code. A route that streams a body through is held to the 5 MiB default: give it `BodyLimits.route({ maxSize })`, or `enable: false` for an application that must not limit.
@@ -265,8 +270,9 @@ browser-pure parent `BaseAppErrorMiddleware` is exported, and takes the same opt
 ### Signature
 
 `AppErrorMiddleware` extends `BaseAppErrorMiddleware` and overrides nothing. It exists to supply
-the two host reads as defaults: the ambient environment name through `Environment.ambient`, and
-`ErrorPrettier` as the log formatter. Neither can live in the kernel.
+the host reads as defaults: the ambient environment name through `Environment.ambient`,
+`ErrorPrettier` as the log formatter, and the URL a log line names for a native gRPC call. None can
+live in the kernel.
 
 ```typescript
 class AppErrorMiddleware extends BaseAppErrorMiddleware {
@@ -292,6 +298,18 @@ class AppErrorMiddleware extends BaseAppErrorMiddleware {
 
 `value(): ErrorHandler` comes from `BaseAppErrorMiddleware`, which extends `BaseHelper` and
 implements `IProvider<ErrorHandler>`.
+
+### Log level
+
+Each failed request is logged once.
+
+| Failure | Level |
+|---------|-------|
+| the error sets `logLevel` | that level |
+| 401, 403 or 404 thrown with `getError` or `HTTPException` | `warn` |
+| any other, a 5xx or an error of another library included | `error` |
+
+An alert that counts `error` lines for refused requests must count `warn` lines too, or the throw site sets `logLevel: 'error'`.
 
 ### Error Handling Logic
 
@@ -344,6 +362,22 @@ z.string().refine(isEmail, {
 #### 2. PostgreSQL Constraint Violations
 
 Database errors in SQLSTATE class `22` (data exception), `23` (integrity constraint), and `44` (WITH CHECK OPTION violation) are detected by class. They return HTTP `400 Bad Request`. A known code uses its specific message; any other in-class code uses `"Invalid database request"` as a fallback.
+
+`normalized.code` tells a client what went wrong, so it can show its own translated text:
+
+| SQLSTATE | `normalized.code` |
+|---|---|
+| `22001` | `core.database.string_too_long` |
+| `22003` | `core.database.numeric_out_of_range` |
+| `22P02` | `core.database.invalid_text_representation` |
+| `23502` | `core.database.not_null_violation` |
+| `23503` | `core.database.foreign_key_violation` |
+| `23505` | `core.database.unique_violation` |
+| `23514` | `core.database.check_violation` |
+| any other class `22` | `core.database.invalid_input` |
+| any other class `23`, and class `44` | `core.database.constraint_violation` |
+
+Compare with `DatabaseErrorCodes` from `@venizia/ignis`. The code names no table, column or value. A typed error you throw with the driver error as `cause` keeps your own code.
 
 Codes with a specific message, by class:
 
@@ -431,7 +465,7 @@ In **production** the message is the base message only - `Detail:`/`Table:`/`Con
 
 #### 3. Generic Errors
 
-All other errors use the `statusCode` property from the error if present, otherwise default to HTTP `500 Internal Server Error`. A Hono `HTTPException` - thrown by `@hono/zod-openapi`'s own request validator, or by your own code - carries its status on `.status`, not `.statusCode`; the handler reads that too, so a validator's or your own `HTTPException` with a 4xx status renders as that status and keeps its own message, sanitized environment or not. A 5xx `HTTPException` stays an unexpected `500` whose message never reaches the client, the same as any other unclassified error.
+All other errors use the `statusCode` property from the error when it is an integer from 400 to 599, otherwise HTTP `500 Internal Server Error`. In production, as defined below, a 5xx keeps its status and `normalized.code`, and its message is `Internal Server Error` with empty `args`; the thrown message stays in the log. A Hono `HTTPException` - thrown by `@hono/zod-openapi`'s own request validator, or by your own code - carries its status on `.status`, not `.statusCode`; the handler reads that too, so a validator's or your own `HTTPException` with a 4xx status renders as that status and keeps its own message, sanitized environment or not. A 5xx `HTTPException` stays an unexpected `500` whose message never reaches the client, the same as any other unclassified error.
 
 ### Response Format
 
@@ -516,14 +550,14 @@ you.
 ### Signature
 
 ```typescript
-function notFoundHandler(opts: {
-  logger?: ILogger;
-}): NotFoundHandler
+function notFoundHandler(): NotFoundHandler
+
+function notFoundLogger(opts: { logger?: ILogger }): MiddlewareHandler
 ```
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `logger` | `ILogger \| undefined` | Logger instance (defaults to `console`) |
+| `logger` | `ILogger \| undefined` | `notFoundLogger` only: the logger (defaults to `console`) |
 
 ### Response Format
 
@@ -537,7 +571,7 @@ function notFoundHandler(opts: {
 }
 ```
 
-The handler logs the 404 at warn level with the request ID, path, and full URL. An unrouted path is a
+The handler only answers. `notFoundLogger` logs a final 404 at warn level with the request ID, path, and full URL; install it before any middleware that may replace the 404 (a 405), so one request leaves one line. An unrouted path is a
 client mistake, not a server fault - alerting tuned to error level should not fire on it.
 
 
@@ -714,7 +748,6 @@ Several middleware behaviors are configured through `IApplicationConfigs`:
 interface IApplicationConfigs {
   favicon?: string;                    // Emoji for EmojiFaviconMiddleware.create (default: '🔥')
   error?: { rootKey?: string; environment?: string }; // Root key wrapper for AppErrorMiddleware; ambient environment name
-  asyncContext?: { enable: boolean };  // Enable Hono contextStorage() middleware (default: true on BaseApplication, false on Rest and Worker)
   middlewares?: IMiddlewareConfigs;    // Only bodyLimit is installed by the framework - see Body limit
   // ...
 }
@@ -765,16 +798,16 @@ interface IBaseMiddlewareOptions {
 
 ## Creating Custom Middleware
 
-IGNIS uses Hono's middleware system. Create custom middleware using the `createMiddleware` factory from `hono/factory`.
+IGNIS uses Hono's middleware system. Create custom middleware using the `defineMiddleware` factory from `hono/handler`.
 
 ### Basic Middleware
 
 ```typescript
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono';
 
 export const myMiddleware = (): MiddlewareHandler => {
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     // Before request handling
     console.log('Before:', context.req.path);
 
@@ -797,7 +830,7 @@ interface MyMiddlewareOptions {
 export const myMiddleware = (opts: MyMiddlewareOptions): MiddlewareHandler => {
   const { enabled, prefix = 'LOG' } = opts;
 
-  return createMiddleware(async (context, next) => {
+  return defineMiddleware(async (context, next) => {
     if (enabled) {
       console.log(`[${prefix}]`, context.req.path);
     }
@@ -813,7 +846,7 @@ For middleware requiring dependency injection, implement `IProvider<MiddlewareHa
 ```typescript
 import { BaseHelper } from '@venizia/ignis-helpers';
 import { IProvider } from '@venizia/ignis-inversion';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono';
 
 export class MyMiddleware extends BaseHelper implements IProvider<MiddlewareHandler> {
@@ -822,7 +855,7 @@ export class MyMiddleware extends BaseHelper implements IProvider<MiddlewareHand
   }
 
   value(): MiddlewareHandler {
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
       this.logger.info('Processing request:', context.req.path);
       await next();
     });
@@ -835,13 +868,13 @@ Register it with `.toProvider()` (the same pattern `RequestTrackerComponent` use
 ```typescript
 export class MyApplication extends BaseApplication {
   preConfigure() {
-    this.bind({ key: 'middlewares.MyMiddleware' })
+    this.bind({ key: BindingKeys.build<unknown>({ key: 'middlewares.MyMiddleware' }) })
       .toProvider(MyMiddleware)
       .setScope(BindingScopes.SINGLETON);
   }
 
   async setupMiddlewares() {
-    const myMiddleware = this.get<MiddlewareHandler>({ key: 'middlewares.MyMiddleware' });
+    const myMiddleware = this.get({ key: BindingKeys.build<MiddlewareHandler>({ key: 'middlewares.MyMiddleware' }) });
     this.getServer().use(myMiddleware);
   }
 }

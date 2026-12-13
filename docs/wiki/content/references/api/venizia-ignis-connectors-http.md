@@ -5,9 +5,9 @@ description: "Every export of @venizia/ignis-connectors/http, from the built dec
 
 # `@venizia/ignis-connectors/http`
 
-> Generated from the built declarations by `vulcan x atlas api gen` - do not edit.
+> Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-20 exports, 20 with TSDoc. 3 more are re-exported from other entries (listed at the end).
+16 exports, 16 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
 ## `HttpDataSource`
 
@@ -19,11 +19,9 @@ Reads an IGNIS REST server through the repository contract. Targets IGNIS, not a
 export declare class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     name: string;
     settings: IHttpDataSourceSettings;
-    schema: never;
+    schema: {};
     /** Normalised once: every request copies these, never re-parses `settings.headers`. */
-    protected configuredHeaders: Array<[string, string]>;
-    /** Decided once: a relative baseUrl (`/api`) is resolved against the page origin on every request. */
-    protected isRelativeBaseUrl: boolean;
+    protected configuredHeaders: Headers;
     constructor(opts: IHttpDataSourceSettings & {
         name?: string;
     });
@@ -37,28 +35,19 @@ export declare class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettin
     /** Re-run on every send, so a header the app changed since the last request is the one sent. */
     protected resolveHeaders(opts: {
         context: IHttpRequestContext;
-    }): Array<[string, string]>;
+    }): Headers;
     protected buildHeaders(opts: {
         token?: IAuthToken;
-        requestHeaders?: Array<[string, string]>;
+        requestHeaders?: Headers;
         isJsonBody?: boolean;
         isFormDataBody?: boolean;
     }): Headers;
-    /** The browser global `location` is not declared for a server build, so it is probed, not assumed. */
-    protected resolveLocationOrigin(): string | undefined;
-    /** The path as an error message quotes it: cut at 200 characters, with an ellipsis. */
-    protected static toEchoedPath(opts: {
-        path: string;
-    }): string;
-    /** The request paths name a place under the base path, so none may be a dot segment, hide one, or carry a separator the URL parser would read differently from a server. */
-    protected assertPathsStayUnderBase(opts: {
-        paths: Array<string>;
-    }): void;
-    /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
-    protected assertUnderBase(opts: {
-        url: URL;
-        origin?: string;
-    }): void;
+    /**
+     * One query parameter through the helpers' encoder: a `null`, an `undefined` and an empty array leave the pair out, a list of
+     * primitives repeats its key, an object (or a list holding one) is ONE JSON parameter, the filter wire. A value that cannot
+     * be written (a bigint in an object) is a 400 naming the parameter.
+     */
+    private writeQueryParameter;
     buildUrl(opts: {
         paths: Array<string>;
         query?: Record<string, unknown>;
@@ -139,11 +128,9 @@ Source: `packages/connectors/src/http/datasource.ts`
 What a read expects back: LIST (a bare array or the `{ count, data }` envelope) or ONE (a single record, never unwrapped).
 
 ```ts
-export declare class HttpReadShapes {
+export declare class HttpReadShapes extends ConstClass {
     static readonly LIST = "list";
     static readonly ONE = "one";
-    static readonly SCHEME_SET: Set<string>;
-    static isValid(value: string): boolean;
 }
 ```
 
@@ -160,29 +147,19 @@ defaults. There is no `createAll`: the IGNIS REST contract has no bulk-create ro
 ```ts
 export declare class HttpRepository<E extends object = object, P extends object = Partial<E>> implements IReadableRepository<E, THttpRepositoryOptions>, IUpdatableRepository<E, P, THttpRepositoryOptions>, IDeletableRepository<E, THttpRepositoryOptions> {
     dataSource: HttpDataSource;
-    entity: AbstractEntity;
     protected resource: string;
-    /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
-    protected countPath?: string;
-    /** The segment after the resource that names the IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
-    protected findOnePath?: string;
+    /** The route segments after the resource. */
+    protected paths: THttpRepositoryPaths & {
+        search: string;
+    };
     /** The page size `find` asks for when its filter names no limit. Absent, the server's own default applies. */
     protected defaultLimit?: number;
-    /**
-     * The segment after the resource that names the IGNIS search route.
-     *
-     * @default 'search'
-     */
-    protected searchPath: string;
     constructor(opts: {
         dataSource: HttpDataSource;
         resource: string;
-        countPath?: string;
-        findOnePath?: string;
+        paths?: THttpRepositoryPaths;
         defaultLimit?: number;
-        searchPath?: string;
     });
-    getEntity(): AbstractEntity;
     /**
      * The query string of a read: the caller's extra `query` with the call's own `params` (`filter`,
      * `where`) over it. `method` names the repository verb, so a subclass can reshape one route - a
@@ -197,7 +174,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
     protected resolveFindFilter(opts: {
         filter?: TFilter<E>;
     }): TFilter<E>;
-    /** `<resource>/<searchPath>`; override to move the route. */
+    /** `<resource>/<paths.search>`; override to move the route. */
     protected getSearchPaths(): Array<string>;
     /** No header and an unreadable one (`/*`) have different fixes, so different messages. */
     protected getMissingTotalError(opts: {
@@ -205,7 +182,7 @@ export declare class HttpRepository<E extends object = object, P extends object 
         contentRange?: string;
         noHeader: string;
     }): import("@venizia/ignis-inversion").ApplicationError;
-    /** From `Content-Range`, or `countPath`. No total throws rather than reporting the page size. */
+    /** From `Content-Range`, or `paths.count`. No total throws rather than reporting the page size. */
     count(opts: {
         where: TWhere<E>;
         query?: THttpExtraQuery;
@@ -309,6 +286,31 @@ export declare class HttpRepository<E extends object = object, P extends object 
     }): TCount & {
         data: R | null;
     };
+    /**
+     * A route that is not CRUD (`POST auth/sign-up`, `POST auth/forgot-password/request`), called through the data source and
+     * the repository's error mapping: a status that is not 2xx throws as every repository call does. `method` is POST unless
+     * given; `paths` are written in full, as the data source takes them.
+     *
+     * With a `schema` the answer is parsed and the call returns the parsed data, typed by the schema (`z.output`); an answer the
+     * schema refuses throws a `FetchSchemaError` (502) that names paths and rules, never the value. Without a `schema` the call
+     * returns nothing: the answer is not returned, so it is not typed either, and a body must be empty or JSON (a non-JSON `OK` is a 502, as for `write`). There is no type argument to write.
+     */
+    protected execute(opts: {
+        paths: Array<string>;
+        method?: THttpMethod;
+        body?: THttpBody;
+        query?: THttpExtraQuery;
+        schema?: undefined;
+        options?: THttpRepositoryOptions;
+    }): Promise<void>;
+    protected execute<S extends z.ZodType>(opts: {
+        paths: Array<string>;
+        method?: THttpMethod;
+        body?: THttpBody;
+        query?: THttpExtraQuery;
+        schema: S;
+        options?: THttpRepositoryOptions;
+    }): Promise<z.output<S>>;
     /** POST `/<resource>`. */
     create<R = E>(opts: {
         data: P;
@@ -410,22 +412,12 @@ export declare class HttpRepository<E extends object = object, P extends object 
         data: unknown;
     }>;
 }
-```
 
-Source: `packages/connectors/src/http/repository.ts`
-
-## `HttpResourceEntity`
-
-*class*
-
-A remote resource has a name but no local schema.
-
-```ts
-export declare class HttpResourceEntity extends AbstractEntity {
-    getSchema<T = unknown>(_opts: {
-        type: TSchemaType;
-    }): T;
-}
+/**
+ * What a repository call takes. Only `headers` and `signal` cross HTTP; the shared repository
+ * options (`transaction`, `log`, ...) are accepted for the common contract and have no effect.
+ */
+type THttpRepositoryOptions = NonNullable<Parameters<IReadableRepository['existsWith']>[0]['options']> & IHttpCallOptions;
 ```
 
 Source: `packages/connectors/src/http/repository.ts`
@@ -480,18 +472,20 @@ export interface IHttpDataSourceSettings {
     errorRootKey?: string;
     /** Sent on every request. `x-request-count` is refused - the connector owns it. */
     headers?: THttpHeaders;
-    /**
-     * Run on every send, the 401 retry included. Wins over `headers`; a call's own headers win over
-     * it. `x-request-count` is refused here too; an `authorization` here stands only when no token is
-     * resolved.
-     */
-    headersResolver?: THttpHeadersResolver;
-    /** Wins over `authTokenResolver`, and is sent whatever the request. */
+    /** Wins over `resolvers.authToken`, and is sent whatever the request. */
     authToken?: IAuthToken;
-    /** Run on every send, the 401 retry included. */
-    authTokenResolver?: TAuthTokenResolver;
-    /** Runs on a 401: `true` retries once (re-resolving the token), `false` lets the 401 stand. */
-    onUnauthorized?: (context: IHttpRequestContext) => Promise<boolean> | boolean;
+    /** What is decided per send: each one runs on every send, the 401 retry included, and a throw fails the request with that error. */
+    resolvers?: {
+        /** The token for this request; `undefined` means none. */
+        authToken?: (context: IHttpRequestContext) => IAuthToken | undefined;
+        /**
+         * Headers for this request; wins over `headers`, a call's own win over it. `x-request-count` is refused, and an
+         * `authorization` stands only when no token resolves.
+         */
+        headers?: (context: IHttpRequestContext) => THttpHeaders | undefined;
+    };
+    /** Runs on a 401: `true` retries once (re-resolving the token), `false` lets the 401 stand. `context` is the object the resolvers got for this call; `info.attempt` says which send failed. */
+    onUnauthorized?: (context: IHttpRequestContext, info: IHttpUnauthorizedInfo) => Promise<boolean> | boolean;
     /** What sends a request: the platform `fetch` when unset. Name one to route through a test double, a proxy or an instrumented client. */
     fetch?: THttpFetch;
 }
@@ -525,7 +519,7 @@ Source: `packages/connectors/src/http/common/types.ts`
 
 *interface*
 
-The request a hook is asked about: the repository `paths`, the method, and the final URL with its query.
+The request a hook is asked about, the SAME object for every hook and every send of one call (a session map may key on it): the repository `paths`, the method, and the final URL with its query.
 
 ```ts
 export interface IHttpRequestContext {
@@ -560,6 +554,20 @@ export interface IHttpSearchResult<R> {
 
 Source: `packages/connectors/src/http/common/types.ts`
 
+## `IHttpUnauthorizedInfo`
+
+*interface*
+
+What `onUnauthorized` is told besides the request: `attempt` is 1 for the first 401, 2 for the retry's own.
+
+```ts
+export interface IHttpUnauthorizedInfo {
+    attempt: number;
+}
+```
+
+Source: `packages/connectors/src/http/common/types.ts`
+
 ## `IHttpWriteResult`
 
 *interface*
@@ -570,21 +578,11 @@ What a write answers: the rows the server returned, and its `x-response-count`.
 export interface IHttpWriteResult<R> {
     data: R;
     count: number;
+    /** The status the route answered with. */
+    status: number;
     /** What the route answered beside the rows, when the server marked it with `x-response-extra`. */
     extra?: Record<string, unknown>;
 }
-```
-
-Source: `packages/connectors/src/http/common/types.ts`
-
-## `TAuthTokenResolver`
-
-*type*
-
-`undefined` means no token for this request. A throw fails the request with that error.
-
-```ts
-export type TAuthTokenResolver = (context: IHttpRequestContext) => IAuthToken | undefined;
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
@@ -619,48 +617,10 @@ Source: `packages/connectors/src/http/common/types.ts`
 
 *type*
 
-The part of `fetch` the data source uses: a URL and its init, a `Response` back.
+What sends a request: a URL and its init, a `Response` back. The public name of the sender type.
 
 ```ts
-export type THttpFetch = (url: string, init: RequestInit) => Promise<Response>;
-```
-
-Source: `packages/connectors/src/http/common/types.ts`
-
-## `THttpHeaders`
-
-*type*
-
-Not `Record` alone: header names are case-insensitive, and an object merge appends two spellings.
-
-```ts
-export type THttpHeaders = Headers | Array<[string, string]> | Record<string, string>;
-```
-
-Source: `packages/connectors/src/http/common/types.ts`
-
-## `THttpHeadersResolver`
-
-*type*
-
-Headers for this request. A throw fails the request with that error.
-
-```ts
-export type THttpHeadersResolver = (context: IHttpRequestContext) => THttpHeaders | undefined;
-```
-
-Source: `packages/connectors/src/http/common/types.ts`
-
-## `THttpQuery`
-
-*type*
-
-The query a repository call sends: an optional `filter` typed against the entity `E`.
-
-```ts
-export type THttpQuery<E extends object> = {
-    filter?: TFilter<E>;
-};
+export type THttpFetch = TNativeFetchSender;
 ```
 
 Source: `packages/connectors/src/http/common/types.ts`
@@ -677,21 +637,30 @@ export type THttpReadShape = TConstValue<typeof HttpReadShapes>;
 
 Source: `packages/connectors/src/http/common/constants.ts`
 
-## `THttpRepositoryOptions`
+## `THttpRepositoryPaths`
 
 *type*
 
-What a repository call takes. Only `headers` and `signal` cross HTTP; the shared repository
-options (`transaction`, `log`, ...) are accepted for the common contract and have no effect.
+The route segments after the resource.
 
 ```ts
-export type THttpRepositoryOptions = NonNullable<Parameters<IReadableRepository['existsWith']>[0]['options']> & IHttpCallOptions;
+export type THttpRepositoryPaths = {
+    /** A count route, if the API has one. Absent, the total comes from `Content-Range`. */
+    count?: string;
+    /** The IGNIS find-one route. Absent, `findOne` asks the list route for one row. */
+    findOne?: string;
+    /**
+     * The IGNIS search route.
+     *
+     * @default 'search'
+     */
+    search?: string;
+};
 ```
 
-Source: `packages/connectors/src/http/repository.ts`
+Source: `packages/connectors/src/http/common/types.ts`
 
 ## Re-exported
 
-- `HttpResponseReader` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TExtraRequest` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TExtraResult` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)

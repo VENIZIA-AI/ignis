@@ -3,7 +3,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LoggerFactory } from '@/modules/logger';
 import { getError } from '@/modules/error';
-import { ProjectRootRegistry } from './project-root.utility';
+import { ProjectRootRegistry } from '@/registries/project-root.registry';
 
 const logger = LoggerFactory.getLogger(['ModuleUtility']);
 
@@ -89,7 +89,7 @@ export class ModuleUtility {
       const file = Bun.resolveSync(opts.module, this.getProjectRoot());
 
       return path.isAbsolute(file) ? file : undefined;
-      // eslint-disable-next-line venizia/no-silent-catch -- documented contract: an unresolvable module is `undefined` and the caller falls back to a plain `import()`
+      // eslint-disable-next-line @venizia/no-silent-catch -- documented contract: an unresolvable module is `undefined` and the caller falls back to a plain `import()`
     } catch {
       return undefined;
     }

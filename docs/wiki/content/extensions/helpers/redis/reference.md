@@ -16,7 +16,7 @@ Backed by **ioredis** under the hood.
 - [`packages/helpers/src/modules/redis/single/single.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/single/single.helper.ts) - `RedisSingleHelper`
 - [`packages/helpers/src/modules/redis/cluster/cluster.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/cluster/cluster.helper.ts) - `RedisClusterHelper`
 - [`packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/sentinel/sentinel.helper.ts) - `RedisSentinelHelper`
-- [`packages/helpers/src/modules/redis/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/factory.ts) - `RedisHelperFactory`
+- [`packages/helpers/src/modules/redis/factory/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/factory/factory.ts) - `RedisHelperFactory`
 - [`packages/helpers/src/modules/redis/common/interfaces.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/common/interfaces.ts) - `IRedisHelper` and its nine capability interfaces
 - [`packages/helpers/src/modules/redis/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/common/types.ts) - the types more than one mode shares: `IRedisNode`, `IRedisCredentials`, `TRedisClient`, `IRedisHelperCallbacks`, `IRedisModuleOption`
 - [`packages/helpers/src/modules/redis/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/common/constants.ts) - `RedisDefaults`
@@ -50,7 +50,7 @@ Backed by **ioredis** under the hood.
 | `RedisSentinelHelper` | `AbstractRedisHelper` | ioredis `Redis` client (Sentinel mode); returns `Redis` from `getClient()` |
 
 > [!TIP] Typing rule
-> Declare parameters and bindings as `IRedisHelper`. Use `isRedisHelper(value)` for runtime checks - it reads a `Symbol.for` brand, so it still answers `true` for a helper built by a second installed copy of the package, where `instanceof AbstractRedisHelper` answers `false`. Never type-check against the concrete subclasses unless you need topology-specific behavior.
+> Declare parameters and bindings as `IRedisHelper`. Use `AbstractRedisHelper.isRedisHelper(value)` for runtime checks - it reads a `Symbol.for` brand, so it still answers `true` for a helper built by a second installed copy of the package, where `instanceof AbstractRedisHelper` answers `false`. Never type-check against the concrete subclasses unless you need topology-specific behavior.
 
 ### TRedisClient
 
@@ -139,7 +139,7 @@ Notes on the fields:
 
 ### Retry strategy
 
-All three helpers (single, sentinel and cluster) reconnect the same way. ioredis calls the strategy with `attempt` starting at `1`; the wait comes from `RetryHelper.computeBackoffDelayMs` with `RedisDefaults.RECONNECT_BACKOFF`: exponential from 1 s, doubling, capped at 30 s, with equal jitter (each wait is between half and all of the computed delay).
+All three helpers (single, sentinel and cluster) reconnect the same way. ioredis calls the strategy with `attempt` starting at `1`; the wait comes from `RetryUtility.computeBackoffDelayMs` with `RedisDefaults.RECONNECT_BACKOFF`: exponential from 1 s, doubling, capped at 30 s, with equal jitter (each wait is between half and all of the computed delay).
 
 | `attempt` | Delay |
 |---|---|
@@ -424,7 +424,7 @@ console.log(val); // "world"
 
 ## Selecting a Topology - the Factory
 
-`Source ->` [`packages/helpers/src/modules/redis/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/factory.ts)
+`Source ->` [`packages/helpers/src/modules/redis/factory/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/redis/factory/factory.ts)
 
 `RedisHelperFactory` has one static method per topology. Each takes the options of that topology and returns its concrete helper.
 
@@ -529,7 +529,8 @@ const dedicated = redis.duplicateClient();
   | Method group | Behavior |
   |---|---|
   | `set`, `mSet`, `jSet`, `jPush` | `JSON.stringify` before writing |
-  | `getObject`, `getObjects`, `jGet` | `JSON.parse` on read |
+  | `getObject`, `getObjects` | `JSON.parse` on read |
+  | `jGet`, `jPop` | Answer JSON text (a list of texts for `jPop` on a `$` path); parse it yourself |
   | `get`, `mGet` | Return the raw string, unless you pass `transform` |
 
 - **TTL units differ by field.**
@@ -571,15 +572,15 @@ const dedicated = redis.duplicateClient();
 | Method | Signature | Behavior |
 |--------|-----------|----------|
 | `set<T>` | `(opts: { key: string; value: T; options?: { log?: boolean; expiresIn?: number } }): Promise<void>` | JSON-serializes `value` and writes it; `expiresIn` is in **milliseconds** (uses `PX`); `log: true` emits an info log |
-| `get<T>` | `(opts: { key: string; transform?: (input: string) => T }): Promise<T \| null>` | Returns raw string or applies `transform`; `null` if key missing |
+| `get` | `(opts: { key: string }): Promise<string \| null>`, or `get<T>(opts: { key: string; transform: (input: string) => T }): Promise<T \| null>` | Returns the raw string, or what `transform` answers; `null` if key missing |
 | `del` | `(opts: { keys: string[] }): Promise<number>` | Deletes one or more keys; empty `keys` returns `0` |
 | `keys` | `(opts: { key: string }): Promise<string[]>` | Runs Redis `KEYS` with a glob pattern; avoid on large keyspaces - prefer `SCAN` via `execute` |
 | `getString` | `(opts: { key: string }): Promise<string \| null>` | Alias for `get` without transform |
 | `getStrings` | `(opts: { keys: string[] }): Promise<(string \| null)[]>` | Alias for `mGet` without transform |
-| `getObject<T>` | `(opts: { key: string }): Promise<T \| null>` | `get` with `JSON.parse` transform |
-| `getObjects` | `(opts: { keys: string[] }): Promise<(unknown \| null)[]>` | `mGet` with `JSON.parse` transform |
+| `getObject` | `(opts: { key: string }): Promise<unknown>` | `get` with `JSON.parse` transform; check the value before you use it |
+| `getObjects` | `(opts: { keys: string[] }): Promise<unknown[]>` | `mGet` with `JSON.parse` transform |
 | `mSet<T>` | `(opts: { payload: Array<{ key: string; value: T }>; options?: { log?: boolean } }): Promise<void>` | Bulk write; each value is JSON-serialized; empty `payload` is a no-op |
-| `mGet<T>` | `(opts: { keys: string[]; transform?: (input: string) => T }): Promise<(T \| null)[]>` | Bulk read with optional transform; empty `keys` returns `[]` |
+| `mGet` | `(opts: { keys: string[] }): Promise<(string \| null)[]>`, or `mGet<T>(opts: { keys: string[]; transform: (input: string) => T }): Promise<(T \| null)[]>` | Bulk read with optional transform; empty `keys` returns `[]` |
 
 ### IRedisHash - hash maps
 
@@ -650,28 +651,29 @@ Requires the [RedisJSON module](https://redis.io/docs/stack/json/) on the server
 | Method | Signature | Behavior |
 |--------|-----------|----------|
 | `jSet<T>` | `(opts: { key: string; path: string; value: T }): Promise<string \| null>` | Sets a JSON document at `path` (`JSON.SET`); value is `JSON.stringify`-ed |
-| `jGet<T>` | `(opts: { key: string; path?: string }): Promise<T \| null>` | Retrieves the document or sub-path (`JSON.GET`); `path` defaults to `'$'` |
+| `jGet` | `(opts: { key: string; path?: string }): Promise<string \| null>` | Answers the JSON text of the document or sub-path (`JSON.GET`), or `null`; `path` defaults to `'$'`, whose text is a list of the matches |
 | `jDelete` | `(opts: { key: string; path?: string }): Promise<number>` | Deletes the document or sub-path (`JSON.DEL`); `path` defaults to `'$'`; returns count deleted |
 | `jNumberIncreaseBy` | `(opts: { key: string; path: string; value: number }): Promise<string \| null>` | Increments a numeric field by `value` (`JSON.NUMINCRBY`) |
-| `jStringAppend` | `(opts: { key: string; path: string; value: string }): Promise<number[] \| null>` | Appends `value` to a string field (`JSON.STRAPPEND`); returns new string lengths |
-| `jPush<T>` | `(opts: { key: string; path: string; value: T }): Promise<number[] \| null>` | Appends `value` to an array field (`JSON.ARRAPPEND`); value is `JSON.stringify`-ed; returns new array lengths |
-| `jPop<T>` | `(opts: { key: string; path: string }): Promise<T \| null>` | Pops the last element from an array field (`JSON.ARRPOP`) |
+| `jStringAppend` | `(opts: { key: string; path: string; value: string }): Promise<Array<number \| null> \| number \| null>` | Appends `value`, `JSON.stringify`-ed, to a string field (`JSON.STRAPPEND`): pass the plain text; a `$` path answers one new length per match (`null` where the match is no string), a legacy path one length |
+| `jPush<T>` | `(opts: { key: string; path: string; value: T }): Promise<Array<number \| null> \| number \| null>` | Appends `value`, `JSON.stringify`-ed, to an array field (`JSON.ARRAPPEND`); a `$` path answers one new length per match (`null` where the match is no array), a legacy path one length |
+| `jPop` | `(opts: { key: string; path: string }): Promise<unknown>` | Pops the last element of an array field (`JSON.ARRPOP`): a `$` path answers a list of JSON texts (`null` where a match is no array or empty), a legacy path one JSON text or `null` |
 
 ### IRedisCommand - raw escape hatch
 
 | Method | Signature | Behavior |
 |--------|-----------|----------|
-| `execute<R>` | `(command: string, parameters?: Array<string \| number \| Buffer>): Promise<R>` | Calls any ioredis command directly via `client.call(command, parameters)` |
+| `execute` | `(command: string, parameters?: Array<string \| number \| Buffer>): Promise<unknown>` | Calls any ioredis command directly via `client.call(command, parameters)`; check the reply before you use it |
 
 ```typescript
 // Use SCAN instead of KEYS on large keyspaces
-const [cursor, keys] = await redis.execute<[string, string[]]>(
-  'SCAN',
-  [0, 'MATCH', 'user:*', 'COUNT', 100],
-);
+import { z } from 'zod';
+
+const reply = await redis.execute('SCAN', [0, 'MATCH', 'user:*', 'COUNT', 100]);
+// The reply is unknown: SCAN answers [cursor, keys], checked here with your own zod schema
+const [cursor, keys] = z.tuple([z.string(), z.array(z.string())]).parse(reply);
 
 // Fetch server info
-const info = await redis.execute<string>('INFO');
+const info = String(await redis.execute('INFO'));
 ```
 
 ## Using the Helper Across IGNIS
@@ -708,10 +710,11 @@ const queue = BullMQHelper.newInstance({
 
 ```typescript
 import { AbstractRedisHelper, RedisSentinelHelper } from '@venizia/ignis-helpers';
+import { BindingKeys } from '@venizia/ignis';
 
 // In your Application preConfigure:
 const redis = new RedisSentinelHelper({ name: 'socket-redis', sentinel: { masterName: 'mymaster', nodes }, password });
-this.bind<AbstractRedisHelper>({ key: '@app/socket-io/redis-connection' }).toValue(redis);
+this.bind({ key: BindingKeys.build<AbstractRedisHelper>({ key: '@app/socket-io/redis-connection' }) }).toValue(redis);
 ```
 
 See the Socket.IO component documentation for the full component registration and adapter setup.
@@ -724,9 +727,10 @@ See the Socket.IO component documentation for the full component registration an
 
 ```typescript
 import { AbstractRedisHelper, RedisClusterHelper } from '@venizia/ignis-helpers';
+import { BindingKeys } from '@venizia/ignis';
 
 const redis = new RedisClusterHelper({ name: 'ws-redis', nodes });
-this.bind<AbstractRedisHelper>({ key: '@app/websocket/redis-connection' }).toValue(redis);
+this.bind({ key: BindingKeys.build<AbstractRedisHelper>({ key: '@app/websocket/redis-connection' }) }).toValue(redis);
 ```
 
 See the WebSocket component documentation for the full component registration.
@@ -760,7 +764,7 @@ const cached = {
 
 ```typescript
 import { RedisSingleHelper } from '@venizia/ignis-helpers';
-import { BaseApplication } from '@venizia/ignis';
+import { BaseApplication, BindingKeys } from '@venizia/ignis';
 
 class MyApp extends BaseApplication {
   async preConfigure() {
@@ -772,7 +776,7 @@ class MyApp extends BaseApplication {
     });
 
     // Bind so components and services can resolve it
-    this.bind<RedisSingleHelper>({ key: 'helpers.RedisCache' }).toValue(redis);
+    this.bind({ key: BindingKeys.build<RedisSingleHelper>({ key: 'helpers.RedisCache' }) }).toValue(redis);
   }
 }
 ```

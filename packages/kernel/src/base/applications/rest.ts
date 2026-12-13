@@ -1,17 +1,19 @@
 import type { TBindingNamespace } from '@/common/bindings';
 import { ArtifactNamespaces, BindingNamespaces, CoreBindings } from '@/common/bindings';
-import type { Binding, TBindingScope } from '@/helpers/inversion';
-import { BindingScopes, MetadataRegistry } from '@/helpers/inversion';
+import type { Binding, TBindingKey, TBindingScope } from '@/helpers/inversion';
+import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { BindingVerifier } from '@venizia/ignis-inversion';
-import type { IConfigurable, TClass, ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import {
   PerformanceUtility,
   getError,
   RequestIdGenerator,
-  RetryHelper,
+  RetryUtility,
 } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
+import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
 import type { BaseComponent } from '../components';
 import { ArtifactBindingKeys } from '../metadata/artifact-keys';
@@ -19,12 +21,12 @@ import { RestComponent } from '../components/controller/rest/rest.component';
 import type { BaseConfiguration } from '../configurations';
 import { ControllerTransports } from '../controllers/common/constants';
 import type { IDataSource, IDataSourceOpening } from '../datasources';
-import { DataSourceOpenModes } from '../datasources';
+import { DataSourceCloseDefaults, DataSourceOpenModes } from '../datasources';
 import { OPENING_HANDLES } from '../datasources/opening-handles';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
-import { notFoundHandler } from '../middlewares/not-found/not-found.middleware';
+import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-found.middleware';
 import type { TMixinOpts } from '../mixins/common';
-import type { IRepository } from '../repositories';
+import type { IBaseRepository } from '../repositories';
 import type { IService } from '../services';
 import { AbstractApplication } from './abstract';
 import { BodyLimits } from './body-limit';
@@ -89,7 +91,7 @@ export abstract class RestApplication<
   AppSchema extends Schema = {},
   BasePath extends string = '/',
 > extends AbstractApplication {
-  private registeredBindings: Record<string, Set<string>> = {};
+  private registeredBindings: Record<string, Set<TBindingKey>> = {};
   private artifactOptions = new Map<string, object>();
 
   /** The router, and nothing else. What runtime is underneath and what socket is bound are `ServerApplication`'s to know - a browser Worker has neither, and carrying the union here made `RuntimeModules.detect()` answer `'node'` inside a Worker. */
@@ -175,7 +177,7 @@ export abstract class RestApplication<
    * thrown `ApplicationError` is a generic 500, a 404 is `text/plain`, and no response carries a request id.
    * Registered before `initialize()`, so an application's own handlers still win.
    */
-  protected registerDefaultMiddlewares(): ValueOrPromise<void> {
+  protected registerDefaultMiddlewares(): TValueOrPromise<void> {
     const server = this.getServer();
 
     // First of all, so every response the framework produces on its own - a bodyLimit 413, a body the
@@ -213,8 +215,27 @@ export abstract class RestApplication<
       }
     }
 
+    // The 404 is logged here, after the 405 check below had its say: a path another method serves is one 405 line, not a 404 and a 405.
+    server.use(notFoundLogger({ logger: this.logger }));
+
+    // A known path called with another method answers 405 and Allow, not 404. It wraps every route
+    // registered later; the error handler renders the thrown error as the JSON envelope of every other framework error.
+    server.use(
+      methodNotAllowed({
+        app: server,
+        onMethodNotAllowed: (context, methods) => {
+          context.header('Allow', methods.join(', '));
+
+          throw getError({
+            statusCode: HTTP.ResultCodes.RS_4.MethodNotAllowed,
+            message: `Method ${context.req.method} is not allowed for ${context.req.path}`,
+          });
+        },
+      }),
+    );
+
     server.onError(this.buildErrorMiddleware().value());
-    server.notFound(notFoundHandler({ logger: this.logger }));
+    server.notFound(notFoundHandler());
   }
 
   /** The configured `bodyLimit`, or the default one when none is configured. */
@@ -334,7 +355,7 @@ export abstract class RestApplication<
 
   private async runApplicationHook(opts: {
     name: string;
-    hook: () => ValueOrPromise<void>;
+    hook: () => TValueOrPromise<void>;
   }): Promise<void> {
     this.runningApplicationHook = opts.name;
 
@@ -486,7 +507,7 @@ export abstract class RestApplication<
     const { namespace, onBeforeConfigure, onAfterConfigure } = opts;
 
     if (!this.registeredBindings[namespace]) {
-      this.registeredBindings[namespace] = new Set<string>();
+      this.registeredBindings[namespace] = new Set<TBindingKey>();
     }
 
     const configured = this.registeredBindings[namespace];
@@ -510,7 +531,7 @@ export abstract class RestApplication<
         // A family on `DataSourceRoot` does not read `@datasource` metadata, so the boot reads the declaration itself: `first-use` on a family that cannot honour it is refused by `deferOpen`, never ignored.
         const isDeclaredDeferred =
           namespace === BindingNamespaces.DATASOURCE &&
-          MetadataRegistry.getInstance().getDataSourceMetadata({ target: instance.constructor })
+          MetadataRegistry.getInstance().datasources.metadata({ target: instance.constructor })
             ?.open?.on === DataSourceOpenModes.FIRST_USE;
 
         if (
@@ -544,7 +565,7 @@ export abstract class RestApplication<
 
   /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
   protected assertNoBindingCollision(opts: {
-    key: string;
+    key: TBindingKey;
     allowOverride?: boolean;
     caller: string;
   }): void {
@@ -575,7 +596,7 @@ export abstract class RestApplication<
     opts?: TMixinOpts;
   }): Binding<Base> {
     const { target, namespace, defaultScope, caller } = opts;
-    const declared = MetadataRegistry.getInstance().getArtifactMetadata({ target });
+    const declared = MetadataRegistry.getInstance().artifacts.get({ target });
 
     if (
       this.runningApplicationHook &&
@@ -719,7 +740,7 @@ export abstract class RestApplication<
     });
   }
 
-  repository<Base extends IRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
+  repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
     return this.registerArtifact({
       target,
       namespace: BindingNamespaces.REPOSITORY,
@@ -750,7 +771,7 @@ export abstract class RestApplication<
     });
 
     const registry = MetadataRegistry.getInstance();
-    const kinds: Array<[ReadonlyArray<TClass<unknown>>, TBindingNamespace]> = [
+    const categories: Array<[ReadonlyArray<TClass<unknown>>, TBindingNamespace]> = [
       [resolved.configurations, BindingNamespaces.CONFIGURATION],
       [resolved.dataSources, BindingNamespaces.DATASOURCE],
       [resolved.components, BindingNamespaces.COMPONENT],
@@ -758,14 +779,33 @@ export abstract class RestApplication<
       [resolved.services, BindingNamespaces.SERVICE],
       [resolved.controllers, BindingNamespaces.CONTROLLER],
     ];
+    // An application's own types: each needs its definition loaded, or the class has no namespace and no default scope.
+    const custom = Object.entries(resolved.custom).flatMap(([type, targets]) => {
+      const definition = ArtifactTypes.definitionOf({ type });
+
+      if (!definition) {
+        throw getError({
+          message: `[registerArtifacts] '${targets[0]?.name ?? type}' is listed under the artifact type '${type}', which is not defined | Import the module that calls ArtifactTypes.define({ type: '${type}', ... }) before the application boots`,
+        });
+      }
+
+      return targets.map((target) => ({ target, definition }));
+    });
     const collisions = ArtifactBindingKeys.findDerivedCollisions({
-      entries: kinds.flatMap(([targets, namespace]) =>
-        targets.map((target) => ({
+      entries: [
+        ...categories.flatMap(([targets, namespace]) =>
+          targets.map((target) => ({
+            target,
+            namespace,
+            binding: registry.artifacts.get({ target })?.binding,
+          })),
+        ),
+        ...custom.map(({ target, definition }) => ({
           target,
-          namespace,
-          binding: registry.getArtifactMetadata({ target })?.binding,
+          namespace: definition.namespace,
+          binding: registry.artifacts.get({ target })?.binding,
         })),
-      ),
+      ],
     });
 
     for (const key of collisions) {
@@ -798,6 +838,15 @@ export abstract class RestApplication<
 
     for (const target of resolved.services) {
       this.service(target);
+    }
+
+    for (const { target, definition } of custom) {
+      this.registerArtifact({
+        target,
+        namespace: definition.namespace,
+        defaultScope: definition.scope,
+        caller: definition.type,
+      });
     }
 
     for (const target of resolved.controllers) {
@@ -840,13 +889,13 @@ export abstract class RestApplication<
   private bindProvidedKeys(opts: { target: TClass<unknown> }): void {
     const { target } = opts;
     const registry = MetadataRegistry.getInstance();
-    const provides = registry.getProvideMetadata({ target });
+    const provides = registry.artifacts.provides({ target });
 
     if (provides.length === 0) {
       return;
     }
 
-    const declared = registry.getArtifactMetadata({ target });
+    const declared = registry.artifacts.get({ target });
     const defaultNamespace = declared?.type
       ? ArtifactNamespaces.resolve({ type: declared.type })
       : BindingNamespaces.COMPONENT;
@@ -889,8 +938,8 @@ export abstract class RestApplication<
    * and never stops the rest. A datasource configured by hand is closed by whoever configured it.
    */
   protected async closeDataSources(): Promise<void> {
-    const keys = this.registeredBindings[BindingNamespaces.DATASOURCE] ?? new Set<string>();
-    const timeoutMs = this.configs.dataSourceCloseTimeoutMs ?? 10_000;
+    const keys = this.registeredBindings[BindingNamespaces.DATASOURCE] ?? new Set<TBindingKey>();
+    const timeoutMs = this.configs.dataSourceCloseTimeoutMs ?? DataSourceCloseDefaults.TIMEOUT_MS;
     const logger = this.logger.for(this.closeDataSources.name);
 
     for (const key of keys) {
@@ -903,9 +952,9 @@ export abstract class RestApplication<
         }
 
         const closing = dataSource.close();
-        await RetryHelper.runWithTimeout({ operation: key, timeoutMs, execution: () => closing });
+        await RetryUtility.runWithTimeout({ operation: key, timeoutMs, execution: () => closing });
       } catch (error) {
-        if (RetryHelper.isRetryTimeoutError(error)) {
+        if (RetryUtility.isRetryTimeoutError(error)) {
           logger.error('Close timed out | key: %s | timeoutMs: %d', key, timeoutMs);
           continue;
         }

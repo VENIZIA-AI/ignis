@@ -4,12 +4,7 @@ import { SearchToggles } from './toggles';
 import type { TSearchInput } from '@/search/core/repositories/common';
 import { SearchModes } from '@/search/core/repositories/common';
 
-/**
- * Whether a search controller serves the engine's own parameters over HTTP. `mode: 'raw'` and a multi-search entry hand
- * the engine their parameters as they are: the model's default filter and its hidden fields are not applied to them.
- * So every generated search controller refuses both (400) unless `modes.raw` is `{ use: true }`. Server code is not
- * affected: the repository's `search({ mode: 'raw' })` and `multiSearch()` work as before.
- */
+/** `mode: 'raw'` and multi-search bypass the model's filter and hidden fields, so a search controller refuses both (400) unless `modes.raw` is `{ use: true }`. */
 export class SearchRawAccess {
   /** Reads `modes.raw`: only `{ use: true }` opens it. A scoped controller cannot open it, and the definition throws. */
   static resolve(opts: { scope: string; raw?: unknown; isScoped: boolean }): boolean {
@@ -25,7 +20,7 @@ export class SearchRawAccess {
     return isAllowed;
   }
 
-  /** Refuses (400) a `raw` search body when the controller did not opt in. */
+  /** Defence in depth: refuses (400) a `raw` search body when the controller did not opt in, even when the body schema was skipped (a subclass, a direct `search` call). */
   static assertSearchInput(opts: { input: TSearchInput; isAllowed: boolean }): void {
     if (opts.input.mode === SearchModes.RAW && !opts.isAllowed) {
       throw getError({

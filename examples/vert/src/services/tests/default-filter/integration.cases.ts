@@ -1,4 +1,4 @@
-import { ParseUtility } from '@venizia/ignis-helpers';
+import { Parser, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class IntegrationCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 19] Default filter should work in transaction context');
 
-    const testCode = `DF_TX_${ParseUtility.getUID()}`;
+    const testCode = `DF_TX_${UuidHelper.getInstance().v4()}`;
     const transaction = await repo.beginTransaction();
 
     try {
@@ -47,7 +47,7 @@ export class IntegrationCases extends BaseTestCases {
       }
     } catch (error) {
       await transaction.rollback();
-      this.context.logger.error('[CASE 19] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 19] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -58,7 +58,7 @@ export class IntegrationCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 20] Default filter should work with relation includes');
 
-    const testCode = `DF_REL_${ParseUtility.getUID()}`;
+    const testCode = `DF_REL_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.create({
@@ -86,7 +86,7 @@ export class IntegrationCases extends BaseTestCases {
         );
       }
     } catch (error) {
-      this.context.logger.error('[CASE 20] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 20] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -97,7 +97,7 @@ export class IntegrationCases extends BaseTestCases {
     const repo = this.context.productRepository;
     this.context.logCase('[CASE 25] Concurrent queries should all apply default filter');
 
-    const testCode = `DF_CONCURRENT_${ParseUtility.getUID()}`;
+    const testCode = `DF_CONCURRENT_${UuidHelper.getInstance().v4()}`;
 
     try {
       await repo.createAll({
@@ -128,7 +128,7 @@ export class IntegrationCases extends BaseTestCases {
         this.context.logger.error('[CASE 25] FAILED | Inconsistent results | counts: %j', counts);
       }
     } catch (error) {
-      this.context.logger.error('[CASE 25] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 25] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 
@@ -141,7 +141,7 @@ export class IntegrationCases extends BaseTestCases {
     const junctionRepo = this.context.saleChannelProductRepository;
     this.context.logCase('[CASE 26] Default filter should work with nested relations');
 
-    const testCode = `DF_NESTED_${ParseUtility.getUID()}`;
+    const testCode = `DF_NESTED_${UuidHelper.getInstance().v4()}`;
 
     try {
       const product = await productRepo.create({
@@ -173,6 +173,7 @@ export class IntegrationCases extends BaseTestCases {
       });
 
       if (found?.code === testCode) {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
         const hasRelations = ((found as any).saleChannelProducts?.length ?? 0) > 0;
 
         if (hasRelations) {
@@ -193,7 +194,7 @@ export class IntegrationCases extends BaseTestCases {
       });
       await saleChannelRepo.deleteBy({ where: { id: channel.data.id }, options: { force: true } });
     } catch (error) {
-      this.context.logger.error('[CASE 26] FAILED | Error: %s', (error as Error).message);
+      this.context.logger.error('[CASE 26] FAILED | Error: %s', Parser.toError({ error }).message);
     }
   }
 }

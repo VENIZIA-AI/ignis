@@ -36,7 +36,7 @@ const resolveRepositoryMetadata = <
   }
 
   // No model, so no binding: the datasource owns no schema through this repository.
-  if (metadata.type === RepositoryTypes.REMOTE) {
+  if (metadata.type === RepositoryTypes.REMOTE || metadata.type === RepositoryTypes.RAW) {
     registerDataSourceInjection({
       target,
       registry,
@@ -45,7 +45,7 @@ const resolveRepositoryMetadata = <
     });
 
     return {
-      type: RepositoryTypes.REMOTE,
+      type: metadata.type,
       dataSource: resolvedDataSource,
       operationScope: metadata.operationScope,
     };
@@ -53,7 +53,7 @@ const resolveRepositoryMetadata = <
 
   const resolvedModel = ResolverUtility.resolveValue({ value: metadata.model });
 
-  registry.registerRepositoryBinding({
+  registry.repositories.bind({
     repository: target,
     model: resolvedModel,
     dataSource: resolvedDataSource,
@@ -80,7 +80,7 @@ export const inheritRepositoryMetadata = (opts: {
   registry: MetadataRegistry;
 }): TRepositoryMetadata => {
   // Own metadata does not exist yet at decoration time, so this read walks the prototype chain.
-  const inherited = opts.registry.getRepositoryMetadata({ target: opts.target });
+  const inherited = opts.registry.repositories.metadata({ target: opts.target });
 
   if (!inherited) {
     throw getError({
@@ -88,7 +88,7 @@ export const inheritRepositoryMetadata = (opts: {
     });
   }
 
-  if (inherited.type === RepositoryTypes.REMOTE) {
+  if (inherited.type === RepositoryTypes.REMOTE || inherited.type === RepositoryTypes.RAW) {
     const { type, dataSource, operationScope } = inherited;
 
     return { type, dataSource, operationScope };
@@ -117,5 +117,5 @@ export const applyRepositoryMetadata = <
 
   const resolved = resolveRepositoryMetadata({ metadata, target, registry });
 
-  registry.setRepositoryMetadata({ target, metadata: { ...metadata, _resolved: resolved } });
+  registry.repositories.setMetadata({ target, metadata: { ...metadata, _resolved: resolved } });
 };

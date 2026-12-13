@@ -1,6 +1,6 @@
 # Repositories
 
-Repositories provide type-safe CRUD operations. Use `@repository` decorator with both `model` and `dataSource` for auto-discovery. A repository over another service's API has no model - declare it `type: RepositoryTypes.REMOTE` ([Read another service's API](/references/base/repositories/#read-and-write-another-service-s-api)).
+Repositories provide type-safe CRUD operations. Use `@repository` decorator with both `model` and `dataSource` for auto-discovery. A repository over another service's API has no model - declare it `type: RepositoryTypes.REMOTE` ([Read another service's API](/references/base/repositories/#read-and-write-another-service-s-api)). A repository that runs the datasource's own queries has none either - declare it `type: RepositoryTypes.RAW` ([Run the datasource's own queries](/references/base/repositories/#run-the-datasource-s-own-queries)).
 
 ## Pattern 1: Zero Boilerplate (Recommended)
 
@@ -37,18 +37,18 @@ When you need constructor control (e.g., read-only repository or additional depe
 // src/repositories/user.repository.ts
 import { User } from '@/models/entities';
 import { PostgresDataSource } from '@/datasources/postgres.datasource';
-import { inject, ReadableRepository, repository } from '@venizia/ignis';
+import { inject, ReadableRepository, repository, BindingKeys } from '@venizia/ignis';
 import { CacheService } from '@/services/cache.service';
 
 @repository({ model: User, dataSource: PostgresDataSource })
 export class UserRepository extends ReadableRepository<typeof User.schema> {
   constructor(
     // First parameter MUST be DataSource injection
-    @inject({ key: 'datasources.PostgresDataSource' })
+    @inject({ key: BindingKeys.build<PostgresDataSource>({ key: 'datasources.PostgresDataSource' }) })
     dataSource: PostgresDataSource, // Must be concrete type, not 'any'
 
     // After first arg, you can inject any additional dependencies
-    @inject({ key: 'services.CacheService' })
+    @inject({ key: BindingKeys.build<CacheService>({ key: 'services.CacheService' }) })
     private cacheService: CacheService,
   ) {
     super(dataSource);
@@ -103,7 +103,7 @@ For advanced filtering with operators like `gt`, `lt`, `like`, `in`, `between`, 
 Return shapes: read methods return values directly (`find` returns an array, `findOne`/`findById` return a record or `null`, `count` returns `{ count }`), while write methods (`create`, `updateById`, `deleteById`, ...) return a `{ count, data }` envelope.
 
 ```typescript
-const repo = this.get<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' });
+const repo = this.get({ key: BindingKeys.build<ConfigurationRepository>({ key: 'repositories.ConfigurationRepository' }) });
 
 // Find multiple records
 const configs = await repo.find({
@@ -175,7 +175,7 @@ It runs one update per row, in the order given, inside one transaction: a refuse
 The key is a handle declared once with `UniqueKeys.of` (see [Unique Keys](./models#unique-keys)). Without `on`, the key is the primary key.
 
 ```typescript
-const cache = this.get<SelfOrderCacheRepository>({ key: 'repositories.SelfOrderCacheRepository' });
+const cache = this.get({ key: BindingKeys.build<SelfOrderCacheRepository>({ key: 'repositories.SelfOrderCacheRepository' }) });
 
 // `merchantId` is not named: `write.mode: 'assign'` fills it from the scope.
 const { data } = await cache.upsert({
@@ -245,7 +245,7 @@ All repository operations accept an `options` parameter with these fields:
 | `shouldReturn` | `boolean` | Write methods only - whether to return created/updated data (default: `true`) |
 | `shouldQueryRange` | `boolean` | `find` only - return `{ data, range: { start, end, total } }` for pagination |
 | `shouldSkipDefaultFilter` | `boolean` | Bypass the model's default filter (e.g., soft delete) |
-| `force` | `boolean` | `updateBy`/`deleteBy` only - allow an empty `where` (table-wide operation) |
+| `force` | `boolean` | `updateBy`/`deleteBy`/`restoreBy` only - allow an empty `where` (every row; on a model with `access`, every row the caller's write scope allows) |
 | `lock` | `TLockOptions` | Row-level locking for reads (`{ strength: 'update' }`, ...) |
 | `log` | `TRepositoryLogOptions` | Per-operation logging (`{ use: true, level?: 'info' }`) |
 

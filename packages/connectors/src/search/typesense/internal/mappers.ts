@@ -1,4 +1,4 @@
-import { RecordUtility } from '@venizia/ignis-helpers/core';
+import { Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchFacetStats, ISearchResult } from '@/search/core';
 import type { ISynonym } from '@/search/core/models';
 import { TypesensePayloadReader } from './guards';
@@ -17,7 +17,8 @@ export class TypesenseMapper {
   } {
     const { hit } = opts;
 
-    if (!RecordUtility.isRecord(hit)) {
+    if (!Parser.isRecord(hit)) {
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a hit that is no object answers an empty document of the caller's unchecked type
       return { document: {} as TDocument };
     }
 
@@ -29,6 +30,7 @@ export class TypesenseMapper {
       rankFusionScore?: number;
       vectorDistance?: number;
     } = {
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the caller names the document type; the engine's answer is not checked against it
       document: hit['document'] as TDocument,
     };
 
@@ -50,7 +52,7 @@ export class TypesenseMapper {
 
     const hybridInfo = hit['hybrid_search_info'];
 
-    if (RecordUtility.isRecord(hybridInfo) && typeof hybridInfo['rank_fusion_score'] === 'number') {
+    if (Parser.isRecord(hybridInfo) && typeof hybridInfo['rank_fusion_score'] === 'number') {
       mapped.rankFusionScore = hybridInfo['rank_fusion_score'];
     }
 
@@ -61,7 +63,7 @@ export class TypesenseMapper {
   static mapFacetCount(opts: { raw: unknown }): ISearchFacetCount | null {
     const { raw } = opts;
 
-    if (!RecordUtility.isRecord(raw) || typeof raw['field_name'] !== 'string') {
+    if (!Parser.isRecord(raw) || typeof raw['field_name'] !== 'string') {
       return null;
     }
 
@@ -70,7 +72,7 @@ export class TypesenseMapper {
 
     for (const entry of rawCounts) {
       if (
-        !RecordUtility.isRecord(entry) ||
+        !Parser.isRecord(entry) ||
         typeof entry['value'] !== 'string' ||
         typeof entry['count'] !== 'number'
       ) {
@@ -95,7 +97,7 @@ export class TypesenseMapper {
       facet.sampled = raw['sampled'];
     }
 
-    if (RecordUtility.isRecord(raw['stats'])) {
+    if (Parser.isRecord(raw['stats'])) {
       const rawStats = raw['stats'];
       const stats: ISearchFacetStats = {};
 
@@ -123,7 +125,7 @@ export class TypesenseMapper {
   }): ISearchResult<TDocument> {
     const { raw } = opts;
 
-    if (!RecordUtility.isRecord(raw)) {
+    if (!Parser.isRecord(raw)) {
       return { found: 0, isFoundExact: true };
     }
 
@@ -160,6 +162,13 @@ export class TypesenseMapper {
     return result;
   }
 
+  /** Typesense's wire shape for a synonym set; `root` is only present for one-way synonyms. A type guard, so it keeps its positional `value`. */
+  static isSynonymResponse(
+    value: unknown,
+  ): value is { id: string; synonyms: string[]; root?: string } {
+    return Parser.isRecord(value) && typeof value.id === 'string' && Array.isArray(value.synonyms);
+  }
+
   static toSynonym(opts: { value: { id: string; synonyms: string[]; root?: string } }): ISynonym {
     const { id, synonyms, root } = opts.value;
 
@@ -167,12 +176,3 @@ export class TypesenseMapper {
     return root ? { id, synonyms, root } : { id, synonyms };
   }
 }
-
-// Typesense's wire shape for a synonym set; `root` is only present for one-way synonyms.
-export const isSynonymResponse = (
-  value: unknown,
-): value is { id: string; synonyms: string[]; root?: string } => {
-  return (
-    RecordUtility.isRecord(value) && typeof value.id === 'string' && Array.isArray(value.synonyms)
-  );
-};

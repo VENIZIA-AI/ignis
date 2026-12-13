@@ -1,6 +1,7 @@
 {
   "name": "@venizia/ignis-docs",
   "version": "0.2.1-1",
+  "private": true,
   "description": "Interactive documentation site for the IGNIS Framework. Includes a VitePress-powered documentation site with guides, API references, and best practices.",
   "keywords": [
     "api-docs",
@@ -60,10 +61,11 @@
     "eslint": "catalog:",
     "oxlint": "catalog:",
     "oxlint-tsgolint": "catalog:",
+    "pagefind": "1.6.0",
     "typescript": "catalog:",
     "vitepress": "^1.6.4",
     "vitepress-plugin-mermaid": "^2.0.17",
-    "vue": "^3.5.44",
+    "vue": "^3.5.47",
     "yaml": "2.9.1"
   },
   "engines": {

@@ -13,12 +13,12 @@
  *
  * Two framework variables are deliberately ABSENT from this class, and adding them would be a trap:
  * `APPLICATION_ENV_PREFIX` and `ALLOW_EMPTY_ENV_VALUE`. Neither carries the `APP_ENV` prefix, so
- * `applicationEnvironment` never holds them - a read through `AppEnvs.get()` would answer `undefined`
+ * `AppEnvs` never holds them - a read through `AppEnvs.get()` would answer `undefined`
  * forever. `APPLICATION_ENV_PREFIX` could not go through it in any case: it is what builds the
  * filter. Both are bootstrap variables and are read straight off `process.env`, which is the one
  * legitimate exception to "do not read process.env directly". Neither has to be declared or set:
  * the prefix defaults to `APP_ENV`, and empty values are allowed unless you set
- * `ALLOW_EMPTY_ENV_VALUE` to `false` or `0`.
+ * `ALLOW_EMPTY_ENV_VALUE` to a false word (see `Parser.toBoolean`).
  */
 export class EnvironmentKeys {
   // --- Read by the framework -------------------------------------------------------------------

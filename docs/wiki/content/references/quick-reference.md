@@ -14,7 +14,7 @@ A single-page reference for the most commonly used classes, methods, decorators,
 
 ```typescript
 import { BaseApplication, IApplicationConfigs, IApplicationInfo } from '@venizia/ignis';
-import { ValueOrPromise } from '@venizia/ignis-helpers';
+import { TValueOrPromise } from '@venizia/ignis-helpers';
 
 export const appConfigs: IApplicationConfigs = {
   host: '0.0.0.0',
@@ -24,7 +24,7 @@ export const appConfigs: IApplicationConfigs = {
 };
 
 class MyApplication extends BaseApplication {
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'my-app', version: '0.0.0', description: 'My IGNIS application' };
   }
 
@@ -90,9 +90,9 @@ class UserController extends BaseRestController {
 ### BaseGrpcController
 
 ```typescript
+import { create } from '@bufbuild/protobuf';
 import { BaseGrpcController, controller, unary, ControllerTransports } from '@venizia/ignis';
-import { GreeterService } from '../gen/greeter_connect';
-import type { SayHelloRequest } from '../gen/greeter_pb';
+import { GreeterService, SayHelloResponseSchema, type SayHelloRequest } from '../generated/greeter/v1/greeter_pb';
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
 class GreeterController extends BaseGrpcController {
@@ -104,7 +104,7 @@ class GreeterController extends BaseGrpcController {
 
   @unary({ configs: { name: 'sayHello' } })
   async sayHello(opts: { request: SayHelloRequest }) {
-    return { message: `Hello, ${opts.request.name}!` };
+    return create(SayHelloResponseSchema, { message: `Hello, ${opts.request.name}!` });
   }
 }
 ```
@@ -112,12 +112,12 @@ class GreeterController extends BaseGrpcController {
 ### BaseService
 
 ```typescript
-import { BaseService, inject } from '@venizia/ignis';
+import { BaseService, inject, BindingKeys } from '@venizia/ignis';
 import { UserRepository } from '../repositories';
 
 class UserService extends BaseService {
   constructor(
-    @inject({ key: 'repositories.UserRepository' }) private userRepository: UserRepository,
+    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) }) private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
   }
@@ -177,10 +177,10 @@ export type TUser = TEntityObject<typeof User>;
 ```
 
 **Key Properties:**
-- `static TABLE_NAME` - Database table name, read off the table
+- `static getTableConfig()` - Drizzle's table config (SQL name, and the schema on PostgreSQL), read off the table
 - `static schema` - The Drizzle table
 - `static relations` - Relations resolver, built from the `relations` option (`one` and `many`)
-- `static AUTHORIZATION_SUBJECT` - Authorization principal (auto-set from `@model` settings `authorize.principal`)
+- `static AUTHORIZATION_SUBJECT` - Authorization subject, a `string` (`@model` settings `authorize.principal`, else the parent's value or the class name)
 
 `BaseEntity` is the compatibility class for hand-written models. New code uses `ModelFactory.defineEntity`.
 
@@ -207,20 +207,19 @@ export type TUser = TEntityObject<typeof User>;
 | `@clientStream()` | Client streaming | `@clientStream({ configs: { name: 'uploadData' } })` |
 | `@bidiStream()` | Bidirectional | `@bidiStream({ configs: { name: 'chat' } })` |
 
-> [!WARNING]
-> Only `@unary` runs today. A controller with a streaming method throws when it is configured.
+All kinds run. Bidi needs the [native gRPC port](/guides/core-concepts/grpc/call-kinds).
 
 ### REST Example
 
 ```typescript
 import { z } from '@hono/zod-openapi';
-import { BaseRestController, controller, get, inject, OpenApiResponses, post, TRouteContext } from '@venizia/ignis';
+import { BaseRestController, controller, get, inject, OpenApiResponses, post, TRouteContext, BindingKeys } from '@venizia/ignis';
 import { HTTP } from '@venizia/ignis-helpers';
 
 @controller({ path: '/users' })
 class UserController extends BaseRestController {
   constructor(
-    @inject({ key: 'services.UserService' }) private userService: UserService,
+    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) }) private userService: UserService,
   ) {
     super({ scope: UserController.name });
   }
@@ -381,11 +380,11 @@ const users = await userRepository.find({
 ### Inject Decorator
 
 ```typescript
-import { inject } from '@venizia/ignis';
+import { inject, BindingKeys } from '@venizia/ignis';
 
 class UserController extends BaseRestController {
   constructor(
-    @inject({ key: 'services.UserService' })
+    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) })
     private userService: UserService,
   ) {
     super({ scope: UserController.name, path: '/users' });
@@ -646,9 +645,9 @@ import {
   OpenApiResponses,
   post,
   repository,
-  TRouteContext,
+  TRouteContext, BindingKeys,
 } from '@venizia/ignis';
-import { HTTP, CredentialHelper } from '@venizia/ignis-helpers';
+import { HTTP, CredentialUtility } from '@venizia/ignis-helpers';
 import { PostgresDataSource } from '../datasources';
 import { User } from '../models';
 
@@ -658,7 +657,7 @@ type CreateUserDto = { name: string; email: string; password: string };
 @controller({ path: '/users' })
 class UserController extends BaseRestController {
   constructor(
-    @inject({ key: 'services.UserService' })
+    @inject({ key: BindingKeys.build<UserService>({ key: 'services.UserService' }) })
     private userService: UserService,
   ) {
     super({ scope: UserController.name });
@@ -696,16 +695,16 @@ class UserController extends BaseRestController {
 // Service
 class UserService extends BaseService {
   constructor(
-    @inject({ key: 'repositories.UserRepository' })
+    @inject({ key: BindingKeys.build<UserRepository>({ key: 'repositories.UserRepository' }) })
     private userRepository: UserRepository,
   ) {
     super({ scope: UserService.name });
   }
 
   async create(data: CreateUserDto) {
-    // Business logic. Passwords want a slow, salted KDF, so this is `CredentialHelper` (argon2id over
+    // Business logic. Passwords want a slow, salted KDF, so this is `CredentialUtility` (argon2id over
     // `Bun.password`), not the digest helper - `Hash` is for message digests and HMACs, never for credentials.
-    const hashedPassword = await CredentialHelper.hash({ password: data.password });
+    const hashedPassword = await CredentialUtility.hash({ password: data.password });
 
     return this.userRepository.create({
       data: {

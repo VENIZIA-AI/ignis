@@ -118,7 +118,7 @@ export class BffFetchBridge {
       });
     }
 
-    const networkFetch = previousFetch.bind(carrier) as TFetch;
+    const networkFetch = previousFetch.bind(carrier);
 
     const bridged = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const url = new URL(BffFetchBridge.resolveRequestUrl(input));
@@ -143,6 +143,7 @@ export class BffFetchBridge {
     Object.defineProperties(bridged, Object.getOwnPropertyDescriptors(previousFetch));
     Object.defineProperty(bridged, BffFetchBridge.BRIDGE_MARKER, { value: true });
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a runtime may type `fetch` with more members (Bun adds `preconnect`); the copied descriptors provide them unseen by the compiler
     carrier.fetch = bridged as TFetch;
 
     return () => {

@@ -4,14 +4,11 @@ import {
   BaseApplication,
   HealthCheckComponent,
   type IApplicationInfo,
-  type ValueOrPromise,
+  type TValueOrPromise,
 } from '@venizia/ignis';
 import { SocketIOBindingKeys, SocketIOComponent } from '@venizia/ignis/socket-io';
-import { RedisSingleHelper } from '@venizia/ignis-helpers';
-import type {
-  SocketIOServerHelper,
-  TSocketIOAuthenticateFn,
-} from '@venizia/ignis-helpers/socket-io';
+import { AppEnvs, Parser, RedisSingleHelper } from '@venizia/ignis-helpers';
+import type { TSocketIOAuthenticateFn } from '@venizia/ignis-helpers/socket-io';
 import appInfo from '../package.json';
 
 export class Application extends BaseApplication {
@@ -23,7 +20,7 @@ export class Application extends BaseApplication {
 
   override staticConfigure(): void {}
 
-  override preConfigure(): ValueOrPromise<void> {
+  override preConfigure(): TValueOrPromise<void> {
     this.component(ApiReferenceComponent);
     this.component(HealthCheckComponent);
     this.setupSocketIO();
@@ -39,36 +36,28 @@ export class Application extends BaseApplication {
     // race the duplicates.
     this.redisHelper = new RedisSingleHelper({
       name: 'socket-io-redis',
-      host: process.env.APP_ENV_REDIS_HOST ?? 'localhost',
-      port: Number(process.env.APP_ENV_REDIS_PORT ?? 16380),
-      password: process.env.APP_ENV_REDIS_PASSWORD ?? '',
+      host: AppEnvs.get('APP_ENV_REDIS_HOST', { defaultValue: 'localhost' }),
+      port: AppEnvs.get('APP_ENV_REDIS_PORT', {
+        transform: (raw) => Parser.toNumber({ input: raw }),
+        defaultValue: 16380,
+      }),
+      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD', { defaultValue: '' }),
       autoConnect: false,
     });
-    this.bind<RedisSingleHelper>({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(
-      this.redisHelper,
-    );
+    this.bind({ key: SocketIOBindingKeys.REDIS_CONNECTION }).toValue(this.redisHelper);
 
     // Every client must send this token as `Bearer <token>` before it can join a room or exchange
     // messages - the handshake IGNIS requires regardless of transport.
-    const expectedToken = process.env.APP_ENV_AUTH_TOKEN ?? 'demo-token';
+    const expectedToken = AppEnvs.get('APP_ENV_AUTH_TOKEN', { defaultValue: 'demo-token' });
     const authenticateFn: TSocketIOAuthenticateFn = (handshake) =>
       handshake.headers.authorization === `Bearer ${expectedToken}`;
-    this.bind<TSocketIOAuthenticateFn>({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(
-      authenticateFn,
-    );
+    this.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(authenticateFn);
 
     this.component(SocketIOComponent);
 
-    // SOCKET_IO_INSTANCE is only bound after the server starts, so it is resolved here rather than
-    // captured at registration time.
     this.registerPostStopHook({
-      identifier: 'socket-io.shutdown',
+      identifier: 'redis.disconnect',
       hook: async () => {
-        const socketIOHelper = this.get<SocketIOServerHelper>({
-          key: SocketIOBindingKeys.SOCKET_IO_INSTANCE,
-          isOptional: true,
-        });
-        await socketIOHelper?.shutdown();
         await this.redisHelper?.disconnect();
       },
     });

@@ -11,8 +11,10 @@ Build a working IGNIS API in one command: monorepo layout, one controller, one r
 Run the initializer:
 
 ```bash
-bun x @venizia/vulcan init --preset ignis
+bun x @venizia/vulcan@next project init --preset ignis
 ```
+
+Use `@next` until the stable VULCAN release; then drop `@next`.
 
 In a terminal it asks four names:
 
@@ -32,7 +34,7 @@ The command runs these steps in order:
 - Runs `git init -b develop`.
 - Sets up the agent files.
 - Runs the app's checks (typecheck, lint, test).
-- Runs `vulcan doctor` and the knowledge-bundle check.
+- Runs `vulcan project doctor` and the knowledge-bundle check.
 
 ## 2. Run it
 
@@ -59,6 +61,14 @@ The command produces this tree, plus the files of the coding agents on your mach
 ./.agents/rules.md
 ./.agents/vulcan.manifest.json
 ./.configs/vulcan.config.mts
+./.configs/vulcan/agent.mts
+./.configs/vulcan/board.mts
+./.configs/vulcan/check.mts
+./.configs/vulcan/common.mts
+./.configs/vulcan/guard.mts
+./.configs/vulcan/index.mts
+./.configs/vulcan/knowledge.mts
+./.configs/vulcan/project.mts
 ./.dockerignore
 ./.gitignore
 ./AGENTS.md
@@ -90,7 +100,7 @@ Important files:
 - `package.json` - defines workspaces and the catalog of package versions.
 - `Makefile` - the Makefile has `make dev` (starts every app) and VULCAN's shared targets; `make help` lists them.
 - `AGENTS.md` / `.agents/` - stores rules and knowledge for coding agents.
-- `.configs/vulcan.config.mts` - configures VULCAN tooling for the repo.
+- `.configs/vulcan.config.mts` and `.configs/vulcan/` - configure VULCAN tooling for the repo, one file per group (`project`, `agent`, `guard`, `board`, `knowledge`, `check`, `common`).
 - `services/core-api/src/application.ts` - defines the application: `AutoArtifacts` finds decorated classes, and `ApiReferenceComponent` serves the docs.
 - `services/core-api/src/controllers/hello.controller.ts` - defines the sample controller:
 
@@ -167,11 +177,11 @@ The project needs a first commit: `git add -A && git commit -m init`. See [Docke
 Each new app or package comes from a preset, never by hand. From the project root, add a frontend that calls `core-api`, and a library other IGNIS apps import:
 
 ```bash
-bun node_modules/.bin/vulcan add --preset ardor --app web --frontend-dir apps --api core-api
-bun node_modules/.bin/vulcan add --preset ignis --lib billing --dir libs
+bun node_modules/.bin/vulcan package add --preset ardor --app web --frontend-dir apps --api core-api
+bun node_modules/.bin/vulcan package add --preset ignis --lib billing --dir libs
 ```
 
-A frontend needs `--api <app>` (the backend it calls) or `--no-api`. Run `vulcan add` with neither `--app` nor `--lib` in a terminal and it asks what to create.
+A frontend needs `--api <app>` (the backend it calls) or `--no-api`. Run `vulcan package add` with neither `--app` nor `--lib` in a terminal and it asks what to create.
 
 ## Next steps
 

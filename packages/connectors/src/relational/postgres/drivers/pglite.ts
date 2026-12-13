@@ -1,15 +1,15 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import type { TRelationalConnector } from '@/relational/postgres/datasources/common';
 import type { PGlite } from '@electric-sql/pglite';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
-import { BaseHelper, BasePoolHelper, getError } from '@venizia/ignis-helpers/core';
+import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 import { DuckTypingUtility } from '@/common/internal';
 import { RelationalDialects } from '@/relational/core/drivers';
 import { drizzle } from 'drizzle-orm/pglite';
-import type { TRelationalConnection, TRelationalDriver } from './driver';
+import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
 
 // A type only, erased at build time: the constant lives with the repositories, so this entry loads no kernel.
-export type { TPGliteDataSource } from '@/relational/postgres/repositories/core/pglite';
+// A layer exception: this file is the published `./postgres/pglite` entry, and its type needs the datasource contract.
+export type { TPGliteDataSource } from '@/relational/postgres/datasources/common/pglite';
 
 /** Pool knobs the driver forwards, minus `size`: one slot IS the mutual exclusion PGlite lacks. */
 export type TPGliteDriverOptions = Omit<IPoolControlOptions, 'size'> & { client: PGlite };
@@ -94,7 +94,7 @@ export class PGliteDriver<
   }
 
   createConnector(opts: { schema: Schema }): TRelationalConnector<Schema> {
-    return drizzle({ client: this.client, schema: opts.schema }) as TRelationalConnector<Schema>;
+    return drizzle({ client: this.client, schema: opts.schema });
   }
 
   async acquire(opts: { schema: Schema }): Promise<TRelationalConnection<Schema>> {
@@ -107,14 +107,14 @@ export class PGliteDriver<
       client = result2;
     } catch (error) {
       throw getError({
-        message: `[${PGliteDriver.name}][acquire] Could not borrow the single PGlite session | ${(error as Error)?.message ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
+        message: `[${PGliteDriver.name}][acquire] Could not borrow the single PGlite session | ${(Parser.isRecord(error) ? error.message : undefined) ?? String(error)} | An unreleased transaction still holds it - commit/rollback it, or raise \`acquireTimeoutMs\``,
       });
     }
 
     let connector: TRelationalConnector<Schema>;
 
     try {
-      connector = drizzle({ client, schema: opts.schema }) as TRelationalConnector<Schema>;
+      connector = drizzle({ client, schema: opts.schema });
     } catch (error) {
       this.slot.release({ resource: client });
       throw error;
@@ -130,7 +130,7 @@ export class PGliteDriver<
       execute: async (executeOpts: { statement: string }) => {
         const result = await client.query(executeOpts.statement);
 
-        return { count: result.affectedRows ?? 0 };
+        return { count: result.affectedRows ?? 0, command: result.command };
       },
 
       query: async <R>(queryOpts: { statement: string }) => {

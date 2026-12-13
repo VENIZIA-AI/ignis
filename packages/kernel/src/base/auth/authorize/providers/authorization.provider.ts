@@ -1,7 +1,7 @@
 import { ContextUtility } from '@/base/controllers/context';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 import type { IAuthUser } from '../../authenticate/common/types';
 // Deep import (not the authenticate barrel): the barrel re-exports ./controllers, whose factory extends BaseRestController - a value import here forms the base/controllers <-> auth init cycle.
 import { Authentication } from '../../authenticate/common/constants';
@@ -9,11 +9,17 @@ import type { IAuthorizationSpec, TAuthorizeFn } from '../common';
 import { Authorization, AuthorizationDecisions, AuthorizationErrors } from '../common';
 import { AuthorizationEnforcerRegistry } from '../enforcers/enforcer-registry';
 import { RequestDomainResolver } from './request-domain';
+import { extractUserRoles } from './user-roles';
 
 /** Provides the `TAuthorizeFn` that builds the per-route authorization middleware: skip flag, always-allow and allowed roles, voters, then the enforcer decision. */
 export class AuthorizationProvider extends BaseHelper implements IProvider<TAuthorizeFn> {
   constructor() {
     super({ scope: AuthorizationProvider.name });
+  }
+
+  /** Type guard, so it keeps its positional `user`. */
+  private hasPrincipalType(user: IAuthUser): user is IAuthUser & { principalType: string } {
+    return typeof user.principalType === 'string' && user.principalType.length > 0;
   }
 
   value(): TAuthorizeFn {
@@ -26,7 +32,10 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
     const { spec, enforcerName } = opts;
     const logger = this.logger.for(this.createAuthorizeMiddleware.name);
 
-    return createMiddleware(async (context, next) => {
+    return defineMiddleware(async (context, next) => {
+      // First, before any exit: reads with include are checked only on a request whose route runs this middleware.
+      context.set(Authorization.GUARDED, true);
+
       const registry = AuthorizationEnforcerRegistry.getInstance();
       const options = registry.resolveOptions();
 
@@ -38,7 +47,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
         return next();
       }
 
-      const user = context.get(Authentication.CURRENT_USER) as IAuthUser | undefined;
+      const user: IAuthUser | undefined = context.get(Authentication.CURRENT_USER);
 
       if (!user) {
         throw getError({
@@ -51,7 +60,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
         Boolean(options?.alwaysAllowRoles?.length) || Boolean(spec.allowedRoles?.length);
 
       if (needsRoleCheck) {
-        const userRoles = this.extractUserRoles({ user });
+        const userRoles = extractUserRoles({ user });
 
         if (
           options?.alwaysAllowRoles?.length &&
@@ -153,7 +162,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
       let rules = rulesByEnforcer.get(resolvedName);
 
       if (!rules) {
-        if (!user.principalType) {
+        if (!this.hasPrincipalType(user)) {
           throw getError({
             error: AuthorizationErrors.PRINCIPAL_TYPE_MISSING,
             message:
@@ -162,7 +171,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
         }
 
         const result = await enforcer.buildRules({
-          user: user as { principalType: string } & IAuthUser,
+          user,
           context: ContextUtility.asTypedContext({ context }),
         });
         rules = result;
@@ -194,23 +203,6 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
       }
 
       await next();
-    });
-  }
-
-  private extractUserRoles(opts: { user: IAuthUser }): string[] {
-    const { user } = opts;
-    const roles = user.roles;
-
-    if (!Array.isArray(roles)) {
-      return [];
-    }
-
-    return roles.map((r: string | { identifier?: string; name?: string; id?: unknown }) => {
-      if (typeof r === 'string') {
-        return r;
-      }
-
-      return r.identifier ?? r.name ?? String(r.id ?? '');
     });
   }
 }

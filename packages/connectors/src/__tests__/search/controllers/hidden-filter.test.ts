@@ -9,7 +9,7 @@ import {
   repository,
   model,
 } from '@venizia/ignis-kernel';
-import { isApplicationError } from '@venizia/ignis-helpers/core';
+import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { SearchControllerFactory } from '@/search/core/controllers/factory';
 import { SearchModes } from '@/search/core/repositories/common';
 import { BaseSearchEntity, SearchCollectionFactory, field } from '@/search/core/models';
@@ -35,7 +35,7 @@ class HiddenFilterProductRepository extends DefaultSearchRepository<TProductDocu
 // A model that hides one nested field of a dotted document (`meta.pin`), as an engine with nested fields reads it.
 @model({
   type: 'entity',
-  tableName: 'hidden_filter_nested_docs',
+  name: 'hidden_filter_nested_docs',
   settings: { properties: { hidden: ['meta.pin'] } },
 })
 class HiddenFilterNestedDocument extends BaseSearchEntity {
@@ -88,7 +88,7 @@ const refusal = async (task: Promise<unknown>) => {
   try {
     await task;
   } catch (error) {
-    if (isApplicationError(error)) {
+    if (ApplicationError.isApplicationError(error)) {
       return error;
     }
 

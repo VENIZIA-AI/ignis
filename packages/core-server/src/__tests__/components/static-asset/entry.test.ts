@@ -7,7 +7,7 @@ import { StaticAssetEntryUtility } from '@/components/static-asset/utilities/ent
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { DiskHelper } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
@@ -25,7 +25,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 class EntryApplication extends BaseApplication {
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'entry-app', version: '0.0.0', description: '' };
   }
 
@@ -218,6 +218,55 @@ describe('an entry resolves to its defaults', () => {
     expect(closed.auth?.isPublicRead).toBe(false);
     expect(absent.auth?.isPublicRead).toBe(false);
   });
+});
+
+describe('a toggle is on only with a boolean use', () => {
+  const base = {
+    basePath: '/a',
+    bucket: 'images',
+    keyPrefix: 'tenant-a/',
+    serverUpload: { use: false },
+    directUpload: { use: false },
+    metaLink: { use: false },
+    helper: s3Helper,
+  } as const;
+  const written = '{"use":"false"}';
+  const authenticate = { strategies: ['jwt'] };
+
+  const entries: [string, () => TStaticAssetEntry][] = [
+    ['serverUpload', () => ({ ...base, serverUpload: JSON.parse(written) })],
+    ['directUpload', () => ({ ...base, directUpload: JSON.parse(written) })],
+    ['metaLink', () => ({ ...base, metaLink: JSON.parse(written) })],
+    [
+      'directUpload.validation',
+      () => ({
+        ...base,
+        directUpload: { ...directUpload, authorize: () => true, validation: JSON.parse(written) },
+      }),
+    ],
+    [
+      'auth.publicRead',
+      () => ({ ...base, auth: { authenticate, publicRead: JSON.parse(written) } }),
+    ],
+    ['routes', () => ({ ...base, routes: { deleteObject: JSON.parse(written) } })],
+    [
+      'a route written as false',
+      () => ({ ...base, routes: { deleteObject: JSON.parse('false') } }),
+    ],
+  ];
+
+  const paths: Record<string, string> = {
+    routes: 'routes.deleteObject',
+    'a route written as false': 'routes.deleteObject',
+  };
+
+  for (const [name, entry] of entries) {
+    test(`${name} is refused at resolve, naming the entry and the option`, () => {
+      expect(() => resolve(entry())).toThrow(
+        `option: [StaticAssetController] ${paths[name] ?? name} |`,
+      );
+    });
+  }
 });
 
 describe('a helper has to say which storage it is', () => {

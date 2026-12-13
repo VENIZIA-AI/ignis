@@ -10,11 +10,11 @@ import {
 } from '@venizia/ignis-kernel';
 import { BaseFilteredAdapter } from '../base-filtered';
 import { CustomGrantExpander, type TCustomGrantRow } from '../custom-grant-expander';
-import type { ICasbinPolicySource, IScopedCasbinEntities } from '../common';
+import { ScopedCasbinSoftDelete } from '../scoped-casbin-soft-delete';
+import type { ICasbinPolicyFilter, ICasbinPolicySource, IScopedCasbinEntities } from '../common';
 import { PrincipalPolicyEdges, type TPrincipalPolicyRow } from './policy-edges';
 import {
   DEFAULT_SCHEMA,
-  type IScopedCasbinPolicyFilter,
   type TDomainHierarchyEdge,
   type TGrantRow,
   type TResolveDomainEdgesFn,
@@ -30,7 +30,7 @@ import {
  * filter would sweep those unknown rows into a branch that has no idea what they mean. The current
  * shape makes an undeclared variant inert, which is what makes sharing the table safe.
  */
-export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicyFilter> {
+export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter> {
   protected readonly entities: IScopedCasbinEntities;
   protected readonly customGrantExpander: CustomGrantExpander;
   protected readonly resolveDomainEdges?: TResolveDomainEdgesFn;
@@ -41,6 +41,10 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
     resolveDomainEdges?: TResolveDomainEdgesFn;
   }) {
     super({ scope: ScopedCasbinAdapter.name, dataSource: opts.dataSource });
+    ScopedCasbinSoftDelete.assert({
+      scope: ScopedCasbinAdapter.name,
+      softDelete: opts.entities.softDelete,
+    });
     this.entities = opts.entities;
     this.resolveDomainEdges = opts.resolveDomainEdges;
     this.customGrantExpander = new CustomGrantExpander({
@@ -55,7 +59,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
    * join that wave - it needs the domain closure the principal-scoped CTE produces - but it does
    * not wait for the structural-edges query either: both run concurrently once the closure is known.
    */
-  async loadFilteredPolicy(model: Model, filter: IScopedCasbinPolicyFilter): Promise<void> {
+  async loadFilteredPolicy(model: Model, filter: ICasbinPolicyFilter): Promise<void> {
     const { principal } = filter;
     const { principals } = this.entities;
 
@@ -69,7 +73,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
     const domainClosure = new Set<string>();
 
     for (const row of principalRows) {
-      switch (row.kind) {
+      switch (row.edge) {
         case PrincipalPolicyEdges.ROLE_EDGE: {
           lines.push(
             `${AuthorizationPolicyVariants.ROLE_INHERITS.rule}, ${principals.role}_${row.subjectId}, ${principals.role}_${row.targetId}, *`,
@@ -228,13 +232,11 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
 
   /** `AND <alias>.<col> IS NULL` when soft-delete is on, else empty. The alias is emitted raw to match the unquoted FROM alias - quoting folds it to a different case and breaks the join. */
   protected softDeleteClause(opts: { alias: string }): SQL {
-    const sd = this.entities.softDelete;
-
-    if (!sd?.use) {
-      return sql.empty();
-    }
-
-    return sql` AND ${sql.raw(opts.alias)}.${sql.identifier(sd.columnName)} IS NULL`;
+    return ScopedCasbinSoftDelete.clause({
+      scope: ScopedCasbinAdapter.name,
+      softDelete: this.entities.softDelete,
+      alias: opts.alias,
+    });
   }
 
   /** One statement for everything scoped to a principal: its own edges, the role_inherits edges reachable from its roles, and the grants of that closure. `UNION` in the recursive term is what terminates a cyclic role graph. */
@@ -293,7 +295,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
       )
 
       SELECT
-        ${PrincipalPolicyEdges.DIRECT}::text AS "kind",
+        ${PrincipalPolicyEdges.DIRECT}::text AS "edge",
         policyDefinition.variant,
         policyDefinition.subject_id::text AS "subjectId",
         policyDefinition.target_type AS "targetType",
@@ -322,7 +324,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
       UNION ALL
 
       SELECT
-        ${PrincipalPolicyEdges.ROLE_EDGE}::text AS "kind",
+        ${PrincipalPolicyEdges.ROLE_EDGE}::text AS "edge",
         policyDefinition.variant,
         policyDefinition.subject_id::text AS "subjectId",
         policyDefinition.target_type AS "targetType",
@@ -340,7 +342,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
       UNION ALL
 
       SELECT
-        ${PrincipalPolicyEdges.ROLE_GRANT}::text AS "kind",
+        ${PrincipalPolicyEdges.ROLE_GRANT}::text AS "edge",
         policyDefinition.variant,
         policyDefinition.subject_id::text AS "subjectId",
         policyDefinition.target_type AS "targetType",
@@ -361,7 +363,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<IScopedCasbinPolicy
       UNION ALL
 
       SELECT
-        ${PrincipalPolicyEdges.DOMAIN_EDGE}::text AS "kind",
+        ${PrincipalPolicyEdges.DOMAIN_EDGE}::text AS "edge",
         policyDefinition.variant,
         policyDefinition.subject_type || '_' || policyDefinition.subject_id::text AS "subjectId",
         NULL AS "targetType",

@@ -12,13 +12,13 @@ Everything beyond basic CRUD - transactions, row-level locking, hidden-property 
 
 - [`packages/kernel/src/base/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/core/abstract.ts) - engine-neutral `AbstractRepository`
 - [`packages/kernel/src/base/repositories/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/common/types/index.ts) - `IExtraOptions`, `TLockOptions`, `TCount`, `TDataRange`, `IReadRetryOptions`, `IWithReadRetry`, `TFindOptions`, `TFindOneOptions`, `TFindRangeOptions`, `TDataWithRange`
-- [`packages/helpers/src/modules/retry/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/helper.ts) - `RetryHelper.executeWithRetryUntil`, the engine behind `options.retry`
-- [`packages/connectors/src/relational/core/repositories/core/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/base.ts) - `RelationalBaseRepository` - hidden-column exclusion, `buildQuery`, `resolveConnector`, lock validation
-- [`packages/connectors/src/relational/core/repositories/core/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/readable.ts) - `ReadableRelationalRepository` - Core API vs. Query API selection, `shouldQueryRange`
-- [`packages/connectors/src/relational/core/repositories/core/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/persistable.ts) - `PersistableRelationalRepository` - create/update/delete, empty-where guard
-- [`packages/connectors/src/relational/core/repositories/core/soft-deletable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/core/soft-deletable.ts) - `SoftDeletableRelationalRepository`
-- [`packages/connectors/src/relational/postgres/repositories/core/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/core) - the Postgres bindings (`PostgresBaseRepository`, `ReadableRepository`, `DefaultCRUDRepository`, ...), one subclass per neutral class
-- [`packages/connectors/src/relational/postgres/repositories/dialect/update.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories/dialect/update.ts) - `UpdateBuilder` - nested JSON path updates
+- [`packages/helpers/src/utilities/retry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/retry.utility.ts) - `RetryUtility.executeWithRetryUntil`, the engine behind `options.retry`
+- [`packages/connectors/src/relational/core/repositories/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/base.ts) - `RelationalBaseRepository` - hidden-column exclusion, `buildQuery`, `resolveConnector`, lock validation
+- [`packages/connectors/src/relational/core/repositories/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/readable.ts) - `ReadableRelationalRepository` - Core API vs. Query API selection, `shouldQueryRange`
+- [`packages/connectors/src/relational/core/repositories/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/persistable.ts) - `PersistableRelationalRepository` - create/update/delete, empty-where guard
+- [`packages/connectors/src/relational/core/repositories/soft-deletable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/soft-deletable.ts) - `SoftDeletableRelationalRepository`
+- [`packages/connectors/src/relational/postgres/repositories/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/repositories) - the Postgres bindings (`PostgresBaseRepository`, `ReadableRepository`, `DefaultCRUDRepository`, ...), one subclass per neutral class
+- [`packages/connectors/src/relational/postgres/query/update.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/query/update.ts) - `UpdateBuilder` - nested JSON path updates
 - [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts) - `beginTransaction()`; Postgres adds the isolation level in `relational/postgres/datasources/base.ts`
 
 ## Transactions
@@ -138,6 +138,8 @@ try {
 
 **Supported methods:** `find`, `findOne`, `findById` (delegates to `findOne`). Not `count`/`existsWith`.
 
+A locked `findOne` or `findById` reads whole rows: the model's default `fields` and `include` do not apply to it, while its default `where` and its access scope do. Your own `fields` or `include` with a lock is refused. A locked `find` refuses the default `fields` or `include` too.
+
 ### Lock strengths
 
 Use the `LockStrengths` const class or an equivalent string literal:
@@ -184,7 +186,7 @@ const item = await repository.findOne({
 `noWait` and `skipLocked` are mutually exclusive at the type level (`TLockConfig`).
 
 > [!WARNING] Requires a transaction, incompatible with `include`/`fields`
-> Row-level locking needs a transaction and cannot combine with `include`/`fields` in the filter - both force the Drizzle Query API, which has no `.for()`.
+> Row-level locking needs a transaction and cannot combine with `include`/`fields` in the filter - neither can carry a `FOR UPDATE` clause, so a read with either is refused.
 >
 > ```typescript
 > // Error - no transaction
@@ -193,7 +195,7 @@ const item = await repository.findOne({
 >   options: { lock: { strength: 'update' } },
 > });
 >
-> // Error - include forces the Query API
+> // Error - an include cannot be locked
 > await repository.findOne({
 >   filter: { where: { id: '123' }, include: [{ relation: 'posts' }] },
 >   options: { transaction: tx, lock: { strength: 'update' } },
@@ -286,7 +288,7 @@ const user = await userRepository.findById({ id: '123' });
 
 ### Core API for flat queries
 
-A query with no `include`/`fields` runs on Drizzle's Core API, which is faster than the Query API a relation forces:
+A query with no `include`/`fields` runs as a plain Drizzle Core select, which is faster than the statement an include builds:
 
 ```typescript
 // Automatically optimized - uses Core API
@@ -295,18 +297,18 @@ const users = await repository.find({
 });
 // db.select().from(table).where(...).orderBy(...).limit(10)
 
-// Has a relation - uses Query API
+// Has a relation - one statement, related rows as JSON
 const usersWithPosts = await repository.find({
   filter: { where: { status: 'active' }, include: [{ relation: 'posts' }] },
 });
-// db.query.tableName.findMany({ with: { posts: true }, ... })
+// one select with a nested JSON column for `posts` (see Relations & Includes)
 ```
 
 | Filter options | API used | Performance |
 |---|---|---|
-| `where`, `limit`, `order`, `offset`/`skip` only | Core API | ~15-20% faster |
-| Has `include` (relations) | Query API | Standard |
-| Has `fields` selection | Query API | Standard |
+| `where`, `limit`, `order`, `offset`/`skip` only | Plain Core select | ~15-20% faster |
+| Has `include` (relations) | One Core select built by IGNIS | Standard |
+| Has `fields` selection | Core select with the chosen columns | Standard |
 
 ### Always set a limit
 
@@ -407,6 +409,8 @@ await repository.create({
 // [_create] Executing with opts: { data: [...], options: {...} }
 ```
 
+`use` must be a boolean. A write with `log: null`, or a `use` such as `'false'`, throws before anything is written.
+
 | Level | Meaning |
 |---|---|
 | `debug` | Verbose - opts and intermediate state |
@@ -418,13 +422,13 @@ await repository.create({
 
 ### Query interface validation
 
-The repository validates schema registration the first time it touches the Query API. A mismatch fails with a pointer to the problem instead of a raw Drizzle error:
+The repository validates schema registration the first time it reads with `include` or `fields`. A mismatch fails with a pointer to the problem instead of a raw Drizzle error:
 
 ```
 Error: [UserRepository] Schema key mismatch
 | Entity name 'User' not found in connector.query
 | Available keys: [Configuration, Post]
-| Ensure the model's TABLE_NAME matches the schema registration key
+| Ensure the model's name (@model({ name }), else the class name) matches the schema registration key
 ```
 
 ## Safety Features
@@ -446,6 +450,8 @@ await repository.deleteBy({ where: {}, options: { force: true } });
 |---|---|---|
 | Empty `where` | Throws | Logs a warning, proceeds |
 | Valid `where` | Executes normally | Executes normally |
+
+The check reads the `where` you wrote. On a model with [`access`](/guides/core-concepts/persistent/model-settings) or a default filter, what joins it does not make an empty `where` acceptable: it is refused too, and with `force: true` it touches only the rows the caller's write scope allows.
 
 > [!NOTE]
 > `updateById` and `deleteById` always have a non-empty where (`{ id }`), so this guard never applies to them.
@@ -589,6 +595,8 @@ await repository.updateById({
 - **Type safety:** the target column must be `json`/`jsonb`. Any other column type throws.
 - **Multiple paths on one column:** chained in a single statement (`jsonb_set` on PostgreSQL, `json_set` on SQLite).
 - **Mixed updates:** regular columns and JSON paths combine in the same `data` object, as in the basic usage example.
+- **One column, one way:** a `data` that writes a column whole and by a path (`metadata` and `'metadata.theme'`) is refused with `400` before that row's write. `updateEach` in its own transaction rolls the earlier rows back; in your transaction, roll back when you get the error.
+- **Drizzle casing:** `upsert` and JSON path updates do not support a column that relies on a connector's `casing` for its name. Give the column its name in the table definition.
 
 ### Security and validation
 

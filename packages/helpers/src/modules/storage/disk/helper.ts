@@ -1,3 +1,4 @@
+import { Parser } from '@/modules/parser';
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import { ErrorPrettier } from '@/modules/logger';
@@ -35,6 +36,13 @@ export class DiskHelper extends BaseStorageHelper {
 
   private basePath: string;
 
+  /** The `code` a file-system error carries, such as `ENOENT`. */
+  private static errnoCode(opts: { error: unknown }): unknown {
+    const { error } = opts;
+
+    return Parser.isRecord(error) ? error.code : undefined;
+  }
+
   constructor(options: IDiskHelperOptions) {
     super({
       scope: options.scope ?? DiskHelper.name,
@@ -66,7 +74,7 @@ export class DiskHelper extends BaseStorageHelper {
 
         return real === root || real.startsWith(`${root}${path.sep}`);
       } catch (error) {
-        const code = (error as NodeJS.ErrnoException)?.code;
+        const code = DiskHelper.errnoCode({ error });
 
         // A link loop or a path the system refuses as too long is not a place a name can lead to.
         if (code === 'ELOOP' || code === 'ENAMETOOLONG') {
@@ -111,7 +119,7 @@ export class DiskHelper extends BaseStorageHelper {
    */
   private toRealPathError(opts: { error: unknown }) {
     const { error } = opts;
-    const code = (error as NodeJS.ErrnoException)?.code ?? 'UNKNOWN';
+    const code = DiskHelper.errnoCode({ error }) ?? 'UNKNOWN';
 
     this.logger.error(
       'Cannot resolve the real path of a storage target | code: %s | %s',
@@ -133,7 +141,7 @@ export class DiskHelper extends BaseStorageHelper {
       const result = await fsp.lstat(opts.target);
 
       return result;
-      // eslint-disable-next-line venizia/no-silent-catch -- a missing or unreadable entry is the answer here: the containment walk goes on to its parent
+      // eslint-disable-next-line @venizia/no-silent-catch -- a missing or unreadable entry is the answer here: the containment walk goes on to its parent
     } catch {
       return null;
     }
@@ -202,7 +210,7 @@ export class DiskHelper extends BaseStorageHelper {
 
       return result;
     } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code !== 'ENOENT') {
+      if (DiskHelper.errnoCode({ error }) !== 'ENOENT') {
         this.logger.warn(
           '[statOrNull] Cannot determine existence, reporting missing | path: %s | %s',
           EchoUtility.toSafeEcho({ value: target }),
@@ -401,6 +409,7 @@ export class DiskHelper extends BaseStorageHelper {
       range ? { start: range.start, end: range.end } : {},
     );
 
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `Readable.toWeb` answers a stream of `any`; this one reads a file, so its chunks are bytes
     return Readable.toWeb(source) as ReadableStream<Uint8Array>;
   }
 

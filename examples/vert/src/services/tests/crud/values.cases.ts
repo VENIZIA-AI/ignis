@@ -1,4 +1,4 @@
-import { DataTypes, ParseUtility } from '@venizia/ignis-helpers';
+import { DataTypes, UuidHelper } from '@venizia/ignis-helpers';
 import { BaseTestCases } from '../base-test.cases';
 
 // ----------------------------------------------------------------
@@ -12,7 +12,7 @@ export class ValueCases extends BaseTestCases {
     const repo = this.context.configurationRepository;
     this.context.logCase('[case13BoundaryValues] Test boundary values');
 
-    const group = `REPO_BOUNDARY_${ParseUtility.getUID()}`;
+    const group = `REPO_BOUNDARY_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Test very large number
@@ -119,7 +119,7 @@ export class ValueCases extends BaseTestCases {
       '[case19DoublePrecisionValues] Test DOUBLE PRECISION floating point values',
     );
 
-    const group = `REPO_DOUBLE_${ParseUtility.getUID()}`;
+    const group = `REPO_DOUBLE_${UuidHelper.getInstance().v4()}`;
 
     try {
       // Test various DOUBLE PRECISION scenarios

@@ -39,7 +39,7 @@ import type {
   TJWTTokenServiceOptions,
 } from '@venizia/ignis';
 import type { TStaticAssetComponentOptions } from '@venizia/ignis/static-asset';
-import { applicationEnvironment, DiskHelper, getError, ParseUtility } from '@venizia/ignis-helpers';
+import { AppEnvs, DiskHelper, Parser } from '@venizia/ignis-helpers';
 import { z } from '@hono/zod-openapi';
 import { MetaLinkRepository } from '@/repositories/meta-link.repository';
 
@@ -77,8 +77,11 @@ export class PlatformComponent extends BaseComponent {
         directUpload: { use: false },
         metaLink: {
           use: true,
-          repository: this.application.get<MetaLinkRepository>({
-            key: { namespace: BindingNamespaces.REPOSITORY, key: MetaLinkRepository.name },
+          repository: this.application.get({
+            key: BindingKeys.build<MetaLinkRepository>({
+              namespace: BindingNamespaces.REPOSITORY,
+              key: MetaLinkRepository.name,
+            }),
           }),
         },
       },
@@ -110,7 +113,7 @@ export class PlatformComponent extends BaseComponent {
       useAuthController: true,
       controllerOpts: {
         restPath: '/auth',
-        serviceKey: BindingKeys.build({
+        serviceKey: BindingKeys.build<AuthenticationService>({
           namespace: BindingNamespaces.SERVICE,
           key: AuthenticationService.name,
         }),
@@ -140,29 +143,24 @@ export class PlatformComponent extends BaseComponent {
         mode: JWKSModes.ISSUER,
         algorithm: z
           .enum([JWKSAlgorithms.ES256, JWKSAlgorithms.RS256, JWKSAlgorithms.EDDSA])
-          .parse(applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_JWKS_ALGORITHM)),
+          .parse(AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_ALGORITHM)),
         keys: {
           driver: z
             .enum([JWKSKeyDrivers.TEXT, JWKSKeyDrivers.FILE])
-            .parse(applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_JWKS_KEY_DRIVER)),
+            .parse(AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_KEY_DRIVER)),
           format: z
             .enum([JWKSKeyFormats.PEM, JWKSKeyFormats.JWK])
-            .parse(applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_JWKS_KEY_FORMAT)),
-          private: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_JWKS_PRIVATE_KEY),
-          public: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_JWKS_PUBLIC_KEY),
+            .parse(AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_KEY_FORMAT)),
+          private: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_PRIVATE_KEY),
+          public: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_PUBLIC_KEY),
         },
-        kid: applicationEnvironment.getRequired(EnvironmentKeys.APP_ENV_JWKS_KID),
+        kid: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_KID),
         // This server issues and verifies its own tokens: both claims name it.
         claims: { issuer: 'vert', audience: 'vert' },
-        getTokenExpiresFn: () => {
-          const expiresIn = applicationEnvironment.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN);
-
-          if (!expiresIn) {
-            throw getError({ message: '[getTokenExpiresFn] APP_ENV_JWT_EXPIRES_IN is not set' });
-          }
-
-          return ParseUtility.toInt({ input: expiresIn });
-        },
+        getTokenExpiresFn: () =>
+          AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => Parser.toInteger({ input: raw }),
+          }),
       },
     };
   }
@@ -171,8 +169,11 @@ export class PlatformComponent extends BaseComponent {
   basicOptions(): TBasicTokenServiceOptions {
     return {
       verifyCredentials: async (opts) => {
-        const authenticationService = this.application.get<AuthenticationService>({
-          key: { namespace: BindingNamespaces.SERVICE, key: AuthenticationService.name },
+        const authenticationService = this.application.get({
+          key: BindingKeys.build<AuthenticationService>({
+            namespace: BindingNamespaces.SERVICE,
+            key: AuthenticationService.name,
+          }),
         });
 
         return authenticationService.signIn(opts.context, {

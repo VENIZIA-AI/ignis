@@ -3,18 +3,19 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, type DefaultTheme } from 'vitepress';
 import { withMermaid } from 'vitepress-plugin-mermaid';
+import { lazyMermaid } from './lazy-mermaid.ts';
 import { changelogPageData } from './theme/shared/changelog-entries.ts';
 import { writeChangelogFeed } from './theme/shared/changelog-loader.ts';
 import { venziaCodeTheme } from './theme/shared/code-theme.ts';
 import { WikiTheme } from './theme/shared/wiki-theme.ts';
 
-// The colours of the wiki are the project's resolved theme, as `vulcan sync` wrote it to the manifest.
+// The colours of the wiki are the project's resolved theme, as `vulcan project sync` wrote it to the manifest.
 const THEME = WikiTheme.read({
   manifest: new URL('../../../../.agents/vulcan.manifest.json', import.meta.url).pathname,
 });
 const ACCENT_2 = '#d98e6a';
 
-// ── API reference pages: written by `vulcan x atlas api gen`, one per package entry; none before the first run ──
+// ── API reference pages: written by `vulcan atlas api gen`, one per package entry; none before the first run ──
 const apiReferenceItems = (): DefaultTheme.SidebarItem[] => {
   const directory = join(dirname(fileURLToPath(import.meta.url)), '../../content/references/api');
 
@@ -340,6 +341,7 @@ const extensionsSidebar: DefaultTheme.SidebarItem[] = [
           { text: 'Full Reference', link: '/extensions/helpers/storage/api' },
         ],
       },
+      { text: 'Numeric', link: '/extensions/helpers/numeric/' },
       { text: 'Temporal', link: '/extensions/helpers/temporal/' },
       {
         text: 'Types',
@@ -463,35 +465,22 @@ const config = defineConfig({
     ['meta', { name: 'twitter:image', content: '/og-image.png' }],
   ],
   vite: {
+    plugins: [lazyMermaid()],
     // mermaid pulls in dayjs/esm, whose extensionless imports break Node's native ESM resolver during
     // SSR. Bundle them through Vite (noExternal) so Vite's resolver handles the resolution.
     ssr: { noExternal: ['vitepress-plugin-mermaid', 'mermaid', 'dayjs'] },
-    optimizeDeps: { include: ['mermaid', 'dayjs'] },
+    // mermaid is a dependency of the plugin, not of the wiki, so it is named through the plugin. Without the
+    // pre-bundle the dev server serves dayjs's CommonJS file as it is, and no diagram renders.
+    optimizeDeps: { include: ['vitepress-plugin-mermaid > mermaid'] },
     build: {
       target: 'es2022',
-      // mermaid is a legitimately large dependency (~3 MB); isolated into its own lazy chunk below.
-      // Keep the warning limit above its size so the advisory only fires for unexpected app bloat.
-      chunkSizeWarningLimit: 3500,
+      // Above the largest chunk, a generated API reference page, so the warning only fires for
+      // unexpected growth.
+      chunkSizeWarningLimit: 2000,
       rollupOptions: {
         output: {
           manualChunks: (id) => {
             if (id.includes('node_modules')) {
-              // Isolate mermaid (+ its heavy deps) - large and only needed on pages with diagrams.
-              if (
-                id.includes('mermaid') ||
-                id.includes('cytoscape') ||
-                id.includes('dagre') ||
-                id.includes('d3') ||
-                id.includes('khroma')
-              ) {
-                return 'mermaid';
-              }
-
-              // Split search functionality
-              if (id.includes('minisearch') || id.includes('mark.js')) {
-                return 'search';
-              }
-
               // Split Vue core
               if (id.includes('@vue/')) {
                 return 'vue-vendor';
@@ -506,10 +495,6 @@ const config = defineConfig({
     // The guide to moving an app between releases is VULCAN's (`vulcan migrate plan`): one home, linked from here.
     migrateGuide: 'https://vulcan.venizia.ai/guides/core-concepts/migrate-between-releases',
     logo: '/logo.svg',
-    search: {
-      provider: 'local',
-    },
-
     nav: [
       { text: 'Guide', link: '/guides/' },
       { text: 'Core API', link: '/references/' },
@@ -621,6 +606,19 @@ const config = defineConfig({
           ],
         },
         {
+          text: 'Scenarios',
+          items: [
+            { text: 'Overview', link: '/guides/scenarios/' },
+            { text: 'Add a CRUD Resource', link: '/guides/scenarios/add-a-crud-resource' },
+            { text: 'Change the Schema', link: '/guides/scenarios/change-the-schema' },
+            { text: 'Require Sign-In', link: '/guides/scenarios/require-sign-in' },
+            { text: 'Run Background Work', link: '/guides/scenarios/run-background-work' },
+            { text: 'Call Another Service', link: '/guides/scenarios/call-another-service' },
+            { text: 'Get Ready for Production', link: '/guides/scenarios/get-ready-for-production' },
+            { text: 'Upgrade IGNIS', link: '/guides/scenarios/upgrade-ignis' },
+          ],
+        },
+        {
           text: 'Core Concepts',
           items: [
             {
@@ -638,9 +636,25 @@ const config = defineConfig({
             {
               text: 'Controllers',
               collapsed: true,
+              items: [{ text: 'REST', link: '/guides/core-concepts/rest-controllers' }],
+            },
+            {
+              text: 'gRPC',
+              collapsed: true,
               items: [
-                { text: 'REST', link: '/guides/core-concepts/rest-controllers' },
-                { text: 'gRPC', link: '/guides/core-concepts/grpc-controllers' },
+                { text: 'Overview', link: '/guides/core-concepts/grpc-controllers' },
+                { text: 'Build a Service', link: '/guides/core-concepts/grpc/build-a-service' },
+                { text: 'Ports and Protocols', link: '/guides/core-concepts/grpc/ports' },
+                { text: 'Call Kinds and Streaming', link: '/guides/core-concepts/grpc/call-kinds' },
+                { text: 'Authentication', link: '/guides/core-concepts/grpc/authentication' },
+                { text: 'Configuration and Limits', link: '/guides/core-concepts/grpc/configuration' },
+                { text: 'TLS', link: '/guides/core-concepts/grpc/tls' },
+                { text: 'Errors', link: '/guides/core-concepts/grpc/errors' },
+                { text: 'Deadlines and Timeouts', link: '/guides/core-concepts/grpc/deadlines-and-timeouts' },
+                { text: 'Shutdown', link: '/guides/core-concepts/grpc/shutdown' },
+                { text: 'Bun Limits', link: '/guides/core-concepts/grpc/bun-limits' },
+                { text: 'Testing', link: '/guides/core-concepts/grpc/testing' },
+                { text: 'Troubleshooting', link: '/guides/core-concepts/grpc/troubleshooting' },
               ],
             },
             { text: 'Dependency Injection', link: '/guides/core-concepts/dependency-injection' },
@@ -653,6 +667,8 @@ const config = defineConfig({
               ],
             },
             { text: 'Services', link: '/guides/core-concepts/services' },
+            { text: 'Execution Frames', link: '/guides/core-concepts/execution' },
+            { text: 'Hono 5', link: '/guides/core-concepts/hono-5' },
             { text: 'Secrets & Vault', link: '/guides/core-concepts/secrets-vault' },
             {
               text: 'Browser and Web Worker',

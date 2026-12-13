@@ -3,8 +3,8 @@ import 'reflect-metadata';
 import { BaseApplication } from '@/base/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { applicationEnvironment } from '@venizia/ignis-helpers';
-import type { ValueOrPromise } from '@venizia/ignis-helpers/common';
+import { AppEnvs } from '@venizia/ignis-helpers';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 const TEST_CONFIGS: IApplicationConfigs = {
@@ -15,7 +15,7 @@ const TEST_CONFIGS: IApplicationConfigs = {
 };
 
 class EnvApplication extends BaseApplication {
-  getAppInfo(): ValueOrPromise<IApplicationInfo> {
+  getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'env-app', version: '0.0.0', description: 'Env validation' };
   }
 
@@ -36,11 +36,11 @@ const validate = () => {
 
 describe('validateEnvs and the ALLOW_EMPTY_ENV_VALUE default', () => {
   beforeEach(() => {
-    applicationEnvironment.set(EMPTY_KEY, '');
+    AppEnvs.set(EMPTY_KEY, '');
   });
 
   afterEach(() => {
-    applicationEnvironment.set(EMPTY_KEY, undefined);
+    AppEnvs.set(EMPTY_KEY, undefined);
     delete process.env.ALLOW_EMPTY_ENV_VALUE;
   });
 
@@ -68,6 +68,18 @@ describe('validateEnvs and the ALLOW_EMPTY_ENV_VALUE default', () => {
     expect(validate()).toThrow(EMPTY_KEY);
   });
 
+  test.each(['no', 'off'])('ALLOW_EMPTY_ENV_VALUE=%s turns validation ON', (value) => {
+    process.env.ALLOW_EMPTY_ENV_VALUE = value;
+
+    expect(validate()).toThrow(EMPTY_KEY);
+  });
+
+  test('a value that is no boolean word stops the boot, naming the setting', () => {
+    process.env.ALLOW_EMPTY_ENV_VALUE = 'maybe';
+
+    expect(validate()).toThrow('[toBoolean] ALLOW_EMPTY_ENV_VALUE: "maybe" is not a boolean');
+  });
+
   test('ALLOW_EMPTY_ENV_VALUE=true is the default said out loud', () => {
     process.env.ALLOW_EMPTY_ENV_VALUE = 'true';
 
@@ -76,7 +88,7 @@ describe('validateEnvs and the ALLOW_EMPTY_ENV_VALUE default', () => {
 
   test('a populated value passes even with validation ON - the check is about empties only', () => {
     process.env.ALLOW_EMPTY_ENV_VALUE = 'false';
-    applicationEnvironment.set(EMPTY_KEY, 'a-real-value');
+    AppEnvs.set(EMPTY_KEY, 'a-real-value');
 
     expect(validate()).not.toThrow();
   });

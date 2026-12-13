@@ -1,6 +1,8 @@
+import type { TRequestFilterClause } from '@venizia/ignis-kernel';
 import type { TFilter, TWhere } from '@venizia/ignis-kernel';
 import type { TConstValue } from '@venizia/ignis-helpers/common';
-import type { SearchModes, TSearchInput } from './constants';
+import { ConstClass } from '@venizia/ignis-helpers/common';
+import type { TTranslatableSearchInput } from './constants';
 
 /**
  * What a `where` tree compiled down to. A filter STRING cannot express the two absorbing
@@ -9,19 +11,13 @@ import type { SearchModes, TSearchInput } from './constants';
  * narrow it. The relational branch has always had this vocabulary (`sql\`false\`` vs `undefined`,
  * relational/repositories/dialect/filter.ts:637-641); this is that vocabulary for the search branch.
  */
-export class SearchFilterOutcomes {
+export class SearchFilterOutcomes extends ConstClass {
   /** A real filter expression the engine should run. */
   static readonly FILTER = 'filter';
   /** Vacuously true - impose no constraint. */
   static readonly MATCH_ALL = 'matchAll';
   /** Absorbing false - can never match, so the engine must not be asked. */
   static readonly MATCH_NONE = 'matchNone';
-
-  static readonly SCHEME_SET = new Set([this.FILTER, this.MATCH_ALL, this.MATCH_NONE]);
-
-  static isValid(input: string): input is TSearchFilterOutcome {
-    return this.SCHEME_SET.has(input);
-  }
 }
 /** Union of the `SearchFilterOutcomes` values. */
 export type TSearchFilterOutcome = TConstValue<typeof SearchFilterOutcomes>;
@@ -107,7 +103,7 @@ export interface ISearchQueryDialect {
   toWhere(opts: { where: TWhere }): string;
 
   /** The error this engine gives for a `where` key or an `order` field that names no field: a request guard throws it for a hidden field, so the two cannot be told apart. */
-  fieldNotFoundError(opts: { kind: 'where' | 'order'; field: string }): Error;
+  fieldNotFoundError(opts: { clause: TRequestFilterClause; field: string }): Error;
 
   /** The error `build` throws for a filter with an `include`: no search query reads relations. */
   includeNotSupportedError(): Error;
@@ -135,10 +131,7 @@ export interface ISearchQueryDialect {
   conjoin(opts: { clauses: TCompiledWhere[] }): TCompiledWhere;
 
   /** Writes every engine-specific consequence of a non-raw search input onto `query` (mode dispatch, vector clause, tuning knobs) - keeping `ReadableSearchRepository` engine-free. */
-  applySearchInput(opts: {
-    query: ISearchQuery;
-    input: Exclude<TSearchInput, { mode: typeof SearchModes.RAW }>;
-  }): void;
+  applySearchInput(opts: { query: ISearchQuery; input: TTranslatableSearchInput }): void;
 
   /** Maps a camelCase query record onto the engine's wire-format field names via a key lookup, never a wire-cased identifier; `engineParams` merges last. */
   toWireParams(opts: { query: Partial<ISearchQuery> }): Record<string, unknown>;

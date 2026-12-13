@@ -1,25 +1,31 @@
-import { MetadataRegistry } from '@venizia/ignis-kernel';
-import { RelationBuilderRegistry, type TRelationBuilder } from '@venizia/ignis-kernel';
-import type { TClass } from '@venizia/ignis-helpers/common';
+import type { IRelationalConnection, IRelationalDriver } from '@/relational/core/drivers';
+import { CommitOutcomes } from '@/relational/core/drivers';
+import { RelationsFactory } from '@/relational/core/models/relation-factory';
+import type {
+  IRelationalQueryDialect,
+  IRelationalQueryExecutor,
+} from '@/relational/core/query/common';
+import { VirtualColumns } from '@/relational/core/query/virtual-columns';
+import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { ILogger } from '@venizia/ignis-helpers/core';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSource, TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-// Deep import, not a barrel: `discoverSchema()` below is the only production call site that needs
-// `RelationsFactory.create`, so the install runs from here rather than `dialect/relations/create.ts` - nothing else
-// value-imports that file's `RelationsFactory` export, and a `sideEffects: false` bundler drops an
-// unused export's module body even when it is reachable through a barrel `export *` chain (verified
-// with `bun build --target=browser`, the tool `make purity` uses).
-import { RelationsFactory } from '@/relational/core/repositories/dialect/relations/create';
-import type { IRelationalConnection } from '@/relational/core/drivers';
+import {
+  MetadataRegistry,
+  RelationBuilderRegistry,
+  type TRelationBuilder,
+} from '@venizia/ignis-kernel';
+import { is, Table } from 'drizzle-orm';
 import { AbstractRelationalDataSource } from './abstract';
 import type {
-  IRelationalDataSourceOpening,
+  IRelationalDataSource,
   IRelationalTransaction,
+  TRelationalDataSourceOpening,
   TRelationalTransactionOptions,
 } from './common';
 import { RelationPairing } from './relation-pairing';
 import type { ITransactionEnd } from './transaction-lifecycle';
-import { TransactionLifecycle } from './transaction-lifecycle';
+import { TransactionLifecycle, TransactionStates } from './transaction-lifecycle';
 
 /** The handle `beginTransaction()` returns: the shared end rules over one acquired connection. On a failed end the connection is discarded rather than pooled - the next borrower would inherit an open transaction - and the error rethrown: a caller must never believe a failed COMMIT succeeded. */
 class ConnectionTransaction<TConnector>
@@ -43,8 +49,15 @@ class ConnectionTransaction<TConnector>
     this.connector = opts.connection.connector;
   }
 
-  protected override executeEnd(opts: { end: ITransactionEnd }): Promise<unknown> {
-    return this.#connection.execute({ statement: opts.end.statement });
+  protected override async executeEnd(opts: { end: ITransactionEnd }): Promise<unknown> {
+    const { end } = opts;
+    const result = await this.#connection.execute({ statement: end.statement });
+
+    if (end.endedState === TransactionStates.COMMITTED) {
+      CommitOutcomes.assertCommitted({ result });
+    }
+
+    return result;
   }
 
   protected override onEnded(): void {
@@ -67,24 +80,32 @@ class ConnectionTransaction<TConnector>
   }
 }
 
-/** Base DataSource with schema auto-discovery from registered repositories. */
+/** Base of a full SQL engine: adds schema auto-discovery from registered repositories, the query ports, transactions and opening on first use. */
 export abstract class BaseRelationalDataSource<
   Settings extends object = {},
   Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema,
   ConfigurableOptions extends object = {},
   Client = unknown,
   TConnector = unknown,
-> extends AbstractRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector> {
-  constructor(opts: { name: string; config: Settings; schema?: Schema }) {
-    super({ scope: opts.name });
-
-    this.name = opts.name;
-    this.settings = opts.config;
-
-    if (opts.schema) {
-      this.schema = opts.schema;
-    }
+>
+  extends AbstractRelationalDataSource<
+    Settings,
+    Schema,
+    ConfigurableOptions,
+    Client,
+    TConnector,
+    IRelationalDriver<TConnector>
+  >
+  implements IRelationalDataSource<Settings, Schema, ConfigurableOptions, Client, TConnector>
+{
+  /** Every repository verb and `beginTransaction()` awaits `ensureOpen()` first, so a relational datasource can open on first use. */
+  protected override supportsDeferredOpen(): boolean {
+    return true;
   }
+
+  abstract getConnectionString(): TValueOrPromise<string>;
+  abstract getQueryDialect(): IRelationalQueryDialect;
+  abstract getQueryExecutor(): IRelationalQueryExecutor<TConnector>;
 
   /** Auto-discovers schema from repositories if not manually provided. */
   override getSchema(): Schema {
@@ -95,17 +116,18 @@ export abstract class BaseRelationalDataSource<
 
   protected discoverSchema(): Schema {
     const registry = MetadataRegistry.getInstance();
-    const metadata = registry.getDataSourceMetadata({ target: this.constructor });
+    const metadata = registry.datasources.metadata({ target: this.constructor });
 
     if (metadata?.autoDiscovery === false) {
       this.logger.for(this.discoverSchema.name).debug('Auto-discovery disabled for %s', this.name);
 
+      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- with auto-discovery off there is no schema to give: an empty one stands for the declared type
       return {} as Schema;
     }
 
-    const { schema, relations } = registry.buildSchema({
-      dataSource: this.constructor as TClass<IDataSource>,
-    });
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
+    const dataSource = this.constructor as TClass<IDataSource>;
+    const { schema, relations } = registry.datasources.schema({ dataSource });
 
     const models = Object.keys(schema);
     this.logger
@@ -116,6 +138,20 @@ export abstract class BaseRelationalDataSource<
         models.length,
         models,
       );
+
+    // A model reached only through an include is not checked by the repository of another model.
+    for (const modelClass of registry.datasources.modelClasses({ dataSource })) {
+      const entry = registry.models.get({ name: registry.models.keyOf({ modelClass }) });
+
+      if (is(entry?.schema, Table)) {
+        VirtualColumns.assertEntry({
+          model: registry.models.keyOf({ modelClass }),
+          virtual: entry.metadata.settings?.properties?.virtual,
+          table: entry.schema,
+          relationsResolver: entry.relationsResolver,
+        });
+      }
+    }
 
     const discovered = { ...schema, ...relations };
 
@@ -143,14 +179,15 @@ export abstract class BaseRelationalDataSource<
       logger.debug(RelationPairing.describeOutside({ outside }));
     }
 
-    // buildSchema() is shared by every connector so it returns Record<string, unknown>; the cast narrows back to the Drizzle schema shape.
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `datasources.schema()` is shared by every connector and answers a record; this data source declares its Drizzle schema type
     return discovered as Schema;
   }
 
   hasDiscoverableModels(): boolean {
     const registry = MetadataRegistry.getInstance();
 
-    return registry.hasModels({ dataSource: this.constructor as TClass<IDataSource> });
+    // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `this.constructor` is typed `Function`; here it is the class of this data source
+    return registry.datasources.has({ dataSource: this.constructor as TClass<IDataSource> });
   }
 
   override getCapabilities() {
@@ -166,7 +203,7 @@ export abstract class BaseRelationalDataSource<
   }
 
   /** Adds the transaction to the handles of the open: `configure()` can run its migrations in one, through the ungated internals. */
-  protected override createOpening(): IRelationalDataSourceOpening<TConnector, Client> {
+  protected override createOpening(): TRelationalDataSourceOpening<TConnector, Client> {
     return {
       ...super.createOpening(),
       beginTransaction: (opts) => this.openTransaction(opts),
@@ -197,7 +234,7 @@ export abstract class BaseRelationalDataSource<
   protected abstract buildBeginStatement(opts?: TRelationalTransactionOptions): string;
 }
 
-// Runs once this module loads. Every engine (postgres, sqlite) extends `BaseRelationalDataSource`,
-// and `discoverSchema()` above is the sole caller of `resolveModelRelations()`, so this is the one
-// place guaranteed to load whenever relation building is actually needed.
+// Runs once this module loads. Every engine (postgres, sqlite) extends `BaseRelationalDataSource`, and `discoverSchema()`
+// above is the sole caller of `models.relations()`, so this is the one place guaranteed to load with it.
+// eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the factory is registered under the connector-neutral builder type, which does not name Drizzle
 RelationBuilderRegistry.set({ builder: RelationsFactory.create as TRelationBuilder });

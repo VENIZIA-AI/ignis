@@ -27,7 +27,7 @@ const postgresTable = pgTable('stamped_keys_pg', {
   code: text('code').notNull(),
   status: text('status').default('draft'),
   ...PostgresTzEnricher.generateColumnDefs({
-    deleted: { enable: true, columnName: 'deleted_at', withTimezone: true },
+    deleted: { use: true, columnName: 'deleted_at', withTimezone: true },
   }),
   ...PostgresUserAuditEnricher.generateColumnDefs(),
 });
@@ -47,7 +47,7 @@ class PostgresUnstampedRow extends PostgresRow {}
 const sqliteEnrichedTable = sqliteTable('stamped_keys_sqlite', {
   id: sqliteText('id').primaryKey(),
   code: sqliteText('code').notNull(),
-  ...SqliteTzEnricher.generateColumnDefs({ deleted: { enable: true, columnName: 'deleted_at' } }),
+  ...SqliteTzEnricher.generateColumnDefs({ deleted: { use: true, columnName: 'deleted_at' } }),
   ...SqliteUserAuditEnricher.generateColumnDefs(),
 });
 

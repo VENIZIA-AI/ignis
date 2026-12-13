@@ -70,7 +70,7 @@ export class WinstonFormatFactory {
   }
 
   static log(opts: { label: string; format?: TLoggerFormat }) {
-    const format = opts.format ?? (LOGGER_FORMAT as TLoggerFormat);
+    const format = opts.format ?? LOGGER_FORMAT;
 
     switch (format) {
       case LoggerFormats.JSON: {
@@ -81,14 +81,14 @@ export class WinstonFormatFactory {
       }
       default: {
         throw getError({
-          message: `[defineLogger] Invalid logger format | format: ${format} | valids: ${[...LoggerFormats.SCHEME_SET]}`,
+          message: `[defineLogger] Invalid logger format | format: ${format} | valids: ${LoggerFormats.values()}`,
         });
       }
     }
   }
 
   /** Per-transport assembly formats: console may colorize, a file never does - ANSI bytes in a rotated log file are noise every grep has to strip. */
-  static assembly(opts: { format: TLoggerFormat; colorize: boolean }) {
+  static assembly(opts: { format: string; colorize: boolean }) {
     switch (opts.format) {
       case LoggerFormats.JSON: {
         return { console: f.json(), file: f.json() };
@@ -103,7 +103,7 @@ export class WinstonFormatFactory {
       }
       default: {
         throw getError({
-          message: `[defineCustomLogger] Invalid logger format | format: ${opts.format} | valids: ${[...LoggerFormats.SCHEME_SET]}`,
+          message: `[defineCustomLogger] Invalid logger format | format: ${opts.format} | valids: ${LoggerFormats.values()}`,
         });
       }
     }

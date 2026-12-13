@@ -22,16 +22,16 @@ Technical reference for the `Secrets` provider family. It covers how IGNIS loads
 | **SystemEnvsHelper** | Default, static, zero-dependency | Reads `process.env`; `lease()` throws NotSupported |
 | **HashiCorpVaultHelper** | KV v2 + dynamic leases + rotation | Token / AppRole / Kubernetes auth; token self-renewal; `node-vault` optional peer |
 | **DotenvVaultHelper** | Static, encrypted `.env.vault` | Decrypts via `@dotenvx/dotenvx`; `lease()` throws NotSupported |
-| **SecretProviders** | Provider const-class | `SYSTEM_ENVS`, `HASHICORP_VAULT`, `DOTENV_VAULT`, `SCHEME_SET`, `isValid()` |
-| **VaultAuthMethods** | Auth const-class | `TOKEN`, `APP_ROLE`, `KUBERNETES`, `SCHEME_SET`, `isValid()` |
-| **ISecretsRegistration** | What `registerSecrets()` returns | `provider`, `config`, `hydrate[]`, `lease[]`, `renewBeforeRatio`, `cacheTtlSeconds` |
+| **SecretProviders** | Provider const-class | `SYSTEM_ENVS`, `HASHICORP_VAULT`, `DOTENV_VAULT`, `values()`, `isValid()` |
+| **VaultAuthMethods** | Auth const-class | `TOKEN`, `APP_ROLE`, `KUBERNETES`, `values()`, `isValid()` |
+| **TSecretsRegistration** | What `registerSecrets()` returns | `provider`, `config`, `hydrate[]`, `lease[]`, `renewBeforeRatio`, `cacheTtlSeconds` |
 | **ISecretRotatable** | Opt-in consumer hook | `onSecretRotated({ key, secret })` |
 
 ## Two Paths: Hydrate and Provider
 
 Secrets reach the application through two independent channels.
 
-- **Hydrate (static)** - during boot, the framework fetches secrets from the vault and merges them into `applicationEnvironment` and `process.env`. Any code that already reads `process.env.APP_ENV_*` keeps working unchanged. Set once, never rotated.
+- **Hydrate (static)** - during boot, the framework fetches secrets from the vault and merges them into `AppEnvs` and `process.env`. Code that reads either one gets the value; new code reads `AppEnvs.get`, as the lint rule asks. Set once, never rotated.
 - **Provider (dynamic)** - the resolved provider is bound in the container at the key `@app/config`. Code that needs on-demand reads, dynamic credentials, or rotation injects that provider and calls `await secrets.get(...)`.
 
 A single registration drives both. The hydrate path is a convenience over the provider path - the same provider produces both.
@@ -40,7 +40,7 @@ A single registration drives both. The hydrate path is a convenience over the pr
 
 ```
 AbstractSecretsHelper (BaseHelper; TTL cache, lease registry, renewal scheduler, onRotate dispatch)
-  ├── SystemEnvsHelper       // 'system-envs'     - process.env / applicationEnvironment. Static, zero deps, default.
+  ├── SystemEnvsHelper       // 'system-envs'     - process.env / AppEnvs. Static, zero deps, default.
   ├── HashiCorpVaultHelper   // 'hashicorp-vault' - full KV + dynamic + lease + rotation.
   └── DotenvVaultHelper      // 'dotenv-vault'    - encrypted .env.vault, static only.
 ```
@@ -54,9 +54,12 @@ The renewal scheduler, TTL cache, lease registry, and `onRotate` dispatch all li
 ```typescript
 interface ISecretsHelper extends IConfigurable {
   // One-shot read of a static / KV value (TTL-cached).
-  get<TValue = string>(opts: { path: string; key?: string; defaultValue?: TValue }): Promise<TValue>;
+  get(opts: { path: string; key: string; defaultValue?: undefined }): Promise<string | undefined>;
+  get<TDefault>(opts: { path: string; key: string; defaultValue: TDefault }): Promise<string | TDefault>;
+  get(opts: { path: string; key?: undefined }): Promise<Record<string, string>>;
+  get(opts: IGetSecretOptions): Promise<unknown>;
 
-  // Whole KV bundle at a path - hydration merges this into applicationEnvironment.
+  // Whole KV bundle at a path - hydration merges this into AppEnvs.
   getBundle(opts: { path: string }): Promise<Record<string, string>>;
 
   // Lease-bearing dynamic secret. The provider tracks the lease, schedules renewal,
@@ -64,7 +67,7 @@ interface ISecretsHelper extends IConfigurable {
   lease(opts: { path: string; key: string }): Promise<ISecretLease>;
 
   // Rotation event - mirrors the onInitialized / onConnected / onError vocabulary.
-  onRotate(handler: (event: ISecretRotationEvent) => ValueOrPromise<void>): void;
+  onRotate(handler: (event: ISecretRotationEvent) => TValueOrPromise<void>): void;
 
   // Connect a live consumer (a pool holder) to a lease key.
   registerRotatable(opts: { key: string; target: ISecretRotatable }): void;
@@ -96,14 +99,14 @@ interface ISecretRotatable {
 
 ## Registration
 
-An application opts in by overriding `registerSecrets()` on its `BaseApplication` subclass. The method returns an `ISecretsRegistration` and runs before datasources are built.
+An application opts in by overriding `registerSecrets()` on its `BaseApplication` subclass. The method returns an `TSecretsRegistration` and runs before datasources are built.
 
 **File:** `packages/helpers/src/modules/secrets/common/types/registration.ts`
 
 ```typescript
 // What every registration carries
-interface ISecretsRegistrationBase {
-  hydrate?: Array<{                       // static KV -> merged into applicationEnvironment at boot
+interface IBaseSecretsRegistration {
+  hydrate?: Array<{                       // static KV -> merged into AppEnvs at boot
     path: string;
     prefix?: string;                      // prepend to every merged key
     keys?: Record<string, string>;        // explicit vaultKey -> envKey (wins over prefix)
@@ -117,7 +120,7 @@ interface ISecretsRegistrationBase {
 }
 
 // The provider selects the shape of `config`
-type ISecretsRegistration =
+type TSecretsRegistration =
   | ISystemEnvsSecretsRegistration // provider 'system-envs', no config
   | IHashiCorpSecretsRegistration  // provider 'hashicorp-vault', config: the helper options (endpoint, auth, client?)
   | IDotenvSecretsRegistration;    // provider 'dotenv-vault', config?: the helper options (path, dotenvKey, decode?)
@@ -127,7 +130,7 @@ type ISecretsRegistration =
 
 ```typescript
 // packages/core-server/src/base/applications/base.ts
-registerSecrets(): ValueOrPromise<ISecretsRegistration> {
+registerSecrets(): TValueOrPromise<TSecretsRegistration> {
   return { provider: SecretProviders.SYSTEM_ENVS };
 }
 ```
@@ -139,26 +142,16 @@ Because the default names `system-envs`, an app that never overrides it hydrates
 **File:** `packages/helpers/src/modules/secrets/common/constants.ts`
 
 ```typescript
-export class SecretProviders {
+export class SecretProviders extends ConstClass {
   static readonly SYSTEM_ENVS = 'system-envs';
   static readonly HASHICORP_VAULT = 'hashicorp-vault';
   static readonly DOTENV_VAULT = 'dotenv-vault';
-
-  static readonly SCHEME_SET = new Set([this.SYSTEM_ENVS, this.HASHICORP_VAULT, this.DOTENV_VAULT]);
-  static isValid(value: string): value is TSecretProvider {
-    return this.SCHEME_SET.has(value);
-  }
 }
 
-export class VaultAuthMethods {
+export class VaultAuthMethods extends ConstClass {
   static readonly TOKEN = 'token';
   static readonly APP_ROLE = 'app-role';
   static readonly KUBERNETES = 'kubernetes';
-
-  static readonly SCHEME_SET = new Set([this.TOKEN, this.APP_ROLE, this.KUBERNETES]);
-  static isValid(value: string): value is TVaultAuthMethod {
-    return this.SCHEME_SET.has(value);
-  }
 }
 ```
 
@@ -168,7 +161,7 @@ The registration is consumed by an async boot phase, `hydrateSecrets()`, spliced
 
 ```
 validateEnvs → staticConfigure → preConfigure
-   → hydrateSecrets()               ← resolve provider, hydrate applicationEnvironment, bind @app/config, set up leases
+   → hydrateSecrets()               ← resolve provider, hydrate AppEnvs, bind @app/config, set up leases
    → registerConfigurations → registerDataSources → registerComponents
    → registerContributedDataSources
    → wireSecretRotatables()         ← connect each lease key to its datasource
@@ -180,7 +173,7 @@ validateEnvs → staticConfigure → preConfigure
 `hydrateSecrets()` does four things:
 
 1. Calls `registerSecrets()` and builds the provider via `SecretsHelperFactory.create({ provider })`.
-2. Runs `provider.configure()` (authentication), then merges every `hydrate` entry into `applicationEnvironment` + `process.env`, and opens every `lease`.
+2. Runs `provider.configure()` (authentication), then merges every `hydrate` entry into `AppEnvs` + `process.env`, and opens every `lease`.
 3. Binds the live provider at `CoreBindings.APPLICATION_CONFIG` (`@app/config`) as a singleton.
 4. Registers a post-stop hook (`secrets.shutdown`) so `provider.shutdown()` runs on teardown, revoking outstanding leases.
 
@@ -230,21 +223,24 @@ An application that does use this provider and compiles a binary must ship `node
 
 **File:** `packages/helpers/src/modules/secrets/dotenv/dotenv.helper.ts`
 
-Decrypts a committed `.env.vault` file with a per-environment `DOTENV_KEY` (via `@dotenvx/dotenvx`) into a flat key-value map, which the hydrate path merges into `applicationEnvironment`. Static only - `lease()` throws NotSupported. `@dotenvx/dotenvx` is an optional peer reached through the `@venizia/ignis-helpers/dotenv-vault` sub-path.
+Decrypts a committed `.env.vault` file with a per-environment `DOTENV_KEY` (via `@dotenvx/dotenvx`) into a flat key-value map, which the hydrate path merges into `AppEnvs`. Static only - `lease()` throws NotSupported. `@dotenvx/dotenvx` is an optional peer reached through the `@venizia/ignis-helpers/dotenv-vault` sub-path.
 
 ## Rotation and the Soft-Evict Contract
 
 When a dynamic credential rotates, a live connection pool holding the old credentials must rebuild. IGNIS uses an event plus an opt-in rebuild callback.
 
-The PostgreSQL datasource implements `onSecretRotated()` on `AbstractRelationalDataSource`:
+`AbstractRelationalDataSource` implements `onSecretRotated()`, so a PostgreSQL datasource has it:
 
-1. Capture the current pool.
+1. Keep the current client and a copy of `this.settings`.
 2. Apply the new credentials onto `this.settings` (`{ username, password }` maps to pg's `{ user, password }`).
-3. Clear the driver / connector / client, re-run `configure()` to build a fresh pool, and re-wire the driver.
-4. Drain the old pool with `end()`. It resolves once checked-out clients are released, so in-flight transactions finish on the old pool while new work uses the new one.
+3. Run `configure()` to build a new client, and wire a new driver and connector from it. The old ones keep serving. If a step fails, the settings are restored, the new client is drained and the error is thrown.
+4. Swap in the new client, driver and connector.
+5. Drain the old client with `end()`, or `close()` when it has no `end()`. A `pg` pool's `end()` resolves once checked-out clients are released, so in-flight transactions finish on the old pool while new work uses the new one.
+
+A datasource that opens on first use and is not open yet has nothing to swap: only the settings change (step 2), and the first use opens with them.
 
 > [!WARNING] configure() must read from this.settings
-> Rotation applies new credentials by writing them onto `this.settings` and re-running `configure()`. A `configure()` that builds its pool from a hard-coded connection string, or reads `applicationEnvironment` directly, will rebuild with **stale** credentials.
+> Rotation applies new credentials by writing them onto `this.settings` and re-running `configure()`. A `configure()` that builds its pool from a hard-coded connection string, or reads `AppEnvs` directly, will rebuild with **stale** credentials.
 
 ## Consuming the Provider
 
@@ -252,11 +248,12 @@ Any provider-fed code injects the singleton at `@app/config`.
 
 ```typescript
 import type { ISecretsHelper } from '@venizia/ignis-helpers';
+import { BindingKeys } from '@venizia/ignis';
 
 @service()
 export class PaymentService {
   constructor(
-    @inject({ key: '@app/config' }) private secrets: ISecretsHelper,
+    @inject({ key: BindingKeys.build<ISecretsHelper>({ key: '@app/config' }) }) private secrets: ISecretsHelper,
   ) {}
 
   async charge() {

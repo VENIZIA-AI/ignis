@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Playbook: [build system](/process/build-system.md).
 
-**122 targets.**
+**123 targets.**
 
 | Target | Depends on | Description |
 |---|---|---|
@@ -38,6 +38,7 @@ generated:
 | `make clean-install-helpers` | - | Load one package's sub-paths from a clean install. Needs a build. |
 | `make clean-install-inversion` | - | Load one package's sub-paths from a clean install. Needs a build. |
 | `make clean-install-kernel` | - | Load one package's sub-paths from a clean install. Needs a build. |
+| `make conflict-markers-check` | - | Fail when a tracked file holds a git conflict marker |
 | `make connectors` | `kernel` | Rebuild one package, after its dependencies. |
 | `make controls-check` | - | Gate: every registered positive-control test still exists (scripts/checks/controls.json). Needs dev-configs built. |
 | `make core` | `core-server` | Rebuild one package, after its dependencies. |
@@ -45,7 +46,7 @@ generated:
 | `make core-worker` | `kernel` | Rebuild one package, after its dependencies. |
 | `make dev-configs` | - | Rebuild one package, after its dependencies. |
 | `make docs` | - | Rebuilds wiki (VitePress) for GitHub Pages; fails on a server render error or a home page without footer and canvases. |
-| `make examples-check` | - | Gate: every example type-checks against the built packages. Needs a build. |
+| `make examples-check` | - | Gate: every example type-checks against the built packages and passes its lint. Needs a build. |
 | `make filter` | `inversion` | Rebuild one package, after its dependencies. |
 | `make fmt-files` | - | Format check / write of package.json, .github, .agents, .configs, presets and examples. |
 | `make fmt-scripts` | - | Format check + bun check type-check of scripts/ / format scripts/. |
@@ -108,7 +109,7 @@ generated:
 | `make split-report` | - | Report hub files, stray types, missing barrels, long files, cycles (informational). |
 | `make surface-check` | - | Fail when the public API surface differs from the committed one |
 | `make surface-gen` | - | Write the public API surface from the built .d.ts |
-| `make test-all` | `test-dev-configs test-inversion test-filter test-helpers test-boot test-kernel test-connectors test-core-worker test-core-server` | test-<pkg> for every package with a suite (BUN_TEST_FLAGS, default --parallel). |
+| `make test-all` | `test-dev-configs test-inversion test-filter test-helpers test-boot test-kernel test-connectors test-core-worker test-core-server` | test-<pkg> for every package with a suite (BUN_TEST_FLAGS, default --parallel=6). |
 | `make test-boot` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
 | `make test-connectors` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
 | `make test-core` | `test-core-server` | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
@@ -135,4 +136,4 @@ generated:
 | `make vulcan-doctor` | - | Gate: the project follows VULCAN (config, Makefile include, rules, adapters). |
 | `make vulcan-sync` | - | Write the gitignored agent adapters (CLAUDE.md, .claude/) with VULCAN. |
 | `make wiki-anchors-check` | - | Gate: every wiki '#fragment' link resolves. Needs a build (make docs). |
-| `make wiki-links-check` | - | Gate: every source path the wiki and knowledge bundle name exists. |
+| `make wiki-links-check` | `conflict-markers-check` | Gate: every source path the wiki and knowledge bundle name exists. |

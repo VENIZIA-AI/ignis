@@ -4,6 +4,7 @@ import { Container } from '@/helpers/inversion/container';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { RecordingLogger } from '../support/recording-logger';
+import { BindingKeys } from '@/helpers/inversion';
 
 /** A stand-in handler: records every `handle` call, and throws `getError` for the first `failuresBeforeSuccess` calls. */
 class RecordingHandler implements IEventHandler {
@@ -31,7 +32,7 @@ class RecordingHandler implements IEventHandler {
 }
 
 /** Sync-only counterpart to `RecordingHandler` - `handle` never returns a promise, exercising
- * `IEventHandler.handle`'s `ValueOrPromise<void>` return type and a SYNCHRONOUS throw through the
+ * `IEventHandler.handle`'s `TValueOrPromise<void>` return type and a SYNCHRONOUS throw through the
  * retry path rather than a rejected promise. */
 class SyncRecordingHandler implements IEventHandler {
   readonly handleCalls: Array<{ event: IDomainEvent }> = [];
@@ -51,12 +52,12 @@ class SyncRecordingHandler implements IEventHandler {
   }
 }
 
-interface TestEventPayloadMap {
+interface ITestEventPayloadMap {
   testEvent: { value: number };
   otherEvent: { flag: boolean };
 }
 
-const HANDLER_KEY = 'events.test-handler';
+const HANDLER_KEY = BindingKeys.build<unknown>({ key: 'events.test-handler' });
 
 // The retry backoffs sleep with the global setTimeout. The clock is faked for every test of this file and
 // `flush` moves it, so a case that waits out an 8 s backoff costs milliseconds, not 8 s.
@@ -93,12 +94,12 @@ const flush = async (opts?: { ms?: number }): Promise<void> => {
 };
 
 const buildBus = (): {
-  bus: EventBus<TestEventPayloadMap>;
+  bus: EventBus<ITestEventPayloadMap>;
   container: Container;
   logger: RecordingLogger;
 } => {
   const container = new Container({ scope: 'event-bus-test' });
-  const bus = new EventBus<TestEventPayloadMap>({ scope: 'event-bus-test', container });
+  const bus = new EventBus<ITestEventPayloadMap>({ scope: 'event-bus-test', container });
   const logger = new RecordingLogger();
   bus.logger = logger;
 
@@ -212,8 +213,8 @@ describe('EventBus - handlers resolve through DI by binding key, not by referenc
 describe('EventBus - multiple handlers per event name', () => {
   test('register appends - a second registration does not drop the first', async () => {
     const { bus, container } = buildBus();
-    const firstKey = 'events.first-handler';
-    const secondKey = 'events.second-handler';
+    const firstKey = BindingKeys.build<unknown>({ key: 'events.first-handler' });
+    const secondKey = BindingKeys.build<unknown>({ key: 'events.second-handler' });
     const first = new RecordingHandler({ identifier: 'first' });
     const second = new RecordingHandler({ identifier: 'second' });
 
@@ -281,7 +282,7 @@ describe('EventBus - type safety', () => {
   test('a wrong event name is a compile error', () => {
     const { bus } = buildBus();
 
-    // @ts-expect-error - 'notAnEvent' is not a key of TestEventPayloadMap
+    // @ts-expect-error - 'notAnEvent' is not a key of ITestEventPayloadMap
     bus.publish({ name: 'notAnEvent', payload: { value: 1 } });
 
     expect(true).toBe(true);
@@ -316,8 +317,8 @@ describe('EventBus - per-registration retry override', () => {
 
   test('two registrations on the same event name each honour their own retry settings', async () => {
     const { bus, container } = buildBus();
-    const defaultKey = 'events.default-retry-handler';
-    const customKey = 'events.custom-retry-handler';
+    const defaultKey = BindingKeys.build<unknown>({ key: 'events.default-retry-handler' });
+    const customKey = BindingKeys.build<unknown>({ key: 'events.custom-retry-handler' });
     // Fails one more time than the default 3-attempt budget allows - proves it is NOT
     // borrowing the other registration's 5-attempt budget.
     const defaultHandler = new RecordingHandler({
@@ -528,7 +529,7 @@ describe('EventBus - handler shapes: binding key vs function', () => {
     const { bus, container } = buildBus();
     const originalHandlerCalls: Array<{ event: IDomainEvent }> = [];
     const reboundHandler = new RecordingHandler({ identifier: 'rebound' });
-    const rebindKey = 'events.rebind-between-attempts';
+    const rebindKey = BindingKeys.build<unknown>({ key: 'events.rebind-between-attempts' });
 
     container.bind({ key: rebindKey }).toValue({
       async handle(handleOpts: { event: IDomainEvent }): Promise<void> {
@@ -614,15 +615,8 @@ describe('EventBus - invalid handler shapes throw at register()', () => {
     ).toThrow(/Unknown handler\.type/);
   });
 
-  test('an empty handler.key throws', () => {
-    const { bus } = buildBus();
-
-    expect(() =>
-      bus.register({
-        name: 'testEvent',
-        handler: { type: EventHandlerTypes.BINDING_KEY, key: '' },
-      }),
-    ).toThrow(/Invalid handler\.key/);
+  test('an empty handler.key cannot be built: the key builder refuses it before the bus is asked', () => {
+    expect(() => BindingKeys.build<IEventHandler>({ key: '' })).toThrow('Invalid key to build');
   });
 
   test('a non-function handler.fn throws', () => {

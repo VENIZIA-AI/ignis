@@ -4,5 +4,6 @@ export * from '@venizia/ignis-kernel';
 
 export * from './adapters';
 export * from './component';
+export * from './read-permission';
 export * from './enforcers';
 export * from './role-managers';

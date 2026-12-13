@@ -71,11 +71,11 @@ clean:
 # Type-check before cleaning: a failure after clean leaves an empty dist, which looks like a hundred
 # unrelated import failures downstream.
 rebuild: typecheck clean
-	@$(MAKE) --no-print-directory build
+	@$(MAKE) --no-print-directory build TYPECHECK=true
 
 lint:
 	@$(BIN)/oxlint -c .configs/lints/oxlint.config.mts --deny-warnings $(LINT_IGNORE_FLAGS) .
-	@$(BIN)/eslint -c .configs/lints/eslint.config.mjs $(LINT_IGNORE_FLAGS) .
+	@$(BIN)/eslint -c .configs/lints/eslint.config.mjs --max-warnings 0 $(LINT_IGNORE_FLAGS) .
 	@bun fmt $(BUN_FMT_FLAGS) --check $(FMT_GLOB) $(LINT_IGNORE_FLAGS)
 
 lint-fix:

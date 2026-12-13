@@ -3,6 +3,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import type ts from 'typescript';
 import type { TConstValue } from '../../linters/rules/common';
 import { CodemodFiles } from './files';
+import { CliOutput } from '../../common/cli-output';
 
 type TTypeScript = typeof ts;
 
@@ -203,7 +204,7 @@ class TypecheckSession {
 
   getProgram(): ts.Program {
     if (!this.program) {
-      // eslint-disable-next-line venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
+      // eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
       throw new Error('[TypecheckSession][getProgram] check() has not run yet');
     }
 
@@ -358,7 +359,7 @@ export class RedundantCasts {
     const read = typescript.readConfigFile(tsconfigPath, typescript.sys.readFile);
 
     if (read.error) {
-      // eslint-disable-next-line venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
+      // eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
       throw new Error(
         `[loadProject] cannot read ${tsconfigPath} | ${typescript.flattenDiagnosticMessageText(read.error.messageText, '\n')}`,
       );
@@ -463,6 +464,14 @@ export class RedundantCasts {
     return outermost;
   }
 
+  /**
+   * Whether the type is, or names, something the compiler does not check: `any` (alone or inside, `any[]`,
+   * `Map<string, any>`) or the bare `Function` interface. Without its cast such a value is an `any` nobody sees.
+   */
+  private static holdsAny(opts: { type: ts.Type; checker: ts.TypeChecker }): boolean {
+    return /\b(?:any|Function)\b/.test(opts.checker.typeToString(opts.type));
+  }
+
   /** The reason a cast is never tried, or `undefined` when it is worth trying. */
   private static classify(opts: {
     typescript: TTypeScript;
@@ -494,13 +503,13 @@ export class RedundantCasts {
       return CastKeepReasons.DOUBLE_CAST;
     }
 
-    const flags = checker.getTypeAtLocation(node.expression).flags;
+    const type = checker.getTypeAtLocation(node.expression);
 
-    if (flags & typescript.TypeFlags.Any) {
+    if (RedundantCasts.holdsAny({ type, checker })) {
       return CastKeepReasons.ANY_EXPRESSION;
     }
 
-    if (flags & typescript.TypeFlags.Unknown) {
+    if (type.flags & typescript.TypeFlags.Unknown) {
       return CastKeepReasons.UNKNOWN_EXPRESSION;
     }
 
@@ -912,7 +921,7 @@ by halving, so the package is checked a handful of times, not once per cast.
   --help             print this text and exit
 
 A cast stays when its removal breaks the typecheck, and always for \`as const\`, \`as unknown\`,
-\`x as unknown as T\` and a cast of an \`any\` or \`unknown\` expression: the cast is the only type
+\`x as unknown as T\` and a cast of an expression whose type is \`unknown\` or holds \`any\` or \`Function\`: the cast is the only type
 there. The report lists how many casts stayed and why. Run your own typecheck after --write.`;
 
 /** A usage error: nothing was read or written. */
@@ -950,7 +959,7 @@ export class DropRedundantCastsCommand {
     const { root, args } = opts;
 
     if (args.includes(CastFlags.HELP) || args.includes(CastFlags.HELP_SHORT)) {
-      console.log(USAGE);
+      CliOutput.log(USAGE);
 
       return 0;
     }
@@ -967,7 +976,7 @@ export class DropRedundantCastsCommand {
         index += 1;
 
         if (!project || project.startsWith('-')) {
-          console.error(`devz codemod: ${CastFlags.PROJECT} needs a tsconfig path\n${USAGE}`);
+          CliOutput.error(`devz codemod: ${CastFlags.PROJECT} needs a tsconfig path\n${USAGE}`);
 
           return USAGE_ERROR_CODE;
         }
@@ -990,7 +999,7 @@ export class DropRedundantCastsCommand {
     const unknown = flags.filter((flag) => !CastFlags.isValid(flag));
 
     if (unknown.length > 0) {
-      console.error(
+      CliOutput.error(
         `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
       );
 
@@ -1008,7 +1017,7 @@ export class DropRedundantCastsCommand {
     });
 
     if (refusal) {
-      console.error(`${refusal}\n${USAGE}`);
+      CliOutput.error(`${refusal}\n${USAGE}`);
 
       return USAGE_ERROR_CODE;
     }
@@ -1016,7 +1025,7 @@ export class DropRedundantCastsCommand {
     const includeTests = flags.includes(CastFlags.INCLUDE_TESTS);
 
     if (isWrite && isCheck) {
-      console.error(
+      CliOutput.error(
         `devz codemod: ${CastFlags.WRITE} and ${CastFlags.CHECK} contradict each other\n${USAGE}`,
       );
 
@@ -1029,7 +1038,7 @@ export class DropRedundantCastsCommand {
       const result2 = await import('typescript');
       typescript = result2.default;
     } catch {
-      console.error('devz codemod: the "typescript" package is required to check your sources');
+      CliOutput.error('devz codemod: the "typescript" package is required to check your sources');
 
       return 1;
     }
@@ -1041,7 +1050,7 @@ export class DropRedundantCastsCommand {
       const collected = CodemodFiles.collect({ target });
 
       if (collected.length === 0 && paths.length > 0) {
-        console.warn(
+        CliOutput.warn(
           `devz codemod: no source files under "${relative(root, target) || target}" (git ignores the path, or it holds none): nothing was read`,
         );
       }
@@ -1056,7 +1065,9 @@ export class DropRedundantCastsCommand {
           : RedundantCasts.findTsconfig({ file, root });
 
         if (!tsconfig) {
-          console.warn(`${relative(root, file)}  no tsconfig.json at or above this file; skipped`);
+          CliOutput.warn(
+            `${relative(root, file)}  no tsconfig.json at or above this file; skipped`,
+          );
           continue;
         }
 
@@ -1083,14 +1094,14 @@ export class DropRedundantCastsCommand {
           includeTests,
         });
       } catch (error) {
-        console.error(
+        CliOutput.error(
           `devz codemod: ${relative(root, tsconfig)}: ${error instanceof Error ? error.message : String(error)}`,
         );
 
         return 1;
       }
 
-      console.log(
+      CliOutput.log(
         `${relative(root, tsconfig)}: ${files.length} file(s) read, typechecked ${result.checks} time(s)` +
           (result.baselineErrors > 0
             ? `, ${result.baselineErrors} error(s) were there before and are ignored`
@@ -1116,7 +1127,7 @@ export class DropRedundantCastsCommand {
             (reason) => `${file.kept.filter((entry) => entry.reason === reason).length} ${reason}`,
           )
           .join(', ');
-        console.log(
+        CliOutput.log(
           `${file.removed > 0 ? verb : 'unchanged'}  ${shown}  (${file.removed} removed, ${file.kept.length} kept${detail ? `: ${detail}` : ''}${file.importsRemoved > 0 ? `, ${file.importsRemoved} import(s) dropped` : ''})`,
         );
 
@@ -1130,7 +1141,7 @@ export class DropRedundantCastsCommand {
       }
     }
 
-    console.log(
+    CliOutput.log(
       `devz codemod drop-redundant-casts: ${removed} cast(s) ${isWrite ? 'removed' : 'would be removed'} in ${changedFiles} file(s), ${kept} kept` +
         (reasons.size > 0
           ? ` (${[...reasons].map(([reason, count]) => `${count} ${reason}`).join(', ')})`
@@ -1139,7 +1150,7 @@ export class DropRedundantCastsCommand {
     );
 
     if (!isWrite && changedFiles > 0) {
-      console.log(
+      CliOutput.log(
         `Nothing was written. Run again with ${CastFlags.WRITE} to apply, then run your typecheck.`,
       );
     }
