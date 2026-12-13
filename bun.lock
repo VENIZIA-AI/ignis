@@ -7,7 +7,7 @@
       "devDependencies": {
         "@types/bun": "catalog:",
         "@venizia/dev-configs": "workspace:*",
-        "@venizia/vulcan": "0.5.0-26",
+        "@venizia/vulcan": "0.5.0-27",
         "eslint": "catalog:",
         "typescript": "catalog:",
         "typescript-eslint": "catalog:",
@@ -1497,11 +1497,11 @@
 
     "@venizia/ignis-worker": ["@venizia/ignis-worker@workspace:packages/core-worker"],
 
-    "@venizia/vulcan": ["@venizia/vulcan@0.5.0-26", "", { "dependencies": { "@clack/prompts": "1.9.0", "@venizia/vulcan-atlas": "0.5.0-26", "@venizia/vulcan-okf": "0.5.0-26", "winston": "3.19.0", "zod": "^4.6.7" }, "bin": { "vulcan": "src/entry/cli.ts" } }, "sha512-9D7A4CRYOALErBUwHmWwmsc1fpfxrOlJChZRA9+IpD8iJEyIzFOkqzoDHb6LVwUNfgZFMxW9Tc4TXKwkRVswTQ=="],
+    "@venizia/vulcan": ["@venizia/vulcan@0.5.0-27", "", { "dependencies": { "@clack/prompts": "1.9.0", "@venizia/vulcan-atlas": "0.5.0-27", "@venizia/vulcan-okf": "0.5.0-27", "winston": "3.19.0", "zod": "^4.6.7" }, "bin": { "vulcan": "src/entry/cli.ts" } }, "sha512-FI2SsGUpqfosnLxZEkZySRYFlgqkwbvJRlNawWGfr6aMOxVbh8BxKviqUgwmX+Cb+zfh8d0mHhVhZ6qd2sqFuw=="],
 
-    "@venizia/vulcan-atlas": ["@venizia/vulcan-atlas@0.5.0-26", "", { "dependencies": { "@venizia/vulcan-okf": "0.5.0-26", "typescript": "^6.0.3", "zod": "^4.6.7" }, "bin": { "vulcan-atlas": "dist/esm/cli/main.js" } }, "sha512-U/XR2DbCrtYTUWw6pvwKQep8ZpKbcxDAjWMmN8kzH24aQwdluimvce7v4vKFeenYsJ6JenKjuzw7oACjqa9jZQ=="],
+    "@venizia/vulcan-atlas": ["@venizia/vulcan-atlas@0.5.0-27", "", { "dependencies": { "@venizia/vulcan-okf": "0.5.0-27", "typescript": "^6.0.3", "zod": "^4.6.7" }, "bin": { "vulcan-atlas": "dist/esm/cli/main.js" } }, "sha512-HLTP6aBo6MpUj0r5C4MZ13g0Cwg6LguS4B+a2JgpiSOILc4HXzY++f0L7J7JrK30Byw17uu/maKEffvjSD9lFw=="],
 
-    "@venizia/vulcan-okf": ["@venizia/vulcan-okf@0.5.0-26", "", { "bin": { "vulcan-okf": "src/entry/cli.ts" } }, "sha512-4AO/lBWFO77YbCkl1keYU6VPvwg2QcvROth0Yus7AgPS1hLqMDSyvaT9bY1ZoIZIgPEFPuQWXGG5/CLkqzNPyg=="],
+    "@venizia/vulcan-okf": ["@venizia/vulcan-okf@0.5.0-27", "", { "bin": { "vulcan-okf": "src/entry/cli.ts" } }, "sha512-dJflRJqQtzJAbv0hU/Jyu8sfi9gNxxwIBWQQCjYddL9zJQURPKSxzZ2ZbXBuuyGkKW+Ymtodhu7YlvAX+YQfow=="],
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.1", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="],
 
