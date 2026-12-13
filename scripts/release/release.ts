@@ -88,7 +88,11 @@ const collectState = async (opts: {
   const states: IPackageState[] = [];
 
   for (const name of opts.names) {
-    const manifest = ReleaseSource.readJson({ ref, path: `packages/${name}/package.json`, cwd });
+    const manifest = ReleaseSource.readManifest({
+      ref,
+      path: `packages/${name}/package.json`,
+      cwd,
+    });
     if (!manifest) {
       continue;
     }

@@ -1,3 +1,11 @@
+import type { IPlanManifest } from './release-plan';
+
+/** The slice of a package manifest a release reads. */
+export interface IReleaseManifest extends IPlanManifest {
+  name: string;
+  version: string;
+}
+
 /**
  * What `release.ts` reads about the packages, from a git ref and never from the working tree: the workflow releases
  * the branch on the remote, so the checkout the script is started in may be on any branch, behind, or dirty.
@@ -31,8 +39,8 @@ export class ReleaseSource {
     });
   }
 
-  /** The JSON file at `path` in `ref`, or null when the ref has no such file. */
-  static readJson(opts: { ref: string; path: string; cwd: string }): Record<string, any> | null {
+  /** The manifest at `path` in `ref`, or null when the ref has no such file. */
+  static readManifest(opts: { ref: string; path: string; cwd: string }): IReleaseManifest | null {
     const { stdout, exitCode } = this.git({
       args: ['show', `${opts.ref}:${opts.path}`],
       cwd: opts.cwd,
@@ -48,7 +56,7 @@ export class ReleaseSource {
     return this.require({ args: ['ls-tree', '-r', '--name-only', ref, '--', 'presets'], cwd })
       .split('\n')
       .filter((path) => /^presets\/[^/]+\/preset\.json$/.test(path))
-      .map((path) => this.readJson({ ref, path, cwd }));
+      .map((path): unknown => JSON.parse(this.require({ args: ['show', `${ref}:${path}`], cwd })));
   }
 
   /**

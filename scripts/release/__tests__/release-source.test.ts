@@ -58,7 +58,7 @@ describe('ReleaseSource reads origin/develop, not the checkout', () => {
   afterAll(() => rmSync(root, { recursive: true, force: true }));
 
   test('a manifest is the one of the ref; a missing file is null', () => {
-    const read = (path: string) => ReleaseSource.readJson({ ref, path, cwd: clone });
+    const read = (path: string) => ReleaseSource.readManifest({ ref, path, cwd: clone });
 
     expect(read('packages/kernel/package.json')).toEqual({ version: '1.0.1' });
     expect(read('packages/boot/package.json')).toBeNull();
