@@ -224,9 +224,7 @@ describe('an include asks the read permission of every related model', () => {
     path = `${process.env.TMPDIR}/rp-${crypto.randomUUID()}.db`;
     client = createClient({ url: `file:${path}` });
 
-    for (const statement of setup) {
-      await client.execute(statement);
-    }
+    await client.batch(setup, 'write');
 
     class Source extends BaseSqliteDataSource {
       constructor() {
