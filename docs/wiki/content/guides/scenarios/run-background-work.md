@@ -2,8 +2,6 @@
 
 This guide adds background work to the app from [Add a CRUD Resource](./add-a-crud-resource.md). A schedule adds a job to a queue every 10 seconds and a worker counts the notes. The queue uses BullMQ and keeps jobs in Redis, so jobs survive a restart and several app instances can share the work. A schedule alone needs no Redis. Note that every app instance runs its own schedule.
 
-These steps use IGNIS 0.5.0. A new preset app has 0.4.8: [move it to 0.5.0 first](./#move-a-preset-app-to-0-5-0).
-
 All commands run in `services/core-api`.
 
 ## Steps

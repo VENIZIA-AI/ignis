@@ -2,8 +2,6 @@
 
 Your app serves GET /api/invoices/{id}. The route handler asks a billing service for the invoice. The client checks the shape of the answer and stops a call after 5 seconds. This page shows the client, the route, and how to test without the real billing service.
 
-These steps use IGNIS 0.5.0. A new preset app has 0.4.8: [move it to 0.5.0 first](./#move-a-preset-app-to-0-5-0).
-
 All paths below are inside `services/core-api`.
 
 ## Steps

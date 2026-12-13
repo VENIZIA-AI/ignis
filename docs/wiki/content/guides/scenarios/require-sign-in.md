@@ -2,8 +2,6 @@
 
 This guide starts from [Add a CRUD Resource](./add-a-crud-resource.md). The `/api/notes` routes now need a token. A client gets one from `POST /api/auth/sign-in`. The token is a signed JSON Web Token with a shared secret. The app reads one account from the environment. Replace it with a real user table later.
 
-These steps use IGNIS 0.5.0. A new preset app has 0.4.8: [move it to 0.5.0 first](./#move-a-preset-app-to-0-5-0).
-
 All commands run in `services/core-api`.
 
 ## Steps
