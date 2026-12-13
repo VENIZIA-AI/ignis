@@ -2,8 +2,6 @@
 
 This page adds three things to the app from the [5-Minute Quickstart](../get-started/5-minute-quickstart.md): a health route for the load balancer, a clean stop on SIGTERM, and a container image.
 
-These steps use IGNIS 0.5.0. A new preset app has 0.4.8: [move it to 0.5.0 first](./#move-a-preset-app-to-0-5-0).
-
 ## Steps
 
 ### 1. Add the health check component

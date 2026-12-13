@@ -8,7 +8,7 @@ There is nothing to register: the app finds decorated classes.
 
 ### 1. Install
 
-Run all commands in `services/core-api`. If you [moved the app to 0.5.0](./#move-a-preset-app-to-0-5-0), add `@venizia/ignis-connectors@next` instead:
+Run all commands in `services/core-api`:
 
 ```bash
 bun add @venizia/ignis-connectors drizzle-orm @electric-sql/pglite
