@@ -31,9 +31,7 @@ defineIncludeVirtualCases({
         await client.execute(`pragma encoding = '${encoding}'`);
       }
 
-      for (const statement of setup) {
-        await client.execute(statement);
-      }
+      await client.batch(setup, 'write');
 
       return {
         client,
