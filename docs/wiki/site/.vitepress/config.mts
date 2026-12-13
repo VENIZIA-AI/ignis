@@ -607,7 +607,16 @@ const config = defineConfig({
         },
         {
           text: 'Scenarios',
-          items: [{ text: 'Add a CRUD Resource', link: '/guides/scenarios/add-a-crud-resource' }],
+          items: [
+            { text: 'Overview', link: '/guides/scenarios/' },
+            { text: 'Add a CRUD Resource', link: '/guides/scenarios/add-a-crud-resource' },
+            { text: 'Change the Schema', link: '/guides/scenarios/change-the-schema' },
+            { text: 'Require Sign-In', link: '/guides/scenarios/require-sign-in' },
+            { text: 'Run Background Work', link: '/guides/scenarios/run-background-work' },
+            { text: 'Call Another Service', link: '/guides/scenarios/call-another-service' },
+            { text: 'Get Ready for Production', link: '/guides/scenarios/get-ready-for-production' },
+            { text: 'Upgrade IGNIS', link: '/guides/scenarios/upgrade-ignis' },
+          ],
         },
         {
           text: 'Core Concepts',

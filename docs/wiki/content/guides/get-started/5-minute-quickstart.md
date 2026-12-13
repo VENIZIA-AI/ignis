@@ -11,8 +11,10 @@ Build a working IGNIS API in one command: monorepo layout, one controller, one r
 Run the initializer:
 
 ```bash
-bun x @venizia/vulcan project init --preset ignis
+bun x @venizia/vulcan@next project init --preset ignis
 ```
+
+Use `@next` until the stable VULCAN release; then drop `@next`.
 
 In a terminal it asks four names:
 
