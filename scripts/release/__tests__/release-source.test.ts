@@ -44,7 +44,7 @@ describe('ReleaseSource reads origin/develop, not the checkout', () => {
     git(clone, 'switch', '-q', '-c', 'feature');
 
     commit(other, 'feat: more', {
-      'packages/kernel/package.json': '{"version":"1.0.1"}',
+      'packages/kernel/package.json': '{"name":"k","version":"1.0.1"}',
       'packages/kernel/src/b.ts': '2',
       'presets/app/preset.json': '{"dependencies":{"a":"workspace:*"}}',
       'presets/app/files/preset.json': '{}',
@@ -60,7 +60,7 @@ describe('ReleaseSource reads origin/develop, not the checkout', () => {
   test('a manifest is the one of the ref; a missing file is null', () => {
     const read = (path: string) => ReleaseSource.readManifest({ ref, path, cwd: clone });
 
-    expect(read('packages/kernel/package.json')).toEqual({ version: '1.0.1' });
+    expect(read('packages/kernel/package.json')).toEqual({ name: 'k', version: '1.0.1' });
     expect(read('packages/boot/package.json')).toBeNull();
   });
 
