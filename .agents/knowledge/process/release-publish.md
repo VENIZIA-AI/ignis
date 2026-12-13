@@ -68,7 +68,9 @@ prerelease, or when there is none).
   remote: any branch, dirty or behind, plans the same, and the script leaves the checkout as it is. It names `--ref` on every dispatch (`develop` for a prerelease, `main` for a stable; the default branch is not where a release runs). It
   watches the run with no time limit (`scripts/release/release-watch.ts`), reads one line per package of the plan from the log
   (`+ <name>@<version>`: published by this run; `= <name>@<version>`: already released), and then waits until the tarball
-  of every released version answers 200 (`scripts/release/release-tarballs.ts`, up to fifteen minutes each, in parallel),
+  of every released version answers 200 (`scripts/release/release-tarballs.ts`, up to fifteen minutes each, in parallel;
+  the registry CDN keeps a 404 for 300 s, so it polls a URL with a query of its own and asks the plain URL only once
+  that answers, and the check before a publish does not ask for the plain URL either),
   because the registry lists a version minutes before its file is downloadable; the release is reported done only then.
 - **A run that stopped is continued by sending the same plan:** `bun scripts/release/release.ts --plan <the printed plan>
   --mode <mode> --issue <N> --yes`. A package already released is skipped, one that is on npm without its release commit or

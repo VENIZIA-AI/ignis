@@ -5,6 +5,9 @@
  * before its tarball answers: an install of the new version fails with a 404 in that window (seen on
  * the 0.4.4 release for several minutes). A release is not done when the workflow is green, it is
  * done when every tarball of the train answers 200.
+ *
+ * The registry's CDN keeps a 404 for 300 s, so the URL an install fetches is not asked for before the file is
+ * there: polling goes to the same URL with a query of its own, and the plain URL is asked once that answers.
  */
 const REGISTRY = 'https://registry.npmjs.org';
 
@@ -29,8 +32,13 @@ export class ReleaseTarballs {
     return `${REGISTRY}/${opts.packageName}/-/${unscoped}-${opts.version}.tgz`;
   }
 
+  /** The tarball URL with a query no cache has seen. */
+  static getProbeUrl(opts: IPublishedPackage): string {
+    return `${ReleaseTarballs.getUrl(opts)}?t=${Date.now()}`;
+  }
+
   /**
-   * Polls the tarball URL until it answers 2xx. A 404 and a network error both mean "not yet": the
+   * Polls until the tarball URL answers 2xx. A 404 and a network error both mean "not yet": the
    * registry is eventually consistent, and a dropped connection says nothing about the package.
    * Fifteen minutes by default.
    */
@@ -50,9 +58,12 @@ export class ReleaseTarballs {
     } = opts;
     const url = ReleaseTarballs.getUrl(opts);
     let lastStatus = 'no answer';
+    const head = (target: string) => fetchFn(target, { method: 'HEAD' }).catch(() => undefined);
 
     for (let attempt = 1; attempt <= attempts; attempt += 1) {
-      const response = await fetchFn(url, { method: 'HEAD' }).catch(() => undefined);
+      const probe = await head(ReleaseTarballs.getProbeUrl(opts));
+      // The check that counts: the URL an install fetches.
+      const response = probe?.ok ? await head(url) : probe;
       if (response?.ok) {
         return;
       }
