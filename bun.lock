@@ -381,7 +381,7 @@
     },
     "packages/connectors": {
       "name": "@venizia/ignis-connectors",
-      "version": "0.5.0-30",
+      "version": "0.5.0-31",
       "dependencies": {
         "@venizia/ignis-filter": "workspace:*",
         "@venizia/ignis-helpers": "workspace:*",
@@ -426,7 +426,7 @@
     },
     "packages/core-server": {
       "name": "@venizia/ignis",
-      "version": "0.5.0-32",
+      "version": "0.5.0-33",
       "dependencies": {
         "@hono/bun": "^1.0.1",
         "@venizia/ignis-connectors": "workspace:*",
@@ -524,7 +524,7 @@
     },
     "packages/dev-configs": {
       "name": "@venizia/dev-configs",
-      "version": "0.5.0-18",
+      "version": "0.5.0-19",
       "bin": {
         "devz": "./dist/cli/index.js",
       },
