@@ -21,7 +21,7 @@ import { RelationsFactory } from '@/relational/core/models/relation-factory';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { relatedOf } from './related-rows';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `access.through`: a child with only a foreign key is scoped by the parent's own `access`. Option goes

@@ -11,7 +11,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // A model's settings were looked up by SQL table name, but `@model` registers the class name
 // unless TABLE_NAME says otherwise - so a differently named table lost them inside `include`.

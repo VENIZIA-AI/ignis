@@ -15,7 +15,7 @@ import { integer, pgTable } from 'drizzle-orm/pg-core';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { PgliteDatabase } from 'drizzle-orm/pglite';
 import { captureRejection } from './parity-suite';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const messageOf = async (opts: { task: Promise<unknown> }): Promise<string | undefined> => {
   const caught = await captureRejection(opts);

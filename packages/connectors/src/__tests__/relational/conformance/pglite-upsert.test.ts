@@ -23,7 +23,7 @@ import {
   type IUpsertRecord,
   type IUpsertRow,
 } from './upsert-cases';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** `upsert` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'upsert_pg_item';

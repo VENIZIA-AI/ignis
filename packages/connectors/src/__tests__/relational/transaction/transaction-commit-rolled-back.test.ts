@@ -10,7 +10,7 @@ import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { createFakePool } from '../../postgres/drivers/fake-pg-client';
 import { createFakeSql } from '../../postgres/drivers/fake-postgres-js-client';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // A PGlite instance starts a Postgres in WebAssembly. Set only on the files whose tests CI logs showed over the
 // threshold: up to 9.1 s here, in a parallel run on a small runner.

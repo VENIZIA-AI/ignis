@@ -14,7 +14,7 @@ import {
   type IJsonScopeContext,
   type TJsonScopeMode,
 } from './scope-write-json-cases';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** The write side of an access scope on a JSON member, on PGlite; the cases are shared with libsql. */
 const TABLE_NAME = 'json_scope_items';

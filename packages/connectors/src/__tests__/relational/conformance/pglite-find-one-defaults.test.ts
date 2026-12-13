@@ -8,7 +8,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { many, ModelFactory, one, RelationDeclarations } from '@/relational/postgres/models';
 import { PGliteDefaultRepository } from './pglite-repositories';
 import { captureRejection } from '../../meilisearch/connector/test-helpers';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** `findOne` and `findById` read the default `fields` and `include` as `find` does. A locked read does not. */
 const ownerTable = pgTable('one_defaults_owner', {

@@ -24,7 +24,7 @@ import {
 import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { PostgresQueryDialect } from '@/relational/postgres/query/dialect';
 import { SqliteQueryDialect } from '@/relational/sqlite/query/dialect';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * `toOrderBy` reads each entry through `Sorts.parseEntry` and resolves its key against an optional

@@ -10,7 +10,7 @@ import { afterAll, beforeAll } from 'bun:test';
 import { integer, jsonb, pgTable, serial, text } from 'drizzle-orm/pg-core';
 import type { IConformanceHarness } from './repository-conformance';
 import { runRepositoryConformance } from './repository-conformance';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * The model registry is a process-wide singleton keyed by table name, so a name shared with the

@@ -10,7 +10,7 @@ import type { PGlite } from '@electric-sql/pglite';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text } from 'drizzle-orm/pg-core';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 // Two models over one drizzle table: the schema object no longer names ONE of them, so the registry
 // drops that mapping rather than answering with whichever registered last - which would apply the

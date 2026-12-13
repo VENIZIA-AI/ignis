@@ -12,7 +12,7 @@ import {
 } from './engine-fixtures';
 import { TransactionEndStatements, captureRejection, runTransactionParity } from './parity-suite';
 import { RecordingLogger } from './recording-logger';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * The real handle's end-of-transaction rules, pinned on both in-process engines. Green before the

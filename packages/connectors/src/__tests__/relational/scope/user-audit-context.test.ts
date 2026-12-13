@@ -39,7 +39,7 @@ import {
   SqliteUserAuditEnricher,
 } from '@/relational/sqlite/models';
 import { DefaultSqliteRepository } from '@/relational/sqlite/repositories';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * A `Context` stand-in with only what the enricher touches. `userId: undefined` is the SECOND state -

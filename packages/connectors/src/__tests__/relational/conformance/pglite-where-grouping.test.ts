@@ -10,7 +10,7 @@ import { PGliteDriver } from '@/relational/postgres/drivers/pglite';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
 import { defineWhereGroupingCases, type IWhereGroupingContext } from './where-grouping-cases';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const GROUP_TABLE = 'where_grouping_group';
 const ITEM_TABLE = 'where_grouping_item';

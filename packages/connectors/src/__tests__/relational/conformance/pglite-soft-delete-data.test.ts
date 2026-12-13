@@ -24,7 +24,7 @@ import {
   type ISoftDeleteDataRow,
 } from './soft-delete-data-cases';
 import type { TSameShape } from './table-shape';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /** `deletedAt` on a real Postgres engine (PGlite); the cases are shared with libsql. */
 const TABLE_NAME = 'soft_delete_data_pg';

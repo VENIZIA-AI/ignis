@@ -17,7 +17,7 @@ import {
   postgresItemTable,
   sqliteItemTable,
 } from './engine-fixtures';
-import { EmptyPGlite } from '../empty-pglite';
+import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 /**
  * A transaction handle travels inside options objects, and those get logged, inspected and
