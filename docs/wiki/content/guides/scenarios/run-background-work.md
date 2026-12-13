@@ -28,6 +28,7 @@ Create `src/services/jobs.service.ts`:
 import { BaseService, inject, service, BindingKeys } from '@venizia/ignis';
 import { AppEnvs, BullQueueRoles, RedisSingleHelper } from '@venizia/ignis-helpers';
 import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
+import { Parser } from '@venizia/ignis-helpers/core';
 import { CronHelper } from '@venizia/ignis-helpers/cron';
 import type { NoteRepository } from '../repositories/note.repository';
 
@@ -52,9 +53,12 @@ export class JobsService extends BaseService {
   start() {
     this.redis = new RedisSingleHelper({
       name: 'jobs',
-      host: AppEnvs.get('APP_ENV_REDIS_HOST') ?? 'localhost',
-      port: Number(AppEnvs.get('APP_ENV_REDIS_PORT') ?? '6379'),
-      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD') ?? '',
+      host: AppEnvs.get('APP_ENV_REDIS_HOST', { defaultValue: 'localhost' }),
+      port: AppEnvs.get('APP_ENV_REDIS_PORT', {
+        transform: (raw) => Parser.toNumber({ input: raw }),
+        defaultValue: 6379,
+      }),
+      password: AppEnvs.get('APP_ENV_REDIS_PASSWORD', { defaultValue: '' }),
     });
 
     this.producer = BullMQHelper.newInstance<ICountJob>({

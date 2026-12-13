@@ -24,7 +24,7 @@ export class BillingClient extends NativeFetchNetworkRequest {
   constructor() {
     super({
       name: 'BillingClient',
-      networkOptions: { baseUrl: AppEnvs.get('APP_ENV_BILLING_URL') ?? 'http://localhost:4000' },
+      networkOptions: { baseUrl: AppEnvs.getRequired('APP_ENV_BILLING_URL') },
     });
   }
 
@@ -41,7 +41,13 @@ export class BillingClient extends NativeFetchNetworkRequest {
 }
 ```
 
-The client reads the billing address from `APP_ENV_BILLING_URL`. It stops a call after 5 seconds. It checks the response against the schema.
+Add the billing address to `.env`, and set it in your CI too:
+
+```text
+APP_ENV_BILLING_URL=http://localhost:4000
+```
+
+The app fails at start when the key is missing. The client stops a call after 5 seconds. It checks the response against the schema.
 
 ### 2. Create the route
 
