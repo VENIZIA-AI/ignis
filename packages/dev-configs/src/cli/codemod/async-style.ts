@@ -169,6 +169,7 @@ export class AsyncStyle {
       .verify(source, config, { filename })
       .filter((message) => message.fix !== undefined).length;
     const result = linter.verifyAndFix(source, config, { filename });
+    const loaded = new Set(config.flatMap((entry) => Object.keys(entry.rules ?? {})));
 
     if (result.output !== source) {
       const broken = AsyncStyle.selfCheck({
@@ -200,12 +201,15 @@ export class AsyncStyle {
       output: result.output,
       changed: result.output !== source,
       fixes: result.fixed ? fixable : 0,
-      reports: result.messages.map((message) => ({
-        line: message.line,
-        column: message.column,
-        ruleId: message.ruleId,
-        message: message.message,
-      })),
+      // A directive may name a rule this codemod does not load; ESLint reports that as a finding of that rule.
+      reports: result.messages
+        .filter((message) => message.ruleId === null || loaded.has(message.ruleId))
+        .map((message) => ({
+          line: message.line,
+          column: message.column,
+          ruleId: message.ruleId,
+          message: message.message,
+        })),
     };
   }
 }

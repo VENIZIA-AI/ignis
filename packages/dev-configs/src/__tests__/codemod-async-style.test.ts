@@ -406,6 +406,30 @@ describe('devz codemod async-style', () => {
     expect(read('src/a.ts')).toContain('return f();');
   });
 
+  test('a directive for a rule the codemod does not load is kept and is not a finding', async () => {
+    const source = [
+      '/* eslint-disable @typescript-eslint/naming-convention */',
+      'export const headers = { Accept: 1 };',
+      '/* eslint-enable @typescript-eslint/naming-convention */',
+      'export const read = async () => {',
+      '  const value = await f();',
+      '  return value;',
+      '};',
+      '',
+    ].join('\n');
+    write('src/a.ts', source);
+    write('src/b.ts', `/* eslint no-such-plugin/rule: error */\n${RETURN_AWAIT}`);
+    commit();
+
+    const result = await code(['--write', '--all']);
+    expect(warnings).toEqual([]);
+    expect(result).toBe(0);
+    expect(read('src/a.ts')).toBe(source);
+    expect(read('src/b.ts')).toContain('return f();');
+    const check = await code(['--check']);
+    expect(check).toBe(0);
+  });
+
   test('a file that does not parse is reported, not thrown', async () => {
     write('src/a.ts', 'export const run = async () => { await ;\n');
     commit();
