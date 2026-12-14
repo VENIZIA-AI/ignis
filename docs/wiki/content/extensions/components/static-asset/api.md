@@ -154,7 +154,7 @@ A key left out is on as built, when its feature is on. A toggle cannot switch on
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `maxBytes` | `number` | no ceiling | Largest file. Over it answers `413`. |
+| `maxBytes` | `number` | the app's body limit (5 MiB) | Largest file. Over it answers `413`. |
 | `maxFiles` | `number` | `20` | Most file parts per request. |
 | `objectKey` | `({ bucket, file, defaultKey }) => string` | the default naming | The one hook that decides the stored key. |
 
