@@ -243,7 +243,7 @@ export type TStaticAssetRoutes = Partial<
 
 /** Uploading through the application: the browser sends the bytes to `POST /objects` and the application writes them to the storage. */
 export type TStaticAssetServerUploadOptions = {
-  /** Largest file the route accepts. Absent means no ceiling. Checked against `content-length` before the body is read, then per file after parsing. */
+  /** Largest file the route accepts. Absent: the route has no limit of its own, so the application's body limit holds the whole request (`configs.middlewares.bodyLimit`, 5 MiB by default). Checked against `content-length` before the body is read, then per file after parsing. */
   maxBytes?: number;
 
   /**

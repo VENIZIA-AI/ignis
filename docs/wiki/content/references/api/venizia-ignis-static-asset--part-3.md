@@ -894,7 +894,7 @@ Uploading through the application: the browser sends the bytes to `POST /objects
 
 ```ts
 export type TStaticAssetServerUploadOptions = {
-    /** Largest file the route accepts. Absent means no ceiling. Checked against `content-length` before the body is read, then per file after parsing. */
+    /** Largest file the route accepts. Absent: the route has no limit of its own, so the application's body limit holds the whole request (`configs.middlewares.bodyLimit`, 5 MiB by default). Checked against `content-length` before the body is read, then per file after parsing. */
     maxBytes?: number;
     /**
      * The most file parts one request may carry; more is refused with 413 before anything is written.

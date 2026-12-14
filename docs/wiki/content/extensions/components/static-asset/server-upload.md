@@ -96,7 +96,7 @@ One entry per file, in the order sent:
 
 | Option | Type | Default | Meaning |
 |---|---|---|---|
-| `maxBytes` | `number` | no ceiling | Largest file |
+| `maxBytes` | `number` | the app's body limit (5 MiB) | Largest file |
 | `maxFiles` | `number` | `20` | Most file parts one request may carry. More answers `413` before anything is written. |
 | `objectKey` | `({ bucket, file, defaultKey }) => string` | `<keyPrefix><folderPath>/<uuid>/<name>` | The one hook that decides the stored key. |
 
