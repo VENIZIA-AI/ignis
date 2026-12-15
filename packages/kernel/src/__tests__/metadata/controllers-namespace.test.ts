@@ -49,6 +49,22 @@ describe('MetadataRegistry.controllers', () => {
     expect(controllers.rest.metadata({ target: class Bare {} })).toBeUndefined();
   });
 
+  test('an IPC controller keeps its contract, has no path and is neither a REST nor a gRPC controller', () => {
+    class Panel {}
+    const contract = { open: 'open' };
+    controllers.setMetadata({
+      target: Panel,
+      metadata: { transport: ControllerTransports.IPC, contract },
+    });
+
+    expect(controllers.metadata({ target: Panel })).toEqual({
+      transport: ControllerTransports.IPC,
+      contract,
+    });
+    expect(controllers.rest.metadata({ target: Panel })).toBeUndefined();
+    expect(controllers.grpc.metadata({ target: Panel })).toBeUndefined();
+  });
+
   test('grpc.metadata answers only for a gRPC controller', () => {
     class Plain {}
     class Remote {}

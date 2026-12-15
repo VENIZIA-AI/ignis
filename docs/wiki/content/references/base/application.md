@@ -394,7 +394,7 @@ The `registerControllers()` method supports multiple transport protocols via the
 }
 ```
 
-The method is split across two layers rather than switching on the transport in one place. `RestApplication.registerControllers()` handles REST only: it returns early unless `transports` includes `'rest'`, otherwise it builds a `RestComponent` and configures it. `BaseApplication` overrides the method, calls `super()`, then loops the remaining transports and builds a `GrpcComponent` for `'grpc'`. Any other value throws.
+The method is split across two layers rather than switching on the transport in one place. `RestApplication.registerControllers()` handles REST only: it returns early unless `transports` includes `'rest'`, otherwise it builds a `RestComponent` and configures it. `BaseApplication` overrides the method, calls `super()`, then loops the remaining transports and builds a `GrpcComponent` for `'grpc'`. `'ipc'` is skipped: ARDOR's `IPCComponent` serves IPC controllers, and the server mounts none. Any other value throws.
 
 If gRPC controllers are discovered but the `'grpc'` transport is not enabled, each one is logged as an error and left unmounted.
 
@@ -418,7 +418,7 @@ interface IApplicationConfigs {
     allowDerivedKeyCollision?: boolean;   // true turns a derived-binding-key collision into a warning (default: false)
   };
   debug?: { shouldShowRoutes?: boolean }; // Show registered routes on startup
-  transports?: TControllerTransport[];    // Controller transports: 'rest' | 'grpc' (default: ['rest'])
+  transports?: TControllerTransport[];    // Controller transports: 'rest' | 'grpc' | 'ipc' (default: ['rest'])
   dataSourceCloseTimeoutMs?: number;      // How long stop() waits per datasource close() (default 10_000; 0 waits without limit)
   [key: string]: unknown;                     // Extensible
 }
@@ -470,6 +470,7 @@ Field order is registration order. A `IConditionalArtifactIndex` entry contribut
 class ControllerTransports {
   static readonly REST = 'rest';
   static readonly GRPC = 'grpc';
+  static readonly IPC = 'ipc';
 }
 
 type TControllerTransport = TConstValue<typeof ControllerTransports>;

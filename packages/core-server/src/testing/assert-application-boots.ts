@@ -9,7 +9,6 @@ import {
   type Binding,
   BindingNamespaces,
   BindingValueTypes,
-  ControllerTransports,
   CoreBindings,
   MetadataRegistry,
 } from '@venizia/ignis-kernel';
@@ -168,10 +167,10 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
   })) {
     const target = binding.getBindingMeta({ type: BindingValueTypes.CLASS });
     const metadata = target
-      ? MetadataRegistry.getInstance().controllers.metadata({ target })
+      ? MetadataRegistry.getInstance().controllers.rest.metadata({ target })
       : undefined;
 
-    if (!metadata?.path || metadata.transport === ControllerTransports.GRPC) {
+    if (!metadata?.path) {
       continue;
     }
 

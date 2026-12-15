@@ -111,7 +111,8 @@ export abstract class BaseApplication extends ServerApplication implements IRest
         const transports = this.configs.transports ?? [ControllerTransports.REST];
 
         for (const transport of transports) {
-          if (transport === ControllerTransports.REST) {
+          // IPC controllers belong to ARDOR's IPCComponent, so a server has nothing to configure for them.
+          if (transport === ControllerTransports.REST || transport === ControllerTransports.IPC) {
             continue;
           }
 

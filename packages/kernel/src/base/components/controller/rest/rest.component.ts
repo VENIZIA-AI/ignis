@@ -52,8 +52,11 @@ export class RestComponent<
 
         const metadata = MetadataRegistry.getInstance().controllers.metadata({ target });
 
-        // Skip gRPC controllers - they are configured by GrpcComponent
-        if (metadata?.transport === ControllerTransports.GRPC) {
+        // Skip gRPC controllers (GrpcComponent configures them) and IPC controllers (no server mounts them)
+        if (
+          metadata?.transport === ControllerTransports.GRPC ||
+          metadata?.transport === ControllerTransports.IPC
+        ) {
           return;
         }
 

@@ -475,7 +475,7 @@ await super.registerControllers();
 const transports = this.configs.transports ?? [ControllerTransports.REST];
 
 for (const transport of transports) {
-  if (transport === ControllerTransports.REST) {
+  if (transport === ControllerTransports.REST || transport === ControllerTransports.IPC) {
     continue;
   }
 
@@ -488,7 +488,7 @@ for (const transport of transports) {
 }
 ```
 
-A transport that is neither `'rest'` nor `'grpc'` throws rather than being skipped.
+A transport that is none of `'rest'`, `'grpc'` and `'ipc'` throws rather than being skipped. `'ipc'` is skipped on purpose: ARDOR's `IPCComponent` serves IPC controllers, so a server has nothing to configure for them.
 
 ## `GRPC` Constants
 

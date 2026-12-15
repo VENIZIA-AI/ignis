@@ -9,9 +9,11 @@ import type { TCrudRoutes, TResponseHeaders } from './types';
  */
 
 /** Transport protocol constants for controllers. */
-export class ControllerTransports {
+export class ControllerTransports extends ConstClass {
   static readonly REST = 'rest';
   static readonly GRPC = 'grpc';
+  /** Served by the `IPCComponent` of ARDOR, never by an IGNIS server: a server ignores these controllers. */
+  static readonly IPC = 'ipc';
 }
 
 /** Union of the `ControllerTransports` values. */

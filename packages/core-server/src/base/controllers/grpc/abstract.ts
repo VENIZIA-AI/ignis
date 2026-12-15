@@ -69,7 +69,11 @@ export abstract class AbstractGrpcController<
       target: new.target,
     });
 
-    const resolvedPath = decoratorMetadata?.path ?? opts.path;
+    const decoratedPath =
+      decoratorMetadata?.transport === ControllerTransports.IPC
+        ? undefined
+        : decoratorMetadata?.path;
+    const resolvedPath = decoratedPath ?? opts.path;
 
     if (!resolvedPath) {
       throw getError({
