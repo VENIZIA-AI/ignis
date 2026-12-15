@@ -101,7 +101,7 @@ export class ConfigurationController extends _Controller {
 
 **Controller Transports:**
 
-The `@controller` decorator supports a `transport` field to distinguish between REST and gRPC controllers:
+The `@controller` decorator supports a `transport` field to distinguish between REST, gRPC and IPC controllers:
 
 ```typescript
 // REST controller (default - transport can be omitted)

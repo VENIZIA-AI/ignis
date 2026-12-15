@@ -112,7 +112,7 @@ The `RestComponent` is responsible for discovering, configuring, and mounting al
 ### Behavior
 
 1. Finds all bindings tagged with the `controllers` namespace
-2. Skips any controller whose metadata has `transport: 'grpc'`
+2. Skips any controller whose metadata has `transport: 'grpc'` or `'ipc'`
 3. Validates that each remaining controller has a `path` in its metadata
 4. Resolves each controller instance from the IoC container
 5. Calls `configure()` on the controller (which runs `binding()` + `registerRoutesFromRegistry()`)

@@ -340,7 +340,7 @@ Extends the base with controller, repository, model, and datasource metadata sup
 
 Additional capabilities include:
 - Controller metadata (route configs, path mappings)
-- REST and gRPC controller metadata
+- REST, gRPC and IPC controller metadata
 - Repository binding metadata
 - Model registry (schema, settings)
 - DataSource metadata and schema auto-discovery

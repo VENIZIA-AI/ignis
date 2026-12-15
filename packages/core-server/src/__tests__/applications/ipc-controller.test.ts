@@ -37,6 +37,15 @@ class StatusController extends BaseRestController {
   }
 }
 
+@controller({ transport: ControllerTransports.IPC, contract: { name: 'dialog' } })
+class DialogController extends BaseRestController {
+  constructor() {
+    super({ scope: DialogController.name, path: '/fallback' });
+  }
+
+  override binding(): TValueOrPromise<void> {}
+}
+
 class TestApplication extends BaseApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'test-app', version: '0.0.0', description: 'IPC controller test app' };
@@ -48,11 +57,17 @@ class TestApplication extends BaseApplication {
   setupMiddlewares() {}
 }
 
-const TRANSPORT_CASES: Array<{ label: string; transports?: TControllerTransport[] }> = [
-  { label: 'the default transports' },
+const TRANSPORT_CASES: Array<{
+  label: string;
+  transports?: TControllerTransport[];
+  restStatus: number;
+}> = [
+  { label: 'the default transports', restStatus: 200 },
+  { label: 'ipc only', transports: [ControllerTransports.IPC], restStatus: 404 },
   {
     label: 'transports that name ipc',
     transports: [ControllerTransports.REST, ControllerTransports.IPC],
+    restStatus: 200,
   },
 ];
 
@@ -63,6 +78,12 @@ const configsOf = (opts: { transports?: TControllerTransport[] }): IApplicationC
   ...opts,
 });
 
+describe('a REST controller class that carries IPC metadata', () => {
+  test('takes its path from its constructor, as IPC metadata has none', () => {
+    expect(new DialogController().path).toBe('/fallback');
+  });
+});
+
 describe('an IPC controller on a server application', () => {
   beforeEach(() => {
     MetadataRegistry.getInstance().clearAll();
@@ -70,7 +91,7 @@ describe('an IPC controller on a server application', () => {
 
   test.each(TRANSPORT_CASES)(
     'is ignored, not mounted and not an error, with $label',
-    async ({ transports }) => {
+    async ({ transports, restStatus }) => {
       const app = new TestApplication({ scope: 'TestApp', config: configsOf({ transports }) });
       app.init();
       app.controller(PanelController);
@@ -83,7 +104,7 @@ describe('an IPC controller on a server application', () => {
       const panel = await router.request('/panel');
       const root = await router.request('/');
 
-      expect(status.status).toBe(200);
+      expect(status.status).toBe(restStatus);
       expect(panel.status).toBe(404);
       expect(root.status).toBe(404);
     },
