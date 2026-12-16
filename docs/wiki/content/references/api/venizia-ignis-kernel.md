@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-367 exports, 367 with TSDoc. 100 more are re-exported from other entries (listed at the end).
+369 exports, 369 with TSDoc. 98 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -1287,6 +1287,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tlockstrength)
 
+## `TMixinOpts`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tmixinopts)
+
 ## `TModelAccessSettings`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tmodelaccesssettings)
@@ -1302,6 +1306,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `TOneRelationNameOf`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tonerelationnameof)
+
+## `TOptionsOf`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#toptionsof)
 
 ## `TOrigin`
 
@@ -1357,11 +1365,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRepositoryPersistObject`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trepositorypersistobject)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trepositorypersistobject)
 
 ## `TRequestContextResolver`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trequestcontextresolver)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trequestcontextresolver)
 
 ## `TResponseExtra`
 
@@ -1564,8 +1572,6 @@ The declarations are on 9 pages; each export below links to its own.
 - `TIsoTimestamp` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TJsonColumnKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TJsonPathKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
-- `TMixinOpts` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
-- `TOptionsOf` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `TOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedFieldNames` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)

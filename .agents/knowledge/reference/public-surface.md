@@ -1898,7 +1898,7 @@ generated:
 
 - `BaseComponent` class
 
-### `@venizia/ignis-kernel/metadata` (32)
+### `@venizia/ignis-kernel/metadata` (30)
 
 - `ArtifactBindingKeys` class
 - `ArtifactGroup` class
@@ -1930,8 +1930,6 @@ generated:
 - `service` const
 - `TBindingNamespace` type
 - `TBindingScope` type
-- `TMixinOpts` type
-- `TOptionsOf` type
 
 ### `@venizia/ignis-kernel/provider` (1)
 

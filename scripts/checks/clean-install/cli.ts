@@ -373,7 +373,8 @@ const checkTypes = async (opts: {
   tarballs: Map<string, string>;
   overrides: Record<string, string>;
 }): Promise<{ checks: number; failures: string[] }> => {
-  const { claim, types } = { claim: opts.claim, types: opts.claim.types };
+  const { claim } = opts;
+  const { types } = claim;
   const failures: string[] = [];
   let checks = 0;
   if (!types) {
