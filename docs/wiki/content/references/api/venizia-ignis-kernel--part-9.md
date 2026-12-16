@@ -9,6 +9,33 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 9 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
+## `TRepositoryPersistObject`
+
+*type*
+
+Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
+
+```ts
+export type TRepositoryPersistObject<Repository> = Repository extends {
+    $inferPersist?: infer TPersist;
+} ? TPersist extends object ? TPersist : object : object;
+```
+
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
+
+## `TRequestContextResolver`
+
+*type*
+
+Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
+CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
+
+```ts
+export type TRequestContextResolver = () => Context | undefined;
+```
+
+Source: `packages/kernel/src/request-context/common/types.ts`
+
 ## `TResponseExtra`
 
 *type*

@@ -1894,7 +1894,11 @@ generated:
 - `WhereQuerySchema` const
 - `WhereSchema` const
 
-### `@venizia/ignis-kernel/metadata` (32)
+### `@venizia/ignis-kernel/component` (1)
+
+- `BaseComponent` class
+
+### `@venizia/ignis-kernel/metadata` (30)
 
 - `ArtifactBindingKeys` class
 - `ArtifactGroup` class
@@ -1926,8 +1930,10 @@ generated:
 - `service` const
 - `TBindingNamespace` type
 - `TBindingScope` type
-- `TMixinOpts` type
-- `TOptionsOf` type
+
+### `@venizia/ignis-kernel/provider` (1)
+
+- `BaseProvider` class
 
 ### `@venizia/ignis-kernel/repository` (43)
 
@@ -1974,6 +1980,11 @@ generated:
 - `TSchemaType` type
 - `TSelectedRow` type
 - `TWhere` type
+
+### `@venizia/ignis-kernel/service` (2)
+
+- `BaseService` class
+- `IService` interface
 
 ### `@venizia/ignis-kernel/statuses` (2)
 

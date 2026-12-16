@@ -1376,6 +1376,32 @@ export type TLockStrength = TConstValue<typeof LockStrengths>;
 
 Source: `packages/kernel/src/repositories/common/constants.ts`
 
+## `TMixinOpts`
+
+*type*
+
+Options of the registration itself, never of the artifact - what the artifact needs goes on its class.
+
+```ts
+export type TMixinOpts<Options extends object = {}> = {
+    binding?: {
+        namespace: string;
+        key: string;
+    };
+    /**
+     * Matches `bind()`'s overwrite behavior; false makes a same-key re-registration throw. Unset, it
+     * follows `bootChecks.binding.allowOverride`.
+     *
+     * @default true
+     */
+    allowOverride?: boolean;
+    /** Options passed directly to `instance.configure(options)` during initialization. */
+    options?: Options;
+};
+```
+
+Source: `packages/kernel/src/mixins/common/options.ts`
+
 ## `TModelAccessSettings`
 
 *type*
@@ -1436,6 +1462,18 @@ type TDefinitionsOf<Entity extends IEntityWithRelations> = NonNullable<Entity['r
 ```
 
 Source: `packages/kernel/src/repositories/common/scope-through.ts`
+
+## `TOptionsOf`
+
+*type*
+
+The options a class declares, read from its `IConfigurable`; `component()` and `dataSource()` check an inline `options` literal against it.
+
+```ts
+export type TOptionsOf<Base> = Base extends IConfigurable<infer Options> ? Options : never;
+```
+
+Source: `packages/kernel/src/mixins/common/options.ts`
 
 ## `TOrigin`
 
@@ -1619,30 +1657,3 @@ export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationSc
 ```
 
 Source: `packages/kernel/src/repositories/common/constants.ts`
-
-## `TRepositoryPersistObject`
-
-*type*
-
-Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
-
-```ts
-export type TRepositoryPersistObject<Repository> = Repository extends {
-    $inferPersist?: infer TPersist;
-} ? TPersist extends object ? TPersist : object : object;
-```
-
-Source: `packages/kernel/src/controllers/common/types/controller.ts`
-
-## `TRequestContextResolver`
-
-*type*
-
-Reads the host's ambient request context, synchronously. `undefined` means THERE IS NO REQUEST
-CONTEXT - a distinct state from a context that carries no user, and callers act on the difference.
-
-```ts
-export type TRequestContextResolver = () => Context | undefined;
-```
-
-Source: `packages/kernel/src/request-context/common/types.ts`

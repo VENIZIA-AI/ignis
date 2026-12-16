@@ -20,7 +20,7 @@ Technical reference for REST controller classes - the foundation for creating HT
 - `packages/kernel/src/decorators/routes/controller.ts` - `@controller` decorator
 - `packages/kernel/src/controllers/factory/controller.ts` - CRUD controller factory
 - `packages/kernel/src/controllers/factory/crud/readable.ts` - CRUD read verbs and `getBaseWhere`
-- `packages/kernel/src/components/controller/rest/rest.component.ts` - RestComponent
+- `packages/kernel/src/controllers/rest/component.ts` - RestComponent
 
 ## Quick Reference
 
@@ -95,7 +95,7 @@ During `registerControllers()`, the application creates a `RestComponent` for RE
 
 ## `RestComponent`
 
-**File:** `packages/kernel/src/components/controller/rest/rest.component.ts`
+**File:** `packages/kernel/src/controllers/rest/component.ts`
 
 The `RestComponent` is responsible for discovering, configuring, and mounting all REST controllers onto the application's root Hono router. It is automatically instantiated by `RestApplication.registerControllers()` when the REST transport is enabled.
 

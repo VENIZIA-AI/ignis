@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-371 exports, 371 with TSDoc. 96 more are re-exported from other entries (listed at the end).
+369 exports, 369 with TSDoc. 98 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -151,25 +151,13 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseapperrormiddleware)
 
-## `BaseComponent`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#basecomponent)
-
 ## `BaseConfiguration`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseconfiguration)
 
-## `BaseProvider`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseprovider)
-
 ## `BaseRestController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baserestcontroller)
-
-## `BaseService`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseservice)
 
 ## `bidiStream`
 
@@ -718,10 +706,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `IServerConfigMixin`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iserverconfigmixin)
-
-## `IService`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iservice)
 
 ## `IServiceAssertionClaims`
 
@@ -1303,6 +1287,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tlockstrength)
 
+## `TMixinOpts`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tmixinopts)
+
 ## `TModelAccessSettings`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tmodelaccesssettings)
@@ -1318,6 +1306,10 @@ The declarations are on 9 pages; each export below links to its own.
 ## `TOneRelationNameOf`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tonerelationnameof)
+
+## `TOptionsOf`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#toptionsof)
 
 ## `TOrigin`
 
@@ -1373,11 +1365,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRepositoryPersistObject`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trepositorypersistobject)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trepositorypersistobject)
 
 ## `TRequestContextResolver`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trequestcontextresolver)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trequestcontextresolver)
 
 ## `TResponseExtra`
 
@@ -1505,6 +1497,9 @@ The declarations are on 9 pages; each export below links to its own.
 - `ArtifactRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactTypes` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `AuditFields` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `BaseComponent` from [`@venizia/ignis-kernel/component`](/references/api/venizia-ignis-kernel-component)
+- `BaseProvider` from [`@venizia/ignis-kernel/provider`](/references/api/venizia-ignis-kernel-provider)
+- `BaseService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `Binding` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingKeys` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1541,6 +1536,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `IRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRequestFilterJudge` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRequestFilterShape` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `IService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `IUpdatableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `MetadataRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `model` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1576,8 +1572,6 @@ The declarations are on 9 pages; each export below links to its own.
 - `TIsoTimestamp` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TJsonColumnKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TJsonPathKey` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
-- `TMixinOpts` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
-- `TOptionsOf` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `TOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedFieldNames` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TParsedOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)

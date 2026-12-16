@@ -320,43 +320,6 @@ type TErrorLogUrlReader = (opts: {
 
 Source: `packages/kernel/src/middlewares/app-error/app-error.middleware.ts`
 
-## `BaseComponent`
-
-*class*
-
-Base of every component: `configure()` stores the options once, then runs `binding()` to register the component bindings. A second `configure()` call is a no-op.
-
-```ts
-export declare abstract class BaseComponent<ConfigurableOptions extends object = {}> extends BaseHelper implements IConfigurable<ConfigurableOptions> {
-    protected bindings: Record<string, Binding>;
-    protected initDefault: TInitDefault;
-    protected isConfigured: boolean;
-    /** What `application.component(Ctor, { options })` handed this instance, set before `binding()` runs. Optional, not defaulted to `{}`: a component registered through `configs.artifacts` gets no options and uses `??` to fall back to its binding, which an empty object would silently defeat. */
-    options?: ConfigurableOptions;
-    constructor(opts: {
-        scope: string;
-        initDefault?: TInitDefault;
-        bindings?: Record<string, Binding>;
-    });
-    abstract binding(): TValueOrPromise<void>;
-    /** Override this, not the field, to resolve options lazily. */
-    getOptions(): ConfigurableOptions | undefined;
-    protected initDefaultBindings(opts: {
-        container: Container;
-    }): void;
-    configure(opts?: ConfigurableOptions): Promise<void>;
-}
-
-type TInitDefault = {
-    enable: false;
-} | {
-    enable: true;
-    container: Container;
-};
-```
-
-Source: `packages/kernel/src/components/base.ts`
-
 ## `BaseConfiguration`
 
 *class*
@@ -377,20 +340,6 @@ export declare abstract class BaseConfiguration<ConfigurableOptions extends obje
 ```
 
 Source: `packages/kernel/src/configurations/base.ts`
-
-## `BaseProvider`
-
-*class*
-
-Base class for a provider: `value(container)` computes the value the provider supplies, using the container to resolve its dependencies.
-
-```ts
-export declare abstract class BaseProvider<T> extends BaseHelper implements IProvider<T> {
-    abstract value(container: Container): T;
-}
-```
-
-Source: `packages/kernel/src/providers/base.ts`
 
 ## `BaseRestController`
 
@@ -530,23 +479,6 @@ export declare abstract class BaseRestController<RouteEnv extends Env = Env, Rou
 ```
 
 Source: `packages/kernel/src/controllers/rest/base.ts`
-
-## `BaseService`
-
-*class*
-
-Base class for services; `scope` names the logger scope.
-
-```ts
-export declare abstract class BaseService extends BaseHelper implements IService {
-    constructor(opts: {
-        scope: string;
-        identifier?: string;
-    });
-}
-```
-
-Source: `packages/kernel/src/services/base.ts`
 
 ## `bidiStream`
 

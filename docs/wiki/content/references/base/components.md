@@ -410,7 +410,7 @@ An unsupported transport throws rather than being skipped. If gRPC controllers a
 
 ### `RestComponent`
 
-**File:** `packages/kernel/src/components/controller/rest/rest.component.ts`
+**File:** `packages/kernel/src/controllers/rest/component.ts`
 
 Discovers all controller bindings tagged with `BindingNamespaces.CONTROLLER`, skips any whose metadata has `transport === ControllerTransports.GRPC`, and configures the rest as REST controllers.
 

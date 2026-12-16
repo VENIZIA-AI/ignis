@@ -653,7 +653,7 @@ export declare class RestBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/components/controller/rest/common/types.ts`
+Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
 ## `RestComponent`
 
@@ -673,7 +673,7 @@ export declare class RestComponent<AppEnv extends Env = Env, AppSchema extends S
 }
 ```
 
-Source: `packages/kernel/src/components/controller/rest/rest.component.ts`
+Source: `packages/kernel/src/controllers/rest/component.ts`
 
 ## `RestPaths`
 

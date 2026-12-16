@@ -13,7 +13,7 @@ import {
   JWKSModes,
 } from '@/auth/authenticate/common/constants';
 import { AuthorizeBindingKeys } from '@/auth/authorize/common/constants/binding-keys';
-import { RestBindingKeys } from '@/components/controller/rest/common/types';
+import { RestBindingKeys } from '@/controllers/rest/component-types';
 import { Container } from '@/helpers/inversion';
 import type {
   IJWKSIssuerOptions,
