@@ -88,7 +88,10 @@ const runGateProbe = (opts: {
   env?: TEnvironment;
   withoutProcess?: boolean;
 }): { isOpen: unknown; lines: Array<string>; [key: string]: unknown } => {
-  const source = (relative: string) => JSON.stringify(path.resolve(PACKAGE_ROOT, relative));
+  const source = (relative: string) => {
+    return JSON.stringify(path.resolve(PACKAGE_ROOT, relative));
+  };
+
   const script = `
     const lines = [];
     for (const method of ['debug', 'log', 'warn', 'error']) {
@@ -129,7 +132,9 @@ const runGateProbe = (opts: {
   const line = run.stdout
     .toString()
     .split('\n')
-    .find((text) => text.startsWith('RESULT:'));
+    .find((text) => {
+      return text.startsWith('RESULT:');
+    });
 
   if (!line) {
     throw new Error(`[debug-gate] no result | stderr: ${run.stderr.toString()}`);

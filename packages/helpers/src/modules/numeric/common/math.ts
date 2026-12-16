@@ -9,7 +9,9 @@ export class NumericMath {
 
   /** 10 ** 0 to 10 ** 128, built once: every operation indexes it instead of raising. */
   private static readonly POWERS: readonly bigint[] = Object.freeze(
-    Array.from({ length: NumericMath.MAX_DIGIT + 1 }, (_, digit) => 10n ** BigInt(digit)),
+    Array.from({ length: NumericMath.MAX_DIGIT + 1 }, (_, digit) => {
+      return 10n ** BigInt(digit);
+    }),
   );
 
   /** A value read from long text can carry more than `MAX_DIGIT` decimals, so the table is a fast path, not a bound. */

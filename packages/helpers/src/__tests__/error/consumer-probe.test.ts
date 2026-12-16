@@ -85,7 +85,9 @@ describe('a forwarding wrapper keeps carrying context into extra', () => {
     details?: unknown;
   };
 
-  const banaGetError = (opts: TBanaByField) => getError(opts);
+  const banaGetError = (opts: TBanaByField) => {
+    return getError(opts);
+  };
 
   test('`details` forwarded through the wrapper still reaches extra', () => {
     const error = banaGetError({ message: 'wrapped', statusCode: 503, details: { hint: 'x' } });
@@ -137,8 +139,12 @@ describe('spreading a definition into getError resolves the same as passing it',
 });
 
 describe("a wrapper's by-definition branch still forwards correctly", () => {
-  const banaGetError = (opts: { error: TErrorDefinition; messageArgs?: Record<string, unknown> }) =>
-    getError(opts);
+  const banaGetError = (opts: {
+    error: TErrorDefinition;
+    messageArgs?: Record<string, unknown>;
+  }) => {
+    return getError(opts);
+  };
 
   test('code, statusCode and messageArgs all arrive', () => {
     const error = banaGetError({

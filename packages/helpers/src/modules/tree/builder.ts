@@ -47,13 +47,23 @@ export class TreeBuilder extends BaseHelper {
   static leaves<T>(opts: { root: ITreeNode<T>; includePath?: false }): ITreeNode<T>[];
   /** `includePath: true` returns the chain from the root alongside each leaf - recomputing it from the tree afterward would cost a second full traversal. */
   static leaves<T>(opts: ILeavesOptions<T>): ITreeNode<T>[] | INodeWithPath<T>[] {
-    return TreeBuilder.collect({ ...opts, matches: (node) => node.children.length === 0 });
+    return TreeBuilder.collect({
+      ...opts,
+      matches: (node) => {
+        return node.children.length === 0;
+      },
+    });
   }
 
   static nonLeaves<T>(opts: { root: ITreeNode<T>; includePath: true }): INodeWithPath<T>[];
   static nonLeaves<T>(opts: { root: ITreeNode<T>; includePath?: false }): ITreeNode<T>[];
   static nonLeaves<T>(opts: ILeavesOptions<T>): ITreeNode<T>[] | INodeWithPath<T>[] {
-    return TreeBuilder.collect({ ...opts, matches: (node) => node.children.length > 0 });
+    return TreeBuilder.collect({
+      ...opts,
+      matches: (node) => {
+        return node.children.length > 0;
+      },
+    });
   }
 
   private static collect<T>(opts: {
@@ -102,7 +112,12 @@ export class TreeBuilder extends BaseHelper {
 
   /** Renders an ASCII tree, root on the first line, `├──`/`└──` branches below - useful for debug logs, not for parsing. */
   static print<T>(opts: IPrintOptions<T>): string {
-    const { root, formatValue = (value: T) => String(value) } = opts;
+    const {
+      root,
+      formatValue = (value: T) => {
+        return String(value);
+      },
+    } = opts;
     const lines: string[] = [formatValue(root.value)];
 
     const walk = (node: ITreeNode<T>, prefix: string): void => {

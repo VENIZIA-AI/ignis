@@ -37,9 +37,9 @@ describe('EchoUtility.toSafeEcho', () => {
   });
 
   test('the result is one line made of printable characters only', () => {
-    const everything = Array.from({ length: 0xa0 }, (_, code) => String.fromCharCode(code)).join(
-      '',
-    );
+    const everything = Array.from({ length: 0xa0 }, (_, code) => {
+      return String.fromCharCode(code);
+    }).join('');
     const result = EchoUtility.toSafeEcho({ value: `${everything}\u2028\u202e\u200b` });
 
     expect(result).not.toMatch(/[\p{Cc}\u200b\u2028\u202e]/u);
@@ -63,7 +63,9 @@ describe('EchoUtility.toSafeEcho', () => {
 });
 
 describe('EchoUtility.toSafeText', () => {
-  const at = (code: number): string => String.fromCharCode(code);
+  const at = (code: number): string => {
+    return String.fromCharCode(code);
+  };
 
   test('an ordinary name is returned exactly as it came', () => {
     for (const value of ['assets', 'photos/a b.png', 'Báo cáo [Q3] & tổng hợp.xlsx', 'a"b\\c']) {

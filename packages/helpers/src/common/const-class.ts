@@ -38,9 +38,11 @@ export class ConstClass {
 
       values = [
         ...new Set(
-          chain.flatMap((base) =>
-            Object.values(base).filter((value): value is string => typeof value === 'string'),
-          ),
+          chain.flatMap((base) => {
+            return Object.values(base).filter((value): value is string => {
+              return typeof value === 'string';
+            });
+          }),
         ),
       ];
 
@@ -57,6 +59,11 @@ export class ConstClass {
 
   /** `true` when `value` is one of this class's values; narrows it to their union. */
   static isValid<T extends typeof ConstClass>(this: T, value: unknown): value is TConstValue<T> {
-    return typeof value === 'string' && this.values().some((member) => member === value);
+    return (
+      typeof value === 'string' &&
+      this.values().some((member) => {
+        return member === value;
+      })
+    );
   }
 }

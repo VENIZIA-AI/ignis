@@ -45,8 +45,10 @@ export class PerformanceUtility {
 
       // `level` names a method on whichever logger was passed, so it is looked up, not indexed; the call keeps `this` bound to that logger.
       const method: TLogMethod = Reflect.get(logger, level);
-      const log = (message: string, ...params: unknown[]) =>
-        method.call(logger, message, ...params);
+
+      const log = (message: string, ...params: unknown[]) => {
+        return method.call(logger, message, ...params);
+      };
 
       if (args) {
         log('[%s] START | %s... | Args: %j', scope, description, args);

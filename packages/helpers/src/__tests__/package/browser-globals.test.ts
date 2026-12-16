@@ -54,7 +54,9 @@ describe('the harness sees a Node global', () => {
       files: { 'probe.ts': 'export const root = global;\nconsole.log(root);' },
     });
 
-    expect(() => vm.runInContext(text, createBrowserContext())).toThrow(/global/);
+    expect(() => {
+      return vm.runInContext(text, createBrowserContext());
+    }).toThrow(/global/);
   });
 });
 
@@ -69,7 +71,9 @@ describe('BaseHelper stays browser-pure', () => {
     const guardedRead = /globalThis\.process\?\./g;
     expect(text).toMatch(guardedRead);
     expect(text.replace(guardedRead, '')).not.toMatch(/\bprocess\b/);
-    expect(() => vm.runInContext(text, createBrowserContext())).not.toThrow();
+    expect(() => {
+      return vm.runInContext(text, createBrowserContext());
+    }).not.toThrow();
   });
 
   test('a helper logs to the console with no process, debug off unless a level turns it on', async () => {
@@ -90,7 +94,13 @@ describe('BaseHelper stays browser-pure', () => {
     });
 
     const lines: Array<string> = [];
-    const record = (method: string) => (line: string) => lines.push(`${method}:${line}`);
+
+    const record = (method: string) => {
+      return (line: string) => {
+        return lines.push(`${method}:${line}`);
+      };
+    };
+
     const context = createBrowserContext();
     context.console = {
       debug: record('debug'),
@@ -113,7 +123,9 @@ describe('the browser entries run with no Node global', () => {
       const text = await buildBrowserText({ entry: join(process.cwd(), entry) });
 
       expect(text.includes('lodash')).toBe(false);
-      expect(() => vm.runInContext(text, createBrowserContext())).not.toThrow();
+      expect(() => {
+        return vm.runInContext(text, createBrowserContext());
+      }).not.toThrow();
     });
   }
 });

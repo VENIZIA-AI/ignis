@@ -153,7 +153,11 @@ export class BaseNetworkTcpServer<
 
   configure() {
     this.server = this.createServerFn(this.serverOptions, (socket) => {
-      ExecutionFrames.root({ task: () => this.onNewConnection({ socket }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onNewConnection({ socket });
+        },
+      });
     });
 
     // Without this listener a failed listen - a port already in use is the commonest boot failure there is - emits an unhandled 'error' event, which takes the whole process down with it.
@@ -268,7 +272,9 @@ export class BaseNetworkTcpServer<
               logger: this.logger,
               scope: 'onClientConnect',
               // The async wrapper turns a SYNCHRONOUS throw from the handler into a rejection; calling it bare would throw out of this listener as an uncaught exception.
-              execution: (async () => this.extraEvents[extraEvent]({ id, socket, args }))(),
+              execution: (async () => {
+                return this.extraEvents[extraEvent]({ id, socket, args });
+              })(),
             });
           },
         }),

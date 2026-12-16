@@ -37,7 +37,9 @@ const buildErrorRecorder = (opts: { scope: string; recorded: Array<ILoggedError>
     error: (...args: Array<unknown>) => {
       recorded.push({ scope, args });
     },
-    for: (nextScope: string) => buildErrorRecorder({ scope: nextScope, recorded }),
+    for: (nextScope: string) => {
+      return buildErrorRecorder({ scope: nextScope, recorded });
+    },
   };
 };
 

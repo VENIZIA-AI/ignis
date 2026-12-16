@@ -13,8 +13,9 @@ const capture = async (run: () => Promise<unknown>) => {
   throw new Error('expected the call to throw');
 };
 
-const json = (text: string, type = 'application/json') =>
-  new Response(text, { headers: { 'content-type': type } });
+const json = (text: string, type = 'application/json') => {
+  return new Response(text, { headers: { 'content-type': type } });
+};
 
 describe('HttpResponseReader.readText', () => {
   test('a body is its text', async () => {
@@ -90,9 +91,12 @@ describe('HttpResponseReader.readBody reads a body by its content type', () => {
   });
 
   test('a body that claims JSON and is not is a 502 naming the context, the size and the type, never the content', async () => {
-    const error = await capture(() =>
-      HttpResponseReader.readBody({ response: json('{secret', 'Application/JSON'), context }),
-    );
+    const error = await capture(() => {
+      return HttpResponseReader.readBody({
+        response: json('{secret', 'Application/JSON'),
+        context,
+      });
+    });
 
     expect(error.statusCode).toBe(502);
     expect(error.message).toBe(
@@ -125,7 +129,9 @@ describe('HttpResponseReader.readJson reads a body as JSON whatever its type say
 
   test('text that is not JSON is a 502 that names the context, the size and the type', async () => {
     const response = json('<html>secret</html>', 'text/html');
-    const error = await capture(() => HttpResponseReader.readJson({ response, context }));
+    const error = await capture(() => {
+      return HttpResponseReader.readJson({ response, context });
+    });
 
     expect(error.statusCode).toBe(502);
     expect(error.message).toBe(
@@ -136,7 +142,9 @@ describe('HttpResponseReader.readJson reads a body as JSON whatever its type say
 
   test('a response with no content type says none', async () => {
     const response = new Response(new TextEncoder().encode('{oops'));
-    const error = await capture(() => HttpResponseReader.readJson({ response, context }));
+    const error = await capture(() => {
+      return HttpResponseReader.readJson({ response, context });
+    });
 
     expect(error.message).toContain('content-type: none');
   });

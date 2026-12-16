@@ -16,10 +16,17 @@ export const callerCannotName = async (opts: { redis: IRedisHelper; secrets: ISe
   // @ts-expect-error a transform that may be set cannot be read as text
   await redis.mGet(optionalMany);
   // The input of a transform written in place is typed from the method.
-  const length: number | null = await redis.get({ key: 'k', transform: (input) => input.length });
+  const length: number | null = await redis.get({
+    key: 'k',
+    transform: (input) => {
+      return input.length;
+    },
+  });
   const lengths: Array<number | null> = await redis.mGet({
     keys: ['k'],
-    transform: (input) => input.length,
+    transform: (input) => {
+      return input.length;
+    },
   });
 
   // @ts-expect-error a type argument needs a transform that answers it

@@ -14,7 +14,11 @@ import {
 import type { TWebSocketServerOptions, IRedisSocketMessage } from '@/modules/socket/websocket';
 import { AbstractRedisHelper, type IRedisHelper, type TRedisClient } from '@/modules/redis';
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /** Connect a client and authenticate post-connection; the default authenticateFn mock returns { userId } from the auth data payload. */
 async function connectAndAuth(
@@ -73,7 +77,9 @@ class MockRedisClient extends EventEmitter {
     return Promise.resolve(1);
   });
 
-  quit = mock(() => Promise.resolve());
+  quit = mock(() => {
+    return Promise.resolve();
+  });
 
   getSubscriptions() {
     return this.subscriptions;
@@ -85,7 +91,9 @@ class MockRedisClient extends EventEmitter {
 }
 
 const toRedisClient = (client: MockRedisClient): TRedisClient => {
-  const isRedisClient = (value: unknown): value is TRedisClient => value instanceof EventEmitter;
+  const isRedisClient = (value: unknown): value is TRedisClient => {
+    return value instanceof EventEmitter;
+  };
 
   if (!isRedisClient(client)) {
     throw new Error('[toRedisClient] The fake is not an event emitter');
@@ -124,12 +132,18 @@ function createMockSocket(clientId: string) {
       userId: undefined as string | undefined,
       metadata: undefined as Record<string, unknown> | undefined,
     },
-    send: mock(() => 1), // 1 = success (Bun convention)
+    send: mock(() => {
+      return 1;
+    }), // 1 = success (Bun convention)
     close: mock(() => {}),
     subscribe: mock(() => {}),
     unsubscribe: mock(() => {}),
-    isSubscribed: mock(() => false),
-    cork: mock((callback: Function) => callback()),
+    isSubscribed: mock(() => {
+      return false;
+    }),
+    cork: mock((callback: Function) => {
+      return callback();
+    }),
     remoteAddress: '127.0.0.1',
     readyState: 1,
   };
@@ -137,7 +151,9 @@ function createMockSocket(clientId: string) {
 
 function createMockBunServer() {
   return {
-    publish: mock(() => 0),
+    publish: mock(() => {
+      return 0;
+    }),
     pendingWebSockets: 0,
   };
 }
@@ -385,10 +401,12 @@ describe('WebSocketServerHelper', () => {
       server: mockBunServer,
       redisConnection: mockRedisHelper,
       authenticate: {
-        fn: mock((data: Record<string, unknown>) => ({
-          userId: (data.userId as string) ?? 'user-1',
-          metadata: data.metadata as Record<string, unknown> | undefined,
-        })),
+        fn: mock((data: Record<string, unknown>) => {
+          return {
+            userId: (data.userId as string) ?? 'user-1',
+            metadata: data.metadata as Record<string, unknown> | undefined,
+          };
+        }),
       },
     };
 
@@ -515,7 +533,9 @@ describe('WebSocketServerHelper', () => {
         const socket = createMockSocket('client-1');
         helper.onClientConnect({ clientId: 'client-1', socket });
 
-        expect(() => helper.onClientMessage({ clientId: 'client-1', raw })).not.toThrow();
+        expect(() => {
+          return helper.onClientMessage({ clientId: 'client-1', raw });
+        }).not.toThrow();
 
         const client = helper.getClients({ id: 'client-1' }) as any;
         expect(client.state).toBe(WebSocketClientStates.UNAUTHORIZED);
@@ -566,10 +586,12 @@ describe('WebSocketServerHelper', () => {
       const metaHelper = new WebSocketServerHelper({
         ...opts,
         authenticate: {
-          fn: mock(() => ({
-            userId: 'user-1',
-            metadata: { role: 'admin', tenant: 'acme' },
-          })),
+          fn: mock(() => {
+            return {
+              userId: 'user-1',
+              metadata: { role: 'admin', tenant: 'acme' },
+            };
+          }),
         },
       });
 
@@ -674,7 +696,11 @@ describe('WebSocketServerHelper', () => {
     test('should reject auth when authenticateFn returns null', async () => {
       const rejectHelper = new WebSocketServerHelper({
         ...opts,
-        authenticate: { fn: mock(() => null) },
+        authenticate: {
+          fn: mock(() => {
+            return null;
+          }),
+        },
       });
 
       const socket = createMockSocket('client-1');
@@ -691,7 +717,11 @@ describe('WebSocketServerHelper', () => {
     test('should reject auth when authenticateFn returns false', async () => {
       const rejectHelper = new WebSocketServerHelper({
         ...opts,
-        authenticate: { fn: mock(() => false as const) },
+        authenticate: {
+          fn: mock(() => {
+            return false as const;
+          }),
+        },
       });
 
       const socket = createMockSocket('client-1');
@@ -708,7 +738,11 @@ describe('WebSocketServerHelper', () => {
     test('should send error event on auth failure before closing', async () => {
       const rejectHelper = new WebSocketServerHelper({
         ...opts,
-        authenticate: { fn: mock(() => null) },
+        authenticate: {
+          fn: mock(() => {
+            return null;
+          }),
+        },
       });
 
       const socket = createMockSocket('client-1');
@@ -777,7 +811,9 @@ describe('WebSocketServerHelper', () => {
     });
 
     test('should pass auth data to authenticateFn', async () => {
-      const authFn = mock(() => ({ userId: 'user-x' }));
+      const authFn = mock(() => {
+        return { userId: 'user-x' };
+      });
       const authHelper = new WebSocketServerHelper({
         ...opts,
         authenticate: { fn: authFn },
@@ -955,7 +991,9 @@ describe('WebSocketServerHelper', () => {
 
     test('drain handler should not throw for unknown client', () => {
       const handler = helper.getBunWebSocketHandler();
-      expect(() => handler.drain(createMockSocket('__unknown__'))).not.toThrow();
+      expect(() => {
+        return handler.drain(createMockSocket('__unknown__'));
+      }).not.toThrow();
     });
 
     test('should pass Bun config options through to handler', () => {
@@ -1128,7 +1166,9 @@ describe('WebSocketServerHelper', () => {
     });
 
     test('should handle join event with validateRoomFn', async () => {
-      const validateFn = mock(({ rooms }: { rooms: string[] }) => rooms);
+      const validateFn = mock(({ rooms }: { rooms: string[] }) => {
+        return rooms;
+      });
       const joinHelper = new WebSocketServerHelper({
         ...opts,
         validateRoomFn: validateFn,
@@ -1452,7 +1492,9 @@ describe('WebSocketServerHelper', () => {
 
       test('should set backpressured flag when send returns -1', () => {
         const client = helper.getClients({ id: 'client-1' }) as any;
-        client.socket.send = mock(() => -1);
+        client.socket.send = mock(() => {
+          return -1;
+        });
 
         helper.sendToClient({ clientId: 'client-1', event: 'test', data: {} });
 
@@ -1461,7 +1503,9 @@ describe('WebSocketServerHelper', () => {
 
       test('should not set backpressured when send returns positive', () => {
         const client = helper.getClients({ id: 'client-1' }) as any;
-        client.socket.send = mock(() => 42);
+        client.socket.send = mock(() => {
+          return 42;
+        });
 
         helper.sendToClient({ clientId: 'client-1', event: 'test', data: {} });
 
@@ -1944,8 +1988,12 @@ describe('WebSocketServerHelper', () => {
       const socket = createMockSocket('client-1');
       helper.onClientConnect({ clientId: 'client-1', socket });
       const redisClients = mockRedisHelper.mockClient.duplicate.mock.results
-        .map((result) => result.value)
-        .filter((value) => value instanceof MockRedisClient);
+        .map((result) => {
+          return result.value;
+        })
+        .filter((value) => {
+          return value instanceof MockRedisClient;
+        });
 
       await Promise.all([helper.shutdown(), helper.shutdown()]);
       await helper.shutdown();
@@ -1965,7 +2013,9 @@ describe('WebSocketServerHelper', () => {
       });
       helper.onClientConnect({ clientId: 'client-1', socket });
 
-      expect(async () => helper.shutdown()).not.toThrow();
+      expect(async () => {
+        return helper.shutdown();
+      }).not.toThrow();
     });
   });
 
@@ -2094,7 +2144,9 @@ describe('WebSocketServerHelper', () => {
     });
 
     test('should handle validateRoomFn returning empty array', async () => {
-      const validateFn = mock(() => []);
+      const validateFn = mock(() => {
+        return [];
+      });
       const joinHelper = new WebSocketServerHelper({
         ...opts,
         validateRoomFn: validateFn,
@@ -2162,9 +2214,11 @@ describe('Heartbeat — Application-Level Liveness Check', () => {
       server: mockBunServer,
       redisConnection: mockRedisHelper,
       authenticate: {
-        fn: mock((data: Record<string, unknown>) => ({
-          userId: (data.userId as string) ?? 'user-1',
-        })),
+        fn: mock((data: Record<string, unknown>) => {
+          return {
+            userId: (data.userId as string) ?? 'user-1',
+          };
+        }),
       },
       heartbeatInterval: 100, // Fast interval for testing
       heartbeatTimeout: 250, // Fast timeout for testing
@@ -2249,7 +2303,9 @@ describe('Heartbeat — Application-Level Liveness Check', () => {
     await wait(150);
 
     const closeCalls = socket.close.mock.calls as any[][];
-    const timeoutCall = closeCalls.find((c) => c[0] === 4002);
+    const timeoutCall = closeCalls.find((c) => {
+      return c[0] === 4002;
+    });
     expect(timeoutCall).toBeDefined();
     expect(timeoutCall![1]).toBe('Heartbeat timeout');
   });
@@ -2456,7 +2512,9 @@ describe('WebSocketEmitter', () => {
 
     test('should not throw on multiple shutdowns', async () => {
       await emitter.shutdown();
-      expect(async () => emitter.shutdown()).not.toThrow();
+      expect(async () => {
+        return emitter.shutdown();
+      }).not.toThrow();
     });
   });
 });
@@ -2469,13 +2527,18 @@ describe('WebSocketServerHelper - the window of an encryption handshake', () => 
       authTimeout,
       server: createMockBunServer(),
       redisConnection: createMockRedisHelper(),
-      authenticate: { fn: () => ({ userId: 'user-1' }) },
+      authenticate: {
+        fn: () => {
+          return { userId: 'user-1' };
+        },
+      },
       requireEncryption: true,
       handshake: {
-        fn: () =>
-          new Promise((resolve) => {
+        fn: () => {
+          return new Promise((resolve) => {
             handshake.resolve = resolve as (value: unknown) => void;
-          }) as never,
+          }) as never;
+        },
       },
       messageHandler,
     } as TWebSocketServerOptions);
@@ -2509,8 +2572,14 @@ describe('WebSocketServerHelper - the window of an encryption handshake', () => 
       expect(messageHandler).not.toHaveBeenCalled();
       expect(client?.rooms.has('private-room')).toBe(false);
 
-      const replies = socket.send.mock.calls.map((call) => String((call as unknown[])[0]));
-      expect(replies.filter((reply) => reply.includes('Not authenticated')).length).toBe(2);
+      const replies = socket.send.mock.calls.map((call) => {
+        return String((call as unknown[])[0]);
+      });
+      expect(
+        replies.filter((reply) => {
+          return reply.includes('Not authenticated');
+        }).length,
+      ).toBe(2);
     } finally {
       await helper.shutdown();
     }
@@ -2569,8 +2638,14 @@ describe('WebSocketServerHelper - the window of an encryption handshake', () => 
       send(helper, WebSocketEvents.AUTHENTICATE, {});
       await wait(10);
 
-      const replies = socket.send.mock.calls.map((call) => String((call as unknown[])[0]));
-      expect(replies.some((reply) => reply.includes('Already authenticated'))).toBe(true);
+      const replies = socket.send.mock.calls.map((call) => {
+        return String((call as unknown[])[0]);
+      });
+      expect(
+        replies.some((reply) => {
+          return reply.includes('Already authenticated');
+        }),
+      ).toBe(true);
     } finally {
       await helper.shutdown();
     }

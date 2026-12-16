@@ -26,9 +26,15 @@ interface IRawFetchResult {
   lease?: { leaseId: string; ttlSeconds: number; renewable: boolean };
 }
 
-const DEFAULT_CLOCK: IClock = { now: () => Date.now() };
+const DEFAULT_CLOCK: IClock = {
+  now: () => {
+    return Date.now();
+  },
+};
 const DEFAULT_TIMERS: ITimerAdapter = {
-  set: (handler, ms) => setTimeout(handler, ms),
+  set: (handler, ms) => {
+    return setTimeout(handler, ms);
+  },
   clear: (handle) => {
     // Only a real timer handle can be cleared: a number, or an object that carries `unref` (Node and Bun timers); an opaque fake from a test adapter has nothing to clear.
     if (typeof handle === 'number' || (typeof handle === 'object' && 'unref' in handle)) {
@@ -358,7 +364,11 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
 
     for (const handler of this.rotateHandlers) {
       try {
-        await ExecutionFrames.root({ task: () => handler(event) });
+        await ExecutionFrames.root({
+          task: () => {
+            return handler(event);
+          },
+        });
       } catch (error) {
         logger.error('onRotate handler failed | key: %s | error: %s', event.key, error);
       }
@@ -369,7 +379,9 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
     for (const target of targets) {
       try {
         await ExecutionFrames.root({
-          task: () => target.onSecretRotated({ key: event.key, secret: event.lease.value }),
+          task: () => {
+            return target.onSecretRotated({ key: event.key, secret: event.lease.value });
+          },
         });
       } catch (error) {
         logger.error('Rotatable failed | key: %s | error: %s', event.key, error);

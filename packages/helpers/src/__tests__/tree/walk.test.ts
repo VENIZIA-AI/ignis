@@ -2,19 +2,21 @@ import { describe, expect, test } from 'bun:test';
 import type { ITreeNode } from '@/modules/tree';
 import { TreeBuilder, TreeWalker } from '@/modules/tree';
 
-const buildSampleTree = (): ITreeNode<string> => ({
-  value: 'root',
-  children: [
-    {
-      value: 'a',
-      children: [
-        { value: 'a1', children: [] },
-        { value: 'a2', children: [] },
-      ],
-    },
-    { value: 'b', children: [{ value: 'b1', children: [] }] },
-  ],
-});
+const buildSampleTree = (): ITreeNode<string> => {
+  return {
+    value: 'root',
+    children: [
+      {
+        value: 'a',
+        children: [
+          { value: 'a1', children: [] },
+          { value: 'a2', children: [] },
+        ],
+      },
+      { value: 'b', children: [{ value: 'b1', children: [] }] },
+    ],
+  };
+};
 
 describe('TreeWalker.walk', () => {
   test('visits nodes level by level with correct depth', () => {
@@ -22,7 +24,9 @@ describe('TreeWalker.walk', () => {
 
     TreeWalker.walk({
       root: buildSampleTree(),
-      onVisit: (node, depth) => visited.push({ value: node.value, depth }),
+      onVisit: (node, depth) => {
+        return visited.push({ value: node.value, depth });
+      },
     });
 
     expect(visited).toEqual([
@@ -40,8 +44,12 @@ describe('TreeWalker.walk', () => {
 
     TreeWalker.walk({
       root: buildSampleTree(),
-      onVisit: (node) => visited.push(node.value),
-      shouldPrune: (node, depth) => depth === 1 && node.value === 'a',
+      onVisit: (node) => {
+        return visited.push(node.value);
+      },
+      shouldPrune: (node, depth) => {
+        return depth === 1 && node.value === 'a';
+      },
     });
 
     // 'a' is the boundary node and must be counted; 'a1'/'a2' beneath it must not.
@@ -53,7 +61,9 @@ describe('TreeWalker.walk', () => {
 
     TreeWalker.walk({
       root: { value: 'solo', children: [] },
-      onVisit: (node) => visited.push(node.value),
+      onVisit: (node) => {
+        return visited.push(node.value);
+      },
     });
 
     expect(visited).toEqual(['solo']);
@@ -83,7 +93,9 @@ describe('TreeWalker.walkAsync', () => {
       onVisit: async (node) => {
         visited.push(node.value);
       },
-      shouldPrune: (node, depth) => depth === 1 && node.value === 'a',
+      shouldPrune: (node, depth) => {
+        return depth === 1 && node.value === 'a';
+      },
     });
 
     expect(visited).toEqual(['root', 'a', 'b', 'b1']);
@@ -104,14 +116,21 @@ describe('TreeWalker.heightWhere', () => {
   test('only nodes matching the predicate count toward the maximum', () => {
     const height = TreeWalker.heightWhere({
       root: buildSampleTree(),
-      predicate: (node) => node.value === 'root' || node.value === 'a',
+      predicate: (node) => {
+        return node.value === 'root' || node.value === 'a';
+      },
     });
 
     expect(height).toBe(1);
   });
 
   test('returns 0 when nothing matches', () => {
-    const height = TreeWalker.heightWhere({ root: buildSampleTree(), predicate: () => false });
+    const height = TreeWalker.heightWhere({
+      root: buildSampleTree(),
+      predicate: () => {
+        return false;
+      },
+    });
     expect(height).toBe(0);
   });
 });
@@ -125,6 +144,10 @@ describe('TreeWalker.count', () => {
 describe('TreeBuilder.leaves', () => {
   test('returns only nodes with no children', () => {
     const leaves = TreeBuilder.leaves({ root: buildSampleTree() });
-    expect(leaves.map((node) => node.value)).toEqual(['a1', 'a2', 'b1']);
+    expect(
+      leaves.map((node) => {
+        return node.value;
+      }),
+    ).toEqual(['a1', 'a2', 'b1']);
   });
 });

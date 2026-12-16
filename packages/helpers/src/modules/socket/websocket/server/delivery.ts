@@ -57,7 +57,9 @@ export class WebSocketDeliveryHelper<
 
     if (outboundTransformer && client.encrypted) {
       Promise.resolve()
-        .then(() => outboundTransformer({ client, event, data }))
+        .then(() => {
+          return outboundTransformer({ client, event, data });
+        })
         .then((transformed) => {
           const outboundMessage = transformed ?? { event, data };
           this.deliverToSocket({
@@ -221,7 +223,9 @@ export class WebSocketDeliveryHelper<
     const tasks: Array<() => Promise<void>> = [];
 
     for (const clientId of roomClientIds) {
-      tasks.push(() => this.sendToClientAsync({ clientId, event, data }));
+      tasks.push(() => {
+        return this.sendToClientAsync({ clientId, event, data });
+      });
     }
 
     if (tasks.length) {
@@ -278,7 +282,9 @@ export class WebSocketDeliveryHelper<
         continue;
       }
 
-      tasks.push(() => this.sendToClientAsync({ clientId, event, data }));
+      tasks.push(() => {
+        return this.sendToClientAsync({ clientId, event, data });
+      });
     }
 
     if (tasks.length) {

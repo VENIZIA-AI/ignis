@@ -456,7 +456,9 @@ export class DiskHelper extends BaseStorageHelper {
 
     await this.mapWithConcurrency({
       items: objects,
-      task: ({ item: object }) => this.removeObject({ bucket, object }),
+      task: ({ item: object }) => {
+        return this.removeObject({ bucket, object });
+      },
     });
   }
 

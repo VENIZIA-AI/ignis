@@ -8,8 +8,9 @@ const CREDENTIALS = {
 };
 
 /** The policy document the browser never sees decoded; every assertion here reads it back. */
-const decodePolicy = (formData: Record<string, string>): { conditions: unknown[] } =>
-  JSON.parse(Buffer.from(formData['policy'], 'base64').toString('utf8'));
+const decodePolicy = (formData: Record<string, string>): { conditions: unknown[] } => {
+  return JSON.parse(Buffer.from(formData['policy'], 'base64').toString('utf8'));
+};
 
 describe('buildPostPolicy', () => {
   test('it bounds the size, which is the whole reason this is not a presigned PUT', async () => {

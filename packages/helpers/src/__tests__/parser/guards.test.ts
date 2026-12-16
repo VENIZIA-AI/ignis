@@ -6,7 +6,15 @@ const PRIMITIVES: unknown[] = [null, undefined, 0, 1, '', 'a', true, false, 1n, 
 
 describe('Parser.isObjectLike', () => {
   test('accepts a non-null object, an array and a function', () => {
-    for (const value of [{}, [], new Date(), () => 1, class Sample {}]) {
+    for (const value of [
+      {},
+      [],
+      new Date(),
+      () => {
+        return 1;
+      },
+      class Sample {},
+    ]) {
       expect(Parser.isObjectLike(value)).toBe(true);
     }
   });
@@ -33,7 +41,12 @@ describe('Parser.isRecord', () => {
   });
 
   test('rejects null, undefined, every primitive and a function', () => {
-    for (const value of [...PRIMITIVES, () => ({})]) {
+    for (const value of [
+      ...PRIMITIVES,
+      () => {
+        return {};
+      },
+    ]) {
       expect(Parser.isRecord(value)).toBe(false);
     }
   });
@@ -59,7 +72,12 @@ describe('Parser.isPlainRecord', () => {
   });
 
   test('rejects null, undefined, every primitive and a function', () => {
-    for (const value of [...PRIMITIVES, () => ({})]) {
+    for (const value of [
+      ...PRIMITIVES,
+      () => {
+        return {};
+      },
+    ]) {
       expect(Parser.isPlainRecord(value)).toBe(false);
     }
   });
@@ -121,7 +139,9 @@ describe('Parser.isPlainObject', () => {
       new Set(),
       new Error('boom'),
       /x/,
-      () => ({}),
+      () => {
+        return {};
+      },
       class {},
     ]) {
       expect(Parser.isPlainObject(value)).toBe(false);
@@ -159,7 +179,9 @@ describe('Parser.isPlainObject', () => {
 
     revoke();
 
-    expect(() => Parser.isPlainObject(proxy)).not.toThrow();
+    expect(() => {
+      return Parser.isPlainObject(proxy);
+    }).not.toThrow();
     expect(Parser.isPlainObject(proxy)).toBe(false);
   });
 
@@ -217,7 +239,12 @@ describe('Parser.read', () => {
   });
 
   test('every non-object root answers undefined for a non-empty path', () => {
-    for (const value of [...PRIMITIVES, () => ({ a: 1 })]) {
+    for (const value of [
+      ...PRIMITIVES,
+      () => {
+        return { a: 1 };
+      },
+    ]) {
       expect(Parser.read({ value, path: ['a'] })).toBeUndefined();
     }
   });

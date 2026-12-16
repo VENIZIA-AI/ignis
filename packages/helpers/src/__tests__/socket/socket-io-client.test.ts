@@ -136,7 +136,9 @@ describe('SocketIOClientHelper | connection', () => {
     const onConnected = mock(() => {});
     const client = createClient({ onConnected });
 
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     expect(onConnected).toHaveBeenCalledTimes(1);
     expect(client.getState()).toBe(SocketIOClientStates.UNAUTHORIZED);
@@ -147,7 +149,9 @@ describe('SocketIOClientHelper | connection', () => {
     expect(client.getSocketClient().connected).toBe(false);
 
     client.connect();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     expect(client.getSocketClient().connected).toBe(true);
   });
@@ -155,10 +159,14 @@ describe('SocketIOClientHelper | connection', () => {
   test('disconnect() invokes onDisconnected and resets the state', async () => {
     const onDisconnected = mock(() => {});
     const client = createClient({ onDisconnected });
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     client.disconnect();
-    await waitFor(() => onDisconnected.mock.calls.length > 0);
+    await waitFor(() => {
+      return onDisconnected.mock.calls.length > 0;
+    });
 
     expect(client.getState()).toBe(SocketIOClientStates.UNAUTHORIZED);
   });
@@ -167,7 +175,9 @@ describe('SocketIOClientHelper | connection', () => {
     const onError = mock(() => {});
     createClient({ onError, host: 'http://127.0.0.1:1' });
 
-    await waitFor(() => onError.mock.calls.length > 0);
+    await waitFor(() => {
+      return onError.mock.calls.length > 0;
+    });
 
     expect(onError).toHaveBeenCalled();
   });
@@ -186,12 +196,16 @@ describe('SocketIOClientHelper | authentication', () => {
   test('authenticate() drives the state to AUTHENTICATED', async () => {
     const onAuthenticated = mock(() => {});
     const client = createClient({ onAuthenticated });
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     client.authenticate();
     expect(client.getState()).toBe(SocketIOClientStates.AUTHENTICATING);
 
-    await waitFor(() => onAuthenticated.mock.calls.length > 0);
+    await waitFor(() => {
+      return onAuthenticated.mock.calls.length > 0;
+    });
     expect(client.getState()).toBe(SocketIOClientStates.AUTHENTICATED);
   });
 
@@ -199,10 +213,14 @@ describe('SocketIOClientHelper | authentication', () => {
     shouldAuthenticate = false;
     const onUnauthenticated = mock((_message: string) => {});
     const client = createClient({ onUnauthenticated });
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     client.authenticate();
-    await waitFor(() => onUnauthenticated.mock.calls.length > 0);
+    await waitFor(() => {
+      return onUnauthenticated.mock.calls.length > 0;
+    });
 
     expect(onUnauthenticated).toHaveBeenCalledWith('Invalid token!');
     expect(client.getState()).toBe(SocketIOClientStates.UNAUTHORIZED);
@@ -218,15 +236,19 @@ describe('SocketIOClientHelper | authentication', () => {
 
   test('authenticate() is a no-op when already authenticating', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     client.authenticate();
     client.authenticate();
-    await waitFor(() => client.getState() === SocketIOClientStates.AUTHENTICATED);
+    await waitFor(() => {
+      return client.getState() === SocketIOClientStates.AUTHENTICATED;
+    });
 
-    const authenticateRequests = received.filter(
-      (entry) => entry.topic === SocketIOConstants.EVENT_AUTHENTICATE,
-    );
+    const authenticateRequests = received.filter((entry) => {
+      return entry.topic === SocketIOConstants.EVENT_AUTHENTICATE;
+    });
     expect(authenticateRequests).toHaveLength(1);
   });
 });
@@ -234,46 +256,70 @@ describe('SocketIOClientHelper | authentication', () => {
 describe('SocketIOClientHelper | emit', () => {
   test('emits to the server and invokes the callback', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
     const callback = mock(() => {});
 
     client.emit({ topic: 'a-topic', data: { value: 1 }, callback: callback });
 
-    await waitFor(() => received.some((entry) => entry.topic === 'a-topic'));
-    expect(received.find((entry) => entry.topic === 'a-topic')?.payload).toEqual({ value: 1 });
+    await waitFor(() => {
+      return received.some((entry) => {
+        return entry.topic === 'a-topic';
+      });
+    });
+    expect(
+      received.find((entry) => {
+        return entry.topic === 'a-topic';
+      })?.payload,
+    ).toEqual({ value: 1 });
     expect(callback).toHaveBeenCalledTimes(1);
   });
 
   test('throws when the client is not connected', () => {
     const client = createClient({ autoConnect: false });
 
-    expect(() => client.emit({ topic: 'a-topic', data: {} })).toThrow(
-      /Invalid socket client state to emit/,
-    );
+    expect(() => {
+      return client.emit({ topic: 'a-topic', data: {} });
+    }).toThrow(/Invalid socket client state to emit/);
   });
 
   test('throws when the topic is empty', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
-    expect(() => client.emit({ topic: '', data: {} })).toThrow(/Topic is required/);
+    expect(() => {
+      return client.emit({ topic: '', data: {} });
+    }).toThrow(/Topic is required/);
   });
 
   test('joinRooms and leaveRooms emit the room payload', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     client.joinRooms({ rooms: ['room-a'] });
     client.leaveRooms({ rooms: ['room-a'] });
 
-    await waitFor(() => received.some((entry) => entry.topic === SocketIOConstants.EVENT_LEAVE));
-    expect(received.find((entry) => entry.topic === SocketIOConstants.EVENT_JOIN)?.payload).toEqual(
-      {
-        rooms: ['room-a'],
-      },
-    );
+    await waitFor(() => {
+      return received.some((entry) => {
+        return entry.topic === SocketIOConstants.EVENT_LEAVE;
+      });
+    });
     expect(
-      received.find((entry) => entry.topic === SocketIOConstants.EVENT_LEAVE)?.payload,
+      received.find((entry) => {
+        return entry.topic === SocketIOConstants.EVENT_JOIN;
+      })?.payload,
+    ).toEqual({
+      rooms: ['room-a'],
+    });
+    expect(
+      received.find((entry) => {
+        return entry.topic === SocketIOConstants.EVENT_LEAVE;
+      })?.payload,
     ).toEqual({
       rooms: ['room-a'],
     });
@@ -282,28 +328,38 @@ describe('SocketIOClientHelper | emit', () => {
   test('joinRooms is a no-op when not connected', () => {
     const client = createClient({ autoConnect: false });
 
-    expect(() => client.joinRooms({ rooms: ['room-a'] })).not.toThrow();
-    expect(() => client.leaveRooms({ rooms: ['room-a'] })).not.toThrow();
+    expect(() => {
+      return client.joinRooms({ rooms: ['room-a'] });
+    }).not.toThrow();
+    expect(() => {
+      return client.leaveRooms({ rooms: ['room-a'] });
+    }).not.toThrow();
   });
 });
 
 describe('SocketIOClientHelper | subscriptions', () => {
   test('receives server events through a subscribed handler', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const handler = mock((_data: unknown) => {});
     client.subscribe({ event: 'a-topic', handler });
 
     serverSockets[0].emit('a-topic', { value: 1 });
-    await waitFor(() => handler.mock.calls.length > 0);
+    await waitFor(() => {
+      return handler.mock.calls.length > 0;
+    });
 
     expect(handler).toHaveBeenCalledWith({ value: 1 });
   });
 
   test('a synchronously throwing handler does not escape the socket listener', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const survivor = mock((_data: unknown) => {});
     client.subscribe({
@@ -317,13 +373,17 @@ describe('SocketIOClientHelper | subscriptions', () => {
     serverSockets[0].emit('boom-topic', { value: 1 });
     serverSockets[0].emit('a-topic', { value: 2 });
 
-    await waitFor(() => survivor.mock.calls.length > 0);
+    await waitFor(() => {
+      return survivor.mock.calls.length > 0;
+    });
     expect(survivor).toHaveBeenCalledWith({ value: 2 });
   });
 
   test('subscribeMany registers every handler', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const first = mock((_data: unknown) => {});
     const second = mock((_data: unknown) => {});
@@ -332,14 +392,18 @@ describe('SocketIOClientHelper | subscriptions', () => {
     serverSockets[0].emit('topic-a', { value: 1 });
     serverSockets[0].emit('topic-b', { value: 2 });
 
-    await waitFor(() => first.mock.calls.length > 0 && second.mock.calls.length > 0);
+    await waitFor(() => {
+      return first.mock.calls.length > 0 && second.mock.calls.length > 0;
+    });
     expect(first).toHaveBeenCalledWith({ value: 1 });
     expect(second).toHaveBeenCalledWith({ value: 2 });
   });
 
   test('subscribe skips a duplicate event by default', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const first = mock((_data: unknown) => {});
     const second = mock((_data: unknown) => {});
@@ -347,14 +411,18 @@ describe('SocketIOClientHelper | subscriptions', () => {
     client.subscribe({ event: 'a-topic', handler: second });
 
     serverSockets[0].emit('a-topic', { value: 1 });
-    await waitFor(() => first.mock.calls.length > 0);
+    await waitFor(() => {
+      return first.mock.calls.length > 0;
+    });
 
     expect(second).not.toHaveBeenCalled();
   });
 
   test('unsubscribe({ event, handler }) removes that exact handler', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const handler = mock((_data: unknown) => {});
     client.subscribe({ event: 'a-topic', handler });
@@ -365,13 +433,17 @@ describe('SocketIOClientHelper | subscriptions', () => {
     expect(client.getSocketClient().hasListeners('a-topic')).toBe(false);
 
     serverSockets[0].emit('a-topic', { value: 1 });
-    await new Promise<void>((resolve) => setTimeout(resolve, 50));
+    await new Promise<void>((resolve) => {
+      return setTimeout(resolve, 50);
+    });
     expect(handler).not.toHaveBeenCalled();
   });
 
   test('unsubscribe({ event }) removes every handler for the event', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const handler = mock((_data: unknown) => {});
     client.subscribe({ event: 'a-topic', handler });
@@ -382,7 +454,9 @@ describe('SocketIOClientHelper | subscriptions', () => {
 
   test('unsubscribeMany removes every listed event', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     client.subscribe({ event: 'topic-a', handler: () => {} });
     client.subscribe({ event: 'topic-b', handler: () => {} });
@@ -395,7 +469,9 @@ describe('SocketIOClientHelper | subscriptions', () => {
 
   test('resubscribing after unsubscribe works (handler registry does not leak)', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const handler = mock((_data: unknown) => {});
     client.subscribe({ event: 'a-topic', handler });
@@ -403,7 +479,9 @@ describe('SocketIOClientHelper | subscriptions', () => {
     client.subscribe({ event: 'a-topic', handler });
 
     serverSockets[0].emit('a-topic', { value: 1 });
-    await waitFor(() => handler.mock.calls.length > 0);
+    await waitFor(() => {
+      return handler.mock.calls.length > 0;
+    });
 
     expect(handler).toHaveBeenCalledTimes(1);
   });
@@ -412,7 +490,9 @@ describe('SocketIOClientHelper | subscriptions', () => {
 describe('SocketIOClientHelper | shutdown', () => {
   test('removes every listener, disconnects and resets the state', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     const handler = mock((_data: unknown) => {});
     client.subscribe({ event: 'a-topic', handler });
@@ -426,9 +506,13 @@ describe('SocketIOClientHelper | shutdown', () => {
 
   test('is safe to call twice', async () => {
     const client = createClient();
-    await waitFor(() => client.getSocketClient().connected);
+    await waitFor(() => {
+      return client.getSocketClient().connected;
+    });
 
     client.shutdown();
-    expect(() => client.shutdown()).not.toThrow();
+    expect(() => {
+      return client.shutdown();
+    }).not.toThrow();
   });
 });

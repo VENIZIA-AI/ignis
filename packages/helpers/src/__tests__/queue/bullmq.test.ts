@@ -36,7 +36,9 @@ class FakeBullWorker extends FakeBullClient {
 }
 
 /** The fakes stand in for bullmq's `Queue`/`Worker`: these guards are what lets one be handed over without a cast. */
-const isQueue = (value: unknown): value is Queue => value instanceof FakeBullClient;
+const isQueue = (value: unknown): value is Queue => {
+  return value instanceof FakeBullClient;
+};
 
 const asQueue = (client: FakeBullClient): Queue => {
   if (!isQueue(client)) {
@@ -46,7 +48,9 @@ const asQueue = (client: FakeBullClient): Queue => {
   return client;
 };
 
-const isWorker = (value: unknown): value is Worker => value instanceof FakeBullWorker;
+const isWorker = (value: unknown): value is Worker => {
+  return value instanceof FakeBullWorker;
+};
 
 const isJob = (value: unknown): value is Job => {
   return typeof value === 'object' && value !== null && 'id' in value && 'data' in value;
@@ -136,8 +140,14 @@ const buildRedisConnection = (opts?: {
 }): IRedisHelper => {
   const client = opts?.client ?? new FakeRedisClient();
   const connection = {
-    getClient: () => client,
-    duplicateClient: opts?.duplicateClient ?? (() => client),
+    getClient: () => {
+      return client;
+    },
+    duplicateClient:
+      opts?.duplicateClient ??
+      (() => {
+        return client;
+      }),
   };
 
   if (!isRedisHelperFake(connection)) {
@@ -275,7 +285,11 @@ describe('BullMQHelper — role dispatch, worker hooks, close', () => {
       identifier: 'duck-typed-nodes',
       role: 'queue',
       redisConnection: buildRedisConnection({
-        client: Object.assign(new EventEmitter(), { nodes: () => [] }),
+        client: Object.assign(new EventEmitter(), {
+          nodes: () => {
+            return [];
+          },
+        }),
       }),
     });
     const duckTypedQueue = readFakeClient(duckTyped.queue);
@@ -301,7 +315,12 @@ describe('BullMQHelper — role dispatch, worker hooks, close', () => {
     });
 
     const queue = helper.exposeQueueOptions({ queueName: 'q' });
-    const worker = helper.exposeWorkerOptions({ queueName: 'q', processor: async () => 1 });
+    const worker = helper.exposeWorkerOptions({
+      queueName: 'q',
+      processor: async () => {
+        return 1;
+      },
+    });
 
     expect(made.length).toBe(2);
     expect(queue.connection).toBe(made[0]);
@@ -327,11 +346,20 @@ describe('BullMQHelper — role dispatch, worker hooks, close', () => {
       }),
     });
 
-    helper.exposeWorkerOptions({ queueName: 'q', processor: async () => 1 });
+    helper.exposeWorkerOptions({
+      queueName: 'q',
+      processor: async () => {
+        return 1;
+      },
+    });
     await helper.close();
 
     expect(made.length).toBe(1);
-    expect(made.map((duplicate) => duplicate.quits)).toEqual([1]);
+    expect(
+      made.map((duplicate) => {
+        return duplicate.quits;
+      }),
+    ).toEqual([1]);
     expect(shared.quits).toBe(0);
     expect(shared.status).toBe('ready');
 
@@ -358,7 +386,12 @@ describe('BullMQHelper — role dispatch, worker hooks, close', () => {
     });
 
     helper.exposeQueueOptions({ queueName: 'q' });
-    helper.exposeWorkerOptions({ queueName: 'q', processor: async () => 1 });
+    helper.exposeWorkerOptions({
+      queueName: 'q',
+      processor: async () => {
+        return 1;
+      },
+    });
     made[0]!.quitError = new Error('boom');
     made[1]!.status = 'end';
 
@@ -425,7 +458,12 @@ describe('BullMQHelper — role dispatch, worker hooks, close', () => {
     });
 
     expect(
-      helper.exposeWorkerOptions({ queueName: 'mail', processor: async () => undefined }),
+      helper.exposeWorkerOptions({
+        queueName: 'mail',
+        processor: async () => {
+          return undefined;
+        },
+      }),
     ).toEqual({
       autorun: false,
       connection: client,
@@ -515,8 +553,12 @@ describe('BullMQHelper — role dispatch, worker hooks, close', () => {
 
     const worker = readFakeWorker(helper.worker);
 
-    expect(() => worker.emit('completed', buildJob(), { ok: true })).not.toThrow();
-    expect(() => worker.emit('failed', buildJob(), new Error('job blew up'))).not.toThrow();
+    expect(() => {
+      return worker.emit('completed', buildJob(), { ok: true });
+    }).not.toThrow();
+    expect(() => {
+      return worker.emit('failed', buildJob(), new Error('job blew up'));
+    }).not.toThrow();
   });
 
   test('BUG: a worker/queue driver error event must be handled, not crash the process', () => {
@@ -604,7 +646,12 @@ describe('BullMQHelper says when its shared client ended', () => {
       redisConnection: buildRedisConnection({ client }),
     });
 
-    helper.exposeWorkerOptions({ queueName: 'ended-queue', processor: async () => 1 });
+    helper.exposeWorkerOptions({
+      queueName: 'ended-queue',
+      processor: async () => {
+        return 1;
+      },
+    });
 
     return { client, helper };
   };

@@ -52,7 +52,9 @@ export class Execution {
 
   static sleep(opts: { ms: number }): Promise<void> {
     // eslint-disable-next-line @venizia/prefer-execution-sleep -- this is the implementation the rule points at
-    return new Promise((resolve) => setTimeout(resolve, opts.ms));
+    return new Promise((resolve) => {
+      return setTimeout(resolve, opts.ms);
+    });
   }
 
   /**
@@ -89,7 +91,12 @@ export class Execution {
     });
 
     try {
-      const result = await Promise.race([new Promise<T>((resolve) => resolve(call())), timeout]);
+      const result = await Promise.race([
+        new Promise<T>((resolve) => {
+          return resolve(call());
+        }),
+        timeout,
+      ]);
 
       return result;
     } finally {

@@ -7,8 +7,9 @@ import { SpawnUtility } from '@venizia/dev-configs/testing';
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const timestampOf = (opts: { id: string }): number =>
-  Number.parseInt(opts.id.slice(0, 8) + opts.id.slice(9, 13), 16);
+const timestampOf = (opts: { id: string }): number => {
+  return Number.parseInt(opts.id.slice(0, 8) + opts.id.slice(9, 13), 16);
+};
 
 // What a generator receives when it is passed point-free: `Array.from` hands (undefined, index),
 // `map` hands (value, index, array), hono's `requestId({ generator })` hands the context.
@@ -19,13 +20,22 @@ const STRAY_ARGUMENTS: Array<Array<unknown>> = [
   ['buffer', 0, ['buffer']],
   ['a', 0, ['a']],
   [{}],
-  [{ req: {}, header: () => undefined }],
+  [
+    {
+      req: {},
+      header: () => {
+        return undefined;
+      },
+    },
+  ],
 ];
 
 const callWith = (opts: {
   generator: (...args: Array<unknown>) => unknown;
   args: Array<unknown>;
-}) => opts.generator(...opts.args);
+}) => {
+  return opts.generator(...opts.args);
+};
 
 const v7Generators = [
   { name: 'UuidV7Generator.generate', generator: UuidV7Generator.generate },
@@ -43,7 +53,9 @@ describe('a v7 generator ignores whatever it is called with', () => {
   for (const { name, generator } of v7Generators) {
     test(`${name} - still a current v7 string`, () => {
       const before = Date.now();
-      const ids = STRAY_ARGUMENTS.map((args) => callWith({ generator, args }));
+      const ids = STRAY_ARGUMENTS.map((args) => {
+        return callWith({ generator, args });
+      });
       const after = Date.now();
 
       for (const id of ids) {
@@ -60,7 +72,11 @@ describe('a v7 generator ignores whatever it is called with', () => {
     const fromArray = Array.from({ length: 3 }, UuidV7Generator.generate);
     const mapped = ['a', 'b'].map(UuidV7Generator.generate);
 
-    expect([...fromArray, ...mapped].every((id) => UUID_V7.test(id))).toBe(true);
+    expect(
+      [...fromArray, ...mapped].every((id) => {
+        return UUID_V7.test(id);
+      }),
+    ).toBe(true);
   });
 });
 
@@ -82,7 +98,11 @@ describe('an older helpers version already holding the v7 slot', () => {
     });
     const report: { ids: Array<string>; current: boolean } = JSON.parse(run.stdout.toString());
 
-    expect(report.ids.every((id) => UUID_V7.test(id))).toBe(true);
+    expect(
+      report.ids.every((id) => {
+        return UUID_V7.test(id);
+      }),
+    ).toBe(true);
     expect(report.current).toBe(true);
   });
 });
@@ -117,7 +137,9 @@ describe('an older helpers version already holding a UuidHelper instance', () =>
 describe('a v4 generator ignores whatever it is called with', () => {
   for (const { name, generator } of v4Generators) {
     test(`${name} - still a v4 string`, () => {
-      const ids = STRAY_ARGUMENTS.map((args) => callWith({ generator, args }));
+      const ids = STRAY_ARGUMENTS.map((args) => {
+        return callWith({ generator, args });
+      });
 
       for (const id of ids) {
         expect(typeof id).toBe('string');
@@ -155,11 +177,21 @@ describe('the native v4 path never forwards an argument', () => {
     Object.defineProperty(crypto, 'randomUUID', { value: strict, configurable: true });
 
     const generate = UuidV4Generator.create();
-    const ids = STRAY_ARGUMENTS.map((args) => callWith({ generator: generate, args }));
+    const ids = STRAY_ARGUMENTS.map((args) => {
+      return callWith({ generator: generate, args });
+    });
 
     expect(prototypeRandomUuid).toBeDefined();
     expect(received.length).toBe(STRAY_ARGUMENTS.length);
-    expect(received.every((count) => count === 0)).toBe(true);
-    expect(ids.every((id) => id === '00000000-0000-4000-8000-000000000000')).toBe(true);
+    expect(
+      received.every((count) => {
+        return count === 0;
+      }),
+    ).toBe(true);
+    expect(
+      ids.every((id) => {
+        return id === '00000000-0000-4000-8000-000000000000';
+      }),
+    ).toBe(true);
   });
 });

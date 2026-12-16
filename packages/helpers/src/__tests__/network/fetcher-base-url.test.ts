@@ -31,22 +31,26 @@ afterAll(async () => {
 const Echo = z.object({ target: z.string() });
 const origin = `http://127.0.0.1:${server.port}`;
 
-const clients = (baseUrl?: string) => [
-  {
-    name: 'axios',
-    call: (url: string) =>
-      new AxiosNetworkRequest({ name: 'axios-client', networkOptions: { baseUrl } })
-        .getNetworkService()
-        .get({ url, schema: Echo }),
-  },
-  {
-    name: 'native',
-    call: (url: string) =>
-      new NativeFetchNetworkRequest({ name: 'native-client', networkOptions: { baseUrl } })
-        .getNetworkService()
-        .get({ url, schema: Echo }),
-  },
-];
+const clients = (baseUrl?: string) => {
+  return [
+    {
+      name: 'axios',
+      call: (url: string) => {
+        return new AxiosNetworkRequest({ name: 'axios-client', networkOptions: { baseUrl } })
+          .getNetworkService()
+          .get({ url, schema: Echo });
+      },
+    },
+    {
+      name: 'native',
+      call: (url: string) => {
+        return new NativeFetchNetworkRequest({ name: 'native-client', networkOptions: { baseUrl } })
+          .getNetworkService()
+          .get({ url, schema: Echo });
+      },
+    },
+  ];
+};
 
 describe('a relative call url with a baseUrl', () => {
   for (const baseUrl of [`${origin}/v1/api`, `${origin}/v1/api/`]) {

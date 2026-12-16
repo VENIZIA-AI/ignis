@@ -32,10 +32,11 @@ const intl = (opts: {
   tz: string;
   options: Intl.DateTimeFormatOptions;
   value?: string;
-}): string =>
-  new Intl.DateTimeFormat(opts.locale, { ...opts.options, timeZone: opts.tz }).format(
+}): string => {
+  return new Intl.DateTimeFormat(opts.locale, { ...opts.options, timeZone: opts.tz }).format(
     new Date(opts.value ?? EVENING_UTC),
   );
+};
 
 describe('the default adapter', () => {
   test('is Intl when the runtime has no Temporal, and answers the same offsets', () => {
@@ -59,7 +60,9 @@ describe('the default adapter', () => {
   test('IntlTemporalAdapter refuses an unknown zone with a 400', () => {
     const adapter = new IntlTemporalAdapter();
     expect(
-      statusOf(() => adapter.getOffsetMilliseconds({ value: new Date(0), tz: 'Mars/Base' })),
+      statusOf(() => {
+        return adapter.getOffsetMilliseconds({ value: new Date(0), tz: 'Mars/Base' });
+      }),
     ).toBe(400);
   });
 
@@ -119,7 +122,9 @@ for (const locale of LOCALES) {
           hourCycle: 'h12',
         })
           .formatToParts(new Date(EVENING_UTC))
-          .find((part) => part.type === 'dayPeriod')?.value;
+          .find((part) => {
+            return part.type === 'dayPeriod';
+          })?.value;
 
         expect(helper.format({ value: EVENING_UTC, pattern: 'hh:mm h A a' })).toBe(
           `${isSaigon ? '03:30 3' : '08:30 8'} ${marker} ${marker?.toLowerCase()}`,
@@ -243,8 +248,16 @@ describe('reading without throwing', () => {
   });
 
   test('a pattern that is a bug still throws', () => {
-    expect(statusOf(() => helper.tryParse({ value: '2026', pattern: 'yyyy' }))).toBe(500);
-    expect(statusOf(() => helper.tryParse({ value: 'Oct', pattern: 'MMM' }))).toBe(500);
+    expect(
+      statusOf(() => {
+        return helper.tryParse({ value: '2026', pattern: 'yyyy' });
+      }),
+    ).toBe(500);
+    expect(
+      statusOf(() => {
+        return helper.tryParse({ value: 'Oct', pattern: 'MMM' });
+      }),
+    ).toBe(500);
   });
 
   test('isValid covers strings, epochs and dates in years 1-9999', () => {
@@ -294,27 +307,47 @@ describe('durations', () => {
   });
 
   test('a fractional or unsafe span, or an unknown style, is a 400', () => {
-    expect(statusOf(() => english.formatDuration({ milliseconds: 1.5 }))).toBe(400);
-    expect(statusOf(() => english.durationParts({ milliseconds: Number.MAX_VALUE }))).toBe(400);
     expect(
-      statusOf(() => english.formatDuration({ milliseconds: 1, style: JSON.parse('"bogus"') })),
+      statusOf(() => {
+        return english.formatDuration({ milliseconds: 1.5 });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return english.durationParts({ milliseconds: Number.MAX_VALUE });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return english.formatDuration({ milliseconds: 1, style: JSON.parse('"bogus"') });
+      }),
     ).toBe(400);
   });
 });
 
 describe('locales', () => {
   test('a malformed locale is refused', () => {
-    expect(statusOf(() => new TemporalHelper({ locale: 'not a locale!' }))).toBe(400);
     expect(
-      statusOf(() => new TemporalHelper().format({ value: 0, pattern: 'MMM', locale: '!' })),
+      statusOf(() => {
+        return new TemporalHelper({ locale: 'not a locale!' });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return new TemporalHelper().format({ value: 0, pattern: 'MMM', locale: '!' });
+      }),
     ).toBe(400);
   });
 
   test('relative time has no millisecond unit', () => {
     expect(
-      statusOf(() =>
-        new TemporalHelper().relative({ value: 0, base: 1, unit: TemporalUnits.MILLISECOND }),
-      ),
+      statusOf(() => {
+        return new TemporalHelper().relative({
+          value: 0,
+          base: 1,
+          unit: TemporalUnits.MILLISECOND,
+        });
+      }),
     ).toBe(400);
   });
 });
@@ -378,7 +411,9 @@ describe('review cases', () => {
 
   test('tryParse still throws for a bad zone', () => {
     expect(
-      statusOf(() => new TemporalHelper().tryParse({ value: '2026-01-01', tz: 'Mars/Base' })),
+      statusOf(() => {
+        return new TemporalHelper().tryParse({ value: '2026-01-01', tz: 'Mars/Base' });
+      }),
     ).toBe(400);
   });
 

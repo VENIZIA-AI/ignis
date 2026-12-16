@@ -316,14 +316,20 @@ export class KafkaConsumerHelper<
         HookUtility.invoke({
           logger: this.logger,
           scope: 'startConsumeLoop',
-          execution: () => errorHandler?.({ error: normalizedError, message }),
+          execution: () => {
+            return errorHandler?.({ error: normalizedError, message });
+          },
         });
       }
     };
 
     // The loop lives as long as the consumer, in the frame of whoever started it: each message starts from nothing.
     for await (const message of messages) {
-      await ExecutionFrames.root({ task: () => handle(message) });
+      await ExecutionFrames.root({
+        task: () => {
+          return handle(message);
+        },
+      });
     }
   }
 
@@ -388,13 +394,15 @@ export class KafkaConsumerHelper<
     HookUtility.invoke({
       logger: this.logger,
       scope: opts.scope,
-      execution: () =>
-        ExecutionFrames.root({
-          task: () =>
-            this.onStreamError
+      execution: () => {
+        return ExecutionFrames.root({
+          task: () => {
+            return this.onStreamError
               ? this.onStreamError({ error: opts.error })
-              : this.onMessageError?.({ error: opts.error }),
-        }),
+              : this.onMessageError?.({ error: opts.error });
+          },
+        });
+      },
     });
   }
 
@@ -419,13 +427,15 @@ export class KafkaConsumerHelper<
       HookUtility.invoke({
         logger: this.logger,
         scope: 'drainStream',
-        execution: () =>
-          ExecutionFrames.root({
-            task: () =>
-              this.onStreamError
+        execution: () => {
+          return ExecutionFrames.root({
+            task: () => {
+              return this.onStreamError
                 ? this.onStreamError({ error: normalizedError })
-                : opts.errorHandler?.({ error: normalizedError }),
-          }),
+                : opts.errorHandler?.({ error: normalizedError });
+            },
+          });
+        },
       });
     }
 
@@ -479,13 +489,15 @@ export class KafkaConsumerHelper<
         HookUtility.invoke({
           logger: this.logger,
           scope: 'attemptReconnect',
-          execution: () =>
-            ExecutionFrames.root({
-              task: () =>
-                this.onReconnectError
+          execution: () => {
+            return ExecutionFrames.root({
+              task: () => {
+                return this.onReconnectError
                   ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                  : errorHandler?.({ error: normalizedError }),
-            }),
+                  : errorHandler?.({ error: normalizedError });
+              },
+            });
+          },
         });
 
         return;
@@ -532,13 +544,15 @@ export class KafkaConsumerHelper<
       HookUtility.invoke({
         logger: this.logger,
         scope: 'attemptReconnect',
-        execution: () =>
-          ExecutionFrames.root({
-            task: () =>
-              this.onReconnectError
+        execution: () => {
+          return ExecutionFrames.root({
+            task: () => {
+              return this.onReconnectError
                 ? this.onReconnectError({ error: normalizedError, attempt, maxAttempts })
-                : errorHandler?.({ error: normalizedError }),
-          }),
+                : errorHandler?.({ error: normalizedError });
+            },
+          });
+        },
       });
     }
   }
@@ -585,7 +599,9 @@ export class KafkaConsumerHelper<
     client: Consumer<KeyType, ValueType, HeaderKeyType, HeaderValueType>;
   }): Promise<void> {
     return Execution.withTimeout({
-      call: () => opts.client.close(true),
+      call: () => {
+        return opts.client.close(true);
+      },
       timeoutMs: this.shutdownTimeout,
       message: '[closeOldClient] Timed out',
     });
@@ -657,12 +673,13 @@ export class KafkaConsumerHelper<
       HookUtility.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () =>
-          this.onGroupJoin?.({
+        execution: () => {
+          return this.onGroupJoin?.({
             groupId: payload.groupId,
             memberId: payload.memberId,
             generationId: payload.generationId,
-          }),
+          });
+        },
       });
     });
 
@@ -675,11 +692,12 @@ export class KafkaConsumerHelper<
       HookUtility.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () =>
-          this.onGroupLeave?.({
+        execution: () => {
+          return this.onGroupLeave?.({
             groupId: payload.groupId,
             memberId: payload.memberId,
-          }),
+          });
+        },
       });
     });
 
@@ -693,7 +711,9 @@ export class KafkaConsumerHelper<
         HookUtility.invoke({
           logger: this.logger,
           scope: 'configureBrokerEvents',
-          execution: () => this.onGroupRebalance?.({ groupId: payload.groupId }),
+          execution: () => {
+            return this.onGroupRebalance?.({ groupId: payload.groupId });
+          },
         });
       },
     );
@@ -710,12 +730,13 @@ export class KafkaConsumerHelper<
         HookUtility.invoke({
           logger: this.logger,
           scope: 'configureBrokerEvents',
-          execution: () =>
-            this.onHeartbeatError?.({
+          execution: () => {
+            return this.onHeartbeatError?.({
               error: payload.error,
               groupId: payload.groupId,
               memberId: payload.memberId,
-            }),
+            });
+          },
         });
       },
     );
@@ -724,7 +745,9 @@ export class KafkaConsumerHelper<
       HookUtility.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () => this.onLag?.({ lag }),
+        execution: () => {
+          return this.onLag?.({ lag });
+        },
       });
     });
 
@@ -733,7 +756,9 @@ export class KafkaConsumerHelper<
       HookUtility.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
-        execution: () => this.onLagError?.({ error }),
+        execution: () => {
+          return this.onLagError?.({ error });
+        },
       });
     });
   }

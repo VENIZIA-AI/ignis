@@ -9,7 +9,9 @@ type TConsoleMethod = 'debug' | 'log' | 'warn' | 'error';
 const captureConsole = (body: () => void): Array<string> => {
   const lines: Array<string> = [];
   const methods: Array<TConsoleMethod> = ['debug', 'log', 'warn', 'error'];
-  const originals = methods.map((method) => console[method]);
+  const originals = methods.map((method) => {
+    return console[method];
+  });
 
   for (const method of methods) {
     console[method] = (message: string) => {
@@ -39,12 +41,16 @@ describe('ConsoleLogger', () => {
   });
 
   test('get() returns a logger that prefixes its scope', () => {
-    const lines = captureConsole(() => ConsoleLogger.get('Probe').info('hello'));
+    const lines = captureConsole(() => {
+      return ConsoleLogger.get('Probe').info('hello');
+    });
     expect(lines).toEqual(['log:[Probe] hello']);
   });
 
   test('an empty scope emits no prefix', () => {
-    const lines = captureConsole(() => ConsoleLogger.get('').info('bare'));
+    const lines = captureConsole(() => {
+      return ConsoleLogger.get('').info('bare');
+    });
     expect(lines).toEqual(['log:bare']);
   });
 
@@ -52,12 +58,16 @@ describe('ConsoleLogger', () => {
     const child = ConsoleLogger.get('Parent').for('childMethod');
     expect(child).toBeDefined();
 
-    const lines = captureConsole(() => child.info('nested'));
+    const lines = captureConsole(() => {
+      return child.info('nested');
+    });
     expect(lines).toEqual(['log:[Parent-childMethod] nested']);
   });
 
   test('for() on an empty scope takes the method name as the whole scope', () => {
-    const lines = captureConsole(() => ConsoleLogger.get('').for('run').info('x'));
+    const lines = captureConsole(() => {
+      return ConsoleLogger.get('').for('run').info('x');
+    });
     expect(lines).toEqual(['log:[run] x']);
   });
 

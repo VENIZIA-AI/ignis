@@ -20,8 +20,10 @@ const buildRecorder = (): { lines: Array<string>; provider: ILoggerProvider } =>
   const lines: Array<string> = [];
 
   const make = (scope: string): ILogger => {
-    const record = (level: string) => (message: string) => {
-      lines.push(`${scope}|${level}|${message}`);
+    const record = (level: string) => {
+      return (message: string) => {
+        lines.push(`${scope}|${level}|${message}`);
+      };
     };
 
     return {
@@ -30,12 +32,23 @@ const buildRecorder = (): { lines: Array<string>; provider: ILoggerProvider } =>
       warn: record('warn'),
       error: record('error'),
       emerg: record('emerg'),
-      log: (level, message) => lines.push(`${scope}|log:${level}|${message}`),
-      for: (methodName) => make(`${scope}-${methodName}`),
+      log: (level, message) => {
+        return lines.push(`${scope}|log:${level}|${message}`);
+      },
+      for: (methodName) => {
+        return make(`${scope}-${methodName}`);
+      },
     };
   };
 
-  return { lines, provider: { get: (scope) => make(scope) } };
+  return {
+    lines,
+    provider: {
+      get: (scope) => {
+        return make(scope);
+      },
+    },
+  };
 };
 
 describe('BaseHelper.logger', () => {

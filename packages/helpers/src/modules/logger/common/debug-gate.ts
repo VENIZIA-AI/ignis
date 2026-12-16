@@ -34,7 +34,9 @@ export class LoggerDebugGate {
   static evaluate(opts: { env: TEnvironment }): boolean {
     const { env } = opts;
     const { DEBUG, NODE_ENV, APP_ENV_EXTRA_LOG_ENVS } = env;
-    const extra = (APP_ENV_EXTRA_LOG_ENVS ?? '').split(',').map((name) => name.trim());
+    const extra = (APP_ENV_EXTRA_LOG_ENVS ?? '').split(',').map((name) => {
+      return name.trim();
+    });
     const allowed = new Set([...Array.from(EnvironmentNames.COMMON_ENVS), ...extra]);
 
     return !this.FALSE_WORDS.test(DEBUG ?? '') && (!NODE_ENV || allowed.has(NODE_ENV));

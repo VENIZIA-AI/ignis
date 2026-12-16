@@ -13,7 +13,9 @@ const probe = async (): Promise<void> => {
   const server = Bun.serve({
     port: 0,
     hostname: '127.0.0.1',
-    fetch: () => Response.json({ schemaType: 'JSON', schema: JSON.stringify(DRAFT_06_SCHEMA) }),
+    fetch: () => {
+      return Response.json({ schemaType: 'JSON', schema: JSON.stringify(DRAFT_06_SCHEMA) });
+    },
   });
 
   try {

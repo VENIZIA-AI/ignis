@@ -18,7 +18,9 @@ export class AbortSignals {
   private static follow(opts: { signals: AbortSignal[] }): AbortSignal {
     const { signals } = opts;
     const controller = new AbortController();
-    const aborted = signals.find((signal) => signal.aborted);
+    const aborted = signals.find((signal) => {
+      return signal.aborted;
+    });
 
     if (aborted) {
       controller.abort(aborted.reason);

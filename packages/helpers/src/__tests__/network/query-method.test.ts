@@ -21,10 +21,9 @@ class CapturingFetcher extends AbstractNetworkFetchableHelper<'native', IRequest
 
   protected override buildUrl(opts: { url: string; params?: Record<string, unknown> }): string {
     const query = new URLSearchParams(
-      Object.entries(opts.params ?? {}).map(([name, value]): [string, string] => [
-        name,
-        String(value),
-      ]),
+      Object.entries(opts.params ?? {}).map(([name, value]): [string, string] => {
+        return [name, String(value)];
+      }),
     ).toString();
 
     return query ? `${opts.url}?${query}` : opts.url;
@@ -41,10 +40,18 @@ class CapturingFetcher extends AbstractNetworkFetchableHelper<'native', IRequest
       status: response.status,
       statusText: response.statusText,
       headers: response.headers,
-      discard: async () => undefined,
-      keepBody: async () => response,
-      readJson: async () => ({}),
-      capped: () => response,
+      discard: async () => {
+        return undefined;
+      },
+      keepBody: async () => {
+        return response;
+      },
+      readJson: async () => {
+        return {};
+      },
+      capped: () => {
+        return response;
+      },
     };
   }
 }

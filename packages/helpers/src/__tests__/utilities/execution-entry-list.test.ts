@@ -44,9 +44,9 @@ const isRegistration = (node: ts.CallExpression, file: ts.SourceFile) => {
     return true;
   }
 
-  const hasFunction = node.arguments.some(
-    (item) => ts.isArrowFunction(item) || ts.isFunctionExpression(item),
-  );
+  const hasFunction = node.arguments.some((item) => {
+    return ts.isArrowFunction(item) || ts.isFunctionExpression(item);
+  });
 
   return METHODS.has(name) && (hasFunction || node.arguments.length > 1);
 };
@@ -67,8 +67,9 @@ const isFramesCall = (opts: { node: ts.Node; methods: string[] }) => {
   );
 };
 
-const isLoopRegistration = (node: ts.Node) =>
-  ts.isForOfStatement(node) && node.awaitModifier !== undefined;
+const isLoopRegistration = (node: ts.Node) => {
+  return ts.isForOfStatement(node) && node.awaitModifier !== undefined;
+};
 
 const SHORT_CIRCUITS: ReadonlySet<ts.SyntaxKind> = new Set([
   ts.SyntaxKind.AmpersandAmpersandToken,
@@ -109,7 +110,9 @@ const opensFrame = (node: ts.Node, file: ts.SourceFile): boolean => {
 
   return (
     isFramesCall({ node, methods: ['root', 'run'] }) ||
-    ts.forEachChild(node, (child) => opensFrame(child, file) || undefined) === true
+    ts.forEachChild(node, (child) => {
+      return opensFrame(child, file) || undefined;
+    }) === true
   );
 };
 
@@ -124,9 +127,9 @@ const callbacksOf = (node: ts.Node, file: ts.SourceFile): boolean[] => {
   }
 
   if (ts.isObjectLiteralExpression(node)) {
-    return node.properties.flatMap((property) =>
-      callbacksOf(ts.isPropertyAssignment(property) ? property.initializer : property, file),
-    );
+    return node.properties.flatMap((property) => {
+      return callbacksOf(ts.isPropertyAssignment(property) ? property.initializer : property, file);
+    });
   }
 
   if (ts.isBinaryExpression(node)) {
@@ -142,7 +145,9 @@ const isFramed = (node: ts.CallExpression | ts.ForOfStatement, file: ts.SourceFi
     return opensFrame(node.statement, file);
   }
 
-  const callbacks = node.arguments.flatMap((item) => callbacksOf(item, file));
+  const callbacks = node.arguments.flatMap((item) => {
+    return callbacksOf(item, file);
+  });
 
   return callbacks.length > 0 && callbacks.every(Boolean);
 };
@@ -451,7 +456,9 @@ describe('the listener registrations of the framework', () => {
   test('each opens an execution frame, or is listed with why it does not', async () => {
     const counts = await unframedRegistrations();
     const listed = Object.fromEntries(
-      Object.entries(UNFRAMED).map(([key, entry]) => [key, entry.count]),
+      Object.entries(UNFRAMED).map(([key, entry]) => {
+        return [key, entry.count];
+      }),
     );
 
     expect(counts).toEqual(listed);

@@ -239,15 +239,16 @@ export class NetworkUdpClient extends BaseHelper {
             logger: this.logger,
             scope: 'bind',
             // The async wrapper turns a SYNCHRONOUS throw from onBind into a rejection; calling it bare would throw out of the dgram listening listener as an uncaught exception.
-            execution: (async () =>
-              this.onBind?.({
+            execution: (async () => {
+              return this.onBind?.({
                 identifier: this.identifier,
                 socket: this.client!,
                 host: this.host,
                 port: this.port,
                 reuseAddr: this.reuseAddr,
                 multicastAddress: this.multicastAddress,
-              }))(),
+              });
+            })(),
           });
         },
       }),

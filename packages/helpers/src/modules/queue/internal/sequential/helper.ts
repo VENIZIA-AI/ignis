@@ -77,7 +77,11 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     this.onDataEnqueue = opts.onDataEnqueue;
     this.onDataDequeue = opts.onDataDequeue;
     this.onStateChange = opts.onStateChange;
-    this.ownContext = this.captureContext({ run: (task) => ExecutionFrames.root({ task }) });
+    this.ownContext = this.captureContext({
+      run: (task) => {
+        return ExecutionFrames.root({ task });
+      },
+    });
   }
 
   /**
@@ -87,7 +91,11 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
   private captureContext(opts: { run: TContextRunner }): TContextRunner {
     const snapshot = AsyncLocalStorage.snapshot();
 
-    return (task) => snapshot(() => opts.run(task));
+    return (task) => {
+      return snapshot(() => {
+        return opts.run(task);
+      });
+    };
   }
 
   /** Announce a state transition, awaiting the hook but never letting it break the caller. */
@@ -97,7 +105,9 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     return HookUtility.execute({
       logger: this.logger,
       scope,
-      execution: () => this.onStateChange?.({ identifier: this.identifier, from, to: this.state }),
+      execution: () => {
+        return this.onStateChange?.({ identifier: this.identifier, from, to: this.state });
+      },
     });
   }
 
@@ -108,7 +118,9 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     HookUtility.invoke({
       logger: this.logger,
       scope,
-      execution: () => this.onStateChange?.({ identifier: this.identifier, from, to: this.state }),
+      execution: () => {
+        return this.onStateChange?.({ identifier: this.identifier, from, to: this.state });
+      },
     });
   }
 
@@ -120,7 +132,9 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     const head = this.getElementAt(0);
     const run = (head && this.elementContexts.get(head)) ?? this.ownContext;
 
-    return run(() => this.processHead());
+    return run(() => {
+      return this.processHead();
+    });
   }
 
   private async processHead() {
@@ -156,8 +170,12 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     await HookUtility.execute({
       logger: this.logger,
       scope: this.handleMessage.name,
-      execution: () =>
-        this.onMessage?.({ identifier: this.identifier, queueElement: this.getElementAt(0) }),
+      execution: () => {
+        return this.onMessage?.({
+          identifier: this.identifier,
+          queueElement: this.getElementAt(0),
+        });
+      },
     });
 
     const doneElement = this.dequeue();
@@ -243,8 +261,11 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     await HookUtility.execute({
       logger: this.logger,
       scope: this.enqueue.name,
-      execution: () =>
-        run(() => this.onDataEnqueue?.({ identifier: this.identifier, queueElement })),
+      execution: () => {
+        return run(() => {
+          return this.onDataEnqueue?.({ identifier: this.identifier, queueElement });
+        });
+      },
     });
 
     if (this.autoDispatch) {
@@ -259,7 +280,9 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
       HookUtility.invoke({
         logger: this.logger,
         scope: this.dequeue.name,
-        execution: () => this.onDataDequeue?.({ identifier: this.identifier, queueElement: value }),
+        execution: () => {
+          return this.onDataDequeue?.({ identifier: this.identifier, queueElement: value });
+        },
       });
     }
 

@@ -85,12 +85,16 @@ describe('parseTaggingXml', () => {
   });
 
   test('throws a getError on a malformed body instead of returning a half-parsed object', () => {
-    expect(() => S3SignatureUtility.parseTaggingXml({ xml: 'not xml at all' })).toThrow();
+    expect(() => {
+      return S3SignatureUtility.parseTaggingXml({ xml: 'not xml at all' });
+    }).toThrow();
   });
 
   test('throws a getError when a Tag is missing its Value', () => {
     const xml = '<Tagging><TagSet><Tag><Key>temp</Key></Tag></TagSet></Tagging>';
-    expect(() => S3SignatureUtility.parseTaggingXml({ xml: xml })).toThrow();
+    expect(() => {
+      return S3SignatureUtility.parseTaggingXml({ xml: xml });
+    }).toThrow();
   });
 
   test('round trip: build then parse returns the original object', () => {

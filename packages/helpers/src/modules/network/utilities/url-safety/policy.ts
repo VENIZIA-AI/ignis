@@ -17,13 +17,22 @@ export class UrlPolicy {
 
     // Canonical dotted decimal only: an octet with a leading zero (`0177`, which inet_aton reads as octal 127) or an
     // exponent (`1e2`) is read differently by different parsers, so it is refused rather than guessed at.
-    if (texts.length !== 4 || !texts.every((text) => /^(0|[1-9]\d{0,2})$/.test(text))) {
+    if (
+      texts.length !== 4 ||
+      !texts.every((text) => {
+        return /^(0|[1-9]\d{0,2})$/.test(text);
+      })
+    ) {
       return true;
     }
 
     const parts = texts.map(Number);
 
-    if (parts.some((part) => part > 255)) {
+    if (
+      parts.some((part) => {
+        return part > 255;
+      })
+    ) {
       return true;
     }
 
@@ -47,13 +56,22 @@ export class UrlPolicy {
   private static dottedToGroups(opts: { dotted: string }): number[] | null {
     const octets = opts.dotted.split('.');
 
-    if (octets.length !== 4 || !octets.every((octet) => /^(0|[1-9]\d{0,2})$/.test(octet))) {
+    if (
+      octets.length !== 4 ||
+      !octets.every((octet) => {
+        return /^(0|[1-9]\d{0,2})$/.test(octet);
+      })
+    ) {
       return null;
     }
 
     const [first, second, third, fourth] = octets.map(Number);
 
-    if ([first, second, third, fourth].some((octet) => octet > 255)) {
+    if (
+      [first, second, third, fourth].some((octet) => {
+        return octet > 255;
+      })
+    ) {
       return null;
     }
 
@@ -99,8 +117,12 @@ export class UrlPolicy {
       ...tail,
     ];
 
-    return groups.every((group) => /^[\da-f]{1,4}$/.test(group))
-      ? groups.map((group) => Number.parseInt(group, 16))
+    return groups.every((group) => {
+      return /^[\da-f]{1,4}$/.test(group);
+    })
+      ? groups.map((group) => {
+          return Number.parseInt(group, 16);
+        })
       : null;
   }
 
@@ -145,7 +167,9 @@ export class UrlPolicy {
     }
 
     const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
-    const leadingZeros = [g0, g1, g2, g3, g4].every((group) => group === 0);
+    const leadingZeros = [g0, g1, g2, g3, g4].every((group) => {
+      return group === 0;
+    });
 
     // The v4-mapped `::ffff:a.b.c.d` (new URL writes it as `::ffff:a9fe:a9fe`) and the v4-compatible `::a.b.c.d`
     // start with five zero groups. `::` and `::1` are the same shape, and their IPv4 reading (0.0.0.0, 0.0.0.1) is non-public.
@@ -226,17 +250,30 @@ export class UrlPolicy {
     }
 
     const [g0, g1, g2, g3, g4, g5, g6, g7] = groups;
-    const embedded = (high: number, low: number) =>
-      UrlPolicy.isMetadataIPv4({
+
+    const embedded = (high: number, low: number) => {
+      return UrlPolicy.isMetadataIPv4({
         address: [high >> 8, high & 0xff, low >> 8, low & 0xff].join('.'),
       });
+    };
 
-    if ([g0, g1, g2, g3, g4].every((group) => group === 0) && (g5 === 0xffff || g5 === 0)) {
+    if (
+      [g0, g1, g2, g3, g4].every((group) => {
+        return group === 0;
+      }) &&
+      (g5 === 0xffff || g5 === 0)
+    ) {
       return embedded(g6, g7);
     }
 
     // v4-translated `::ffff:0:a.b.c.d`
-    if ([g0, g1, g2, g3].every((group) => group === 0) && g4 === 0xffff && g5 === 0) {
+    if (
+      [g0, g1, g2, g3].every((group) => {
+        return group === 0;
+      }) &&
+      g4 === 0xffff &&
+      g5 === 0
+    ) {
       return embedded(g6, g7);
     }
 
@@ -252,7 +289,9 @@ export class UrlPolicy {
     const isAwsIPv6 =
       g0 === 0xfd00 &&
       g1 === 0x0ec2 &&
-      [g2, g3, g4, g5, g6].every((group) => group === 0) &&
+      [g2, g3, g4, g5, g6].every((group) => {
+        return group === 0;
+      }) &&
       g7 === 0x254;
 
     return (g0 & 0xffc0) === 0xfe80 || isAwsIPv6;

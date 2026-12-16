@@ -125,10 +125,13 @@ export class WinstonLoggerFactory {
   /** `APP_ENV_LOGGER_DGRAM_PORT`: unset or blank leaves DGRAM off, else a whole number from 1 to 65535. */
   private static readDgramPort(): number | undefined {
     const text = process.env.APP_ENV_LOGGER_DGRAM_PORT;
-    const refusal = () =>
-      getError({
+
+    const refusal = () => {
+      return getError({
         message: `[resolveDefaultTransportOptions] APP_ENV_LOGGER_DGRAM_PORT must be a whole number from 1 to 65535 | value: ${text}`,
       });
+    };
+
     const port = Parser.toNumber({
       input: text,
       orElse: ({ result }) => {
@@ -160,7 +163,10 @@ export class WinstonLoggerFactory {
       host: process.env.APP_ENV_LOGGER_DGRAM_HOST,
       port: WinstonLoggerFactory.readDgramPort(),
       label: process.env.APP_ENV_LOGGER_DGRAM_LABEL,
-      levels: process.env.APP_ENV_LOGGER_DGRAM_LEVELS?.split(',').map((el) => el.trim()) ?? [],
+      levels:
+        process.env.APP_ENV_LOGGER_DGRAM_LEVELS?.split(',').map((el) => {
+          return el.trim();
+        }) ?? [],
     };
 
     return {

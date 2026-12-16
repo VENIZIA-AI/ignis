@@ -135,9 +135,9 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
     }
 
     const source: Record<string, unknown> = { ...this.requestInit, ...opts.extra };
-    const found = Object.keys(source).filter(
-      (name) => source[name] !== undefined && !GUARDED_OPTIONS.has(name),
-    );
+    const found = Object.keys(source).filter((name) => {
+      return source[name] !== undefined && !GUARDED_OPTIONS.has(name);
+    });
 
     if (found.length > 0) {
       throw getError({
@@ -323,14 +323,15 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
 
         return JSON.parse(text);
       },
-      capped: ({ maxBytes }) =>
-        response.body
+      capped: ({ maxBytes }) => {
+        return response.body
           ? new Response(BodyLimit.capStream({ source: response.body, maxBytes }), {
               status: response.status,
               statusText: response.statusText,
               headers: response.headers,
             })
-          : response,
+          : response;
+      },
     };
   }
 }

@@ -103,8 +103,14 @@ export class WebSocketServerHelper<
         const { authenticate, handshake } = opts;
 
         return {
-          authenticate: () => authenticate.fn(payload),
-          handshake: handshake && ((context) => handshake.fn({ ...context, data: payload })),
+          authenticate: () => {
+            return authenticate.fn(payload);
+          },
+          handshake:
+            handshake &&
+            ((context) => {
+              return handshake.fn({ ...context, data: payload });
+            }),
         };
       }
 
@@ -116,8 +122,14 @@ export class WebSocketServerHelper<
       }
 
       return {
-        authenticate: () => authenticate.fn(parsed.data),
-        handshake: handshake && ((context) => handshake.fn({ ...context, data: parsed.data })),
+        authenticate: () => {
+          return authenticate.fn(parsed.data);
+        },
+        handshake:
+          handshake &&
+          ((context) => {
+            return handshake.fn({ ...context, data: parsed.data });
+          }),
       };
     };
   }
@@ -294,11 +306,19 @@ export class WebSocketServerHelper<
     ]);
 
     this.redisSub.on('message', (channel: string, raw: string) => {
-      ExecutionFrames.root({ task: () => this.onRedisMessage({ channel, raw }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onRedisMessage({ channel, raw });
+        },
+      });
     });
 
     this.redisSub.on('pmessage', (_pattern: string, channel: string, raw: string) => {
-      ExecutionFrames.root({ task: () => this.onRedisMessage({ channel, raw }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onRedisMessage({ channel, raw });
+        },
+      });
     });
 
     logger.info('Redis subscriptions configured');
@@ -313,7 +333,10 @@ export class WebSocketServerHelper<
       WebSocketMessageTypes.isValid(value.type) &&
       (value.target === undefined || typeof value.target === 'string') &&
       (value.exclude === undefined ||
-        (Array.isArray(value.exclude) && value.exclude.every((id) => typeof id === 'string')))
+        (Array.isArray(value.exclude) &&
+          value.exclude.every((id) => {
+            return typeof id === 'string';
+          })))
     );
   }
 
@@ -435,7 +458,9 @@ export class WebSocketServerHelper<
       return (socket: IWebSocket<IWebSocketData>, ...rest: Rest) => {
         ExecutionFrames.root({
           userId: this.clients.get(socket.data.clientId)?.userId,
-          task: () => handler(socket, ...rest),
+          task: () => {
+            return handler(socket, ...rest);
+          },
         });
       };
     };
@@ -603,12 +628,13 @@ export class WebSocketServerHelper<
 
         this.invokeHook({
           scope: 'messageHandler',
-          execution: () =>
-            this.messageHandler?.({
+          execution: () => {
+            return this.messageHandler?.({
               clientId,
               userId: client.userId,
               message,
-            }),
+            });
+          },
         });
         break;
       }
@@ -658,7 +684,9 @@ export class WebSocketServerHelper<
 
     this.invokeHook({
       scope: 'clientDisconnectedFn',
-      execution: () => this.onClientDisconnected?.({ clientId, userId: client.userId }),
+      execution: () => {
+        return this.onClientDisconnected?.({ clientId, userId: client.userId });
+      },
     });
   }
 
@@ -875,16 +903,18 @@ export class WebSocketServerHelper<
 
         this.invokeHook({
           scope: 'clientConnectedFn',
-          execution: () =>
-            ExecutionFrames.root({
+          execution: () => {
+            return ExecutionFrames.root({
               userId: client.userId,
-              task: () =>
-                this.onClientConnected?.({
+              task: () => {
+                return this.onClientConnected?.({
                   clientId,
                   userId: client.userId,
                   metadata: client.metadata,
-                }),
-            }),
+                });
+              },
+            });
+          },
         });
       })
       .catch((error) => {
@@ -947,7 +977,9 @@ export class WebSocketServerHelper<
     }
 
     Promise.resolve()
-      .then(() => validateRoomFn({ clientId, userId: client.userId, rooms: sanitizedRooms }))
+      .then(() => {
+        return validateRoomFn({ clientId, userId: client.userId, rooms: sanitizedRooms });
+      })
       .then((allowedRooms: string[]) => {
         if (!allowedRooms?.length) {
           logger.warn(
@@ -992,7 +1024,9 @@ export class WebSocketServerHelper<
     }
 
     // Only leave rooms the client has actually joined - prevents unsubscribing from internal topics
-    const validRooms = rooms.filter((r) => client.rooms.has(r));
+    const validRooms = rooms.filter((r) => {
+      return client.rooms.has(r);
+    });
 
     if (!validRooms.length) {
       return;
@@ -1088,7 +1122,11 @@ export class WebSocketServerHelper<
 
   private startHeartbeatTimer() {
     this.heartbeatTimer = setInterval(
-      ExecutionFrames.listener({ handler: () => this.heartbeatAll() }),
+      ExecutionFrames.listener({
+        handler: () => {
+          return this.heartbeatAll();
+        },
+      }),
       this.heartbeatInterval,
     );
   }

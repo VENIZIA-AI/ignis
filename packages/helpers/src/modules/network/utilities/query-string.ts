@@ -46,16 +46,20 @@ export class QueryStringUtility {
   static toQueryString(opts: { params: Record<string, unknown> } & IQueryStringOptions): string {
     const { params, nullish = 'skip', nested = 'drop' } = opts;
     const parts: string[] = [];
-    const isSkipped = (value: unknown) =>
-      nullish === 'skip' && (value === null || value === undefined);
+
+    const isSkipped = (value: unknown) => {
+      return nullish === 'skip' && (value === null || value === undefined);
+    };
+
     const isJson = nested === 'json';
 
     // A primitive only. `querystring` drops an object or a nested array to an empty value rather than
     // stringifying it, and a caller that passed one meant something this format cannot carry anyway.
-    const encode = (value: unknown) =>
-      value === null || value === undefined || typeof value === 'object'
+    const encode = (value: unknown) => {
+      return value === null || value === undefined || typeof value === 'object'
         ? ''
         : encodeURIComponent(String(value));
+    };
 
     const entries = Object.entries(params);
 

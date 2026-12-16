@@ -43,7 +43,9 @@ export class HttpHeaders {
       }
 
       if (layer instanceof Headers) {
-        layer.forEach((value, name) => merged.set(name, value));
+        layer.forEach((value, name) => {
+          return merged.set(name, value);
+        });
         continue;
       }
 
@@ -138,7 +140,9 @@ export class HttpStatus {
 
     const extra = new Set(accept);
 
-    return (status) => HttpStatus.isSuccess({ status }) || extra.has(status);
+    return (status) => {
+      return HttpStatus.isSuccess({ status }) || extra.has(status);
+    };
   }
 }
 
