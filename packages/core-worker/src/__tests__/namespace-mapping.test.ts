@@ -30,7 +30,9 @@ const { CORE_WORKER_MAPPINGS } = mappingModule as {
 
 /** The src module behind each specifier of this package. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  '@venizia/ignis-worker': () => import('../index'),
+  '@venizia/ignis-worker': () => {
+    return import('../index');
+  },
 };
 
 describe('the core-worker entries of the namespace-functions table', () => {

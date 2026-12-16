@@ -68,7 +68,11 @@ const bundle = async (entrypoint: string) => {
 };
 
 const openApiPackagesOf = (packages: Set<string>): string[] => {
-  return [...packages].filter((name) => OPENAPI_PACKAGES.has(name)).sort();
+  return [...packages]
+    .filter((name) => {
+      return OPENAPI_PACKAGES.has(name);
+    })
+    .sort();
 };
 
 describe('a worker that uses no validation and no OpenAPI', () => {

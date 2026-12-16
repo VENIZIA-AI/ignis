@@ -55,11 +55,13 @@ class SilentScope implements IWorkerMessageScope {
   removeEventListener(): void {}
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 describe('WorkerApplication.stop() closes its datasources', () => {
   beforeEach(() => {

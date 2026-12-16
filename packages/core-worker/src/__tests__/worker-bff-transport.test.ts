@@ -19,7 +19,11 @@ type TMessageListener = (event: MessageEvent) => void;
  * always runs after the microtask queue has fully drained, regardless of how many `await` levels
  * are stacked ahead of it, which is what makes this reliable instead of tick-counting.
  */
-const flushMicrotasks = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
+const flushMicrotasks = (): Promise<void> => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, 0);
+  });
+};
 
 /**
  * Answers what a promise DID within a window, so a test can assert "this settled" without hanging
@@ -34,10 +38,18 @@ const settleWithin = async (opts: {
 
   return Promise.race([
     task.then(
-      () => 'resolved' as const,
-      () => 'rejected' as const,
+      () => {
+        return 'resolved' as const;
+      },
+      () => {
+        return 'rejected' as const;
+      },
     ),
-    new Promise<'pending'>((resolve) => setTimeout(() => resolve('pending'), timeoutMs)),
+    new Promise<'pending'>((resolve) => {
+      return setTimeout(() => {
+        return resolve('pending');
+      }, timeoutMs);
+    }),
   ]);
 };
 
@@ -450,11 +462,16 @@ describe('WorkerBffTransport', () => {
 const TRANSPORT_SOURCE = path.resolve(__dirname, '..', 'transport', 'worker.ts');
 
 /** The last JSON line a child printed - the logger writes its own lines around it. */
-const lastJsonLine = (opts: { output: string }): string =>
-  opts.output
-    .split('\n')
-    .filter((line) => line.startsWith('{'))
-    .at(-1) ?? '{}';
+const lastJsonLine = (opts: { output: string }): string => {
+  return (
+    opts.output
+      .split('\n')
+      .filter((line) => {
+        return line.startsWith('{');
+      })
+      .at(-1) ?? '{}'
+  );
+};
 
 describe('WorkerBffTransport outside a secure context', () => {
   // A fresh process with `crypto.randomUUID` removed BEFORE anything loads - what a page on a
@@ -510,7 +527,11 @@ describe('WorkerBffTransport - a malformed answer', () => {
   };
 
   test('an error envelope with no error body rejects at once', async () => {
-    const { task } = await answer({ build: (id) => ({ id, statusCode: 500, error: undefined }) });
+    const { task } = await answer({
+      build: (id) => {
+        return { id, statusCode: 500, error: undefined };
+      },
+    });
 
     await RejectionUtility.expectRejection({
       task,
@@ -519,7 +540,11 @@ describe('WorkerBffTransport - a malformed answer', () => {
   });
 
   test('a response envelope with no status rejects at once', async () => {
-    const { task } = await answer({ build: (id) => ({ id, headers: [] }) });
+    const { task } = await answer({
+      build: (id) => {
+        return { id, headers: [] };
+      },
+    });
 
     await RejectionUtility.expectRejection({
       task,
@@ -529,7 +554,9 @@ describe('WorkerBffTransport - a malformed answer', () => {
 
   test('error args that are no record are left out', async () => {
     const { task } = await answer({
-      build: (id) => ({ id, statusCode: 422, error: { text: 'bad input', args: ['x'] } }),
+      build: (id) => {
+        return { id, statusCode: 422, error: { text: 'bad input', args: ['x'] } };
+      },
     });
     let caught: unknown;
 
