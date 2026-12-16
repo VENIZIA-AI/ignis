@@ -9,7 +9,7 @@ import type {
   TMailOptions,
 } from '../common';
 import { MailDefaults, MailErrorCodes, MailErrors, MailKeys, MailTemplateFormats } from '../common';
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Execution, Parser } from '@venizia/ignis-helpers';
 import { MailAttachment } from '../utilities/attachment';

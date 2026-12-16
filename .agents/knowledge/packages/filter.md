@@ -21,7 +21,7 @@ tags: [packages, filter, query, isomorphic, browser]
 `{ where, order, limit, offset, skip, fields, include }` shape (`TFilter`, `TWhere`, `TFields`,
 `TInclusion`, and the scalar members), the operator set (`QueryOperators`) and the
 sort direction constants (`Sorts`). It was extracted from the repository base that now lives in
-`kernel/src/base/repositories/` so the vocabulary can be shared with a browser data layer.
+`kernel/src/repositories/` so the vocabulary can be shared with a browser data layer.
 
 `TFilter<T, F extends TFields<T>>` types `fields`, and the row a read returns follows it
 (`common/types.ts`): `TSelectedRow<T, F>` is `Pick<T, selected keys | the model's optional keys>`, the
@@ -173,7 +173,7 @@ only, and `zod` is reachable from the sub-path alone.
 They are built with **plain `zod`**, never `@hono/zod-openapi`, so `QuerySchemaFactory.build({ decorate })`
 takes an injected decorator: `.openapi()` returns a NEW schema rather than mutating, and three of the
 eleven decorations sit on inner nodes of a nested tree, so a consumer cannot annotate them after the
-tree is composed. `kernel/src/base/repositories/query-schemas/index.ts` calls the builder with
+tree is composed. `kernel/src/repositories/query-schemas/index.ts` calls the builder with
 `(schema, metadata) => (schema as any).openapi(metadata)` and re-exports under the original names.
 That file's `import { z } from '@hono/zod-openapi'` is load-bearing for its SIDE EFFECT, not only for
 `z`: the package peers on `zod`, so importing it patches `.openapi()` onto the shared prototype before

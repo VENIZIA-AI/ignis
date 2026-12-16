@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
 import { z } from '@hono/zod-openapi';
 import { StorageUtility } from '@venizia/ignis-helpers';
 import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';

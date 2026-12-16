@@ -1,4 +1,4 @@
-import { RouterFactories } from '@/base/applications/router-factory';
+import { RouterFactories } from '@/applications/router-factory';
 
 /**
  * Run by `router-factory.test.ts` in a fresh process, where nothing else has registered the OpenAPI
@@ -6,7 +6,7 @@ import { RouterFactories } from '@/base/applications/router-factory';
  */
 const before = RouterFactories.isOpenApiRegistered();
 
-await import('@/base/controllers/rest/abstract');
+await import('@/controllers/rest/abstract');
 
 const after = RouterFactories.isOpenApiRegistered();
 

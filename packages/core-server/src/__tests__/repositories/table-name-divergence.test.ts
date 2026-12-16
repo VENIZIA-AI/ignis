@@ -2,7 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { pgTable, serial, varchar, boolean } from 'drizzle-orm/pg-core';
 import { getError } from '@venizia/ignis-helpers/core';
 
-import { model, repository } from '@/base/metadata';
+import { model, repository } from '@/metadata';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,

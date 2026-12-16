@@ -1,10 +1,10 @@
-import { AuthorizationActions } from '@/base/auth/authorize/common/constants';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import type { IAuthorizationSpec } from '@/base/auth/authorize/common/types';
-import { CrudRoutes } from '@/base/controllers/common';
-import type { TCrudRoutes } from '@/base/controllers/common';
-import { repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { AuthorizationActions } from '@/auth/authorize/common/constants';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
+import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
+import { CrudRoutes } from '@/controllers/common';
+import type { TCrudRoutes } from '@/controllers/common';
+import { repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';

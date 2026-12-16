@@ -1,5 +1,5 @@
-import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
-import { service } from '@/base/metadata';
+import { ArtifactIndexHelper } from '@/applications/artifact-index';
+import { service } from '@/decorators';
 import { ArtifactTypes, BindingKeys, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { describe, expect, test } from 'bun:test';
 

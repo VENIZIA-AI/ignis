@@ -1,7 +1,7 @@
-import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
-import { ArtifactIndexFields } from '@/base/applications/common';
-import type { TArtifactIndexInput } from '@/base/applications/common';
-import { service } from '@/base/metadata';
+import { ArtifactIndexHelper } from '@/applications/artifact-index';
+import { ArtifactIndexFields } from '@/applications/common';
+import type { TArtifactIndexInput } from '@/applications/common';
+import { service } from '@/decorators';
 import { describe, expect, test } from 'bun:test';
 
 const helper = ArtifactIndexHelper.getInstance();

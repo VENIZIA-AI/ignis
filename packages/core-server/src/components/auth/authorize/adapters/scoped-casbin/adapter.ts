@@ -1,4 +1,4 @@
-import type { IdType } from '@/base';
+import type { IdType } from '@venizia/ignis-kernel';
 import { type Model } from 'casbin';
 import { sql, type SQL } from 'drizzle-orm';
 import { GrantBuilder } from '@venizia/ignis-kernel';

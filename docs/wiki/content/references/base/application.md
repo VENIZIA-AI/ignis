@@ -9,11 +9,11 @@ difficulty: beginner
 Extend `BaseApplication`. The three classes above it exist so a host that cannot open a socket - a browser Worker, a test harness - can still serve the same controllers.
 
 **Files:**
-- `packages/kernel/src/base/applications/abstract.ts`
-- `packages/kernel/src/base/applications/rest.ts`
-- `packages/core-server/src/base/applications/server.ts`
-- `packages/core-server/src/base/applications/base.ts`
-- `packages/kernel/src/base/applications/common/types/`
+- `packages/kernel/src/applications/abstract.ts`
+- `packages/kernel/src/applications/rest.ts`
+- `packages/core-server/src/applications/server.ts`
+- `packages/core-server/src/applications/base.ts`
+- `packages/kernel/src/applications/common/types/`
 
 ## Quick Reference
 

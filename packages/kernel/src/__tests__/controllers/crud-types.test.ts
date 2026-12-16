@@ -1,7 +1,7 @@
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import type { TRepositoryDataObject, TRepositoryPersistObject } from '@/base/controllers/common';
-import { controller, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
+import type { TRepositoryDataObject, TRepositoryPersistObject } from '@/controllers/common';
+import { controller, repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';

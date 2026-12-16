@@ -186,51 +186,51 @@ const scan = (opts: { path: string; text: string }) => {
  * would otherwise run with the rights of whoever started it.
  */
 const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
-  'core-server/base/applications/server.ts | on()': {
+  'core-server/applications/server.ts | on()': {
     count: 1,
     reason: 'process signals: not framed, shutdown runs no request work',
   },
-  'core-server/base/applications/server.ts | setTimeout()': {
+  'core-server/applications/server.ts | setTimeout()': {
     count: 1,
     reason: 'stop timeout the caller awaits',
   },
-  'core-server/base/controllers/grpc/adapter.ts | addEventListener(abort)': {
+  'core-server/controllers/grpc/adapter.ts | addEventListener(abort)': {
     count: 1,
     reason: 'internal: forwards the shutdown signal',
   },
-  'core-server/base/controllers/grpc/adapter.ts | on(allowedMethods)': {
+  'core-server/controllers/grpc/adapter.ts | on(allowedMethods)': {
     count: 1,
     reason: 'not a registration',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | on(connection)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | on(connection)': {
     count: 1,
     reason: 'internal bookkeeping',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | on(error)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | on(error)': {
     count: 1,
     reason: 'logs only',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | on(session)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | on(session)': {
     count: 1,
     reason: 'internal bookkeeping',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | once(aborted)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | once(aborted)': {
     count: 1,
     reason: 'internal: aborts the call signal',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | once(close)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | once(close)': {
     count: 2,
     reason: 'internal bookkeeping',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | once(error)': {
+  'core-server/controllers/grpc/native/listener.helper.ts | once(error)': {
     count: 1,
     reason: 'a bind failure the caller awaits',
   },
-  'core-server/base/controllers/grpc/native/listener.helper.ts | setTimeout()': {
+  'core-server/controllers/grpc/native/listener.helper.ts | setTimeout()': {
     count: 1,
     reason: 'stream timeout, internal',
   },
-  'core-server/base/controllers/grpc/native/native.writer.ts | setImmediate()': {
+  'core-server/controllers/grpc/native/native.writer.ts | setImmediate()': {
     count: 1,
     reason: 'resets a refused stream',
   },
@@ -238,7 +238,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'internal: the server aborts the shutdown signal in a root frame',
   },
-  'core-server/base/controllers/grpc/timeout.guard.ts | setTimeout()': {
+  'core-server/controllers/grpc/timeout.guard.ts | setTimeout()': {
     count: 1,
     reason: 'sets a timeout on the connection',
   },
@@ -413,11 +413,11 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 2,
     reason: 'backoff and timeout of work the caller awaits',
   },
-  'kernel/base/datasources/root.ts | setTimeout()': {
+  'kernel/datasources/root.ts | setTimeout()': {
     count: 1,
     reason: 'close timeout the caller awaits',
   },
-  'kernel/base/events/event-bus.ts | queueMicrotask()': {
+  'kernel/events/event-bus.ts | queueMicrotask()': {
     count: 1,
     reason: 'runs the handler through the hand-off captured at publish',
   },

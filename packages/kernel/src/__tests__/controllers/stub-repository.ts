@@ -1,5 +1,5 @@
-import { AbstractRepository } from '@/base/repositories';
-import type { TCount } from '@/base/repositories';
+import { AbstractRepository } from '@/repositories';
+import type { TCount } from '@/repositories';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { untyped } from '../support/untyped';

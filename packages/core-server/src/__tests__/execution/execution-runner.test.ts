@@ -1,8 +1,8 @@
 import 'reflect-metadata';
 
-import { BaseApplication, type IApplicationConfigs } from '@/base/applications';
-import { ExecutionRunner } from '@/base/execution';
-import { useRequestContext } from '@/base/metadata';
+import { BaseApplication, type IApplicationConfigs } from '@/applications';
+import { ExecutionRunner } from '@/execution';
+import { useRequestContext } from '@/metadata';
 import { Execution, ExecutionModes } from '@/helpers';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { Authentication, RequestContextRegistry } from '@venizia/ignis-kernel';

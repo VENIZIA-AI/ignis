@@ -1,5 +1,5 @@
-import { EventBus, EventDispatchRetry, EventHandlerTypes } from '@/base/events';
-import type { IDomainEvent, IEventHandler, TEventHandlerReference } from '@/base/events';
+import { EventBus, EventDispatchRetry, EventHandlerTypes } from '@/events';
+import type { IDomainEvent, IEventHandler, TEventHandlerReference } from '@/events';
 import { Container } from '@/helpers/inversion/container';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';

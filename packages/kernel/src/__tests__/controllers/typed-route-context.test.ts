@@ -1,12 +1,7 @@
 // What `req.valid()` answers, by route config. The typecheck is the test of the types; the run checks one typed route.
-import { BaseRestController } from '@/base/controllers';
-import type {
-  IAuthRouteConfig,
-  TContextOf,
-  TRouteContext,
-  TRouteHandler,
-} from '@/base/controllers';
-import { OpenApiResponses } from '@/base/models';
+import { BaseRestController } from '@/controllers';
+import type { IAuthRouteConfig, TContextOf, TRouteContext, TRouteHandler } from '@/controllers';
+import { OpenApiResponses } from '@/models';
 import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Context, Env, MiddlewareHandler } from 'hono';

@@ -6,7 +6,7 @@ export default [
   // The server reads its host, port and log folder from the process itself: `AppEnvs` keeps only the
   // names under the configured prefix.
   {
-    files: ['src/base/applications/server.ts'],
+    files: ['src/applications/server.ts'],
     rules: {
       '@venizia/prefer-framework-api': ['error', { hooks: false, ignore: ['process-env'] }],
     },

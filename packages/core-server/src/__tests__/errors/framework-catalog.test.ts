@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { getError, MessageCode } from '@venizia/ignis-helpers/core';
-import { RequestErrors } from '@/base/middlewares';
+import { RequestErrors } from '@/middlewares';
 import { RepositoryErrors } from '@venizia/ignis-kernel';
 import { AuthenticationErrors } from '@venizia/ignis-kernel';
 import { AuthorizationErrors } from '@venizia/ignis-kernel';

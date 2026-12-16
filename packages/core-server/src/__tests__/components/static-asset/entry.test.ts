@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import { AppErrorMiddleware } from '@/middlewares';
 import type { TStaticAssetEntry } from '@/components/static-asset/common';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import { StaticAssetEntryUtility } from '@/components/static-asset/utilities/entry.utility';

@@ -63,7 +63,7 @@ Weight is not purity: zod is browser-PURE, so the purity gate had nothing to say
 
 ## What it owns
 
-Everything under `src/base/` was the engine-neutral half of `packages/core-server/src/base`:
+Everything under `src/` was the engine-neutral half of `packages/core-server/src/base`:
 
 | Subsystem | What lives there |
 |---|---|

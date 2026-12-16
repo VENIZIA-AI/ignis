@@ -1377,7 +1377,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRequestContextResolver`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trequestcontextresolver)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trequestcontextresolver)
 
 ## `TResponseExtra`
 

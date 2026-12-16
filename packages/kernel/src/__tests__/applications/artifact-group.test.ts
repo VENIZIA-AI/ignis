@@ -1,6 +1,6 @@
-import { ArtifactGroup } from '@/base/applications/artifact-group';
-import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
-import type { IArtifactGroup, TArtifactIndexInput } from '@/base/applications/common';
+import { ArtifactGroup } from '@/applications/artifact-group';
+import { ArtifactIndexHelper } from '@/applications/artifact-index';
+import type { IArtifactGroup, TArtifactIndexInput } from '@/applications/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const helper = ArtifactIndexHelper.getInstance();

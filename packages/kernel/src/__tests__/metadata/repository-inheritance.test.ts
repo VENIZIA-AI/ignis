@@ -1,5 +1,5 @@
-import { repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container, MetadataKeys, MetadataRegistry } from '@/helpers/inversion';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';

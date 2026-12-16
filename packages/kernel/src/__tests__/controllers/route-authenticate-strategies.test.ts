@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { AuthenticationStrategyRegistry } from '@/base/auth/authenticate/strategies/strategy-registry';
-import type { IAuthenticationStrategy } from '@/base/auth/authenticate/common/types';
-import type { IAuthRouteConfig } from '@/base/controllers/common/types';
-import { RouteConfigResolver } from '@/base/controllers/factory/definition';
-import { BaseRestController } from '@/base/controllers/rest/base';
-import { BaseAppErrorMiddleware } from '@/base/middlewares';
+import { AuthenticationStrategyRegistry } from '@/auth/authenticate/strategies/strategy-registry';
+import type { IAuthenticationStrategy } from '@/auth/authenticate/common/types';
+import type { IAuthRouteConfig } from '@/controllers/common/types';
+import { RouteConfigResolver } from '@/controllers/factory/definition';
+import { BaseRestController } from '@/controllers/rest/base';
+import { BaseAppErrorMiddleware } from '@/middlewares';
 import { Container } from '@/helpers/inversion/container';
 import { OpenAPIHono, z } from '@hono/zod-openapi';
 import { describe, expect, spyOn, test } from 'bun:test';

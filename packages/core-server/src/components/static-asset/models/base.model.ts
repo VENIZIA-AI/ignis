@@ -1,4 +1,4 @@
-import { model } from '@/base/metadata';
+import { model } from '@/metadata';
 import {
   BaseRelationalEntity,
   PostgresIdEnricher,

@@ -4,7 +4,7 @@ import { z } from '@hono/zod-openapi';
 import { getError, MessageCode } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { Logger } from '@venizia/ignis-helpers/winston';
-import { AppErrorMiddleware, RequestSpyMiddleware } from '@/base/middlewares';
+import { AppErrorMiddleware, RequestSpyMiddleware } from '@/middlewares';
 
 // Real Logger instance (a private constructor forces the factory) with output silenced - the handler logs the thrown error via `.log(level, ...)` and its env diagnostics via `.error`, neither wanted on the console.
 const logger = Logger.get('app-error-middleware-test');

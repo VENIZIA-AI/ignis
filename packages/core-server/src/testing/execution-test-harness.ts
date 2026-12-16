@@ -1,4 +1,4 @@
-import { ExecutionRunner, RequestFrameMiddleware } from '@/base/execution';
+import { ExecutionRunner, RequestFrameMiddleware } from '@/execution';
 import type { Env, Hono, Schema } from 'hono';
 
 /**

@@ -1,15 +1,15 @@
-import { CrudRoutes } from '@/base/controllers/common';
-import type { TCrudRoutes } from '@/base/controllers/common';
-import type { TAnyObjectSchema } from '@/base/controllers/common/schema-builders';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { RouteConfigResolver } from '@/base/controllers/factory/definition';
+import { CrudRoutes } from '@/controllers/common';
+import type { TCrudRoutes } from '@/controllers/common';
+import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { RouteConfigResolver } from '@/controllers/factory/definition';
 import {
   controller as controllerDecorator,
   model,
   repository as repositoryDecorator,
-} from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { AuditFields } from '@/base/models/common/constants';
+} from '@/decorators';
+import { AbstractEntity } from '@/models';
+import { AuditFields } from '@/models/common/constants';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container } from '@/helpers/inversion';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';

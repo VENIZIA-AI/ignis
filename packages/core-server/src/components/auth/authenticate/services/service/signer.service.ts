@@ -1,4 +1,4 @@
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { AuthenticateBindingKeys, BaseService, ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
 import { getError, RequestIdGenerator, type IFetcherHooks } from '@venizia/ignis-helpers/core';

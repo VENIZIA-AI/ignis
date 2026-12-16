@@ -1,5 +1,5 @@
-import { model } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { model } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { MetadataRegistry } from '@/helpers/inversion';
 import { afterEach, describe, expect, test } from 'bun:test';
 

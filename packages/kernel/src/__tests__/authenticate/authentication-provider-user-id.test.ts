@@ -1,13 +1,9 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import { Hono } from 'hono';
-import type {
-  IAuthenticationStrategy,
-  IAuthUser,
-  TAuthMode,
-} from '@/base/auth/authenticate/common';
-import { AuthenticationModes } from '@/base/auth/authenticate/common';
-import { AuthenticationProvider } from '@/base/auth/authenticate/providers/authentication.provider';
-import { AuthenticationStrategyRegistry } from '@/base/auth/authenticate/strategies/strategy-registry';
+import type { IAuthenticationStrategy, IAuthUser, TAuthMode } from '@/auth/authenticate/common';
+import { AuthenticationModes } from '@/auth/authenticate/common';
+import { AuthenticationProvider } from '@/auth/authenticate/providers/authentication.provider';
+import { AuthenticationStrategyRegistry } from '@/auth/authenticate/strategies/strategy-registry';
 
 /**
  * A verified credential is not yet a user. A strategy that answers without a user id has not authenticated the request

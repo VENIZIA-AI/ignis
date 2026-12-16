@@ -1,4 +1,4 @@
-import { ExecutionRunner } from '@/base/execution';
+import { ExecutionRunner } from '@/execution';
 import { SocketIOBunHandler } from '@/components/socket-io/handlers';
 import { Execution, ExecutionModes } from '@/helpers';
 import { OpenAPIHono } from '@hono/zod-openapi';

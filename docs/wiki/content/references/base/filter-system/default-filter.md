@@ -234,7 +234,7 @@ getDefaultLimit(): number | undefined
 applyDefaultFilter(opts: { userFilter?: TFilter; shouldSkipDefaultFilter?: boolean }): TFilter
 ```
 
-`getDefaultFilter()` reads `this.modelSettings?.query?.filter`. `modelSettings` is a protected getter on `AbstractRepository` (`packages/kernel/src/base/repositories/core/abstract.ts`), resolved from `MetadataRegistry` by the entity's constructor - not by name string - on first access, then memoized.
+`getDefaultFilter()` reads `this.modelSettings?.query?.filter`. `modelSettings` is a protected getter on `AbstractRepository` (`packages/kernel/src/repositories/core/abstract.ts`), resolved from `MetadataRegistry` by the entity's constructor - not by name string - on first access, then memoized.
 
 Read verbs (`find`/`findOne`/`findById`/`count`) call `applyDefaultFilter()` directly. Write verbs (`updateById`/`updateBy`/`deleteById`/`deleteBy`) route through the shared `_update`/`_delete` helpers instead. Those helpers call it against `{ where: opts.where }` (or `{ id }` for the `ById` forms) before building the SQL condition.
 
@@ -266,5 +266,5 @@ queryDialect.mergeFilter({
 - [`packages/connectors/src/relational/core/repositories/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/base.ts) - `RelationalBaseRepository`, `applyDefaultFilter`/`applyScopeFilter`/`getDefaultFilter`/`getDefaultLimit`
 - [`packages/connectors/src/relational/core/repositories/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/readable.ts) - `find`/`findOne`/`count` calling `applyDefaultFilter`
 - [`packages/connectors/src/relational/core/repositories/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/persistable.ts) - `_update`/`_delete` calling `applyDefaultFilter` for `updateById`/`updateBy`/`deleteById`/`deleteBy`
-- [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` decorator, `settings.query.limit.default`/`settings.query.limit.max` validation
-- [`packages/kernel/src/base/repositories/common/types/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/repositories/common/types/options.ts) - `IExtraOptions`, `IWithTransaction`
+- [`packages/kernel/src/decorators/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/persistents/model.ts) - `@model` decorator, `settings.query.limit.default`/`settings.query.limit.max` validation
+- [`packages/kernel/src/repositories/common/types/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/repositories/common/types/options.ts) - `IExtraOptions`, `IWithTransaction`

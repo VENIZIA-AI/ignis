@@ -1,6 +1,6 @@
-import { type BaseApplication, type TBunServerInstance } from '@/base/applications';
+import { type BaseApplication, type TBunServerInstance } from '@/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { Binding } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';

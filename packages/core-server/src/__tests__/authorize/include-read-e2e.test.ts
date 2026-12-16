@@ -1,10 +1,10 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs } from '@/base/applications';
-import { controller, model, repository } from '@/base/metadata';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import type { IApplicationConfigs } from '@/applications';
+import { controller, model, repository } from '@/metadata';
+import { AppErrorMiddleware } from '@/middlewares';
 import { AuthorizeComponent } from '@/components/auth/authorize/component';
 import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
 import { PGlite } from '@electric-sql/pglite';
@@ -39,7 +39,7 @@ import {
   type IAuthorizeOptions,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
+import { BaseGrpcController } from '@/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { FilteredAdapter, Model } from 'casbin';

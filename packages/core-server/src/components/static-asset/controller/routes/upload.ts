@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
 import { z } from '@hono/zod-openapi';
 import {
   BaseStorageHelper,

@@ -1,5 +1,5 @@
 import { BodyLimits, RouteConfigResolver } from '@venizia/ignis-kernel';
-import type { IAuthRouteConfig, TRouteAuthConfig } from '@/base';
+import type { IAuthRouteConfig, TRouteAuthConfig } from '@venizia/ignis-kernel';
 import {
   StaticAssetRouteKeys,
   type TStaticAssetRouteConfig,

@@ -1,10 +1,10 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { BaseComponent } from '@/base/components';
-import type { IDataSource } from '@/base/datasources';
-import { component, provide, service } from '@/base/metadata';
-import type { IBaseRepository } from '@/base/repositories';
-import type { IService } from '@/base/services';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { BaseComponent } from '@/components';
+import type { IDataSource } from '@/datasources';
+import { component, provide, service } from '@/decorators';
+import type { IBaseRepository } from '@/repositories';
+import type { IService } from '@/services';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes } from '@/helpers/inversion';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';

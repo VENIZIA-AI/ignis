@@ -8,7 +8,7 @@ difficulty: advanced
 
 Technical reference for `BaseComponent`-the foundation for creating reusable, pluggable features in IGNIS. Components are powerful containers that can group together multiple providers, services, controllers, repositories, and even entire mini-applications into a single, redistributable module.
 
-**File:** `packages/kernel/src/base/components/base.ts`
+**File:** `packages/kernel/src/components/base.ts`
 
 ## Quick Reference
 
@@ -95,7 +95,7 @@ Transport components are instantiated directly by the application during `regist
 `RestComponent` ships from `@venizia/ignis-kernel`, because REST touches no node builtin:
 
 ```
-packages/kernel/src/base/components/controller/
+packages/kernel/src/components/controller/
 ├── index.ts              # Barrel re-exports rest/
 └── rest/
     ├── rest.component.ts
@@ -410,7 +410,7 @@ An unsupported transport throws rather than being skipped. If gRPC controllers a
 
 ### `RestComponent`
 
-**File:** `packages/kernel/src/base/components/controller/rest/rest.component.ts`
+**File:** `packages/kernel/src/components/controller/rest/rest.component.ts`
 
 Discovers all controller bindings tagged with `BindingNamespaces.CONTROLLER`, skips any whose metadata has `transport === ControllerTransports.GRPC`, and configures the rest as REST controllers.
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
-import { datasource } from '@/base/metadata';
+import { datasource } from '@/metadata';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { NodePostgresDriver } from '@venizia/ignis-connectors/postgres/node-postgres';
 

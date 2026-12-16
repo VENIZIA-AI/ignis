@@ -1,10 +1,10 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { AbstractDataSource } from '@/base/datasources';
-import { datasource, inject, repository, service } from '@/base/metadata';
-import { ArtifactBindingKeys } from '@/base/metadata/artifact-keys';
-import { AbstractEntity } from '@/base/models';
-import { RepositoryTypes } from '@/base/repositories';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { AbstractDataSource } from '@/datasources';
+import { datasource, inject, repository, service } from '@/decorators';
+import { ArtifactBindingKeys } from '@/decorators/artifact-keys';
+import { AbstractEntity } from '@/models';
+import { RepositoryTypes } from '@/repositories';
 import { BindingNamespaces } from '@/common/bindings';
 import { MetadataRegistry } from '@/helpers/inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

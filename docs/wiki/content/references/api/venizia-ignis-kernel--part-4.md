@@ -44,7 +44,7 @@ export interface IAuthorizationEnforcer<E extends Env = Env, TAction = string, T
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `IAuthorizationRequest`
 
@@ -62,7 +62,7 @@ export interface IAuthorizationRequest<TAction = string, TResource = string> {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
 
 ## `IAuthorizationRole`
 
@@ -78,7 +78,7 @@ export interface IAuthorizationRole {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
 
 ## `IAuthorizationSpec`
 
@@ -98,7 +98,7 @@ export interface IAuthorizationSpec<E extends Env = Env, TAction = string, TReso
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `IAuthorizationUser`
 
@@ -112,7 +112,7 @@ export interface IAuthorizationUser extends IAuthUser {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
 
 ## `IAuthorizeOptions`
 
@@ -136,7 +136,7 @@ export interface IAuthorizeOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `IAuthRouteConfig`
 
@@ -223,7 +223,7 @@ type TRouteResponse = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `IAuthService`
 
@@ -241,7 +241,7 @@ export interface IAuthService<E extends Env = Env, SIRQ = TSignInRequest, SIRS =
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/strategy.ts`
 
 ## `IAuthUser`
 
@@ -256,7 +256,7 @@ export interface IAuthUser {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/strategy.ts`
 
 ## `IBaseMiddlewareOptions`
 
@@ -277,7 +277,7 @@ export interface IBaseMiddlewareOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `IBaseRepositoryMetadata`
 
@@ -309,7 +309,7 @@ export interface IBindRouteOptions<RouteConfig extends IAuthRouteConfig, RouteEn
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `IBodyLimitOptions`
 
@@ -328,7 +328,7 @@ export interface IBodyLimitOptions extends IBaseMiddlewareOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `IBootSequenceStep`
 
@@ -343,7 +343,7 @@ export interface IBootSequenceStep {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/boot-sequence.ts`
+Source: `packages/kernel/src/applications/boot-sequence.ts`
 
 ## `ICasbinEnforcerCachedRedis`
 
@@ -364,7 +364,7 @@ export interface ICasbinEnforcerCachedRedis {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `ICasbinEnforcerOptions`
 
@@ -423,7 +423,7 @@ export interface ICasbinEnforcerOptions<E extends Env = Env, TAction = string, T
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `ICasbinRules`
 
@@ -438,7 +438,7 @@ export interface ICasbinRules {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
 
 ## `IComponentMixin`
 
@@ -456,7 +456,7 @@ export interface IComponentMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `ICompressOptions`
 
@@ -471,7 +471,7 @@ export interface ICompressOptions extends IBaseMiddlewareOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `IConditionalArtifactIndex`
 
@@ -486,7 +486,7 @@ export interface IConditionalArtifactIndex extends Partial<Record<keyof IArtifac
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
+Source: `packages/kernel/src/applications/common/types/artifacts.ts`
 
 ## `IConfiguration`
 
@@ -499,7 +499,7 @@ export interface IConfiguration {
 }
 ```
 
-Source: `packages/kernel/src/base/configurations/common/types.ts`
+Source: `packages/kernel/src/configurations/common/types.ts`
 
 ## `IConfigurationMixin`
 
@@ -514,7 +514,7 @@ export interface IConfigurationMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IController`
 
@@ -537,7 +537,7 @@ export interface IController<RouteEnv extends Env = Env, RouteSchema extends Sch
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
 ## `IControllerMixin`
 
@@ -552,7 +552,7 @@ export interface IControllerMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IControllerOptions`
 
@@ -574,7 +574,7 @@ export interface IControllerOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
 ## `ICORSOptions`
 
@@ -593,7 +593,7 @@ export interface ICORSOptions extends IBaseMiddlewareOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `ICrudControllerOptions`
 
@@ -621,7 +621,7 @@ export interface ICrudControllerOptions<Repository extends TCrudRepositoryClass 
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/controller.ts`
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
 
 ## `ICSRFOptions`
 
@@ -636,7 +636,7 @@ export interface ICSRFOptions extends IBaseMiddlewareOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `ICustomizableRoutes`
 
@@ -660,7 +660,7 @@ export interface ICustomizableRoutes<RouteConfig extends TCustomizableRouteConfi
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `IDataSourceCapabilities`
 
@@ -674,7 +674,7 @@ export interface IDataSourceCapabilities {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IDataSourceMetadata`
 
@@ -719,7 +719,7 @@ export interface IDataSourceOpening<TConnector = unknown, Client = unknown, TTra
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IDataSourceOpenOptions`
 
@@ -749,7 +749,7 @@ export interface IDataSourceOpenOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IDefineRouteOptions`
 
@@ -768,7 +768,7 @@ export interface IDefineRouteOptions<RouteConfig extends IAuthRouteConfig, Route
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/types/route.ts`
+Source: `packages/kernel/src/controllers/common/types/route.ts`
 
 ## `IDomainEvent`
 
@@ -785,7 +785,7 @@ export interface IDomainEvent<TPayload = unknown> {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/types.ts`
+Source: `packages/kernel/src/events/common/types.ts`
 
 ## `IdSchemaTypes`
 
@@ -800,7 +800,7 @@ export declare class IdSchemaTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## `IdType`
 
@@ -812,7 +812,7 @@ Any id type an entity can use: number, string or bigint.
 export type IdType = NumberIdType | StringIdType | BigIntIdType;
 ```
 
-Source: `packages/kernel/src/base/models/common/types/id.ts`
+Source: `packages/kernel/src/models/common/types/id.ts`
 
 ## `IEntityStatics`
 
@@ -859,7 +859,7 @@ export interface IEventHandler<TEvent extends IDomainEvent = IDomainEvent> {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/types.ts`
+Source: `packages/kernel/src/events/common/types.ts`
 
 ## `IEventHandlerBindingKeyReference`
 
@@ -874,7 +874,7 @@ export interface IEventHandlerBindingKeyReference {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/types.ts`
+Source: `packages/kernel/src/events/common/types.ts`
 
 ## `IEventHandlerFunctionReference`
 
@@ -889,7 +889,7 @@ export interface IEventHandlerFunctionReference<TPayload = unknown> {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/types.ts`
+Source: `packages/kernel/src/events/common/types.ts`
 
 ## `IEventHandlerRetryOptions`
 
@@ -916,7 +916,7 @@ export interface IEventHandlerRetryOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/types.ts`
+Source: `packages/kernel/src/events/common/types.ts`
 
 ## `IExtraOptions`
 
@@ -934,7 +934,7 @@ export interface IExtraOptions extends IWithTransaction {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `IGrpcControllerMetadata`
 
@@ -994,7 +994,7 @@ export interface IJWKSIssuerOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IJWKSVerifierOptions`
 
@@ -1042,7 +1042,7 @@ export interface IJWKSVerifierOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IJWKSVerifierVerifyOptions`
 
@@ -1057,7 +1057,7 @@ export interface IJWKSVerifierVerifyOptions extends IJWTVerifyOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IJWSTokenServiceOptions`
 
@@ -1092,7 +1092,7 @@ export interface IJWSTokenServiceOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IJWTClaimsOptions`
 
@@ -1121,7 +1121,7 @@ export interface IJWTClaimsOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IJWTIssueClaims`
 
@@ -1143,7 +1143,7 @@ export interface IJWTIssueClaims {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IJWTTokenPayload`
 
@@ -1164,7 +1164,7 @@ export interface IJWTTokenPayload extends JWTPayload, IAuthUser {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IJWTVerifyOptions`
 
@@ -1194,7 +1194,7 @@ export interface IJWTVerifyOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IMiddlewareConfigs`
 
@@ -1219,7 +1219,7 @@ export interface IMiddlewareConfigs {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `IModelAccessSettings`
 

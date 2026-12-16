@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { DataSourceDrivers } from '@venizia/ignis-kernel';
 import type { TAnyDataSourceSchema, TDataSourceDriverClass } from '@venizia/ignis-kernel';
-import { datasource } from '@/base/metadata';
+import { datasource } from '@/metadata';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import type { TRelationalConnector } from '@venizia/ignis-connectors/postgres';
 import type { IRelationalDriver } from '@venizia/ignis-connectors/relational';

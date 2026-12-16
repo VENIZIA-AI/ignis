@@ -1,11 +1,11 @@
-import { CrudRoutes } from '@/base/controllers/common';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
+import { CrudRoutes } from '@/controllers/common';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
 import {
   controller as controllerDecorator,
   inject,
   repository as repositoryDecorator,
-} from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+} from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container, MetadataRegistry } from '@/helpers/inversion';
 import { z } from '@hono/zod-openapi';

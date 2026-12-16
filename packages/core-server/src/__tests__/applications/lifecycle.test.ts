@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { BaseApplication, ServerBootSteps } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
+import { BaseApplication, ServerBootSteps } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '@/components';
 import { BindingKeys, BindingScopes } from '@venizia/ignis-kernel';

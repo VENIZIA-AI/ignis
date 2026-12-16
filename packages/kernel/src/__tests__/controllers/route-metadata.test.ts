@@ -1,13 +1,13 @@
 // What a registered route publishes: the framework's own `authenticate` and `authorize` stay on the controller's side.
 // This test is the guard of that; the `Omit` on `RouteConfigUtility.toHono` accepts a config that still carries them.
-import { BaseRestController } from '@/base/controllers';
-import type { TRouteContext } from '@/base/controllers';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { controller as controllerDecorator, get, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { BaseRestController } from '@/controllers';
+import type { TRouteContext } from '@/controllers';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { controller as controllerDecorator, get, repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container } from '@/helpers/inversion';
-import { OpenApiResponses } from '@/base/models';
+import { OpenApiResponses } from '@/models';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

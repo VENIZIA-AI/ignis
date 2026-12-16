@@ -1,7 +1,7 @@
-import { CrudRoutes } from '@/base/controllers/common';
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { controller, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { CrudRoutes } from '@/controllers/common';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { controller, repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container } from '@/helpers/inversion';
 import type { OpenAPIHono } from '@hono/zod-openapi';

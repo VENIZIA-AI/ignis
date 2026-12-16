@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { TRpcMiddleware } from '@/base/controllers/grpc/common/types';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import type { TRpcMiddleware } from '@/controllers/grpc/common/types';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

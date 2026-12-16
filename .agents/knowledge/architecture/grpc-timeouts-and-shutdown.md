@@ -2,7 +2,7 @@
 type: Architecture
 title: gRPC timeouts and shutdown
 description: Idle timeout lifting, the Bun quiet-stream limit, and what stop() does on each port.
-resource: packages/core-server/src/base/controllers/grpc/timeout.guard.ts
+resource: packages/core-server/src/controllers/grpc/timeout.guard.ts
 tags: [architecture, grpc]
 ---
 

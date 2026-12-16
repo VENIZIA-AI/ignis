@@ -139,7 +139,7 @@ describe('the repository entry stays free of the schema layer', () => {
  * now, and the OpenAPI layer arrives only with the REST controller module (`RouterFactories`).
  */
 describe('the application entry stays free of the OpenAPI layer', () => {
-  const APPLICATION_ENTRY = join(process.cwd(), 'src/base/applications/rest.ts');
+  const APPLICATION_ENTRY = join(process.cwd(), 'src/applications/rest.ts');
 
   test('no zod and no zod-to-openapi reach it', async () => {
     const { text } = await bundle(APPLICATION_ENTRY);

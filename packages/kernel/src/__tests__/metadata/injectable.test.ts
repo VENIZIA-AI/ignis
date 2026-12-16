@@ -6,7 +6,7 @@ import {
   model,
   provide,
   service,
-} from '@/base/metadata';
+} from '@/decorators';
 import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';

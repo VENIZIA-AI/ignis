@@ -10,8 +10,8 @@ Exhaustive reference for `IDataSource`, `AbstractDataSource`, the engine-neutral
 
 **Files:**
 
-- [`packages/kernel/src/base/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/datasources/abstract.ts) - neutral `AbstractDataSource`
-- [`packages/kernel/src/base/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/datasources/common/types.ts) - `IDataSource`, `DataSourceDrivers`, neutral transaction types
+- [`packages/kernel/src/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/abstract.ts) - neutral `AbstractDataSource`
+- [`packages/kernel/src/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/common/types.ts) - `IDataSource`, `DataSourceDrivers`, neutral transaction types
 - [`packages/connectors/src/relational/core/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/abstract.ts) - neutral `AbstractRelationalDataSource` - the driver seam
 - [`packages/connectors/src/relational/core/datasources/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/datasources/base.ts) - neutral `BaseRelationalDataSource` - schema auto-discovery, transactions, `getCapabilities()`
 - [`packages/connectors/src/relational/postgres/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/datasources/abstract.ts) - `AbstractPostgresDataSource`
@@ -22,7 +22,7 @@ Exhaustive reference for `IDataSource`, `AbstractDataSource`, the engine-neutral
 - [`packages/connectors/src/relational/postgres/drivers/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/postgres/drivers) - `NodePostgresDriver`, `PostgresJsDriver`, `PGliteDriver`
 
 > [!IMPORTANT] Base vs. connectors
-> - **Three layers.** Engine-neutral root at `packages/kernel/src/base/datasources/`; an engine-neutral relational tier at `packages/connectors/src/relational/core/datasources/`; one branch per engine below it (`relational/postgres`, `relational/sqlite`, `search/typesense`, `search/meilisearch`).
+> - **Three layers.** Engine-neutral root at `packages/kernel/src/datasources/`; an engine-neutral relational tier at `packages/connectors/src/relational/core/datasources/`; one branch per engine below it (`relational/postgres`, `relational/sqlite`, `search/typesense`, `search/meilisearch`).
 > - **`AbstractDataSource` has no SQL, no Drizzle, no `pool`.** Those arrive in the relational tier, not in the postgres branch. See [Connectors](/references/base/connectors) for the full architecture, the subpath exports, and how to add a new engine.
 > - **Scope of this page.** The neutral contract plus the PostgreSQL branch in depth; see [Search & Typesense](/guides/core-concepts/persistent/search-typesense) for a search engine.
 
@@ -49,7 +49,7 @@ By default `AbstractDataSource.getCapabilities()` returns `{ transactions: false
 
 Engine-neutral contract implemented by every datasource in the framework, regardless of engine.
 
-`Source ->` [`packages/kernel/src/base/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/datasources/common/types.ts)
+`Source ->` [`packages/kernel/src/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/common/types.ts)
 
 ```typescript
 interface IDataSource<
@@ -99,7 +99,7 @@ interface IDataSource<
 
 Top-level abstract class extended by every engine. Extends `BaseHelper` for scoped logging. Contains **no SQL, no Drizzle, and no connection-pool members** - those are added by each connector.
 
-`Source ->` [`packages/kernel/src/base/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/datasources/abstract.ts)
+`Source ->` [`packages/kernel/src/datasources/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/abstract.ts)
 
 ```typescript
 abstract class AbstractDataSource<
@@ -465,7 +465,7 @@ export class PostgresDataSource extends BasePostgresDataSource<IDataSourceConfig
 
 ### `@datasource` decorator
 
-`Source ->` [`packages/kernel/src/base/metadata/persistents/datasource.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/datasource.ts)
+`Source ->` [`packages/kernel/src/decorators/persistents/datasource.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/persistents/datasource.ts)
 
 ```typescript
 @datasource({
@@ -579,11 +579,11 @@ Four concrete drivers ship today, all satisfying `IRelationalDriver` and all pro
 | `TAnyConnector<Schema>` | Alias of `TRelationalConnector<Schema>` |
 | `TAnyDataSourceSchema` | Base type for all schema objects, shared across engines |
 
-`TRelationalConnector` is a Drizzle `PgDatabase` that **every** pg driver (`node-postgres`, `postgres-js`) satisfies. `TAnyDataSourceSchema` is `Record<string, any>`, defined in `packages/kernel/src/base/datasources/common/types.ts`.
+`TRelationalConnector` is a Drizzle `PgDatabase` that **every** pg driver (`node-postgres`, `postgres-js`) satisfies. `TAnyDataSourceSchema` is `Record<string, any>`, defined in `packages/kernel/src/datasources/common/types.ts`.
 
 ### `DataSourceDrivers`
 
-`Source ->` [`packages/kernel/src/base/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/datasources/common/types.ts)
+`Source ->` [`packages/kernel/src/datasources/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/datasources/common/types.ts)
 
 An identity-only const-class - the engine actually used is chosen by which driver **class** `@datasource({ driver })` names, not by this constant. `DataSourceDrivers` is read by nothing else in `src`; it never routes connector configuration.
 
@@ -653,7 +653,7 @@ The loop lives on `BaseRelationalDataSource.beginTransaction()`; only the BEGIN 
 The kernel declares the engine-neutral shape; the PostgreSQL branch narrows it with connection details.
 
 ```typescript
-// packages/kernel/src/base/datasources/common/types.ts - engine-neutral
+// packages/kernel/src/datasources/common/types.ts - engine-neutral
 interface ITransaction {
   isActive: boolean;
   commit(): Promise<void>;

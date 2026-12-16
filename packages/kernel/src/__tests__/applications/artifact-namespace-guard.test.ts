@@ -1,6 +1,6 @@
-import type { IApplicationInfo } from '@/base/applications/common';
-import { RestApplication } from '@/base/applications/rest';
-import { service } from '@/base/metadata';
+import type { IApplicationInfo } from '@/applications/common';
+import { RestApplication } from '@/applications/rest';
+import { service } from '@/decorators';
 import { BindingNamespaces } from '@/common/bindings';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';

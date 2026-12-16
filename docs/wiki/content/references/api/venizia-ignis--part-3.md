@@ -32,7 +32,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`
 
 ## `IServerInfoOptions`
 
@@ -90,7 +90,7 @@ export interface IServerRuntimeConfigs {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`
 
 ## `IServerTime`
 
@@ -171,7 +171,7 @@ export interface IShutdownSignalsOptions {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`
 
 ## `IUIConfig`
 
@@ -568,7 +568,7 @@ export declare class RequestFrameMiddleware {
 }
 ```
 
-Source: `packages/core-server/src/base/execution/request-frame.middleware.ts`
+Source: `packages/core-server/src/execution/request-frame.middleware.ts`
 
 ## `RequestTrackerComponent`
 
@@ -851,7 +851,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
 }
 ```
 
-Source: `packages/core-server/src/base/applications/server.ts`
+Source: `packages/core-server/src/applications/server.ts`
 
 ## `ServerBootSteps`
 
@@ -869,7 +869,7 @@ export declare class ServerBootSteps extends BootSteps {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/boot-steps.ts`
+Source: `packages/core-server/src/applications/boot-steps.ts`
 
 ## `ServerInfoBindingKeys`
 
@@ -1017,7 +1017,7 @@ export declare class ServerLoggerStartup {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/logger-startup.ts`
+Source: `packages/core-server/src/applications/common/logger-startup.ts`
 
 ## `ServiceAssertionSignerService`
 

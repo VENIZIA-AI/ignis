@@ -1,14 +1,14 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
 import { RouteConfigResolver } from '@venizia/ignis-kernel';
 import type { IAuthRouteConfig, TCrudRoutes } from '@venizia/ignis-kernel';
-import { model } from '@/base/metadata';
+import { model } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { SchemaTypes } from '@venizia/ignis-kernel';
 import { AuthenticateStrategy, AuthenticationModes } from '@venizia/ignis-kernel';

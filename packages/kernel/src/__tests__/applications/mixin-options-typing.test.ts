@@ -1,7 +1,7 @@
-import { AbstractDataSource } from '@/base/datasources';
-import { BaseComponent } from '@/base/components';
-import { BaseConfiguration } from '@/base/configurations';
-import type { IComponentMixin, IConfigurationMixin, IRepositoryMixin } from '@/base/mixins';
+import { AbstractDataSource } from '@/datasources';
+import { BaseComponent } from '@/components';
+import { BaseConfiguration } from '@/configurations';
+import type { IComponentMixin, IConfigurationMixin, IRepositoryMixin } from '@/mixins';
 import type { TMixinOpts } from '@/metadata';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';

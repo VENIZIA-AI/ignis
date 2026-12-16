@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { ServerLoggerStartup } from '@/base/applications/common';
+import { ServerLoggerStartup } from '@/applications/common';
 import { ConsoleLogger, LoggerFactory } from '@venizia/ignis-helpers/core';
 import { WinstonLogger } from '@venizia/ignis-helpers/winston';
 

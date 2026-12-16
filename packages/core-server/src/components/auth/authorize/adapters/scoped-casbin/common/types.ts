@@ -1,4 +1,4 @@
-import type { IdType } from '@/base';
+import type { IdType } from '@venizia/ignis-kernel';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 
 /** A parent-child edge between two domain tokens, in the `<Type>_<id>` form, as returned by `TResolveDomainEdgesFn`. */

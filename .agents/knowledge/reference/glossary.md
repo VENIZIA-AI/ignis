@@ -14,7 +14,7 @@ tags: [reference, glossary]
 
 Alphabetical lookup table. See [what is IGNIS](/overview/what-is-ignis.md) for the narrative version.
 
-**Application / BaseApplication** - `BaseApplication` in `packages/core-server/src/base/applications/base.ts`
+**Application / BaseApplication** - `BaseApplication` in `packages/core-server/src/applications/base.ts`
 extends `AbstractApplication` (itself a `Container`), a mixin-composed REST application. Its boot
 sequence is the ordered step list in [application lifecycle](/architecture/application-lifecycle.md):
 `initialize()` runs those steps, and `start()` calls `initialize()`, then `setupMiddlewares()`, before
@@ -39,7 +39,7 @@ container entry: its key, value/class, scope (`singleton`/`transient`), and tags
 `BindingNamespaces` in `packages/kernel/src/common/bindings.ts`, and
 [binding key namespaces](/conventions/binding-key-namespaces.md).
 
-**Component** - `BaseComponent` in `packages/kernel/src/base/components/base.ts`. A pluggable unit an
+**Component** - `BaseComponent` in `packages/kernel/src/components/base.ts`. A pluggable unit an
 application registers via `registerComponents()` to add cross-cutting behaviour (health checks,
 Swagger/API-reference, auth, mail, Socket.IO, static assets, request tracking). See
 [component model](/architecture/component-model.md).
@@ -62,14 +62,14 @@ kept so published `@venizia/ignis` sub-paths keep resolving. See [connectors](/p
 `OpenAPIHono` instance and registers routes typed via `@hono/zod-openapi`. See
 [controller system](/architecture/controller-system.md).
 
-**DataSource** - `AbstractDataSource` in `packages/kernel/src/base/datasources/abstract.ts`. An
+**DataSource** - `AbstractDataSource` in `packages/kernel/src/datasources/abstract.ts`. An
 engine-neutral, singleton connection-pool wrapper; concrete per-connector subclasses add the SQL or
 document-store specifics. See [datasource hierarchy](/architecture/datasource-hierarchy.md).
 
 **Filter** - The `{ where, order, limit, offset, skip, fields, include }` Zod schema family a
 repository's find methods accept, defined in `packages/filter/src/schemas/` (`@venizia/ignis-filter`,
 plain Zod so a browser can use it) and re-exported with OpenAPI metadata by
-`packages/kernel/src/base/repositories/query-schemas/index.ts` for server use. See
+`packages/kernel/src/repositories/query-schemas/index.ts` for server use. See
 [filter system](/architecture/filter-system.md).
 
 **Helper** - Any production-ready utility class under `packages/helpers/src/modules/` (Logger,
@@ -93,12 +93,12 @@ overwrite; everything outside such a region is never touched.
 
 **Mixin** - An interface contract (`IComponentMixin`, `IRepositoryMixin`, `IServiceMixin`,
 `IControllerMixin`, `IServerConfigMixin`, `IStaticServeMixin` in
-`packages/kernel/src/base/mixins/common/types.ts`) composed onto `BaseApplication` to add `component()`,
+`packages/kernel/src/mixins/common/types.ts`) composed onto `BaseApplication` to add `component()`,
 `repository()`, `service()`, `controller()` registration methods. The older `FieldsVisibilityMixin`
 and `DefaultFilterMixin` no longer exist - their behaviour was folded into the repository base
 classes directly. See [kernel](/packages/kernel.md).
 
-**Model** - An `AbstractEntity` subclass (`packages/kernel/src/base/models/base.ts`) pairing a name
+**Model** - An `AbstractEntity` subclass (`packages/kernel/src/models/base.ts`) pairing a name
 with a Drizzle or document schema via `getSchema()`, plus `@model` settings (`properties.hidden`,
 `query.filter`) read by the repository layer. See [kernel](/packages/kernel.md).
 
@@ -111,11 +111,11 @@ frontmattered markdown concept files, generated and gated by VULCAN's okf toolin
 (`vulcan okf`: `gen`, `check`, `coverage`, `viz`; the `make okf-*` targets). VULCAN's atlas
 (`vulcan atlas mcp`, `@venizia/vulcan-atlas` outside this repo) serves the same bundle over MCP.
 
-**Provider** - `BaseProvider<T>` in `packages/kernel/src/base/providers/base.ts`, implementing
+**Provider** - `BaseProvider<T>` in `packages/kernel/src/providers/base.ts`, implementing
 `IProvider<T>` - a class that produces a bound value (e.g. a middleware handler) rather than being
 injected directly. See [kernel](/packages/kernel.md).
 
-**Repository** - `AbstractRepository` in `packages/kernel/src/base/repositories/core/abstract.ts`, the
+**Repository** - `AbstractRepository` in `packages/kernel/src/repositories/core/abstract.ts`, the
 engine-neutral base. Each connector builds its own concrete chain on top (relational:
 `ReadableRelationalRepository` -> `PersistableRelationalRepository` -> `DefaultRelationalRepository`
 (renamed by a thin Postgres subclass, `DefaultCRUDRepository`) -> `SoftDeletableRelationalRepository`;
@@ -136,7 +136,7 @@ more Repositories; optional in the layered architecture. See
 [what is IGNIS](/overview/what-is-ignis.md).
 
 **Transaction** - An `ITransaction` obtained via a DataSource's `beginTransaction()`
-(`packages/kernel/src/base/datasources/abstract.ts`), passed through repository calls as
+(`packages/kernel/src/datasources/abstract.ts`), passed through repository calls as
 `options.transaction` and closed with `commit()` or `rollback()`. See
 [transactions](/architecture/transactions.md).
 

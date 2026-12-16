@@ -11,8 +11,8 @@ Every option, binding key, class, and method the Authorization component exposes
 **Files:**
 
 - [`packages/core-server/src/components/auth/authorize/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authorize) - component, providers, enforcers, adapters, models, middleware
-- [`packages/kernel/src/base/auth/base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts) - `AbstractAuthRegistry` (shared with Authentication)
-- [`packages/kernel/src/base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts) - `@model` populating `AUTHORIZATION_SUBJECT`
+- [`packages/kernel/src/auth/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/registry.ts) - `AbstractAuthRegistry` (shared with Authentication)
+- [`packages/kernel/src/decorators/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/persistents/model.ts) - `@model` populating `AUTHORIZATION_SUBJECT`
 - [`packages/kernel/src/helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts) - `models.authorize` queries
 
 ## Find what you need
@@ -217,7 +217,7 @@ classDiagram
 The contract sits in the kernel; the server-side wiring sits in `core-server`. Each package re-exports the other's half, so `@venizia/ignis` still resolves every name below.
 
 ```
-packages/kernel/src/base/auth/authorize/
+packages/kernel/src/auth/authorize/
 ├── builders/
 │   ├── grant.builder.ts           # GrantBuilder
 │   ├── permission.builder.ts      # AuthorizationPermissionBuilder + static objectMatch
@@ -311,7 +311,7 @@ class AuthorizeBindingKeys {
 
 `AuthorizeBindingKeys.enforcerOptions(name)` is called automatically by `AuthorizationEnforcerRegistry.register()` when `options` is provided; `CasbinAuthorizationEnforcer` injects its options from `AuthorizeBindingKeys.enforcerOptions('casbin')`.
 
-Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/common/constants/binding-keys.ts)
+Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/common/constants/binding-keys.ts)
 
 ## Option interfaces
 
@@ -472,7 +472,7 @@ interface IAuthorizationRequest<TAction = string, TResource = string> {
 }
 ```
 
-Source -> [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/common/types/request.ts)
+Source -> [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/common/types/request.ts)
 
 ## Constants
 
@@ -579,7 +579,7 @@ AuthModelColumns.buildPolicyDefinition({ idType: 'string', extraVariants: ['merc
 | `GUEST` | `'001_guest'` | 1 |
 | `UNKNOWN_USER` | `'000_unknown-user'` | 0 |
 
-Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/common/constants/authorization.ts)
+Source -> [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/common/constants/authorization.ts)
 
 ## CASBIN_RBAC_DOMAIN_SCOPED_MODEL
 
@@ -662,7 +662,7 @@ type TRegistryDescriptor<TItem> = { container: Container; targetClass: TClass<TI
 
 `AuthorizationEnforcerRegistry.getBindingPrefix()` returns `Authorization.ENFORCER` (`'authorization.enforcer'`).
 
-Source -> [`base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts)
+Source -> [`registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/registry.ts)
 
 ## AuthorizationEnforcerRegistry
 
@@ -752,7 +752,7 @@ async resolveEnforcer(opts: { name: string }): Promise<IAuthorizationEnforcer> {
 > [!NOTE]
 > `configure()` yields - it dynamic-imports casbin. Setting the flag only after the await meant a burst of first requests each saw an unconfigured enforcer and each built a full pool. Measured: 40 concurrent first requests produced 40 `configure()` calls and 640 enforcers. The entry is dropped on rejection, so a failed warmup does not poison every later request.
 
-Source -> [`enforcers/enforcer-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/enforcers/enforcer-registry.ts)
+Source -> [`enforcers/enforcer-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/enforcers/enforcer-registry.ts)
 
 ## IAuthorizationEnforcer interface
 
@@ -1183,7 +1183,7 @@ enforcer.addFunction('objectMatch', AuthorizationPermissionBuilder.objectMatch);
 | `objectMatch('Activation.findById', 'Activation')` | `true` | Dotted nesting - endpoint under subject |
 | `objectMatch('OrderItem', 'Order')` | `false`, unless a `resource_inherits` (`g4`) edge links them | Non-standard nesting always needs an explicit edge |
 
-Source -> [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/permission.builder.ts)
+Source -> [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/permission.builder.ts)
 
 ## AuthorizationProvider
 
@@ -1270,7 +1270,7 @@ await next();
 roles.map(r => typeof r === 'string' ? r : (r.identifier ?? r.name ?? String(r.id ?? '')));
 ```
 
-Source -> [`providers/authorization.provider.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/providers/authorization.provider.ts)
+Source -> [`providers/authorization.provider.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/providers/authorization.provider.ts)
 
 ## Standalone authorize() function
 
@@ -1283,7 +1283,7 @@ export const authorize = (opts: { spec: IAuthorizationSpec; enforcerName?: strin
 
 A module-level singleton `AuthorizationProvider`; the returned handler is a standard Hono `MiddlewareHandler`.
 
-Source -> [`middlewares/authorize.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/middlewares/authorize.middleware.ts)
+Source -> [`middlewares/authorize.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/middlewares/authorize.middleware.ts)
 
 ## AuthorizationRole
 
@@ -1309,7 +1309,7 @@ class AuthorizationRole implements IAuthorizationRole {
 interface IAuthorizationRole { readonly name: string; readonly priority: number; readonly identifier: string; }
 ```
 
-Source -> [`models/authorization-role.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/models/authorization-role.model.ts)
+Source -> [`models/authorization-role.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/models/authorization-role.model.ts)
 
 ## Policy and permission builders
 
@@ -1400,7 +1400,7 @@ class AuthorizationPermissionBuilder {
 }
 ```
 
-Source -> [`builders/policy.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/policy.builder.ts), [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/permission.builder.ts)
+Source -> [`builders/policy.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/policy.builder.ts), [`builders/permission.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/permission.builder.ts)
 
 ### GrantBuilder.planGrant
 
@@ -1441,7 +1441,7 @@ Throws (`getError`) on an invalid tier, an empty `ops`, or an `ops` entry absent
 
 Mirrors `ScopedCasbinAdapter.buildGrantLines`'s expansion: a planned custom row and the equivalent per-operation rows expand to identical casbin lines - see [Subset grants](#subset-grants-custom-rows).
 
-Source -> [`builders/grant.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authorize/builders/grant.builder.ts)
+Source -> [`builders/grant.builder.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authorize/builders/grant.builder.ts)
 
 ## Model-based authorization metadata
 
@@ -1482,7 +1482,7 @@ settings(opts: { format: 'array' }): Array<{ name: string; authorize: IModelAuth
 settings(opts: { format: 'record' }): Record<string, { authorize: IModelAuthorizeSettings; entry: IModelRegistryEntry }>;
 ```
 
-Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/persistents/model.ts), [`helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts)
+Source -> [`base/metadata/persistents/model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/persistents/model.ts), [`helpers/inversion/registries/model.registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/helpers/inversion/registries/model.registry.ts)
 
 ## Controller integration
 
@@ -1562,7 +1562,7 @@ type TRouteAuthConfig = { authenticate?: TRouteAuthenticateConfig; authorize?: T
 
 Applied identically to `count`, `find`, `findById`, `findOne`, `create`, `updateById`, `updateBy`, `deleteById`, `deleteBy`.
 
-Source -> [`base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/abstract.ts), [`base/controllers/grpc/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/controllers/grpc/abstract.ts), [`base/controllers/factory/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/factory/definition.ts)
+Source -> [`base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/rest/abstract.ts), [`base/controllers/grpc/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/controllers/grpc/abstract.ts), [`base/controllers/factory/definition.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/factory/definition.ts)
 
 ## Context variables
 

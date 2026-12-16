@@ -5,11 +5,11 @@ import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common'
 import { ControllerTransports, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { Hono } from 'hono';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { BaseApplication } from '@/base/applications';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
+import { BaseApplication } from '@/applications';
+import { BaseGrpcController } from '@/controllers/grpc/base';
 import { GrpcBindingKeys } from '@/components/controller/grpc';
-import { controller } from '@/base/metadata';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
+import { controller } from '@/metadata';
+import { RequestSpyMiddleware } from '@/middlewares/request-spy/request-spy.middleware';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

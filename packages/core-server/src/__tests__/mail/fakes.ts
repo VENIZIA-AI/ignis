@@ -4,7 +4,7 @@ import type {
   IMailTransport,
   IMailProcessorResult,
 } from '@/components/mail/common';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';

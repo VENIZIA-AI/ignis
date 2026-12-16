@@ -1,8 +1,8 @@
-import { ArtifactGroup } from '@/base/applications/artifact-group';
-import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { RestApplication } from '@/base/applications/rest';
-import { inject, injectable } from '@/base/metadata';
+import { ArtifactGroup } from '@/applications/artifact-group';
+import { ArtifactIndexHelper } from '@/applications/artifact-index';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { RestApplication } from '@/applications/rest';
+import { inject, injectable } from '@/decorators';
 import { ArtifactTypes, BindingKeys, BindingScopes } from '@/helpers/inversion';
 import { SingletonRealm } from '@/helpers/singleton-realm';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

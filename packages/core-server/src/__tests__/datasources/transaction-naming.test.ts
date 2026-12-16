@@ -1,7 +1,7 @@
 import { describe, test, expect } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import { model, repository } from '@/base/metadata';
+import { model, repository } from '@/metadata';
 import { type ITransaction } from '@venizia/ignis-kernel';
 import { type AbstractRepository } from '@venizia/ignis-kernel';
 import { type ICrudRepository, type IExtraOptions } from '@venizia/ignis-kernel';

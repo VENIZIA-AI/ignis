@@ -1,5 +1,5 @@
-import { AbstractDataSource } from '@/base/datasources';
-import { AbstractEntity } from '@/base/models';
+import { AbstractDataSource } from '@/datasources';
+import { AbstractEntity } from '@/models';
 import { MetadataRegistry } from '@/helpers/inversion';
 import { RelationBuilderRegistry } from '@/helpers/inversion/common/relation-builder.registry';
 import { HTTP } from '@venizia/ignis-helpers/common';

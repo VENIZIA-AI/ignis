@@ -2,7 +2,7 @@ import { describe, test, expect } from 'bun:test';
 import { AuthorizeComponent } from '@/components/auth/authorize/component';
 import { AuthorizeBindingKeys } from '@venizia/ignis-kernel';
 import type { IAuthorizeOptions } from '@venizia/ignis-kernel';
-import type { BaseApplication } from '@/base/applications/base';
+import type { BaseApplication } from '@/applications/base';
 import { ReadPermissionRegistry } from '@venizia/ignis-kernel';
 
 /** Exercises AuthorizeComponent.binding() directly via a fake application exposing only the two methods the component touches: `.get()` and `.bind().toValue()`. */

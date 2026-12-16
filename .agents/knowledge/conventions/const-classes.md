@@ -60,7 +60,7 @@ export class BindingNamespaces {
 export type TBindingNamespace = TConstValue<typeof BindingNamespaces>;
 ```
 
-`DataSourceDrivers` in `packages/kernel/src/base/datasources/common/types.ts` goes further: it
+`DataSourceDrivers` in `packages/kernel/src/datasources/common/types.ts` goes further: it
 derives runtime `Set`s from its own static fields for driver-family checks (`RELATIONAL_SCHEME_SET`,
 `SEARCH_SCHEME_SET`), which a string-literal union could never do:
 

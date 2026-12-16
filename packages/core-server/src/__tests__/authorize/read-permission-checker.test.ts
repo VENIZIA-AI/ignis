@@ -1,5 +1,5 @@
 import { AuthorizeReadChecker } from '@/components/auth/authorize/read-permission';
-import { ExecutionRunner } from '@/base/execution/runner';
+import { ExecutionRunner } from '@/execution/runner';
 import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
 import type { FilteredAdapter, Model } from 'casbin';

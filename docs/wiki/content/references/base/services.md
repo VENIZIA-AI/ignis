@@ -8,7 +8,7 @@ difficulty: beginner
 
 Technical reference for `BaseService` - the foundation for the business logic layer in IGNIS.
 
-**File:** `packages/kernel/src/base/services/base.ts`
+**File:** `packages/kernel/src/services/base.ts`
 
 ## Quick Reference
 
@@ -31,7 +31,7 @@ Technical reference for `BaseService` - the foundation for the business logic la
 Abstract class that all application services must extend.
 
 ```typescript
-// packages/kernel/src/base/services/base.ts
+// packages/kernel/src/services/base.ts
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import type { IService } from './common';
 
@@ -122,7 +122,7 @@ export class Application extends BaseApplication {
 `this.service(Ctor)` is implemented on the kernel's `RestApplication`, which `BaseApplication` extends:
 
 ```typescript
-// packages/kernel/src/base/applications/rest.ts
+// packages/kernel/src/applications/rest.ts
 service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
   return this.registerArtifact({
     target,

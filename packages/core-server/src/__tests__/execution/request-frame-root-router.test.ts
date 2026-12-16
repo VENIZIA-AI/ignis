@@ -1,5 +1,5 @@
-import { RequestFrameMiddleware } from '@/base/execution';
-import { useRequestContext } from '@/base/metadata/request-context';
+import { RequestFrameMiddleware } from '@/execution';
+import { useRequestContext } from '@/metadata/request-context';
 import { BaseApplication, BaseRestController, controller } from '@/index';
 import { ExecutionTestHarness } from '@/testing';
 import { Execution, ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';

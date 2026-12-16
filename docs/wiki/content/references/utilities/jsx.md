@@ -127,5 +127,5 @@ this.defineJSXRoute({
 
 **Files:**
 
-- [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts) - `OpenApiResponses.htmlContent`, `OpenApiResponses.htmlResponse`
-- [`packages/kernel/src/base/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/base.ts) - `defineJSXRoute`
+- [`packages/kernel/src/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/schemas.ts) - `OpenApiResponses.htmlContent`, `OpenApiResponses.htmlResponse`
+- [`packages/kernel/src/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/rest/base.ts) - `defineJSXRoute`

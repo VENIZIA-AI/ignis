@@ -5,7 +5,7 @@ import {
   RequestFilterParts,
   type IRequestFilterJudge,
   type IRequestFilterShape,
-} from '@/base/repositories/common/request-filter-guard';
+} from '@/repositories/common/request-filter-guard';
 
 /** A filter that comes from a request cannot name a hidden field in its where, order or include scopes. */
 

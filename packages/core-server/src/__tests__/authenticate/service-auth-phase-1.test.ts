@@ -8,7 +8,7 @@ import {
   type TAuthStrategy,
   type TContext,
 } from '@venizia/ignis-kernel';
-import { BaseRestController } from '@/base/controllers';
+import { BaseRestController } from '@/controllers';
 
 /**
  * The open strategy type, and the registry that is the only source of truth for a strategy name.

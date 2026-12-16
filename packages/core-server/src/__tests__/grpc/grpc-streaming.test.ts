@@ -15,9 +15,9 @@ import {
 } from '@venizia/ignis-kernel';
 import type { IApplicationInfo, IAuthenticationStrategy, TContext } from '@venizia/ignis-kernel';
 import type { HandlerContext } from '@connectrpc/connect';
-import { BaseApplication } from '@/base/applications';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { controller, useRequestContext } from '@/base/metadata';
+import { BaseApplication } from '@/applications';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import { controller, useRequestContext } from '@/metadata';
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
 const GreeterService = serviceDesc(

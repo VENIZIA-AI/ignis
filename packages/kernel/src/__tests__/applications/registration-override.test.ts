@@ -1,8 +1,8 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { BaseComponent } from '@/base/components';
-import { service } from '@/base/metadata';
-import type { TMixinOpts } from '@/base/mixins/common';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { BaseComponent } from '@/components';
+import { service } from '@/decorators';
+import type { TMixinOpts } from '@/mixins/common';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes, BindingValueTypes } from '@/helpers/inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

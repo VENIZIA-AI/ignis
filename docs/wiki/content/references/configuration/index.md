@@ -137,5 +137,5 @@ variables read straight off `process.env`.
 
 - [`packages/core-server/src/common/environments.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/common/environments.ts) - `EnvironmentKeys`
 - [`packages/helpers/src/modules/env/app-env.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/env/app-env.ts) - `AppEnvs`, `Environment`, `ApplicationEnvironment`
-- [`packages/core-server/src/base/applications/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/applications/base.ts) - `validateEnvs()`
-- [`packages/core-server/src/base/applications/server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/applications/server.ts) - host/port resolution
+- [`packages/core-server/src/applications/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/applications/base.ts) - `validateEnvs()`
+- [`packages/core-server/src/applications/server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/applications/server.ts) - host/port resolution
