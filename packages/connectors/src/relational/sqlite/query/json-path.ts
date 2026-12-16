@@ -46,9 +46,9 @@ export class SqliteJsonPathUtility {
   static toSqliteJsonPaths(opts: { path: string[] }): string[] {
     const { path } = opts;
 
-    const ambiguousCount = path.filter((part) =>
-      SqliteJsonPathUtility.isAmbiguousComponent({ part }),
-    ).length;
+    const ambiguousCount = path.filter((part) => {
+      return SqliteJsonPathUtility.isAmbiguousComponent({ part });
+    }).length;
 
     if (ambiguousCount > SqliteJsonPathUtility.MAX_AMBIGUOUS_COMPONENTS) {
       throw getError({
@@ -60,8 +60,12 @@ export class SqliteJsonPathUtility {
 
     for (const part of path) {
       literals = SqliteJsonPathUtility.isAmbiguousComponent({ part })
-        ? literals.flatMap((literal) => [`${literal}[${part}]`, `${literal}."${part}"`])
-        : literals.map((literal) => `${literal}."${part}"`);
+        ? literals.flatMap((literal) => {
+            return [`${literal}[${part}]`, `${literal}."${part}"`];
+          })
+        : literals.map((literal) => {
+            return `${literal}."${part}"`;
+          });
     }
 
     return literals;

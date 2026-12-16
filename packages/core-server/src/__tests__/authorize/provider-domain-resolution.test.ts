@@ -47,13 +47,23 @@ const createFullContext = (overrides?: {
   }
 
   return {
-    get: (key: string) => store.get(key),
-    set: (key: string, value: unknown) => store.set(key, value),
+    get: (key: string) => {
+      return store.get(key);
+    },
+    set: (key: string, value: unknown) => {
+      return store.set(key, value);
+    },
     req: {
       path: '/test',
-      param: (k: string) => overrides?.params?.[k],
-      header: (k: string) => overrides?.headers?.[k],
-      query: (k: string) => overrides?.query?.[k],
+      param: (k: string) => {
+        return overrides?.params?.[k];
+      },
+      header: (k: string) => {
+        return overrides?.headers?.[k];
+      },
+      query: (k: string) => {
+        return overrides?.query?.[k];
+      },
     },
     _store: store,
   };
@@ -164,7 +174,9 @@ describe('AuthorizationProvider — domain resolution block (lines 116-121, 149)
       spec: {
         action: 'read',
         resource: 'Order',
-        domain: () => ({ type: 'Organizer', id: '3' }),
+        domain: () => {
+          return { type: 'Organizer', id: '3' };
+        },
       },
       rules: [{ action: 'read', resource: 'Order', effect: 'allow' }],
       enforcer: CapturingEnforcer,
@@ -185,7 +197,11 @@ describe('AuthorizationProvider — domain resolution block (lines 116-121, 149)
   test('global options.domainResolver (no spec.domain) → resolved and used', async () => {
     const { middleware } = setup({
       spec: { action: 'read', resource: 'Order' },
-      options: { domainResolver: () => ({ type: 'Merchant', id: '9' }) },
+      options: {
+        domainResolver: () => {
+          return { type: 'Merchant', id: '9' };
+        },
+      },
       rules: [{ action: 'read', resource: 'Order', effect: 'allow' }],
       enforcer: CapturingEnforcer,
     });
@@ -320,11 +336,19 @@ describe('RequestDomainResolver.resolveRequestDomain — unknown `from` hits def
       },
       context: {
         req: {
-          param: () => undefined,
-          header: () => undefined,
-          query: () => undefined,
+          param: () => {
+            return undefined;
+          },
+          header: () => {
+            return undefined;
+          },
+          query: () => {
+            return undefined;
+          },
         },
-        get: () => undefined,
+        get: () => {
+          return undefined;
+        },
         // Stub only implements the accessors RequestDomainResolver.resolveRequestDomain reads, not the full Hono Context shape.
       } as any,
       options: undefined,
@@ -337,7 +361,11 @@ describe('ScopedCasbinAdapter — no-op write methods (lines 43-48)', () => {
   test('loadPolicy/savePolicy/addPolicy/removePolicy/removeFilteredPolicy are no-ops', async () => {
     // Cast required: ICasbinPolicySource.connector is the full drizzle node-postgres type, which a fixture implementing only `execute` cannot satisfy.
     const dataSource = {
-      connector: { execute: async () => ({ rows: [] }) },
+      connector: {
+        execute: async () => {
+          return { rows: [] };
+        },
+      },
     } as any;
     const adapter = new ScopedCasbinAdapter({
       dataSource,

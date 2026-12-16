@@ -9,7 +9,9 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 
 const BROKERS = (process.env.APP_ENV_KAFKA_BROKERS ?? '')
   .split(',')
-  .map((s) => s.trim())
+  .map((s) => {
+    return s.trim();
+  })
   .filter(Boolean);
 
 const SASL: SASLOptions | undefined =
@@ -35,21 +37,26 @@ if (!isLive) {
 
 // --- Shared helpers ---
 
-const baseConn = () => ({
-  clientId: CLIENT_ID,
-  bootstrapBrokers: BROKERS,
-  sasl: SASL,
-  connectTimeout: 15_000,
-  requestTimeout: 15_000,
-});
+const baseConn = () => {
+  return {
+    clientId: CLIENT_ID,
+    bootstrapBrokers: BROKERS,
+    sasl: SASL,
+    connectTimeout: 15_000,
+    requestTimeout: 15_000,
+  };
+};
 
-const withTimeout = <T>(p: Promise<T>, ms: number, label: string): Promise<T> =>
-  Promise.race([
+const withTimeout = <T>(p: Promise<T>, ms: number, label: string): Promise<T> => {
+  return Promise.race([
     p,
-    new Promise<T>((_resolve, reject) =>
-      setTimeout(() => reject(new Error(`TIMEOUT[${label}] ${ms}ms`)), ms),
-    ),
+    new Promise<T>((_resolve, reject) => {
+      return setTimeout(() => {
+        return reject(new Error(`TIMEOUT[${label}] ${ms}ms`));
+      }, ms);
+    }),
   ]);
+};
 
 /** Best-effort teardown: a failed or timed-out step is logged and swallowed, so it never masks the test result. */
 const settleQuietly = async (opts: {
@@ -298,8 +305,8 @@ describe('KafkaProducerHelper (live)', () => {
 const makeConsumer = (
   onMessage: KafkaConsumerHelper['onMessage'],
   extra?: Record<string, unknown>,
-): KafkaConsumerHelper =>
-  KafkaConsumerHelper.newInstance({
+): KafkaConsumerHelper => {
+  return KafkaConsumerHelper.newInstance({
     ...baseConn(),
     identifier: `it-consumer-${topicSeq}`,
     groupId: `ignis-it-grp-${RUN}-${topicSeq}`,
@@ -309,6 +316,7 @@ const makeConsumer = (
     onMessage,
     ...extra,
   });
+};
 
 describe('KafkaConsumerHelper (live)', () => {
   live(
@@ -318,10 +326,14 @@ describe('KafkaConsumerHelper (live)', () => {
       await createTopic(topic);
 
       const N = 5;
-      const values = Array.from({ length: N }, (_v, i) => `msg-${i}`);
+      const values = Array.from({ length: N }, (_v, i) => {
+        return `msg-${i}`;
+      });
       await withTimeout(
         producer.getProducer().send({
-          messages: values.map((value, i) => ({ topic, key: `k${i}`, value })),
+          messages: values.map((value, i) => {
+            return { topic, key: `k${i}`, value };
+          }),
         }),
         15_000,
         'produce-roundtrip',
@@ -515,7 +527,9 @@ describe('KafkaConsumerHelper (live)', () => {
           'second.start',
         );
         // Give it time to (not) redeliver.
-        await new Promise((resolve) => setTimeout(resolve, 6_000));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 6_000);
+        });
         expect(didRedeliver).toBe(false);
       } finally {
         await settleQuietly({ pending: second.close(), ms: 15_000, label: 'second.close' });
@@ -591,13 +605,21 @@ describe('KafkaConsumerHelper (live)', () => {
           25_000,
           'start',
         );
-        expect(() =>
-          consumer.startLagMonitoring({ topics: [topic], interval: 2_000 }),
-        ).not.toThrow();
-        expect(() => consumer.startLagMonitoring({ topics: [topic] })).not.toThrow(); // duplicate
-        await new Promise((resolve) => setTimeout(resolve, 3_000));
-        expect(() => consumer.stopLagMonitoring()).not.toThrow();
-        expect(() => consumer.stopLagMonitoring()).not.toThrow(); // duplicate
+        expect(() => {
+          return consumer.startLagMonitoring({ topics: [topic], interval: 2_000 });
+        }).not.toThrow();
+        expect(() => {
+          return consumer.startLagMonitoring({ topics: [topic] });
+        }).not.toThrow(); // duplicate
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 3_000);
+        });
+        expect(() => {
+          return consumer.stopLagMonitoring();
+        }).not.toThrow();
+        expect(() => {
+          return consumer.stopLagMonitoring();
+        }).not.toThrow(); // duplicate
       } finally {
         await settleQuietly({ pending: consumer.close(), ms: 15_000, label: 'consumer.close' });
       }
@@ -631,19 +653,27 @@ describe('KafkaConsumerHelper (live)', () => {
         );
 
         const client = consumer.getConsumer();
+
         // Per-stream listeners `MessagesStream` registers on the consumer are cleaned up by the stream's own `_destroy()` (triggered by destroy()), NOT by removeAllListeners(); with one stream active this is the steady-state max.
-        const liveCounts = () => ({
-          join: client.listenerCount('consumer:group:join'),
-          disc: client.listenerCount('client:broker:disconnect'),
-        });
+        const liveCounts = () => {
+          return {
+            join: client.listenerCount('consumer:group:join'),
+            disc: client.listenerCount('client:broker:disconnect'),
+          };
+        };
+
         const baseline = liveCounts();
 
         // Drive the real reconnect path - tear the stream down, then rebuild; the settle delay mirrors the real reconnectDelayMs and lets each stream's async _destroy() remove its per-stream consumer listeners.
         for (let i = 0; i < 6; i++) {
           consumer['destroyDeadStream']();
-          await new Promise((resolve) => setTimeout(resolve, 400));
+          await new Promise((resolve) => {
+            return setTimeout(resolve, 400);
+          });
           await consumer['attemptReconnect']({ attempt: i + 1, maxAttempts: 999, delayMs: 0 });
-          await new Promise((resolve) => setTimeout(resolve, 400));
+          await new Promise((resolve) => {
+            return setTimeout(resolve, 400);
+          });
         }
 
         // Steady state after cycling must return to the single-stream baseline - _destroy() reclaimed every old stream's listeners, no removeAllListeners needed.

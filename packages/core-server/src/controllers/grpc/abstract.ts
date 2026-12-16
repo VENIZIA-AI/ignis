@@ -119,8 +119,10 @@ export abstract class AbstractGrpcController<
 
       const authMw = authenticateFn({ strategies, mode });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the middleware is typed for Hono's `Context`; `TRouteContext` declares `json` and `req.valid` differently and is no subtype
-      mws.push((context, next) => authMw(context as any, next));
+      mws.push((context, next) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the middleware is typed for Hono's `Context`; `TRouteContext` declares `json` and `req.valid` differently and is no subtype
+        return authMw(context as any, next);
+      });
     }
 
     // Inject authorize middleware AFTER authenticate
@@ -131,8 +133,10 @@ export abstract class AbstractGrpcController<
 
       for (const spec of specs) {
         const authzMw = authorizeFn({ spec });
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the middleware is typed for Hono's `Context`; `TRouteContext` declares `json` and `req.valid` differently and is no subtype
-        mws.push((context, next) => authzMw(context as any, next));
+        mws.push((context, next) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the middleware is typed for Hono's `Context`; `TRouteContext` declares `json` and `req.valid` differently and is no subtype
+          return authzMw(context as any, next);
+        });
       }
     }
 

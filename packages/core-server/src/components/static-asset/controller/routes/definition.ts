@@ -91,8 +91,8 @@ export class StaticAssetDefinition {
   }
 }
 
-const objectNameParam = () =>
-  z.string().openapi({
+const objectNameParam = () => {
+  return z.string().openapi({
     param: {
       name: 'objectName',
       in: 'path',
@@ -100,6 +100,7 @@ const objectNameParam = () =>
     },
     example: 'photos/2024/photo.jpg',
   });
+};
 
 /** Where a route sits in the URL and which path params it carries. */
 export class StaticAssetPaths {

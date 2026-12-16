@@ -82,7 +82,9 @@ describe('pinned https keeps SNI and certificate verification', () => {
           },
         );
 
-        await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+        await new Promise<void>((resolve) => {
+          return server.listen(0, '127.0.0.1', resolve);
+        });
 
         try {
           const { port } = server.address() as { port: number };
@@ -112,12 +114,16 @@ describe('the environment proxy cannot undo the pin', () => {
     const proxy = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
-      fetch: () => new Response('via-proxy'),
+      fetch: () => {
+        return new Response('via-proxy');
+      },
     });
     const target = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
-      fetch: () => new Response('direct'),
+      fetch: () => {
+        return new Response('direct');
+      },
     });
 
     try {

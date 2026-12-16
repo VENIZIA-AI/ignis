@@ -14,11 +14,17 @@ import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
 
 /** A subclass with no Hono and no router: what a browser host extends. */
 class BrowserApplication extends ArtifactApplication {
-  readConfigs = () => this.configs;
+  readConfigs = () => {
+    return this.configs;
+  };
 
-  closeAll = () => this.closeDataSources();
+  closeAll = () => {
+    return this.closeDataSources();
+  };
 
-  readConfiguredArtifacts = () => this.registerConfiguredArtifacts();
+  readConfiguredArtifacts = () => {
+    return this.registerConfiguredArtifacts();
+  };
 
   readHooks = async (opts: { name: string; hook: () => TValueOrPromise<void> }) => {
     await this.runApplicationHook(opts);
@@ -38,14 +44,20 @@ class ProbeService {}
 @service({ scope: BindingScopes.SINGLETON })
 class SingletonService {}
 
-const build = (opts?: { config?: ConstructorParameters<typeof BrowserApplication>[0]['config'] }) =>
-  new BrowserApplication({ scope: BrowserApplication.name, config: opts?.config });
+const build = (opts?: {
+  config?: ConstructorParameters<typeof BrowserApplication>[0]['config'];
+}) => {
+  return new BrowserApplication({ scope: BrowserApplication.name, config: opts?.config });
+};
 
 const scopeOf = (opts: {
   application: BrowserApplication;
   key: string;
-}): TBindingScope | undefined =>
-  opts.application.getBinding({ key: BindingKeys.build<unknown>({ key: opts.key }) })?.getScope();
+}): TBindingScope | undefined => {
+  return opts.application
+    .getBinding({ key: BindingKeys.build<unknown>({ key: opts.key }) })
+    ?.getScope();
+};
 
 describe('ArtifactApplication - one registry, no router', () => {
   test('its metadata registry is the kernel one', () => {
@@ -116,7 +128,9 @@ describe('ArtifactApplication - the registration guards', () => {
     const application = build();
     application.service(ProbeService);
 
-    expect(() => application.service(ProbeService, { allowOverride: false })).toThrow(
+    expect(() => {
+      return application.service(ProbeService, { allowOverride: false });
+    }).toThrow(
       `[service] Binding key already registered: '${BindingNamespaces.SERVICE}.${ProbeService.name}'`,
     );
   });
@@ -129,7 +143,9 @@ describe('ArtifactApplication - the registration guards', () => {
     });
     application.service(ProbeService);
 
-    expect(() => application.service(ProbeService)).toThrow('Binding key already registered');
+    expect(() => {
+      return application.service(ProbeService);
+    }).toThrow('Binding key already registered');
   });
 
   test('a hand registration inside a hook throws when artifacts are configured and allowManual is false', async () => {
@@ -347,8 +363,9 @@ describe('ArtifactApplication - registration by index, with no router', () => {
     const listed = build({ config: { artifacts: { services: [SingletonService] } } });
     await listed.readConfiguredArtifacts();
 
-    const key = (name: string) =>
-      BindingKeys.build<unknown>({ key: `${BindingNamespaces.SERVICE}.${name}` });
+    const key = (name: string) => {
+      return BindingKeys.build<unknown>({ key: `${BindingNamespaces.SERVICE}.${name}` });
+    };
 
     expect(discovering.isBound({ key: key(SingletonService.name) })).toBe(true);
     expect(listed.isBound({ key: key(SingletonService.name) })).toBe(true);
@@ -356,10 +373,13 @@ describe('ArtifactApplication - registration by index, with no router', () => {
   });
 });
 
-const hotReload = (opts?: { on?: boolean }) =>
-  build({ config: { bootChecks: { allowHotReload: opts?.on ?? true } } });
+const hotReload = (opts?: { on?: boolean }) => {
+  return build({ config: { bootChecks: { allowHotReload: opts?.on ?? true } } });
+};
 
-const pin = (key: string) => ({ binding: { namespace: BindingNamespaces.SERVICE, key } });
+const pin = (key: string) => {
+  return { binding: { namespace: BindingNamespaces.SERVICE, key } };
+};
 
 /** What a hot reload does: the module is evaluated again, so the same declaration is a new class object. */
 const declareTwice = () => {
@@ -380,15 +400,17 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
     const [first, second] = declareTwice();
     application.service(first, { allowOverride: false });
 
-    expect(() => application.service(second, { allowOverride: false })).toThrow(
-      'Binding key already registered',
-    );
+    expect(() => {
+      return application.service(second, { allowOverride: false });
+    }).toThrow('Binding key already registered');
 
     class PinnedA {}
     class PinnedB {}
     application.service(PinnedA, pin('Shared'));
 
-    expect(() => application.service(PinnedB, pin('Shared'))).not.toThrow();
+    expect(() => {
+      return application.service(PinnedB, pin('Shared'));
+    }).not.toThrow();
   });
 
   test('on: the same declaration again, even as a new class object and with allowOverride false, does not throw', () => {
@@ -396,8 +418,12 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
     const [first, second] = declareTwice();
     application.service(first, { allowOverride: false });
 
-    expect(() => application.service(second, { allowOverride: false })).not.toThrow();
-    expect(() => application.service(second, { allowOverride: false })).not.toThrow();
+    expect(() => {
+      return application.service(second, { allowOverride: false });
+    }).not.toThrow();
+    expect(() => {
+      return application.service(second, { allowOverride: false });
+    }).not.toThrow();
   });
 
   test('on: a different class on the same key throws when at least one of the two pinned it', () => {
@@ -409,19 +435,25 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
     const pinnedAgainstPinned = hotReload();
     pinnedAgainstPinned.service(PinnedOne, pin(key));
 
-    expect(() => pinnedAgainstPinned.service(PinnedTwo, pin(key))).toThrow(
+    expect(() => {
+      return pinnedAgainstPinned.service(PinnedTwo, pin(key));
+    }).toThrow(
       `'${PinnedTwo.name}' and '${PinnedOne.name}' both end on '${BindingNamespaces.SERVICE}.${key}'`,
     );
 
     const derivedThenPinned = hotReload();
     derivedThenPinned.service(DerivedOne);
 
-    expect(() => derivedThenPinned.service(PinnedTwo, pin(DerivedOne.name))).toThrow('both end on');
+    expect(() => {
+      return derivedThenPinned.service(PinnedTwo, pin(DerivedOne.name));
+    }).toThrow('both end on');
 
     const pinnedThenDerived = hotReload();
     pinnedThenDerived.service(PinnedOne, pin(DerivedOne.name));
 
-    expect(() => pinnedThenDerived.service(DerivedOne)).toThrow('both end on');
+    expect(() => {
+      return pinnedThenDerived.service(DerivedOne);
+    }).toThrow('both end on');
   });
 
   test('on: a subclass pinning its parent key is the override pattern and does not throw', () => {
@@ -430,7 +462,9 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
     const application = hotReload();
     application.service(Parent, pin('Shared'));
 
-    expect(() => application.service(Child, pin('Shared'))).not.toThrow();
+    expect(() => {
+      return application.service(Child, pin('Shared'));
+    }).not.toThrow();
   });
 
   test('on: a decorated child and its decorated parent, each under its own class-name key, register together', async () => {

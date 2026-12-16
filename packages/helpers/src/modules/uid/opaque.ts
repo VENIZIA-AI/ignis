@@ -247,7 +247,11 @@ export class OpaqueUidHelper extends BaseHelper {
           : alphabet;
 
     const removed = new Set(exclude);
-    const resolved = [...new Set(folded)].filter((character) => !removed.has(character)).join('');
+    const resolved = [...new Set(folded)]
+      .filter((character) => {
+        return !removed.has(character);
+      })
+      .join('');
 
     if (resolved.length < MIN_UID_ALPHABET_SIZE) {
       throw getError({

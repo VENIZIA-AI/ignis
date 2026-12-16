@@ -16,7 +16,9 @@ describe('AuthorizationActions.CUSTOM', () => {
   });
 
   it('is absent from the action lattice - it is a grant mode, not an action', () => {
-    const members = AuthorizationActions.LATTICE.flatMap((edge) => [edge.child, edge.parent]);
+    const members = AuthorizationActions.LATTICE.flatMap((edge) => {
+      return [edge.child, edge.parent];
+    });
     expect(members).not.toContain('custom');
   });
 });
@@ -385,25 +387,25 @@ describe('GrantBuilder.planGrant - tier intent', () => {
   });
 
   it('rejects a tier that is not read, write, execute or manage', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { tier: 'create' },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 
   it('rejects the custom sentinel as a tier - it is an encoding marker, not an intent', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { tier: AuthorizationActions.CUSTOM },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 });
 
@@ -504,8 +506,18 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: CATALOG,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['read', 'write']);
-    expect(rows.some((row) => row.action === 'custom')).toBe(false);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['read', 'write']);
+    expect(
+      rows.some((row) => {
+        return row.action === 'custom';
+      }),
+    ).toBe(false);
   });
 
   it('emits a tier row plus a custom row for the uncovered remainder', () => {
@@ -531,7 +543,13 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: CATALOG,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['execute', 'read']);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['execute', 'read']);
   });
 
   it('does NOT collapse a partially covered tier - three of four read ops stays custom', () => {
@@ -581,15 +599,29 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: memoCatalog,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['read', 'write']);
-    expect(rows.some((row) => row.action === 'manage')).toBe(false);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['read', 'write']);
+    expect(
+      rows.some((row) => {
+        return row.action === 'manage';
+      }),
+    ).toBe(false);
   });
 
   it('collapses the 9 default CRUD ops into read+write, not manage, when there is no custom op', () => {
-    const widgetCatalog = CATALOG.filter(
-      (entry) => entry.subject === 'Order' && entry.method !== 'export',
-    ).map((entry) => ({ ...entry, subject: 'Widget' }));
-    const widgetOps = widgetCatalog.map((entry) => entry.method);
+    const widgetCatalog = CATALOG.filter((entry) => {
+      return entry.subject === 'Order' && entry.method !== 'export';
+    }).map((entry) => {
+      return { ...entry, subject: 'Widget' };
+    });
+    const widgetOps = widgetCatalog.map((entry) => {
+      return entry.method;
+    });
 
     const rows = grantBuilder.planGrant({
       subject: SUBJECT,
@@ -598,8 +630,18 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: widgetCatalog,
     });
 
-    expect(rows.map((row) => row.action).sort()).toEqual(['read', 'write']);
-    expect(rows.some((row) => row.action === 'manage')).toBe(false);
+    expect(
+      rows
+        .map((row) => {
+          return row.action;
+        })
+        .sort(),
+    ).toEqual(['read', 'write']);
+    expect(
+      rows.some((row) => {
+        return row.action === 'manage';
+      }),
+    ).toBe(false);
   });
 
   it('still collapses into one manage row when the subject spans all three narrow tiers', () => {
@@ -628,10 +670,20 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
       catalog: oddCatalog,
     });
 
-    expect(rows.some((row) => row.action === 'manage')).toBe(false);
-    expect(rows.some((row) => row.action === 'read')).toBe(true);
     expect(
-      rows.some((row) => row.action === 'archive-only' && row.targetId === 'Gadget.archive'),
+      rows.some((row) => {
+        return row.action === 'manage';
+      }),
+    ).toBe(false);
+    expect(
+      rows.some((row) => {
+        return row.action === 'read';
+      }),
+    ).toBe(true);
+    expect(
+      rows.some((row) => {
+        return row.action === 'archive-only' && row.targetId === 'Gadget.archive';
+      }),
     ).toBe(true);
   });
 
@@ -672,42 +724,52 @@ describe('GrantBuilder.planGrant - tier collapsing', () => {
     });
 
     expect(rows.length).toBe(2);
-    expect(rows.map((row) => row.targetId)).toEqual(['Order.find', 'Order.create']);
-    expect(rows.map((row) => row.action)).toEqual(['read', 'create']);
+    expect(
+      rows.map((row) => {
+        return row.targetId;
+      }),
+    ).toEqual(['Order.find', 'Order.create']);
+    expect(
+      rows.map((row) => {
+        return row.action;
+      }),
+    ).toEqual(['read', 'create']);
   });
 
   it('throws on an op absent from the catalog for this resource subject', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { ops: ['find', 'explode'] },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 
   it('throws on an op belonging to a different subject', () => {
     // `find` is genuinely in the catalog, just not under RESOURCE's subject ('Order'), so this proves the cross-subject filter rejects it rather than an empty-catalog fallback.
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { ops: ['find'] },
-        catalog: CATALOG.filter((entry) => entry.subject === 'Invoice'),
-      }),
-    ).toThrow();
+        catalog: CATALOG.filter((entry) => {
+          return entry.subject === 'Invoice';
+        }),
+      });
+    }).toThrow();
   });
 
   it('throws on an empty ops list', () => {
-    expect(() =>
-      grantBuilder.planGrant({
+    expect(() => {
+      return grantBuilder.planGrant({
         subject: SUBJECT,
         resource: RESOURCE,
         intent: { ops: [] },
         catalog: CATALOG,
-      }),
-    ).toThrow();
+      });
+    }).toThrow();
   });
 });
 

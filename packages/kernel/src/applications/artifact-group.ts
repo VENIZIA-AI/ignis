@@ -63,12 +63,18 @@ export class ArtifactGroup implements IArtifactGroup {
     categories: ReadonlyArray<keyof IArtifactIndex>;
   }): ArtifactGroup {
     const { group, categories } = opts;
-    const slice = (index: IArtifactIndex): IArtifactIndex =>
-      Object.fromEntries(
+
+    const slice = (index: IArtifactIndex): IArtifactIndex => {
+      return Object.fromEntries(
         categories
-          .filter((category) => index[category] !== undefined)
-          .map((category) => [category, index[category]]),
+          .filter((category) => {
+            return index[category] !== undefined;
+          })
+          .map((category) => {
+            return [category, index[category]];
+          }),
       );
+    };
 
     return new ArtifactGroup({
       folder: group.folder,
@@ -163,7 +169,9 @@ export class ArtifactGroup implements IArtifactGroup {
   private static holder(): { resolve: TGroupResolver | undefined } {
     return SingletonRealm.resolve({
       key: ArtifactGroup.SINGLETON_REALM_KEY,
-      create: () => ({ resolve: undefined }),
+      create: () => {
+        return { resolve: undefined };
+      },
     });
   }
 

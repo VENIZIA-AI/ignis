@@ -20,9 +20,9 @@ export class UuidNamespaces {
 }
 
 /** 256 pre-rendered octets: formatting a byte as hex costs more than producing it does. */
-export const UUID_HEX_OCTETS = Array.from({ length: 256 }, (_, value) =>
-  (value + 0x100).toString(16).slice(1),
-);
+export const UUID_HEX_OCTETS = Array.from({ length: 256 }, (_, value) => {
+  return (value + 0x100).toString(16).slice(1);
+});
 
 /**
  * Lowercase, version 1-8, RFC variant. The all-zero nil id and the all-one max id fail it on

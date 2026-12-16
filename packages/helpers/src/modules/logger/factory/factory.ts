@@ -193,7 +193,11 @@ export class LoggerFactory {
   }
 
   static getLogger(scopes: string[]): ILogger {
-    const scope = scopes.filter((part) => part.length > 0).join('-');
+    const scope = scopes
+      .filter((part) => {
+        return part.length > 0;
+      })
+      .join('-');
     let cached = this.cache.get(scope);
 
     if (!cached) {

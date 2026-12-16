@@ -60,7 +60,9 @@ describe('socket.io on Bun, the server started inside a system run', () => {
           });
           io.on('connection', (socket) => {
             record('connection');
-            socket.on('chat', () => record('socket.on'));
+            socket.on('chat', () => {
+              return record('socket.on');
+            });
             socket.on('disconnect', () => {
               record('disconnect');
               done.resolve();
@@ -84,7 +86,9 @@ describe('socket.io on Bun, the server started inside a system run', () => {
       });
       client.on('connect', () => {
         client.emit('chat', 'hello');
-        setTimeout(() => client.disconnect(), 100);
+        setTimeout(() => {
+          return client.disconnect();
+        }, 100);
       });
       await done.promise;
       await started.server.stop(true);

@@ -50,7 +50,13 @@ describe('HttpResponseReader.readText', () => {
 
 describe('an empty body with a schema is still a FetchSchemaError, capped or not', () => {
   test('uncapped and capped', async () => {
-    const server = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response(null) });
+    const server = Bun.serve({
+      port: 0,
+      hostname: '127.0.0.1',
+      fetch: () => {
+        return new Response(null);
+      },
+    });
     const url = `http://127.0.0.1:${server.port}/`;
     const fetcher = new NativeFetcher({ name: 'n' });
 

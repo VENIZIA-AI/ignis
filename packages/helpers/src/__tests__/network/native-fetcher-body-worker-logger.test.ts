@@ -155,9 +155,12 @@ describe('NativeFetcher - logging', () => {
     captureRequest();
     const lines: string[] = [];
     const logger = {
-      debug: (message: string, ...args: unknown[]) =>
-        lines.push(`${message} ${JSON.stringify(args)}`),
-      info: () => undefined,
+      debug: (message: string, ...args: unknown[]) => {
+        return lines.push(`${message} ${JSON.stringify(args)}`);
+      },
+      info: () => {
+        return undefined;
+      },
     };
 
     await buildFetcher().post(
@@ -179,8 +182,12 @@ describe('NativeFetcher - logging', () => {
     captureRequest();
     const lines: string[] = [];
     const logger = {
-      debug: (_message: string, ...args: unknown[]) => lines.push(JSON.stringify(args)),
-      info: () => undefined,
+      debug: (_message: string, ...args: unknown[]) => {
+        return lines.push(JSON.stringify(args));
+      },
+      info: () => {
+        return undefined;
+      },
     };
 
     // A header no key list would know: its value stays out because no value is written at all.
@@ -197,7 +204,11 @@ describe('NativeFetcher - logging', () => {
     captureRequest();
     let resolved = 0;
     const lines: Array<string> = [];
-    const record = (message: string) => lines.push(message);
+
+    const record = (message: string) => {
+      return lines.push(message);
+    };
+
     LoggerFactory.use({
       provider: {
         get: () => {
@@ -209,7 +220,9 @@ describe('NativeFetcher - logging', () => {
             warn: record,
             error: record,
             emerg: record,
-            log: (_level, message) => record(message),
+            log: (_level, message) => {
+              return record(message);
+            },
             for: () => {
               throw new Error('a request must not derive a logger');
             },

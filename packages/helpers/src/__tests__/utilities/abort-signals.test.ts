@@ -22,7 +22,9 @@ const usePath = (path: (typeof PATHS)[number]) => {
   });
 };
 
-const pair = () => [new AbortController(), new AbortController()] as const;
+const pair = () => {
+  return [new AbortController(), new AbortController()] as const;
+};
 
 describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
   usePath(path);
@@ -107,7 +109,9 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
   test('keeps its reason when its own listener aborts another input', () => {
     const [first, second] = pair();
     const result = AbortSignals.any({ signals: [first.signal, second.signal] });
-    result.addEventListener('abort', () => second.abort('from the handler'));
+    result.addEventListener('abort', () => {
+      return second.abort('from the handler');
+    });
 
     first.abort('first');
 
@@ -131,7 +135,9 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('aborts although an earlier listener of the input stops the event', () => {
     const input = new AbortController();
-    input.signal.addEventListener('abort', (event) => event.stopImmediatePropagation());
+    input.signal.addEventListener('abort', (event) => {
+      return event.stopImmediatePropagation();
+    });
     const result = AbortSignals.any({ signals: [input.signal] });
 
     input.abort('stopped');
@@ -164,9 +170,9 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('aborts by a timeout that only the result still refers to, also after a collection', async () => {
     const caller = new AbortController();
-    const results = Array.from({ length: 200 }, () =>
-      AbortSignals.any({ signals: [caller.signal, AbortSignal.timeout(60)] }),
-    );
+    const results = Array.from({ length: 200 }, () => {
+      return AbortSignals.any({ signals: [caller.signal, AbortSignal.timeout(60)] });
+    });
 
     for (let round = 0; round < 5; round += 1) {
       Bun.gc(true);
@@ -175,7 +181,11 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
     await Bun.sleep(80);
 
-    expect(results.filter((result) => result.reason?.name === 'TimeoutError')).toHaveLength(200);
+    expect(
+      results.filter((result) => {
+        return result.reason?.name === 'TimeoutError';
+      }),
+    ).toHaveLength(200);
   });
 
   test.each(['a live caller', 'a caller nothing refers to', 'no caller'])(
@@ -183,9 +193,24 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
     async (shape) => {
       const live = new AbortController();
       const callers = new Map<string, () => AbortSignal[]>([
-        ['a live caller', () => [live.signal]],
-        ['a caller nothing refers to', () => [new AbortController().signal]],
-        ['no caller', () => []],
+        [
+          'a live caller',
+          () => {
+            return [live.signal];
+          },
+        ],
+        [
+          'a caller nothing refers to',
+          () => {
+            return [new AbortController().signal];
+          },
+        ],
+        [
+          'no caller',
+          () => {
+            return [];
+          },
+        ],
       ]);
       let heard = 0;
 

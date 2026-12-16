@@ -5,7 +5,11 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => {
+  return new Promise<void>((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /**
  * SQLite's write-transaction verb: it takes the write lock
@@ -16,21 +20,41 @@ const BEGIN = 'BEGIN IMMEDIATE';
 describe('LibSqlDriver - constructor guard', () => {
   test('rejects a `bun:sqlite`-shaped Database', () => {
     const databaseShaped = {
-      prepare: () => undefined,
-      exec: () => undefined,
-      query: () => undefined,
-      close: () => undefined,
+      prepare: () => {
+        return undefined;
+      },
+      exec: () => {
+        return undefined;
+      },
+      query: () => {
+        return undefined;
+      },
+      close: () => {
+        return undefined;
+      },
     };
 
-    expect(() => Reflect.construct(LibSqlDriver, [{ client: databaseShaped }])).toThrow(
-      /Expected an `@libsql\/client` Client/,
-    );
+    expect(() => {
+      return Reflect.construct(LibSqlDriver, [{ client: databaseShaped }]);
+    }).toThrow(/Expected an `@libsql\/client` Client/);
   });
 
   test('rejects a `pg.Pool`-shaped object', () => {
-    const poolShaped = { connect: () => undefined, query: () => undefined, end: () => undefined };
+    const poolShaped = {
+      connect: () => {
+        return undefined;
+      },
+      query: () => {
+        return undefined;
+      },
+      end: () => {
+        return undefined;
+      },
+    };
 
-    expect(() => Reflect.construct(LibSqlDriver, [{ client: poolShaped }])).toThrow(/LibSqlDriver/);
+    expect(() => {
+      return Reflect.construct(LibSqlDriver, [{ client: poolShaped }]);
+    }).toThrow(/LibSqlDriver/);
   });
 });
 
@@ -70,7 +94,11 @@ describe('LibSqlDriver - against a real in-memory libsql database', () => {
       insert: 3,
       commit: 0,
     });
-    expect(rows.map((row) => row['id'])).toEqual([1, 2, 3]);
+    expect(
+      rows.map((row) => {
+        return row['id'];
+      }),
+    ).toEqual([1, 2, 3]);
   });
 
   test('a rolled-back transaction really rolls back', async () => {

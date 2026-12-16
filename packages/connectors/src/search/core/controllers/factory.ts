@@ -161,10 +161,11 @@ export class SearchControllerFactory extends BaseHelper {
   }) {
     const { allowedModes, isRawAllowed, shape = {}, tuning, isQueryBySettable } = opts;
     const [keyword, semantic, hybrid, raw] = SearchInputSchema.options;
-    const taken = Object.keys(shape).filter(
-      (key) =>
-        key in keyword.shape || key in semantic.shape || key in hybrid.shape || key in raw.shape,
-    );
+    const taken = Object.keys(shape).filter((key) => {
+      return (
+        key in keyword.shape || key in semantic.shape || key in hybrid.shape || key in raw.shape
+      );
+    });
 
     if (taken.length > 0) {
       throw getError({
@@ -177,7 +178,11 @@ export class SearchControllerFactory extends BaseHelper {
         ? {
             engineParams: z
               .strictObject(
-                Object.fromEntries(tuning.map((name) => [name, z.unknown().optional()])),
+                Object.fromEntries(
+                  tuning.map((name) => {
+                    return [name, z.unknown().optional()];
+                  }),
+                ),
               )
               .optional()
               .describe('Tuning knobs this route allows a client to set'),
@@ -206,7 +211,9 @@ export class SearchControllerFactory extends BaseHelper {
           : hybrid,
     };
     const members = [
-      ...allowedModes.map((mode) => friendly[mode]),
+      ...allowedModes.map((mode) => {
+        return friendly[mode];
+      }),
       ...(isRawAllowed
         ? [Object.keys(shape).length > 0 ? raw.extend(shape).describe(raw.description ?? '') : raw]
         : []),
@@ -402,14 +409,18 @@ export class SearchControllerFactory extends BaseHelper {
         if (resolved.isSearchOn) {
           this.defineRoute({
             configs: routeDefinitions.SEARCH,
-            handler: async (context) => this.search({ context }),
+            handler: async (context) => {
+              return this.search({ context });
+            },
           });
         }
 
         if (resolved.isMultiSearchOn) {
           this.defineRoute({
             configs: routeDefinitions.MULTI_SEARCH,
-            handler: async (context) => this.multiSearch({ context }),
+            handler: async (context) => {
+              return this.multiSearch({ context });
+            },
           });
         }
       }

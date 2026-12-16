@@ -71,9 +71,9 @@ class UrlGuardRoute implements IFetchGuardRoute {
  */
 export class UrlGuard {
   static createRoute(opts: { policy: IUrlSafetyPolicy }): IFetchGuardRoute {
-    return new UrlGuardRoute(opts.policy, (resolveOpts) =>
-      UrlGuard.resolvePublicAddresses(resolveOpts),
-    );
+    return new UrlGuardRoute(opts.policy, (resolveOpts) => {
+      return UrlGuard.resolvePublicAddresses(resolveOpts);
+    });
   }
 
   /**
@@ -113,11 +113,11 @@ export class UrlGuard {
     }
 
     const isLiteral = UrlPolicy.isLiteralHost({ hostname });
-    const offender = addresses.find((entry) =>
-      trusted
+    const offender = addresses.find((entry) => {
+      return trusted
         ? !isLiteral && UrlPolicy.isMetadataAddress({ address: entry.address })
-        : UrlPolicy.isNonPublicAddress({ address: entry.address }),
-    );
+        : UrlPolicy.isNonPublicAddress({ address: entry.address });
+    });
 
     if (offender) {
       throw getError({
@@ -126,7 +126,9 @@ export class UrlGuard {
       });
     }
 
-    return addresses.map((entry) => entry.address);
+    return addresses.map((entry) => {
+      return entry.address;
+    });
   }
 
   /**
@@ -169,7 +171,11 @@ export class UrlGuard {
     signal.throwIfAborted();
 
     const aborted = Promise.withResolvers<never>();
-    const onAbort = () => aborted.reject(signal.reason);
+
+    const onAbort = () => {
+      return aborted.reject(signal.reason);
+    };
+
     signal.addEventListener('abort', onAbort, { once: true });
 
     try {
@@ -181,7 +187,9 @@ export class UrlGuard {
       // The lookup that lost keeps running; its late answer or error must not surface as an unhandled rejection. Nothing
       // is left to report: the caller already got the deadline's error.
       // eslint-disable-next-line @venizia/no-silent-catch -- the work lost the race; its outcome is irrelevant by now
-      work.catch(() => undefined);
+      work.catch(() => {
+        return undefined;
+      });
     }
   }
 }

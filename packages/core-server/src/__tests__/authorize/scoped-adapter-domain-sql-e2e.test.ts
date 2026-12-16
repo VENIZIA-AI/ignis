@@ -23,13 +23,15 @@ import type {
 
 const dialect = new PgDialect();
 
-const entities = (): IScopedCasbinEntities => ({
-  policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
-  permission: { tableName: 'Permission', schemaName: 'identity' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant', 'Organizer'],
-  softDelete: { use: false },
-});
+const entities = (): IScopedCasbinEntities => {
+  return {
+    policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
+    permission: { tableName: 'Permission', schemaName: 'identity' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant', 'Organizer'],
+    softDelete: { use: false },
+  };
+};
 
 describe('ScopedCasbinAdapter domain token, built in SQL from the stored pair', () => {
   let db: PGlite;
@@ -71,7 +73,9 @@ describe('ScopedCasbinAdapter domain token, built in SQL from the stored pair', 
       principal: { type: 'User', id: 'u1' },
     });
 
-    return rows.map((row) => row.domain ?? null);
+    return rows.map((row) => {
+      return row.domain ?? null;
+    });
   };
 
   beforeAll(async () => {

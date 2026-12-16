@@ -43,8 +43,9 @@ const stubResponses = (responses: Response[]): { calls: string[] } => {
   return { calls };
 };
 
-const redirectTo = (location: string): Response =>
-  new Response(null, { status: 302, headers: { location } });
+const redirectTo = (location: string): Response => {
+  return new Response(null, { status: 302, headers: { location } });
+};
 
 describe('NativeFetcher with a guard - the redirect walk', () => {
   test('follows a redirect and returns the final response', async () => {
@@ -256,8 +257,8 @@ describe('NativeFetcher with a guard - a typed error for an answer it does not r
 
 describe('NativeFetcher with a guard - the caller signal', () => {
   const neverAnswering = () => {
-    globalThis.fetch = ((_input: unknown, init?: RequestInit) =>
-      new Promise((_resolve, reject) => {
+    globalThis.fetch = ((_input: unknown, init?: RequestInit) => {
+      return new Promise((_resolve, reject) => {
         const signal = init?.signal as AbortSignal;
 
         if (signal.aborted) {
@@ -266,8 +267,15 @@ describe('NativeFetcher with a guard - the caller signal', () => {
           return;
         }
 
-        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
-      })) as typeof fetch;
+        signal.addEventListener(
+          'abort',
+          () => {
+            return reject(signal.reason);
+          },
+          { once: true },
+        );
+      });
+    }) as typeof fetch;
   };
 
   test('a caller abort rejects with the caller reason, not a timeout', async () => {
@@ -341,10 +349,12 @@ describe('NativeFetcher with a guard - the caller signal', () => {
 });
 
 describe('NativeFetcher with a guard - trusted origins', () => {
-  const trusted = (...origins: string[]) => ({
-    allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS],
-    hosts: { trusted: origins as never },
-  });
+  const trusted = (...origins: string[]) => {
+    return {
+      allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS],
+      hosts: { trusted: origins as never },
+    };
+  };
 
   test('a trusted private origin is reached, and its answer returned, whatever allowedSchemes says', async () => {
     const { calls } = stubResponses([new Response('secret-key')]);

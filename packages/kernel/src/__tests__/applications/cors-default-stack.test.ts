@@ -47,8 +47,8 @@ const WITH_CORS = {
 const postOverLimit = (opts: {
   server: Awaited<ReturnType<typeof buildServer>>;
   origin?: string;
-}) =>
-  opts.server.request('/echo', {
+}) => {
+  return opts.server.request('/echo', {
     method: 'POST',
     headers: {
       'content-type': 'text/plain',
@@ -57,6 +57,7 @@ const postOverLimit = (opts: {
     },
     body: BODY,
   });
+};
 
 describe('configs.middlewares.cors - installed first in the default stack', () => {
   test('a cross-origin request over the body limit gets 413 with Access-Control-Allow-Origin', async () => {
@@ -154,7 +155,12 @@ describe('configs.middlewares.cors - installed first in the default stack', () =
     });
     const fn = await buildServer({
       middlewares: {
-        cors: { enable: true, origin: (origin: string) => (origin === ORIGIN ? origin : null) },
+        cors: {
+          enable: true,
+          origin: (origin: string) => {
+            return origin === ORIGIN ? origin : null;
+          },
+        },
       },
     });
 

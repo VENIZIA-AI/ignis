@@ -16,8 +16,8 @@ export const createFetchGuarded = (opts: { engine: IFetchGuard }) => {
     headers?: Record<string, string>;
     body?: string | Uint8Array;
     signal?: AbortSignal;
-  }) =>
-    new NativeFetcher({ name: 'guarded-test', guardEngine: opts.engine }).send({
+  }) => {
+    return new NativeFetcher({ name: 'guarded-test', guardEngine: opts.engine }).send({
       url: call.url,
       method: call.method,
       headers: call.headers,
@@ -26,4 +26,5 @@ export const createFetchGuarded = (opts: { engine: IFetchGuard }) => {
       guard: call.policy ?? {},
       // The tests read the answer whatever its status: the typed error is what they assert on, so keep the default.
     });
+  };
 };

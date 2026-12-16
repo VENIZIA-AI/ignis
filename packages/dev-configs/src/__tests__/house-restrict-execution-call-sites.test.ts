@@ -27,7 +27,9 @@ const lint = (opts: { code: string; file?: string; allow?: string[]; allowRoot?:
 
   return new Linter({ cwd: CWD })
     .verify(code, config, { filename: join(CWD, file) })
-    .map((finding) => finding.messageId ?? finding.message);
+    .map((finding) => {
+      return finding.messageId ?? finding.message;
+    });
 };
 
 const SCOPED = "Execution.run({ mode: 'scoped', task });";
@@ -157,10 +159,12 @@ describe('restrict-execution-call-sites: the allow-lists', () => {
 
 describe('restrict-execution-call-sites: presets', () => {
   const code = `${CORE}\n${SCOPED}`;
-  const findings = (configs: Linter.Config[]) =>
-    new Linter()
-      .verify(code, configs, { filename: 'src/a.ts' })
-      .filter((finding) => finding.ruleId === NAME);
+
+  const findings = (configs: Linter.Config[]) => {
+    return new Linter().verify(code, configs, { filename: 'src/a.ts' }).filter((finding) => {
+      return finding.ruleId === NAME;
+    });
+  };
 
   test('is off in the presets, and an app turns it on', () => {
     const optIn: Linter.Config = {
@@ -170,7 +174,11 @@ describe('restrict-execution-call-sites: presets', () => {
 
     expect(findings(houseConfigs)).toHaveLength(0);
     expect(findings(reactHouseConfigs)).toHaveLength(0);
-    expect(findings([...houseConfigs, optIn]).map((finding) => finding.severity)).toEqual([2]);
+    expect(
+      findings([...houseConfigs, optIn]).map((finding) => {
+        return finding.severity;
+      }),
+    ).toEqual([2]);
   });
 });
 

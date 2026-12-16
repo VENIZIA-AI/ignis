@@ -34,7 +34,9 @@ class TestableFilterBuilder extends PostgresFilterBuilder {
 const dialect = new PgDialect();
 
 /** Compiled by the dialect, so a Drizzle column chunk renders as its qualified name. */
-const toRawSql = (value: SQL): string => dialect.sqlToQuery(value).sql;
+const toRawSql = (value: SQL): string => {
+  return dialect.sqlToQuery(value).sql;
+};
 
 interface IBaseTestCase {
   input: string;
@@ -210,12 +212,13 @@ describe('FilterBuilder.buildJsonOrderBy - SQL injection prevention', () => {
     const action = testCase.shouldPass ? 'allows' : 'blocks';
 
     test(`${action} ${testCase.description}: ${JSON.stringify(testCase.input)}`, () => {
-      const build = () =>
-        filterBuilder.testBuildJsonOrderBy({
+      const build = () => {
+        return filterBuilder.testBuildJsonOrderBy({
           key: testCase.input,
           direction: testCase.direction,
           tableName: 'test_table',
         });
+      };
 
       if (!testCase.shouldPass) {
         let caught: unknown;

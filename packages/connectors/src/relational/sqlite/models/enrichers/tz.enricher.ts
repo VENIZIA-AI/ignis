@@ -44,7 +44,9 @@ export class SqliteTzEnricher {
         modifiedAt: isoTimestamp(modified.columnName)
           .default(sql.raw(ISO_TIMESTAMP_NOW))
           .notNull()
-          .$onUpdate(() => new Date().toISOString()),
+          .$onUpdate(() => {
+            return new Date().toISOString();
+          }),
       };
     }
 

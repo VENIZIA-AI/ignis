@@ -63,8 +63,12 @@ const spyOnFileReads = async () => {
   const createReadStreamSpy = spyOn(prototype, 'createReadStream');
 
   return {
-    count: () => readFileSpy.mock.calls.length + createReadStreamSpy.mock.calls.length,
-    wholeFileReads: () => readFileSpy.mock.calls.length,
+    count: () => {
+      return readFileSpy.mock.calls.length + createReadStreamSpy.mock.calls.length;
+    },
+    wholeFileReads: () => {
+      return readFileSpy.mock.calls.length;
+    },
     restore: () => {
       readFileSpy.mockRestore();
       createReadStreamSpy.mockRestore();
@@ -352,9 +356,9 @@ describe('Mail attachments - size limit', () => {
 
     expect(result.success).toBe(true);
     const attachments = transport.sentMessages[0].attachments ?? [];
-    const byteLengths = attachments.map((attachment) =>
-      Buffer.isBuffer(attachment.content) ? attachment.content.byteLength : -1,
-    );
+    const byteLengths = attachments.map((attachment) => {
+      return Buffer.isBuffer(attachment.content) ? attachment.content.byteLength : -1;
+    });
     expect(byteLengths).toEqual([1024, 5, 8192]);
   });
 
@@ -419,7 +423,11 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
   const smtpTransporter = new RecordingSmtpTransporter();
   const nodemailerTransport = new NodemailerTransportHelper({
     config: { host: 'localhost', port: 1025 },
-    module: { createTransport: () => smtpTransporter },
+    module: {
+      createTransport: () => {
+        return smtpTransporter;
+      },
+    },
   });
 
   const mailgunClient = new RecordingMailgunClient();
@@ -459,7 +467,9 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
         attachmentRoot: opts.attachmentRoot,
       },
       transport: nodemailerTransport,
-      recorded: () => smtpTransporter.sentMails,
+      recorded: () => {
+        return smtpTransporter.sentMails;
+      },
     },
     {
       name: 'mailgun',
@@ -469,7 +479,9 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
         attachmentRoot: opts.attachmentRoot,
       },
       transport: mailgunTransport,
-      recorded: () => mailgunClient.createdMessages,
+      recorded: () => {
+        return mailgunClient.createdMessages;
+      },
     },
     {
       name: 'amazon-ses',
@@ -479,7 +491,9 @@ const buildTransports = (opts: { attachmentRoot?: string }): TTransportUnderTest
         attachmentRoot: opts.attachmentRoot,
       },
       transport: sesTransport,
-      recorded: () => sesCommands,
+      recorded: () => {
+        return sesCommands;
+      },
     },
   ];
 };
@@ -492,11 +506,15 @@ const expectNothingRead = (recorded: object[]) => {
 };
 
 describe('Mail attachments - every transport', () => {
-  const noRootTransports = () => buildTransports({});
+  const noRootTransports = () => {
+    return buildTransports({});
+  };
 
   for (const { name } of noRootTransports()) {
     test(`${name}: the service refuses a path with no root, and the transport never sees it`, async () => {
-      const underTest = noRootTransports().find((candidate) => candidate.name === name);
+      const underTest = noRootTransports().find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -513,9 +531,9 @@ describe('Mail attachments - every transport', () => {
     });
 
     test(`${name}: the service refuses a symlink escape, and the transport never sees it`, async () => {
-      const underTest = buildTransports({ attachmentRoot }).find(
-        (candidate) => candidate.name === name,
-      );
+      const underTest = buildTransports({ attachmentRoot }).find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -532,7 +550,9 @@ describe('Mail attachments - every transport', () => {
     });
 
     test(`${name}: called directly, the transport refuses a path instead of reading it`, async () => {
-      const underTest = noRootTransports().find((candidate) => candidate.name === name);
+      const underTest = noRootTransports().find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -549,9 +569,9 @@ describe('Mail attachments - every transport', () => {
     });
 
     test(`${name}: a file inside the root reaches the transport as content, never as a path`, async () => {
-      const underTest = buildTransports({ attachmentRoot }).find(
-        (candidate) => candidate.name === name,
-      );
+      const underTest = buildTransports({ attachmentRoot }).find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -614,7 +634,9 @@ describe('Mail body - only strings reach a transport', () => {
 
   for (const { name } of buildTransports({})) {
     test(`${name}: the service refuses an object body, and the transport never sees it`, async () => {
-      const underTest = buildTransports({}).find((candidate) => candidate.name === name);
+      const underTest = buildTransports({}).find((candidate) => {
+        return candidate.name === name;
+      });
       expect(underTest).toBeDefined();
 
       if (!underTest) {
@@ -632,7 +654,9 @@ describe('Mail body - only strings reach a transport', () => {
   }
 
   test('nodemailer called directly refuses an object body instead of reading it', async () => {
-    const underTest = buildTransports({}).find((candidate) => candidate.name === 'nodemailer');
+    const underTest = buildTransports({}).find((candidate) => {
+      return candidate.name === 'nodemailer';
+    });
     expect(underTest).toBeDefined();
 
     if (!underTest) {
@@ -670,13 +694,19 @@ const buildWebStream = (opts: { chunkBytes: number; chunkCount: number }) => {
 
 const withTimeout = async (opts: { promise: Promise<unknown>; milliseconds: number }) => {
   const timer = new Promise((resolve) => {
-    setTimeout(() => resolve('timed-out'), opts.milliseconds);
+    setTimeout(() => {
+      return resolve('timed-out');
+    }, opts.milliseconds);
   });
 
   return Promise.race([
     opts.promise.then(
-      () => 'resolved',
-      () => 'rejected',
+      () => {
+        return 'resolved';
+      },
+      () => {
+        return 'rejected';
+      },
     ),
     timer,
   ]);
@@ -740,7 +770,9 @@ describe('Mail attachments - streams are released when a send is refused', () =>
   });
 
   test('ses called directly releases the attachment stream it refused to send', async () => {
-    const underTest = buildTransports({}).find((candidate) => candidate.name === 'amazon-ses');
+    const underTest = buildTransports({}).find((candidate) => {
+      return candidate.name === 'amazon-ses';
+    });
     expect(underTest).toBeDefined();
 
     if (!underTest) {
@@ -837,7 +869,12 @@ describe('Mail attachments - review fixes', () => {
     ) {
       const stats = await originalStat.apply(this, args);
 
-      return { isFile: () => stats.isFile(), size: 1 };
+      return {
+        isFile: () => {
+          return stats.isFile();
+        },
+        size: 1,
+      };
     });
 
     try {
@@ -927,7 +964,9 @@ describe('Mail attachments - review fixes', () => {
   });
 
   test('nodemailer is told to open no file and fetch no URL on its own', async () => {
-    const underTest = buildTransports({}).find((candidate) => candidate.name === 'nodemailer');
+    const underTest = buildTransports({}).find((candidate) => {
+      return candidate.name === 'nodemailer';
+    });
     expect(underTest).toBeDefined();
 
     if (!underTest) {

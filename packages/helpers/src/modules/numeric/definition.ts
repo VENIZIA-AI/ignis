@@ -91,7 +91,9 @@ export class NumericDefinition {
       rounding: opts.rounding ?? this.rounding,
       scope: 'Numeric.sum',
     });
-    const scale = values.reduce((widest, value) => Math.max(widest, value.digit), digit);
+    const scale = values.reduce((widest, value) => {
+      return Math.max(widest, value.digit);
+    }, digit);
     let total = 0n;
 
     for (const value of values) {

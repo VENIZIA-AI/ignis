@@ -11,7 +11,9 @@ const buildService = (opts: {
 }) => {
   return new JWSTokenService({
     jwtSecret: JWT_SECRET,
-    getTokenExpiresFn: () => 3600,
+    getTokenExpiresFn: () => {
+      return 3600;
+    },
     claims: { issuer: 'test-issuer', audience: 'test-audience' },
     ...(opts.encrypted ? { applicationSecret: APPLICATION_SECRET } : {}),
     ...(opts.fieldCodecs ? { fieldCodecs: opts.fieldCodecs } : {}),

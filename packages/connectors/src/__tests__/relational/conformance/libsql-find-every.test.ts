@@ -25,7 +25,9 @@ const itemsTable = sqliteTable(ITEMS, {
 const compositeTable = sqliteTable(
   COMPOSITE,
   { id: integer('id').notNull(), tenant: text('tenant').notNull() },
-  (table) => [primaryKey({ columns: [table.id, table.tenant] })],
+  (table) => {
+    return [primaryKey({ columns: [table.id, table.tenant] })];
+  },
 );
 
 let currentTenant = 'a';
@@ -35,7 +37,11 @@ let currentTenant = 'a';
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
-    access: { resolve: () => ({ tenant: currentTenant }) },
+    access: {
+      resolve: () => {
+        return { tenant: currentTenant };
+      },
+    },
     query: { filter: { where: { deletedAt: null } } },
   },
 })
@@ -117,7 +123,14 @@ const harness: IFindEveryHarness<ISqliteTransaction> = {
   reset: async () => {
     await client.batch([`DELETE FROM ${ITEMS}`, `DELETE FROM ${COMPOSITE}`]);
   },
-  beginTransaction: () => dataSource.beginTransaction(),
+  beginTransaction: () => {
+    return dataSource.beginTransaction();
+  },
 };
 
-runFindEveryConformance({ engine: 'sqlite (libsql :memory:)', build: () => harness });
+runFindEveryConformance({
+  engine: 'sqlite (libsql :memory:)',
+  build: () => {
+    return harness;
+  },
+});

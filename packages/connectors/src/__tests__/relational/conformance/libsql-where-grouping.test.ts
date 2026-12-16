@@ -57,13 +57,22 @@ const Base = BaseSqliteEntity;
 @model({ name: GROUP_TABLE, type: 'entity' })
 class Group extends Base<typeof groupTable> {
   static override schema = groupTable;
-  static override relations = () => groupRelations;
+  static override relations = () => {
+    return groupRelations;
+  };
 }
 
 @model({
   name: ITEM_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) }, query: hidden },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+    query: hidden,
+  },
 })
 class Item extends Base<typeof itemTable> {
   static override schema = itemTable;
@@ -72,17 +81,32 @@ class Item extends Base<typeof itemTable> {
 @model({
   name: CHILD_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) }, query: hidden },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+    query: hidden,
+  },
 })
 export class Child extends Base<typeof childTable> {
   static override schema = childTable;
-  static override relations = () => childRelations;
+  static override relations = () => {
+    return childRelations;
+  };
 }
 
 @model({
   name: `${ITEM_TABLE}_ScopedItem`,
   type: 'entity',
-  settings: { access: { resolve: () => ({ tenant: 'a' }) } },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+    },
+  },
 })
 class ScopedItem extends Base<typeof itemTable> {
   static override schema = itemTable;
@@ -168,7 +192,9 @@ beforeAll(async () => {
         statement: `select id, name, deleted_at from ${ITEM_TABLE} order by id`,
       });
 
-      return rows.map((row) => [Number(row.id), String(row.name), row.deleted_at !== null]);
+      return rows.map((row) => {
+        return [Number(row.id), String(row.name), row.deleted_at !== null];
+      });
     },
   };
 });
@@ -177,4 +203,8 @@ afterAll(async () => {
   client.close();
 });
 
-defineWhereGroupingCases({ context: () => context });
+defineWhereGroupingCases({
+  context: () => {
+    return context;
+  },
+});

@@ -24,7 +24,10 @@ const itemsTable = pgTable('write_guard_items', {
 
 /** What `resolve()` returns right now: the test sets it per case. */
 let scope: TNullable<TWhere> | typeof ScopeFilters.UNRESTRICTED = { merchantId: 'm-a' };
-const resolve = () => scope;
+
+const resolve = () => {
+  return scope;
+};
 
 @model({ name: 'write_guard_items', type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseRelationalEntity<typeof itemsTable> {
@@ -113,14 +116,21 @@ describe('scopeFilter write guard', () => {
   const client = EmptyPGlite.create();
   let driver: PGliteDriver;
 
-  const buildDataSource = () =>
-    new StubDataSource({ connector: () => driver.createConnector({ schema: { itemsTable } }) });
+  const buildDataSource = () => {
+    return new StubDataSource({
+      connector: () => {
+        return driver.createConnector({ schema: { itemsTable } });
+      },
+    });
+  };
 
-  const build = (entityClass: TItemEntityClass) =>
-    new DefaultCRUDRepository<typeof itemsTable>(buildDataSource(), { entityClass });
+  const build = (entityClass: TItemEntityClass) => {
+    return new DefaultCRUDRepository<typeof itemsTable>(buildDataSource(), { entityClass });
+  };
 
-  const buildSoft = (entityClass: TItemEntityClass) =>
-    new SoftDeletableRepository<typeof itemsTable>(buildDataSource(), { entityClass });
+  const buildSoft = (entityClass: TItemEntityClass) => {
+    return new SoftDeletableRepository<typeof itemsTable>(buildDataSource(), { entityClass });
+  };
 
   const allRows = async () => {
     const result = await client.query<{
@@ -137,7 +147,9 @@ describe('scopeFilter write guard', () => {
   const rows = async () => {
     const all = await allRows();
 
-    return all.map(({ merchantId, name }) => ({ merchantId, name }));
+    return all.map(({ merchantId, name }) => {
+      return { merchantId, name };
+    });
   };
 
   beforeAll(async () => {
@@ -213,7 +225,11 @@ describe('scopeFilter write guard', () => {
       });
 
       const result = await rows();
-      expect(result.map((row) => row.name)).toEqual(['ok-1', 'ok-2']);
+      expect(
+        result.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['ok-1', 'ok-2']);
     });
 
     test('an inq scope allows each of its values and refuses others', async () => {
@@ -227,7 +243,11 @@ describe('scopeFilter write guard', () => {
 
       await refusal(build(RejectItem).create({ data: { merchantId: 'm-c', name: 'c' } }));
       const result = await rows();
-      expect(result.map((row) => row.name)).toEqual(['a', 'b']);
+      expect(
+        result.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['a', 'b']);
     });
 
     test('an eq operator, an array and an and-combination are read like an equality', async () => {
@@ -236,7 +256,11 @@ describe('scopeFilter write guard', () => {
       await refusal(build(RejectItem).create({ data: { merchantId: 'm-b', name: 'bad' } }));
 
       const result = await rows();
-      expect(result.map((row) => row.name)).toEqual(['ok']);
+      expect(
+        result.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['ok']);
     });
   });
 
@@ -601,9 +625,11 @@ describe('scopeFilter write guard', () => {
   });
 
   describe('a shared-rows scope: an or of the ids and null', () => {
-    const sharedScope = (ids: string[]) => ({
-      or: [{ merchantId: { in: ids } }, { merchantId: null }],
-    });
+    const sharedScope = (ids: string[]) => {
+      return {
+        or: [{ merchantId: { in: ids } }, { merchantId: null }],
+      };
+    };
 
     test.each([
       ['RejectItem', RejectItem],
@@ -619,7 +645,11 @@ describe('scopeFilter write guard', () => {
         await refusal(repository.create({ data: { merchantId: 'm-c', name: 'outside' } }));
 
         const result = await rows();
-        expect(result.map((row) => row.name)).toEqual(['in-list', 'also-in-list']);
+        expect(
+          result.map((row) => {
+            return row.name;
+          }),
+        ).toEqual(['in-list', 'also-in-list']);
       },
     );
 
@@ -675,11 +705,19 @@ describe('scopeFilter write guard', () => {
       await refusal(repository.updateById({ id: created.data.id, data: { merchantId: null } }));
       await refusal(repository.updateById({ id: created.data.id, data: { merchantId: 'm-c' } }));
       const result = await rows();
-      expect(result.map((row) => row.merchantId)).toEqual(['m-b']);
+      expect(
+        result.map((row) => {
+          return row.merchantId;
+        }),
+      ).toEqual(['m-b']);
 
       await build(SharedItem).updateById({ id: created.data.id, data: { merchantId: null } });
       const result2 = await rows();
-      expect(result2.map((row) => row.merchantId)).toEqual([null]);
+      expect(
+        result2.map((row) => {
+          return row.merchantId;
+        }),
+      ).toEqual([null]);
     });
 
     test('UNRESTRICTED still bypasses it', async () => {
@@ -696,7 +734,11 @@ describe('scopeFilter write guard', () => {
       await refusal(build(RejectItem).create({ data: { merchantId: null, name: 'shared' } }));
       await build(SharedItem).create({ data: { merchantId: null, name: 'shared' } });
       const result = await rows();
-      expect(result.map((row) => row.name)).toEqual(['shared']);
+      expect(
+        result.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['shared']);
     });
   });
 
@@ -741,7 +783,11 @@ describe('scopeFilter write guard', () => {
       await build(SharedItem).create({ data: { merchantId: null, name: 'shared' } });
       await refusal(build(SharedItem).create({ data: { merchantId: 'm-a', name: 'a' } }));
       const result = await rows();
-      expect(result.map((row) => row.name)).toEqual(['shared']);
+      expect(
+        result.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['shared']);
     });
   });
 
@@ -771,7 +817,11 @@ describe('scopeFilter write guard', () => {
       await refusal(repository.updateBy({ where: { name: 'mine' }, data: { merchantId: 'm-b' } }));
 
       const result = await rows();
-      expect(result.map((row) => row.merchantId)).toEqual(['m-a', 'm-b']);
+      expect(
+        result.map((row) => {
+          return row.merchantId;
+        }),
+      ).toEqual(['m-a', 'm-b']);
     });
 
     test('updateBy and updateBy with a payload that stays in scope touch only the scoped rows', async () => {
@@ -789,7 +839,11 @@ describe('scopeFilter write guard', () => {
       });
 
       const result = await rows();
-      expect(result.map((row) => row.name)).toEqual(['renamed-by', 'theirs']);
+      expect(
+        result.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['renamed-by', 'theirs']);
     });
 
     test('deleteById, deleteBy and deleteBy only reach rows inside the scope', async () => {
@@ -803,7 +857,11 @@ describe('scopeFilter write guard', () => {
       expect(result3.count).toBe(1);
       expect(mine).toBeDefined();
       const result4 = await rows();
-      expect(result4.map((row) => row.name)).toEqual(['theirs']);
+      expect(
+        result4.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['theirs']);
     });
 
     test('soft delete and restore go through the guarded update', async () => {
@@ -812,11 +870,19 @@ describe('scopeFilter write guard', () => {
 
       await soft.deleteById({ id: created.data.id });
       const result = await allRows();
-      expect(result.map((row) => row.deletedAt !== null)).toEqual([true]);
+      expect(
+        result.map((row) => {
+          return row.deletedAt !== null;
+        }),
+      ).toEqual([true]);
 
       await soft.restoreById({ id: created.data.id });
       const result2 = await allRows();
-      expect(result2.map((row) => row.deletedAt)).toEqual([null]);
+      expect(
+        result2.map((row) => {
+          return row.deletedAt;
+        }),
+      ).toEqual([null]);
     });
   });
 
@@ -839,7 +905,9 @@ describe('scopeFilter write guard', () => {
     const names = async () => {
       const found = await rows();
 
-      return found.map((row) => row.name);
+      return found.map((row) => {
+        return row.name;
+      });
     };
 
     test('reads still return my rows and the shared rows, never the other merchant', async () => {
@@ -847,7 +915,13 @@ describe('scopeFilter write guard', () => {
 
       const found = await repository.find({ filter: {} });
 
-      expect(found.map((row) => row.name).sort()).toEqual(['mine', 'shared']);
+      expect(
+        found
+          .map((row) => {
+            return row.name;
+          })
+          .sort(),
+      ).toEqual(['mine', 'shared']);
     });
 
     test('updateById changes my row, and a shared row stays untouched (count 0)', async () => {
@@ -920,20 +994,32 @@ describe('scopeFilter write guard', () => {
       const result2 = await repository.deleteById({ id: mine });
       expect(result2.count).toBe(1);
       const result3 = await allRows();
-      expect(result3.map((row) => row.deletedAt !== null)).toEqual([true, false, false]);
+      expect(
+        result3.map((row) => {
+          return row.deletedAt !== null;
+        }),
+      ).toEqual([true, false, false]);
 
       scope = ScopeFilters.UNRESTRICTED;
       await repository.deleteById({ id: shared });
       scope = sharedScope;
       const result4 = await allRows();
-      expect(result4.map((row) => row.deletedAt !== null)).toEqual([true, true, false]);
+      expect(
+        result4.map((row) => {
+          return row.deletedAt !== null;
+        }),
+      ).toEqual([true, true, false]);
 
       const result5 = await repository.restoreById({ id: shared });
       expect(result5.count).toBe(0);
       const result6 = await repository.restoreById({ id: mine });
       expect(result6.count).toBe(1);
       const result7 = await allRows();
-      expect(result7.map((row) => row.deletedAt !== null)).toEqual([false, true, false]);
+      expect(
+        result7.map((row) => {
+          return row.deletedAt !== null;
+        }),
+      ).toEqual([false, true, false]);
     });
 
     test('with sharedRows true the shared row can be changed, deleted, soft deleted and restored', async () => {

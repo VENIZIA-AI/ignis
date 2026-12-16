@@ -30,14 +30,18 @@ describe('UrlBuilder.join: a path cannot leave the base', () => {
     ['a dot-dot ended by a question mark', ['users', '..?x']],
     ['a dot-dot with a trailing space', ['users', '.. ']],
   ])('%s is a 400', (_name, paths) => {
-    const error = failure(() => UrlBuilder.join({ baseUrl: BASE, paths, scope: 'T' }));
+    const error = failure(() => {
+      return UrlBuilder.join({ baseUrl: BASE, paths, scope: 'T' });
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain('[T] A request path must stay under the base path');
   });
 
   test('the refused path is echoed on one line, escaped', () => {
-    const error = failure(() => UrlBuilder.join({ baseUrl: BASE, paths: ['.\n.'], scope: 'T' }));
+    const error = failure(() => {
+      return UrlBuilder.join({ baseUrl: BASE, paths: ['.\n.'], scope: 'T' });
+    });
 
     expect(error.message).not.toContain('\n');
     expect(error.message).toContain('\\u000a');
@@ -67,13 +71,24 @@ describe('UrlBuilder.join: a path cannot leave the base', () => {
     const toText = UrlBuilder.toText;
 
     try {
-      UrlBuilder.toText = () => 'https://evil.example/v1/tenant/x';
+      UrlBuilder.toText = () => {
+        return 'https://evil.example/v1/tenant/x';
+      };
+
       expect(
-        failure(() => UrlBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' })).statusCode,
+        failure(() => {
+          return UrlBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' });
+        }).statusCode,
       ).toBe(400);
-      UrlBuilder.toText = () => 'https://api.example.com/v1/other/x';
+
+      UrlBuilder.toText = () => {
+        return 'https://api.example.com/v1/other/x';
+      };
+
       expect(
-        failure(() => UrlBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' })).statusCode,
+        failure(() => {
+          return UrlBuilder.join({ baseUrl: BASE, paths: ['x'], scope: 'T' });
+        }).statusCode,
       ).toBe(400);
     } finally {
       UrlBuilder.toText = toText;
@@ -115,7 +130,9 @@ describe('UrlBuilder.assertBase and a relative base', () => {
     ['a query in the base', 'https://a.example/v1?key=1', 'query or a fragment'],
     ['a fragment in the base', 'https://a.example/v1#x', 'query or a fragment'],
   ])('%s is refused', (_name, baseUrl, message) => {
-    const error = failure(() => UrlBuilder.join({ baseUrl, paths: ['p'], scope: 'T' }));
+    const error = failure(() => {
+      return UrlBuilder.join({ baseUrl, paths: ['p'], scope: 'T' });
+    });
 
     expect(error.statusCode).toBe(500);
     expect(error.message).toContain(message);
@@ -131,7 +148,9 @@ describe('UrlBuilder.assertBase and a relative base', () => {
       }).toString(),
     ).toBe('https://page.example/api/p');
     expect(
-      failure(() => UrlBuilder.join({ baseUrl: '/api', paths: ['p'], scope: 'T' })).message,
+      failure(() => {
+        return UrlBuilder.join({ baseUrl: '/api', paths: ['p'], scope: 'T' });
+      }).message,
     ).toContain('needs a page or worker location');
   });
 });
@@ -160,7 +179,9 @@ describe('BaseNetworkRequest.getRequestUrl uses the builder', () => {
     ['an encoded dot-dot', ['users', '%2e%2e'], 'stay under the base path'],
     ['a backslash', ['users\\x'], 'stay under the base path'],
   ])('%s is now refused with a 400', (_name, paths, message) => {
-    const error = failure(() => new Client('http://example.test').getRequestUrl({ paths }));
+    const error = failure(() => {
+      return new Client('http://example.test').getRequestUrl({ paths });
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.message).toContain(message);

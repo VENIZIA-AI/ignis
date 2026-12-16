@@ -24,12 +24,15 @@ const engines = [
 ] as const;
 
 describe.each(engines)('%s options', (name, enricher) => {
-  const generate = (opts: unknown): string[] =>
-    Object.keys(Reflect.apply(enricher.generateColumnDefs, enricher, [opts]));
+  const generate = (opts: unknown): string[] => {
+    return Object.keys(Reflect.apply(enricher.generateColumnDefs, enricher, [opts]));
+  };
 
   test.each(['modified', 'deleted'])('refuses an old or incomplete %s option by name', (option) => {
     for (const [label, value] of refused) {
-      const run = () => generate({ [option]: value });
+      const run = () => {
+        return generate({ [option]: value });
+      };
 
       expect(run, label).toThrow('A toggle must be { use: true } or { use: false }');
       expect(run, label).toThrow(`[${name}] ${option}`);
@@ -78,11 +81,21 @@ describe('the Tz column types follow use', () => {
 
   test('on PostgreSQL', () => {
     // Type checks only: the functions are never called.
-    const off = () => PostgresTzEnricher.generateColumnDefs({ modified: { use: false } });
-    const union = (deleted: TDeleted | { use: false }) =>
-      PostgresTzEnricher.generateColumnDefs({ deleted });
-    const optional = (opts: { deleted?: TDeleted }) => PostgresTzEnricher.generateColumnDefs(opts);
-    const wide = (opts: TPostgresOptions) => PostgresTzEnricher.generateColumnDefs(opts);
+    const off = () => {
+      return PostgresTzEnricher.generateColumnDefs({ modified: { use: false } });
+    };
+
+    const union = (deleted: TDeleted | { use: false }) => {
+      return PostgresTzEnricher.generateColumnDefs({ deleted });
+    };
+
+    const optional = (opts: { deleted?: TDeleted }) => {
+      return PostgresTzEnricher.generateColumnDefs(opts);
+    };
+
+    const wide = (opts: TPostgresOptions) => {
+      return PostgresTzEnricher.generateColumnDefs(opts);
+    };
 
     expectTypeOf<keyof ReturnType<typeof off>>().toEqualTypeOf<'createdAt'>();
     expectTypeOf<keyof ReturnType<typeof union>>().toEqualTypeOf<TDefault>();
@@ -92,11 +105,21 @@ describe('the Tz column types follow use', () => {
 
   test('on SQLite', () => {
     // Type checks only: the functions are never called.
-    const off = () => SqliteTzEnricher.generateColumnDefs({ modified: { use: false } });
-    const union = (deleted: TDeleted | { use: false }) =>
-      SqliteTzEnricher.generateColumnDefs({ deleted });
-    const optional = (opts: { deleted?: TDeleted }) => SqliteTzEnricher.generateColumnDefs(opts);
-    const wide = (opts: TSqliteOptions) => SqliteTzEnricher.generateColumnDefs(opts);
+    const off = () => {
+      return SqliteTzEnricher.generateColumnDefs({ modified: { use: false } });
+    };
+
+    const union = (deleted: TDeleted | { use: false }) => {
+      return SqliteTzEnricher.generateColumnDefs({ deleted });
+    };
+
+    const optional = (opts: { deleted?: TDeleted }) => {
+      return SqliteTzEnricher.generateColumnDefs(opts);
+    };
+
+    const wide = (opts: TSqliteOptions) => {
+      return SqliteTzEnricher.generateColumnDefs(opts);
+    };
 
     expectTypeOf<keyof ReturnType<typeof off>>().toEqualTypeOf<'createdAt'>();
     expectTypeOf<keyof ReturnType<typeof union>>().toEqualTypeOf<TDefault>();
@@ -109,28 +132,49 @@ describe('the Tz option types refuse the old shapes', () => {
   test('in a literal, a typed variable and a shared helper', () => {
     const typed = { enable: false as const };
     const both = { use: false as const, enable: true };
-    const shared = () => ({ deleted: { use: true as const, enable: true, ...column } });
+
+    const shared = () => {
+      return { deleted: { use: true as const, enable: true, ...column } };
+    };
 
     // Type checks only: the functions are never called.
     const checks = [
-      // @ts-expect-error the old shape: no use, and enable
-      (): TPostgresOptions => ({ deleted: { enable: false } }),
-      // @ts-expect-error use is required
-      (): TPostgresOptions => ({ deleted: column }),
-      // @ts-expect-error a typed variable of the old shape: no use, and enable
-      (): TPostgresOptions => ({ modified: typed }),
-      // @ts-expect-error a typed variable with both keys: enable is refused
-      (): TPostgresOptions => ({ modified: both }),
-      // @ts-expect-error a shared helper with both keys: enable is refused
-      () => PostgresTzEnricher.generateColumnDefs(shared()),
-      // @ts-expect-error the old shape: no use, and enable
-      (): TSqliteOptions => ({ deleted: { enable: false } }),
-      // @ts-expect-error use is required
-      (): TSqliteOptions => ({ deleted: { columnName: 'x' } }),
-      // @ts-expect-error a typed variable with both keys: enable is refused
-      (): TSqliteOptions => ({ modified: both }),
-      // @ts-expect-error a shared helper with both keys: enable is refused
-      () => SqliteTzEnricher.generateColumnDefs(shared()),
+      (): TPostgresOptions => {
+        // @ts-expect-error the old shape: no use, and enable
+        return { deleted: { enable: false } };
+      },
+      (): TPostgresOptions => {
+        // @ts-expect-error use is required
+        return { deleted: column };
+      },
+      (): TPostgresOptions => {
+        // @ts-expect-error a typed variable of the old shape: no use, and enable
+        return { modified: typed };
+      },
+      (): TPostgresOptions => {
+        // @ts-expect-error a typed variable with both keys: enable is refused
+        return { modified: both };
+      },
+      () => {
+        // @ts-expect-error a shared helper with both keys: enable is refused
+        return PostgresTzEnricher.generateColumnDefs(shared());
+      },
+      (): TSqliteOptions => {
+        // @ts-expect-error the old shape: no use, and enable
+        return { deleted: { enable: false } };
+      },
+      (): TSqliteOptions => {
+        // @ts-expect-error use is required
+        return { deleted: { columnName: 'x' } };
+      },
+      (): TSqliteOptions => {
+        // @ts-expect-error a typed variable with both keys: enable is refused
+        return { modified: both };
+      },
+      () => {
+        // @ts-expect-error a shared helper with both keys: enable is refused
+        return SqliteTzEnricher.generateColumnDefs(shared());
+      },
     ];
 
     expect(checks).toHaveLength(9);

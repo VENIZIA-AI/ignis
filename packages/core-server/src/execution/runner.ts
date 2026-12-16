@@ -131,7 +131,11 @@ export class ExecutionRunner extends BaseHelper implements IExecutionRunner {
   private assertFrame(opts: { frame: IExecutionFrame }) {
     const mode: unknown = opts.frame.mode;
 
-    if (!ExecutionModes.values().some((value) => value === mode)) {
+    if (
+      !ExecutionModes.values().some((value) => {
+        return value === mode;
+      })
+    ) {
       throw getError({
         message: `[Execution] unknown mode | mode: ${String(mode)} | known: ${ExecutionModes.values().join(', ')}`,
       });

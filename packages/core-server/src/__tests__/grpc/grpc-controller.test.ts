@@ -25,21 +25,29 @@ class FakeConnectRouter implements ConnectRouter {
     return this;
   };
 
-  rpc = (): this => this;
+  rpc = (): this => {
+    return this;
+  };
 }
 
 /** The two protocol conversions the adapter holds on to; neither runs during `configure()`. */
-const buildFakeProtocol = (): IConnectRpcModule['protocol'] => ({
-  universalServerRequestFromFetch: () => ({
-    httpVersion: '1.1',
-    url: 'http://localhost/grpc',
-    method: 'POST',
-    header: new Headers(),
-    body: {},
-    signal: new AbortController().signal,
-  }),
-  universalServerResponseToFetch: () => new Response(),
-});
+const buildFakeProtocol = (): IConnectRpcModule['protocol'] => {
+  return {
+    universalServerRequestFromFetch: () => {
+      return {
+        httpVersion: '1.1',
+        url: 'http://localhost/grpc',
+        method: 'POST',
+        header: new Headers(),
+        body: {},
+        signal: new AbortController().signal,
+      };
+    },
+    universalServerResponseToFetch: () => {
+      return new Response();
+    },
+  };
+};
 
 describe('BaseGrpcController', () => {
   const registry = MetadataRegistry.getInstance();
@@ -81,7 +89,9 @@ describe('BaseGrpcController', () => {
       async binding() {}
     }
 
-    expect(() => new NoPathCtrl({ scope: 'NoPathCtrl' })).toThrow();
+    expect(() => {
+      return new NoPathCtrl({ scope: 'NoPathCtrl' });
+    }).toThrow();
   });
 
   test('each controller should have its own OpenAPIHono router', () => {
@@ -115,7 +125,9 @@ describe('BaseGrpcController', () => {
         async binding() {
           this.defineRoute({
             configs: { name: 'SayHello', method: GRPC.Methods.UNARY },
-            handler: () => ({ message: `Hello!` }),
+            handler: () => {
+              return { message: `Hello!` };
+            },
           });
         }
       }
@@ -138,7 +150,9 @@ describe('BaseGrpcController', () => {
               authenticate: { strategies: ['jwt'], mode: 'all' },
               authorize: { action: 'read', resource: 'users' },
             },
-            handler: () => ({}),
+            handler: () => {
+              return {};
+            },
           });
         }
       }
@@ -159,7 +173,9 @@ describe('BaseGrpcController', () => {
           this.bindRoute({
             configs: { name: 'GetUser', method: GRPC.Methods.UNARY },
           }).to({
-            handler: () => ({ user: 'test' }),
+            handler: () => {
+              return { user: 'test' };
+            },
           });
         }
       }
@@ -182,7 +198,11 @@ describe('BaseGrpcController', () => {
           expect(binding.configs.name).toBe('ListUsers');
           expect(binding.configs.method).toBe('unary');
 
-          const result = binding.to({ handler: () => ({}) });
+          const result = binding.to({
+            handler: () => {
+              return {};
+            },
+          });
           expect(result.configs.name).toBe('ListUsers');
         }
       }
@@ -196,7 +216,11 @@ describe('BaseGrpcController', () => {
         async binding() {
           this.bindRoute({
             configs: { name: 'StreamMethod', method: GRPC.Methods.SERVER_STREAMING },
-          }).to({ handler: () => ({}) });
+          }).to({
+            handler: () => {
+              return {};
+            },
+          });
         }
       }
 
@@ -212,11 +236,15 @@ describe('BaseGrpcController', () => {
       async binding() {
         this.defineRoute({
           configs: { name: 'Duplicate', method: GRPC.Methods.UNARY },
-          handler: () => ({ first: true }),
+          handler: () => {
+            return { first: true };
+          },
         });
         this.defineRoute({
           configs: { name: 'Duplicate', method: GRPC.Methods.UNARY },
-          handler: () => ({ second: true }),
+          handler: () => {
+            return { second: true };
+          },
         });
       }
     }
@@ -260,7 +288,9 @@ describe('BaseGrpcController', () => {
         hasCalledBinding = true;
         this.defineRoute({
           configs: { name: 'ImperativeMethod', method: GRPC.Methods.UNARY },
-          handler: () => ({}),
+          handler: () => {
+            return {};
+          },
         });
       }
 
@@ -324,11 +354,15 @@ describe('BaseGrpcController', () => {
       async binding() {
         this.defineRoute({
           configs: { name: 'Method1', method: GRPC.Methods.UNARY },
-          handler: () => ({}),
+          handler: () => {
+            return {};
+          },
         });
         this.defineRoute({
           configs: { name: 'Method2', method: GRPC.Methods.UNARY },
-          handler: () => ({}),
+          handler: () => {
+            return {};
+          },
         });
       }
     }
@@ -371,7 +405,9 @@ describe('BaseGrpcController - ConnectRPC module handed over through the options
       async binding() {
         this.defineRoute({
           configs: { name: 'Method1', method: GRPC.Methods.UNARY },
-          handler: () => ({}),
+          handler: () => {
+            return {};
+          },
         });
       }
     }
@@ -428,8 +464,13 @@ describe('BaseGrpcController - interceptors from the component options', () => {
   };
 
   test('reaches createConnectRouter', async () => {
-    const first: Interceptor = (next) => next;
-    const second: Interceptor = (next) => next;
+    const first: Interceptor = (next) => {
+      return next;
+    };
+
+    const second: Interceptor = (next) => {
+      return next;
+    };
 
     const result = await buildController([first, second]);
     expect(result).toEqual({
@@ -478,7 +519,9 @@ describe('BaseGrpcController - ConnectRPC peers registered through ModuleUtility
       async binding() {
         this.defineRoute({
           configs: { name: 'Method1', method: GRPC.Methods.UNARY },
-          handler: () => ({}),
+          handler: () => {
+            return {};
+          },
         });
       }
     }
@@ -529,7 +572,12 @@ describe('BaseGrpcController - ConnectRPC peers registered through ModuleUtility
 
 describe('gRPC interceptors are typed', () => {
   test('a ConnectRPC interceptor compiles, another value does not', () => {
-    const passThrough: Interceptor = (next) => (request) => next(request);
+    const passThrough: Interceptor = (next) => {
+      return (request) => {
+        return next(request);
+      };
+    };
+
     const valid: IGrpcComponentConfig = { interceptors: [passThrough] };
     // @ts-expect-error a name is not an interceptor
     const named: IGrpcComponentConfig = { interceptors: ['log'] };

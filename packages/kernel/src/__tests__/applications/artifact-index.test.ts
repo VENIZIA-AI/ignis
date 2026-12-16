@@ -39,13 +39,29 @@ describe('ArtifactIndexHelper.flatten', () => {
     const services = { services: [AlsoPlain] };
 
     const kept = await helper.flatten({
-      input: [{ when: () => true, index: controllers }, services],
+      input: [
+        {
+          when: () => {
+            return true;
+          },
+          index: controllers,
+        },
+        services,
+      ],
       application,
     });
     expect(kept).toEqual([controllers, services]);
 
     const dropped = await helper.flatten({
-      input: [{ when: () => false, index: [controllers, [controllers]] }, services],
+      input: [
+        {
+          when: () => {
+            return false;
+          },
+          index: [controllers, [controllers]],
+        },
+        services,
+      ],
       application,
     });
     expect(dropped).toEqual([services]);
@@ -64,7 +80,12 @@ describe('ArtifactIndexHelper.flatten', () => {
 
     const filtered = dropControllers([
       { controllers: [Plain], services: [AlsoPlain] },
-      { when: () => true, index: { services: [Plain] } },
+      {
+        when: () => {
+          return true;
+        },
+        index: { services: [Plain] },
+      },
     ]);
     const resolved = await helper.resolve({ input: filtered, application });
 
@@ -105,10 +126,16 @@ describe('ArtifactIndexHelper.select', () => {
   });
 
   test('when: false drops the class; when reads the application and may be async', async () => {
-    @service<{ runMode: string }>({ when: ({ application }) => application.runMode !== 'migrate' })
+    @service<{ runMode: string }>({
+      when: ({ application }) => {
+        return application.runMode !== 'migrate';
+      },
+    })
     class OnlyOutsideMigrate {}
     @service<{ runMode: string }>({
-      when: async ({ application }) => application.runMode === 'migrate',
+      when: async ({ application }) => {
+        return application.runMode === 'migrate';
+      },
     })
     class OnlyInMigrate {}
 
@@ -139,12 +166,13 @@ describe('ArtifactIndexHelper.select', () => {
 
     for (const target of [ThrowingService, RejectingService]) {
       const failure = await rejection({
-        run: () =>
-          helper.select({
+        run: () => {
+          return helper.select({
             indexes: [{ services: [target] }],
             field: ArtifactIndexFields.SERVICES,
             application: {},
-          }),
+          });
+        },
       });
 
       expect(failure).toBeInstanceOf(Error);
@@ -160,8 +188,8 @@ describe('ArtifactIndexHelper.select', () => {
   test('a conditional index entry whose when throws is named too', async () => {
     const boom = new Error('gate is down');
     const failure = await rejection({
-      run: () =>
-        helper.flatten({
+      run: () => {
+        return helper.flatten({
           input: {
             when: () => {
               throw boom;
@@ -169,7 +197,8 @@ describe('ArtifactIndexHelper.select', () => {
             index: { services: [Plain] },
           },
           application: {},
-        }),
+        });
+      },
     });
 
     expect(failure).toHaveProperty('message', expect.stringContaining('a conditional index entry'));
@@ -198,7 +227,11 @@ describe('ArtifactIndexHelper.select', () => {
       releaseFirst = resolve;
     });
 
-    @service({ when: () => firstDecision })
+    @service({
+      when: () => {
+        return firstDecision;
+      },
+    })
     class WaitsForTheSecond {}
     @service({
       when: () => {

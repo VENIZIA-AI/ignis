@@ -69,7 +69,9 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
     }
 
     // The expression of a path replaces the value of the same column, so one of the two writes would be lost.
-    const written = Object.keys(jsonExpressions).find((name) => Object.hasOwn(regularFields, name));
+    const written = Object.keys(jsonExpressions).find((name) => {
+      return Object.hasOwn(regularFields, name);
+    });
 
     if (written !== undefined) {
       throw getError({

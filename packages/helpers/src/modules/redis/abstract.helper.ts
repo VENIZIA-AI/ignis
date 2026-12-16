@@ -70,10 +70,13 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     fallback: number;
   }): number {
     const { scope, option, port, fallback } = opts;
-    const refusal = () =>
-      getError({
+
+    const refusal = () => {
+      return getError({
         message: `[${scope}] ${option} must be a whole number from 1 to 65535 | value: ${String(port)}`,
       });
+    };
+
     const value = Parser.toNumber({
       input: port,
       orElse: ({ result }) => {
@@ -317,14 +320,18 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
   getObject(opts: { key: string }): Promise<unknown> {
     return this.get<unknown>({
       ...opts,
-      transform: (el: string) => JSON.parse(el),
+      transform: (el: string) => {
+        return JSON.parse(el);
+      },
     });
   }
 
   getObjects(opts: { keys: Array<string> }): Promise<unknown[]> {
     return this.mGet<unknown>({
       ...opts,
-      transform: (el: string) => JSON.parse(el),
+      transform: (el: string) => {
+        return JSON.parse(el);
+      },
     });
   }
 
@@ -374,7 +381,9 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
       return [];
     }
 
-    return values.map((el) => (el ? (transform ? transform(el) : el) : null));
+    return values.map((el) => {
+      return el ? (transform ? transform(el) : el) : null;
+    });
   }
 
   keys(opts: { key: string }): Promise<string[]> {
@@ -633,7 +642,9 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     const logger = this.logger.for(this.publish.name);
     const { topics, payload, useCompress = false } = opts;
 
-    const validTopics = topics?.filter((topic) => !ObjectUtility.isEmpty({ value: topic }));
+    const validTopics = topics?.filter((topic) => {
+      return !ObjectUtility.isEmpty({ value: topic });
+    });
 
     if (!validTopics?.length) {
       logger.error('No topic(s) to publish!');
@@ -653,7 +664,11 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     // `topics` is caller-supplied, so an unbounded fan-out here is a caller-sized burst on one connection.
     await Execution.withLimit({
       limit: RedisConcurrency.PUBLISH_LIMIT,
-      tasks: validTopics.map((topic) => () => this.client.publish(topic, packet)),
+      tasks: validTopics.map((topic) => {
+        return () => {
+          return this.client.publish(topic, packet);
+        };
+      }),
     });
   }
 

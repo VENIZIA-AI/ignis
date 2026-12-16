@@ -17,11 +17,12 @@ class ProbeApplication extends RestApplication {
   override async initialize(): Promise<void> {}
 }
 
-const buildApplication = () =>
-  new ProbeApplication({
+const buildApplication = () => {
+  return new ProbeApplication({
     scope: ProbeApplication.name,
     config: { host: '127.0.0.1', port: 0, path: { base: '/', isStrict: false } },
   });
+};
 
 /** `Binding` tags by the first segment, and only when there is more than one - so a namespace-less key is untagged. */
 describe('an artifact must register under a namespace', () => {
@@ -47,9 +48,9 @@ describe('an artifact must register under a namespace', () => {
     class PlainService {}
     const application = buildApplication();
 
-    expect(() =>
-      application.service(PlainService, { binding: { namespace: '', key: 'orphan' } }),
-    ).toThrow(/'PlainService' declares a binding with no usable namespace/);
+    expect(() => {
+      return application.service(PlainService, { binding: { namespace: '', key: 'orphan' } });
+    }).toThrow(/'PlainService' declares a binding with no usable namespace/);
   });
 
   /** Negative control: a namespace an application minted itself is still fine. */
@@ -58,8 +59,8 @@ describe('an artifact must register under a namespace', () => {
     const application = buildApplication();
     const namespace = BindingNamespaces.createNamespace({ name: 'acme' });
 
-    expect(() =>
-      application.service(MintedService, { binding: { namespace, key: 'Minted' } }),
-    ).not.toThrow();
+    expect(() => {
+      return application.service(MintedService, { binding: { namespace, key: 'Minted' } });
+    }).not.toThrow();
   });
 });

@@ -114,11 +114,11 @@ const matchesTarget = (opts: {
   const { targets, binding, instance } = opts;
   const className: string | undefined = instance?.constructor?.name;
 
-  return targets.some((target) =>
-    typeof target === 'string'
+  return targets.some((target) => {
+    return typeof target === 'string'
       ? target === binding.key || target === className
-      : instance?.constructor === target,
-  );
+      : instance?.constructor === target;
+  });
 };
 
 const fail = (message: string): never => {
@@ -211,23 +211,26 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     }
   }
 
-  const duplicates = [...mounted.entries()].filter(
-    ([, owners]) =>
-      owners.size > 1 || [...owners.values()].some((declarations) => declarations > 1),
-  );
+  const duplicates = [...mounted.entries()].filter(([, owners]) => {
+    return (
+      owners.size > 1 ||
+      [...owners.values()].some((declarations) => {
+        return declarations > 1;
+      })
+    );
+  });
 
   if (duplicates.length === 0) {
     return;
   }
 
-  const lines = duplicates.map(
-    ([signature, owners]) =>
-      `${signature} | controllers: ${[...owners]
-        .map(([key, declarations]) =>
-          declarations > 1 ? `${key} (declared ${declarations} times)` : key,
-        )
-        .join(', ')}`,
-  );
+  const lines = duplicates.map(([signature, owners]) => {
+    return `${signature} | controllers: ${[...owners]
+      .map(([key, declarations]) => {
+        return declarations > 1 ? `${key} (declared ${declarations} times)` : key;
+      })
+      .join(', ')}`;
+  });
   fail(
     `${duplicates.length} route(s) are mounted more than once, and only the first one answers | ${lines.join(' ; ')} | This is the helper's own check (IGNIS boot does not detect it); pass { routes: false } to turn it off`,
   );
@@ -396,13 +399,18 @@ export class ApplicationBootAssertion {
       patchProperty({
         object: target,
         name: 'getBootSequence',
-        value: () =>
-          originalGetBootSequence.call(target).filter((step) => !skippedSteps.has(step.name)),
+        value: () => {
+          return originalGetBootSequence.call(target).filter((step) => {
+            return !skippedSteps.has(step.name);
+          });
+        },
       }),
     );
 
     if (target['registerDynamicBindings'] !== wrappedRegister) {
-      patches.forEach((patch) => patch.restore());
+      patches.forEach((patch) => {
+        return patch.restore();
+      });
       fail(
         `The wrap of 'registerDynamicBindings' did not take effect | Refusing to boot against real infrastructure`,
       );
@@ -433,7 +441,9 @@ export class ApplicationBootAssertion {
         ServerBootSteps.REGISTER_DATA_SOURCES,
         ServerBootSteps.REGISTER_COMPONENTS,
         ServerBootSteps.REGISTER_CONTRIBUTED_DATA_SOURCES,
-      ].some((step) => !skippedSteps.has(step));
+      ].some((step) => {
+        return !skippedSteps.has(step);
+      });
 
       if (sweepsExpected && sweepsSeen === 0) {
         fail(

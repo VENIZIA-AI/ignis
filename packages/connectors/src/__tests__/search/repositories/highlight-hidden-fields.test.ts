@@ -131,10 +131,14 @@ describe('Meilisearch: a highlight carries no hidden field', () => {
     const original = index.search.bind(index);
 
     // An index whose engine ignores attributesToRetrieve (a different version, a proxy): the repository still shapes the hit.
-    (client as unknown as { index: () => unknown }).index = () => ({
-      ...index,
-      search: (query: string | null) => original(query, {}),
-    });
+    (client as unknown as { index: () => unknown }).index = () => {
+      return {
+        ...index,
+        search: (query: string | null) => {
+          return original(query, {});
+        },
+      };
+    };
 
     const result = await repository.search({
       mode: 'keyword',

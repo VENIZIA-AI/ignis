@@ -122,7 +122,9 @@ export abstract class BaseCryptoAlgorithm<
 
     return DERIVED_KEY_CACHE.deriveOnce({
       key,
-      derive: () => this.derivePbkdf2({ secret, salt, iterations, length }),
+      derive: () => {
+        return this.derivePbkdf2({ secret, salt, iterations, length });
+      },
     });
   }
 
@@ -168,10 +170,13 @@ export abstract class BaseCryptoAlgorithm<
 
   getAlgorithmKeySize() {
     const size = this.algorithm?.split('-')?.[1] ?? DEFAULT_CIPHER_BITS;
-    const refusal = () =>
-      getError({
+
+    const refusal = () => {
+      return getError({
         message: `[getAlgorithmKeySize] The algorithm names no whole number of bytes | algorithm: ${this.algorithm}`,
       });
+    };
+
     const bytes =
       Parser.toNumber({
         input: size,

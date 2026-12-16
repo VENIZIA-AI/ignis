@@ -21,20 +21,26 @@ const buildModule = (): IConnectRpcModule => {
 
   return {
     connect: {
-      createConnectRouter: () => router,
+      createConnectRouter: () => {
+        return router;
+      },
       createContextKey: connect.createContextKey,
       createContextValues: connect.createContextValues,
     },
     protocol: {
-      universalServerRequestFromFetch: () => ({
-        httpVersion: '1.1',
-        url: 'http://localhost/grpc',
-        method: 'POST',
-        header: new Headers(),
-        body: {},
-        signal: new AbortController().signal,
-      }),
-      universalServerResponseToFetch: () => new Response(),
+      universalServerRequestFromFetch: () => {
+        return {
+          httpVersion: '1.1',
+          url: 'http://localhost/grpc',
+          method: 'POST',
+          header: new Headers(),
+          body: {},
+          signal: new AbortController().signal,
+        };
+      },
+      universalServerResponseToFetch: () => {
+        return new Response();
+      },
     },
   };
 };
@@ -45,7 +51,9 @@ const configureWith = async (opts: { name: string; service: object }) => {
     override binding() {
       this.defineRoute({
         configs: { name: opts.name, method: GRPC.Methods.UNARY },
-        handler: () => ({}),
+        handler: () => {
+          return {};
+        },
       });
     }
   }
@@ -99,7 +107,12 @@ const KINDS = [
 const declare = async (opts: { name: string; method: TGrpcMethod }) => {
   class KindController extends BaseGrpcController {
     override binding() {
-      this.defineRoute({ configs: opts, handler: () => ({}) });
+      this.defineRoute({
+        configs: opts,
+        handler: () => {
+          return {};
+        },
+      });
     }
   }
 

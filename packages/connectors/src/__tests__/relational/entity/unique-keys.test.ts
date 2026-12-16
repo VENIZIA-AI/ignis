@@ -39,14 +39,16 @@ const pgItems = pgTable(
     createdAt: timestamp('created_at').defaultNow(),
     deletedAt: timestamp('deleted_at'),
   },
-  (t) => [
-    pgUniqueIndex('uk_pg_item_merchant_slug')
-      .on(t.merchantId, t.slug)
-      .where(sql`${t.deletedAt} is null`),
-    pgUnique('uk_pg_item_merchant_value').on(t.merchantId, t.value).nullsNotDistinct(),
-    pgIndex('uk_pg_item_value').on(t.value),
-    pgUniqueIndex('uk_pg_item_email_lower').on(sql`lower(${t.email})`),
-  ],
+  (t) => {
+    return [
+      pgUniqueIndex('uk_pg_item_merchant_slug')
+        .on(t.merchantId, t.slug)
+        .where(sql`${t.deletedAt} is null`),
+      pgUnique('uk_pg_item_merchant_value').on(t.merchantId, t.value).nullsNotDistinct(),
+      pgIndex('uk_pg_item_value').on(t.value),
+      pgUniqueIndex('uk_pg_item_email_lower').on(sql`lower(${t.email})`),
+    ];
+  },
 );
 
 /** The same column names as `pgItems`, another table. */
@@ -61,7 +63,9 @@ const pgTwins = pgTable(
     value: pgText('value'),
     deletedAt: timestamp('deleted_at'),
   },
-  (t) => [pgUniqueIndex('uk_pg_twin_code').on(t.code)],
+  (t) => {
+    return [pgUniqueIndex('uk_pg_twin_code').on(t.code)];
+  },
 );
 
 const liteItems = sqliteTable(
@@ -73,12 +77,14 @@ const liteItems = sqliteTable(
     email: liteText('email'),
     value: liteText('value'),
   },
-  (t) => [
-    liteUniqueIndex('uk_lite_item_code').on(t.code),
-    liteUnique('uk_lite_item_merchant_value').on(t.merchantId, t.value),
-    liteIndex('uk_lite_item_value').on(t.value),
-    liteUniqueIndex('uk_lite_item_email_lower').on(sql`lower(${t.email})`),
-  ],
+  (t) => {
+    return [
+      liteUniqueIndex('uk_lite_item_code').on(t.code),
+      liteUnique('uk_lite_item_merchant_value').on(t.merchantId, t.value),
+      liteIndex('uk_lite_item_value').on(t.value),
+      liteUniqueIndex('uk_lite_item_email_lower').on(sql`lower(${t.email})`),
+    ];
+  },
 );
 
 describe('UniqueKeys.of reads a declared key', () => {
@@ -120,37 +126,51 @@ describe('UniqueKeys.of refuses at declaration', () => {
   const refusals = [
     {
       label: 'Postgres: a name no key has',
-      run: () => UniqueKeys.of({ table: pgItems, index: 'uk_pg_item_nope' }),
+      run: () => {
+        return UniqueKeys.of({ table: pgItems, index: 'uk_pg_item_nope' });
+      },
       message: /no index or constraint of the table has this name \| index: 'uk_pg_item_nope'/,
     },
     {
       label: 'Postgres: an index that is not unique',
-      run: () => UniqueKeys.of({ table: pgItems, index: 'uk_pg_item_value' }),
+      run: () => {
+        return UniqueKeys.of({ table: pgItems, index: 'uk_pg_item_value' });
+      },
       message: /the index is not unique/,
     },
     {
       label: 'Postgres: an expression index',
-      run: () => UniqueKeys.of({ table: pgItems, index: 'uk_pg_item_email_lower' }),
+      run: () => {
+        return UniqueKeys.of({ table: pgItems, index: 'uk_pg_item_email_lower' });
+      },
       message: /an expression index cannot be an upsert key/,
     },
     {
       label: 'SQLite: a name no key has',
-      run: () => UniqueKeys.of({ table: liteItems, index: 'uk_lite_item_nope' }),
+      run: () => {
+        return UniqueKeys.of({ table: liteItems, index: 'uk_lite_item_nope' });
+      },
       message: /no index or constraint of the table has this name/,
     },
     {
       label: 'SQLite: an index that is not unique',
-      run: () => UniqueKeys.of({ table: liteItems, index: 'uk_lite_item_value' }),
+      run: () => {
+        return UniqueKeys.of({ table: liteItems, index: 'uk_lite_item_value' });
+      },
       message: /the index is not unique/,
     },
     {
       label: 'SQLite: an expression index',
-      run: () => UniqueKeys.of({ table: liteItems, index: 'uk_lite_item_email_lower' }),
+      run: () => {
+        return UniqueKeys.of({ table: liteItems, index: 'uk_lite_item_email_lower' });
+      },
       message: /an expression index cannot be an upsert key/,
     },
     {
       label: 'a name that is echoed safely',
-      run: () => UniqueKeys.of({ table: pgItems, index: "x'; DROP TABLE y;--\n" }),
+      run: () => {
+        return UniqueKeys.of({ table: pgItems, index: "x'; DROP TABLE y;--\n" });
+      },
       message: /index: 'x'; DROP TABLE y;--\\u000a'/,
     },
   ];

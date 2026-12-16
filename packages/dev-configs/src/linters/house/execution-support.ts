@@ -36,7 +36,11 @@ export class ExecutionSupport {
   static list(opts: { node: unknown; key: string }): Rule.Node[] {
     const value: unknown = AstNode.readField(opts);
 
-    return Array.isArray(value) ? value.filter((item) => AstNode.isNode(item)) : [];
+    return Array.isArray(value)
+      ? value.filter((item) => {
+          return AstNode.isNode(item);
+        })
+      : [];
   }
 
   /** The expression without the type wrappers and the optional chain around it. */
@@ -127,12 +131,12 @@ export class ExecutionSupport {
     const source = ExecutionSupport.textOf({
       node: AstNode.readField({ node: declaration, key: 'source' }),
     });
-    const isFramework = ExecutionSupport.PACKAGES.some(
-      (name) => source === name || source?.startsWith(`${name}/`) === true,
-    );
-    const isType = [specifier, declaration].some(
-      (item) => AstNode.readField({ node: item, key: 'importKind' }) === 'type',
-    );
+    const isFramework = ExecutionSupport.PACKAGES.some((name) => {
+      return source === name || source?.startsWith(`${name}/`) === true;
+    });
+    const isType = [specifier, declaration].some((item) => {
+      return AstNode.readField({ node: item, key: 'importKind' }) === 'type';
+    });
 
     return isFramework && !isType ? specifier : undefined;
   }

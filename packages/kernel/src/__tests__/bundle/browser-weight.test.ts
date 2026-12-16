@@ -220,7 +220,11 @@ for (const [subpath, exported] of BASE_ENTRIES) {
       const entry = await sourceOf(subpath);
       const { inputs } = await bundle(entry);
 
-      expect(inputs.filter((input) => FORBIDDEN_INPUT.test(input))).toEqual([]);
+      expect(
+        inputs.filter((input) => {
+          return FORBIDDEN_INPUT.test(input);
+        }),
+      ).toEqual([]);
     });
 
     test(`it exports ${exported} and is the class the root exports`, async () => {

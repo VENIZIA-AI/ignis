@@ -74,11 +74,16 @@ export class PreferTNullableRule {
             return;
           }
 
-          const typeOf = (member: unknown) => AstNode.getType({ node: member });
-          const nulls = members.filter((member) => typeOf(member) === AstNodeTypes.NULL_KEYWORD);
-          const undefineds = members.filter(
-            (member) => typeOf(member) === AstNodeTypes.UNDEFINED_KEYWORD,
-          );
+          const typeOf = (member: unknown) => {
+            return AstNode.getType({ node: member });
+          };
+
+          const nulls = members.filter((member) => {
+            return typeOf(member) === AstNodeTypes.NULL_KEYWORD;
+          });
+          const undefineds = members.filter((member) => {
+            return typeOf(member) === AstNodeTypes.UNDEFINED_KEYWORD;
+          });
 
           if (nulls.length !== 1 || undefineds.length !== 1) {
             return;
@@ -98,25 +103,30 @@ export class PreferTNullableRule {
             return;
           }
 
-          const rest = members.filter(
-            (member) =>
+          const rest = members.filter((member) => {
+            return (
               typeOf(member) !== AstNodeTypes.NULL_KEYWORD &&
-              typeOf(member) !== AstNodeTypes.UNDEFINED_KEYWORD,
-          );
+              typeOf(member) !== AstNodeTypes.UNDEFINED_KEYWORD
+            );
+          });
           // A local TNullable is not known to mean what the framework's does, so it is never written toward.
           const local = ImportSupport.importedAs({ context, name: 'TNullable' });
           const isLocal = ImportSupport.isDeclared({ context, name: 'TNullable' });
           // A comment inside the union would be lost by the rewrite: the finding stays, the fix does not.
           const hasComments = context.sourceCode.getCommentsInside(node).length > 0;
-          const texts = rest.map((member) => PreferTNullableRule.textOf({ context, member }));
-          const ensure = (fixer: Rule.RuleFixer) =>
-            ImportSupport.ensure({
+          const texts = rest.map((member) => {
+            return PreferTNullableRule.textOf({ context, member });
+          });
+
+          const ensure = (fixer: Rule.RuleFixer) => {
+            return ImportSupport.ensure({
               context,
               fixer,
               name: 'TNullable',
               source: source ?? PreferTNullableRule.DEFAULT_SOURCE,
               isType: true,
             });
+          };
 
           context.report({
             node,

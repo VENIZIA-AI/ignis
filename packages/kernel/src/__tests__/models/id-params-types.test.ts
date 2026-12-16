@@ -10,7 +10,9 @@ type TSame<Left, Right> =
     ? true
     : false;
 
-const check = <Holds extends true>(): Holds | undefined => undefined;
+const check = <Holds extends true>(): Holds | undefined => {
+  return undefined;
+};
 
 declare const wideIdType: TIdSchemaType;
 
@@ -83,17 +85,17 @@ describe('OpenApiSchemas.idParams types', () => {
 
 describe('OpenApiSchemas.idParams from untyped code', () => {
   test('an id type it does not know is refused', () => {
-    expect(() => OpenApiSchemas.idParams(untyped({ idType: 'uuid' }))).toThrow(
-      '[OpenApiSchemas.idParams] Invalid input idType',
-    );
-    expect(() => OpenApiSchemas.idParams(untyped({ idType: 'toString' }))).toThrow(
-      '[OpenApiSchemas.idParams] Invalid input idType',
-    );
+    expect(() => {
+      return OpenApiSchemas.idParams(untyped({ idType: 'uuid' }));
+    }).toThrow('[OpenApiSchemas.idParams] Invalid input idType');
+    expect(() => {
+      return OpenApiSchemas.idParams(untyped({ idType: 'toString' }));
+    }).toThrow('[OpenApiSchemas.idParams] Invalid input idType');
   });
 
   test('a call without options is refused', () => {
-    expect(() => OpenApiSchemas.idParams(untyped(undefined))).toThrow(
-      '[OpenApiSchemas.idParams] Invalid input idType',
-    );
+    expect(() => {
+      return OpenApiSchemas.idParams(untyped(undefined));
+    }).toThrow('[OpenApiSchemas.idParams] Invalid input idType');
   });
 });

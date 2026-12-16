@@ -17,10 +17,12 @@ const apply = (opts: {
   mode?: 'assign' | 'reject';
   sharedRows?: boolean;
   columns?: Array<string>;
-}) =>
-  ScopeWriteGuard.apply({
+}) => {
+  return ScopeWriteGuard.apply({
     settings: {
-      resolve: () => opts.scope ?? SCOPE,
+      resolve: () => {
+        return opts.scope ?? SCOPE;
+      },
       write: { mode: opts.mode ?? 'reject', sharedRows: opts.sharedRows ?? false },
       columns: opts.columns,
     },
@@ -28,9 +30,12 @@ const apply = (opts: {
     rows: opts.rows,
     operation: opts.operation ?? ScopeOperations.CREATE,
   });
+};
 
 const refused = (opts: Parameters<typeof apply>[0], pattern: RegExp) => {
-  expect(() => apply(opts)).toThrow(pattern);
+  expect(() => {
+    return apply(opts);
+  }).toThrow(pattern);
 };
 
 describe('a create is held to the member', () => {
@@ -79,7 +84,9 @@ describe('a create is held to the member', () => {
     refused({ rows: [foreign] }, /outside the resolved scope/);
     refused({ rows: [foreign], sharedRows: true }, /outside the resolved scope/);
     refused({ rows: [lacking] }, /the scope key is missing/);
-    expect(() => apply({ rows: [inside] })).not.toThrow();
+    expect(() => {
+      return apply({ rows: [inside] });
+    }).not.toThrow();
   });
 
   test('every row of a batch is held, and one bad row refuses the batch', () => {
@@ -90,85 +97,128 @@ describe('a create is held to the member', () => {
   });
 
   test('a value inside the scope is allowed, text and number alike', () => {
-    expect(() => apply({ rows: [{ metadata: { merchantId: 'm-a', other: 1 } }] })).not.toThrow();
-    expect(() =>
-      apply({ scope: { 'metadata.tenant': 7 }, rows: [{ metadata: { tenant: 7 } }] }),
-    ).not.toThrow();
-    expect(() =>
-      apply({ scope: { 'metadata.tenant': 7 }, rows: [{ metadata: { tenant: '7' } }] }),
-    ).not.toThrow();
+    expect(() => {
+      return apply({ rows: [{ metadata: { merchantId: 'm-a', other: 1 } }] });
+    }).not.toThrow();
+    expect(() => {
+      return apply({ scope: { 'metadata.tenant': 7 }, rows: [{ metadata: { tenant: 7 } }] });
+    }).not.toThrow();
+    expect(() => {
+      return apply({ scope: { 'metadata.tenant': 7 }, rows: [{ metadata: { tenant: '7' } }] });
+    }).not.toThrow();
     refused({ scope: { 'metadata.tenant': 7 }, rows: [{ metadata: { tenant: 8 } }] }, /outside/);
   });
 });
 
 describe('an update is a partial payload: every key that reaches the column is judged', () => {
-  const update = (row: Record<string, unknown>) =>
-    apply({ rows: [row], operation: ScopeOperations.UPDATE });
+  const update = (row: Record<string, unknown>) => {
+    return apply({ rows: [row], operation: ScopeOperations.UPDATE });
+  };
 
   test('a path to the scope key with a foreign value is refused, in either spelling', () => {
-    expect(() => update({ 'metadata.merchantId': 'm-b' })).toThrow(/outside the resolved scope/);
-    expect(() => update({ 'metadata[merchantId]': 'm-b' })).toThrow(/outside the resolved scope/);
-    expect(() => update({ '[metadata].merchantId': 'm-b' })).toThrow(/outside the resolved scope/);
+    expect(() => {
+      return update({ 'metadata.merchantId': 'm-b' });
+    }).toThrow(/outside the resolved scope/);
+    expect(() => {
+      return update({ 'metadata[merchantId]': 'm-b' });
+    }).toThrow(/outside the resolved scope/);
+    expect(() => {
+      return update({ '[metadata].merchantId': 'm-b' });
+    }).toThrow(/outside the resolved scope/);
   });
 
   test('both spellings in one payload are both judged', () => {
-    expect(() => update({ 'metadata.merchantId': 'm-a', 'metadata[merchantId]': 'm-b' })).toThrow(
-      /outside the resolved scope/,
-    );
+    expect(() => {
+      return update({ 'metadata.merchantId': 'm-a', 'metadata[merchantId]': 'm-b' });
+    }).toThrow(/outside the resolved scope/);
   });
 
   test('a path to the scope key set to null is a move into the shared set: refused without sharedRows', () => {
-    expect(() => update({ 'metadata.merchantId': null })).toThrow(/outside the resolved scope/);
-    expect(() =>
-      apply({
+    expect(() => {
+      return update({ 'metadata.merchantId': null });
+    }).toThrow(/outside the resolved scope/);
+    expect(() => {
+      return apply({
         rows: [{ 'metadata.merchantId': null }],
         operation: ScopeOperations.UPDATE,
         sharedRows: true,
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   test('a path under the scope key is refused: its value cannot be judged', () => {
-    expect(() => update({ 'metadata.merchantId.id': 'm-a' })).toThrow(/under the scope member/);
-    expect(() => update({ 'metadata.merchantId[0]': 'm-a' })).toThrow(/under the scope member/);
+    expect(() => {
+      return update({ 'metadata.merchantId.id': 'm-a' });
+    }).toThrow(/under the scope member/);
+    expect(() => {
+      return update({ 'metadata.merchantId[0]': 'm-a' });
+    }).toThrow(/under the scope member/);
   });
 
   test('the whole column replaced must hold the key with an allowed value', () => {
-    expect(() => update({ metadata: { other: 1 } })).toThrow(/the scope key is missing/);
-    expect(() => update({ metadata: { merchantId: 'm-b' } })).toThrow(/outside the resolved scope/);
-    expect(() => update({ metadata: 'not json' })).toThrow(/the JSON column is not an object/);
-    expect(() => update({ metadata: ['m-a'] })).toThrow(/the JSON column is not an object/);
-    expect(() => update({ metadata: { merchantId: 'm-a', other: 2 } })).not.toThrow();
+    expect(() => {
+      return update({ metadata: { other: 1 } });
+    }).toThrow(/the scope key is missing/);
+    expect(() => {
+      return update({ metadata: { merchantId: 'm-b' } });
+    }).toThrow(/outside the resolved scope/);
+    expect(() => {
+      return update({ metadata: 'not json' });
+    }).toThrow(/the JSON column is not an object/);
+    expect(() => {
+      return update({ metadata: ['m-a'] });
+    }).toThrow(/the JSON column is not an object/);
+    expect(() => {
+      return update({ metadata: { merchantId: 'm-a', other: 2 } });
+    }).not.toThrow();
   });
 
   test('the column set to null drops the key: refused without sharedRows', () => {
-    expect(() => update({ metadata: null })).toThrow(/the scope key is missing/);
+    expect(() => {
+      return update({ metadata: null });
+    }).toThrow(/the scope key is missing/);
   });
 
   test('the whole column and a path of it in one payload is refused: the path would win and the whole be dropped', () => {
-    expect(() => update({ metadata: { merchantId: 'm-a' }, 'metadata.other': 1 })).toThrow(
-      /whole JSON column and a path of it/,
-    );
-    expect(() => update({ metadata: { merchantId: 'm-a' }, 'metadata[other]': 1 })).toThrow(
-      /whole JSON column and a path of it/,
-    );
+    expect(() => {
+      return update({ metadata: { merchantId: 'm-a' }, 'metadata.other': 1 });
+    }).toThrow(/whole JSON column and a path of it/);
+    expect(() => {
+      return update({ metadata: { merchantId: 'm-a' }, 'metadata[other]': 1 });
+    }).toThrow(/whole JSON column and a path of it/);
   });
 
   test('other paths of the column, and other columns, are not the guard business', () => {
-    expect(() => update({ 'metadata.other': 1 })).not.toThrow();
-    expect(() => update({ 'metadata.other.deep': 1 })).not.toThrow();
-    expect(() => update({ 'metadata[tags][0]': 'x' })).not.toThrow();
-    expect(() => update({ name: 'renamed' })).not.toThrow();
-    expect(() => update({ 'other.merchantId': 'm-b' })).not.toThrow();
+    expect(() => {
+      return update({ 'metadata.other': 1 });
+    }).not.toThrow();
+    expect(() => {
+      return update({ 'metadata.other.deep': 1 });
+    }).not.toThrow();
+    expect(() => {
+      return update({ 'metadata[tags][0]': 'x' });
+    }).not.toThrow();
+    expect(() => {
+      return update({ name: 'renamed' });
+    }).not.toThrow();
+    expect(() => {
+      return update({ 'other.merchantId': 'm-b' });
+    }).not.toThrow();
   });
 
   test('an undefined value is not set: it is not judged', () => {
-    expect(() => update({ 'metadata.merchantId': undefined, name: 'x' })).not.toThrow();
+    expect(() => {
+      return update({ 'metadata.merchantId': undefined, name: 'x' });
+    }).not.toThrow();
   });
 
   test('a path to the scope key with a value inside the scope is allowed', () => {
-    expect(() => update({ 'metadata.merchantId': 'm-a' })).not.toThrow();
-    expect(() => update({ 'metadata[merchantId]': 'm-a', 'metadata.other': 1 })).not.toThrow();
+    expect(() => {
+      return update({ 'metadata.merchantId': 'm-a' });
+    }).not.toThrow();
+    expect(() => {
+      return update({ 'metadata[merchantId]': 'm-a', 'metadata.other': 1 });
+    }).not.toThrow();
   });
 });
 
@@ -176,7 +226,9 @@ describe('an in scope on a member, and the shared set', () => {
   const scope = { 'metadata.merchantId': { in: ['m-a', 'm-c'] } };
 
   test('any value of the list is allowed, any other is refused', () => {
-    expect(() => apply({ scope, rows: [{ metadata: { merchantId: 'm-c' } }] })).not.toThrow();
+    expect(() => {
+      return apply({ scope, rows: [{ metadata: { merchantId: 'm-c' } }] });
+    }).not.toThrow();
     refused({ scope, rows: [{ metadata: { merchantId: 'm-b' } }] }, /outside the resolved scope/);
   });
 
@@ -190,12 +242,12 @@ describe('an in scope on a member, and the shared set', () => {
       /outside the resolved scope/,
     );
     refused({ scope: shared, rows: [{ name: 'no owner' }] }, /the scope key is missing/);
-    expect(() =>
-      apply({ scope: shared, rows: [{ metadata: { merchantId: null } }], sharedRows: true }),
-    ).not.toThrow();
-    expect(() =>
-      apply({ scope: shared, rows: [{ metadata: { merchantId: 'm-a' } }] }),
-    ).not.toThrow();
+    expect(() => {
+      return apply({ scope: shared, rows: [{ metadata: { merchantId: null } }], sharedRows: true });
+    }).not.toThrow();
+    expect(() => {
+      return apply({ scope: shared, rows: [{ metadata: { merchantId: 'm-a' } }] });
+    }).not.toThrow();
   });
 
   test('an or over two different members is refused', () => {
@@ -209,18 +261,19 @@ describe('an in scope on a member, and the shared set', () => {
   });
 
   test('the dot and bracket spellings of one member are one constraint in an or', () => {
-    expect(() =>
-      apply({
+    expect(() => {
+      return apply({
         scope: { or: [{ 'metadata.merchantId': 'm-a' }, { 'metadata[merchantId]': 'm-c' }] },
         rows: [{ metadata: { merchantId: 'm-c' } }],
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });
 
 describe('assign stamps into a copy, only when the key is absent', () => {
-  const assign = (rows: Array<Record<string, unknown>>, scope: Record<string, unknown> = SCOPE) =>
-    apply({ rows, mode: 'assign', scope });
+  const assign = (rows: Array<Record<string, unknown>>, scope: Record<string, unknown> = SCOPE) => {
+    return apply({ rows, mode: 'assign', scope });
+  };
 
   test('an absent column gets a new object holding the key', () => {
     const [stamped] = assign([{ name: 'x' }]);
@@ -247,12 +300,12 @@ describe('assign stamps into a copy, only when the key is absent', () => {
   });
 
   test('a present key is judged, never overwritten: a foreign value is still refused', () => {
-    expect(() => assign([{ metadata: { merchantId: 'm-b' } }])).toThrow(
-      /outside the resolved scope/,
-    );
-    expect(() => assign([{ metadata: { merchantId: null } }])).toThrow(
-      /outside the resolved scope/,
-    );
+    expect(() => {
+      return assign([{ metadata: { merchantId: 'm-b' } }]);
+    }).toThrow(/outside the resolved scope/);
+    expect(() => {
+      return assign([{ metadata: { merchantId: null } }]);
+    }).toThrow(/outside the resolved scope/);
   });
 
   test('the value is stamped as the scope wrote it: a number stays a number', () => {
@@ -262,17 +315,19 @@ describe('assign stamps into a copy, only when the key is absent', () => {
   });
 
   test('a column that is not an object is refused, not replaced', () => {
-    expect(() => assign([{ metadata: 'text' }])).toThrow(/the JSON column is not an object/);
+    expect(() => {
+      return assign([{ metadata: 'text' }]);
+    }).toThrow(/the JSON column is not an object/);
   });
 
   test('an update stamps nothing', () => {
-    expect(() =>
-      apply({
+    expect(() => {
+      return apply({
         rows: [{ metadata: { other: 1 } }],
         mode: 'assign',
         operation: ScopeOperations.UPDATE,
-      }),
-    ).toThrow(/the scope key is missing/);
+      });
+    }).toThrow(/the scope key is missing/);
   });
 });
 
@@ -284,22 +339,24 @@ describe('the keys the guard can hold a payload to', () => {
     ['the constructor', { 'metadata.constructor': 'x' }],
     ['a member with a space', { 'metadata[a b]': 'x' }],
   ])('%s is refused as unverifiable', (_label, scope) => {
-    expect(() => apply({ scope, rows: [{ metadata: {} }] })).toThrow(/cannot be verified/);
+    expect(() => {
+      return apply({ scope, rows: [{ metadata: {} }] });
+    }).toThrow(/cannot be verified/);
   });
 
   test('a range or a like on a member is refused', () => {
-    expect(() =>
-      apply({ scope: { 'metadata.merchantId': { gt: 'm' } }, rows: [{ metadata: {} }] }),
-    ).toThrow(/operator 'gt'/);
+    expect(() => {
+      return apply({ scope: { 'metadata.merchantId': { gt: 'm' } }, rows: [{ metadata: {} }] });
+    }).toThrow(/operator 'gt'/);
   });
 
   test('access.columns takes the root column of a member', () => {
-    expect(() =>
-      apply({ rows: [{ metadata: { merchantId: 'm-a' } }], columns: ['metadata'] }),
-    ).not.toThrow();
-    expect(() =>
-      apply({ rows: [{ metadata: { merchantId: 'm-a' } }], columns: ['merchantId'] }),
-    ).toThrow(/column 'metadata'.*does not declare/);
+    expect(() => {
+      return apply({ rows: [{ metadata: { merchantId: 'm-a' } }], columns: ['metadata'] });
+    }).not.toThrow();
+    expect(() => {
+      return apply({ rows: [{ metadata: { merchantId: 'm-a' } }], columns: ['merchantId'] });
+    }).toThrow(/column 'metadata'.*does not declare/);
   });
 });
 

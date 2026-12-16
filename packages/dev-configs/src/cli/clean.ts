@@ -34,7 +34,11 @@ export class CleanCommand {
 
     if (args.length > 0) {
       CliOutput.error(
-        `devz clean: unexpected argument ${args.map((arg) => `"${arg}"`).join(', ')}\n${USAGE}`,
+        `devz clean: unexpected argument ${args
+          .map((arg) => {
+            return `"${arg}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;

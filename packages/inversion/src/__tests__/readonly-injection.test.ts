@@ -32,6 +32,8 @@ describe('property injection', () => {
     const container = new Container();
     container.bind({ key: BindingKeys.build<unknown>({ key: 'dep' }) }).toValue(new Dep());
 
-    expect(() => container.instantiate(Locked)).toThrow(/cannot be injected/);
+    expect(() => {
+      return container.instantiate(Locked);
+    }).toThrow(/cannot be injected/);
   });
 });

@@ -13,8 +13,12 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
     const driver: IRelationalDriver<unknown> = {
       dialect: RelationalDialects.SQLITE,
-      createConnector: () => ({}),
-      getClient: () => ({}),
+      createConnector: () => {
+        return {};
+      },
+      getClient: () => {
+        return {};
+      },
       end: async () => {},
       acquire: async (): Promise<IRelationalConnection<unknown>> => {
         acquired += 1;
@@ -22,7 +26,9 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
         return {
           connector: {},
-          query: async () => [],
+          query: async () => {
+            return [];
+          },
           execute: async (opts) => {
             if (isFirst && ['select broken', 'ROLLBACK'].includes(opts.statement)) {
               throw getError({ message: '[test] broken session' });
@@ -55,8 +61,12 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
     const driver: IRelationalDriver<unknown> = {
       dialect: RelationalDialects.SQLITE,
-      createConnector: () => ({}),
-      getClient: () => ({}),
+      createConnector: () => {
+        return {};
+      },
+      getClient: () => {
+        return {};
+      },
       end: async () => {},
       acquire: async (): Promise<IRelationalConnection<unknown>> => {
         acquired += 1;
@@ -66,7 +76,9 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
         return {
           connector: {},
-          query: async () => [],
+          query: async () => {
+            return [];
+          },
           execute: async (opts) => {
             sent.push(opts.statement);
 
@@ -101,8 +113,12 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
     const driver: IRelationalDriver<unknown> = {
       dialect: RelationalDialects.SQLITE,
-      createConnector: () => ({}),
-      getClient: () => ({}),
+      createConnector: () => {
+        return {};
+      },
+      getClient: () => {
+        return {};
+      },
       end: async () => {},
       acquire: async (): Promise<IRelationalConnection<unknown>> => {
         acquired += 1;
@@ -110,7 +126,9 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
 
         return {
           connector: {},
-          query: async () => [],
+          query: async () => {
+            return [];
+          },
           execute: async (opts) => {
             if (id === 1 && opts.statement === 'ROLLBACK') {
               // The next run starts while this connection is still held.
@@ -134,7 +152,9 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
     };
     const runner = new RelationalMigrationRunner({ driver });
 
-    next.run = () => runner.run({ migrations: [] });
+    next.run = () => {
+      return runner.run({ migrations: [] });
+    };
 
     await RejectionUtility.expectRejection({
       task: runner.run({ migrations: [{ name: 'one', sql: 'select broken' }] }),
@@ -143,7 +163,11 @@ describe('RelationalMigrationRunner after a failed rollback', () => {
     expect(second).toBeDefined();
     await second;
 
-    expect(releases.sort((left, right) => left.id - right.id)).toStrictEqual([
+    expect(
+      releases.sort((left, right) => {
+        return left.id - right.id;
+      }),
+    ).toStrictEqual([
       { id: 1, destroy: true },
       { id: 2, destroy: false },
     ]);

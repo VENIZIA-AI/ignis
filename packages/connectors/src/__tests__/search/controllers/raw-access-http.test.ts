@@ -49,8 +49,8 @@ const RAW_PARAMS = `{"q":"*","filter_by":"${FORBIDDEN_FILTER}"}`;
 let sequence = 0;
 
 /** The app's error middleware is not mounted here: a request the validator refuses (a ZodError) is a 400 there, and a refusal that carries a status keeps it. */
-const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
-  router.onError((error, context) => {
+const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) => {
+  return router.onError((error, context) => {
     const { statusCode, status, name } = error as {
       statusCode?: number;
       status?: number;
@@ -60,6 +60,7 @@ const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
 
     return context.json({ error: String(error.message) }, answered as never);
   });
+};
 
 const mount = async (opts: { modes?: unknown } = {}) => {
   sequence += 1;
@@ -120,8 +121,11 @@ const send = async (
   return { status: response.status, text };
 };
 
-const searchParamsSeen = (dataSource: HttpRawAccessDataSource) =>
-  dataSource.fakeConnector.searchCalls.map((call) => JSON.stringify(call.params));
+const searchParamsSeen = (dataSource: HttpRawAccessDataSource) => {
+  return dataSource.fakeConnector.searchCalls.map((call) => {
+    return JSON.stringify(call.params);
+  });
+};
 
 describe('a search controller that did not opt in', () => {
   /** [name, request, the status the router answers]. Every one of them must leave the engine untouched. */

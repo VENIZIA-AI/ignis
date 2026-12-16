@@ -6,11 +6,17 @@ import { afterEach, describe, expect, mock, test } from 'bun:test';
 
 type TFakeWorker = IWorker<unknown> & { terminate: ReturnType<typeof mock> };
 
-const isFakeWorker = (value: unknown): value is TFakeWorker =>
-  typeof value === 'object' && value !== null && 'worker' in value && 'terminate' in value;
+const isFakeWorker = (value: unknown): value is TFakeWorker => {
+  return typeof value === 'object' && value !== null && 'worker' in value && 'terminate' in value;
+};
 
 const createFakeWorker = (opts?: { terminate?: () => Promise<number> }): TFakeWorker => {
-  const terminate = mock(opts?.terminate ?? (() => Promise.resolve(0)));
+  const terminate = mock(
+    opts?.terminate ??
+      (() => {
+        return Promise.resolve(0);
+      }),
+  );
 
   const fake: unknown = {
     worker: { terminate },
@@ -161,7 +167,9 @@ describe('WorkerPoolHelper | unregister', () => {
     const pool = createPool();
     pools.push(pool);
     const worker = createFakeWorker({
-      terminate: () => Promise.reject(getError({ message: 'terminate failed' })),
+      terminate: () => {
+        return Promise.reject(getError({ message: 'terminate failed' }));
+      },
     });
     pool.register({ key: 'worker-a', worker });
 
@@ -178,7 +186,9 @@ describe('WorkerPoolHelper | unregister', () => {
     pool.register({
       key: 'worker-a',
       worker: createFakeWorker({
-        terminate: () => Promise.reject(getError({ message: 'terminate failed' })),
+        terminate: () => {
+          return Promise.reject(getError({ message: 'terminate failed' }));
+        },
       }),
     });
 

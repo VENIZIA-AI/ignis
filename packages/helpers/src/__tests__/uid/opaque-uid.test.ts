@@ -100,7 +100,9 @@ describe('OpaqueUidHelper - shape', () => {
   test('a per-call EMPTY prefix is refused - that is what the toggle is for', () => {
     const helper = new OpaqueUidHelper({ prefix: { enable: true, value: 'CUS' } });
 
-    expect(() => helper.nextId({ prefix: '' })).toThrow(/not how a prefix is turned off/);
+    expect(() => {
+      return helper.nextId({ prefix: '' });
+    }).toThrow(/not how a prefix is turned off/);
   });
 });
 
@@ -118,10 +120,22 @@ describe('OpaqueUidHelper - isAvailable', () => {
     const noArgs: string = helper.nextId();
     const emptyObject: string = helper.nextId({});
     const prefixOnly: string = helper.nextId({ prefix: 'INV' });
-    const syncCheck: string = helper.nextId({ isAvailable: () => true });
-    const asyncCheck: Promise<string> = helper.nextId({ isAvailable: async () => true });
+    const syncCheck: string = helper.nextId({
+      isAvailable: () => {
+        return true;
+      },
+    });
+    const asyncCheck: Promise<string> = helper.nextId({
+      isAvailable: async () => {
+        return true;
+      },
+    });
 
-    expect([noArgs, emptyObject, syncCheck].every((id) => typeof id === 'string')).toBe(true);
+    expect(
+      [noArgs, emptyObject, syncCheck].every((id) => {
+        return typeof id === 'string';
+      }),
+    ).toBe(true);
     // No underscore: this helper has no delimiter configured, and a per-call prefix does not turn
     // one on. The two toggles stay independent.
     expect(prefixOnly).toMatch(/^INV[0-9ABCDEFGHJKMNPQRSTVWXYZ]{6}$/);
@@ -134,9 +148,9 @@ describe('OpaqueUidHelper - isAvailable', () => {
 
   test('maxAttempts without a check is refused, not ignored', () => {
     // It would configure a retry that cannot happen: with nothing to reject a draw, there is one.
-    expect(() => new OpaqueUidHelper().nextId({ maxAttempts: 5 })).toThrow(
-      /maxAttempts has no effect without/,
-    );
+    expect(() => {
+      return new OpaqueUidHelper().nextId({ maxAttempts: 5 });
+    }).toThrow(/maxAttempts has no effect without/);
   });
 
   test('true accepts the id', () => {
@@ -192,16 +206,16 @@ describe('OpaqueUidHelper - isAvailable', () => {
   test('a callback that never accepts throws instead of looping forever', () => {
     let calls = 0;
 
-    expect(() =>
-      new OpaqueUidHelper().nextId({
+    expect(() => {
+      return new OpaqueUidHelper().nextId({
         isAvailable: () => {
           calls += 1;
 
           return false;
         },
         maxAttempts: 4,
-      }),
-    ).toThrow(/No available id after 4 attempts/);
+      });
+    }).toThrow(/No available id after 4 attempts/);
 
     expect(calls).toBe(4);
   });
@@ -209,19 +223,32 @@ describe('OpaqueUidHelper - isAvailable', () => {
   test('maxAttempts must be a positive integer', () => {
     const helper = new OpaqueUidHelper();
 
-    expect(() => helper.nextId({ isAvailable: () => true, maxAttempts: 0 })).toThrow(
-      /maxAttempts must be a positive integer/,
-    );
+    expect(() => {
+      return helper.nextId({
+        isAvailable: () => {
+          return true;
+        },
+        maxAttempts: 0,
+      });
+    }).toThrow(/maxAttempts must be a positive integer/);
   });
 
   test('a SYNCHRONOUS check keeps the call synchronous - no promise is allocated', () => {
-    const id = new OpaqueUidHelper().nextId({ isAvailable: () => true });
+    const id = new OpaqueUidHelper().nextId({
+      isAvailable: () => {
+        return true;
+      },
+    });
 
     expect(typeof id).toBe('string');
   });
 
   test('an ASYNCHRONOUS check makes the call a promise', async () => {
-    const pending = new OpaqueUidHelper().nextId({ isAvailable: async () => true });
+    const pending = new OpaqueUidHelper().nextId({
+      isAvailable: async () => {
+        return true;
+      },
+    });
 
     expect(typeof (pending as PromiseLike<string>).then).toBe('function');
     const result = await pending;
@@ -253,7 +280,12 @@ describe('OpaqueUidHelper - isAvailable', () => {
 
     try {
       const opaqueUidHelper = new OpaqueUidHelper();
-      await opaqueUidHelper.nextId({ isAvailable: async () => false, maxAttempts: 3 });
+      await opaqueUidHelper.nextId({
+        isAvailable: async () => {
+          return false;
+        },
+        maxAttempts: 3,
+      });
     } catch (error) {
       failure = error;
     }
@@ -287,7 +319,13 @@ describe('OpaqueUidHelper - isAvailable', () => {
     const helper = new OpaqueUidHelper({ length: 4 });
 
     for (let index = 0; index < 200; index++) {
-      issued.add(helper.nextId({ isAvailable: (candidate) => !issued.has(candidate) }));
+      issued.add(
+        helper.nextId({
+          isAvailable: (candidate) => {
+            return !issued.has(candidate);
+          },
+        }),
+      );
     }
 
     // 200 distinct ids out of 200 draws: the callback removed every within-batch collision, which a
@@ -316,9 +354,9 @@ describe('OpaqueUidHelper - caseForm folds the ALPHABET, not the output', () => 
     const folding: Array<TUidCaseForm> = [UidCaseForms.UPPER, UidCaseForms.LOWER];
 
     for (const caseForm of folding) {
-      expect(() => new OpaqueUidHelper({ alphabet: UidAlphabets.BASE58, caseForm })).toThrow(
-        /cannot fold a two-case alphabet/,
-      );
+      expect(() => {
+        return new OpaqueUidHelper({ alphabet: UidAlphabets.BASE58, caseForm });
+      }).toThrow(/cannot fold a two-case alphabet/);
     }
 
     // Mixed is always fine - nothing is folded.
@@ -370,7 +408,11 @@ describe('OpaqueUidHelper - sampling is unbiased', () => {
     });
 
     const alphabet = helper.getAlphabet();
-    const counts = new Map<string, number>(alphabet.split('').map((character) => [character, 0]));
+    const counts = new Map<string, number>(
+      alphabet.split('').map((character) => {
+        return [character, 0];
+      }),
+    );
 
     const draws = 2_000;
 
@@ -403,49 +445,56 @@ describe('OpaqueUidHelper - sampling is unbiased', () => {
 
 describe('OpaqueUidHelper - what the constructor refuses', () => {
   test('a delimiter with no prefix', () => {
-    expect(() => new OpaqueUidHelper({ delimiter: { enable: true, value: '_' } })).toThrow(
-      /delimiter is enabled without a prefix/,
-    );
+    expect(() => {
+      return new OpaqueUidHelper({ delimiter: { enable: true, value: '_' } });
+    }).toThrow(/delimiter is enabled without a prefix/);
   });
 
   test('a delimiter drawn from the alphabet', () => {
-    expect(
-      () =>
-        new OpaqueUidHelper({
-          prefix: { enable: true, value: 'CUS' },
-          delimiter: { enable: true, value: 'A' },
-        }),
-    ).toThrow(/shares characters with the alphabet/);
+    expect(() => {
+      return new OpaqueUidHelper({
+        prefix: { enable: true, value: 'CUS' },
+        delimiter: { enable: true, value: 'A' },
+      });
+    }).toThrow(/shares characters with the alphabet/);
   });
 
   test('an enabled prefix with no value', () => {
-    expect(() => new OpaqueUidHelper({ prefix: { enable: true } })).toThrow(
-      /prefix is enabled but carries no value/,
-    );
+    expect(() => {
+      return new OpaqueUidHelper({ prefix: { enable: true } });
+    }).toThrow(/prefix is enabled but carries no value/);
   });
 
   test('a prefix that disagrees with the caseForm', () => {
-    expect(
-      () =>
-        new OpaqueUidHelper({
-          prefix: { enable: true, value: 'cus' },
-          caseForm: UidCaseForms.UPPER,
-        }),
-    ).toThrow(/prefix does not match caseForm/);
+    expect(() => {
+      return new OpaqueUidHelper({
+        prefix: { enable: true, value: 'cus' },
+        caseForm: UidCaseForms.UPPER,
+      });
+    }).toThrow(/prefix does not match caseForm/);
   });
 
   test('an alphabet eaten by exclude', () => {
-    expect(
-      () => new OpaqueUidHelper({ alphabet: UidAlphabets.CROCKFORD, exclude: 'ABCDEFGHJKMNPQRST' }),
-    ).toThrow(/Alphabet too small/);
+    expect(() => {
+      return new OpaqueUidHelper({
+        alphabet: UidAlphabets.CROCKFORD,
+        exclude: 'ABCDEFGHJKMNPQRST',
+      });
+    }).toThrow(/Alphabet too small/);
   });
 
   test('a length below one', () => {
-    expect(() => new OpaqueUidHelper({ length: 0 })).toThrow(/length must be a positive integer/);
-    expect(() => new OpaqueUidHelper({ length: 2.5 })).toThrow(/length must be a positive integer/);
+    expect(() => {
+      return new OpaqueUidHelper({ length: 0 });
+    }).toThrow(/length must be a positive integer/);
+    expect(() => {
+      return new OpaqueUidHelper({ length: 2.5 });
+    }).toThrow(/length must be a positive integer/);
   });
 
   test('an unknown caseForm', () => {
-    expect(() => new OpaqueUidHelper({ caseForm: 'title' as never })).toThrow(/Unknown caseForm/);
+    expect(() => {
+      return new OpaqueUidHelper({ caseForm: 'title' as never });
+    }).toThrow(/Unknown caseForm/);
   });
 });

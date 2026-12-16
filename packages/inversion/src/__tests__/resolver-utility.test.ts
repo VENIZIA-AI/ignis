@@ -9,7 +9,13 @@ describe('ResolverUtility.resolveValue', () => {
   });
 
   test('a plain function is called', () => {
-    expect(ResolverUtility.resolveValue({ value: () => 'called' })).toBe('called');
+    expect(
+      ResolverUtility.resolveValue({
+        value: () => {
+          return 'called';
+        },
+      }),
+    ).toBe('called');
   });
 
   test('a class is a value, never a factory', () => {
@@ -19,7 +25,11 @@ describe('ResolverUtility.resolveValue', () => {
 
 describe('ResolverUtility.resolveValueAsync', () => {
   test('a resolver that answers a promise is awaited', async () => {
-    const result = await ResolverUtility.resolveValueAsync({ value: async () => 7 });
+    const result = await ResolverUtility.resolveValueAsync({
+      value: async () => {
+        return 7;
+      },
+    });
     expect(result).toBe(7);
   });
 
@@ -34,12 +44,22 @@ describe('ResolverUtility.resolveValueAsync', () => {
 describe('ResolverUtility.resolveInjectTarget', () => {
   test('a class is answered as it is, and a function is called here', () => {
     expect(ResolverUtility.resolveInjectTarget({ target: Target })).toBe(Target);
-    expect(ResolverUtility.resolveInjectTarget({ target: () => Target })).toBe(Target);
+    expect(
+      ResolverUtility.resolveInjectTarget({
+        target: () => {
+          return Target;
+        },
+      }),
+    ).toBe(Target);
   });
 
   test('a function that hands back something that is not a class answers undefined', () => {
     expect(
-      ResolverUtility.resolveInjectTarget({ target: (() => 'nope') as unknown as () => never }),
+      ResolverUtility.resolveInjectTarget({
+        target: (() => {
+          return 'nope';
+        }) as unknown as () => never,
+      }),
     ).toBeUndefined();
   });
 });

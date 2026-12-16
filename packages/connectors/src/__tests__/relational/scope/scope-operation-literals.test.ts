@@ -32,7 +32,9 @@ describe('the row-scope code spells no scope operation as a string literal', () 
   for (const file of ROW_SCOPE_FILES) {
     test(`${file} names ScopeOperations members only`, async () => {
       const source = await Bun.file(join(CONNECTORS_ROOT, file)).text();
-      const found = [...stripComments({ source }).matchAll(pattern)].map((match) => match[0]);
+      const found = [...stripComments({ source }).matchAll(pattern)].map((match) => {
+        return match[0];
+      });
 
       expect(found).toEqual([]);
     });
@@ -41,7 +43,9 @@ describe('the row-scope code spells no scope operation as a string literal', () 
   test('positive control: the scan sees a literal in code and ignores one in a comment', () => {
     const code =
       "const op = 'update'; // 'delete' in a comment\n/* 'create' */ const x = \"read\";";
-    const found = [...stripComments({ source: code }).matchAll(pattern)].map((match) => match[0]);
+    const found = [...stripComments({ source: code }).matchAll(pattern)].map((match) => {
+      return match[0];
+    });
 
     expect(found).toEqual(["'update'", '"read"']);
   });

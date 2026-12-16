@@ -28,7 +28,9 @@ describe('Crypto Algorithms', () => {
       });
 
       test('TC-003: should throw on empty algorithm name', () => {
-        expect(() => new AES({ algorithm: '' as any })).toThrow();
+        expect(() => {
+          return new AES({ algorithm: '' as any });
+        }).toThrow();
       });
     });
 
@@ -101,7 +103,9 @@ describe('Crypto Algorithms', () => {
         const aes = AES.withAlgorithm('aes-256-cbc');
         Reflect.set(aes, 'algorithm', 'chacha20-poly1305');
 
-        expect(() => aes['getAlgorithmKeySize']()).toThrow(
+        expect(() => {
+          return aes['getAlgorithmKeySize']();
+        }).toThrow(
           expect.objectContaining({
             cause: expect.objectContaining({ message: '[toNumber] "poly1305" is not a number' }),
           }),
@@ -113,7 +117,9 @@ describe('Crypto Algorithms', () => {
           const aes = AES.withAlgorithm('aes-256-cbc');
           Reflect.set(aes, 'algorithm', name);
 
-          expect(() => aes['getAlgorithmKeySize']()).toThrow(name);
+          expect(() => {
+            return aes['getAlgorithmKeySize']();
+          }).toThrow(name);
         });
       }
     });

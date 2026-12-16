@@ -23,9 +23,9 @@ export class BaseHelper {
 
   /** The helper's logger, resolved on first read - a helper that never logs never builds one. */
   get logger(): ILogger {
-    const scopes = [this.scope, this.identifier].filter(
-      (scope) => typeof scope === 'string' && scope.length > 0,
-    );
+    const scopes = [this.scope, this.identifier].filter((scope) => {
+      return typeof scope === 'string' && scope.length > 0;
+    });
     const logger = LoggerFactory.getLogger(scopes);
 
     // Read off a prototype (reflection walks them), pinning would shadow this getter for every instance.

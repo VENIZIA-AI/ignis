@@ -38,7 +38,9 @@ const variantTable = sqliteTable(VARIANT_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   productId: integer('product_id')
     .notNull()
-    .references(() => productTable.id),
+    .references(() => {
+      return productTable.id;
+    }),
   name: text('name').notNull(),
 });
 
@@ -46,7 +48,9 @@ const optionTable = sqliteTable(OPTION_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   variantId: integer('variant_id')
     .notNull()
-    .references(() => variantTable.id),
+    .references(() => {
+      return variantTable.id;
+    }),
   name: text('name').notNull(),
 });
 
@@ -54,7 +58,9 @@ let merchant: TNullable<string> | typeof ScopeFilters.UNRESTRICTED = 'm1';
 
 const ProductBase = ModelFactory.defineEntity({
   table: productTable,
-  relations: () => ({ variants: many(variantTable, { relationName: 'product' }) }),
+  relations: () => {
+    return { variants: many(variantTable, { relationName: 'product' }) };
+  },
 });
 
 @model({
@@ -76,10 +82,12 @@ class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
   table: variantTable,
-  relations: () => ({
-    product: one(productTable),
-    options: many(optionTable, { relationName: 'variant' }),
-  }),
+  relations: () => {
+    return {
+      product: one(productTable),
+      options: many(optionTable, { relationName: 'variant' }),
+    };
+  },
 });
 
 @model({
@@ -93,7 +101,9 @@ class Variant extends VariantBase {}
 
 const OptionBase = ModelFactory.defineEntity({
   table: optionTable,
-  relations: () => ({ variant: one(variantTable) }),
+  relations: () => {
+    return { variant: one(variantTable) };
+  },
 });
 
 @model({
@@ -193,7 +203,13 @@ beforeEach(async () => {
   `);
 });
 
-const names = (rows: Array<{ name: string }>): string[] => rows.map((row) => row.name).sort();
+const names = (rows: Array<{ name: string }>): string[] => {
+  return rows
+    .map((row) => {
+      return row.name;
+    })
+    .sort();
+};
 
 describe('access.through on SQLite', () => {
   test('a child is scoped by its parent, at one hop and at two', async () => {
@@ -226,10 +242,18 @@ describe('access.through on SQLite', () => {
   test('a system frame leaves a missing parent to the database, not to the scope', async () => {
     const previous = globalThis.ignisExecutionRunner;
     globalThis.ignisExecutionRunner = {
-      read: () => ({ mode: ExecutionModes.SYSTEM, reason: 'test', values: {} }),
-      capture: () => ({ values: {} }),
-      run: (run) => run.task(),
-      runFrame: (run) => run.task(),
+      read: () => {
+        return { mode: ExecutionModes.SYSTEM, reason: 'test', values: {} };
+      },
+      capture: () => {
+        return { values: {} };
+      },
+      run: (run) => {
+        return run.task();
+      },
+      runFrame: (run) => {
+        return run.task();
+      },
     };
     const [outcome] = await Promise.allSettled([
       variants.create({ data: { productId: 999, name: 'orphan' } }),
@@ -245,7 +269,11 @@ describe('access.through on SQLite', () => {
     });
 
     expect(
-      scoped.map((row) => relatedOf({ row, relation: 'options' }).map((item) => item.name)),
+      scoped.map((row) => {
+        return relatedOf({ row, relation: 'options' }).map((item) => {
+          return item.name;
+        });
+      }),
     ).toEqual([['o1'], ['o2']]);
   });
 });
@@ -264,16 +292,24 @@ const refusal = async (write: () => Promise<unknown>): Promise<string> => {
 const variantNames = async (): Promise<string[]> => {
   const { rows } = await client.execute(`SELECT name FROM ${VARIANT_TABLE} ORDER BY id`);
 
-  return rows.map((row) => String(row.name));
+  return rows.map((row) => {
+    return String(row.name);
+  });
 };
 
 describe('a write to a through model on SQLite', () => {
   test('a create names a parent the caller may reach; a foreign and a missing parent give the same refusal', async () => {
     await variants.create({ data: { productId: 1, name: 'v-new' } });
-    const foreign = await refusal(() => variants.create({ data: { productId: 3, name: 'x' } }));
-    const missing = await refusal(() => variants.create({ data: { productId: 999, name: 'x' } }));
-    // @ts-expect-error `productId` is required; a caller that leaves it out must be refused
-    const nameless = await refusal(() => variants.create({ data: { name: 'x' } }));
+    const foreign = await refusal(() => {
+      return variants.create({ data: { productId: 3, name: 'x' } });
+    });
+    const missing = await refusal(() => {
+      return variants.create({ data: { productId: 999, name: 'x' } });
+    });
+    const nameless = await refusal(() => {
+      // @ts-expect-error `productId` is required; a caller that leaves it out must be refused
+      return variants.create({ data: { name: 'x' } });
+    });
 
     const result = await variantNames();
     expect(result).toEqual(['v1', 'v2', 'v3', 'v-new']);
@@ -283,14 +319,14 @@ describe('a write to a through model on SQLite', () => {
   });
 
   test('a batch with one foreign parent writes nothing', async () => {
-    const message = await refusal(() =>
-      variants.createAll({
+    const message = await refusal(() => {
+      return variants.createAll({
         data: [
           { productId: 1, name: 'a' },
           { productId: 3, name: 'b' },
         ],
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('write refused by the access scope');
     const result2 = await variantNames();
@@ -314,7 +350,9 @@ describe('a write to a through model on SQLite', () => {
   });
 
   test('moving a row to a foreign parent is refused', async () => {
-    const message = await refusal(() => variants.updateById({ id: 1, data: { productId: 3 } }));
+    const message = await refusal(() => {
+      return variants.updateById({ id: 1, data: { productId: 3 } });
+    });
 
     expect(message).toContain('write refused by the access scope');
   });
@@ -325,7 +363,11 @@ describe('a write to a through model on SQLite', () => {
     await variants.create({ data: { productId: 1, name: 'unlocked' } });
 
     expect(select.mock.calls.length).toBeGreaterThan(0);
-    expect(select.mock.calls.every(([opts]) => opts.lock === undefined)).toBe(true);
+    expect(
+      select.mock.calls.every(([opts]) => {
+        return opts.lock === undefined;
+      }),
+    ).toBe(true);
     select.mockRestore();
   });
 });
@@ -336,11 +378,13 @@ describe('upsert on a through model', () => {
       `SELECT id, product_id, name FROM ${VARIANT_TABLE} ORDER BY id`,
     );
 
-    return rows.map((row) => ({
-      id: Number(row.id),
-      productId: Number(row.product_id),
-      name: String(row.name),
-    }));
+    return rows.map((row) => {
+      return {
+        id: Number(row.id),
+        productId: Number(row.product_id),
+        name: String(row.name),
+      };
+    });
   };
 
   const expectDenied = async (task: () => Promise<unknown>) => {
@@ -356,18 +400,22 @@ describe('upsert on a through model', () => {
   };
 
   test("a variant of another merchant's product is not overwritten by upserting on its id", async () => {
-    await expectDenied(() => variants.upsert({ data: { id: 3, productId: 1, name: 'stolen' } }));
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 3, productId: 1, name: 'stolen' } });
+    });
   });
 
   test("a new variant under another merchant's product is refused, and nothing is written", async () => {
     // The update branch writes no parent key, so only the CREATE guard can refuse the new row.
-    await expectDenied(() =>
-      variants.upsert({ data: { id: 99, productId: 3, name: 'new' }, update: ['name'] }),
-    );
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 99, productId: 3, name: 'new' }, update: ['name'] });
+    });
   });
 
   test("my variant cannot be moved under another merchant's product", async () => {
-    await expectDenied(() => variants.upsert({ data: { id: 1, productId: 3, name: 'moved' } }));
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 1, productId: 3, name: 'moved' } });
+    });
   });
 
   test('a variant of my own product is updated through its id, in one owned transaction', async () => {

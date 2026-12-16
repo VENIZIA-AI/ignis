@@ -7,12 +7,13 @@ import { CodemodCommand } from '../cli/codemod';
 import { TypedRouteContext } from '../cli/codemod/typed-route-context';
 import { CliOutput } from '../common/cli-output';
 
-const rewrite = (lines: string[]) =>
-  TypedRouteContext.rewrite({
+const rewrite = (lines: string[]) => {
+  return TypedRouteContext.rewrite({
     typescript: ts,
     fileName: 'controller.ts',
     source: lines.join('\n'),
   });
+};
 
 const IMPORT = `import { post, type TRouteContext } from '@venizia/ignis';`;
 const ROUTES = `import { Routes } from './routes';`;
@@ -538,7 +539,9 @@ describe('devz codemod typed-route-context: the command', () => {
       args: ['typed-route-context', '--reverse'],
     });
 
-    const listed = log.mock.calls.flatMap(([text]) => String(text).split('\n'));
+    const listed = log.mock.calls.flatMap(([text]) => {
+      return String(text).split('\n');
+    });
 
     expect(listed).toContain('typed-route-context');
     expect(code).toBe(2);

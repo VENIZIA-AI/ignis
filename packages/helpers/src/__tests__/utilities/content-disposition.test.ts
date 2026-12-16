@@ -4,8 +4,12 @@ import { describe, expect, test } from 'bun:test';
 import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { RequestUtility } from '@/utilities/request.utility';
 
-const toHeaderValue = (opts: { filename: string }): string =>
-  RequestUtility.buildContentDispositionHeader({ filename: opts.filename, type: 'attachment' });
+const toHeaderValue = (opts: { filename: string }): string => {
+  return RequestUtility.buildContentDispositionHeader({
+    filename: opts.filename,
+    type: 'attachment',
+  });
+};
 
 describe('createContentDispositionHeader', () => {
   test('a plain ASCII name is written exactly as before', () => {
@@ -39,7 +43,9 @@ describe('createContentDispositionHeader', () => {
   ])('%s never reaches the header raw', (_label, filename) => {
     const value = toHeaderValue({ filename });
 
-    expect(() => new Headers({ 'content-disposition': value })).not.toThrow();
+    expect(() => {
+      return new Headers({ 'content-disposition': value });
+    }).not.toThrow();
     expect(value).toMatch(/^[\x20-\x7e]*$/);
     expect(value).not.toContain('\\');
     expect(value.match(/"/g)).toHaveLength(2);

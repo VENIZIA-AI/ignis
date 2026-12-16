@@ -37,14 +37,23 @@ class RestApplicationProbe extends BaseApplication {
   override staticConfigure() {}
 
   override preConfigure() {
-    this.registerPostStopHook({ identifier: 'probe.hook', hook: () => this.hook() });
+    this.registerPostStopHook({
+      identifier: 'probe.hook',
+      hook: () => {
+        return this.hook();
+      },
+    });
   }
 
   override postConfigure() {}
 
   override setupMiddlewares() {
-    this.getServer().get('/stuck', () => new Promise<Response>(() => {}));
-    this.getServer().get('/ping', (context) => context.text('pong'));
+    this.getServer().get('/stuck', () => {
+      return new Promise<Response>(() => {});
+    });
+    this.getServer().get('/ping', (context) => {
+      return context.text('pong');
+    });
   }
 
   protected override async closeDataSources() {
@@ -61,8 +70,9 @@ const start = async (shutdownTimeout?: number) => {
   return application;
 };
 
-const urlOf = (opts: { application: RestApplicationProbe; path: string }) =>
-  `http://127.0.0.1:${opts.application.getServerPort()}${opts.path}`;
+const urlOf = (opts: { application: RestApplicationProbe; path: string }) => {
+  return `http://127.0.0.1:${opts.application.getServerPort()}${opts.path}`;
+};
 
 describe('server.shutdownTimeout', () => {
   test('a REST application sets it: a stuck request is cut a second after it', async () => {
@@ -70,7 +80,9 @@ describe('server.shutdownTimeout', () => {
     const request = Promise.allSettled([fetch(urlOf({ application, path: '/stuck' }))]);
     await Execution.sleep({ ms: 100 });
 
-    const took = await timed(() => application.stop());
+    const took = await timed(() => {
+      return application.stop();
+    });
 
     expect(took).toBeGreaterThanOrEqual(1_300);
     expect(took).toBeLessThan(2_000);
@@ -86,8 +98,14 @@ describe('server.shutdownTimeout', () => {
     try {
       await application.stop();
 
-      const limits = armed.mock.calls.map(([, ms]) => Number(ms));
-      expect(limits.filter((ms) => ms > 15_000 && ms <= 16_000).length).toBe(1);
+      const limits = armed.mock.calls.map(([, ms]) => {
+        return Number(ms);
+      });
+      expect(
+        limits.filter((ms) => {
+          return ms > 15_000 && ms <= 16_000;
+        }).length,
+      ).toBe(1);
     } finally {
       armed.mockRestore();
     }
@@ -112,19 +130,26 @@ describe('server.shutdownTimeout', () => {
   test('a WebSocket still open at the limit is closed with 1001', async () => {
     const application = await start(400);
     application.getServerInstance()?.reload({
-      fetch: (request, server) =>
-        server.upgrade(request, { data: undefined }) ? undefined : new Response('no'),
+      fetch: (request, server) => {
+        return server.upgrade(request, { data: undefined }) ? undefined : new Response('no');
+      },
       websocket: { message: () => {} },
     });
     const socket = new WebSocket(urlOf({ application, path: '/ws' }).replace('http', 'ws'));
     const closed = new Promise<number>((resolve) => {
-      socket.onclose = (event) => resolve(event.code);
+      socket.onclose = (event) => {
+        return resolve(event.code);
+      };
     });
     await new Promise<void>((resolve) => {
-      socket.onopen = () => resolve();
+      socket.onopen = () => {
+        return resolve();
+      };
     });
 
-    const took = await timed(() => application.stop());
+    const took = await timed(() => {
+      return application.stop();
+    });
 
     const code = await closed;
     expect(code).toBe(1001);
@@ -158,12 +183,16 @@ describe('server.shutdownTimeout', () => {
     const exited = Promise.withResolvers<void>();
     const uninstall = application.installShutdownSignals({
       signals: ['SIGUSR2'],
-      exit: () => exited.resolve(),
+      exit: () => {
+        return exited.resolve();
+      },
     });
     const armed = spyOn(globalThis, 'setTimeout');
 
     process.emit('SIGUSR2');
-    const delays = armed.mock.calls.map(([, delay]) => delay);
+    const delays = armed.mock.calls.map(([, delay]) => {
+      return delay;
+    });
     armed.mockRestore();
     await exited.promise;
     uninstall();
@@ -204,7 +233,9 @@ describe('server.shutdownTimeout', () => {
     const exited = Promise.withResolvers<void>();
     const uninstall = application.installShutdownSignals({
       signals: ['SIGUSR2'],
-      exit: () => exited.resolve(),
+      exit: () => {
+        return exited.resolve();
+      },
     });
     application.init();
     application
@@ -213,7 +244,9 @@ describe('server.shutdownTimeout', () => {
     const armed = spyOn(globalThis, 'setTimeout');
 
     process.emit('SIGUSR2');
-    const delays = armed.mock.calls.map(([, delay]) => delay);
+    const delays = armed.mock.calls.map(([, delay]) => {
+      return delay;
+    });
     armed.mockRestore();
     await exited.promise;
     uninstall();
@@ -232,18 +265,26 @@ describe('server.shutdownTimeout', () => {
       const uninstall = application.installShutdownSignals({
         signals: ['SIGUSR2'],
         timeoutMs,
-        exit: () => exited.resolve(),
+        exit: () => {
+          return exited.resolve();
+        },
       });
       application.init();
       const warn = spyOn(Logger.prototype, 'warn');
 
       process.emit('SIGUSR2');
       await exited.promise;
-      const warnings = warn.mock.calls.filter(([message]) => String(message).includes('timeoutMs'));
+      const warnings = warn.mock.calls.filter(([message]) => {
+        return String(message).includes('timeoutMs');
+      });
       warn.mockRestore();
       uninstall();
 
-      expect(warnings.map((call) => call.slice(1))).toEqual(warns ? [[timeoutMs, 16_000]] : []);
+      expect(
+        warnings.map((call) => {
+          return call.slice(1);
+        }),
+      ).toEqual(warns ? [[timeoutMs, 16_000]] : []);
     });
   }
 
@@ -256,7 +297,9 @@ describe('server.shutdownTimeout', () => {
     }
 
     const stop = instance.stop.bind(instance);
-    Reflect.set(instance, 'stop', () => Promise.reject(getError({ message: 'cannot stop' })));
+    Reflect.set(instance, 'stop', () => {
+      return Promise.reject(getError({ message: 'cannot stop' }));
+    });
     const [first] = await Promise.allSettled([application.stop()]);
     Reflect.set(instance, 'stop', stop);
 
@@ -268,7 +311,9 @@ describe('server.shutdownTimeout', () => {
 
   for (const shutdownTimeout of [0, -1, 1.5, Number.NaN, 2_147_482_648]) {
     test(`${shutdownTimeout} stops the boot`, () => {
-      expect(() => new RestApplicationProbe(shutdownTimeout)).toThrow('server.shutdownTimeout');
+      expect(() => {
+        return new RestApplicationProbe(shutdownTimeout);
+      }).toThrow('server.shutdownTimeout');
     });
   }
 });

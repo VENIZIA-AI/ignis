@@ -25,7 +25,9 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
         handler: (message) => {
           this.invokeHook({
             scope: 'onMessage',
-            execution: () => this.handler.onMessage({ message }),
+            execution: () => {
+              return this.handler.onMessage({ message });
+            },
           });
         },
       }),
@@ -35,7 +37,12 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
       'error',
       ExecutionFrames.listener({
         handler: (error) => {
-          this.invokeHook({ scope: 'onError', execution: () => this.handler.onError({ error }) });
+          this.invokeHook({
+            scope: 'onError',
+            execution: () => {
+              return this.handler.onError({ error });
+            },
+          });
         },
       }),
     );
@@ -44,7 +51,12 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
       'messageerror',
       ExecutionFrames.listener({
         handler: (error) => {
-          this.invokeHook({ scope: 'onError', execution: () => this.handler.onError({ error }) });
+          this.invokeHook({
+            scope: 'onError',
+            execution: () => {
+              return this.handler.onError({ error });
+            },
+          });
         },
       }),
     );
@@ -53,7 +65,12 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
       'exit',
       ExecutionFrames.listener({
         handler: (exitCode) => {
-          this.invokeHook({ scope: 'onExit', execution: () => this.handler.onExit({ exitCode }) });
+          this.invokeHook({
+            scope: 'onExit',
+            execution: () => {
+              return this.handler.onExit({ exitCode });
+            },
+          });
         },
       }),
     );
@@ -62,7 +79,12 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
       'close',
       ExecutionFrames.listener({
         handler: () => {
-          this.invokeHook({ scope: 'onClose', execution: () => this.handler.onClose() });
+          this.invokeHook({
+            scope: 'onClose',
+            execution: () => {
+              return this.handler.onClose();
+            },
+          });
         },
       }),
     );
@@ -96,7 +118,9 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
 
     this.invokeHook({
       scope: this.postMessage.name,
-      execution: () => this.onBeforePostMessage?.(opts),
+      execution: () => {
+        return this.onBeforePostMessage?.(opts);
+      },
     });
 
     if (opts.transferList) {
@@ -107,7 +131,9 @@ export class BaseWorkerBusHelper<IConsumePayload, IPublishPayload> extends Abstr
 
     this.invokeHook({
       scope: this.postMessage.name,
-      execution: () => this.onAfterPostMessage?.(opts),
+      execution: () => {
+        return this.onAfterPostMessage?.(opts);
+      },
     });
   }
 }

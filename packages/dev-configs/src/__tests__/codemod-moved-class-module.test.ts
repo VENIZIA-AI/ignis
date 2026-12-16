@@ -7,13 +7,27 @@ import {
 } from '../cli/codemod/namespace-functions';
 
 /** `ApplicationError.throwNotSupported` takes no `logger`, so a call of the old `throwNotSupported` is changed by hand: the codemod lists it and leaves it. */
-const lines = (...rows: string[]) => `${rows.join('\n')}\n`;
+const lines = (...rows: string[]) => {
+  return `${rows.join('\n')}\n`;
+};
 
 const options = { typescript: ts, fileName: 'a.ts', mappings: ALL_MAPPINGS };
-const forward = (source: string) => NamespaceFunctions.rewrite({ ...options, source });
-const reverse = (source: string) => NamespaceFunctionsReverse.rewrite({ ...options, source });
-const reasons = (result: { reports: Array<{ reason: string }> }) =>
-  result.reports.map((report) => report.reason).join('\n');
+
+const forward = (source: string) => {
+  return NamespaceFunctions.rewrite({ ...options, source });
+};
+
+const reverse = (source: string) => {
+  return NamespaceFunctionsReverse.rewrite({ ...options, source });
+};
+
+const reasons = (result: { reports: Array<{ reason: string }> }) => {
+  return result.reports
+    .map((report) => {
+      return report.reason;
+    })
+    .join('\n');
+};
 
 const OLD_IMPORT = "import { throwNotSupported } from '@venizia/ignis';";
 const NEW_IMPORT = "import { ApplicationError } from '@venizia/ignis-helpers/core';";

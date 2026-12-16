@@ -79,10 +79,14 @@ export abstract class RestApplication<
 
     this.bind<typeof this.server>({
       key: CoreBindings.APPLICATION_SERVER,
-    }).toProvider((_) => this.server);
+    }).toProvider((_) => {
+      return this.server;
+    });
     this.bind<typeof this.rootRouter>({
       key: CoreBindings.APPLICATION_ROOT_ROUTER,
-    }).toProvider((_) => this.rootRouter);
+    }).toProvider((_) => {
+      return this.rootRouter;
+    });
   }
 
   /** The correlation id every host stamps - see {@link RequestIdGenerator} for why `crypto.randomUUID` is refused. */
@@ -99,7 +103,13 @@ export abstract class RestApplication<
       rootKey: this.configs.error?.rootKey ?? undefined,
       // Spread, not `environment: () => environment`: the option's PRESENCE is what claims this host
       // has an ambient environment at all, so an unset config must leave it absent.
-      ...(environment === undefined ? {} : { environment: () => environment }),
+      ...(environment === undefined
+        ? {}
+        : {
+            environment: () => {
+              return environment;
+            },
+          }),
     });
   }
 
@@ -115,7 +125,13 @@ export abstract class RestApplication<
     // request spy cannot parse, the error envelope - leaves with the headers a browser needs to read it.
     CorsUtility.registerCors({ server, options: this.configs.middlewares?.cors });
 
-    server.use(requestId({ generator: () => this.generateRequestId() }));
+    server.use(
+      requestId({
+        generator: () => {
+          return this.generateRequestId();
+        },
+      }),
+    );
 
     // Ahead of every middleware a host adds after this one, so none of them buffers a body over it.
     // Unset, every route gets BodyLimits.DEFAULT_MAX_SIZE; a configured bodyLimit replaces it, and `enable: false` removes it.
@@ -136,8 +152,9 @@ export abstract class RestApplication<
       const defaultLimiter = BodyLimits.limiter({ maxSize, onError });
 
       // A route with its own limit (BodyLimits.route) is held to that one, not to this.
-      const limiter: MiddlewareHandler = (context, next) =>
-        BodyLimits.hasRouteLimit(context) ? next() : defaultLimiter(context, next);
+      const limiter: MiddlewareHandler = (context, next) => {
+        return BodyLimits.hasRouteLimit(context) ? next() : defaultLimiter(context, next);
+      };
 
       if (path) {
         server.use(path, limiter);
@@ -243,37 +260,71 @@ export abstract class RestApplication<
           this.assertBodyLimitUnchanged({ step: BootSteps.STATIC_CONFIGURE });
         },
       },
-      { name: BootSteps.REGISTER_ARTIFACTS, run: () => this.registerConfiguredArtifacts() },
+      {
+        name: BootSteps.REGISTER_ARTIFACTS,
+        run: () => {
+          return this.registerConfiguredArtifacts();
+        },
+      },
       {
         name: BootSteps.PRE_CONFIGURE,
         run: async () => {
           await this.runApplicationHook({
             name: BootSteps.PRE_CONFIGURE,
-            hook: () => this.preConfigure(),
+            hook: () => {
+              return this.preConfigure();
+            },
           });
           this.assertBodyLimitUnchanged({ step: BootSteps.PRE_CONFIGURE });
         },
       },
       {
         name: BootSteps.REGISTER_CONFIGURATIONS,
-        run: () => this.registerConfigurations(),
+        run: () => {
+          return this.registerConfigurations();
+        },
       },
-      { name: BootSteps.REGISTER_DATA_SOURCES, run: () => this.registerDataSources() },
-      { name: BootSteps.REGISTER_COMPONENTS, run: () => this.registerComponents() },
+      {
+        name: BootSteps.REGISTER_DATA_SOURCES,
+        run: () => {
+          return this.registerDataSources();
+        },
+      },
+      {
+        name: BootSteps.REGISTER_COMPONENTS,
+        run: () => {
+          return this.registerComponents();
+        },
+      },
       {
         name: BootSteps.REGISTER_CONTRIBUTED_DATA_SOURCES,
-        run: () => this.registerContributedDataSources(),
+        run: () => {
+          return this.registerContributedDataSources();
+        },
       },
-      { name: BootSteps.REGISTER_CONTROLLERS, run: () => this.registerControllers() },
+      {
+        name: BootSteps.REGISTER_CONTROLLERS,
+        run: () => {
+          return this.registerControllers();
+        },
+      },
       {
         name: BootSteps.POST_CONFIGURE,
-        run: () =>
-          this.runApplicationHook({
+        run: () => {
+          return this.runApplicationHook({
             name: BootSteps.POST_CONFIGURE,
-            hook: () => this.postConfigure(),
-          }),
+            hook: () => {
+              return this.postConfigure();
+            },
+          });
+        },
       },
-      { name: BootSteps.VERIFY_BINDINGS, run: () => this.verifyBindings() },
+      {
+        name: BootSteps.VERIFY_BINDINGS,
+        run: () => {
+          return this.verifyBindings();
+        },
+      },
     ];
   }
 
@@ -345,7 +396,9 @@ export abstract class RestApplication<
           logger: this.logger,
           scope: this.initialize.name,
           description: `Boot step ${index + 1}/${steps.length} ${step.name}`,
-          task: () => step.run(),
+          task: () => {
+            return step.run();
+          },
         });
       } catch (error) {
         logger.error(
@@ -363,7 +416,11 @@ export abstract class RestApplication<
       'Boot sequence complete | %d step(s) | Took: %s (ms) | %s',
       steps.length,
       performance.now() - t,
-      steps.map((step) => step.name).join(' -> '),
+      steps
+        .map((step) => {
+          return step.name;
+        })
+        .join(' -> '),
     );
   }
 

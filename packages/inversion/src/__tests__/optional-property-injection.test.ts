@@ -30,7 +30,9 @@ describe('optional property injection', () => {
       absent!: { id: string };
     }
 
-    expect(() => container.instantiate(Service)).toThrow();
+    expect(() => {
+      return container.instantiate(Service);
+    }).toThrow();
   });
 
   test('an optional property that IS bound receives the real value', () => {

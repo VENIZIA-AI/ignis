@@ -148,7 +148,9 @@ describe('Route auth config - controller level vs route level', () => {
   test('a controller authenticate that names no strategy is refused', () => {
     const definitions = buildRouteDefinitions({ authenticate: { strategies: [] } });
 
-    expect(() => injectedRouteConfigs(definitions.FIND)).toThrow('authenticate names no strategy');
+    expect(() => {
+      return injectedRouteConfigs(definitions.FIND);
+    }).toThrow('authenticate names no strategy');
   });
 
   test('authorize.skip keeps authentication but drops only the authorize middleware', () => {
@@ -216,8 +218,9 @@ describe('Route auth config - controller level vs route level', () => {
       override binding(): TValueOrPromise<void> {
         this.defineRoute({
           configs: { method: HTTP.Methods.GET, path: '/public', responses: okResponse },
-          handler: (context: TRouteContext) =>
-            context.json({ hit: 'public' }, HTTP.ResultCodes.RS_2.Ok),
+          handler: (context: TRouteContext) => {
+            return context.json({ hit: 'public' }, HTTP.ResultCodes.RS_2.Ok);
+          },
         });
       }
     }

@@ -47,4 +47,6 @@ export class DroppedRouteDecorators {
 }
 
 /** @internal Published name of {@link DroppedRouteDecorators.list} - the one core test that reaches it can only do so through the package barrel. */
-export const getDroppedRouteDecorators = (): Array<string> => DroppedRouteDecorators.list();
+export const getDroppedRouteDecorators = (): Array<string> => {
+  return DroppedRouteDecorators.list();
+};

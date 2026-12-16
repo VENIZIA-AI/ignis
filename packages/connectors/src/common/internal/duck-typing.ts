@@ -28,7 +28,9 @@ export class DuckTypingUtility {
       return undefined;
     }
 
-    return (...args) => Reflect.apply(member, value, args);
+    return (...args) => {
+      return Reflect.apply(member, value, args);
+    };
   }
 
   /** True when `value` is an object (or function) whose every listed member has the stated `typeof`; `null`, `undefined` and primitives are false. */

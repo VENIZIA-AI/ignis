@@ -248,7 +248,9 @@ export abstract class WorkerApplication<
     this.attachTo({ scope });
 
     this.servingPromise = this.startServing();
-    this.listenPromise = this.servingPromise.then(() => this.executePostStartHooks());
+    this.listenPromise = this.servingPromise.then(() => {
+      return this.executePostStartHooks();
+    });
 
     return this.listenPromise;
   }

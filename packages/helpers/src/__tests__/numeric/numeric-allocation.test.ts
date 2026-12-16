@@ -12,9 +12,23 @@ const Cents = Numeric.define({ digit: 2, rounding: NumericRounding.HALF_AWAY_FRO
 const Whole = Numeric.define({ digit: 0, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
 const Wide = Numeric.define({ digit: 128, rounding: NumericRounding.HALF_AWAY_FROM_ZERO });
 
-const texts = (values: Numeric[]): string[] => values.map((value) => value.toString());
-const money = (inputs: string[]): Numeric[] => inputs.map((input) => Money.parse({ input }));
-const whole = (inputs: string[]): Numeric[] => inputs.map((input) => Whole.parse({ input }));
+const texts = (values: Numeric[]): string[] => {
+  return values.map((value) => {
+    return value.toString();
+  });
+};
+
+const money = (inputs: string[]): Numeric[] => {
+  return inputs.map((input) => {
+    return Money.parse({ input });
+  });
+};
+
+const whole = (inputs: string[]): Numeric[] => {
+  return inputs.map((input) => {
+    return Whole.parse({ input });
+  });
+};
 
 const codeOf = (task: () => unknown): string => {
   try {
@@ -140,7 +154,11 @@ describe('NumericAllocation.allocate', () => {
       `0.${'3'.repeat(128)}`,
       `0.${'3'.repeat(128)}`,
     ]);
-    expect(parts.every((part) => part.digit === 128)).toBe(true);
+    expect(
+      parts.every((part) => {
+        return part.digit === 128;
+      }),
+    ).toBe(true);
   });
 
   test('all-zero weights share a zero total as zeros and refuse any other', () => {
@@ -161,22 +179,22 @@ describe('NumericAllocation.allocate', () => {
       }),
     ).toEqual([]);
     expect(
-      codeOf(() =>
-        NumericAllocation.allocate({
+      codeOf(() => {
+        return NumericAllocation.allocate({
           total: Cents.parse({ input: '1' }),
           weights: whole(['0', '0']),
           tie: NumericAllocationTie.FIRST,
-        }),
-      ),
+        });
+      }),
     ).toBe('numeric.no_weight');
     expect(
-      codeOf(() =>
-        NumericAllocation.allocate({
+      codeOf(() => {
+        return NumericAllocation.allocate({
           total: Cents.parse({ input: '1' }),
           weights: [],
           tie: NumericAllocationTie.FIRST,
-        }),
-      ),
+        });
+      }),
     ).toBe('numeric.no_weight');
   });
 
@@ -184,18 +202,18 @@ describe('NumericAllocation.allocate', () => {
     const total = Cents.parse({ input: '1' });
 
     expect(
-      codeOf(() =>
-        NumericAllocation.allocate({
+      codeOf(() => {
+        return NumericAllocation.allocate({
           total,
           weights: whole(['1', '-1']),
           tie: NumericAllocationTie.FIRST,
-        }),
-      ),
+        });
+      }),
     ).toBe('numeric.weight_invalid');
     expect(
-      codeOf(() =>
-        NumericAllocation.allocate({ total, weights: whole(['1']), tie: 'middle' as never }),
-      ),
+      codeOf(() => {
+        return NumericAllocation.allocate({ total, weights: whole(['1']), tie: 'middle' as never });
+      }),
     ).toBe('numeric.tie_invalid');
   });
 
@@ -204,10 +222,12 @@ describe('NumericAllocation.allocate', () => {
 
     for (let round = 0; round < 500; round++) {
       const total = Cents.fromUnits({ units: BigInt(next(2_000_001) - 1_000_000) });
-      const weights = Array.from({ length: 1 + next(6) }, () =>
-        Whole.fromUnits({ units: BigInt(next(1_001)) }),
-      );
-      const weightSum = weights.reduce((sum, weight) => sum + weight.units, 0n);
+      const weights = Array.from({ length: 1 + next(6) }, () => {
+        return Whole.fromUnits({ units: BigInt(next(1_001)) });
+      });
+      const weightSum = weights.reduce((sum, weight) => {
+        return sum + weight.units;
+      }, 0n);
 
       if (weightSum === 0n) {
         continue;
@@ -288,7 +308,9 @@ describe('NumericAllocation.settle', () => {
       '0.0000',
     ]);
     expect(
-      codeOf(() => NumericAllocation.settle({ parts: money(['0', '0']), step: one, target: one })),
+      codeOf(() => {
+        return NumericAllocation.settle({ parts: money(['0', '0']), step: one, target: one });
+      }),
     ).toBe('numeric.target_invalid');
   });
 
@@ -304,14 +326,14 @@ describe('NumericAllocation.settle', () => {
       ),
     ).toEqual(['4.0000', '1.0000']);
     expect(
-      codeOf(() =>
-        NumericAllocation.settle({
+      codeOf(() => {
+        return NumericAllocation.settle({
           parts: money(['0.4', '0.4']),
           step: one,
           target: Money.parse({ input: '0' }),
           start: money(['1', '0']),
-        }),
-      ),
+        });
+      }),
     ).toBe('numeric.target_invalid');
   });
 
@@ -329,9 +351,11 @@ describe('NumericAllocation.settle', () => {
       ),
     ).toEqual(['15.0000']);
     expect(NumericAllocation.settle({ parts: [], step: one })).toEqual([]);
-    expect(codeOf(() => NumericAllocation.settle({ parts: [], step: one, target: one }))).toBe(
-      'numeric.target_invalid',
-    );
+    expect(
+      codeOf(() => {
+        return NumericAllocation.settle({ parts: [], step: one, target: one });
+      }),
+    ).toBe('numeric.target_invalid');
     // 12, 13, 7 to steps of 5: 10, 15, 5 = 30; the sum 32 rounds to 30 as well.
     expect(
       texts(
@@ -366,45 +390,63 @@ describe('NumericAllocation.settle', () => {
   test('refusals carry their codes', () => {
     const parts = money(['1', '2']);
 
-    expect(codeOf(() => NumericAllocation.settle({ parts: money(['1', '-1']), step: one }))).toBe(
-      'numeric.amount_invalid',
-    );
     expect(
-      codeOf(() => NumericAllocation.settle({ parts, step: Money.parse({ input: '0' }) })),
+      codeOf(() => {
+        return NumericAllocation.settle({ parts: money(['1', '-1']), step: one });
+      }),
+    ).toBe('numeric.amount_invalid');
+    expect(
+      codeOf(() => {
+        return NumericAllocation.settle({ parts, step: Money.parse({ input: '0' }) });
+      }),
     ).toBe('numeric.step_invalid');
     expect(
-      codeOf(() => NumericAllocation.settle({ parts, step: Money.parse({ input: '-1' }) })),
+      codeOf(() => {
+        return NumericAllocation.settle({ parts, step: Money.parse({ input: '-1' }) });
+      }),
     ).toBe('numeric.step_invalid');
     expect(
-      codeOf(() =>
-        NumericAllocation.settle({ parts, step: one, target: Money.parse({ input: '30.5' }) }),
-      ),
+      codeOf(() => {
+        return NumericAllocation.settle({
+          parts,
+          step: one,
+          target: Money.parse({ input: '30.5' }),
+        });
+      }),
     ).toBe('numeric.target_invalid');
     expect(
-      codeOf(() =>
-        NumericAllocation.settle({ parts, step: one, target: Money.parse({ input: '-1' }) }),
-      ),
+      codeOf(() => {
+        return NumericAllocation.settle({ parts, step: one, target: Money.parse({ input: '-1' }) });
+      }),
     ).toBe('numeric.target_invalid');
-    expect(codeOf(() => NumericAllocation.settle({ parts, step: one, start: money(['0']) }))).toBe(
-      'numeric.start_invalid',
-    );
     expect(
-      codeOf(() => NumericAllocation.settle({ parts, step: one, start: money(['0', '0.5']) })),
+      codeOf(() => {
+        return NumericAllocation.settle({ parts, step: one, start: money(['0']) });
+      }),
     ).toBe('numeric.start_invalid');
     expect(
-      codeOf(() => NumericAllocation.settle({ parts, step: one, start: money(['0', '-1']) })),
+      codeOf(() => {
+        return NumericAllocation.settle({ parts, step: one, start: money(['0', '0.5']) });
+      }),
+    ).toBe('numeric.start_invalid');
+    expect(
+      codeOf(() => {
+        return NumericAllocation.settle({ parts, step: one, start: money(['0', '-1']) });
+      }),
     ).toBe('numeric.start_invalid');
   });
 
   test('property: multiples of the step, none below zero, summing exactly to the target', () => {
     const next = seeded(11);
-    const steps = [1n, 50n, 10_000n].map((units) => Money.fromUnits({ units }));
+    const steps = [1n, 50n, 10_000n].map((units) => {
+      return Money.fromUnits({ units });
+    });
 
     for (let round = 0; round < 500; round++) {
       const step = steps[next(steps.length)] ?? one;
-      const parts = Array.from({ length: 1 + next(6) }, () =>
-        Money.fromUnits({ units: next(4) === 0 ? 0n : BigInt(next(1_000_001)) }),
-      );
+      const parts = Array.from({ length: 1 + next(6) }, () => {
+        return Money.fromUnits({ units: next(4) === 0 ? 0n : BigInt(next(1_000_001)) });
+      });
       const settled = NumericAllocation.settle({ parts, step });
       const again = NumericAllocation.settle({ parts, step });
       const target = Money.sum({ values: parts }).roundToStep({ step });

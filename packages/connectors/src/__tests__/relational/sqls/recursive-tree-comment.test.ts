@@ -37,7 +37,9 @@ describe('RecursiveTreeSql.walk - a line comment in an app fragment', () => {
     return db
       .query(statement)
       .all(...params.map(String))
-      .map((row) => Reflect.get(Object(row), 'id'));
+      .map((row) => {
+        return Reflect.get(Object(row), 'id');
+      });
   };
 
   for (const fragment of ['filter', 'anchorFilter', 'recursiveFilter'] as const) {

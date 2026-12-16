@@ -95,7 +95,9 @@ describe("TypesenseConnector: an engine 4xx is the caller's mistake, not an outa
   });
 
   test('an import batch the engine rejects with 400 is a 400 that carries the progress made', async () => {
-    const docs = Array.from({ length: 4 }, (_, index) => ({ id: String(index) }));
+    const docs = Array.from({ length: 4 }, (_, index) => {
+      return { id: String(index) };
+    });
     const { helper } = makeHelper({
       importResponse: [{ success: true }],
       importBatchErrors: { 1: { httpStatus: 400, message: 'Bad document in batch' } },

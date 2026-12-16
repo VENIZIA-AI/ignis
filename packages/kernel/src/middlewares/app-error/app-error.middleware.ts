@@ -85,9 +85,9 @@ const renderValue = (opts: { value: unknown }): string => {
     // A replacer is 6x the cost of plain stringify and deopts every key, so it is installed only
     // once BigInt has actually thrown - the case it exists for, and the rare one.
     try {
-      const rendered = JSON.stringify(safe, (_key, entry: unknown) =>
-        typeof entry === 'bigint' ? entry.toString() : entry,
-      );
+      const rendered = JSON.stringify(safe, (_key, entry: unknown) => {
+        return typeof entry === 'bigint' ? entry.toString() : entry;
+      });
 
       return rendered ?? String(value);
       // eslint-disable-next-line @venizia/no-silent-catch -- the marker returned below is the report; the only thing lost is the unrenderable value's text in the log line
@@ -163,7 +163,12 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     includeStack?: boolean;
     maxStackFrames?: number;
   }): string {
-    return (this.formatErrorOverride ?? ((o) => this.renderErrorForLog(o)))(opts);
+    return (
+      this.formatErrorOverride ??
+      ((o) => {
+        return this.renderErrorForLog(o);
+      })
+    )(opts);
   }
 
   /**
@@ -210,7 +215,9 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
     }
 
     if (includeStack && typeof thrown.stack === 'string') {
-      const frames = thrown.stack.split('\n').filter((line) => line.trimStart().startsWith('at '));
+      const frames = thrown.stack.split('\n').filter((line) => {
+        return line.trimStart().startsWith('at ');
+      });
       const capped = maxStackFrames === undefined ? frames : frames.slice(0, maxStackFrames);
 
       if (capped.length > 0) {
@@ -218,7 +225,11 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       }
     }
 
-    return lines.map((line) => `- ${line}`).join('\n');
+    return lines
+      .map((line) => {
+        return `- ${line}`;
+      })
+      .join('\n');
   }
 
   private withRootKey(payload: object) {
@@ -563,8 +574,10 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       return undefined;
     }
 
-    const isId = (value: unknown): value is string =>
-      typeof value === 'string' && value.length <= 128;
+    const isId = (value: unknown): value is string => {
+      return typeof value === 'string' && value.length <= 128;
+    };
+
     const picked: Record<string, unknown> = {};
 
     if (isId(extra.requestId)) {

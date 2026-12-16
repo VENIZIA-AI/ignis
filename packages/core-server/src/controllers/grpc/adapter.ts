@@ -133,8 +133,9 @@ export class GrpcRequestAdapter<
     const { method } = definition.configs;
 
     if (method === GRPC.Methods.SERVER_STREAMING || method === GRPC.Methods.BIDI_STREAMING) {
-      return (request: unknown, rpc: HandlerContext) =>
-        this.stream({ name, definition, request, rpc });
+      return (request: unknown, rpc: HandlerContext) => {
+        return this.stream({ name, definition, request, rpc });
+      };
     }
 
     return async (request: unknown, rpc: HandlerContext) => {
@@ -178,8 +179,12 @@ export class GrpcRequestAdapter<
       yield* GrpcSignalIterable.follow({
         source: messages,
         signal: rpc.signal,
-        toError: () => this.toAbortError({ rpc }),
-        abandon: ({ iterator }) => this.abandonAnswer({ name, iterator }),
+        toError: () => {
+          return this.toAbortError({ rpc });
+        },
+        abandon: ({ iterator }) => {
+          return this.abandonAnswer({ name, iterator });
+        },
       });
     } catch (error) {
       const answer = await this.toAnswer({ error, rpc });
@@ -202,7 +207,9 @@ export class GrpcRequestAdapter<
     return GrpcSignalIterable.follow({
       source: request,
       signal: rpc.signal,
-      toError: () => this.toAbortError({ rpc }),
+      toError: () => {
+        return this.toAbortError({ rpc });
+      },
     });
   }
 
@@ -353,10 +360,9 @@ export class GrpcRequestAdapter<
   private registerService(opts: { router: ConnectRouter }) {
     const { service, definitions } = this.options.controller;
     const handlers = Object.fromEntries(
-      Object.entries(definitions).map(([name, definition]) => [
-        name,
-        this.wrap({ name, definition }),
-      ]),
+      Object.entries(definitions).map(([name, definition]) => {
+        return [name, this.wrap({ name, definition })];
+      }),
     );
 
     // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `router.service` takes a ConnectRPC `DescService`, while the controller's `ServiceType` is unbounded
@@ -491,7 +497,9 @@ export class GrpcRequestAdapter<
     }
 
     const nativeHandlers = new Map(
-      nativeRouter?.handlers.map((handler) => [handler.requestPath, handler]),
+      nativeRouter?.handlers.map((handler) => {
+        return [handler.requestPath, handler];
+      }),
     );
 
     const router = new Hono<RouteEnv>();
@@ -503,12 +511,13 @@ export class GrpcRequestAdapter<
         handler.allowedMethods,
         handler.requestPath,
         BodyLimits.stream(),
-        (context: Context<RouteEnv>) =>
-          adapter.serve({
+        (context: Context<RouteEnv>) => {
+          return adapter.serve({
             context,
             handler,
             nativeHandler: nativeHandlers.get(handler.requestPath),
-          }),
+          });
+        },
       );
     }
 

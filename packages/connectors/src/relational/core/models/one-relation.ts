@@ -112,9 +112,11 @@ export class OneRelations {
     const owned = OneRelations.foreignKeysBetween({ from: source, to: target });
     const candidates =
       owned.length > 1
-        ? owned.filter(
-            (link) => !writtenFields.some((columns) => OneRelations.startsAt({ link, columns })),
-          )
+        ? owned.filter((link) => {
+            return !writtenFields.some((columns) => {
+              return OneRelations.startsAt({ link, columns });
+            });
+          })
         : owned;
 
     // One self key can back one of them only; read by every one, it hands the wrong row to the rest.
@@ -136,7 +138,9 @@ export class OneRelations {
     if (owned.length > 1) {
       const listed = candidates.length > 0 ? candidates : owned;
       const columns = listed
-        .map((link) => OneRelations.columnNames({ columns: link.columns }))
+        .map((link) => {
+          return OneRelations.columnNames({ columns: link.columns });
+        })
         .join(', ');
       const reason =
         candidates.length > 0
@@ -153,7 +157,13 @@ export class OneRelations {
     if (inverse.length > 1) {
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
-        message: `[createRelations] relation '${name}': ${inverse.length} foreign keys on ${targetName} reference ${sourceName} (${inverse.map((link) => OneRelations.columnNames({ columns: link.columns })).join(', ')}), so drizzle cannot tell which one this side pairs with | Pick one: write fields and references on this side, reversed - e.g. ${OneRelations.reversedConfig({ link: inverse[0], source, target })}`,
+        message: `[createRelations] relation '${name}': ${inverse.length} foreign keys on ${targetName} reference ${sourceName} (${inverse
+          .map((link) => {
+            return OneRelations.columnNames({ columns: link.columns });
+          })
+          .join(
+            ', ',
+          )}), so drizzle cannot tell which one this side pairs with | Pick one: write fields and references on this side, reversed - e.g. ${OneRelations.reversedConfig({ link: inverse[0], source, target })}`,
       });
     }
 
@@ -190,11 +200,13 @@ export class OneRelations {
     }> = [];
 
     if (is(from, PgTable)) {
-      references = getPgTableConfig(from).foreignKeys.map((foreignKey) => foreignKey.reference());
+      references = getPgTableConfig(from).foreignKeys.map((foreignKey) => {
+        return foreignKey.reference();
+      });
     } else if (is(from, SQLiteTable)) {
-      references = getSqliteTableConfig(from).foreignKeys.map((foreignKey) =>
-        foreignKey.reference(),
-      );
+      references = getSqliteTableConfig(from).foreignKeys.map((foreignKey) => {
+        return foreignKey.reference();
+      });
     }
 
     const links: Array<IForeignKeyLink> = [];
@@ -215,11 +227,19 @@ export class OneRelations {
   }
 
   private static columnNames(opts: { columns: Array<AnyColumn> }): string {
-    return opts.columns.map((column) => column.name).join(', ');
+    return opts.columns
+      .map((column) => {
+        return column.name;
+      })
+      .join(', ');
   }
 
   private static qualifiedNames(opts: { table: Table; columns: Array<AnyColumn> }): string {
-    return opts.columns.map((column) => `${getTableName(opts.table)}.${column.name}`).join(', ');
+    return opts.columns
+      .map((column) => {
+        return `${getTableName(opts.table)}.${column.name}`;
+      })
+      .join(', ');
   }
 
   /** The written form that walks `link` back from the table it references: `fields [users.id] references [profiles.user_id]`. */
@@ -241,7 +261,9 @@ export class OneRelations {
 
     return (
       link.columns.length === columns.length &&
-      link.columns.every((column, index) => column === columns[index])
+      link.columns.every((column, index) => {
+        return column === columns[index];
+      })
     );
   }
 

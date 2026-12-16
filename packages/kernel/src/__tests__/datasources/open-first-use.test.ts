@@ -25,7 +25,9 @@ class Journal {
   }
 
   static count(entry: string): number {
-    return Journal.entries.filter((candidate) => candidate === entry).length;
+    return Journal.entries.filter((candidate) => {
+      return candidate === entry;
+    }).length;
   }
 }
 
@@ -183,10 +185,11 @@ const boot = async (...classes: Array<new () => DataSourceRoot>) => {
   return application;
 };
 
-const lazyOf = (application: TestApplication) =>
-  application.get({
+const lazyOf = (application: TestApplication) => {
+  return application.get({
     key: BindingKeys.build<LazyDataSource>({ key: 'datasources.LazyDataSource' }),
   });
+};
 
 beforeEach(() => {
   Journal.reset();
@@ -276,9 +279,11 @@ describe('the first use opens the datasource once', () => {
 
     const dataSource = lazyOf(application);
     const settled: Array<number> = [];
-    const calls = Array.from({ length: 12 }, (_unused, index) =>
-      dataSource.ensureOpen().then(() => settled.push(index)),
-    );
+    const calls = Array.from({ length: 12 }, (_unused, index) => {
+      return dataSource.ensureOpen().then(() => {
+        return settled.push(index);
+      });
+    });
 
     await Promise.resolve();
     await Promise.resolve();
@@ -302,13 +307,19 @@ describe('a failed open', () => {
     OpenControl.failures = 1;
     OpenControl.hold = gate();
 
-    const waiting = Array.from({ length: 5 }, () => dataSource.ensureOpen());
-    const outcomes = waiting.map((call) =>
-      call.then(
-        () => 'opened',
-        (error: Error) => error.message,
-      ),
-    );
+    const waiting = Array.from({ length: 5 }, () => {
+      return dataSource.ensureOpen();
+    });
+    const outcomes = waiting.map((call) => {
+      return call.then(
+        () => {
+          return 'opened';
+        },
+        (error: Error) => {
+          return error.message;
+        },
+      );
+    });
 
     OpenControl.hold.release();
 
@@ -409,7 +420,9 @@ describe('stopping', () => {
     OpenControl.hold = gate();
     OpenControl.failures = 1;
 
-    const opening = dataSource.ensureOpen().catch((error: Error) => error.message);
+    const opening = dataSource.ensureOpen().catch((error: Error) => {
+      return error.message;
+    });
     const stopping = application.stop();
 
     OpenControl.hold.release();
@@ -472,8 +485,12 @@ describe('the handles configure() is given', () => {
 
     const [opening] = OpenControl.seenOpenings as Array<IDataSourceOpening>;
 
-    expect(() => opening?.getConnector()).toThrow(/opening.getConnector/);
-    expect(() => opening?.getClient()).toThrow(/opening.getClient/);
+    expect(() => {
+      return opening?.getConnector();
+    }).toThrow(/opening.getConnector/);
+    expect(() => {
+      return opening?.getClient();
+    }).toThrow(/opening.getClient/);
     await RejectionUtility.expectRejection({
       task: opening!.beginTransaction(),
       message: /opening.beginTransaction/,
@@ -618,12 +635,16 @@ describe('the timeout of the open', () => {
     });
     OpenControl.hold = gate();
 
-    const outcomes = Array.from({ length: 3 }, () =>
-      dataSource.ensureOpen().then(
-        () => 'opened',
-        (error: Error) => error.message,
-      ),
-    );
+    const outcomes = Array.from({ length: 3 }, () => {
+      return dataSource.ensureOpen().then(
+        () => {
+          return 'opened';
+        },
+        (error: Error) => {
+          return error.message;
+        },
+      );
+    });
     const results = await Promise.all(outcomes);
 
     for (const message of results) {
@@ -663,7 +684,9 @@ describe('the timeout of the open', () => {
 
     // It ends late and succeeds: what it built is discarded, never published.
     hold.release();
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 20);
+    });
 
     expect(Journal.count('discard:ShortTimeoutDataSource')).toBe(2);
     expect(dataSource.isOpen()).toBe(false);
@@ -748,7 +771,9 @@ describe('a configure() that settles after its open timed out', () => {
     hold.release();
     await cleanedUp.opened;
     // One turn of the loop: the slot of the abandoned open is cleared right after its clean-up.
-    await new Promise((resolve) => setImmediate(resolve));
+    await new Promise((resolve) => {
+      return setImmediate(resolve);
+    });
     OpenControl.hold = undefined;
 
     return dataSource;

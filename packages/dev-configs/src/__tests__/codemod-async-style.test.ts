@@ -37,9 +37,17 @@ describe('devz codemod async-style', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const write = (path: string, content: string) => writeFileSync(join(root, path), content);
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const code = (args: string[]) => AsyncStyleCommand.run({ root, args });
+  const write = (path: string, content: string) => {
+    return writeFileSync(join(root, path), content);
+  };
+
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const code = (args: string[]) => {
+    return AsyncStyleCommand.run({ root, args });
+  };
 
   /** Commits the tree: `--write` only changes tracked files with no local changes. */
   const commit = () => {

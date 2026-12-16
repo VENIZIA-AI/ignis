@@ -45,7 +45,9 @@ export const selectOf = (opts: {
     isOrderInAggregate: opts.context.isOrderInAggregate,
   });
   const fields = Object.fromEntries(
-    built.fields.map(({ property, value, decoder }) => [property, value.mapWith(decoder)]),
+    built.fields.map(({ property, value, decoder }) => {
+      return [property, value.mapWith(decoder)];
+    }),
   );
 
   return opts.db
@@ -63,7 +65,9 @@ export const expectRefusedUnsent = (opts: {
   message: string;
 }) => {
   const prepared = spyOn(opts.db.session, 'prepareQuery');
-  expect(() => selectOf(opts)).toThrow(opts.message);
+  expect(() => {
+    return selectOf(opts);
+  }).toThrow(opts.message);
   expect(prepared).toHaveBeenCalledTimes(0);
   prepared.mockRestore();
 };
@@ -81,14 +85,24 @@ export const plainOf = ({ context }: { context: IIncludeContext }) => {
     all: Record<string, unknown>;
     wanted?: Record<string, boolean>;
   }) => {
-    const named = Object.keys(wanted ?? all).filter((key) => key in all);
-    const listed = named.filter((key) => !wanted || wanted[key]);
+    const named = Object.keys(wanted ?? all).filter((key) => {
+      return key in all;
+    });
+    const listed = named.filter((key) => {
+      return !wanted || wanted[key];
+    });
     const keys =
       listed.length > 0 || named.length === 0
         ? listed
-        : Object.keys(all).filter((key) => !named.includes(key));
+        : Object.keys(all).filter((key) => {
+            return !named.includes(key);
+          });
 
-    return Object.fromEntries(keys.map((key) => [key, all[key]]));
+    return Object.fromEntries(
+      keys.map((key) => {
+        return [key, all[key]];
+      }),
+    );
   };
 
   /**
@@ -165,10 +179,9 @@ export const plainOf = ({ context }: { context: IIncludeContext }) => {
         const relation = relations[name];
         const pair = drizzle.normalizeRelation(schema, tableNamesMap, relation);
         const parent = core.alias(table, 'plain_parent');
-        const same = pair.references.map(
-          (reference: unknown, at: number) =>
-            sql`${reference} = ${drizzle.aliasedTableColumn(pair.fields[at], 'plain_parent')}`,
-        );
+        const same = pair.references.map((reference: unknown, at: number) => {
+          return sql`${reference} = ${drizzle.aliasedTableColumn(pair.fields[at], 'plain_parent')}`;
+        });
         const key = drizzle.exists(
           db
             .select({ found: sql`1` })
@@ -197,18 +210,28 @@ export const plainOf = ({ context }: { context: IIncludeContext }) => {
 };
 
 /** A tree as text: `1[11 12[121]] 2[]` (the id, or the name when the id isn't asked for); `null` is a missing one relation. */
-export const shape = (opts: { rows: Array<Record<string, any> | null>; config: TConfig }): string =>
-  opts.rows
+export const shape = (opts: {
+  rows: Array<Record<string, any> | null>;
+  config: TConfig;
+}): string => {
+  return opts.rows
     .map((row) => {
       if (!row) {
         return 'null';
       }
 
-      const relations = Object.entries(opts.config.with ?? {}).filter(([, nested]) => nested);
+      const relations = Object.entries(opts.config.with ?? {}).filter(([, nested]) => {
+        return nested;
+      });
 
-      return `${row.id ?? row.name ?? '-'}${relations.map(([name, nested]) => `[${shape({ rows: [row[name]].flat(), config: Object(nested) })}]`).join('')}`;
+      return `${row.id ?? row.name ?? '-'}${relations
+        .map(([name, nested]) => {
+          return `[${shape({ rows: [row[name]].flat(), config: Object(nested) })}]`;
+        })
+        .join('')}`;
     })
     .join(' ');
+};
 
 /** A value written with its type and key order, so that two results are equal only when every part is. */
 export const exact = ({ value }: { value: unknown }): string => {
@@ -229,16 +252,23 @@ export const exact = ({ value }: { value: unknown }): string => {
   }
 
   if (Array.isArray(value)) {
-    return `[${value.map((item) => exact({ value: item })).join(',')}]`;
+    return `[${value
+      .map((item) => {
+        return exact({ value: item });
+      })
+      .join(',')}]`;
   }
 
   return `${Object.getPrototypeOf(value)?.constructor?.name ?? 'null'}{${Object.entries(value)
-    .map(([key, item]) => `${JSON.stringify(key)}=${exact({ value: item })}`)
+    .map(([key, item]) => {
+      return `${JSON.stringify(key)}=${exact({ value: item })}`;
+    })
     .join(',')}}`;
 };
 
-export const errorTexts = ({ error }: { error: unknown }): string =>
-  error instanceof Error ? `${error.message} ${errorTexts({ error: error.cause })}` : '';
+export const errorTexts = ({ error }: { error: unknown }): string => {
+  return error instanceof Error ? `${error.message} ${errorTexts({ error: error.cause })}` : '';
+};
 
 /** The database's own error in a cause chain; a TypeScript, builder or connector error has none. */
 export const databaseError = (opts: {
@@ -280,5 +310,6 @@ export const expectBothFail = async (opts: {
   }
 };
 
-export const expectExact = (opts: { actual: unknown; expected: unknown }) =>
-  expect(exact({ value: opts.actual })).toBe(exact({ value: opts.expected }));
+export const expectExact = (opts: { actual: unknown; expected: unknown }) => {
+  return expect(exact({ value: opts.actual })).toBe(exact({ value: opts.expected }));
+};

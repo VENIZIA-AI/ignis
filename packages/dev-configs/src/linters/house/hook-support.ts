@@ -72,13 +72,13 @@ export class HookSupport {
       const properties = AstNode.readField({ node, key: 'properties' });
 
       return Array.isArray(properties)
-        ? properties.flatMap((property) =>
-            AstNode.getType({ node: property }) === AstNodeTypes.PROPERTY
+        ? properties.flatMap((property) => {
+            return AstNode.getType({ node: property }) === AstNodeTypes.PROPERTY
               ? HookSupport.asyncFunctionsIn({
                   node: AstNode.readField({ node: property, key: 'value' }),
                 })
-              : [],
-          )
+              : [];
+          })
         : [];
     }
 
@@ -86,7 +86,9 @@ export class HookSupport {
       const elements = AstNode.readField({ node, key: 'elements' });
 
       return Array.isArray(elements)
-        ? elements.flatMap((element) => HookSupport.asyncFunctionsIn({ node: element }))
+        ? elements.flatMap((element) => {
+            return HookSupport.asyncFunctionsIn({ node: element });
+          })
         : [];
     }
 

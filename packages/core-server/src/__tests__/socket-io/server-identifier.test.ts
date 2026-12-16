@@ -30,7 +30,12 @@ describe('SocketIOComponent, the server helper identifier', () => {
       scope: 'Application',
       config: { host: '127.0.0.1', port: 0, path: { base: '/api', isStrict: false } },
     });
-    const server = Bun.serve({ port: 0, fetch: () => new Response() });
+    const server = Bun.serve({
+      port: 0,
+      fetch: () => {
+        return new Response();
+      },
+    });
     const configure = spyOn(SocketIOServerHelper.prototype, 'configure').mockResolvedValue();
     const instance = spyOn(application, 'getServerInstance').mockReturnValue(server);
     const hooks = spyOn(application, 'registerPostStartHook');
@@ -39,8 +44,15 @@ describe('SocketIOComponent, the server helper identifier', () => {
     // The component only asks for the brand, and `configure` is stubbed: no Redis is needed.
     application
       .bind({ key: BindingKeys.build<object>({ key: '@app/socket-io/redis-connection' }) })
-      .toValue({ [REDIS_HELPER_BRAND]: true, duplicateClient: () => new EventEmitter() });
-    application.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => true);
+      .toValue({
+        [REDIS_HELPER_BRAND]: true,
+        duplicateClient: () => {
+          return new EventEmitter();
+        },
+      });
+    application.bind({ key: SocketIOBindingKeys.AUTHENTICATE_HANDLER }).toValue(() => {
+      return true;
+    });
 
     try {
       const component = new SocketIOComponent(application);

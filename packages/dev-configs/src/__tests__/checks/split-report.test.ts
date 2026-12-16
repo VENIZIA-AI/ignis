@@ -22,10 +22,9 @@ const makeFixture = (opts: { files: Record<string, string> }): string => {
 };
 
 const typesFile = (opts: { count: number }): string => {
-  const lines = Array.from(
-    { length: opts.count },
-    (_, index) => `export type T${index + 1} = string;`,
-  );
+  const lines = Array.from({ length: opts.count }, (_, index) => {
+    return `export type T${index + 1} = string;`;
+  });
 
   return `${lines.join('\n')}\n`;
 };

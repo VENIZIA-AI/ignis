@@ -5,10 +5,13 @@ import { NoRestrictedPropertiesRule } from '../linters/rules';
 
 /** A lint message says what to use and writes the line that imports it. */
 describe('house messages write the framework import line', () => {
-  const messageOf = (opts: { ruleId: string; code: string }) =>
-    new Linter()
+  const messageOf = (opts: { ruleId: string; code: string }) => {
+    return new Linter()
       .verify(opts.code, houseConfigs, { filename: 'src/subject.ts' })
-      .find((finding) => finding.ruleId === opts.ruleId)?.message;
+      .find((finding) => {
+        return finding.ruleId === opts.ruleId;
+      })?.message;
+  };
 
   test.each([
     [

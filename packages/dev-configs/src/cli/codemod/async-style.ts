@@ -145,8 +145,12 @@ export class AsyncStyle {
     const now = count(output);
 
     return [...now]
-      .filter(([rule, total]) => total > (was.get(rule) ?? 0))
-      .map(([rule, total]) => `${rule}: ${was.get(rule) ?? 0} before, ${total} after`);
+      .filter(([rule, total]) => {
+        return total > (was.get(rule) ?? 0);
+      })
+      .map(([rule, total]) => {
+        return `${rule}: ${was.get(rule) ?? 0} before, ${total} after`;
+      });
   }
 
   /**
@@ -165,11 +169,15 @@ export class AsyncStyle {
     const { linter, config, checks, source, filename } = opts;
     // A fix can leave a new finding behind (the try/catch of no-await-promise-chain is a silent catch when the
     // fallback is a constant), so the count is of the fixable findings, not of the findings that went away.
-    const fixable = linter
-      .verify(source, config, { filename })
-      .filter((message) => message.fix !== undefined).length;
+    const fixable = linter.verify(source, config, { filename }).filter((message) => {
+      return message.fix !== undefined;
+    }).length;
     const result = linter.verifyAndFix(source, config, { filename });
-    const loaded = new Set(config.flatMap((entry) => Object.keys(entry.rules ?? {})));
+    const loaded = new Set(
+      config.flatMap((entry) => {
+        return Object.keys(entry.rules ?? {});
+      }),
+    );
 
     if (result.output !== source) {
       const broken = AsyncStyle.selfCheck({
@@ -203,13 +211,17 @@ export class AsyncStyle {
       fixes: result.fixed ? fixable : 0,
       // A directive may name a rule this codemod does not load; ESLint reports that as a finding of that rule.
       reports: result.messages
-        .filter((message) => message.ruleId === null || loaded.has(message.ruleId))
-        .map((message) => ({
-          line: message.line,
-          column: message.column,
-          ruleId: message.ruleId,
-          message: message.message,
-        })),
+        .filter((message) => {
+          return message.ruleId === null || loaded.has(message.ruleId);
+        })
+        .map((message) => {
+          return {
+            line: message.line,
+            column: message.column,
+            ruleId: message.ruleId,
+            message: message.message,
+          };
+        }),
     };
   }
 }
@@ -232,14 +244,24 @@ export class AsyncStyleCommand {
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
 
-    const unknown = flags.filter((flag) => !AsyncStyleFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !AsyncStyleFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -282,7 +304,9 @@ export class AsyncStyleCommand {
 
     const config = await AsyncStyle.createConfig();
     const checks = await AsyncStyle.createChecks();
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let fixCount = 0;
     let reportCount = 0;

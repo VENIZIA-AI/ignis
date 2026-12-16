@@ -40,13 +40,14 @@ export class ConstClassSets {
   }): ts.ClassDeclaration[] {
     const { typescript, sourceFile } = opts;
 
-    return sourceFile.statements.filter(
-      (statement): statement is ts.ClassDeclaration =>
+    return sourceFile.statements.filter((statement): statement is ts.ClassDeclaration => {
+      return (
         typescript.isClassDeclaration(statement) &&
         statement.name !== undefined &&
         statement.heritageClauses === undefined &&
-        ConstClassSets.isStandard({ typescript, node: statement }),
-    );
+        ConstClassSets.isStandard({ typescript, node: statement })
+      );
+    });
   }
 
   private static isStandard(opts: { typescript: TTypeScript; node: ts.ClassDeclaration }): boolean {
@@ -57,9 +58,9 @@ export class ConstClassSets {
     for (const member of node.members) {
       const isStatic =
         typescript.canHaveModifiers(member) &&
-        typescript
-          .getModifiers(member)
-          ?.some((modifier) => modifier.kind === typescript.SyntaxKind.StaticKeyword) === true;
+        typescript.getModifiers(member)?.some((modifier) => {
+          return modifier.kind === typescript.SyntaxKind.StaticKeyword;
+        }) === true;
 
       if (!isStatic || member.name === undefined) {
         return false;
@@ -175,8 +176,9 @@ export class ConstClassSets {
     const manual: IConstClassSetsResult['manual'] = [];
     let calls = 0;
 
-    const lineOf = (node: ts.Node) =>
-      sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    const lineOf = (node: ts.Node) => {
+      return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    };
 
     if (opts.convertHere) {
       for (const node of ConstClassSets.standardClasses({ typescript, sourceFile })) {
@@ -207,20 +209,25 @@ export class ConstClassSets {
     };
 
     /** The class extends `ConstClass`, directly or through the classes it extends. */
-    const extendsConstClass = (declaration: ts.ClassDeclaration, depth = 0): boolean =>
-      depth < 8 &&
-      (declaration.heritageClauses?.some((clause) =>
-        clause.types.some((type) => {
-          if (type.expression.getText() === 'ConstClass') {
-            return true;
-          }
+    const extendsConstClass = (declaration: ts.ClassDeclaration, depth = 0): boolean => {
+      return (
+        depth < 8 &&
+        (declaration.heritageClauses?.some((clause) => {
+          return clause.types.some((type) => {
+            if (type.expression.getText() === 'ConstClass') {
+              return true;
+            }
 
-          const base = resolve(type.expression)?.declarations?.find(typescript.isClassDeclaration);
+            const base = resolve(type.expression)?.declarations?.find(
+              typescript.isClassDeclaration,
+            );
 
-          return base !== undefined && extendsConstClass(base, depth + 1);
-        }),
-      ) ??
-        false);
+            return base !== undefined && extendsConstClass(base, depth + 1);
+          });
+        }) ??
+          false)
+      );
+    };
 
     const isConverted = (expression: ts.Expression): boolean => {
       const symbol = resolve(expression);
@@ -242,11 +249,11 @@ export class ConstClassSets {
       );
     };
 
-    const removed = (node: ts.Node) =>
-      edits.some(
-        (edit) =>
-          edit.text === '' && node.getStart(sourceFile) >= edit.start && node.end <= edit.end,
-      );
+    const removed = (node: ts.Node) => {
+      return edits.some((edit) => {
+        return edit.text === '' && node.getStart(sourceFile) >= edit.start && node.end <= edit.end;
+      });
+    };
 
     const walk = (node: ts.Node): void => {
       if (
@@ -320,7 +327,9 @@ export class ConstClassSets {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    for (const edit of edits.sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

@@ -11,9 +11,15 @@ import {
 } from '../cli/codemod/function-to-arrow';
 import { CliOutput } from '../common/cli-output';
 
-const rewrite = (source: string, fileName = 'src/a.ts') =>
-  FunctionToArrow.rewrite({ typescript: ts, fileName, source });
-const reasons = (source: string) => rewrite(source).skipped.map((entry) => entry.reason);
+const rewrite = (source: string, fileName = 'src/a.ts') => {
+  return FunctionToArrow.rewrite({ typescript: ts, fileName, source });
+};
+
+const reasons = (source: string) => {
+  return rewrite(source).skipped.map((entry) => {
+    return entry.reason;
+  });
+};
 
 describe('devz codemod function-to-arrow: what it rewrites', () => {
   test.each([
@@ -192,9 +198,13 @@ describe('devz codemod function-to-arrow: the command', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const run = (...args: string[]) =>
-    CodemodCommand.run({ root, args: ['function-to-arrow', ...args] });
-  const read = () => readFileSync(join(root, 'src/a.ts'), 'utf8');
+  const run = (...args: string[]) => {
+    return CodemodCommand.run({ root, args: ['function-to-arrow', ...args] });
+  };
+
+  const read = () => {
+    return readFileSync(join(root, 'src/a.ts'), 'utf8');
+  };
 
   test('a dry run is the default: it lists the change and the skip, and writes nothing', async () => {
     const result = await run('src');

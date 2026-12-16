@@ -58,10 +58,13 @@ describe('@venizia/ignis/testing', () => {
       expect(typeof entry[name]).toBe('function');
     }
 
-    const namesOf = (source: Record<string, unknown>) =>
-      Object.keys(source)
-        .filter((key) => key !== 'default')
+    const namesOf = (source: Record<string, unknown>) => {
+      return Object.keys(source)
+        .filter((key) => {
+          return key !== 'default';
+        })
         .sort();
+    };
 
     for (const name of BOOT_EXPORTS) {
       expect(typeof entry[name]).toBe('function');
@@ -101,7 +104,9 @@ describe('Cast-free stubbing from a consumer test', () => {
     spyOn(repository, 'beginTransaction').mockResolvedValue(double);
 
     const result = await repository.runInTransaction({
-      execute: async ({ transaction }) => transaction.isolationLevel,
+      execute: async ({ transaction }) => {
+        return transaction.isolationLevel;
+      },
     });
 
     expect(result).toBe(IsolationLevels.SERIALIZABLE);

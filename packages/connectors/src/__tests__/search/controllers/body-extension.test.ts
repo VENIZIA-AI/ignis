@@ -22,12 +22,17 @@ class BodyExtensionProductRepository extends DefaultSearchRepository<TProductDoc
 
 let sequence = 0;
 
-const answerErrors = (router: { onError: (handler: never) => unknown }) =>
-  router.onError(((error: { name?: string; statusCode?: number; message: string }, context: any) =>
-    context.json(
+const answerErrors = (router: { onError: (handler: never) => unknown }) => {
+  return router.onError(((
+    error: { name?: string; statusCode?: number; message: string },
+    context: any,
+  ) => {
+    return context.json(
       { error: String(error.message) },
       error.statusCode ?? (error.name === 'ZodError' ? 400 : 500),
-    )) as never);
+    );
+  }) as never);
+};
 
 const mount = async (opts: { extend?: boolean } = {}) => {
   sequence += 1;
@@ -55,7 +60,9 @@ const mount = async (opts: { extend?: boolean } = {}) => {
         repository: BodyExtensionProductRepository,
         routes: { search: { use: true } },
         authenticate: { skip: true },
-        scope: () => ({ status: 'active' }),
+        scope: () => {
+          return { status: 'active' };
+        },
       });
 
   @controllerDecorator({ path: '/products' })
@@ -194,13 +201,13 @@ describe('SearchControllerFactory - request.body.extend', () => {
   });
 
   test('a key the base body already has is refused when the controller is built', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: BodyExtensionProductRepository,
         routes: { search: { use: true } },
         authenticate: { skip: true },
         request: { body: { extend: { query: z.string() } } },
-      }),
-    ).toThrow(/already has/);
+      });
+    }).toThrow(/already has/);
   });
 });

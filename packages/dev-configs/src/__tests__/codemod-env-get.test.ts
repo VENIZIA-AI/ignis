@@ -7,8 +7,9 @@ import { CodemodCommand } from '../cli/codemod';
 import { EnvGet } from '../cli/codemod/env-get';
 import { CliOutput } from '../common/cli-output';
 
-const rewriteRaw = (source: string, fileName = 'file.ts', numbers = false) =>
-  EnvGet.rewrite({ typescript: ts, fileName, source, numbers });
+const rewriteRaw = (source: string, fileName = 'file.ts', numbers = false) => {
+  return EnvGet.rewrite({ typescript: ts, fileName, source, numbers });
+};
 
 /** The store import every fixture of these tests needs: a name nobody imported is not the store. It sits on the first line, so line numbers stay the fixture's own. */
 const STORE_IMPORT = `import { applicationEnvironment, AppEnvs } from '@venizia/ignis-helpers'; `;
@@ -37,7 +38,11 @@ describe('devz codemod env-get: the rewrite', () => {
       ].join('\n'),
     );
     expect(result.rewritten).toBe(2);
-    expect(result.manual.map((item) => item.line)).toEqual([]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([]);
   });
 
   test('get<R, B> keeps R only', () => {
@@ -56,7 +61,11 @@ describe('devz codemod env-get: the rewrite', () => {
 
     expect(result.changed).toBe(false);
     expect(result.output).toBe(source);
-    expect(result.manual.map((item) => item.line)).toEqual([2]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([2]);
   });
 
   test('get<string | undefined> loses its type argument too, in either order', () => {
@@ -80,8 +89,16 @@ describe('devz codemod env-get: the rewrite', () => {
       ].join('\n'),
     );
     expect(result.rewritten).toBe(3);
-    expect(result.manual.map((item) => item.line)).toEqual([4]);
-    expect(result.manual.map((item) => item.type)).toEqual(['string | null']);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([4]);
+    expect(
+      result.manual.map((item) => {
+        return item.type;
+      }),
+    ).toEqual(['string | null']);
   });
 
   test('the two-type-argument form with options keeps its first type argument, whatever it is', () => {
@@ -103,8 +120,16 @@ describe('devz codemod env-get: the rewrite', () => {
       ].join('\n'),
     );
     expect(result.rewritten).toBe(2);
-    expect(result.manual.map((item) => item.line)).toEqual([3]);
-    expect(result.manual.map((item) => item.type)).toEqual(['unknown']);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([3]);
+    expect(
+      result.manual.map((item) => {
+        return item.type;
+      }),
+    ).toEqual(['unknown']);
   });
 
   test('a receiver bound by an import alias or a const alias is rewritten', () => {
@@ -165,7 +190,11 @@ describe('devz codemod env-get: the rewrite', () => {
     expect(result.output).toContain(`Barrel.get<string>(KEY)`);
     expect(result.output).toContain(`AppEnvs.get<string>(KEY);`);
     expect(result.manual).toEqual([]);
-    expect(result.skipped.map((item) => item.line)).toEqual([4, 5, 8]);
+    expect(
+      result.skipped.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([4, 5, 8]);
   });
 
   test('a const alias is scoped: one inside a function does not leak, a top-level one is a receiver, a same-named local Map is not', () => {
@@ -251,7 +280,11 @@ describe('devz codemod env-get: the rewrite', () => {
     const first = rewrite(source);
 
     expect(first.output).toBe(source);
-    expect(first.manual.map((item) => [item.line, item.type])).toEqual([
+    expect(
+      first.manual.map((item) => {
+        return [item.line, item.type];
+      }),
+    ).toEqual([
       [1, 'string'],
       [2, 'number'],
     ]);
@@ -270,7 +303,11 @@ describe('devz codemod env-get: the rewrite', () => {
     );
 
     expect(withNumbers.changed).toBe(false);
-    expect(withNumbers.manual.map((item) => item.line)).toEqual([1]);
+    expect(
+      withNumbers.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('a let alias is not a receiver, a const alias is', () => {
@@ -362,12 +399,20 @@ describe('devz codemod env-get: the rewrite', () => {
       '',
     ].join('\n');
 
-    expect(rewrite(source).manual.map((item) => item.line)).toEqual([1, 2, 3]);
+    expect(
+      rewrite(source).manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([1, 2, 3]);
 
     const withNumbers = rewrite(source, 'file.ts', true);
 
     expect(withNumbers.numbered).toEqual([1]);
-    expect(withNumbers.manual.map((item) => item.type)).toEqual(['boolean', 'unknown', 'number']);
+    expect(
+      withNumbers.manual.map((item) => {
+        return item.type;
+      }),
+    ).toEqual(['boolean', 'unknown', 'number']);
     expect(withNumbers.manual[2].line).toBe(4);
     expect(withNumbers.manual[2].reason).toContain('not an object literal');
   });
@@ -377,7 +422,11 @@ describe('devz codemod env-get: the rewrite', () => {
     const withNumbers = rewrite(source, 'file.ts', true);
 
     expect(withNumbers.changed).toBe(false);
-    expect(withNumbers.manual.map((item) => item.line)).toEqual([1]);
+    expect(
+      withNumbers.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([1]);
     expect(withNumbers.manual[0].reason).toContain('cannot see whether they hold a transform');
 
     // Without --numbers a one-type-argument call with variable options is left alone and not listed, as it always was.
@@ -399,7 +448,11 @@ describe('devz codemod env-get: the rewrite', () => {
     ].join('\n');
     const result = rewrite(source, 'file.ts', true);
 
-    expect(result.manual.map((item) => item.line)).toEqual([1, 2]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([1, 2]);
     expect(result.manual[0].reason).toContain('not a number');
     expect(result.numbered).toEqual([3, 4]);
     expect(result.output).toContain(`AppEnvs.get<number>(KEY, { defaultValue: '10' });`);
@@ -640,12 +693,18 @@ describe('devz codemod env-get: edge cases', () => {
     const result = rewrite(`const a = AppEnvs.get<string, number>(KEY);\n`);
 
     expect(result.changed).toBe(false);
-    expect(result.manual.map((item) => item.line)).toEqual([1]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('a union that is not string or string | undefined is listed as manual', () => {
     expect(
-      rewrite(`const a = AppEnvs.get<string | null>(KEY);\n`).manual.map((item) => item.line),
+      rewrite(`const a = AppEnvs.get<string | null>(KEY);\n`).manual.map((item) => {
+        return item.line;
+      }),
     ).toEqual([1]);
   });
 });
@@ -703,7 +762,10 @@ describe('devz codemod env-get: the command', () => {
     );
   };
 
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
   const IMPORT_LINE = `import { applicationEnvironment, AppEnvs } from '@venizia/ignis-helpers';\n`;
   const OLD = `${IMPORT_LINE}const a = applicationEnvironment.get<string>(KEY);\n`;
   const NEW = `${IMPORT_LINE}const a = applicationEnvironment.get(KEY);\n`;

@@ -26,7 +26,9 @@ describe('TEntityId', () => {
   });
 
   test('an empty string is refused - it collapses a where clause to no condition', () => {
-    expect(() => ModelUtility.toEntityId({ value: '' })).toThrow();
+    expect(() => {
+      return ModelUtility.toEntityId({ value: '' });
+    }).toThrow();
   });
 
   test('a branded id still behaves as a string everywhere a string is expected', () => {
@@ -40,7 +42,10 @@ describe('TEntityId', () => {
   /** The bug class this catches: both fields are strings at runtime, and only the brand separates them. */
   test('a name cannot be passed where an id is expected', () => {
     const record = { id: ModelUtility.toEntityId({ value: 'M1' }), name: 'Cua hang A' };
-    const findById = (opts: { id: TEntityId }) => opts.id;
+
+    const findById = (opts: { id: TEntityId }) => {
+      return opts.id;
+    };
 
     expect(findById({ id: record.id }) as string).toBe('M1');
 

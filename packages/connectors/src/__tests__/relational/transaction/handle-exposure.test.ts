@@ -30,8 +30,11 @@ const URL_CREDENTIAL_SENTINEL = 'PLACEHOLDER_URL_CREDENTIAL';
 const AUTH_TOKEN_SENTINEL = 'PLACEHOLDER_AUTH_TOKEN';
 const SENTINELS = [PASSWORD_SENTINEL, URL_CREDENTIAL_SENTINEL, AUTH_TOKEN_SENTINEL];
 
-const findSentinels = (opts: { rendered: string }): string[] =>
-  SENTINELS.filter((sentinel) => opts.rendered.includes(sentinel));
+const findSentinels = (opts: { rendered: string }): string[] => {
+  return SENTINELS.filter((sentinel) => {
+    return opts.rendered.includes(sentinel);
+  });
+};
 
 /**
  * JSON the way safe-stringify loggers and error reporters print it: a repeated object becomes a
@@ -74,8 +77,11 @@ const projectCycleSafe = (opts: {
   return projected;
 };
 
-const stringifyCycleSafe = (opts: { value: unknown }): string =>
-  JSON.stringify(projectCycleSafe({ value: opts.value, depth: 0, seen: new WeakSet<object>() }));
+const stringifyCycleSafe = (opts: { value: unknown }): string => {
+  return JSON.stringify(
+    projectCycleSafe({ value: opts.value, depth: 0, seen: new WeakSet<object>() }),
+  );
+};
 
 interface IExposurePostgresSettings {
   host: string;
@@ -180,23 +186,33 @@ afterAll(async () => {
 const ENGINES = [
   {
     engine: 'postgres (PGlite)',
-    begin: (): Promise<ITransaction> => postgresDataSource.beginTransaction(),
-    dataSource: (): object => postgresDataSource,
+    begin: (): Promise<ITransaction> => {
+      return postgresDataSource.beginTransaction();
+    },
+    dataSource: (): object => {
+      return postgresDataSource;
+    },
     allowedKeys: ['connector', 'isActive', 'commit', 'rollback', 'isolationLevel'],
   },
   {
     engine: 'sqlite (libsql :memory:)',
-    begin: (): Promise<ITransaction> => sqliteDataSource.beginTransaction(),
-    dataSource: (): object => sqliteDataSource,
+    begin: (): Promise<ITransaction> => {
+      return sqliteDataSource.beginTransaction();
+    },
+    dataSource: (): object => {
+      return sqliteDataSource;
+    },
     allowedKeys: ['connector', 'isActive', 'commit', 'rollback', 'beginMode'],
   },
 ];
 
 /** The shape a repository call hands the IGNIS logger when `log.use` is set. */
-const buildLoggedPayload = (opts: { transaction: object }) => ({
-  data: [{ name: 'logged-row' }],
-  options: { transaction: opts.transaction, log: { use: true } },
-});
+const buildLoggedPayload = (opts: { transaction: object }) => {
+  return {
+    data: [{ name: 'logged-row' }],
+    options: { transaction: opts.transaction, log: { use: true } },
+  };
+};
 
 for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
   describe(`A transaction handle exposes no datasource - ${engine}`, () => {
@@ -231,7 +247,11 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
           const keys = Object.keys(transaction);
 
           expect(keys).toContain('connector');
-          expect(keys.filter((key) => !allowedKeys.includes(key))).toEqual([]);
+          expect(
+            keys.filter((key) => {
+              return !allowedKeys.includes(key);
+            }),
+          ).toEqual([]);
         },
       });
     });
@@ -306,7 +326,11 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
             LogFormatUtility.formatMessage({ message: '%j %s', args: [copy, copy] }),
           ].join('\n');
 
-          expect(Object.keys(copy).filter((key) => !allowedKeys.includes(key))).toEqual([]);
+          expect(
+            Object.keys(copy).filter((key) => {
+              return !allowedKeys.includes(key);
+            }),
+          ).toEqual([]);
           expect(findSentinels({ rendered })).toEqual([]);
         },
       });

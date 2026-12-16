@@ -10,10 +10,22 @@ afterEach(() => {
 describe('DefaultVerificationDataGenerator', () => {
   test('the code expires after its minutes and the token after its hours, counted from now', () => {
     const now = Date.parse('2026-12-12T00:00:00.000Z');
-    Date.now = () => now;
+
+    Date.now = () => {
+      return now;
+    };
+
     const generator = new DefaultVerificationDataGenerator(
-      { generateCode: () => '123456' },
-      { generateToken: () => 'token' },
+      {
+        generateCode: () => {
+          return '123456';
+        },
+      },
+      {
+        generateToken: () => {
+          return 'token';
+        },
+      },
     );
 
     const data = generator.generateVerificationData({

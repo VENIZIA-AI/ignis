@@ -26,7 +26,9 @@ export class StaticAssetCommitTokenUtility {
   private static isStringRecord(value: unknown): value is TStaticAssetTokenMetadata {
     return (
       Parser.isPlainRecord(value) &&
-      Object.values(value).every((entry) => typeof entry === 'string')
+      Object.values(value).every((entry) => {
+        return typeof entry === 'string';
+      })
     );
   }
 

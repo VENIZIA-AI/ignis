@@ -28,7 +28,9 @@ export const registerDataSourceInjection = (opts: {
     MetadataKeys.INJECT,
     target,
   );
-  const injectAtIndex0 = ownInjects?.find((entry) => entry?.index === 0);
+  const injectAtIndex0 = ownInjects?.find((entry) => {
+    return entry?.index === 0;
+  });
 
   if (injectAtIndex0) {
     // `@inject({ target })` carries no key; read the one recorded on the class. The function form

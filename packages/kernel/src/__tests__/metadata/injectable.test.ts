@@ -11,11 +11,16 @@ import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/invers
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';
 
-const artifactOf = (target: object) => MetadataRegistry.getInstance().artifacts.get({ target });
+const artifactOf = (target: object) => {
+  return MetadataRegistry.getInstance().artifacts.get({ target });
+};
 
 describe('@injectable and its stereotypes', () => {
   test('@injectable records exactly what it was given', () => {
-    const when = () => true;
+    const when = () => {
+      return true;
+    };
+
     @injectable({ type: ArtifactTypes.SERVICE, scope: BindingScopes.SINGLETON, order: 2, when })
     class Probe {}
 
@@ -28,9 +33,9 @@ describe('@injectable and its stereotypes', () => {
   });
 
   test('an unknown artifact type is refused at decoration time', () => {
-    expect(() => injectable({ type: 'widget' as never })(class Widget {})).toThrow(
-      "[injectable][Widget] Invalid artifact type: 'widget'",
-    );
+    expect(() => {
+      return injectable({ type: 'widget' as never })(class Widget {});
+    }).toThrow("[injectable][Widget] Invalid artifact type: 'widget'");
   });
 
   test('@service and @component fix the type and forward the options', () => {
@@ -88,7 +93,9 @@ describe('@injectable and its stereotypes', () => {
 
     const provided = MetadataRegistry.getInstance()
       .artifacts.provides({ target: Holder })
-      .map((item) => ({ ...item, key: String(item.key) }));
+      .map((item) => {
+        return { ...item, key: String(item.key) };
+      });
 
     expect(provided).toEqual([
       { methodName: 'alpha', key: 'options.alpha' },

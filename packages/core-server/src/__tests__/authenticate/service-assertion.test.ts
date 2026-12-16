@@ -29,11 +29,13 @@ let jwksServer: ReturnType<typeof Bun.serve>;
 let jwksUrl: string;
 
 /** `@inject` is dropped by bun's transpiler, so options are passed positionally. */
-const buildSigner = (options: IServiceAuthOptions): ServiceAssertionSignerService =>
-  new ServiceAssertionSignerService(options);
+const buildSigner = (options: IServiceAuthOptions): ServiceAssertionSignerService => {
+  return new ServiceAssertionSignerService(options);
+};
 
-const buildVerifier = (options: IServiceAuthOptions): ServiceAssertionVerifierService =>
-  new ServiceAssertionVerifierService(options);
+const buildVerifier = (options: IServiceAuthOptions): ServiceAssertionVerifierService => {
+  return new ServiceAssertionVerifierService(options);
+};
 
 /**
  * The window tests sit exactly on a second boundary, and jose reads the verifier's clock from
@@ -52,12 +54,16 @@ const freezeClock = () => {
   });
 };
 
-const calleeOptions = (overrides?: Partial<IServiceAuthOptions>): IServiceAuthOptions => ({
-  name: CALLEE,
-  callers: { [CALLER]: jwksUrl },
-  resolvePrincipal: async () => ({ userId: 1 }),
-  ...overrides,
-});
+const calleeOptions = (overrides?: Partial<IServiceAuthOptions>): IServiceAuthOptions => {
+  return {
+    name: CALLEE,
+    callers: { [CALLER]: jwksUrl },
+    resolvePrincipal: async () => {
+      return { userId: 1 };
+    },
+    ...overrides,
+  };
+};
 
 beforeAll(async () => {
   const { privateKey, publicKey } = await generateKeyPair(ServiceAssertion.ALGORITHM, {
@@ -74,7 +80,9 @@ beforeAll(async () => {
       private: result,
       public: result2,
     },
-    resolvePrincipal: async () => ({ userId: 1 }),
+    resolvePrincipal: async () => {
+      return { userId: 1 };
+    },
   });
 
   // A real endpoint, because `createRemoteJWKSet` fetches over HTTP and caches - the part a stub
@@ -105,7 +113,12 @@ describe('the published key set', () => {
   });
 
   test('a signer with no keys refuses to mint or publish', async () => {
-    const verifyOnly = buildSigner({ name: CALLEE, resolvePrincipal: async () => ({ userId: 1 }) });
+    const verifyOnly = buildSigner({
+      name: CALLEE,
+      resolvePrincipal: async () => {
+        return { userId: 1 };
+      },
+    });
 
     expect(verifyOnly.isEnabled()).toBe(false);
 
@@ -201,7 +214,9 @@ describe('a callee refuses everything else', () => {
     const prototypeIssuer = buildSigner({
       name: 'constructor',
       keys: signer['options'].keys,
-      resolvePrincipal: async () => ({ userId: 1 }),
+      resolvePrincipal: async () => {
+        return { userId: 1 };
+      },
     });
 
     const token = await prototypeIssuer.sign({
@@ -354,8 +369,9 @@ describe('the clock tolerance window', () => {
       .sign(privateKey);
   };
 
-  const verifier = () =>
-    buildVerifier(calleeOptions({ acceptMaxAgeSeconds: 60, clockToleranceSeconds: 5 }));
+  const verifier = () => {
+    return buildVerifier(calleeOptions({ acceptMaxAgeSeconds: 60, clockToleranceSeconds: 5 }));
+  };
 
   /** A caller whose clock runs ahead. Without tolerance this fails at ONE second of skew. */
   test('a token from the near future is accepted, a far one is not', async () => {

@@ -12,13 +12,17 @@ import type {
 export const many = <Schema extends TTableSchemaWithId>(
   schema: Schema,
   metadata?: TRelationMetadata<typeof RelationTypes.MANY>,
-): IManyRelation<Schema> => ({ type: RelationTypes.MANY, schema, metadata });
+): IManyRelation<Schema> => {
+  return { type: RelationTypes.MANY, schema, metadata };
+};
 
 /** Declares a to-one relation to `schema`. */
 export const one = <Schema extends TTableSchemaWithId>(
   schema: Schema,
   metadata?: TRelationMetadata<typeof RelationTypes.ONE>,
-): IOneRelation<Schema> => ({ type: RelationTypes.ONE, schema, metadata });
+): IOneRelation<Schema> => {
+  return { type: RelationTypes.ONE, schema, metadata };
+};
 
 /** Converts relations declared with `many()` and `one()` into the config array the query dialect reads. */
 export class RelationDeclarations {

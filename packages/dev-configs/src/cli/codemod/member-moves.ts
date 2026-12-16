@@ -104,7 +104,9 @@ export class MemberMoves {
       return [];
     }
 
-    return parent.name.elements.map(({ propertyName, name }) => (propertyName ?? name).getText());
+    return parent.name.elements.map(({ propertyName, name }) => {
+      return (propertyName ?? name).getText();
+    });
   }
 
   /** Whether the member is written to or deleted, parentheses around it or not. */
@@ -174,23 +176,28 @@ export class MemberMoves {
       manual.push({ line: line + 1, note: listOpts.reason });
     };
 
-    const replace = (replaceOpts: { node: ts.Node; text: string }) =>
-      edits.push({
+    const replace = (replaceOpts: { node: ts.Node; text: string }) => {
+      return edits.push({
         start: replaceOpts.node.getStart(sourceFile),
         end: replaceOpts.node.end,
         text: replaceOpts.text,
       });
+    };
 
     const usesOf = (useOpts: { name: ts.Identifier }): ts.Node[] => {
       const symbol = checker.getSymbolAtLocation(useOpts.name);
 
-      return ((symbol && references.get(symbol)) ?? []).filter((use) => use !== useOpts.name);
+      return ((symbol && references.get(symbol)) ?? []).filter((use) => {
+        return use !== useOpts.name;
+      });
     };
 
     const readNamespace = (readOpts: { name: ts.Identifier; owned: IMemberMove[] }) => {
       for (const use of usesOf({ name: readOpts.name })) {
         const taken = MemberMoves.destructuredFrom({ typescript, node: use });
-        const moved = readOpts.owned.find((row) => row.target && taken.includes(row.className));
+        const moved = readOpts.owned.find((row) => {
+          return row.target && taken.includes(row.className);
+        });
 
         if (moved) {
           list({
@@ -201,7 +208,9 @@ export class MemberMoves {
         }
 
         const scoped = MemberMoves.memberOf({ typescript, node: use });
-        const row = readOpts.owned.find((candidate) => candidate.className === scoped?.text);
+        const row = readOpts.owned.find((candidate) => {
+          return candidate.className === scoped?.text;
+        });
         const member = scoped && MemberMoves.memberOf({ typescript, node: scoped.access });
 
         if (!scoped || !row || (!row.target && !row.members.includes(member?.text ?? ''))) {
@@ -237,7 +246,11 @@ export class MemberMoves {
         if (!row.target) {
           const names = member ? [member.text] : MemberMoves.destructuredFrom({ typescript, node });
 
-          if (!names.some((name) => row.members.includes(name))) {
+          if (
+            !names.some((name) => {
+              return row.members.includes(name);
+            })
+          ) {
             continue;
           }
         }
@@ -287,7 +300,9 @@ export class MemberMoves {
       }
 
       const module = statement.moduleSpecifier.text;
-      const owned = rows.filter((row) => row.modules.includes(module));
+      const owned = rows.filter((row) => {
+        return row.modules.includes(module);
+      });
       const bindings = typescript.isImportDeclaration(statement)
         ? statement.importClause?.namedBindings
         : statement.exportClause;
@@ -303,7 +318,9 @@ export class MemberMoves {
 
       for (const element of bindings.elements) {
         const name = (element.propertyName ?? element.name).text;
-        const row = owned.find((candidate) => candidate.className === name);
+        const row = owned.find((candidate) => {
+          return candidate.className === name;
+        });
 
         if (!row) {
           continue;
@@ -321,9 +338,9 @@ export class MemberMoves {
     }
 
     for (const [target, moved] of moves) {
-      const value = moved.find(({ specifier }) =>
-        ImportNames.isValue({ specifier, modules: VALUE_MODULES }),
-      );
+      const value = moved.find(({ specifier }) => {
+        return ImportNames.isValue({ specifier, modules: VALUE_MODULES });
+      });
       const { local, isImported } = ImportNames.resolve({
         typescript,
         sourceFile,
@@ -332,7 +349,9 @@ export class MemberMoves {
         typeModules: value ? [] : MODULES,
       });
 
-      for (const node of moved.flatMap(({ nodes }) => nodes)) {
+      for (const node of moved.flatMap(({ nodes }) => {
+        return nodes;
+      })) {
         replace({ node, text: local });
       }
 
@@ -363,7 +382,9 @@ export class MemberMoves {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    for (const edit of edits.sort((a, b) => {
+      return b.start - a.start;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

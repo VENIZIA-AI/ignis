@@ -29,8 +29,9 @@ const tagTable = sqliteTable(TAG_TABLE, {
 const builder = new SqliteFilterBuilder();
 let client: Client;
 
-const taggedWith = (label: string) =>
-  sql`SELECT ${tagTable.orderId} FROM ${tagTable} WHERE ${tagTable.label} = ${label}`;
+const taggedWith = (label: string) => {
+  return sql`SELECT ${tagTable.orderId} FROM ${tagTable} WHERE ${tagTable.label} = ${label}`;
+};
 
 const selectIds = async (where: TWhere): Promise<number[]> => {
   const condition = builder.toWhere({ tableName: ORDER_TABLE, schema: orderTable, where });
@@ -40,7 +41,9 @@ const selectIds = async (where: TWhere): Promise<number[]> => {
     .where(condition)
     .orderBy(orderTable.id);
 
-  return rows.map((row) => row.id);
+  return rows.map((row) => {
+    return row.id;
+  });
 };
 
 beforeAll(async () => {
@@ -99,15 +102,15 @@ describe.each(SEARCH_DIALECTS)(
   '$name dialect - subquery operators are unsupported',
   ({ dialect }) => {
     test('inSql is refused rather than translated', () => {
-      expect(() =>
-        dialect.build({ filter: { where: { id: { inSql: taggedWith('red') } } } }),
-      ).toThrow(/does not support operator/);
+      expect(() => {
+        return dialect.build({ filter: { where: { id: { inSql: taggedWith('red') } } } });
+      }).toThrow(/does not support operator/);
     });
 
     test('ninSql is refused rather than translated', () => {
-      expect(() =>
-        dialect.build({ filter: { where: { id: { ninSql: taggedWith('red') } } } }),
-      ).toThrow(/does not support operator/);
+      expect(() => {
+        return dialect.build({ filter: { where: { id: { ninSql: taggedWith('red') } } } });
+      }).toThrow(/does not support operator/);
     });
   },
 );

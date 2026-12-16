@@ -235,10 +235,17 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     }
 
     this.bind<ISecretsHelper>({ key: CoreBindings.APPLICATION_CONFIG })
-      .toProvider(() => provider)
+      .toProvider(() => {
+        return provider;
+      })
       .setScope(BindingScopes.SINGLETON);
 
-    this.registerPostStopHook({ identifier: 'secrets.shutdown', hook: () => provider.shutdown() });
+    this.registerPostStopHook({
+      identifier: 'secrets.shutdown',
+      hook: () => {
+        return provider.shutdown();
+      },
+    });
     this.secretsProvider = provider;
     this.secretsRegistration = registration;
   }
@@ -353,8 +360,11 @@ export abstract class BaseApplication extends ServerApplication implements IRest
    */
   protected printStartUpInfo(opts: { scope: string }) {
     const { scope } = opts;
-    const read = (key: string, fallback: string): string =>
-      Parser.blankToUndefined({ input: process.env[key] }) ?? fallback;
+
+    const read = (key: string, fallback: string): string => {
+      return Parser.blankToUndefined({ input: process.env[key] }) ?? fallback;
+    };
+
     const divider = '------------------------------------------------------------------------';
 
     this.logger.for(scope).info(divider);
@@ -488,12 +498,21 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     const steps: IBootSequenceStep[] = [
       {
         name: ServerBootSteps.PRINT_START_UP_INFO,
-        run: () => this.printStartUpInfo({ scope: this.initialize.name }),
+        run: () => {
+          return this.printStartUpInfo({ scope: this.initialize.name });
+        },
       },
-      { name: ServerBootSteps.VALIDATE_ENVS, run: () => this.validateEnvs() },
+      {
+        name: ServerBootSteps.VALIDATE_ENVS,
+        run: () => {
+          return this.validateEnvs();
+        },
+      },
       {
         name: ServerBootSteps.REGISTER_DEFAULT_MIDDLEWARES,
-        run: () => this.registerDefaultMiddlewares(),
+        run: () => {
+          return this.registerDefaultMiddlewares();
+        },
       },
       ...super.getBootSequence(),
     ];
@@ -501,7 +520,12 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     const withHydrate = BootSequence.insertAfter({
       steps,
       target: ServerBootSteps.PRE_CONFIGURE,
-      step: { name: ServerBootSteps.HYDRATE_SECRETS, run: () => this.hydrateSecrets() },
+      step: {
+        name: ServerBootSteps.HYDRATE_SECRETS,
+        run: () => {
+          return this.hydrateSecrets();
+        },
+      },
     });
 
     // Components can contribute datasources, so wire rotatables only after the contributed sweep -
@@ -511,7 +535,9 @@ export abstract class BaseApplication extends ServerApplication implements IRest
       target: ServerBootSteps.REGISTER_CONTRIBUTED_DATA_SOURCES,
       step: {
         name: ServerBootSteps.WIRE_SECRET_ROTATABLES,
-        run: () => this.wireSecretRotatables(),
+        run: () => {
+          return this.wireSecretRotatables();
+        },
       },
     });
 
@@ -520,7 +546,9 @@ export abstract class BaseApplication extends ServerApplication implements IRest
       // Last, so a model registered by a component is covered too.
       {
         name: ServerBootSteps.VALIDATE_SCOPE_FILTER_SUPPORT,
-        run: () => this.validateScopeFilterSupport(),
+        run: () => {
+          return this.validateScopeFilterSupport();
+        },
       },
     ];
   }

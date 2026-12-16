@@ -35,7 +35,9 @@ const SEARCH_CONTROLLER_MODULES = [
 /** The old function took one options object, so the class method takes it unchanged. */
 const passthrough = (
   mapping: Omit<INamespaceMapping, 'params' | 'keepsOptions'>,
-): INamespaceMapping => ({ ...mapping, params: [], keepsOptions: true });
+): INamespaceMapping => {
+  return { ...mapping, params: [], keepsOptions: true };
+};
 
 /** The enricher functions of one dialect: `generate*ColumnDefs(opts)` and `enrich*(baseSchema, opts)`. */
 const enricher = (opts: {
@@ -45,21 +47,23 @@ const enricher = (opts: {
   enrichName: string;
   baseKey: 'baseColumns' | 'baseSchema';
   isOptionsRequired?: boolean;
-}): INamespaceMapping[] => [
-  passthrough({
-    modules: opts.modules,
-    oldName: opts.generateName,
-    className: opts.className,
-    method: 'generateColumnDefs',
-  }),
-  {
-    modules: opts.modules,
-    oldName: opts.enrichName,
-    className: opts.className,
-    method: 'enrich',
-    params: [{ key: opts.baseKey }, { key: 'opts', optional: !opts.isOptionsRequired }],
-  },
-];
+}): INamespaceMapping[] => {
+  return [
+    passthrough({
+      modules: opts.modules,
+      oldName: opts.generateName,
+      className: opts.className,
+      method: 'generateColumnDefs',
+    }),
+    {
+      modules: opts.modules,
+      oldName: opts.enrichName,
+      className: opts.className,
+      method: 'enrich',
+      params: [{ key: opts.baseKey }, { key: 'opts', optional: !opts.isOptionsRequired }],
+    },
+  ];
+};
 
 /** The type guards of `@venizia/ignis-connectors`, which keep their positional argument. */
 export const CONNECTORS_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
@@ -186,13 +190,14 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     method: 'get',
   }),
   ...['isJsonPath', 'parseJsonPath', 'validateJsonPathComponents', 'validateJsonColumnType'].map(
-    (oldName) =>
-      passthrough({
+    (oldName) => {
+      return passthrough({
         modules: RELATIONAL_MODULES,
         oldName,
         className: 'JsonPathUtility',
         method: oldName,
-      }),
+      });
+    },
   ),
   passthrough({
     modules: [...RELATIONAL_MODULES, ...POSTGRES_MODULES],

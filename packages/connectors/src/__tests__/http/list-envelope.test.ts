@@ -7,13 +7,20 @@ describe('HttpRepository - a { count, data } list answer', () => {
   const spies: Array<{ mockRestore: () => void }> = [];
 
   afterEach(() => {
-    spies.splice(0).forEach((spy) => spy.mockRestore());
+    spies.splice(0).forEach((spy) => {
+      return spy.mockRestore();
+    });
   });
 
   const repositoryAnswering = (body: unknown) => {
     spies.push(
       spyOn(globalThis, 'fetch').mockImplementation(
-        Object.assign(async () => Response.json(body), { preconnect: () => {} }),
+        Object.assign(
+          async () => {
+            return Response.json(body);
+          },
+          { preconnect: () => {} },
+        ),
       ),
     );
 
@@ -29,10 +36,18 @@ describe('HttpRepository - a { count, data } list answer', () => {
       const repository = repositoryAnswering({ count: 1, data });
 
       for (const read of [
-        () => repository.find({ filter: {} }),
-        () => repository.findOne({ filter: {} }),
-        () => repository.existsWith({ where: {} }),
-        () => repository.count({ where: {} }),
+        () => {
+          return repository.find({ filter: {} });
+        },
+        () => {
+          return repository.findOne({ filter: {} });
+        },
+        () => {
+          return repository.existsWith({ where: {} });
+        },
+        () => {
+          return repository.count({ where: {} });
+        },
       ]) {
         const error = await captureRejection(read);
 

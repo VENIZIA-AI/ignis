@@ -55,10 +55,12 @@ describe('bulk update and delete need a condition or force', () => {
     test.each(empty)(`${scope} refuses %s`, async (_label, where) => {
       const { repository, connector } = build({ isNarrowed });
 
-      const update = await captureRejection(() =>
-        repository.updateBy({ data: { title: 'b' }, where }),
-      );
-      const removal = await captureRejection(() => repository.deleteBy({ where }));
+      const update = await captureRejection(() => {
+        return repository.updateBy({ data: { title: 'b' }, where });
+      });
+      const removal = await captureRejection(() => {
+        return repository.deleteBy({ where });
+      });
 
       expect(String(update)).toContain('DENY');
       expect(String(removal)).toContain('DENY');
@@ -75,8 +77,16 @@ describe('bulk update and delete need a condition or force', () => {
     await repository.updateBy({ data: { title: 'b' }, where: {}, options: { force: true } });
     await repository.deleteBy({ where: {}, options: { force: true } });
 
-    expect(connector.updateByFilterCalls.map((call) => call.filterBy)).toEqual(['isActive:=true']);
-    expect(connector.deleteByFilterCalls.map((call) => call.filterBy)).toEqual(['isActive:=true']);
+    expect(
+      connector.updateByFilterCalls.map((call) => {
+        return call.filterBy;
+      }),
+    ).toEqual(['isActive:=true']);
+    expect(
+      connector.deleteByFilterCalls.map((call) => {
+        return call.filterBy;
+      }),
+    ).toEqual(['isActive:=true']);
     expect(connector.deleteAllDocumentsCalls).toEqual([]);
   });
 

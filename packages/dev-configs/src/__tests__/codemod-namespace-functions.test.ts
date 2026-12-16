@@ -59,10 +59,13 @@ const TO_INT: INamespaceMapping = {
 
 const MAPPINGS = [FLOAT, JOIN_SEGMENTS, TO_INT];
 
-const rewrite = (source: string, fileName = 'a.ts') =>
-  NamespaceFunctions.rewrite({ typescript: ts, fileName, source, mappings: MAPPINGS });
+const rewrite = (source: string, fileName = 'a.ts') => {
+  return NamespaceFunctions.rewrite({ typescript: ts, fileName, source, mappings: MAPPINGS });
+};
 
-const lines = (...rows: string[]) => `${rows.join('\n')}\n`;
+const lines = (...rows: string[]) => {
+  return `${rows.join('\n')}\n`;
+};
 
 describe('NamespaceFunctions.rewrite - the calls', () => {
   test('a named import: the call takes one options object, the import takes the class', () => {
@@ -357,7 +360,11 @@ describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
         'export type TParse = typeof float;',
       ),
     );
-    expect(result.reports.map((report) => [report.line, report.column])).toEqual([
+    expect(
+      result.reports.map((report) => {
+        return [report.line, report.column];
+      }),
+    ).toEqual([
       [3, 31],
       [4, 29],
     ]);
@@ -452,7 +459,11 @@ describe('NamespaceFunctions.rewrite - what it reports and leaves', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.reports.map((report) => report.line)).toEqual([1, 2]);
+    expect(
+      result.reports.map((report) => {
+        return report.line;
+      }),
+    ).toEqual([1, 2]);
     expect(result.reports[0]?.reason).toContain('re-exports `float`');
     expect(result.reports[1]?.reason).toContain('imported as a type only');
   });
@@ -487,23 +498,38 @@ describe('NamespaceMappings - the table', () => {
       CORE_SERVER_MAPPINGS,
     ];
 
-    expect(files.every((file) => Array.isArray(file))).toBe(true);
+    expect(
+      files.every((file) => {
+        return Array.isArray(file);
+      }),
+    ).toBe(true);
     expect(ALL_MAPPINGS).toEqual(files.flat());
     expect(NamespaceMappings.validate({ mappings: ALL_MAPPINGS })).toEqual([]);
   });
 
   test('no entry names a removed class or member', () => {
     const removed = ['ParseUtility', 'RecordUtility', 'ErrorUtility', 'HrTimeUtility'];
-    const moved = ALL_MAPPINGS.filter((mapping) => mapping.className === 'Parser');
+    const moved = ALL_MAPPINGS.filter((mapping) => {
+      return mapping.className === 'Parser';
+    });
 
-    expect(ALL_MAPPINGS.filter((mapping) => removed.includes(mapping.className))).toEqual([]);
-    expect(ALL_MAPPINGS.filter((mapping) => mapping.method === 'snakeToCamel')).toEqual([]);
-    expect(moved.map((mapping) => mapping.method).sort()).toEqual([
-      'blankToUndefined',
-      'toBoolean',
-      'toDelimitedArray',
-      'toError',
-    ]);
+    expect(
+      ALL_MAPPINGS.filter((mapping) => {
+        return removed.includes(mapping.className);
+      }),
+    ).toEqual([]);
+    expect(
+      ALL_MAPPINGS.filter((mapping) => {
+        return mapping.method === 'snakeToCamel';
+      }),
+    ).toEqual([]);
+    expect(
+      moved
+        .map((mapping) => {
+          return mapping.method;
+        })
+        .sort(),
+    ).toEqual(['blankToUndefined', 'toBoolean', 'toDelimitedArray', 'toError']);
   });
 
   test('a function of the parse utilities moves to Parser, and one that was removed is left', () => {
@@ -638,10 +664,18 @@ describe('devz codemod namespace-functions - the command', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const write = (path: string, content: string) => writeFileSync(join(root, path), content);
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const code = (args: string[], mappings: ReadonlyArray<INamespaceMapping> = MAPPINGS) =>
-    NamespaceFunctionsCommand.run({ root, args, mappings });
+  const write = (path: string, content: string) => {
+    return writeFileSync(join(root, path), content);
+  };
+
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const code = (args: string[], mappings: ReadonlyArray<INamespaceMapping> = MAPPINGS) => {
+    return NamespaceFunctionsCommand.run({ root, args, mappings });
+  };
+
   const SOURCE = lines(
     "import { float } from '@venizia/ignis-helpers';",
     'export const a = float(x, 3);',

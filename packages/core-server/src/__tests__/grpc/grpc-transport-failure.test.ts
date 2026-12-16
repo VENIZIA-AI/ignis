@@ -24,7 +24,9 @@ const call = async (opts: { env: string }) => {
     override binding() {
       this.defineRoute({
         configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-        handler: () => ({}),
+        handler: () => {
+          return {};
+        },
       });
     }
   }

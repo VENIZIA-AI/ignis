@@ -114,12 +114,12 @@ describe('computeBackoffDelayMs', () => {
   });
 
   test('SCHEDULE without scheduleMs throws a named error', () => {
-    expect(() =>
-      RetryUtility.computeBackoffDelayMs({
+    expect(() => {
+      return RetryUtility.computeBackoffDelayMs({
         attempt: 1,
         backoff: { strategy: RetryBackoffStrategies.SCHEDULE, ...NO_JITTER },
-      }),
-    ).toThrow(/scheduleMs/);
+      });
+    }).toThrow(/scheduleMs/);
   });
 
   test('FULL jitter stays in [0, delay); EQUAL jitter stays in [delay/2, delay)', () => {
@@ -146,7 +146,9 @@ describe('runWithTimeout', () => {
     const result = await RetryUtility.runWithTimeout({
       operation: 'fast',
       timeoutMs: 1000,
-      execution: () => 'ok',
+      execution: () => {
+        return 'ok';
+      },
     });
 
     expect(result).toBe('ok');
@@ -159,7 +161,11 @@ describe('runWithTimeout', () => {
       await RetryUtility.runWithTimeout({
         operation: 'slow',
         timeoutMs: 20,
-        execution: () => new Promise((resolve) => setTimeout(resolve, 5000)),
+        execution: () => {
+          return new Promise((resolve) => {
+            return setTimeout(resolve, 5000);
+          });
+        },
       });
     } catch (error) {
       caught = error;
@@ -170,7 +176,12 @@ describe('runWithTimeout', () => {
   });
 
   test('timeoutMs omitted or <= 0 means no timeout race', async () => {
-    const result = await RetryUtility.runWithTimeout({ operation: 'untimed', execution: () => 42 });
+    const result = await RetryUtility.runWithTimeout({
+      operation: 'untimed',
+      execution: () => {
+        return 42;
+      },
+    });
     expect(result).toBe(42);
   });
 
@@ -269,7 +280,9 @@ describe('executeWithRetry', () => {
         operation: 'permanent',
         maxAttempts: 5,
         backoff: instantBackoff,
-        shouldRetry: ({ error }) => (error as Error).message !== 'permanent',
+        shouldRetry: ({ error }) => {
+          return (error as Error).message !== 'permanent';
+        },
         execution: () => {
           calls += 1;
           throw permanent;
@@ -344,7 +357,11 @@ describe('executeWithRetry', () => {
         maxAttempts: 1,
         maxTotalMs: 60,
         perAttemptTimeoutMs: 10_000,
-        execution: () => new Promise((resolve) => setTimeout(resolve, 30_000)),
+        execution: () => {
+          return new Promise((resolve) => {
+            return setTimeout(resolve, 30_000);
+          });
+        },
       });
     } catch (error) {
       caught = error;
@@ -418,7 +435,9 @@ describe('executeWithRetry', () => {
       },
     });
 
-    setTimeout(() => controller.abort('shutdown'), 20);
+    setTimeout(() => {
+      return controller.abort('shutdown');
+    }, 20);
 
     let caught: unknown;
 
@@ -440,8 +459,12 @@ describe('executeWithRetry', () => {
       await RetryUtility.executeWithRetryUntil({
         operation: 'bad',
         maxAttempts: Number.NaN,
-        execution: () => ++calls,
-        until: () => false,
+        execution: () => {
+          return ++calls;
+        },
+        until: () => {
+          return false;
+        },
       });
     } catch (error) {
       caught = error;
@@ -457,8 +480,12 @@ describe('executeWithRetry', () => {
     await RetryUtility.executeWithRetryUntil({
       operation: 'fraction',
       maxAttempts: 2.5,
-      execution: () => ++calls,
-      until: () => false,
+      execution: () => {
+        return ++calls;
+      },
+      until: () => {
+        return false;
+      },
     });
 
     expect(calls).toBe(2);
@@ -471,7 +498,9 @@ describe('executeWithRetry', () => {
       await RetryUtility.executeWithRetry({
         operation: 'bad',
         maxAttempts: 0,
-        execution: () => 'x',
+        execution: () => {
+          return 'x';
+        },
       });
     } catch (error) {
       caught = error;
@@ -498,7 +527,11 @@ describe('executeWithRetry', () => {
       expect(error).toBeInstanceOf(Error);
     }
 
-    expect(fakeLogger.records.map((record) => record.level)).toEqual(['debug', 'debug', 'warn']);
+    expect(
+      fakeLogger.records.map((record) => {
+        return record.level;
+      }),
+    ).toEqual(['debug', 'debug', 'warn']);
   });
 });
 
@@ -599,7 +632,9 @@ describe('executeWithRetryUntil', () => {
 
         return 'ok';
       },
-      until: (attemptResult) => attemptResult === 'ok',
+      until: (attemptResult) => {
+        return attemptResult === 'ok';
+      },
     });
 
     expect(result).toBe('ok');
@@ -620,7 +655,9 @@ describe('executeWithRetryUntil', () => {
 
         return response;
       },
-      until: (attemptResult) => attemptResult !== null,
+      until: (attemptResult) => {
+        return attemptResult !== null;
+      },
     });
 
     expect(result).toBe('visible');
@@ -639,7 +676,9 @@ describe('executeWithRetryUntil', () => {
 
         return 'stale';
       },
-      until: () => false,
+      until: () => {
+        return false;
+      },
     });
 
     expect(result).toBe('stale');
@@ -657,7 +696,9 @@ describe('executeWithRetryUntil', () => {
 
         return null;
       },
-      until: (attemptResult) => attemptResult !== null,
+      until: (attemptResult) => {
+        return attemptResult !== null;
+      },
     });
 
     expect(calls).toBe(3);
@@ -676,7 +717,9 @@ describe('executeWithRetryUntil', () => {
           calls += 1;
           throw getError({ message: 'connection refused' });
         },
-        until: () => true,
+        until: () => {
+          return true;
+        },
       });
     } catch (error) {
       caught = error;
@@ -705,7 +748,9 @@ describe('executeWithRetryUntil', () => {
 
           throw getError({ message: 'connection refused' });
         },
-        until: (attemptResult) => attemptResult === 'done',
+        until: (attemptResult) => {
+          return attemptResult === 'done';
+        },
       });
     } catch (error) {
       caught = error;
@@ -724,11 +769,17 @@ describe('executeWithRetryUntil', () => {
       maxAttempts: 2,
       backoff: FAST_BACKOFF,
       logger: fakeLogger,
-      execution: () => null,
-      until: (attemptResult) => attemptResult !== null,
+      execution: () => {
+        return null;
+      },
+      until: (attemptResult) => {
+        return attemptResult !== null;
+      },
     });
 
-    const warnCalls = fakeLogger.records.filter((record) => record.level === 'warn');
+    const warnCalls = fakeLogger.records.filter((record) => {
+      return record.level === 'warn';
+    });
     expect(warnCalls.length).toBe(1);
     expect(warnCalls[0]?.message).toContain('Exhausted retries');
   });
@@ -743,11 +794,15 @@ describe('executeWithRetryUntil', () => {
       backoff: FAST_BACKOFF,
       execution: async () => {
         executions += 1;
-        await new Promise((resolve) => setTimeout(resolve, 60));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 60);
+        });
 
         return 'fresh';
       },
-      until: (attemptResult) => attemptResult === 'fresh',
+      until: (attemptResult) => {
+        return attemptResult === 'fresh';
+      },
     });
 
     expect(result).toBe('fresh');
@@ -767,7 +822,9 @@ describe('executeWithRetryUntil', () => {
 
         return 'stale';
       },
-      until: () => false,
+      until: () => {
+        return false;
+      },
     });
 
     expect(result).toBe('stale');
@@ -785,7 +842,9 @@ describe('executeWithRetryUntil', () => {
 
         return 'stale';
       },
-      until: () => false,
+      until: () => {
+        return false;
+      },
     });
 
     expect(negativeResult).toBe('stale');
@@ -802,11 +861,15 @@ describe('executeWithRetryUntil', () => {
       backoff: FAST_BACKOFF,
       execution: async () => {
         executions += 1;
-        await new Promise((resolve) => setTimeout(resolve, 20));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 20);
+        });
 
         return 'stale';
       },
-      until: () => false,
+      until: () => {
+        return false;
+      },
     });
 
     expect(result).toBe('stale');
@@ -828,7 +891,9 @@ describe('executeWithRetryUntil', () => {
 
           return 'value';
         },
-        until: () => false,
+        until: () => {
+          return false;
+        },
       });
     } catch (error) {
       caught = error;

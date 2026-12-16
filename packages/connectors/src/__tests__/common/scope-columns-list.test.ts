@@ -15,8 +15,15 @@ const table = pgTable('columns_list_things', {
 
 @model({
   type: 'entity',
-  // @ts-expect-error: `columns` is typed as a list; an untyped model can give a string
-  settings: { access: { resolve: () => ({ tenant: 'a' }), columns: 'tenant' } },
+  settings: {
+    access: {
+      resolve: () => {
+        return { tenant: 'a' };
+      },
+      // @ts-expect-error: `columns` is typed as a list; an untyped model can give a string
+      columns: 'tenant',
+    },
+  },
 })
 class Thing extends BasePostgresEntity<typeof table> {
   static override schema = table;
@@ -33,9 +40,9 @@ describe('a wrong access column list', () => {
     const spy = spyOn(ExecutionFrames, 'isInstalled').mockReturnValue(true);
 
     try {
-      expect(() => ScopeFilterUtility.assertScopeFilterSupported({})).toThrow(
-        'columns must be a non-empty list',
-      );
+      expect(() => {
+        return ScopeFilterUtility.assertScopeFilterSupported({});
+      }).toThrow('columns must be a non-empty list');
     } finally {
       spy.mockRestore();
     }

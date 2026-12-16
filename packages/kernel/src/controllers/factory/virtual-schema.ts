@@ -32,7 +32,9 @@ export class VirtualSchema {
     hidden?: ReadonlyArray<string>;
   }): TAnyObjectSchema {
     const { schema, virtual = {}, hidden = [] } = opts;
-    const shown = Object.entries(virtual).filter(([name]) => !hidden.includes(name));
+    const shown = Object.entries(virtual).filter(([name]) => {
+      return !hidden.includes(name);
+    });
 
     if (shown.length === 0) {
       return schema;
@@ -40,7 +42,9 @@ export class VirtualSchema {
 
     return schema.extend(
       Object.fromEntries(
-        shown.map(([name, { type }]) => [name, valueOf({ type }).nullable().optional()]),
+        shown.map(([name, { type }]) => {
+          return [name, valueOf({ type }).nullable().optional()];
+        }),
       ),
     );
   }

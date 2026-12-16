@@ -66,7 +66,9 @@ export class PostgresTzEnricher {
         })
           .default(sql`NOW()`)
           .notNull()
-          .$onUpdate(() => new Date().toISOString()),
+          .$onUpdate(() => {
+            return new Date().toISOString();
+          }),
       };
     }
 

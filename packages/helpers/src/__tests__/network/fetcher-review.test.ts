@@ -60,7 +60,13 @@ const server = Bun.serve({
 
 const base = `http://127.0.0.1:${server.port}`;
 const engine: IFetchGuard = {
-  createRoute: () => ({ vet: async ({ url }) => ({ url: new URL(url), addresses: [] }) }),
+  createRoute: () => {
+    return {
+      vet: async ({ url }) => {
+        return { url: new URL(url), addresses: [] };
+      },
+    };
+  },
 };
 
 afterAll(async () => {
@@ -124,7 +130,9 @@ describe('a guard refuses every option that chooses the connection', () => {
       fetcher.get({
         url: `${base}/x`,
         guard: {},
-        adapter: async () => Promise.reject(new Error('x')),
+        adapter: async () => {
+          return Promise.reject(new Error('x'));
+        },
       }),
     );
     expect(result4).toContain('adapter');
@@ -153,17 +161,60 @@ describe('a guard refuses every option that chooses the connection', () => {
   }
 
   for (const [option, value] of [
-    ['transformRequest', [() => undefined]],
-    ['transformResponse', [() => undefined]],
-    ['paramsSerializer', { serialize: () => '' }],
-    ['formSerializer', { visitor: () => true }],
-    ['onUploadProgress', () => undefined],
-    ['onDownloadProgress', () => undefined],
+    [
+      'transformRequest',
+      [
+        () => {
+          return undefined;
+        },
+      ],
+    ],
+    [
+      'transformResponse',
+      [
+        () => {
+          return undefined;
+        },
+      ],
+    ],
+    [
+      'paramsSerializer',
+      {
+        serialize: () => {
+          return '';
+        },
+      },
+    ],
+    [
+      'formSerializer',
+      {
+        visitor: () => {
+          return true;
+        },
+      },
+    ],
+    [
+      'onUploadProgress',
+      () => {
+        return undefined;
+      },
+    ],
+    [
+      'onDownloadProgress',
+      () => {
+        return undefined;
+      },
+    ],
     ['cancelToken', {}],
     ['auth', { username: 'u', password: 'p' }],
     ['baseURL', 'http://evil.example'],
     ['allowAbsoluteUrls', false],
-    ['withXSRFToken', () => true],
+    [
+      'withXSRFToken',
+      () => {
+        return true;
+      },
+    ],
   ] as const) {
     test(`axios: ${option} is refused with a guard, per call and in defaultConfigs, and nothing is sent`, async () => {
       const before = hits.length;
@@ -289,14 +340,16 @@ describe('Retry-After', () => {
   });
 
   test('an HTTP date is read, and a negative, a fractional or a garbled value is ignored', () => {
-    const make = (value: string) =>
-      new UrlFetchError({
+    const make = (value: string) => {
+      return new UrlFetchError({
         message: 'x',
         status: 503,
         url: 'http://x',
         headers: new Headers({ 'retry-after': value }),
         response: new Response(null),
       });
+    };
+
     const now = Date.parse('2026-11-19T10:00:00Z');
 
     expect(HttpRetry.readRetryAfterMs({ error: make('Thu, 19 Nov 2026 10:00:05 GMT'), now })).toBe(
@@ -312,10 +365,11 @@ describe('a guarded call caps the body it reads', () => {
   test('with a schema and no maxBytes the default 10 MB cap still applies (declared length)', async () => {
     const original = globalThis.fetch;
 
-    globalThis.fetch = (async () =>
-      new Response('{}', {
+    globalThis.fetch = (async () => {
+      return new Response('{}', {
         headers: { 'content-type': 'application/json', 'content-length': '20000000' },
-      })) as unknown as typeof fetch;
+      });
+    }) as unknown as typeof fetch;
 
     try {
       const message = await refusal(
@@ -364,8 +418,8 @@ describe('hooks', () => {
     const original = globalThis.fetch;
     let isCancelled = false;
 
-    globalThis.fetch = (async () =>
-      new Response(
+    globalThis.fetch = (async () => {
+      return new Response(
         new ReadableStream({
           start(controller) {
             controller.enqueue(new TextEncoder().encode('data'));
@@ -374,7 +428,8 @@ describe('hooks', () => {
             isCancelled = true;
           },
         }),
-      )) as unknown as typeof fetch;
+      );
+    }) as unknown as typeof fetch;
 
     try {
       const message = await refusal(
@@ -484,7 +539,12 @@ describe('acceptStatus as a list', () => {
 
   test('a function decides alone: it can refuse a 2xx', async () => {
     const error = await RejectionUtility.rejectionOf({
-      task: new NativeFetcher({ name: 'n' }).get({ url: `${base}/x`, acceptStatus: () => false }),
+      task: new NativeFetcher({ name: 'n' }).get({
+        url: `${base}/x`,
+        acceptStatus: () => {
+          return false;
+        },
+      }),
     });
 
     expect(UrlFetchError.is(error)).toBe(true);

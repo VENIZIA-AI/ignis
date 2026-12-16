@@ -117,7 +117,9 @@ export class HfLogFlusher {
       await this.deliverBatch({ lines, dropped });
 
       if (this.flushIndex < ring.writeIndex) {
-        await new Promise((resolve) => setImmediate(resolve));
+        await new Promise((resolve) => {
+          return setImmediate(resolve);
+        });
       }
     }
   }

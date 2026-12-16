@@ -149,77 +149,99 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.COUNT) {
           this.defineRoute({
             configs: routeDefinitions.COUNT,
-            handler: async (context) => this.count({ context }),
+            handler: async (context) => {
+              return this.count({ context });
+            },
           });
         }
 
         if (routeDefinitions.FIND) {
           this.defineRoute({
             configs: routeDefinitions.FIND,
-            handler: async (context) => this.find({ context }),
+            handler: async (context) => {
+              return this.find({ context });
+            },
           });
         }
 
         if (routeDefinitions.FIND_ONE) {
           this.defineRoute({
             configs: routeDefinitions.FIND_ONE,
-            handler: async (context) => this.findOne({ context }),
+            handler: async (context) => {
+              return this.findOne({ context });
+            },
           });
         }
 
         if (routeDefinitions.FIND_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.FIND_BY_ID,
-            handler: async (context) => this.findById({ context }),
+            handler: async (context) => {
+              return this.findById({ context });
+            },
           });
         }
 
         if (routeDefinitions.CREATE) {
           this.defineRoute({
             configs: routeDefinitions.CREATE,
-            handler: async (context) => this.create({ context }),
+            handler: async (context) => {
+              return this.create({ context });
+            },
           });
         }
 
         if (routeDefinitions.UPDATE_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.UPDATE_BY_ID,
-            handler: async (context) => this.updateById({ context }),
+            handler: async (context) => {
+              return this.updateById({ context });
+            },
           });
         }
 
         if (routeDefinitions.UPDATE_BY) {
           this.defineRoute({
             configs: routeDefinitions.UPDATE_BY,
-            handler: async (context) => this.updateBy({ context }),
+            handler: async (context) => {
+              return this.updateBy({ context });
+            },
           });
         }
 
         if (routeDefinitions.DELETE_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.DELETE_BY_ID,
-            handler: async (context) => this.deleteById({ context }),
+            handler: async (context) => {
+              return this.deleteById({ context });
+            },
           });
         }
 
         if (routeDefinitions.DELETE_BY) {
           this.defineRoute({
             configs: routeDefinitions.DELETE_BY,
-            handler: async (context) => this.deleteBy({ context }),
+            handler: async (context) => {
+              return this.deleteBy({ context });
+            },
           });
         }
 
         if (routeDefinitions.RESTORE_BY) {
           this.defineRoute({
             configs: routeDefinitions.RESTORE_BY,
-            handler: async (context) => this.restoreBy({ context }),
+            handler: async (context) => {
+              return this.restoreBy({ context });
+            },
           });
         }
 
         if (routeDefinitions.RESTORE_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.RESTORE_BY_ID,
-            handler: async (context) => this.restoreById({ context }),
+            handler: async (context) => {
+              return this.restoreById({ context });
+            },
           });
         }
       }
@@ -280,7 +302,10 @@ export class CrudControllerFactory extends BaseHelper {
 
     const specs = Array.isArray(authorize) ? authorize : [authorize];
     const isReadOnlyPermission =
-      specs.length > 0 && specs.every((spec) => spec.action === AuthorizationActions.READ);
+      specs.length > 0 &&
+      specs.every((spec) => {
+        return spec.action === AuthorizationActions.READ;
+      });
 
     if (!isReadOnlyPermission) {
       return;
@@ -300,8 +325,16 @@ export class CrudControllerFactory extends BaseHelper {
       return;
     }
 
-    const inherited = specs.map((spec) => CrudControllerFactory.describeSpec({ spec })).join(', ');
-    const verbs = offending.map((verb) => `${repositoryName}.${verb}`).join(', ');
+    const inherited = specs
+      .map((spec) => {
+        return CrudControllerFactory.describeSpec({ spec });
+      })
+      .join(', ');
+    const verbs = offending
+      .map((verb) => {
+        return `${repositoryName}.${verb}`;
+      })
+      .join(', ');
 
     throw getError({
       message: [

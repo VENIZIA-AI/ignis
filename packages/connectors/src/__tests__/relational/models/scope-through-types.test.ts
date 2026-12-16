@@ -7,15 +7,19 @@ import { many, ModelFactory, one } from '@/relational/postgres/models';
 const productTable = pgTable('through_types_product', { id: serial('id').primaryKey() });
 const variantTable = pgTable('through_types_variant', {
   id: serial('id').primaryKey(),
-  productId: integer('product_id').references(() => productTable.id),
+  productId: integer('product_id').references(() => {
+    return productTable.id;
+  }),
 });
 
 const VariantBase = ModelFactory.defineEntity({
   table: variantTable,
-  relations: () => ({
-    product: one(productTable),
-    siblings: many(variantTable, { relationName: 'product' }),
-  }),
+  relations: () => {
+    return {
+      product: one(productTable),
+      siblings: many(variantTable, { relationName: 'product' }),
+    };
+  },
 });
 
 test('ScopeThrough.of takes the name of a one relation of the entity, and nothing else', () => {

@@ -9,17 +9,19 @@ const buildHelper = (
     publicEndpoint?: string;
     virtualHostedStyle?: boolean;
   } = {},
-) =>
-  new BunS3Helper({
+) => {
+  return new BunS3Helper({
     accessKey: 'AK',
     secretKey: 'SK',
     endpoint: { default: opts.endpoint ?? 'http://minio:9000', public: opts.publicEndpoint },
     virtualHostedStyle: opts.virtualHostedStyle,
     region: 'us-east-1',
   });
+};
 
-const signedHeaders = (url: string) =>
-  new URL(url).searchParams.get('X-Amz-SignedHeaders')?.split(';') ?? [];
+const signedHeaders = (url: string) => {
+  return new URL(url).searchParams.get('X-Amz-SignedHeaders')?.split(';') ?? [];
+};
 
 describe('presignPut addresses the object the way the provider expects', () => {
   test('path style keeps the bucket in the path', async () => {
@@ -125,12 +127,14 @@ describe('presignPut can sign a tag set and a size', () => {
 
   test('a different tag value produces a different signature', async () => {
     const helper = buildHelper();
-    const sign = (temp: string) =>
-      helper.presignPut({
+
+    const sign = (temp: string) => {
+      return helper.presignPut({
         bucket: { name: 'uploads' },
         object: { key: 'a.png' },
         tagging: { temp },
       });
+    };
 
     const [pending, validated] = await Promise.all([sign('true'), sign('validated')]);
 

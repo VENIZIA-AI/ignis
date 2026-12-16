@@ -15,7 +15,9 @@ export class UuidV4Generator {
     if (typeof randomUuid === 'function') {
       const native = randomUuid.bind(globalThis.crypto);
 
-      return () => native();
+      return () => {
+        return native();
+      };
     }
 
     const pool = new Uint8Array(POOL_SIZE);

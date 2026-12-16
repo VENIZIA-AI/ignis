@@ -44,7 +44,11 @@ export class DiscoveredConfiguration extends BaseConfiguration {}
 @model({ type: 'entity' })
 class DiscoveredModel {}
 
-@service({ when: ({ application }) => application instanceof OtherApplication })
+@service({
+  when: ({ application }) => {
+    return application instanceof OtherApplication;
+  },
+})
 export class OtherApplicationOnlyService {}
 
 const buildApplication = <ApplicationType extends DiscoveringApplication>(opts: {

@@ -157,7 +157,9 @@ describe('Relational onSecretRotated - draining a client that has no end()', () 
       });
     }
 
-    const live = dataSource.builds.filter((client) => !client.closed);
+    const live = dataSource.builds.filter((client) => {
+      return !client.closed;
+    });
     expect(live).toEqual([dataSource.getClient()]);
   });
 
@@ -213,7 +215,9 @@ describe('Relational onSecretRotated - draining a client that has no end()', () 
     const dataSource = new RotatingCloseOnlyDataSource();
     Reflect.set(dataSource, 'connector', {});
 
-    expect(() => dataSource['resolveDriver']()).toThrow(/\[resolveDriver\] No driver/);
+    expect(() => {
+      return dataSource['resolveDriver']();
+    }).toThrow(/\[resolveDriver\] No driver/);
   });
 
   test('drains the half-built client when configure() throws mid-rotation', async () => {

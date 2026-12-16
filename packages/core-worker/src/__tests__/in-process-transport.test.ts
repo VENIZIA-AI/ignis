@@ -39,7 +39,9 @@ class HelloController extends BaseRestController {
           schema: z.object({ message: z.string() }),
         }),
       },
-      handler: (context) => context.json({ message: 'hello worker' }, 200),
+      handler: (context) => {
+        return context.json({ message: 'hello worker' }, 200);
+      },
     });
   }
 }
@@ -88,7 +90,9 @@ describe('InProcessBffTransport drives a real app.fetch()', () => {
   test('a controller mounted through the application mechanism answers a real request', async () => {
     const app = await buildApp();
     const transport = new InProcessBffTransport({
-      handler: async (request) => app.getServer().fetch(request),
+      handler: async (request) => {
+        return app.getServer().fetch(request);
+      },
     });
 
     const response = await transport.fetch({
@@ -103,7 +107,9 @@ describe('InProcessBffTransport drives a real app.fetch()', () => {
   test('an unregistered path still resolves through app.fetch(), as a 404', async () => {
     const app = await buildApp();
     const transport = new InProcessBffTransport({
-      handler: async (request) => app.getServer().fetch(request),
+      handler: async (request) => {
+        return app.getServer().fetch(request);
+      },
     });
 
     const response = await transport.fetch({

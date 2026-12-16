@@ -63,78 +63,190 @@ export class TemporalTokens {
 
   /** One writer per token - a lookup rather than a branch per token on every format. */
   static readonly WRITERS = new Map<TPatternToken, (input: ITokenWriterInput) => string>([
-    ['YYYY', ({ parts }) => TemporalTokens.pad({ value: parts.year, width: 4 })],
-    ['YY', ({ parts }) => TemporalTokens.pad({ value: parts.year % 100, width: 2 })],
+    [
+      'YYYY',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.year, width: 4 });
+      },
+    ],
+    [
+      'YY',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.year % 100, width: 2 });
+      },
+    ],
     [
       'MMMM',
-      ({ parts, locale, names }) =>
-        names?.months?.[parts.month - 1] ??
-        locale().monthName({ month: parts.month, width: 'long' }),
+      ({ parts, locale, names }) => {
+        return (
+          names?.months?.[parts.month - 1] ??
+          locale().monthName({ month: parts.month, width: 'long' })
+        );
+      },
     ],
     [
       'MMM',
-      ({ parts, locale, names }) =>
-        names?.monthsShort?.[parts.month - 1] ??
-        locale().monthName({ month: parts.month, width: 'short' }),
+      ({ parts, locale, names }) => {
+        return (
+          names?.monthsShort?.[parts.month - 1] ??
+          locale().monthName({ month: parts.month, width: 'short' })
+        );
+      },
     ],
-    ['MM', ({ parts }) => TemporalTokens.pad({ value: parts.month, width: 2 })],
-    ['M', ({ parts }) => String(parts.month)],
-    ['DD', ({ parts }) => TemporalTokens.pad({ value: parts.day, width: 2 })],
-    ['D', ({ parts }) => String(parts.day)],
+    [
+      'MM',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.month, width: 2 });
+      },
+    ],
+    [
+      'M',
+      ({ parts }) => {
+        return String(parts.month);
+      },
+    ],
+    [
+      'DD',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.day, width: 2 });
+      },
+    ],
+    [
+      'D',
+      ({ parts }) => {
+        return String(parts.day);
+      },
+    ],
     [
       'dddd',
-      ({ parts, locale, names }) =>
-        names?.weekdays?.[parts.dayOfWeek - 1] ??
-        locale().weekdayName({ dayOfWeek: parts.dayOfWeek, width: 'long' }),
+      ({ parts, locale, names }) => {
+        return (
+          names?.weekdays?.[parts.dayOfWeek - 1] ??
+          locale().weekdayName({ dayOfWeek: parts.dayOfWeek, width: 'long' })
+        );
+      },
     ],
     [
       'ddd',
-      ({ parts, locale, names }) =>
-        names?.weekdaysShort?.[parts.dayOfWeek - 1] ??
-        locale().weekdayName({ dayOfWeek: parts.dayOfWeek, width: 'short' }),
+      ({ parts, locale, names }) => {
+        return (
+          names?.weekdaysShort?.[parts.dayOfWeek - 1] ??
+          locale().weekdayName({ dayOfWeek: parts.dayOfWeek, width: 'short' })
+        );
+      },
     ],
     [
       'dd',
-      ({ parts, locale, names }) =>
-        names?.weekdaysMin?.[parts.dayOfWeek - 1] ??
-        locale().weekdayName({ dayOfWeek: parts.dayOfWeek, width: 'narrow' }),
+      ({ parts, locale, names }) => {
+        return (
+          names?.weekdaysMin?.[parts.dayOfWeek - 1] ??
+          locale().weekdayName({ dayOfWeek: parts.dayOfWeek, width: 'narrow' })
+        );
+      },
     ],
-    ['HH', ({ parts }) => TemporalTokens.pad({ value: parts.hour, width: 2 })],
-    ['H', ({ parts }) => String(parts.hour)],
+    [
+      'HH',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.hour, width: 2 });
+      },
+    ],
+    [
+      'H',
+      ({ parts }) => {
+        return String(parts.hour);
+      },
+    ],
     [
       'hh',
-      ({ parts }) =>
-        TemporalTokens.pad({ value: TemporalTokens.twelveHour({ hour: parts.hour }), width: 2 }),
+      ({ parts }) => {
+        return TemporalTokens.pad({
+          value: TemporalTokens.twelveHour({ hour: parts.hour }),
+          width: 2,
+        });
+      },
     ],
-    ['h', ({ parts }) => String(TemporalTokens.twelveHour({ hour: parts.hour }))],
+    [
+      'h',
+      ({ parts }) => {
+        return String(TemporalTokens.twelveHour({ hour: parts.hour }));
+      },
+    ],
     [
       'A',
-      ({ parts, locale, names }) =>
-        locale().dayPeriod({ hour: parts.hour, meridiem: names?.meridiem }),
+      ({ parts, locale, names }) => {
+        return locale().dayPeriod({ hour: parts.hour, meridiem: names?.meridiem });
+      },
     ],
     [
       'a',
-      ({ parts, locale, names }) =>
-        locale().dayPeriod({ hour: parts.hour, meridiem: names?.meridiem, isLowerCase: true }),
+      ({ parts, locale, names }) => {
+        return locale().dayPeriod({
+          hour: parts.hour,
+          meridiem: names?.meridiem,
+          isLowerCase: true,
+        });
+      },
     ],
-    ['mm', ({ parts }) => TemporalTokens.pad({ value: parts.minute, width: 2 })],
-    ['m', ({ parts }) => String(parts.minute)],
-    ['ss', ({ parts }) => TemporalTokens.pad({ value: parts.second, width: 2 })],
-    ['s', ({ parts }) => String(parts.second)],
-    ['SSS', ({ parts }) => TemporalTokens.pad({ value: parts.millisecond, width: 3 })],
+    [
+      'mm',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.minute, width: 2 });
+      },
+    ],
+    [
+      'm',
+      ({ parts }) => {
+        return String(parts.minute);
+      },
+    ],
+    [
+      'ss',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.second, width: 2 });
+      },
+    ],
+    [
+      's',
+      ({ parts }) => {
+        return String(parts.second);
+      },
+    ],
+    [
+      'SSS',
+      ({ parts }) => {
+        return TemporalTokens.pad({ value: parts.millisecond, width: 3 });
+      },
+    ],
     [
       'Z',
-      ({ parts }) =>
-        TemporalTokens.formatOffset({ offsetMinutes: parts.offsetMinutes, separator: ':' }),
+      ({ parts }) => {
+        return TemporalTokens.formatOffset({ offsetMinutes: parts.offsetMinutes, separator: ':' });
+      },
     ],
     [
       'ZZ',
-      ({ parts }) =>
-        TemporalTokens.formatOffset({ offsetMinutes: parts.offsetMinutes, separator: '' }),
+      ({ parts }) => {
+        return TemporalTokens.formatOffset({ offsetMinutes: parts.offsetMinutes, separator: '' });
+      },
     ],
-    ['LL', ({ parts, locale }) => locale().writtenDate({ parts, style: 'long' })],
-    ['L', ({ parts, locale }) => locale().writtenDate({ parts, style: 'numeric' })],
-    ['Q', ({ parts }) => String(Math.floor((parts.month - 1) / 3) + 1)],
+    [
+      'LL',
+      ({ parts, locale }) => {
+        return locale().writtenDate({ parts, style: 'long' });
+      },
+    ],
+    [
+      'L',
+      ({ parts, locale }) => {
+        return locale().writtenDate({ parts, style: 'numeric' });
+      },
+    ],
+    [
+      'Q',
+      ({ parts }) => {
+        return String(Math.floor((parts.month - 1) / 3) + 1);
+      },
+    ],
   ]);
 
   static isLetter(opts: { code: number }): boolean {

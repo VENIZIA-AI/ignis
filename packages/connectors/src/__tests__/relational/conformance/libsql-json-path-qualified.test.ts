@@ -62,13 +62,17 @@ const supplierRelationsConfig: TRelationConfig[] = [
 @model({ type: 'entity' })
 class JsonPathSqliteOrder extends BaseSqliteEntity<typeof orderTable> {
   static override schema = orderTable;
-  static override relations = (): TRelationConfig[] => orderRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return orderRelationsConfig;
+  };
 }
 
 @model({ type: 'entity' })
 class JsonPathSqliteSupplier extends BaseSqliteEntity<typeof supplierTable> {
   static override schema = supplierTable;
-  static override relations = (): TRelationConfig[] => supplierRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return supplierRelationsConfig;
+  };
 }
 
 @datasource({ driver: LibSqlDriver })
@@ -119,16 +123,21 @@ interface ISupplierRow {
 const sqliteDialect = new SQLiteSyncDialect();
 const builder = new SqliteFilterBuilder();
 
-const compile = (expression: SQL | undefined): string =>
-  expression ? sqliteDialect.sqlToQuery(expression).sql : '';
+const compile = (expression: SQL | undefined): string => {
+  return expression ? sqliteDialect.sqlToQuery(expression).sql : '';
+};
 
-const renderWhere = (where: TWhere): string =>
-  compile(builder.toWhere({ tableName: ORDER_MODEL_NAME, schema: orderTable, where }));
+const renderWhere = (where: TWhere): string => {
+  return compile(builder.toWhere({ tableName: ORDER_MODEL_NAME, schema: orderTable, where }));
+};
 
-const renderOrderBy = (order: string[]): string[] =>
-  builder
+const renderOrderBy = (order: string[]): string[] => {
+  return builder
     .toOrderBy({ tableName: ORDER_MODEL_NAME, schema: orderTable, order })
-    .map((entry) => compile(entry));
+    .map((entry) => {
+      return compile(entry);
+    });
+};
 
 /** Every `"metadata"` in the statement belongs to the order table - none is left bare. */
 const expectOnlyQualifiedMetadata = (statement: string) => {
@@ -167,7 +176,11 @@ const selectJoinedOrderIds = async (opts: {
 
     const rows = await ordered;
 
-    return { ids: rows.map((row) => row.id) };
+    return {
+      ids: rows.map((row) => {
+        return row.id;
+      }),
+    };
   } catch (error) {
     // Drizzle wraps the driver error; the database's own refusal is its cause.
     if (error instanceof Error && error.cause instanceof Error) {
@@ -292,7 +305,11 @@ describe('SQLite - a JSON-path key in the relational query API (aliased tables)'
     };
     const rows = await orderRepository.find<IOrderRow>({ filter });
 
-    expect(rows.map((row) => ({ id: row.id, supplierId: row.supplier?.id }))).toEqual([
+    expect(
+      rows.map((row) => {
+        return { id: row.id, supplierId: row.supplier?.id };
+      }),
+    ).toEqual([
       { id: 2, supplierId: 2 },
       { id: 4, supplierId: 1 },
       { id: 1, supplierId: 1 },
@@ -312,7 +329,14 @@ describe('SQLite - a JSON-path key in the relational query API (aliased tables)'
     const rows = await supplierRepository.find<ISupplierRow>({ filter });
 
     expect(
-      rows.map((row) => ({ id: row.id, orders: row.orders?.map((order) => order.id) })),
+      rows.map((row) => {
+        return {
+          id: row.id,
+          orders: row.orders?.map((order) => {
+            return order.id;
+          }),
+        };
+      }),
     ).toEqual([
       { id: 1, orders: [4, 1] },
       { id: 2, orders: [2] },

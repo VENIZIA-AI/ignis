@@ -133,16 +133,25 @@ export abstract class DataSourceRoot<
    * boot's private key.
    */
   protected createOpening(): IDataSourceOpening {
-    const refuse = (member: string): never =>
-      ApplicationError.throwNotSupported({
+    const refuse = (member: string): never => {
+      return ApplicationError.throwNotSupported({
         scope: this.constructor.name,
         feature: `opening.${member}`,
       });
+    };
 
     return {
-      getConnector: () => refuse('getConnector'),
-      getClient: () => refuse('getClient'),
-      beginTransaction: () => Promise.resolve().then(() => refuse('beginTransaction')),
+      getConnector: () => {
+        return refuse('getConnector');
+      },
+      getClient: () => {
+        return refuse('getClient');
+      },
+      beginTransaction: () => {
+        return Promise.resolve().then(() => {
+          return refuse('beginTransaction');
+        });
+      },
     };
   }
 
@@ -199,18 +208,25 @@ export abstract class DataSourceRoot<
 
   private async runOpen(): Promise<void> {
     const timeoutMs = this.getOpenTimeoutMs();
-    const work = Promise.resolve().then(() =>
-      this.configure(this.deferredOptions, this.createOpening()),
-    );
+    const work = Promise.resolve().then(() => {
+      return this.configure(this.deferredOptions, this.createOpening());
+    });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const expired = new Promise<typeof OPEN_TIMED_OUT>((resolve) => {
       if (timeoutMs > 0) {
-        timer = setTimeout(() => resolve(OPEN_TIMED_OUT), timeoutMs);
+        timer = setTimeout(() => {
+          return resolve(OPEN_TIMED_OUT);
+        }, timeoutMs);
       }
     });
 
     try {
-      const outcome = await Promise.race([work.then(() => OPEN_DONE), expired]);
+      const outcome = await Promise.race([
+        work.then(() => {
+          return OPEN_DONE;
+        }),
+        expired,
+      ]);
 
       if (outcome === OPEN_TIMED_OUT) {
         this.abandoned = this.settleAbandoned({ work });

@@ -24,7 +24,9 @@ import { EmptyPGlite } from '../fixtures/empty-pglite';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const stringId = () => PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } });
+const stringId = () => {
+  return PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } });
+};
 
 // ----- Tables first: plain drizzle, foreign keys stated once, on the column.
 
@@ -38,7 +40,9 @@ const PolicyDetailTable = pgTable('EntityPolicyDetail', {
   ...stringId(),
   policyId: text('policy_id')
     .notNull()
-    .references((): AnyPgColumn => PolicyTable.id),
+    .references((): AnyPgColumn => {
+      return PolicyTable.id;
+    }),
   note: text('note').notNull(),
 });
 
@@ -46,15 +50,21 @@ const PolicyFeatureTable = pgTable('EntityPolicyFeature', {
   ...stringId(),
   policyId: text('policy_id')
     .notNull()
-    .references((): AnyPgColumn => PolicyTable.id),
-  parentId: text('parent_id').references((): AnyPgColumn => PolicyFeatureTable.id),
+    .references((): AnyPgColumn => {
+      return PolicyTable.id;
+    }),
+  parentId: text('parent_id').references((): AnyPgColumn => {
+    return PolicyFeatureTable.id;
+  }),
   code: text('code').notNull(),
 });
 
 // A linked list: each row keys the row before it.
 const NodeTable = pgTable('EntityNode', {
   ...stringId(),
-  previousId: text('previous_id').references((): AnyPgColumn => NodeTable.id),
+  previousId: text('previous_id').references((): AnyPgColumn => {
+    return NodeTable.id;
+  }),
   label: text('label').notNull(),
 });
 
@@ -66,8 +76,12 @@ const WriterTable = pgTable('EntityWriter', {
 
 const ArticleTable = pgTable('EntityArticle', {
   ...stringId(),
-  authorId: text('author_id').references((): AnyPgColumn => WriterTable.id),
-  editorId: text('editor_id').references((): AnyPgColumn => WriterTable.id),
+  authorId: text('author_id').references((): AnyPgColumn => {
+    return WriterTable.id;
+  }),
+  editorId: text('editor_id').references((): AnyPgColumn => {
+    return WriterTable.id;
+  }),
   title: text('title').notNull(),
 });
 
@@ -92,28 +106,34 @@ class EntityPolicy extends ModelFactory.defineEntity({
 @model({ type: 'entity' })
 class EntityPolicyFeature extends ModelFactory.defineEntity({
   table: PolicyFeatureTable,
-  relations: () => ({
-    // No fields: read off the table's one foreign key to the target.
-    policy: one(PolicyTable),
-    parent: one(PolicyFeatureTable),
-    children: many(PolicyFeatureTable, { relationName: 'parent' }),
-  }),
+  relations: () => {
+    return {
+      // No fields: read off the table's one foreign key to the target.
+      policy: one(PolicyTable),
+      parent: one(PolicyFeatureTable),
+      children: many(PolicyFeatureTable, { relationName: 'parent' }),
+    };
+  },
 }) {}
 
 @model({ type: 'entity' })
 class EntityPolicyDetail extends ModelFactory.defineEntity({
   table: PolicyDetailTable,
-  relations: () => ({ policy: one(PolicyTable) }),
+  relations: () => {
+    return { policy: one(PolicyTable) };
+  },
 }) {}
 
 @model({ type: 'entity' })
 class EntityNode extends ModelFactory.defineEntity({
   table: NodeTable,
-  relations: () => ({
-    previous: one(NodeTable),
-    // The key is on the next row, so this side writes it out, reversed.
-    next: one(NodeTable, { fields: [NodeTable.id], references: [NodeTable.previousId] }),
-  }),
+  relations: () => {
+    return {
+      previous: one(NodeTable),
+      // The key is on the next row, so this side writes it out, reversed.
+      next: one(NodeTable, { fields: [NodeTable.id], references: [NodeTable.previousId] }),
+    };
+  },
 }) {}
 
 @model({ type: 'entity' })
@@ -122,11 +142,13 @@ class EntityWriter extends ModelFactory.defineEntity({ table: WriterTable }) {}
 @model({ type: 'entity' })
 class EntityArticle extends ModelFactory.defineEntity({
   table: ArticleTable,
-  relations: () => ({
-    author: one(WriterTable, { fields: [ArticleTable.authorId], references: [WriterTable.id] }),
-    // author_id is claimed above, so editor_id is the one key left.
-    editor: one(WriterTable),
-  }),
+  relations: () => {
+    return {
+      author: one(WriterTable, { fields: [ArticleTable.authorId], references: [WriterTable.id] }),
+      // author_id is claimed above, so editor_id is the one key left.
+      editor: one(WriterTable),
+    };
+  },
 }) {}
 
 type TPolicy = TEntityObject<typeof EntityPolicy>;
@@ -192,13 +214,17 @@ const OrphanUserTable = pgTable('EntityOrphanUser', { ...stringId() });
 
 const OrphanProfileTable = pgTable('EntityOrphanProfile', {
   ...stringId(),
-  userId: text('user_id').references((): AnyPgColumn => OrphanUserTable.id),
+  userId: text('user_id').references((): AnyPgColumn => {
+    return OrphanUserTable.id;
+  }),
 });
 
 @model({ type: 'entity' })
 class EntityOrphanUser extends ModelFactory.defineEntity({
   table: OrphanUserTable,
-  relations: () => ({ profile: one(OrphanProfileTable) }),
+  relations: () => {
+    return { profile: one(OrphanProfileTable) };
+  },
 }) {}
 
 @model({ type: 'entity' })
@@ -232,13 +258,17 @@ const LoneAuthorTable = pgTable('EntityLoneAuthor', { ...stringId() });
 
 const LonePostTable = pgTable('EntityLonePost', {
   ...stringId(),
-  authorId: text('author_id').references((): AnyPgColumn => LoneAuthorTable.id),
+  authorId: text('author_id').references((): AnyPgColumn => {
+    return LoneAuthorTable.id;
+  }),
 });
 
 @model({ type: 'entity' })
 class EntityLoneAuthor extends ModelFactory.defineEntity({
   table: LoneAuthorTable,
-  relations: () => ({ posts: many(LonePostTable) }),
+  relations: () => {
+    return { posts: many(LonePostTable) };
+  },
 }) {}
 
 @model({ type: 'entity' })
@@ -269,13 +299,17 @@ const StrayOwnerTable = pgTable('EntityStrayOwner', { ...stringId() });
 
 const StrayItemTable = pgTable('EntityStrayItem', {
   ...stringId(),
-  ownerId: text('owner_id').references((): AnyPgColumn => StrayOwnerTable.id),
+  ownerId: text('owner_id').references((): AnyPgColumn => {
+    return StrayOwnerTable.id;
+  }),
 });
 
 @model({ type: 'entity' })
 class EntityStrayOwner extends ModelFactory.defineEntity({
   table: StrayOwnerTable,
-  relations: () => ({ items: many(StrayItemTable) }),
+  relations: () => {
+    return { items: many(StrayItemTable) };
+  },
 }) {}
 
 @datasource({ driver: PGliteDriver })
@@ -339,8 +373,9 @@ describe('ModelFactory.defineEntity - the class', () => {
 });
 
 /** Runs the relation callback the way drizzle does when it builds the query schema. */
-const buildRelations = (opts: Parameters<typeof RelationsFactory.create>[0]) =>
-  RelationsFactory.create(opts).relations.config(createTableRelationsHelpers(opts.source));
+const buildRelations = (opts: Parameters<typeof RelationsFactory.create>[0]) => {
+  return RelationsFactory.create(opts).relations.config(createTableRelationsHelpers(opts.source));
+};
 
 describe('one() reads its columns off the table', () => {
   test('a single foreign key to the target becomes fields and references', () => {
@@ -392,18 +427,22 @@ describe('one() reads its columns off the table', () => {
     const UserTable = pgTable('EntityUser', { ...stringId() });
     const AuditTable = pgTable('EntityAudit', {
       ...stringId(),
-      createdBy: text('created_by').references((): AnyPgColumn => UserTable.id),
-      updatedBy: text('updated_by').references((): AnyPgColumn => UserTable.id),
+      createdBy: text('created_by').references((): AnyPgColumn => {
+        return UserTable.id;
+      }),
+      updatedBy: text('updated_by').references((): AnyPgColumn => {
+        return UserTable.id;
+      }),
     });
 
-    expect(() =>
-      buildRelations({
+    expect(() => {
+      return buildRelations({
         source: AuditTable,
         relations: RelationDeclarations.toRelationConfigs({
           relations: { creator: one(UserTable) },
         }),
-      }),
-    ).toThrow(/created_by, updated_by/);
+      });
+    }).toThrow(/created_by, updated_by/);
   });
 
   test('a key claimed by a written one() is left out, so the one key left is read', () => {
@@ -428,13 +467,19 @@ describe('one() reads its columns off the table', () => {
   test('two keys left after the claimed one are still refused, naming only those two', () => {
     const ReviewedTable = pgTable('EntityReviewed', {
       ...stringId(),
-      authorId: text('author_id').references((): AnyPgColumn => WriterTable.id),
-      editorId: text('editor_id').references((): AnyPgColumn => WriterTable.id),
-      reviewerId: text('reviewer_id').references((): AnyPgColumn => WriterTable.id),
+      authorId: text('author_id').references((): AnyPgColumn => {
+        return WriterTable.id;
+      }),
+      editorId: text('editor_id').references((): AnyPgColumn => {
+        return WriterTable.id;
+      }),
+      reviewerId: text('reviewer_id').references((): AnyPgColumn => {
+        return WriterTable.id;
+      }),
     });
 
-    const build = () =>
-      buildRelations({
+    const build = () => {
+      return buildRelations({
         source: ReviewedTable,
         relations: RelationDeclarations.toRelationConfigs({
           relations: {
@@ -446,6 +491,7 @@ describe('one() reads its columns off the table', () => {
           },
         }),
       });
+    };
 
     expect(build).toThrow(
       /2 foreign keys on EntityReviewed reference EntityWriter \(editor_id, reviewer_id\)/,
@@ -453,8 +499,8 @@ describe('one() reads its columns off the table', () => {
   });
 
   test('keys all claimed by written one()s leave a fields-less one() refused', () => {
-    expect(() =>
-      buildRelations({
+    expect(() => {
+      return buildRelations({
         source: ArticleTable,
         relations: RelationDeclarations.toRelationConfigs({
           relations: {
@@ -469,51 +515,55 @@ describe('one() reads its columns off the table', () => {
             reviewer: one(WriterTable),
           },
         }),
-      }),
-    ).toThrow(/relation 'reviewer'[\s\S]*author_id, editor_id[\s\S]*Pass fields and references/);
+      });
+    }).toThrow(/relation 'reviewer'[\s\S]*author_id, editor_id[\s\S]*Pass fields and references/);
   });
 
   test('no foreign key either way is refused, with the way out', () => {
     const LonelyTable = pgTable('EntityLonely', { ...stringId() });
 
-    expect(() =>
-      buildRelations({
+    expect(() => {
+      return buildRelations({
         source: LonelyTable,
         relations: RelationDeclarations.toRelationConfigs({
           relations: { policy: one(PolicyTable) },
         }),
-      }),
-    ).toThrow(/no foreign key/);
+      });
+    }).toThrow(/no foreign key/);
   });
 
   test('relationName on an inverse one() is refused with advice that works', () => {
-    expect(() =>
-      buildRelations({
+    expect(() => {
+      return buildRelations({
         source: PolicyTable,
         relations: RelationDeclarations.toRelationConfigs({
           relations: { detail: one(PolicyDetailTable, { relationName: 'policy' }) },
         }),
-      }),
-    ).toThrow(/Remove relationName, or write fields and references on this side/);
+      });
+    }).toThrow(/Remove relationName, or write fields and references on this side/);
   });
 
   describe('an inverse one() whose target keys this table twice', () => {
     const MemberTable = pgTable('EntityMember', { ...stringId() });
     const MemberCardTable = pgTable('EntityMemberCard', {
       ...stringId(),
-      memberId: text('member_id').references((): AnyPgColumn => MemberTable.id),
-      issuedBy: text('issued_by').references((): AnyPgColumn => MemberTable.id),
+      memberId: text('member_id').references((): AnyPgColumn => {
+        return MemberTable.id;
+      }),
+      issuedBy: text('issued_by').references((): AnyPgColumn => {
+        return MemberTable.id;
+      }),
     });
 
     test('is refused, naming both columns and the escape', () => {
-      expect(() =>
-        buildRelations({
+      expect(() => {
+        return buildRelations({
           source: MemberTable,
           relations: RelationDeclarations.toRelationConfigs({
             relations: { card: one(MemberCardTable) },
           }),
-        }),
-      ).toThrow(/member_id, issued_by[\s\S]*write fields and references on this side/);
+        });
+      }).toThrow(/member_id, issued_by[\s\S]*write fields and references on this side/);
     });
 
     test('takes the escape: fields and references written reversed are used as written', () => {
@@ -538,14 +588,14 @@ describe('one() reads its columns off the table', () => {
   });
 
   test('two fields-less self one()s over one self key are refused, not both read off it', () => {
-    expect(() =>
-      buildRelations({
+    expect(() => {
+      return buildRelations({
         source: NodeTable,
         relations: RelationDeclarations.toRelationConfigs({
           relations: { previous: one(NodeTable), next: one(NodeTable) },
         }),
-      }),
-    ).toThrow(/previous, next[\s\S]*write fields and references/);
+      });
+    }).toThrow(/previous, next[\s\S]*write fields and references/);
   });
 
   test('a fields-less self one() beside a written one still reads the one self key', () => {
@@ -568,8 +618,12 @@ describe('one() reads its columns off the table', () => {
   test('a fields-less self one() reads the self key a written one leaves', () => {
     const ChainTable = pgTable('EntityChain', {
       ...stringId(),
-      previousId: text('previous_id').references((): AnyPgColumn => ChainTable.id),
-      nextId: text('next_id').references((): AnyPgColumn => ChainTable.id),
+      previousId: text('previous_id').references((): AnyPgColumn => {
+        return ChainTable.id;
+      }),
+      nextId: text('next_id').references((): AnyPgColumn => {
+        return ChainTable.id;
+      }),
     });
 
     const built = buildRelations({
@@ -627,7 +681,9 @@ describe('schema discovery pairs every relation once', () => {
     expect(new OrphanUserRepository(dataSource)).toBeDefined();
     expect(new OrphanProfileRepository(dataSource)).toBeDefined();
 
-    expect(() => dataSource.getSchema()).toThrow(
+    expect(() => {
+      return dataSource.getSchema();
+    }).toThrow(
       /relation 'profile' on entity 'EntityOrphanUser'[\s\S]*'EntityOrphanProfile' holds the foreign key[\s\S]*points back to 'EntityOrphanUser'[\s\S]*Add that one\(\) on 'EntityOrphanProfile', or write fields and references on this side/,
     );
   });
@@ -648,14 +704,20 @@ describe('schema discovery pairs every relation once', () => {
       error: () => {},
       emerg: () => {},
       log: () => {},
-      for: () => recorder,
+      for: () => {
+        return recorder;
+      },
     };
     dataSource.logger = recorder;
     expect(new StrayOwnerRepository(dataSource)).toBeDefined();
 
     expect(Object.keys(dataSource.getSchema())).toContain('EntityStrayOwner');
     expect(warnings).toEqual([]);
-    expect(debugs.filter((line) => line.includes('outside this datasource'))).toEqual([
+    expect(
+      debugs.filter((line) => {
+        return line.includes('outside this datasource');
+      }),
+    ).toEqual([
       expect.stringMatching(
         /1 relation points to a table outside this datasource: EntityStrayOwner\.items -> EntityStrayItem/,
       ),
@@ -675,7 +737,9 @@ describe('schema discovery pairs every relation once', () => {
       error: () => {},
       emerg: () => {},
       log: () => {},
-      for: () => recorder,
+      for: () => {
+        return recorder;
+      },
     };
     dataSource.logger = recorder;
     expect(new LoneAuthorRepository(dataSource)).toBeDefined();
@@ -743,7 +807,13 @@ describe('defineEntity end to end on PGlite', () => {
 
     expect(policy.title).toBe('Pro');
     expect('secret' in policy).toBe(false);
-    expect(policy.features?.map((feature) => feature.code).sort()).toEqual(['LEAF', 'ROOT']);
+    expect(
+      policy.features
+        ?.map((feature) => {
+          return feature.code;
+        })
+        .sort(),
+    ).toEqual(['LEAF', 'ROOT']);
     expect(policy.detail?.note).toBe('the one detail');
   });
 
@@ -761,7 +831,11 @@ describe('defineEntity end to end on PGlite', () => {
     expect(leaf.policy?.id).toBe(policyId);
     expect('secret' in (leaf.policy ?? {})).toBe(false);
     expect(leaf.parent?.code).toBe('ROOT');
-    expect(root.children?.map((child) => child.code)).toEqual(['LEAF']);
+    expect(
+      root.children?.map((child) => {
+        return child.code;
+      }),
+    ).toEqual(['LEAF']);
   });
 
   test('a self one() written reversed walks the list the other way', async () => {

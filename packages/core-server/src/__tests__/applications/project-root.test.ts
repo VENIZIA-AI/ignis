@@ -31,10 +31,12 @@ class OverridingApplication extends ProjectRootApplication {
   }
 }
 
-const buildConfigs = (opts?: Partial<IServerApplicationConfigs>): IServerApplicationConfigs => ({
-  path: { base: '/', isStrict: false },
-  ...opts,
-});
+const buildConfigs = (opts?: Partial<IServerApplicationConfigs>): IServerApplicationConfigs => {
+  return {
+    path: { base: '/', isStrict: false },
+    ...opts,
+  };
+};
 
 describe('ServerApplication - configs.projectRoot', () => {
   afterEach(() => {

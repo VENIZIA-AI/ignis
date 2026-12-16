@@ -103,8 +103,8 @@ const boot = async (opts: { environment: string; helper: FakeStorageHelper }) =>
   return server;
 };
 
-const postMalformed = (opts: { server: OpenAPIHono; path: string }) =>
-  opts.server.request(opts.path, {
+const postMalformed = (opts: { server: OpenAPIHono; path: string }) => {
+  return opts.server.request(opts.path, {
     method: 'POST',
     headers: {
       'content-type': 'multipart/form-data; boundary=missing',
@@ -112,6 +112,7 @@ const postMalformed = (opts: { server: OpenAPIHono; path: string }) =>
     },
     body: 'not a multipart body',
   });
+};
 
 describe('a malformed multipart body is a 400 in every environment', () => {
   afterEach(() => {

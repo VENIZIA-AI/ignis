@@ -44,7 +44,12 @@ const runNode = () => {
 beforeAll(() => {
   workspace = mkdtempSync(join(tmpdir(), 'ignis-vite-node-'));
   app = join(workspace, 'app');
-  cpSync(FIXTURE_APP, app, { recursive: true, filter: (path) => !path.includes('app_data') });
+  cpSync(FIXTURE_APP, app, {
+    recursive: true,
+    filter: (path) => {
+      return !path.includes('app_data');
+    },
+  });
 
   script = join(workspace, 'run.mjs');
   writeFileSync(
@@ -84,9 +89,11 @@ describe('@venizia/ignis-boot/vite under a real node', () => {
 
     const cacheDirectory = join(app, 'node_modules', '.cache', 'ignis-artifacts');
     expect(existsSync(cacheDirectory)).toBe(true);
-    expect(readdirSync(cacheDirectory).every((name) => /^[0-9a-f]{16}\.json$/.test(name))).toBe(
-      true,
-    );
+    expect(
+      readdirSync(cacheDirectory).every((name) => {
+        return /^[0-9a-f]{16}\.json$/.test(name);
+      }),
+    ).toBe(true);
   });
 
   test('the second run reads the cache the first one wrote', () => {

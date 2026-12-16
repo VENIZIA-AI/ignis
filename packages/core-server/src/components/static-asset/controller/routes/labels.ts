@@ -13,7 +13,9 @@ export class StaticAssetLabelsUtility {
   /** A form hands every field as a string and an empty input as `''`; an empty label is no label. */
   static parse(opts: { fields: Record<string, unknown> }): TStaticAssetUploadLabels {
     const present = Object.fromEntries(
-      Object.entries(opts.fields).filter(([, value]) => value !== ''),
+      Object.entries(opts.fields).filter(([, value]) => {
+        return value !== '';
+      }),
     );
     // Already validated by the route's own schema, which is this one: this only reads the result.
     const parsed = UploadLabelsSchema.parse(present);

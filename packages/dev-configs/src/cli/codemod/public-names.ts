@@ -60,17 +60,20 @@ export class PublicNames {
     const { specifier, name } = opts;
 
     return (
-      GUARD_MAPPINGS.some(
-        (mapping) => mapping.oldName === name && mapping.modules.includes(specifier),
-      ) ||
-      PublicNamesTable.TYPE_ROWS.some(
-        (row) =>
+      GUARD_MAPPINGS.some((mapping) => {
+        return mapping.oldName === name && mapping.modules.includes(specifier);
+      }) ||
+      PublicNamesTable.TYPE_ROWS.some((row) => {
+        return (
           row.oldName === name &&
-          row.packages.some((owner) => specifier === owner || specifier.startsWith(`${owner}/`)),
-      ) ||
-      MemberMoveTable.ROWS.some(
-        (row) => row.target && row.className === name && row.modules.includes(specifier),
-      )
+          row.packages.some((owner) => {
+            return specifier === owner || specifier.startsWith(`${owner}/`);
+          })
+        );
+      }) ||
+      MemberMoveTable.ROWS.some((row) => {
+        return row.target && row.className === name && row.modules.includes(specifier);
+      })
     );
   }
 
@@ -111,16 +114,20 @@ export class PublicNames {
       }
 
       const specifier = statement.moduleReference.expression.text;
-      const names = [...(reached.get(statement.name.text) ?? [])].filter((name) =>
-        PublicNames.isOldName({ specifier, name }),
-      );
+      const names = [...(reached.get(statement.name.text) ?? [])].filter((name) => {
+        return PublicNames.isOldName({ specifier, name });
+      });
 
       if (names.length === 0) {
         return [];
       }
 
       const { line } = file.getLineAndCharacterOfPosition(statement.getStart(file));
-      const uses = names.map((name) => `\`${statement.name.text}.${name}\``).join(', ');
+      const uses = names
+        .map((name) => {
+          return `\`${statement.name.text}.${name}\``;
+        })
+        .join(', ');
 
       return [
         {
@@ -163,7 +170,9 @@ export class PublicNames {
       rewritten: guards.rewritten + types.rewritten + members.rewritten,
       manual: [
         ...PublicNames.findRequireImports(opts),
-        ...guards.reports.map((report) => ({ line: report.line, note: report.reason })),
+        ...guards.reports.map((report) => {
+          return { line: report.line, note: report.reason };
+        }),
         ...types.manual,
         ...members.manual,
       ],
@@ -175,12 +184,22 @@ const CODEMOD: IFileCodemod = {
   name: 'public-names',
   usage: USAGE,
   isReversible: false,
-  marks: () => [
-    ...PublicNamesTable.TYPE_ROWS.map((row) => row.oldName),
-    ...GUARD_MAPPINGS.map((mapping) => mapping.oldName),
-    ...MemberMoveTable.ROWS.map((row) => row.className),
-  ],
-  rewrite: (input) => PublicNames.rewrite(input),
+  marks: () => {
+    return [
+      ...PublicNamesTable.TYPE_ROWS.map((row) => {
+        return row.oldName;
+      }),
+      ...GUARD_MAPPINGS.map((mapping) => {
+        return mapping.oldName;
+      }),
+      ...MemberMoveTable.ROWS.map((row) => {
+        return row.className;
+      }),
+    ];
+  },
+  rewrite: (input) => {
+    return PublicNames.rewrite(input);
+  },
 };
 
 /** `devz codemod public-names [paths...]`: the type, type guard and member renames, with the file handling of `class-renames`. */

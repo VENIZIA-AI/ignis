@@ -33,14 +33,14 @@ const buildField = <
 };
 
 /** Curries `buildField` over a fixed field type - the shared shape behind `field.string/strings/number/numbers/boolean/booleans/geopoint`. */
-const makeFieldBuilder =
-  <Ty extends TSearchFieldType>(type: Ty) =>
-  <const N extends string, const O extends TFieldFlags = {}>(
+const makeFieldBuilder = <Ty extends TSearchFieldType>(type: Ty) => {
+  return <const N extends string, const O extends TFieldFlags = {}>(
     name: N,
     opts?: O,
   ): { name: N; type: Ty } & O => {
     return buildField({ name, type, flags: opts });
   };
+};
 
 /** Builders for `ISearchFieldDefinition` entries: `id()` is the reserved `id` string field, the rest set the field type and accept `TFieldFlags`; `vector` takes `dimensions`, `distance` and `embed` instead. */
 export const field = {
@@ -138,7 +138,9 @@ export class SearchCollectionFactory {
       }
     }
 
-    const idField = fields.find((item) => item.name === 'id');
+    const idField = fields.find((item) => {
+      return item.name === 'id';
+    });
     let resolvedFields: readonly ISearchFieldDefinition[] = fields;
 
     if (!idField) {
@@ -151,7 +153,9 @@ export class SearchCollectionFactory {
 
     // Engine-neutral rule only: defaultSort must reference an existing field; per-engine constraints (Typesense's numeric-scalar requirement) belong to that engine's compiler.
     if (defaultSort) {
-      const sortField = resolvedFields.find((item) => item.name === defaultSort);
+      const sortField = resolvedFields.find((item) => {
+        return item.name === defaultSort;
+      });
 
       if (!sortField) {
         throw getError({
@@ -162,7 +166,9 @@ export class SearchCollectionFactory {
 
     if (defaultQueryBy) {
       for (const queryByFieldName of defaultQueryBy) {
-        const queryByField = resolvedFields.find((item) => item.name === queryByFieldName);
+        const queryByField = resolvedFields.find((item) => {
+          return item.name === queryByFieldName;
+        });
 
         if (!queryByField) {
           throw getError({

@@ -148,7 +148,9 @@ export class TestControlsCheck {
         fileName: entry.file,
       });
       const pattern = new RegExp(entry.titlePattern ?? '');
-      const matched = titles.filter((title) => pattern.test(title)).length;
+      const matched = titles.filter((title) => {
+        return pattern.test(title);
+      }).length;
       const min = entry.min ?? 1;
 
       if (matched < min) {

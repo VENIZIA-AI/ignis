@@ -13,7 +13,9 @@ export class AuthenticationFieldCodecs {
           ['id', role.id],
           ['identifier', role.identifier],
         ];
-        const split = names.find(([, value]) => String(value).includes('|'));
+        const split = names.find(([, value]) => {
+          return String(value).includes('|');
+        });
 
         if (split) {
           throw getError({
@@ -36,11 +38,13 @@ export class AuthenticationFieldCodecs {
     },
     deserialize(opts) {
       const roles: unknown = JSON.parse(opts.raw);
-      const refuse = () =>
-        getError({
+
+      const refuse = () => {
+        return getError({
           statusCode: HTTP.ResultCodes.RS_4.Unauthorized,
           message: '[ROLES_CODEC] The roles field is not a list of id|identifier|priority strings',
         });
+      };
 
       if (!Array.isArray(roles)) {
         throw refuse();

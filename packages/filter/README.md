@@ -55,32 +55,32 @@ nested filter.
 
 ## What it carries
 
-| Export | What it is |
-| :--- | :--- |
-| `TFilter<T>` | `{ where, fields, include, order, limit, offset, skip }` |
-| `TWhere<T>` | Conditions keyed by the fields of `T`, with nested `and` / `or` |
-| `TWhereOperators<V>`, `TWhereValue<V>` | The operator object and what one field accepts |
-| `TFields<T>` | An array of field names, or `{ field: true \| false }` |
-| `TInclusion` | `{ relation, scope? }`: a relation to load, with its own filter |
-| `TIsoTimestamp` | A branded string for ISO timestamp columns; `where` also accepts a `Date` for it |
-| `QueryOperators` | The operator names, plus `isValid()` |
-| `Sorts` | `ASC` / `DESC`, plus `isValid()` |
+| Export                                 | What it is                                                                       |
+| :------------------------------------- | :------------------------------------------------------------------------------- |
+| `TFilter<T>`                           | `{ where, fields, include, order, limit, offset, skip }`                         |
+| `TWhere<T>`                            | Conditions keyed by the fields of `T`, with nested `and` / `or`                  |
+| `TWhereOperators<V>`, `TWhereValue<V>` | The operator object and what one field accepts                                   |
+| `TFields<T>`                           | An array of field names, or `{ field: true \| false }`                           |
+| `TInclusion`                           | `{ relation, scope? }`: a relation to load, with its own filter                  |
+| `TIsoTimestamp`                        | A branded string for ISO timestamp columns; `where` also accepts a `Date` for it |
+| `QueryOperators`                       | The operator names, plus `isValid()`                                             |
+| `Sorts`                                | `ASC` / `DESC`, plus `isValid()`                                                 |
 
-| Operators | Names |
-| :--- | :--- |
-| Comparison | `eq`, `ne`, `neq`, `gt`, `gte`, `lt`, `lte` |
-| Pattern | `like`, `nlike`, `ilike`, `nilike`, `regexp`, `iregexp` |
-| Null | `is`, `isn` |
-| List and range | `in`, `inq`, `nin`, `between`, `notBetween` |
-| Subquery | `inSql`, `ninSql` - the operand is a Drizzle SQL object (`{ getSQL() }`) built in code, never a value from a request; the relational connectors run it |
-| Array columns | `contains`, `containedBy`, `overlaps` |
-| Other | `exists`, `notExists`, `not`, `and`, `or` |
+| Operators      | Names                                                                                                                                                  |
+| :------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Comparison     | `eq`, `ne`, `neq`, `gt`, `gte`, `lt`, `lte`                                                                                                            |
+| Pattern        | `like`, `nlike`, `ilike`, `nilike`, `regexp`, `iregexp`                                                                                                |
+| Null           | `is`, `isn`                                                                                                                                            |
+| List and range | `in`, `inq`, `nin`, `between`, `notBetween`                                                                                                            |
+| Subquery       | `inSql`, `ninSql` - the operand is a Drizzle SQL object (`{ getSQL() }`) built in code, never a value from a request; the relational connectors run it |
+| Array columns  | `contains`, `containedBy`, `overlaps`                                                                                                                  |
+| Other          | `exists`, `notExists`, `not`, `and`, `or`                                                                                                              |
 
 ## Entry points
 
-| Entry point | What it gives | Extra peers |
-| :--- | :--- | :--- |
-| `@venizia/ignis-filter` | Types, `QueryOperators`, `Sorts`. Does not load zod | none |
+| Entry point                     | What it gives                                                                                                                                        | Extra peers                  |
+| :------------------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------- |
+| `@venizia/ignis-filter`         | Types, `QueryOperators`, `Sorts`. Does not load zod                                                                                                  | none                         |
 | `@venizia/ignis-filter/schemas` | `FilterSchema`, `WhereSchema`, `FieldsSchema`, `InclusionSchema`, `LimitSchema`, `OffsetSchema`, `SkipSchema`, `OrderBySchema`, `QuerySchemaFactory` | none (`zod` is a dependency) |
 
 Both ship as ES modules, with no node builtin, so they load in a browser.

@@ -48,12 +48,16 @@ class FrameApplication extends BaseApplication {
       const system = Execution.run({
         mode: ExecutionModes.SYSTEM,
         reason: 'nested probe',
-        task: () => describeFrame(),
+        task: () => {
+          return describeFrame();
+        },
       });
       const root = Execution.run({
         mode: ExecutionModes.SCOPED,
         isRoot: true,
-        task: () => describeFrame(),
+        task: () => {
+          return describeFrame();
+        },
       });
 
       return context.json({ system, root, after: describeFrame() });
@@ -125,7 +129,9 @@ describe('a web request is a frame', () => {
   });
 
   test('concurrent requests never read each other', async () => {
-    const users = Array.from({ length: 60 }, (_value, index) => index + 1);
+    const users = Array.from({ length: 60 }, (_value, index) => {
+      return index + 1;
+    });
     const seen = await Promise.all(
       users.map(async (user) => {
         const response = await fetch(`${origin}/frame?user=${user}&wait=${user % 7}`);
@@ -157,7 +163,9 @@ describe('a web request is a frame', () => {
     const frame = Execution.run({
       mode: ExecutionModes.SCOPED,
       userId: 'job-user',
-      task: () => describeFrame(),
+      task: () => {
+        return describeFrame();
+      },
     });
 
     expect(frame).toMatchObject({ mode: 'scoped', path: null, captured: 'job-user' });

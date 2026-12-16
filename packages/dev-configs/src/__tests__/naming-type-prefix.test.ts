@@ -2,10 +2,13 @@ import { describe, expect, test } from 'bun:test';
 import { Linter } from 'eslint';
 import { namingConventionConfigs } from '../linters/eslint';
 
-const findings = (code: string) =>
-  new Linter({ cwd: '/project' })
+const findings = (code: string) => {
+  return new Linter({ cwd: '/project' })
     .verify(code, namingConventionConfigs, { filename: '/project/src/subject.ts' })
-    .map((message) => message.message);
+    .map((message) => {
+      return message.message;
+    });
+};
 
 describe('NamingConventionRule: type aliases and interfaces', () => {
   test.each([

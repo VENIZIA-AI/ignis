@@ -23,17 +23,17 @@ describe('Typesense', () => {
   const dialect = new TypesenseQueryDialect();
 
   test('a where field reads as the undeclared where field does', () => {
-    const own = messageOf(() =>
-      dialect.compileWhere({ where: { nope: 'x' }, capabilities: { fields: FIELDS } }),
-    );
+    const own = messageOf(() => {
+      return dialect.compileWhere({ where: { nope: 'x' }, capabilities: { fields: FIELDS } });
+    });
 
     expect(dialect.fieldNotFoundError({ clause: 'where', field: 'nope' }).message).toBe(own);
   });
 
   test('an order field reads as the undeclared order field does', () => {
-    const own = messageOf(() =>
-      dialect.build({ filter: { order: ['nope ASC'] }, capabilities: { fields: FIELDS } }),
-    );
+    const own = messageOf(() => {
+      return dialect.build({ filter: { order: ['nope ASC'] }, capabilities: { fields: FIELDS } });
+    });
 
     expect(dialect.fieldNotFoundError({ clause: 'order', field: 'nope' }).message).toBe(own);
   });
@@ -43,25 +43,25 @@ describe('Meilisearch', () => {
   const dialect = new MeilisearchQueryDialect();
 
   test('a where field reads as the undeclared where field does', () => {
-    const own = messageOf(() =>
-      dialect.compileWhere({ where: { nope: 'x' }, capabilities: { fields: FIELDS } }),
-    );
+    const own = messageOf(() => {
+      return dialect.compileWhere({ where: { nope: 'x' }, capabilities: { fields: FIELDS } });
+    });
 
     expect(dialect.fieldNotFoundError({ clause: 'where', field: 'nope' }).message).toBe(own);
   });
 
   test('a dotted where field reads as the JSON-path refusal the query gives first', () => {
-    const own = messageOf(() =>
-      dialect.compileWhere({ where: { 'meta.pin': 'x' }, capabilities: { fields: FIELDS } }),
-    );
+    const own = messageOf(() => {
+      return dialect.compileWhere({ where: { 'meta.pin': 'x' }, capabilities: { fields: FIELDS } });
+    });
 
     expect(dialect.fieldNotFoundError({ clause: 'where', field: 'meta.pin' }).message).toBe(own);
   });
 
   test('an order field reads as the undeclared order field does', () => {
-    const own = messageOf(() =>
-      dialect.build({ filter: { order: ['nope ASC'] }, capabilities: { fields: FIELDS } }),
-    );
+    const own = messageOf(() => {
+      return dialect.build({ filter: { order: ['nope ASC'] }, capabilities: { fields: FIELDS } });
+    });
 
     expect(dialect.fieldNotFoundError({ clause: 'order', field: 'nope' }).message).toBe(own);
   });

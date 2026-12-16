@@ -26,7 +26,10 @@ const itemsTable = sqliteTable(TABLE_NAME, {
 });
 
 let scope: TScopeResolution = {};
-const resolve = () => scope;
+
+const resolve = () => {
+  return scope;
+};
 
 @model({ name: TABLE_NAME, type: 'entity', settings: { access: { resolve } } })
 class RejectItem extends BaseSqliteEntity<typeof itemsTable> {
@@ -138,27 +141,40 @@ const context: IJsonScopeContext = {
   rows: async () => {
     const { rows } = await client.execute(`SELECT name, meta FROM ${TABLE_NAME} ORDER BY id`);
 
-    return rows.map((row): IJsonRow => ({ name: String(row.name), meta: parseMeta(row.meta) }));
+    return rows.map((row): IJsonRow => {
+      return { name: String(row.name), meta: parseMeta(row.meta) };
+    });
   },
   names: async (opts) => {
     const found = await repositoryOf(opts).find({ filter: { order: ['id asc'] } });
 
-    return found.map((row) => row.name);
+    return found.map((row) => {
+      return row.name;
+    });
   },
   count: async (opts) => {
     const { count } = await repositoryOf(opts).count({ where: {} });
 
     return count;
   },
-  create: (opts) => repositoryOf(opts).create({ data: opts.data }),
-  update: (opts) =>
-    repositoryOf(opts).updateBy({
+  create: (opts) => {
+    return repositoryOf(opts).create({ data: opts.data });
+  },
+  update: (opts) => {
+    return repositoryOf(opts).updateBy({
       where: opts.where,
       data: opts.data,
       options: { force: opts.force },
-    }),
-  remove: (opts) =>
-    repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } }),
+    });
+  },
+  remove: (opts) => {
+    return repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } });
+  },
 };
 
-defineScopeWriteJsonCases({ engine: 'libsql', context: () => context });
+defineScopeWriteJsonCases({
+  engine: 'libsql',
+  context: () => {
+    return context;
+  },
+});

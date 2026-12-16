@@ -93,7 +93,11 @@ export class SearchControllerOptionsUtility {
         ?.hidden ?? [];
 
     return {
-      fields: new Map(fields.map((field: ISearchFieldDefinition) => [field.name, field.type])),
+      fields: new Map(
+        fields.map((field: ISearchFieldDefinition) => {
+          return [field.name, field.type];
+        }),
+      ),
       hidden: new Set(hidden),
       defaultQueryBy: defaultQueryBy ?? [],
     };

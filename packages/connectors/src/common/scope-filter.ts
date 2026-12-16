@@ -168,9 +168,9 @@ export class ScopeFilterUtility {
         if (!Array.isArray(columns) || columns.length === 0) {
           invalidWriteGuard.push(`${name}: columns must be a non-empty list of property names`);
         } else {
-          const unknown = columns.filter(
-            (column) => known !== undefined && !known.includes(column),
-          );
+          const unknown = columns.filter((column) => {
+            return known !== undefined && !known.includes(column);
+          });
 
           if (unknown.length > 0) {
             invalidWriteGuard.push(

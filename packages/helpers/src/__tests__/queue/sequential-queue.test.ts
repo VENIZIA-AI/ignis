@@ -282,10 +282,18 @@ describe('SequentialQueueHelper — state machine', () => {
       },
     });
 
-    expect(() => queue.lock()).not.toThrow();
-    expect(() => queue.unlock({ shouldProcessNextElement: false })).not.toThrow();
-    expect(() => queue.settle()).not.toThrow();
-    expect(() => queue.close()).not.toThrow();
+    expect(() => {
+      return queue.lock();
+    }).not.toThrow();
+    expect(() => {
+      return queue.unlock({ shouldProcessNextElement: false });
+    }).not.toThrow();
+    expect(() => {
+      return queue.settle();
+    }).not.toThrow();
+    expect(() => {
+      return queue.close();
+    }).not.toThrow();
 
     await flush();
     expect(unhandledRejections).toEqual([]);

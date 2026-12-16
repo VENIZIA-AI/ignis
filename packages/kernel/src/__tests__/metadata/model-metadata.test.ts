@@ -27,8 +27,9 @@ const declare = (metadata?: IModelMetadata) => {
   return Probe;
 };
 
-const normalize = (metadata: IModelMetadata) =>
-  ModelMetadataUtility.normalizeModelMetadata({ model: 'Probe', metadata });
+const normalize = (metadata: IModelMetadata) => {
+  return ModelMetadataUtility.normalizeModelMetadata({ model: 'Probe', metadata });
+};
 
 describe('ModelTypes', () => {
   test('is shaped like RepositoryTypes: a value, a set and isValid', () => {
@@ -42,7 +43,9 @@ describe('ModelTypes', () => {
 
 describe('@model - type', () => {
   test('may be left out, and @model() takes no argument at all', () => {
-    expect(() => declare({})).not.toThrow();
+    expect(() => {
+      return declare({});
+    }).not.toThrow();
     expect(() => {
       @model()
       class Bare extends AbstractEntity {
@@ -56,11 +59,15 @@ describe('@model - type', () => {
   });
 
   test('accepts ModelTypes.ENTITY', () => {
-    expect(() => declare({ type: ModelTypes.ENTITY })).not.toThrow();
+    expect(() => {
+      return declare({ type: ModelTypes.ENTITY });
+    }).not.toThrow();
   });
 
   test.each(['view', 'table', ''])('refuses %p at decoration, listing the valid values', (type) => {
-    expect(() => declare({ type: type as never })).toThrow(/Invalid 'type'.*entity/);
+    expect(() => {
+      return declare({ type: type as never });
+    }).toThrow(/Invalid 'type'.*entity/);
   });
 });
 
@@ -86,26 +93,28 @@ describe('normalizeModelMetadata - migration', () => {
 
   test('a use that is not a boolean is refused when the model is declared', () => {
     for (const written of ['{"use":"false"}', '{"use":"true"}', '{"use":0}', '{"use":null}']) {
-      expect(() => declare({ migration: JSON.parse(written) })).toThrow('A toggle must be');
+      expect(() => {
+        return declare({ migration: JSON.parse(written) });
+      }).toThrow('A toggle must be');
     }
   });
 
   test('a migration that is not a plain object is refused when the model is declared', () => {
     for (const written of ['false', 'null', 'true', '"off"', '[]']) {
-      expect(() => declare({ migration: JSON.parse(written) })).toThrow(
-        /\[model\]\[Probe\] migration must be a plain object/,
-      );
+      expect(() => {
+        return declare({ migration: JSON.parse(written) });
+      }).toThrow(/\[model\]\[Probe\] migration must be a plain object/);
     }
 
-    expect(() => declare({ migration: Object.create({ use: true }) })).toThrow(
-      'migration must be a plain object',
-    );
+    expect(() => {
+      return declare({ migration: Object.create({ use: true }) });
+    }).toThrow('migration must be a plain object');
   });
 
   test('a refused use names the model and the option', () => {
-    expect(() => declare({ migration: JSON.parse('{"use":"false"}') })).toThrow(
-      'option: [model][Probe] migration |',
-    );
+    expect(() => {
+      return declare({ migration: JSON.parse('{"use":"false"}') });
+    }).toThrow('option: [model][Probe] migration |');
   });
 
   test('the other metadata is carried through', () => {
@@ -141,9 +150,9 @@ describe('@model - what the public registry holds', () => {
     declare({});
     declare({ migration: { use: true } });
 
-    const migrated = [...registry.models.list().values()].filter(
-      (entry) => entry.metadata?.migration?.use !== false,
-    );
+    const migrated = [...registry.models.list().values()].filter((entry) => {
+      return entry.metadata?.migration?.use !== false;
+    });
 
     expect(migrated).toHaveLength(2);
   });

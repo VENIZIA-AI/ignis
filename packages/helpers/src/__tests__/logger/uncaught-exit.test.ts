@@ -29,10 +29,14 @@ describe('winston and an uncaught error', () => {
       const directory = await mkdtemp(path.join(tmpdir(), 'ignis-uncaught-exit-'));
       const udp = createSocket('udp4');
       const received: string[] = [];
-      udp.on('message', (message) => received.push(message.toString()));
+      udp.on('message', (message) => {
+        return received.push(message.toString());
+      });
 
       try {
-        await new Promise<void>((resolve) => udp.bind(0, '127.0.0.1', resolve));
+        await new Promise<void>((resolve) => {
+          return udp.bind(0, '127.0.0.1', resolve);
+        });
 
         const script = path.join(directory, 'probe.ts');
         await writeFile(
@@ -61,7 +65,9 @@ ${body}
         await Bun.sleep(100);
 
         const names = await readdir(directory);
-        const file = names.find((name) => name.startsWith('probe-error-'));
+        const file = names.find((name) => {
+          return name.startsWith('probe-error-');
+        });
 
         expect(result.exitCode).toBe(1);
         const logged = await readFile(path.join(directory, file ?? ''), 'utf8');

@@ -38,13 +38,19 @@ const enforceWithDomain = async (opts: {
   action: string;
 }): Promise<string> => {
   const adapter: FilteredAdapter = {
-    isFiltered: () => true,
+    isFiltered: () => {
+      return true;
+    },
     loadPolicy: async () => {},
     loadFilteredPolicy: async (model: Model) => {
       const { Helper } = await import('casbin');
-      opts.lines.forEach((line) => Helper.loadPolicyLine(line, model));
+      opts.lines.forEach((line) => {
+        return Helper.loadPolicyLine(line, model);
+      });
     },
-    savePolicy: async () => true,
+    savePolicy: async () => {
+      return true;
+    },
     addPolicy: async () => {},
     removePolicy: async () => {},
     removeFilteredPolicy: async () => {},
@@ -55,12 +61,14 @@ const enforceWithDomain = async (opts: {
     cached: { use: false },
     adapter,
     domainMatching: opts.domainMatching,
-    normalizePayloadFn: ({ user, resource, action }) => ({
-      subject: `User_${user.userId}`,
-      domain: opts.requestDomain,
-      resource,
-      action,
-    }),
+    normalizePayloadFn: ({ user, resource, action }) => {
+      return {
+        subject: `User_${user.userId}`,
+        domain: opts.requestDomain,
+        resource,
+        action,
+      };
+    },
   };
 
   const enforcer = new CasbinAuthorizationEnforcer(options);
@@ -205,18 +213,26 @@ describe('CasbinAuthorizationEnforcer - domain matching function', () => {
   // End-to-end through the real request path: proves the registered domain matching function SURVIVES the per-request loadFilteredPolicy reload, since initRmMap only runs at construction.
 
   // Minimal casbin FilteredAdapter that replays a fixed set of policy lines (per the model in §2).
-  const makeFilteredAdapter = (lines: string[]): FilteredAdapter => ({
-    isFiltered: () => true,
-    loadPolicy: async () => {},
-    loadFilteredPolicy: async (model: Model) => {
-      const { Helper } = await import('casbin');
-      lines.forEach((line) => Helper.loadPolicyLine(line, model));
-    },
-    savePolicy: async () => true,
-    addPolicy: async () => {},
-    removePolicy: async () => {},
-    removeFilteredPolicy: async () => {},
-  });
+  const makeFilteredAdapter = (lines: string[]): FilteredAdapter => {
+    return {
+      isFiltered: () => {
+        return true;
+      },
+      loadPolicy: async () => {},
+      loadFilteredPolicy: async (model: Model) => {
+        const { Helper } = await import('casbin');
+        lines.forEach((line) => {
+          return Helper.loadPolicyLine(line, model);
+        });
+      },
+      savePolicy: async () => {
+        return true;
+      },
+      addPolicy: async () => {},
+      removePolicy: async () => {},
+      removeFilteredPolicy: async () => {},
+    };
+  };
 
   // Runs the real buildRules -> evaluate path on a filtered adapter plus a domain-from-context normalizePayloadFn and returns the decision for a given request domain.
   const enforceViaRequestPath = async (opts: {
@@ -230,12 +246,14 @@ describe('CasbinAuthorizationEnforcer - domain matching function', () => {
       cached: { use: false },
       adapter: makeFilteredAdapter(opts.lines),
       domainMatching: { roleDefinition: 'g', fn: CasbinDomainMatchingFunctions.KEY_MATCH },
-      normalizePayloadFn: ({ user, resource, action }) => ({
-        subject: `User_${user.userId}`,
-        domain: opts.requestDomain,
-        resource,
-        action,
-      }),
+      normalizePayloadFn: ({ user, resource, action }) => {
+        return {
+          subject: `User_${user.userId}`,
+          domain: opts.requestDomain,
+          resource,
+          action,
+        };
+      },
     };
     const enforcer = new CasbinAuthorizationEnforcer(options);
     await enforcer.configure();
@@ -302,20 +320,26 @@ describe('CasbinAuthorizationEnforcer - domain matching function', () => {
   // Concurrency guarantee: evaluate loads buildRules' own {user, lines} snapshot into its own pooled enforcer, so an interleaved buildRules for another user cannot corrupt this decision.
 
   // Filtered adapter returning a different policy set per user (keyed by filter.principal.id).
-  const makeMultiUserAdapter = (linesByUser: Record<string, string[]>): FilteredAdapter => ({
-    isFiltered: () => true,
-    loadPolicy: async () => {},
-    loadFilteredPolicy: async (model: Model, filter: { principal: { id: string | number } }) => {
-      const { Helper } = await import('casbin');
-      (linesByUser[String(filter.principal.id)] ?? []).forEach((line) =>
-        Helper.loadPolicyLine(line, model),
-      );
-    },
-    savePolicy: async () => true,
-    addPolicy: async () => {},
-    removePolicy: async () => {},
-    removeFilteredPolicy: async () => {},
-  });
+  const makeMultiUserAdapter = (linesByUser: Record<string, string[]>): FilteredAdapter => {
+    return {
+      isFiltered: () => {
+        return true;
+      },
+      loadPolicy: async () => {},
+      loadFilteredPolicy: async (model: Model, filter: { principal: { id: string | number } }) => {
+        const { Helper } = await import('casbin');
+        (linesByUser[String(filter.principal.id)] ?? []).forEach((line) => {
+          return Helper.loadPolicyLine(line, model);
+        });
+      },
+      savePolicy: async () => {
+        return true;
+      },
+      addPolicy: async () => {},
+      removePolicy: async () => {},
+      removeFilteredPolicy: async () => {},
+    };
+  };
 
   test('pool isolation: a concurrent buildRules for another user does NOT corrupt the first user decision', async () => {
     const domainByUser: Record<string, string> = { a: 'Merchant_A', b: 'Merchant_B' };
@@ -327,12 +351,14 @@ describe('CasbinAuthorizationEnforcer - domain matching function', () => {
         b: ['g, User_b, Role_other, Merchant_B', 'p, Role_other, *, Other.find, read, allow'],
       }),
       domainMatching: { roleDefinition: 'g', fn: CasbinDomainMatchingFunctions.KEY_MATCH },
-      normalizePayloadFn: ({ user, resource, action }) => ({
-        subject: `User_${user.userId}`,
-        domain: domainByUser[String(user.userId)],
-        resource,
-        action,
-      }),
+      normalizePayloadFn: ({ user, resource, action }) => {
+        return {
+          subject: `User_${user.userId}`,
+          domain: domainByUser[String(user.userId)],
+          resource,
+          action,
+        };
+      },
     };
     const enforcer = new CasbinAuthorizationEnforcer(options);
     await enforcer.configure();

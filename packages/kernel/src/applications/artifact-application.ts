@@ -524,7 +524,13 @@ export abstract class ArtifactApplication extends Container {
         }
 
         const closing = dataSource.close();
-        await RetryUtility.runWithTimeout({ operation: key, timeoutMs, execution: () => closing });
+        await RetryUtility.runWithTimeout({
+          operation: key,
+          timeoutMs,
+          execution: () => {
+            return closing;
+          },
+        });
       } catch (error) {
         if (RetryUtility.isRetryTimeoutError(error)) {
           logger.error('Close timed out | key: %s | timeoutMs: %d', key, timeoutMs);
@@ -565,22 +571,28 @@ export abstract class ArtifactApplication extends Container {
         });
       }
 
-      return targets.map((target) => ({ target, definition }));
+      return targets.map((target) => {
+        return { target, definition };
+      });
     });
     const collisions = ArtifactBindingKeys.findDerivedCollisions({
       entries: [
-        ...categories.flatMap(([targets, namespace]) =>
-          targets.map((target) => ({
+        ...categories.flatMap(([targets, namespace]) => {
+          return targets.map((target) => {
+            return {
+              target,
+              namespace,
+              binding: registry.artifacts.get({ target })?.binding,
+            };
+          });
+        }),
+        ...custom.map(({ target, definition }) => {
+          return {
             target,
-            namespace,
+            namespace: definition.namespace,
             binding: registry.artifacts.get({ target })?.binding,
-          })),
-        ),
-        ...custom.map(({ target, definition }) => ({
-          target,
-          namespace: definition.namespace,
-          binding: registry.artifacts.get({ target })?.binding,
-        })),
+          };
+        }),
       ],
     });
 

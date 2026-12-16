@@ -27,11 +27,12 @@ class ProbeApplication extends RestApplication {
   override async initialize(): Promise<void> {}
 }
 
-const buildApplication = () =>
-  new ProbeApplication({
+const buildApplication = () => {
+  return new ProbeApplication({
     scope: ProbeApplication.name,
     config: { host: '127.0.0.1', port: 0, path: { base: '/', isStrict: false } },
   });
+};
 
 @service()
 class DecoratedService {
@@ -108,7 +109,12 @@ describe('@inject({ target }) resolves through the application', () => {
 
     class ThunkConsumer {
       constructor(
-        @inject({ target: () => DecoratedService }) readonly dependency: DecoratedService,
+        @inject({
+          target: () => {
+            return DecoratedService;
+          },
+        })
+        readonly dependency: DecoratedService,
       ) {}
     }
 
@@ -151,9 +157,9 @@ describe('@inject({ target }) resolves through the application', () => {
       ) {}
     }
 
-    expect(() => application.instantiate(Consumer)).toThrow(
-      /services\.DecoratedUnregisteredService is not bounded/,
-    );
+    expect(() => {
+      return application.instantiate(Consumer);
+    }).toThrow(/services\.DecoratedUnregisteredService is not bounded/);
   });
 
   /** Positive control: nothing recorded a key, so the container must say so rather than invent one. */
@@ -166,9 +172,9 @@ describe('@inject({ target }) resolves through the application', () => {
       constructor(@inject({ target: StrangerService }) readonly dependency: StrangerService) {}
     }
 
-    expect(() => application.instantiate(Consumer)).toThrow(
-      /StrangerService.*not registered as an artifact/,
-    );
+    expect(() => {
+      return application.instantiate(Consumer);
+    }).toThrow(/StrangerService.*not registered as an artifact/);
   });
 });
 
@@ -237,7 +243,12 @@ describe('a repository may name its datasource by class at parameter 0', () => {
     @repository({ model: ProbeModel, dataSource: ImperativeDataSource })
     class ThunkRepository {
       constructor(
-        @inject({ target: () => ImperativeDataSource }) readonly dataSource: ImperativeDataSource,
+        @inject({
+          target: () => {
+            return ImperativeDataSource;
+          },
+        })
+        readonly dataSource: ImperativeDataSource,
       ) {}
     }
 

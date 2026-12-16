@@ -6,10 +6,22 @@ describe('values the engine or an error carries', () => {
   test('a synonym entry that is no string is dropped', async () => {
     const settings = { synonyms: { phone: ['mobile', 7, null, 'cell'] } };
     const connector = {
-      assertNonEmpty: () => undefined,
-      client: { index: () => ({ getSettings: async () => settings }) },
+      assertNonEmpty: () => {
+        return undefined;
+      },
+      client: {
+        index: () => {
+          return {
+            getSettings: async () => {
+              return settings;
+            },
+          };
+        },
+      },
       getSynonyms: MeilisearchConnector.prototype.getSynonyms,
-      runEngineCall: (opts: { run: () => Promise<unknown> }) => opts.run(),
+      runEngineCall: (opts: { run: () => Promise<unknown> }) => {
+        return opts.run();
+      },
     };
 
     const synonyms = await Reflect.apply(connector.getSynonyms, connector, [{ collection: 'c' }]);

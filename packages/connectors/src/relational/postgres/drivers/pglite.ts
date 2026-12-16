@@ -89,7 +89,9 @@ export class PGliteDriver<
 
         return this.client;
       },
-      destroy: (resource) => this.scrubSession({ resource }),
+      destroy: (resource) => {
+        return this.scrubSession({ resource });
+      },
     });
   }
 

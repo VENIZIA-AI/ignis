@@ -46,7 +46,9 @@ export class EffectCleanupConsistencyRule {
           return;
         }
 
-        const endIsReachable = [...current.segments].some((segment) => segment.reachable);
+        const endIsReachable = [...current.segments].some((segment) => {
+          return segment.reachable;
+        });
 
         if (current.returnsValue && (current.returnsNothing || endIsReachable)) {
           context.report({ node, messageId: 'inconsistent', data: { hook: current.hook } });
@@ -82,10 +84,18 @@ export class EffectCleanupConsistencyRule {
         onCodePathEnd: () => {
           frame = frame?.upper;
         },
-        onCodePathSegmentStart: (segment) => frame?.segments.add(segment),
-        onCodePathSegmentEnd: (segment) => frame?.segments.delete(segment),
-        onUnreachableCodePathSegmentStart: (segment) => frame?.segments.add(segment),
-        onUnreachableCodePathSegmentEnd: (segment) => frame?.segments.delete(segment),
+        onCodePathSegmentStart: (segment) => {
+          return frame?.segments.add(segment);
+        },
+        onCodePathSegmentEnd: (segment) => {
+          return frame?.segments.delete(segment);
+        },
+        onUnreachableCodePathSegmentStart: (segment) => {
+          return frame?.segments.add(segment);
+        },
+        onUnreachableCodePathSegmentEnd: (segment) => {
+          return frame?.segments.delete(segment);
+        },
         [AstNodeTypes.RETURN_STATEMENT]: (node: Rule.Node) => {
           if (!frame) {
             return;

@@ -91,7 +91,9 @@ const mount = async (opts: {
   const helper = new FakeStorageHelper();
   const validation = StaticAssetValidation.define({
     issueSchema: z.object({ message: z.string() }),
-    handler: () => ({ isValid: true, issues: [] }),
+    handler: () => {
+      return { isValid: true, issues: [] };
+    },
   });
   const base = {
     basePath: '/assets',
@@ -110,7 +112,11 @@ const mount = async (opts: {
         directUpload: {
           use: true,
           secretKey: 'a-secret-nobody-else-has',
-          resolvers: { owner: () => 'user-a' },
+          resolvers: {
+            owner: () => {
+              return 'user-a';
+            },
+          },
           maxBytes: 1024,
           validation,
         },

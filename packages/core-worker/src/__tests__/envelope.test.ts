@@ -22,10 +22,14 @@ describe('envelope round-trip', () => {
   test('the envelope is structured-cloneable, which a Request is not', async () => {
     const request = new Request('http://ignis.internal/orders', { method: 'GET' });
 
-    expect(() => structuredClone(request)).toThrow();
+    expect(() => {
+      return structuredClone(request);
+    }).toThrow();
 
     const envelope = await BffEnvelope.encodeRequest({ request, id: 'req-2' });
-    expect(() => structuredClone(envelope)).not.toThrow();
+    expect(() => {
+      return structuredClone(envelope);
+    }).not.toThrow();
   });
 
   test('a Response round-trips with its status and headers', async () => {

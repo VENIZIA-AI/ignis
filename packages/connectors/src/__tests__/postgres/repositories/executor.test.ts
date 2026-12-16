@@ -41,8 +41,9 @@ const createFakeConnector = () => {
   // Read paths (select) expect an array; write paths without `.returning()` expect a driver
   // result shape (`pg.QueryResult`-like). A non-zero `rowCount` makes the `shouldReturn: false`
   // count assertions discriminating - a hardcoded `count: 0` return would fail against this.
-  (chain as { then?: unknown }).then = (resolve: (value: unknown) => void) =>
-    resolve({ rows: [], rowCount: 3 });
+  (chain as { then?: unknown }).then = (resolve: (value: unknown) => void) => {
+    return resolve({ rows: [], rowCount: 3 });
+  };
 
   return {
     trail,
@@ -79,9 +80,11 @@ const createFakeConnector = () => {
 };
 
 /** Fake connector whose `query` only lists the registered entities: the executors check that list and read nothing else of it. */
-const createFakeQueryConnector = (opts: { entries: Record<string, unknown> }) => ({
-  connector: { query: { ...opts.entries } },
-});
+const createFakeQueryConnector = (opts: { entries: Record<string, unknown> }) => {
+  return {
+    connector: { query: { ...opts.entries } },
+  };
+};
 
 describe('PostgresQueryExecutor', () => {
   test('select applies where, orderBy, limit and offset in order', async () => {
@@ -275,9 +278,9 @@ describe('PostgresQueryExecutor', () => {
 
   test('findMany runs the query as one Core select of the registered table', async () => {
     const query = { orderBy: [sql`id desc`], limit: 5 };
-    const rows = await withUsers((connector) =>
-      new PostgresQueryExecutor().findMany({ connector, entityName: 'users', query }),
-    );
+    const rows = await withUsers((connector) => {
+      return new PostgresQueryExecutor().findMany({ connector, entityName: 'users', query });
+    });
 
     expect(rows).toEqual([
       { id: 2, email: 'b' },

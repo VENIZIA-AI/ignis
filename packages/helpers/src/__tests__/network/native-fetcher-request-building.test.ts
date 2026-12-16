@@ -102,9 +102,15 @@ describe('NativeFetcher - abort signal', () => {
       capturedSignal = init?.signal ?? undefined;
 
       return new Promise<Response>((_resolve, reject) => {
-        capturedSignal?.addEventListener('abort', () => reject(new Error('aborted')), {
-          once: true,
-        });
+        capturedSignal?.addEventListener(
+          'abort',
+          () => {
+            return reject(new Error('aborted'));
+          },
+          {
+            once: true,
+          },
+        );
       });
     });
 

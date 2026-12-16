@@ -23,12 +23,12 @@ const buildApp = () => {
     maxFiles: MAX_FILES,
   }) as unknown as MiddlewareHandler[];
 
-  app.onError((error, context) =>
-    context.json(
+  app.onError((error, context) => {
+    return context.json(
       { message: error.message },
       ((error as { statusCode?: number }).statusCode ?? 500) as never,
-    ),
-  );
+    );
+  });
   const [limit] = middleware;
 
   app.post('/upload', limit, async (context) => {
@@ -41,8 +41,8 @@ const buildApp = () => {
 };
 
 /** No Content-Length: only the counted stream can refuse it. */
-const postChunked = (app: Hono, length: number) =>
-  app.request('/upload', {
+const postChunked = (app: Hono, length: number) => {
+  return app.request('/upload', {
     method: 'POST',
     body: new ReadableStream<Uint8Array>({
       start(controller) {
@@ -52,6 +52,7 @@ const postChunked = (app: Hono, length: number) =>
     }),
     duplex: 'half',
   } satisfies RequestInit & { duplex: 'half' });
+};
 
 describe('StaticAssetRouteOptionsUtility.appendBodyLimit', () => {
   test('adds the route limit alone', () => {
@@ -65,7 +66,10 @@ describe('StaticAssetRouteOptionsUtility.appendBodyLimit', () => {
   });
 
   test('keeps the application middleware ahead of the limit', () => {
-    const own: MiddlewareHandler = async (_context, next) => next();
+    const own: MiddlewareHandler = async (_context, next) => {
+      return next();
+    };
+
     const list = StaticAssetRouteOptionsUtility.appendBodyLimit({
       middleware: [own],
       maxBytes: MAX_BYTES,

@@ -8,13 +8,19 @@ describe('TypesenseConnector.importDocuments - a batch size less than 1', () => 
 
       await helper.importDocuments({
         collection: 'products',
-        documents: Array.from({ length: 101 }, (_, position) => ({ id: String(position) })),
+        documents: Array.from({ length: 101 }, (_, position) => {
+          return { id: String(position) };
+        }),
         batchSize,
       });
 
       const sizes = fake.calls
-        .filter((call) => call.op === 'documents.import')
-        .map((call) => (Array.isArray(call.args[1]) ? call.args[1].length : call.args[1]));
+        .filter((call) => {
+          return call.op === 'documents.import';
+        })
+        .map((call) => {
+          return Array.isArray(call.args[1]) ? call.args[1].length : call.args[1];
+        });
 
       expect(sizes).toStrictEqual([100, 1]);
     });

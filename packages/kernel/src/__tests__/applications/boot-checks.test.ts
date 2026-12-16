@@ -33,17 +33,21 @@ class BrokenService {
 type TBindingChecks = NonNullable<NonNullable<IApplicationConfigs['bootChecks']>['binding']>;
 
 /** The permissive baseline - the same behavior as no `binding` group at all - with one decision flipped per test. */
-const buildBindingChecks = (overrides: Partial<TBindingChecks> = {}): TBindingChecks => ({
-  doVerify: false,
-  allowManual: true,
-  allowOverride: true,
-  ...overrides,
-});
+const buildBindingChecks = (overrides: Partial<TBindingChecks> = {}): TBindingChecks => {
+  return {
+    doVerify: false,
+    allowManual: true,
+    allowOverride: true,
+    ...overrides,
+  };
+};
 
-const buildConfigs = (overrides: Partial<IApplicationConfigs> = {}): IApplicationConfigs => ({
-  path: { base: '/', isStrict: false },
-  ...overrides,
-});
+const buildConfigs = (overrides: Partial<IApplicationConfigs> = {}): IApplicationConfigs => {
+  return {
+    path: { base: '/', isStrict: false },
+    ...overrides,
+  };
+};
 
 const buildApplication = <ApplicationType extends CheckedApplication>(opts: {
   ApplicationClass: new (
@@ -209,7 +213,9 @@ describe('bootChecks.binding.allowOverride', () => {
     });
     application.service(HealthyService);
 
-    expect(() => application.service(HealthyService)).not.toThrow();
+    expect(() => {
+      return application.service(HealthyService);
+    }).not.toThrow();
   });
 
   test('false: a same-key re-registration throws and the error names the key and the setting', () => {
@@ -221,7 +227,9 @@ describe('bootChecks.binding.allowOverride', () => {
     });
     application.service(HealthyService);
 
-    expect(() => application.service(HealthyService)).toThrow(
+    expect(() => {
+      return application.service(HealthyService);
+    }).toThrow(
       "[service] Binding key already registered: 'services.HealthyService' | 'bootChecks.binding.allowOverride' is false",
     );
   });
@@ -235,7 +243,9 @@ describe('bootChecks.binding.allowOverride', () => {
     });
     application.service(HealthyService);
 
-    expect(() => application.service(HealthyService, { allowOverride: true })).not.toThrow();
+    expect(() => {
+      return application.service(HealthyService, { allowOverride: true });
+    }).not.toThrow();
   });
 
   test('false: allowOverride: true on the decorator still overrides', () => {
@@ -247,7 +257,9 @@ describe('bootChecks.binding.allowOverride', () => {
     });
     application.service(ReplaceableService);
 
-    expect(() => application.service(ReplaceableService)).not.toThrow();
+    expect(() => {
+      return application.service(ReplaceableService);
+    }).not.toThrow();
   });
 
   test('false: two index classes behind one custom key fail the boot on the shared key', async () => {

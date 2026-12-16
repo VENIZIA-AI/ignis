@@ -92,21 +92,26 @@ let client: Client;
 let dataSource: ExecutionSqliteDataSource;
 let previous: typeof globalThis.ignisExecutionRunner;
 
-const repository = (entityClass: typeof Item | typeof OpenItem = Item) =>
-  new SoftDeletableSqliteRepository<typeof itemsTable>(dataSource, { entityClass });
+const repository = (entityClass: typeof Item | typeof OpenItem = Item) => {
+  return new SoftDeletableSqliteRepository<typeof itemsTable>(dataSource, { entityClass });
+};
 
-const framed = <Result>(frame: Partial<IExecutionFrame>, task: () => Promise<Result>) =>
-  store.run({ mode: ExecutionModes.SCOPED, values: {}, ...frame }, task);
+const framed = <Result>(frame: Partial<IExecutionFrame>, task: () => Promise<Result>) => {
+  return store.run({ mode: ExecutionModes.SCOPED, values: {}, ...frame }, task);
+};
 
-const system = <Result>(task: () => Promise<Result>) =>
-  framed({ mode: ExecutionModes.SYSTEM, reason: 'test', userId: 'reaper' }, task);
+const system = <Result>(task: () => Promise<Result>) => {
+  return framed({ mode: ExecutionModes.SYSTEM, reason: 'test', userId: 'reaper' }, task);
+};
 
 const rows = async () => {
   const result = await client.execute(
     `SELECT name, created_by AS createdBy, modified_by AS modifiedBy, deleted_at AS deletedAt FROM ${TABLE_NAME} ORDER BY id`,
   );
 
-  return result.rows.map((row) => ({ ...row }));
+  return result.rows.map((row) => {
+    return { ...row };
+  });
 };
 
 const refusal = async (task: () => Promise<unknown>) => {
@@ -121,10 +126,18 @@ const refusal = async (task: () => Promise<unknown>) => {
 beforeAll(async () => {
   previous = globalThis.ignisExecutionRunner;
   globalThis.ignisExecutionRunner = {
-    read: () => store.getStore(),
-    capture: () => ({ values: {} }),
-    run: (options) => options.task(),
-    runFrame: (options) => store.run(options.frame, options.task),
+    read: () => {
+      return store.getStore();
+    },
+    capture: () => {
+      return { values: {} };
+    },
+    run: (options) => {
+      return options.task();
+    },
+    runFrame: (options) => {
+      return store.run(options.frame, options.task);
+    },
   };
   client = createClient({ url: ':memory:' });
   await client.execute(
@@ -149,34 +162,58 @@ beforeEach(async () => {
 
 describe('a system frame', () => {
   test('reads and writes every row without asking resolve', async () => {
-    const found = await system(() => repository().find({ filter: { order: ['id asc'] } }));
-    await system(() => repository().updateById({ id: 2, data: { name: 'b2' } }));
-    await system(() => repository().create({ data: { merchantId: 'm-z', name: 'z' } }));
+    const found = await system(() => {
+      return repository().find({ filter: { order: ['id asc'] } });
+    });
+    await system(() => {
+      return repository().updateById({ id: 2, data: { name: 'b2' } });
+    });
+    await system(() => {
+      return repository().create({ data: { merchantId: 'm-z', name: 'z' } });
+    });
 
-    expect(found.map((row) => row.name)).toEqual(['a', 'b']);
+    expect(
+      found.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a', 'b']);
     expect(seen).toEqual([]);
     const after = await rows();
-    expect(after.map((row) => row.name)).toEqual(['a', 'b2', 'z']);
+    expect(
+      after.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['a', 'b2', 'z']);
   });
 
   test('stamps its user, and none when it names none', async () => {
-    await system(() => repository().create({ data: { merchantId: 'm-a', name: 'by-reaper' } }));
-    await framed({ mode: ExecutionModes.SYSTEM, reason: 'test' }, () =>
-      repository().create({ data: { merchantId: 'm-a', name: 'by-nobody' } }),
-    );
+    await system(() => {
+      return repository().create({ data: { merchantId: 'm-a', name: 'by-reaper' } });
+    });
+    await framed({ mode: ExecutionModes.SYSTEM, reason: 'test' }, () => {
+      return repository().create({ data: { merchantId: 'm-a', name: 'by-nobody' } });
+    });
 
     const after = await rows();
-    expect(after.slice(2).map((row) => row.createdBy)).toEqual(['reaper', null]);
+    expect(
+      after.slice(2).map((row) => {
+        return row.createdBy;
+      }),
+    ).toEqual(['reaper', null]);
   });
 });
 
 describe('a scoped frame', () => {
   test('hands itself to resolve, whose values give the scope', async () => {
-    const found = await framed({ values: Object.fromEntries([['merchantId', 'm-b']]) }, () =>
-      repository().find({ filter: {} }),
-    );
+    const found = await framed({ values: Object.fromEntries([['merchantId', 'm-b']]) }, () => {
+      return repository().find({ filter: {} });
+    });
 
-    expect(found.map((row) => row.name)).toEqual(['b']);
+    expect(
+      found.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['b']);
     expect(seen.at(-1)?.mode).toBe(ExecutionModes.SCOPED);
   });
 
@@ -193,11 +230,16 @@ describe('a scoped frame', () => {
     ],
   ] as const) {
     test(`stamps ${name}`, async () => {
-      const request = { req: {}, get: () => 'request-user' };
+      const request = {
+        req: {},
+        get: () => {
+          return 'request-user';
+        },
+      };
       const values = Object.fromEntries([['merchantId', 'm-a']]);
-      await framed({ request, values, ...frame }, () =>
-        repository().updateById({ id: 1, data: { name: 'renamed' } }),
-      );
+      await framed({ request, values, ...frame }, () => {
+        return repository().updateById({ id: 1, data: { name: 'renamed' } });
+      });
 
       const after = await rows();
       expect(after[0]?.modifiedBy).toBe(stamped);
@@ -209,23 +251,56 @@ describe('a write with no scope to resolve', () => {
   const REFUSED = { status: 403, code: RepositoryErrorCodes.SCOPE_WRITE_DENIED };
 
   for (const [name, task] of [
-    ['updateById', () => repository().updateById({ id: 1, data: { name: 'x' } })],
-    ['updateBy', () => repository().updateBy({ where: { name: 'a' }, data: { name: 'x' } })],
-    ['a soft deleteById', () => repository().deleteById({ id: 1 })],
+    [
+      'updateById',
+      () => {
+        return repository().updateById({ id: 1, data: { name: 'x' } });
+      },
+    ],
+    [
+      'updateBy',
+      () => {
+        return repository().updateBy({ where: { name: 'a' }, data: { name: 'x' } });
+      },
+    ],
+    [
+      'a soft deleteById',
+      () => {
+        return repository().deleteById({ id: 1 });
+      },
+    ],
     [
       'a hard deleteBy',
-      () => repository().deleteBy({ where: { name: 'a' }, options: { shouldHardDelete: true } }),
+      () => {
+        return repository().deleteBy({ where: { name: 'a' }, options: { shouldHardDelete: true } });
+      },
     ],
-    ['restoreById', () => repository().restoreById({ id: 1 })],
-    ['create', () => repository().create({ data: { merchantId: 'm-a', name: 'x' } })],
+    [
+      'restoreById',
+      () => {
+        return repository().restoreById({ id: 1 });
+      },
+    ],
+    [
+      'create',
+      () => {
+        return repository().create({ data: { merchantId: 'm-a', name: 'x' } });
+      },
+    ],
   ] as const) {
     test(`${name} is refused, outside every frame and in a frame with no scope`, async () => {
       const result = await refusal(task);
       expect(result).toEqual(REFUSED);
-      const result2 = await framed({}, () => refusal(task));
+      const result2 = await framed({}, () => {
+        return refusal(task);
+      });
       expect(result2).toEqual(REFUSED);
       const after = await rows();
-      expect(after.map((row) => [row.name, row.deletedAt])).toEqual([
+      expect(
+        after.map((row) => {
+          return [row.name, row.deletedAt];
+        }),
+      ).toEqual([
         ['a', null],
         ['b', null],
       ]);
@@ -242,9 +317,9 @@ describe('a write with no scope to resolve', () => {
 
   test('a row outside a resolved scope is still a count of zero', async () => {
     const values = Object.fromEntries([['merchantId', 'm-a']]);
-    const updated = await framed({ values }, () =>
-      repository().updateById({ id: 2, data: { name: 'x' } }),
-    );
+    const updated = await framed({ values }, () => {
+      return repository().updateById({ id: 2, data: { name: 'x' } });
+    });
 
     expect(updated.count).toBe(0);
   });

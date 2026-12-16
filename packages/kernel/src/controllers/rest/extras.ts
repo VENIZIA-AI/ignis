@@ -60,10 +60,18 @@ export class ResponseExtras {
           ? undefined
           : match[3]
               .split(',')
-              .map((key) => key.trim())
-              .filter((key) => key.length > 0);
+              .map((key) => {
+                return key.trim();
+              })
+              .filter((key) => {
+                return key.length > 0;
+              });
 
-      if (keys?.some((key) => !IDENTIFIER.test(key))) {
+      if (
+        keys?.some((key) => {
+          return !IDENTIFIER.test(key);
+        })
+      ) {
         throw ResponseExtras.badRequest({ message: `Malformed key in extra '${raw.trim()}'` });
       }
 
@@ -129,7 +137,9 @@ export class ResponseExtras {
         });
       }
 
-      const unknown = entry.keys.filter((key) => !definition.keys.includes(key));
+      const unknown = entry.keys.filter((key) => {
+        return !definition.keys.includes(key);
+      });
 
       if (unknown.length > 0) {
         throw ResponseExtras.badRequest({
@@ -185,7 +195,11 @@ export class ResponseExtras {
       }),
     );
 
-    return Object.fromEntries(names.map((name, index) => [name, values[index]]));
+    return Object.fromEntries(
+      names.map((name, index) => {
+        return [name, values[index]];
+      }),
+    );
   }
 
   /** Commas inside `( )` belong to the keys, not to the list of extras. */
@@ -212,7 +226,9 @@ export class ResponseExtras {
 
     parts.push(current);
 
-    return parts.filter((part) => part.trim().length > 0);
+    return parts.filter((part) => {
+      return part.trim().length > 0;
+    });
   }
 
   private static badRequest(opts: { message: string }) {

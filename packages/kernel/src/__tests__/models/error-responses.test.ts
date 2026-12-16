@@ -11,9 +11,9 @@ const toDocument = (opts: { routes: Record<string, TRouteResponses> }) => {
   const application = new OpenAPIHono();
 
   for (const [path, responses] of Object.entries(opts.routes)) {
-    application.openapi(createRoute({ method: 'get', path, responses }), (context) =>
-      context.text('ok'),
-    );
+    application.openapi(createRoute({ method: 'get', path, responses }), (context) => {
+      return context.text('ok');
+    });
   }
 
   return application.getOpenAPI31Document({

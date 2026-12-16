@@ -219,7 +219,9 @@ export class RequestUtility {
 
   static encodeRfc5987(opts: { filename: string }): string {
     return encodeURIComponent(opts.filename)
-      .replace(/['()]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+      .replace(/['()]/g, (c) => {
+        return '%' + c.charCodeAt(0).toString(16).toUpperCase();
+      })
       .replace(/\*/g, '%2A');
   }
 

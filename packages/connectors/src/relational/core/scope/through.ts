@@ -64,9 +64,9 @@ export class ScopeThroughLink {
     }).configFor({ name: config.name, target: config.schema, metadata: config.metadata ?? {} });
     const [childColumn] = resolved?.fields ?? [];
     const [parentColumn] = resolved?.references ?? [];
-    const childProperty = Object.entries(getTableColumns(schema)).find(
-      ([, column]) => column === childColumn,
-    )?.[0];
+    const childProperty = Object.entries(getTableColumns(schema)).find(([, column]) => {
+      return column === childColumn;
+    })?.[0];
 
     if (resolved?.fields.length !== 1 || !childProperty || !parentColumn) {
       throw getError({
@@ -87,7 +87,9 @@ export class ScopeThroughLink {
     const configs = ResolverUtility.resolveValue({ value: opts.entry.relationsResolver ?? [] });
 
     return Object.fromEntries(
-      configs.filter(ScopeThroughLink.isRelation).map((config) => [config.name, config]),
+      configs.filter(ScopeThroughLink.isRelation).map((config) => {
+        return [config.name, config];
+      }),
     );
   }
 
@@ -115,9 +117,15 @@ export class ScopeThroughLink {
     return (
       column?.primary === true ||
       column?.isUnique === true ||
-      config?.indexes.some((item) => leadsWith(item.config.columns)) === true ||
-      config?.primaryKeys.some((item) => leadsWith(item.columns)) === true ||
-      config?.uniqueConstraints.some((item) => leadsWith(item.columns)) === true
+      config?.indexes.some((item) => {
+        return leadsWith(item.config.columns);
+      }) === true ||
+      config?.primaryKeys.some((item) => {
+        return leadsWith(item.columns);
+      }) === true ||
+      config?.uniqueConstraints.some((item) => {
+        return leadsWith(item.columns);
+      }) === true
     );
   }
 

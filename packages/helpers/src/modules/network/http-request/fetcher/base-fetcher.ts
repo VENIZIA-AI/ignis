@@ -753,9 +753,13 @@ export abstract class AbstractNetworkFetchableHelper<
 
           return HttpRetry.isRetryable({ error: context.error, signal: call.signal });
         },
-        getDelayMs: ({ error }) => HttpRetry.readRetryAfterMs({ error }),
+        getDelayMs: ({ error }) => {
+          return HttpRetry.readRetryAfterMs({ error });
+        },
         onRetry,
-        execution: ({ attempt }) => run(attempt),
+        execution: ({ attempt }) => {
+          return run(attempt);
+        },
       });
 
       return retried;

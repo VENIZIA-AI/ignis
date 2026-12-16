@@ -78,11 +78,13 @@ describe('SearchConnectorInternal.wrapDependencyError', () => {
     const captured: string[] = [];
     // Logger is a concrete class with a private constructor and private fields, so no hand-rolled fake can be structurally assignable to it - this boundary cast is unavoidable.
     const mockLogger = {
-      for: (_method: string) => ({
-        error: (_msg: string, ...args: unknown[]) => {
-          captured.push(String(args[0]));
-        },
-      }),
+      for: (_method: string) => {
+        return {
+          error: (_msg: string, ...args: unknown[]) => {
+            captured.push(String(args[0]));
+          },
+        };
+      },
     } as ILogger;
     const raw = new Error('connection refused at typesense-internal-host:8108 secret-api-key');
 

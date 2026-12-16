@@ -125,9 +125,9 @@ export class BindingVerifier {
     const failures: IBindingFailure[] = [];
 
     for (const binding of enumerated.values()) {
-      const skipped = skip.filter((candidate) =>
-        BindingVerifier.matchesSkip({ skip: candidate, binding }),
-      );
+      const skipped = skip.filter((candidate) => {
+        return BindingVerifier.matchesSkip({ skip: candidate, binding });
+      });
 
       for (const candidate of skipped) {
         matched.add(candidate);
@@ -153,7 +153,9 @@ export class BindingVerifier {
     return {
       verified,
       failures,
-      unmatchedSkips: skip.filter((candidate) => !matched.has(candidate)),
+      unmatchedSkips: skip.filter((candidate) => {
+        return !matched.has(candidate);
+      }),
     };
   }
 
@@ -171,10 +173,12 @@ export class BindingVerifier {
     }
 
     const parts = [
-      ...result.failures.map((failure) => `${failure.key}: ${failure.message}`),
-      ...result.unmatchedSkips.map(
-        (skip) => `skip matched no binding: ${BindingVerifier.skipName(skip)}`,
-      ),
+      ...result.failures.map((failure) => {
+        return `${failure.key}: ${failure.message}`;
+      }),
+      ...result.unmatchedSkips.map((skip) => {
+        return `skip matched no binding: ${BindingVerifier.skipName(skip)}`;
+      }),
     ];
 
     const missing: Record<string, string[]> = {};
@@ -195,12 +199,14 @@ export class BindingVerifier {
     throw getError({
       message: `${header}${parts.join(' | ')}`,
       extra: {
-        failures: result.failures.map(({ key, message, missingKey, unregisteredClass }) => ({
-          key,
-          message,
-          ...(missingKey === undefined ? {} : { missingKey }),
-          ...(unregisteredClass === undefined ? {} : { unregisteredClass }),
-        })),
+        failures: result.failures.map(({ key, message, missingKey, unregisteredClass }) => {
+          return {
+            key,
+            message,
+            ...(missingKey === undefined ? {} : { missingKey }),
+            ...(unregisteredClass === undefined ? {} : { unregisteredClass }),
+          };
+        }),
         missing,
         unmatchedSkips: result.unmatchedSkips.map(BindingVerifier.skipName),
       },

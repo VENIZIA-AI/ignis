@@ -27,32 +27,44 @@ export class SqliteQueryOperators extends SqlQueryOperators {
 
     // No array storage class, so `@>` / `<@` / `&&` have no operand. A `json_each` emulation would
     // answer a different question - containment inside one row's JSON, not array-column algebra.
-    [this.CONTAINS]: () =>
-      this.reject({ operator: this.CONTAINS, reason: 'SQLite has no array storage class' }),
-    [this.CONTAINED_BY]: () =>
-      this.reject({ operator: this.CONTAINED_BY, reason: 'SQLite has no array storage class' }),
-    [this.OVERLAPS]: () =>
-      this.reject({ operator: this.OVERLAPS, reason: 'SQLite has no array storage class' }),
+    [this.CONTAINS]: () => {
+      return this.reject({ operator: this.CONTAINS, reason: 'SQLite has no array storage class' });
+    },
+    [this.CONTAINED_BY]: () => {
+      return this.reject({
+        operator: this.CONTAINED_BY,
+        reason: 'SQLite has no array storage class',
+      });
+    },
+    [this.OVERLAPS]: () => {
+      return this.reject({ operator: this.OVERLAPS, reason: 'SQLite has no array storage class' });
+    },
 
     /*
      * SQLite's `LIKE` (shared with Postgres) is ASCII case-INSENSITIVE here, so `ilike` maps exactly and it is `like` that
      * silently widens against its Postgres meaning. Refusing `ilike` would be theatre - renaming it
      * to `like` yields the same SQL. Residual gap: `'ÉCOLE' LIKE 'é%'` is false without ICU.
      */
-    [this.ILIKE]: (opts: IQueryHandlerOptions) => sql`${opts.column} like ${opts.value}`,
-    [this.NOT_ILIKE]: (opts: IQueryHandlerOptions) => sql`${opts.column} not like ${opts.value}`,
+    [this.ILIKE]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} like ${opts.value}`;
+    },
+    [this.NOT_ILIKE]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} not like ${opts.value}`;
+    },
 
     // `X REGEXP Y` is sugar for a `regexp()` function SQLite never defines and libsql never
     // registers, so the operator would fail at execution on a query that looked accepted.
-    [this.REGEXP]: () =>
-      this.reject({
+    [this.REGEXP]: () => {
+      return this.reject({
         operator: this.REGEXP,
         reason: 'SQLite defines no regexp() function and libsql registers none',
-      }),
-    [this.IREGEXP]: () =>
-      this.reject({
+      });
+    },
+    [this.IREGEXP]: () => {
+      return this.reject({
         operator: this.IREGEXP,
         reason: 'SQLite defines no regexp() function and libsql registers none',
-      }),
+      });
+    },
   };
 }

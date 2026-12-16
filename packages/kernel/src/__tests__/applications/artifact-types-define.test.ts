@@ -23,11 +23,13 @@ class DefineApplication extends RestApplication {
 
 const KERNEL_ROOT = resolve(import.meta.dir, '..', '..', '..');
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 const buildApplication = () => {
   const application = new DefineApplication({
@@ -74,7 +76,9 @@ describe('ArtifactTypes.define', () => {
   test('the definitions live on the realm, so a second copy of the kernel sees them', () => {
     const shared = SingletonRealm.resolve({
       key: 'artifact-type-definitions',
-      create: () => new Map<string, unknown>(),
+      create: () => {
+        return new Map<string, unknown>();
+      },
     });
 
     expect(shared.get('emitter')).toEqual({
@@ -95,61 +99,77 @@ describe('ArtifactTypes.define', () => {
   });
 
   test('a built-in type name is refused', () => {
-    expect(() =>
-      ArtifactTypes.define({ type: 'service', namespace: 'mine', scope: BindingScopes.SINGLETON }),
-    ).toThrow(/built-in artifact type/);
+    expect(() => {
+      return ArtifactTypes.define({
+        type: 'service',
+        namespace: 'mine',
+        scope: BindingScopes.SINGLETON,
+      });
+    }).toThrow(/built-in artifact type/);
   });
 
   test('a built-in namespace is refused', () => {
-    expect(() =>
-      ArtifactTypes.define({
+    expect(() => {
+      return ArtifactTypes.define({
         type: 'thing',
         namespace: 'services',
         scope: BindingScopes.SINGLETON,
-      }),
-    ).toThrow(/namespace of a built-in artifact type/);
+      });
+    }).toThrow(/namespace of a built-in artifact type/);
   });
 
   test('a namespace that is not one segment is refused', () => {
-    expect(() =>
-      ArtifactTypes.define({ type: 'thing', namespace: 'a.b', scope: BindingScopes.SINGLETON }),
-    ).toThrow(/Invalid namespace/);
+    expect(() => {
+      return ArtifactTypes.define({
+        type: 'thing',
+        namespace: 'a.b',
+        scope: BindingScopes.SINGLETON,
+      });
+    }).toThrow(/Invalid namespace/);
   });
 
   test('a type with whitespace is refused', () => {
-    expect(() =>
-      ArtifactTypes.define({ type: 'my thing', namespace: 'mine', scope: BindingScopes.SINGLETON }),
-    ).toThrow(/Invalid type/);
+    expect(() => {
+      return ArtifactTypes.define({
+        type: 'my thing',
+        namespace: 'mine',
+        scope: BindingScopes.SINGLETON,
+      });
+    }).toThrow(/Invalid type/);
   });
 
   test('two types in one namespace are refused: a tag could not tell them apart', () => {
-    expect(() =>
-      ArtifactTypes.define({
+    expect(() => {
+      return ArtifactTypes.define({
         type: 'other-emitter',
         namespace: 'emitters',
         scope: BindingScopes.SINGLETON,
-      }),
-    ).toThrow(/already the namespace of the type 'emitter'/);
+      });
+    }).toThrow(/already the namespace of the type 'emitter'/);
   });
 
   test('the same definition again is a no-op, another namespace or scope throws', () => {
-    expect(() =>
-      ArtifactTypes.define({
+    expect(() => {
+      return ArtifactTypes.define({
         type: 'emitter',
         namespace: 'emitters',
         scope: BindingScopes.SINGLETON,
-      }),
-    ).not.toThrow();
-    expect(() =>
-      ArtifactTypes.define({ type: 'emitter', namespace: 'other', scope: BindingScopes.SINGLETON }),
-    ).toThrow(/already defined/);
-    expect(() =>
-      ArtifactTypes.define({
+      });
+    }).not.toThrow();
+    expect(() => {
+      return ArtifactTypes.define({
+        type: 'emitter',
+        namespace: 'other',
+        scope: BindingScopes.SINGLETON,
+      });
+    }).toThrow(/already defined/);
+    expect(() => {
+      return ArtifactTypes.define({
         type: 'emitter',
         namespace: 'emitters',
         scope: BindingScopes.TRANSIENT,
-      }),
-    ).toThrow(/already defined/);
+      });
+    }).toThrow(/already defined/);
   });
 });
 
@@ -264,7 +284,11 @@ describe('registerArtifacts with a custom type', () => {
     @emitter({ order: 1 })
     class FirstEmitter {}
 
-    @emitter({ when: () => false })
+    @emitter({
+      when: () => {
+        return false;
+      },
+    })
     class SkippedEmitter {}
 
     const resolved = await ArtifactIndexHelper.getInstance().resolve({

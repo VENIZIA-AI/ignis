@@ -33,7 +33,9 @@ const selectIds = async (opts: { where?: TWhere; order?: string[] }): Promise<nu
     ...dialect.toOrderBy({ tableName: TABLE, schema: table, order: opts.order ?? ['id ASC'] }),
   );
 
-  return rows.map((row) => row.id);
+  return rows.map((row) => {
+    return row.id;
+  });
 };
 
 beforeAll(async () => {

@@ -50,13 +50,15 @@ const stubFetch = (responses: Array<TStubResponse>) => {
 
 const BASE_URL = 'https://api.example.com';
 
-const buildDataSource = (opts?: { onUnauthorized?: () => boolean }) =>
-  new HttpDataSource({ baseUrl: BASE_URL, onUnauthorized: opts?.onUnauthorized });
+const buildDataSource = (opts?: { onUnauthorized?: () => boolean }) => {
+  return new HttpDataSource({ baseUrl: BASE_URL, onUnauthorized: opts?.onUnauthorized });
+};
 
 type TTicket = { id: string; title: string; status?: string };
 
-const buildRepository = () =>
-  new HttpRepository<TTicket>({ dataSource: buildDataSource(), resource: 'tickets' });
+const buildRepository = () => {
+  return new HttpRepository<TTicket>({ dataSource: buildDataSource(), resource: 'tickets' });
+};
 
 const captureError = async (task: Promise<unknown>) => {
   try {
@@ -153,7 +155,11 @@ describe('HttpDataSource.request - a body and headers on any method', () => {
       { status: 201, body: { id: 't1' } },
     ]);
 
-    await buildDataSource({ onUnauthorized: () => true }).request({
+    await buildDataSource({
+      onUnauthorized: () => {
+        return true;
+      },
+    }).request({
       paths: ['tickets'],
       method: 'POST',
       body: { title: 'a' },
@@ -323,7 +329,9 @@ describe('HttpRepository - the write verbs map to the IGNIS CRUD routes', () => 
 
   test('deleteBy is DELETE / with where in the body, so a long id list fits', async () => {
     const attempts = stubFetch([{ status: 200, body: [], headers: { 'x-response-count': '0' } }]);
-    const ids = Array.from({ length: 2000 }, (_, index) => `id-${index}`);
+    const ids = Array.from({ length: 2000 }, (_, index) => {
+      return `id-${index}`;
+    });
 
     await buildRepository().deleteBy({ where: { id: { inq: ids } } });
 

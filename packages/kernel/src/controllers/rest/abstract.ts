@@ -28,7 +28,9 @@ import { RouteConfigUtility } from './route-config.utility';
 
 // Loading this module makes the application's routers `OpenAPIHono` (see `RouterFactories`).
 RouterFactories.registerOpenApi({
-  factory: ({ strict }) => new OpenAPIHono({ strict }),
+  factory: ({ strict }) => {
+    return new OpenAPIHono({ strict });
+  },
 });
 
 /** True for a route path carrying a path parameter, in either supported syntax: `/{id}` or `/:id`. */
@@ -178,7 +180,11 @@ export abstract class AbstractRestController<
         scope: this.constructor.name,
       });
 
-      security.push(...strategies.map((strategy: string) => ({ [strategy]: [] })));
+      security.push(
+        ...strategies.map((strategy: string) => {
+          return { [strategy]: [] };
+        }),
+      );
       mws.push(authenticateFn({ strategies, mode }));
     }
 

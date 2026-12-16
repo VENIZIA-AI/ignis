@@ -77,7 +77,11 @@ class FakeWorkerScope implements IWorkerMessageScope {
   }
 }
 
-const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number): Promise<void> => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /** Polls instead of racing a fixed delay: a passing run costs one tick, a failing one still ends. */
 const waitFor = async (opts: { condition: () => boolean; timeoutMs: number }): Promise<boolean> => {
@@ -115,11 +119,13 @@ class TestWorkerApplication extends WorkerApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 describe('WorkerApplication.listen()', () => {
   test('a real MessagePort round-trips a request through app.fetch() and posts a response back', async () => {
@@ -200,7 +206,12 @@ describe('WorkerApplication.listen() - the boot window', () => {
 
     await listening;
 
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
     const response = scope.posted[0] as IBffResponseEnvelope;
@@ -232,10 +243,17 @@ describe('WorkerApplication.listen() - the boot window', () => {
 
     await listening;
 
-    const result = await waitFor({ condition: () => scope.posted.length === 3, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length === 3;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
-    const answeredIds = (scope.posted as IBffResponseEnvelope[]).map((response) => response.id);
+    const answeredIds = (scope.posted as IBffResponseEnvelope[]).map((response) => {
+      return response.id;
+    });
     expect(answeredIds).toEqual(['boot-window-a', 'boot-window-b', 'boot-window-c']);
     expect(helloHandlerRunCount).toBe(3);
   });
@@ -270,7 +288,12 @@ describe('WorkerApplication.listen() - the boot window', () => {
     // The caller of `listen()` still hears the failure...
     expect(caught).toBeDefined();
     // ...and so does the UI, instead of waiting out the transport's full timeout.
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
     const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
@@ -295,7 +318,12 @@ describe('WorkerApplication.listen() - the boot window', () => {
     const result = await buildRequestEnvelope({ id: 'idempotent-1' });
     scope.dispatch(result);
 
-    const result2 = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result2 = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result2).toBe(true);
     await sleep(50);
 
@@ -347,7 +375,12 @@ describe('WorkerApplication.listen() - the boot window', () => {
     await app.stop();
     await listening;
 
-    const result2 = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result2 = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result2).toBe(true);
 
     const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
@@ -371,7 +404,12 @@ describe('WorkerApplication - a failure that escapes the HTTP layer', () => {
     // an error envelope at all. Nothing about it is a client's bad request.
     scope.dispatch({ id: 'escaped-1', method: 'GET', url: 'ignis.internal/hello', headers: [] });
 
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
 
     const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
@@ -397,7 +435,12 @@ describe('WorkerApplication - a malformed request', () => {
 
     scope.dispatch({ id: 'malformed-1', method: 'GET' });
 
-    const result = await waitFor({ condition: () => scope.posted.length > 0, timeoutMs: 500 });
+    const result = await waitFor({
+      condition: () => {
+        return scope.posted.length > 0;
+      },
+      timeoutMs: 500,
+    });
     expect(result).toBe(true);
     const errorEnvelope = scope.posted[0] as IBffErrorEnvelope;
     expect(errorEnvelope.id).toBe('malformed-1');

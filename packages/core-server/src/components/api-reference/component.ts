@@ -29,7 +29,9 @@ const DEFAULT_API_REFERENCE_OPTIONS: IApiReferenceOptions = {
 /** Joins rest path segments into a single absolute path (no empty or duplicated separators). */
 const joinRestPath = (segments: Array<string | undefined>): string => {
   const joined = segments
-    .filter((segment): segment is string => Boolean(segment))
+    .filter((segment): segment is string => {
+      return Boolean(segment);
+    })
     .join('/')
     .replace(/\/+/g, '/')
     .replace(/\/$/, '');

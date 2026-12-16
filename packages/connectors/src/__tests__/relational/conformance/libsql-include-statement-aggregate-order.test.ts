@@ -10,6 +10,11 @@ defineIncludeStatementCases({
     const client = createClient({ url: ':memory:' });
     await client.executeMultiple(setup);
 
-    return { db: drizzle({ client, schema, casing }), close: async () => client.close() };
+    return {
+      db: drizzle({ client, schema, casing }),
+      close: async () => {
+        return client.close();
+      },
+    };
   },
 });

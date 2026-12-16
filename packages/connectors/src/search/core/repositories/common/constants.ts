@@ -6,7 +6,9 @@ import { ConstClass } from '@venizia/ignis-helpers/common';
 const { FieldsSchema, LimitSchema, OffsetSchema, OrderBySchema, SkipSchema, WhereSchema } =
   QuerySchemaFactory.build({
     // zod's own `.meta()`, which the OpenAPI generator reads: this layer must load without hono.
-    decorate: (schema, metadata) => (schema instanceof z.ZodType ? schema.meta(metadata) : schema),
+    decorate: (schema, metadata) => {
+      return schema instanceof z.ZodType ? schema.meta(metadata) : schema;
+    },
   });
 
 /** Discriminant values for `TSearchInput.mode` - which search strategy `ReadableSearchRepository.search()` runs. */

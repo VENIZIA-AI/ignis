@@ -57,8 +57,14 @@ export interface IStaticAssetResolvedEntry<Schema extends TMetaLinkCompatibleSch
 export class StaticAssetEntryUtility {
   /** `staticAsset` and `static-asset` both become `StaticAssetController`; a name already ending in `Controller` keeps it. */
   private static deriveName(opts: { key: string }): string {
-    const words = opts.key.split(/[^A-Za-z0-9]+/).filter((word) => word.length > 0);
-    const pascal = words.map((word) => `${word[0].toUpperCase()}${word.slice(1)}`).join('');
+    const words = opts.key.split(/[^A-Za-z0-9]+/).filter((word) => {
+      return word.length > 0;
+    });
+    const pascal = words
+      .map((word) => {
+        return `${word[0].toUpperCase()}${word.slice(1)}`;
+      })
+      .join('');
 
     return pascal.endsWith('Controller') ? pascal : `${pascal}Controller`;
   }
@@ -189,13 +195,14 @@ export class StaticAssetEntryUtility {
       storage: storageType,
       link:
         entry.link ??
-        ((location) =>
-          StaticAssetObjectLinkUtility.build({
+        ((location) => {
+          return StaticAssetObjectLinkUtility.build({
             basePath,
             bucket: location.bucket,
             object: location.object,
             rawObjectPath,
-          })),
+          });
+        }),
       serverUpload: serverUpload && {
         maxBytes: serverUpload.maxBytes,
         maxFiles: serverUpload.maxFiles ?? StaticAssetDefaults.MAX_UPLOAD_FILES,
@@ -204,7 +211,11 @@ export class StaticAssetEntryUtility {
       directUpload: directUpload && {
         ...directUpload,
         validation,
-        authorize: directUpload.authorize ?? (() => true),
+        authorize:
+          directUpload.authorize ??
+          (() => {
+            return true;
+          }),
       },
       metaLink,
       extend: entry.extend,

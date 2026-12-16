@@ -21,9 +21,21 @@ export class AppErrorMiddleware extends BaseAppErrorMiddleware {
       ...opts,
       // Present, so an unresolved name here is a real misconfiguration and keeps its error line - a
       // node host always HAS an ambient environment, even when it is not set.
-      environment: opts?.environment ?? (() => Environment.ambient),
-      formatError: opts?.formatError ?? ((formatOpts) => ErrorPrettier.format(formatOpts)),
-      logUrl: opts?.logUrl ?? ((urlOpts) => AppErrorMiddleware.readCallUrl(urlOpts)),
+      environment:
+        opts?.environment ??
+        (() => {
+          return Environment.ambient;
+        }),
+      formatError:
+        opts?.formatError ??
+        ((formatOpts) => {
+          return ErrorPrettier.format(formatOpts);
+        }),
+      logUrl:
+        opts?.logUrl ??
+        ((urlOpts) => {
+          return AppErrorMiddleware.readCallUrl(urlOpts);
+        }),
     });
   }
 

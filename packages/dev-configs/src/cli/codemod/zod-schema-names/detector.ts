@@ -142,7 +142,9 @@ export class ZodNameDetector {
     visit(source);
 
     const found = inferred
-      .filter(({ alias }) => alias.getStart(source) <= position && position < alias.getEnd())
+      .filter(({ alias }) => {
+        return alias.getStart(source) <= position && position < alias.getEnd();
+      })
       .at(-1);
 
     if (found === undefined) {
@@ -162,9 +164,9 @@ export class ZodNameDetector {
       };
     }
 
-    const hasOutput = inferred.some(
-      (other) => other.schema === found.schema && other.side !== 'input',
-    );
+    const hasOutput = inferred.some((other) => {
+      return other.schema === found.schema && other.side !== 'input';
+    });
     const side = found.side === 'input' && hasOutput ? 'Input' : '';
 
     const base = `${ZodSchemaConventionRule.typeBaseOf({ schema })}${side}`;

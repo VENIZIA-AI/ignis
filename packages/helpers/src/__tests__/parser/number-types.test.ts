@@ -11,18 +11,34 @@ const check = <TExpected>() => {
   return <TActual>(
     actual: TActual,
     ..._mismatch: TIsSame<TActual, TExpected> extends true ? [] : [expected: TExpected]
-  ) => actual;
+  ) => {
+    return actual;
+  };
 };
 
-const asNumber = (): number => 1.4;
-const asText = (): string => '1.4';
-const asUnknown = (): unknown => 1.4;
-const asAny = () => JSON.parse('1.4');
+const asNumber = (): number => {
+  return 1.4;
+};
+
+const asText = (): string => {
+  return '1.4';
+};
+
+const asUnknown = (): unknown => {
+  return 1.4;
+};
+
+const asAny = () => {
+  return JSON.parse('1.4');
+};
 
 describe('Parser numbers: return types', () => {
   test('without orElse the answer is number, for every input', () => {
     const options: { input: unknown } = { input: 1 };
-    const generic = <TValue>(input: TValue) => check<number>()(Parser.toNumber({ input }));
+
+    const generic = <TValue>(input: TValue) => {
+      return check<number>()(Parser.toNumber({ input }));
+    };
 
     const answers = [
       check<number>()(Parser.toNumber({ input: asNumber() })),
@@ -43,8 +59,22 @@ describe('Parser numbers: return types', () => {
   test('with orElse the answer is number or what it returns', () => {
     const input = '1';
     const answers = [
-      check<number>()(Parser.toNumber({ input, orElse: () => 10 })),
-      check<number>()(Parser.toInteger({ input, orElse: () => 10 })),
+      check<number>()(
+        Parser.toNumber({
+          input,
+          orElse: () => {
+            return 10;
+          },
+        }),
+      ),
+      check<number>()(
+        Parser.toInteger({
+          input,
+          orElse: () => {
+            return 10;
+          },
+        }),
+      ),
       check<number>()(
         Parser.toNumber({
           input,
@@ -67,10 +97,39 @@ describe('Parser numbers: return types', () => {
       ),
     ];
     const other = [
-      check<number | undefined>()(Parser.toNumber({ input, orElse: () => undefined })),
-      check<number | null>()(Parser.toInteger({ input, orElse: () => null })),
-      check<number | string>()(Parser.toFloat({ input, digits: 1, orElse: () => asText() })),
-      check<number | Promise<number>>()(Parser.toNumber({ input, orElse: async () => 1 })),
+      check<number | undefined>()(
+        Parser.toNumber({
+          input,
+          orElse: () => {
+            return undefined;
+          },
+        }),
+      ),
+      check<number | null>()(
+        Parser.toInteger({
+          input,
+          orElse: () => {
+            return null;
+          },
+        }),
+      ),
+      check<number | string>()(
+        Parser.toFloat({
+          input,
+          digits: 1,
+          orElse: () => {
+            return asText();
+          },
+        }),
+      ),
+      check<number | Promise<number>>()(
+        Parser.toNumber({
+          input,
+          orElse: async () => {
+            return 1;
+          },
+        }),
+      ),
     ];
 
     expect([answers.length, other.length]).toEqual([4, 4]);

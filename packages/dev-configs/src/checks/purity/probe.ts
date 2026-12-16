@@ -240,8 +240,10 @@ const findUnresolvedExternalSpecifiers = (opts: {
 
 /** Whether `value` carries what the probe reads: every input with its imports, each with a path. */
 const isMetafile = (value: unknown): value is IMetafile => {
-  const read = (node: unknown, key: string): unknown =>
-    typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
+  const read = (node: unknown, key: string): unknown => {
+    return typeof node === 'object' && node !== null ? Reflect.get(node, key) : undefined;
+  };
+
   const inputs = read(value, 'inputs');
 
   return (
@@ -250,7 +252,12 @@ const isMetafile = (value: unknown): value is IMetafile => {
     Object.values(inputs).every((input) => {
       const imports = read(input, 'imports');
 
-      return Array.isArray(imports) && imports.every((it) => typeof read(it, 'path') === 'string');
+      return (
+        Array.isArray(imports) &&
+        imports.every((it) => {
+          return typeof read(it, 'path') === 'string';
+        })
+      );
     })
   );
 };
@@ -312,7 +319,9 @@ export class PurityProbe {
     // default, regardless of whether the read is reachable. That erases the very read this probe
     // exists to catch, and the erasure depends on the ambient `NODE_ENV` the probe happens to run
     // under - the same failure shape as the undetected leak this gate was built to prevent.
-    const externalArgs = external.flatMap((specifier) => ['--external', specifier]);
+    const externalArgs = external.flatMap((specifier) => {
+      return ['--external', specifier];
+    });
     const proc = Bun.spawn(
       [
         'bun',
@@ -364,20 +373,32 @@ export class PurityProbe {
     }
 
     const builtins = findBuiltinSpecifiers(metafile);
-    const reachesDevConfigs = Object.keys(metafile.inputs).some((inputPath) =>
-      DEV_CONFIGS_PATH.test(inputPath),
-    );
+    const reachesDevConfigs = Object.keys(metafile.inputs).some((inputPath) => {
+      return DEV_CONFIGS_PATH.test(inputPath);
+    });
     const unresolvedExternals = findUnresolvedExternalSpecifiers({
       metafile,
       builtins: new Set(builtins),
       requestedExternal: new Set(external),
     });
     const scannableText = PurityProbe.stripBundlerPathComments({ text: stdout });
-    const matched = GLOBAL_PATTERNS.filter((g) => g.pattern.test(scannableText));
-    const globals = matched.filter((g) => g.severity === ProbeSeverities.ERROR).map((g) => g.name);
+    const matched = GLOBAL_PATTERNS.filter((g) => {
+      return g.pattern.test(scannableText);
+    });
+    const globals = matched
+      .filter((g) => {
+        return g.severity === ProbeSeverities.ERROR;
+      })
+      .map((g) => {
+        return g.name;
+      });
     const guardedGlobals = matched
-      .filter((g) => g.severity === ProbeSeverities.GUARDED)
-      .map((g) => g.name);
+      .filter((g) => {
+        return g.severity === ProbeSeverities.GUARDED;
+      })
+      .map((g) => {
+        return g.name;
+      });
 
     if (builtins.length > 0 || unresolvedExternals.length > 0 || reachesDevConfigs) {
       const reasons: string[] = [];

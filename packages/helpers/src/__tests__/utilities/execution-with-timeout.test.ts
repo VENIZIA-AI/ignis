@@ -24,7 +24,9 @@ const trackTimers = (delay: number) => {
   }) as typeof clearTimeout;
 
   return {
-    pending: () => armed.size,
+    pending: () => {
+      return armed.size;
+    },
     restore: () => {
       globalThis.setTimeout = realSet;
       globalThis.clearTimeout = realClear;
@@ -60,7 +62,9 @@ describe('Execution.withTimeout', () => {
 
   test('the call wins: resolves with its result and leaves no timer behind', async () => {
     const result = await Execution.withTimeout({
-      call: async () => 'done',
+      call: async () => {
+        return 'done';
+      },
       timeoutMs: LIMIT_MS,
     });
 
@@ -69,7 +73,12 @@ describe('Execution.withTimeout', () => {
   });
 
   test('a synchronous return value is accepted', async () => {
-    const result2 = await Execution.withTimeout({ call: () => 7, timeoutMs: LIMIT_MS });
+    const result2 = await Execution.withTimeout({
+      call: () => {
+        return 7;
+      },
+      timeoutMs: LIMIT_MS,
+    });
     expect(result2).toBe(7);
     expect(timers.pending()).toBe(0);
   });
@@ -79,7 +88,9 @@ describe('Execution.withTimeout', () => {
 
     const error = await rejectionOf(
       Execution.withTimeout({
-        call: () => new Promise<never>(() => {}),
+        call: () => {
+          return new Promise<never>(() => {});
+        },
         timeoutMs: 5,
         message: 'upstream too slow',
       }),
@@ -91,12 +102,19 @@ describe('Execution.withTimeout', () => {
 
   test('the timeout error carries 504, the largest timer is accepted', async () => {
     const error = await rejectionOf(
-      Execution.withTimeout({ call: () => new Promise<never>(() => {}), timeoutMs: 5 }),
+      Execution.withTimeout({
+        call: () => {
+          return new Promise<never>(() => {});
+        },
+        timeoutMs: 5,
+      }),
     );
 
     expect((error as { statusCode?: number }).statusCode).toBe(504);
     const result4 = await Execution.withTimeout({
-      call: () => 'ok',
+      call: () => {
+        return 'ok';
+      },
       timeoutMs: 2_147_483_647,
     });
     expect(result4).toBe('ok');
@@ -105,7 +123,9 @@ describe('Execution.withTimeout', () => {
   test('the default message names the limit', async () => {
     const error = await rejectionOf(
       Execution.withTimeout({
-        call: () => new Promise<never>(() => {}),
+        call: () => {
+          return new Promise<never>(() => {});
+        },
         timeoutMs: 5,
       }),
     );
@@ -148,17 +168,23 @@ describe('Execution.withTimeout', () => {
 
   test('the losing call that rejects later raises no unhandled rejection', async () => {
     const unhandled: unknown[] = [];
-    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+
+    const onUnhandled = (reason: unknown) => {
+      return unhandled.push(reason);
+    };
 
     process.on('unhandledRejection', onUnhandled);
 
     try {
       const result3 = await rejectionOf(
         Execution.withTimeout({
-          call: () =>
-            new Promise<never>((_resolve, reject) =>
-              setTimeout(() => reject(new Error('late')), 20),
-            ),
+          call: () => {
+            return new Promise<never>((_resolve, reject) => {
+              return setTimeout(() => {
+                return reject(new Error('late'));
+              }, 20);
+            });
+          },
           timeoutMs: 5,
         }),
       );

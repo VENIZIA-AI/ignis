@@ -15,8 +15,9 @@ export const untouched = typeof protobuf;
 `;
 
 /** The bundler renames the module-scope binding, so match any callee. */
-const runtimeRequirePattern = (specifier: string): RegExp =>
-  new RegExp(`\\w+\\((['"])${specifier}\\1\\)`);
+const runtimeRequirePattern = (specifier: string): RegExp => {
+  return new RegExp(`\\w+\\((['"])${specifier}\\1\\)`);
+};
 
 const probe = async (): Promise<void> => {
   const root = join(tmpdir(), `ignis-require-plugin-noop-${process.pid}`);

@@ -30,7 +30,9 @@ const server = Bun.serve({
           new ReadableStream({
             start(controller) {
               controller.enqueue(new TextEncoder().encode('first'));
-              end = setTimeout(() => controller.close(), 10_000);
+              end = setTimeout(() => {
+                return controller.close();
+              }, 10_000);
             },
             cancel() {
               clearTimeout(end);
@@ -84,7 +86,10 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   usePath(path);
 
   const fetcher = new NativeFetcher({ name: 'abort-signals' });
-  const newController = () => new AbortController();
+
+  const newController = () => {
+    return new AbortController();
+  };
 
   beforeEach(() => {
     flakyVisits = 0;
@@ -109,7 +114,9 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   test('throws the very reason the caller aborted with', async () => {
     const controller = newController();
     const reason = { why: 'user left' };
-    setTimeout(() => controller.abort(reason), 20);
+    setTimeout(() => {
+      return controller.abort(reason);
+    }, 20);
 
     const error = await RejectionUtility.rejectionOf({
       task: fetcher.get({ url: `${base}/slow`, timeout: 2000, signal: controller.signal }),
@@ -156,7 +163,9 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
       signal: controller.signal,
     });
     const reason = new Error('stop reading');
-    setTimeout(() => controller.abort(reason), 20);
+    setTimeout(() => {
+      return controller.abort(reason);
+    }, 20);
 
     const error = await RejectionUtility.rejectionOf({ task: response.text() });
 

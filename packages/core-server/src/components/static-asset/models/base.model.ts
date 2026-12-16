@@ -36,17 +36,25 @@ export class BaseMetaLinkModel extends BaseRelationalEntity<typeof BaseMetaLinkM
       principalType: text('principal_type'),
       principalId: text('principal_id'),
     },
-    (def) => [
-      index(`IDX_MetaLink_bucketName`).on(def.bucketName),
-      index(`IDX_MetaLink_objectName`).on(def.objectName),
-      index(`IDX_MetaLink_storageType`).on(def.storageType),
-      index(`IDX_MetaLink_isSynced`).on(def.isSynced),
-      // Ordering runs inside a principal filter, so filter columns lead and the sort column trails.
-      index(`IDX_MetaLink_principal_sequence`).on(def.principalType, def.principalId, def.sequence),
-    ],
+    (def) => {
+      return [
+        index(`IDX_MetaLink_bucketName`).on(def.bucketName),
+        index(`IDX_MetaLink_objectName`).on(def.objectName),
+        index(`IDX_MetaLink_storageType`).on(def.storageType),
+        index(`IDX_MetaLink_isSynced`).on(def.isSynced),
+        // Ordering runs inside a principal filter, so filter columns lead and the sort column trails.
+        index(`IDX_MetaLink_principal_sequence`).on(
+          def.principalType,
+          def.principalId,
+          def.sequence,
+        ),
+      ];
+    },
   );
 
-  static override relations = () => [];
+  static override relations = () => {
+    return [];
+  };
 }
 
 /** The table schema of `BaseMetaLinkModel`. */

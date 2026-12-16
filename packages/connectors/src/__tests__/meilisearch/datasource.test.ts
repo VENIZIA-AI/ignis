@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import { MeilisearchDataSource } from '@/search/meilisearch';
 
-const buildDataSource = () =>
-  new MeilisearchDataSource({
+const buildDataSource = () => {
+  return new MeilisearchDataSource({
     name: 'meili-search',
     config: { host: 'http://localhost:7700' },
   });
+};
 
 describe('MeilisearchDataSource', () => {
   test('reports its search capabilities honestly - union is false, not faked', () => {
@@ -16,7 +17,9 @@ describe('MeilisearchDataSource', () => {
   });
 
   test('getConnector() before configure() throws', () => {
-    expect(() => buildDataSource().getConnector()).toThrow(/configure/);
+    expect(() => {
+      return buildDataSource().getConnector();
+    }).toThrow(/configure/);
   });
 
   test('compileCollection produces an index plan, not a field schema', () => {

@@ -77,7 +77,9 @@ export class StereotypeReexportResolver extends BaseHelper {
         ...opts,
         depth: 0,
         seen: new Set<string>(),
-        declaredIn: (declared) => this.definedTypeIn(declared),
+        declaredIn: (declared) => {
+          return this.definedTypeIn(declared);
+        },
       });
       this.customTypes.set(key, typeof found === 'object' ? found : undefined);
     }
@@ -166,7 +168,9 @@ export class StereotypeReexportResolver extends BaseHelper {
         continue;
       }
 
-      const element = bindings.elements.find((entry) => entry.name.text === opts.local);
+      const element = bindings.elements.find((entry) => {
+        return entry.name.text === opts.local;
+      });
 
       if (element) {
         return (element.propertyName ?? element.name).text;
@@ -205,11 +209,12 @@ export class StereotypeReexportResolver extends BaseHelper {
       return (
         !!bindings &&
         ts.isNamedImports(bindings) &&
-        bindings.elements.some(
-          (element) =>
+        bindings.elements.some((element) => {
+          return (
             element.name.text === local &&
-            (element.propertyName ?? element.name).text === 'ArtifactTypes',
-        )
+            (element.propertyName ?? element.name).text === 'ArtifactTypes'
+          );
+        })
       );
     });
   }
@@ -309,8 +314,12 @@ export class StereotypeReexportResolver extends BaseHelper {
       return declared;
     }
 
-    const next = (target: { specifier: string; name: string }): string | TDefinedType | undefined =>
-      this.walk({ fromFile: resolved, ...target, depth: depth + 1, seen, declaredIn });
+    const next = (target: {
+      specifier: string;
+      name: string;
+    }): string | TDefinedType | undefined => {
+      return this.walk({ fromFile: resolved, ...target, depth: depth + 1, seen, declaredIn });
+    };
 
     const importedBy = new Map<string, { specifier: string; name: string }>();
 

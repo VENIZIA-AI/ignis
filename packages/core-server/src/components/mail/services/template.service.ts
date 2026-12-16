@@ -104,7 +104,12 @@ export class TemplateEngineService extends BaseService implements IMailTemplateE
     const { template, data } = opts;
     const { valueKeys, sectionKeys } = MailTemplateRenderer.readKeys({ template });
     // A section key is reported but never missing: an absent section is an optional block, not an error.
-    const allKeys = [...valueKeys, ...sectionKeys.filter((key) => !valueKeys.includes(key))];
+    const allKeys = [
+      ...valueKeys,
+      ...sectionKeys.filter((key) => {
+        return !valueKeys.includes(key);
+      }),
+    ];
     const missingKeys = valueKeys.filter((key) => {
       const value = MailTemplateRenderer.read({ data, key });
 

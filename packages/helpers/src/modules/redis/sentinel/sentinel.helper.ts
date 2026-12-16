@@ -27,15 +27,17 @@ export class RedisSentinelHelper extends AbstractRedisHelper<Redis> {
       });
     }
 
-    const normalizedSentinels = sentinel.nodes.map((node, index) => ({
-      host: node.host,
-      port: AbstractRedisHelper.readPort({
-        scope: RedisSentinelHelper.name,
-        option: `sentinel.nodes[${index}].port`,
-        port: node.port,
-        fallback: RedisSentinelDefaults.PORT,
-      }),
-    }));
+    const normalizedSentinels = sentinel.nodes.map((node, index) => {
+      return {
+        host: node.host,
+        port: AbstractRedisHelper.readPort({
+          scope: RedisSentinelHelper.name,
+          option: `sentinel.nodes[${index}].port`,
+          port: node.port,
+          fallback: RedisSentinelDefaults.PORT,
+        }),
+      };
+    });
 
     const ioredis =
       opts.module ?? ModuleUtility.loadSync<typeof import('ioredis')>({ module: 'ioredis' });

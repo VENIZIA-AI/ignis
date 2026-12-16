@@ -10,7 +10,9 @@ type TSame<Left, Right> =
     ? true
     : false;
 
-const check = <Holds extends true>(): Holds | undefined => undefined;
+const check = <Holds extends true>(): Holds | undefined => {
+  return undefined;
+};
 
 declare const wideIdType: TIdSchemaType;
 
@@ -64,9 +66,9 @@ describe('AuthModelColumns.buildUser', () => {
 
   test('untyped code with no id type, or an unknown one, is refused', () => {
     for (const options of [undefined, {}, { idType: 'uuid' }, { idType: 'toString' }]) {
-      expect(() => Reflect.apply(AuthModelColumns.buildUser, AuthModelColumns, [options])).toThrow(
-        '[AuthModelColumns.buildUser] Invalid idType',
-      );
+      expect(() => {
+        return Reflect.apply(AuthModelColumns.buildUser, AuthModelColumns, [options]);
+      }).toThrow('[AuthModelColumns.buildUser] Invalid idType');
     }
   });
 });

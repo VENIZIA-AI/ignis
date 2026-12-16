@@ -25,7 +25,9 @@ export class ArtifactIndexHelper extends BaseHelper {
   static getInstance(): ArtifactIndexHelper {
     return SingletonRealm.resolve({
       key: ArtifactIndexHelper.SINGLETON_REALM_KEY,
-      create: () => new ArtifactIndexHelper(),
+      create: () => {
+        return new ArtifactIndexHelper();
+      },
     });
   }
 
@@ -120,12 +122,20 @@ export class ArtifactIndexHelper extends BaseHelper {
     application: unknown;
   }): Promise<Record<string, TClass<unknown>[]>> {
     const { indexes, application } = opts;
-    const types = [...new Set(indexes.flatMap((index) => Object.keys(index.custom ?? {})))];
+    const types = [
+      ...new Set(
+        indexes.flatMap((index) => {
+          return Object.keys(index.custom ?? {});
+        }),
+      ),
+    ];
     const custom: Record<string, TClass<unknown>[]> = {};
 
     for (const type of types) {
       const chosen = await this.choose({
-        listed: indexes.flatMap((index) => [...(index.custom?.[type] ?? [])]),
+        listed: indexes.flatMap((index) => {
+          return [...(index.custom?.[type] ?? [])];
+        }),
         label: `custom.${type}`,
         application,
       });
@@ -167,8 +177,12 @@ export class ArtifactIndexHelper extends BaseHelper {
         // A string names a class, the only form that can; a class is matched by identity.
         const prereqClass =
           typeof prereq === 'function'
-            ? classes.find((candidate) => candidate === prereq)
-            : classes.find((candidate) => candidate.name === String(prereq));
+            ? classes.find((candidate) => {
+                return candidate === prereq;
+              })
+            : classes.find((candidate) => {
+                return candidate.name === String(prereq);
+              });
 
         if (!prereqClass) {
           const prereqName = typeof prereq === 'function' ? prereq.name : String(prereq);
@@ -184,8 +198,15 @@ export class ArtifactIndexHelper extends BaseHelper {
 
     // Kahn's algorithm. Siblings run in class-name order; a minified build renames classes, so an
     // order that matters belongs in `after`.
-    const byName = (a: TClass<T>, b: TClass<T>) => a.name.localeCompare(b.name);
-    const available = classes.filter((target) => inDegree.get(target) === 0).sort(byName);
+    const byName = (a: TClass<T>, b: TClass<T>) => {
+      return a.name.localeCompare(b.name);
+    };
+
+    const available = classes
+      .filter((target) => {
+        return inDegree.get(target) === 0;
+      })
+      .sort(byName);
     const sorted: TClass<T>[] = [];
 
     while (available.length > 0) {
@@ -205,8 +226,12 @@ export class ArtifactIndexHelper extends BaseHelper {
 
     if (sorted.length !== classes.length) {
       const unvisited = classes
-        .filter((target) => !sorted.includes(target))
-        .map((target) => target.name);
+        .filter((target) => {
+          return !sorted.includes(target);
+        })
+        .map((target) => {
+          return target.name;
+        });
       throw getError({
         message: `[sortConfigurationsTopologically] Dependency cycle detected in configurations: ${unvisited.join(', ')}`,
       });
@@ -220,7 +245,9 @@ export class ArtifactIndexHelper extends BaseHelper {
     field: string;
     classes: ReadonlyArray<unknown> | undefined;
   }): void {
-    const position = (opts.classes ?? []).findIndex((target) => typeof target !== 'function');
+    const position = (opts.classes ?? []).findIndex((target) => {
+      return typeof target !== 'function';
+    });
 
     if (position >= 0) {
       throw getError({
@@ -244,7 +271,9 @@ export class ArtifactIndexHelper extends BaseHelper {
 
     if (Array.isArray(input)) {
       const nested = await Promise.all(
-        input.map((entry) => this.flatten({ input: entry, application })),
+        input.map((entry) => {
+          return this.flatten({ input: entry, application });
+        }),
       );
 
       return nested.flat();
@@ -289,7 +318,11 @@ export class ArtifactIndexHelper extends BaseHelper {
       ...Object.values(lists),
       ...Object.values(custom),
     ];
-    const names = categories.flatMap((classes) => (classes ?? []).map((target) => target.name));
+    const names = categories.flatMap((classes) => {
+      return (classes ?? []).map((target) => {
+        return target.name;
+      });
+    });
 
     if (names.length === 0 && !group.categories) {
       throw getError({
@@ -318,7 +351,9 @@ export class ArtifactIndexHelper extends BaseHelper {
     const { indexes, field, application } = opts;
 
     return this.choose({
-      listed: indexes.flatMap((index) => [...(index[field] ?? [])]),
+      listed: indexes.flatMap((index) => {
+        return [...(index[field] ?? [])];
+      }),
       label: field,
       application,
     });
@@ -338,7 +373,9 @@ export class ArtifactIndexHelper extends BaseHelper {
     const listed = [...new Set(opts.listed)];
     this.assertClasses({ field: label, classes: listed });
     const decisions = await Promise.all(
-      listed.map((target) => this.isSelected({ target, application })),
+      listed.map((target) => {
+        return this.isSelected({ target, application });
+      }),
     );
 
     const kept = listed.filter((target, position) => {
@@ -352,13 +389,19 @@ export class ArtifactIndexHelper extends BaseHelper {
     });
 
     return kept
-      .map((target, position) => ({
-        target,
-        position,
-        order: registry.artifacts.get({ target })?.order ?? 0,
-      }))
-      .sort((a, b) => a.order - b.order || a.position - b.position)
-      .map((entry) => entry.target);
+      .map((target, position) => {
+        return {
+          target,
+          position,
+          order: registry.artifacts.get({ target })?.order ?? 0,
+        };
+      })
+      .sort((a, b) => {
+        return a.order - b.order || a.position - b.position;
+      })
+      .map((entry) => {
+        return entry.target;
+      });
   }
 
   private async isSelected(opts: {

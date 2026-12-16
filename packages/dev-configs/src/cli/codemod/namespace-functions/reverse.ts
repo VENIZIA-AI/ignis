@@ -172,7 +172,9 @@ export class NamespaceFunctionsReverse {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    for (const edit of edits.sort((a, b) => {
+      return b.start - a.start;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -241,7 +243,11 @@ export class NamespaceFunctionsReverse {
     report: (node: ts.Node, reason: string) => void;
   }): string | undefined {
     const { typescript: t, sourceFile, call, mapping, report } = opts;
-    const text = (node: ts.Node) => node.getText(sourceFile);
+
+    const text = (node: ts.Node) => {
+      return node.getText(sourceFile);
+    };
+
     const callee = `${mapping.oldName}${call.questionDotToken ? '?.' : ''}`;
 
     if (mapping.keepsOptions) {
@@ -287,15 +293,23 @@ export class NamespaceFunctionsReverse {
     }
 
     const known = new Set([
-      ...mapping.params.map((parameter) => parameter.key),
+      ...mapping.params.map((parameter) => {
+        return parameter.key;
+      }),
       ...(mapping.restKey ? [mapping.restKey] : []),
     ]);
-    const unknown = [...values.keys()].filter((key) => !known.has(key));
+    const unknown = [...values.keys()].filter((key) => {
+      return !known.has(key);
+    });
 
     if (unknown.length > 0) {
       report(
         call,
-        `\`${label}\` has the key ${unknown.map((key) => `"${key}"`).join(', ')} that the entry does not know, so it stays`,
+        `\`${label}\` has the key ${unknown
+          .map((key) => {
+            return `"${key}"`;
+          })
+          .join(', ')} that the entry does not know, so it stays`,
       );
 
       return undefined;
@@ -329,7 +343,12 @@ export class NamespaceFunctionsReverse {
       positional.pop();
     }
 
-    const list = [...positional.map((value) => value ?? 'undefined'), ...(rest ?? [])];
+    const list = [
+      ...positional.map((value) => {
+        return value ?? 'undefined';
+      }),
+      ...(rest ?? []),
+    ];
 
     return `${callee}(${list.join(', ')})`;
   }
@@ -356,7 +375,9 @@ export class NamespaceFunctionsReverse {
 
       if (t.isPropertyAssignment(property)) {
         return t.isArrayLiteralExpression(property.initializer)
-          ? property.initializer.elements.map((element) => element.getText(sourceFile))
+          ? property.initializer.elements.map((element) => {
+              return element.getText(sourceFile);
+            })
           : [`...${property.initializer.getText(sourceFile)}`];
       }
     }
@@ -433,7 +454,9 @@ export class NamespaceFunctionsReverse {
 
       for (const element of named.elements) {
         const className = (element.propertyName ?? element.name).text;
-        const moved = needed.filter((candidate) => candidate.className === className);
+        const moved = needed.filter((candidate) => {
+          return candidate.className === className;
+        });
 
         if (moved.length > 0 && !element.isTypeOnly && (counts.get(element.name.text) ?? 0) === 1) {
           removals.set(statement, (removals.get(statement) ?? new Set()).add(element));
@@ -455,9 +478,9 @@ export class NamespaceFunctionsReverse {
       const alreadyImported =
         existing?.importClause?.namedBindings &&
         t.isNamedImports(existing.importClause.namedBindings) &&
-        existing.importClause.namedBindings.elements.some(
-          (element) => element.name.text === mapping.oldName,
-        );
+        existing.importClause.namedBindings.elements.some((element) => {
+          return element.name.text === mapping.oldName;
+        });
 
       if (alreadyImported) {
         continue;
@@ -501,7 +524,9 @@ export class NamespaceFunctionsReverse {
     }
 
     if (orphans.length > 0) {
-      const imports = sourceFile.statements.filter((statement) => t.isImportDeclaration(statement));
+      const imports = sourceFile.statements.filter((statement) => {
+        return t.isImportDeclaration(statement);
+      });
       const last = imports[imports.length - 1];
       const at = last ? last.end : 0;
       edits.push({
@@ -513,7 +538,9 @@ export class NamespaceFunctionsReverse {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    for (const edit of edits.sort((a, b) => {
+      return b.start - a.start;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

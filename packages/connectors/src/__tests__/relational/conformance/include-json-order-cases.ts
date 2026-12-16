@@ -17,7 +17,11 @@ export const defineIncludeJsonOrderCases = (context: IIncludeContext) => {
   const plainTree = plainOf({ context });
   const { relations }: Record<string, any> = drizzle;
   const { integer } = core;
-  const json = (name: string) => (isPg ? core.jsonb(name) : core.text(name, { mode: 'json' }));
+
+  const json = (name: string) => {
+    return isPg ? core.jsonb(name) : core.text(name, { mode: 'json' });
+  };
+
   const dialect: any = isPg ? new PostgresQueryDialect() : new SqliteQueryDialect();
   const jdoc = tableOf('jdoc', { id: integer('id').primaryKey(), meta: json('meta') });
   const jpart = tableOf('jpart', {
@@ -28,10 +32,14 @@ export const defineIncludeJsonOrderCases = (context: IIncludeContext) => {
   const schema = {
     jdoc,
     jpart,
-    jdocRelations: relations(jdoc, ({ many }: any) => ({ parts: many(jpart) })),
-    jpartRelations: relations(jpart, ({ one }: any) => ({
-      doc: one(jdoc, { fields: [jpart.up], references: [jdoc.id] }),
-    })),
+    jdocRelations: relations(jdoc, ({ many }: any) => {
+      return { parts: many(jpart) };
+    }),
+    jpartRelations: relations(jpart, ({ one }: any) => {
+      return {
+        doc: one(jdoc, { fields: [jpart.up], references: [jdoc.id] }),
+      };
+    }),
   };
   const type = isPg ? 'jsonb' : 'text';
   // A number, text, a missing key and a null at the same path.
@@ -55,10 +63,20 @@ export const defineIncludeJsonOrderCases = (context: IIncludeContext) => {
     [23, 2, '{"score": 1}'],
   ];
   const setup = `create table jdoc (id integer primary key, meta ${type}); create table jpart (id integer primary key, up integer, meta ${type});
-    insert into jdoc values ${docs.map((meta, index) => `(${index + 1}, '${meta}')`).join(', ')};
-    insert into jpart values ${parts.map(([id, up, meta]) => `(${id}, ${up}, '${meta}')`).join(', ')};`;
-  const ordered = ({ table, order }: { table: any; order: string[] }) =>
-    dialect.toOrderBy({ tableName: 'any', schema: table, order });
+    insert into jdoc values ${docs
+      .map((meta, index) => {
+        return `(${index + 1}, '${meta}')`;
+      })
+      .join(', ')};
+    insert into jpart values ${parts
+      .map(([id, up, meta]) => {
+        return `(${id}, ${up}, '${meta}')`;
+      })
+      .join(', ')};`;
+
+  const ordered = ({ table, order }: { table: any; order: string[] }) => {
+    return dialect.toOrderBy({ tableName: 'any', schema: table, order });
+  };
 
   describe(`include statement, JSON-path orders [${context.target}]`, () => {
     let opened: Awaited<ReturnType<IIncludeContext['open']>>;
@@ -69,8 +87,10 @@ export const defineIncludeJsonOrderCases = (context: IIncludeContext) => {
     afterAll(async () => {
       await opened.close();
     });
-    const sqlOf = (config: TConfig) =>
-      selectOf({ context, db: opened.db, tableKey: 'jdoc', config }).toSQL().sql;
+
+    const sqlOf = (config: TConfig) => {
+      return selectOf({ context, db: opened.db, tableKey: 'jdoc', config }).toSQL().sql;
+    };
 
     for (const [title, rootOrder, partOrder] of [
       ['ascending', 'meta.score', 'meta.score'],

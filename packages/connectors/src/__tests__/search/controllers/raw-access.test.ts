@@ -41,11 +41,24 @@ class RawAccessDataSource extends FakeSearchDataSource {
 @repository({ model: ProductDocument, dataSource: RawAccessDataSource })
 class RawAccessProductRepository extends DefaultSearchRepository<TProductDocument> {}
 
-const fakeContext = <TInput>(input: TInput) => ({
-  req: { valid: () => input, header: () => undefined },
-  header: () => undefined,
-  json: (body: unknown) => body,
-});
+const fakeContext = <TInput>(input: TInput) => {
+  return {
+    req: {
+      valid: () => {
+        return input;
+      },
+      header: () => {
+        return undefined;
+      },
+    },
+    header: () => {
+      return undefined;
+    },
+    json: (body: unknown) => {
+      return body;
+    },
+  };
+};
 
 let sequence = 0;
 
@@ -173,7 +186,11 @@ describe('a controller that opts in with modes.raw', () => {
 
 describe('a scoped controller', () => {
   test("refuses mode 'raw' as before", async () => {
-    const { controller } = build({ scope: () => ({ status: 'm-a' }) });
+    const { controller } = build({
+      scope: () => {
+        return { status: 'm-a' };
+      },
+    });
 
     const error = await refusal(controller['search']({ context: fakeContext(RAW) as never }));
 
@@ -181,9 +198,14 @@ describe('a scoped controller', () => {
   });
 
   test('cannot opt in: the definition throws', () => {
-    expect(() =>
-      build({ scope: () => ({ status: 'm-a' }), modes: { raw: { use: true } } }),
-    ).toThrow(/cannot allow mode 'raw'/);
+    expect(() => {
+      return build({
+        scope: () => {
+          return { status: 'm-a' };
+        },
+        modes: { raw: { use: true } },
+      });
+    }).toThrow(/cannot allow mode 'raw'/);
   });
 });
 
@@ -230,8 +252,11 @@ describe('a controller that allows some modes refuses the others in the handler 
 
 describe('the search body needs at least one mode', () => {
   test('defineRouteConfigs refuses an empty allowedModes with raw off', () => {
-    expect(() =>
-      SearchControllerFactory.defineRouteConfigs({ selectSchema: z.object({}), allowedModes: [] }),
-    ).toThrow('at least one mode');
+    expect(() => {
+      return SearchControllerFactory.defineRouteConfigs({
+        selectSchema: z.object({}),
+        allowedModes: [],
+      });
+    }).toThrow('at least one mode');
   });
 });

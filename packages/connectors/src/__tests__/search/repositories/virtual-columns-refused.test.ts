@@ -8,7 +8,18 @@ import { FakeSearchDataSource } from './fake-search-connector';
 @model({
   type: 'entity',
   name: 'virtual_documents',
-  settings: { properties: { virtual: { x: { sql: () => 1, type: 'text' } } } },
+  settings: {
+    properties: {
+      virtual: {
+        x: {
+          sql: () => {
+            return 1;
+          },
+          type: 'text',
+        },
+      },
+    },
+  },
 })
 class VirtualDocument extends BaseSearchEntity {
   static override schema = SearchCollectionFactory.define({
@@ -24,14 +35,18 @@ describe('a search model that declares virtual columns', () => {
   test('is refused when the repository is bound by @repository, with no entityClass', () => {
     const dataSource = new FakeSearchDataSource({ name: 'virtual-bound-ds', config: {} });
 
-    expect(() => new BoundVirtualRepository(dataSource)).toThrow(
-      'declares virtual columns, which only a relational model reads',
-    );
+    expect(() => {
+      return new BoundVirtualRepository(dataSource);
+    }).toThrow('declares virtual columns, which only a relational model reads');
   });
 
   test('is refused when its repository is made', () => {
     const dataSource = new FakeSearchDataSource({ name: 'virtual-ds', config: {} });
-    const make = () => new ReadableSearchRepository(dataSource, { entityClass: VirtualDocument });
+
+    const make = () => {
+      return new ReadableSearchRepository(dataSource, { entityClass: VirtualDocument });
+    };
+
     expect(make).toThrow('declares virtual columns, which only a relational model reads');
   });
 });

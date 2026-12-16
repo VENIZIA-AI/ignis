@@ -349,7 +349,9 @@ describe('Component → Controller binding integration', () => {
               }),
             },
           }).to({
-            handler: (context: TRouteContext) => context.json({ tracked: true }, 200),
+            handler: (context: TRouteContext) => {
+              return context.json({ tracked: true }, 200);
+            },
           });
         }
       }

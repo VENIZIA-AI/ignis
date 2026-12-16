@@ -96,8 +96,13 @@ const readCache = (dialect: PostgresQueryDialect): Map<unknown, unknown> => {
 };
 
 describe('toOrderBy - the parse cache bounds, read from the cache', () => {
-  const order = (dialect: PostgresQueryDialect, entry: string, expressions?: Record<string, SQL>) =>
-    dialect.toOrderBy({ tableName: TABLE_NAME, schema: table, order: [entry], expressions });
+  const order = (
+    dialect: PostgresQueryDialect,
+    entry: string,
+    expressions?: Record<string, SQL>,
+  ) => {
+    return dialect.toOrderBy({ tableName: TABLE_NAME, schema: table, order: [entry], expressions });
+  };
 
   test('more distinct entries than the cap never grow the cache past the cap', () => {
     const dialect = new PostgresQueryDialect();

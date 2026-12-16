@@ -28,10 +28,13 @@ const table = pgTable('update_transform_fixture', {
 const dialect = new PostgresQueryDialect();
 const pgDialect = new PgDialect();
 
-const transform = (data: Record<string, unknown>) =>
-  dialect.transformUpdate({ tableName: 'update_transform_fixture', schema: table, data });
+const transform = (data: Record<string, unknown>) => {
+  return dialect.transformUpdate({ tableName: 'update_transform_fixture', schema: table, data });
+};
 
-const compile = (expression: SQL): string => pgDialect.sqlToQuery(expression).sql;
+const compile = (expression: SQL): string => {
+  return pgDialect.sqlToQuery(expression).sql;
+};
 
 describe('PostgresQueryDialect.transformUpdate - plain columns', () => {
   test('a plain column update passes through to regularFields untouched', () => {
@@ -48,7 +51,9 @@ describe('PostgresQueryDialect.transformUpdate - plain columns', () => {
   });
 
   test('a plain key that is not a column throws', () => {
-    expect(() => transform({ nope: 1 })).toThrow(
+    expect(() => {
+      return transform({ nope: 1 });
+    }).toThrow(
       "[UpdateBuilder][transform] Table: update_transform_fixture | Column NOT FOUND | key: 'nope'",
     );
   });
@@ -113,13 +118,17 @@ describe('PostgresQueryDialect.transformUpdate - two paths on one column', () =>
 
 describe('PostgresQueryDialect.transformUpdate - rejections', () => {
   test('a JSON path on a non-JSON column throws, naming the column and its dataType', () => {
-    expect(() => transform({ 'name.tier': 'gold' })).toThrow(
+    expect(() => {
+      return transform({ 'name.tier': 'gold' });
+    }).toThrow(
       "[UpdateBuilder.transform] Table: update_transform_fixture | Column 'name' is not a JSON column | dataType: 'string'",
     );
   });
 
   test('an invalid JSON path component throws rather than reaching sql.raw', () => {
-    expect(() => transform({ 'metadata.bad!': 1 })).toThrow(
+    expect(() => {
+      return transform({ 'metadata.bad!': 1 });
+    }).toThrow(
       "[UpdateBuilder.transform] Table: update_transform_fixture | Invalid JSON path component: 'bad!'",
     );
   });
@@ -158,7 +167,9 @@ describe('PersistableRepository.updateBuilder (compatibility accessor)', () => {
   test('returns the very object the dialect exposes', () => {
     const repositoryDialect = new PostgresQueryDialect();
     const dataSource = new StubDataSource({
-      connector: () => buildFakeConnector({ result: { rows: [], rowCount: 0 } }),
+      connector: () => {
+        return buildFakeConnector({ result: { rows: [], rowCount: 0 } });
+      },
       dialect: repositoryDialect,
     });
 
@@ -172,7 +183,11 @@ describe('PersistableRepository.updateBuilder (compatibility accessor)', () => {
 
   test('is undefined for a dialect that exposes no update builder', () => {
     const bareDialect = new PostgresQueryDialect();
-    Object.defineProperty(bareDialect, 'updateBuilder', { get: () => undefined });
+    Object.defineProperty(bareDialect, 'updateBuilder', {
+      get: () => {
+        return undefined;
+      },
+    });
     const dataSource = new StubDataSource({ dialect: bareDialect });
     const repository = new PersistableRepository(dataSource, {
       entityClass: UpdateAccessorFixtureEntity,
@@ -188,8 +203,9 @@ describe('PersistableRepository.updateBuilder (compatibility accessor)', () => {
  * would notice a repository that dropped the payload entirely.
  */
 /** The one verb the recording fake carries, stated as a guard so it can be handed over as a connector. */
-const isUpdateConnector = (value: unknown): value is TRelationalConnector =>
-  DuckTypingUtility.hasMembers({ value, members: { update: 'function' } });
+const isUpdateConnector = (value: unknown): value is TRelationalConnector => {
+  return DuckTypingUtility.hasMembers({ value, members: { update: 'function' } });
+};
 
 describe('PersistableRepository.updateBy - the transform result reaches set()', () => {
   class UpdatePayloadFixtureEntity extends BasePostgresEntity {
@@ -201,13 +217,19 @@ describe('PersistableRepository.updateBy - the transform result reaches set()', 
     const captured: { setArgument?: Record<string, unknown> } = {};
 
     const connector = {
-      update: () => ({
-        set: (data: Record<string, unknown>) => {
-          captured.setArgument = data;
+      update: () => {
+        return {
+          set: (data: Record<string, unknown>) => {
+            captured.setArgument = data;
 
-          return { where: () => Promise.resolve({ rows: [], rowCount: 1 }) };
-        },
-      }),
+            return {
+              where: () => {
+                return Promise.resolve({ rows: [], rowCount: 1 });
+              },
+            };
+          },
+        };
+      },
     };
 
     if (!isUpdateConnector(connector)) {
@@ -219,7 +241,11 @@ describe('PersistableRepository.updateBy - the transform result reaches set()', 
 
   test('set() receives both the plain field and the JSON expression, not an empty object', async () => {
     const { captured, connector } = buildRecordingConnector();
-    const dataSource = new StubDataSource({ connector: () => connector });
+    const dataSource = new StubDataSource({
+      connector: () => {
+        return connector;
+      },
+    });
 
     const repository = new PersistableRepository(dataSource, {
       entityClass: UpdatePayloadFixtureEntity,

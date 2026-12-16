@@ -110,7 +110,9 @@ beforeAll(async () => {
     scopedRepository: new PGliteDefaultRepository(dataSource, {
       entityClass: ScopedConformanceEntity,
     }),
-    beginTransaction: () => dataSource.beginTransaction(),
+    beginTransaction: () => {
+      return dataSource.beginTransaction();
+    },
   };
 });
 
@@ -129,5 +131,7 @@ runRepositoryConformance({
     jsonPathAppendsPastArrayEnd: true,
     jsonPathRaisesOnScalarRoot: true,
   },
-  build: () => harness,
+  build: () => {
+    return harness;
+  },
 });

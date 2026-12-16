@@ -19,10 +19,16 @@ describe('CasbinAuthorizationEnforcer — destroy() pool-reject guard (enforcer:
     // Inject a fake pool whose destroy() rejects (no configure() needed — destroy() only touches this.client).
     // @ts-expect-error intentional partial pool stub (only destroy) to force the reject-path branch
     enforcer['pool'] = {
-      destroy: () => Promise.reject(new Error('pool destroy boom')),
+      destroy: () => {
+        return Promise.reject(new Error('pool destroy boom'));
+      },
     };
 
-    expect(() => enforcer.destroy()).not.toThrow(); // synchronous call returns; rejection handled by .catch
-    await new Promise((resolve) => setTimeout(resolve, 0)); // let the .catch microtask run (covers line 126)
+    expect(() => {
+      return enforcer.destroy();
+    }).not.toThrow(); // synchronous call returns; rejection handled by .catch
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 0);
+    }); // let the .catch microtask run (covers line 126)
   });
 });

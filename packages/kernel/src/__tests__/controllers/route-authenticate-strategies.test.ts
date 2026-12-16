@@ -29,8 +29,9 @@ const config = (authenticate?: unknown) => {
   return route;
 };
 
-const middlewaresOf = (route: IAuthRouteConfig) =>
-  probe.buildRouteMiddlewares({ configs: route }).mws;
+const middlewaresOf = (route: IAuthRouteConfig) => {
+  return probe.buildRouteMiddlewares({ configs: route }).mws;
+};
 
 describe('a REST route whose authenticate names no strategy', () => {
   const refused = [
@@ -45,24 +46,26 @@ describe('a REST route whose authenticate names no strategy', () => {
     true,
   ];
 
-  test.each(refused.map((authenticate) => ({ authenticate })))(
-    '$authenticate is refused at boot',
-    ({ authenticate }) => {
-      expect(() => middlewaresOf(config(authenticate))).toThrow(
-        '[ProbeController] Route "GET /": authenticate names no strategy',
-      );
-    },
-  );
+  test.each(
+    refused.map((authenticate) => {
+      return { authenticate };
+    }),
+  )('$authenticate is refused at boot', ({ authenticate }) => {
+    expect(() => {
+      return middlewaresOf(config(authenticate));
+    }).toThrow('[ProbeController] Route "GET /": authenticate names no strategy');
+  });
 
-  test.each([undefined, null, false].map((authenticate) => ({ authenticate })))(
-    '$authenticate leaves the route public',
-    ({ authenticate }) => {
-      const route = config();
-      Reflect.set(route, 'authenticate', authenticate);
+  test.each(
+    [undefined, null, false].map((authenticate) => {
+      return { authenticate };
+    }),
+  )('$authenticate leaves the route public', ({ authenticate }) => {
+    const route = config();
+    Reflect.set(route, 'authenticate', authenticate);
 
-      expect(middlewaresOf(route)).toEqual([]);
-    },
-  );
+    expect(middlewaresOf(route)).toEqual([]);
+  });
 });
 
 describe('a public route of a generated controller has no authenticate', () => {
@@ -117,11 +120,15 @@ describe('mode all with a strategy that is not registered', () => {
         authenticate: { strategies: ['known', 'missing'], mode: 'all' },
       },
     });
-    app.openapi(route, (context) => context.text('ran', 200));
+    app.openapi(route, (context) => {
+      return context.text('ran', 200);
+    });
 
     const errors = spyOn(console, 'error');
     const response = await app.request('/', {}, { NODE_ENV: 'development' });
-    const lines = errors.mock.calls.map((call) => call.map(String).join(' '));
+    const lines = errors.mock.calls.map((call) => {
+      return call.map(String).join(' ');
+    });
     errors.mockRestore();
     const body: unknown = await response.json();
     const message: unknown = Reflect.get(Object(body), 'message');

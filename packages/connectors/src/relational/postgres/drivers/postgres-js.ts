@@ -6,7 +6,9 @@ import type { ISql, Sql } from 'postgres';
 import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
 
 /** postgres 4 types a reserved connection as less than a `Sql`, which drizzle asks for; at runtime it is one once its `options` are set. */
-const isDrizzleClient = (value: ISql): value is Sql => 'options' in value;
+const isDrizzleClient = (value: ISql): value is Sql => {
+  return 'options' in value;
+};
 
 /** Driver over a `postgres` (postgres-js) `Sql` client. Throws on construction if the client lacks `reserve()` or `unsafe()`, such as a `pg.Pool`. */
 export class PostgresJsDriver<

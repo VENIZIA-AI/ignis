@@ -70,7 +70,9 @@ export abstract class ReadableCrudController<
     const rs = await this.measure({
       scope: 'count',
       args: { where: scopedWhere },
-      task: () => this.repository.count({ where: scopedWhere }),
+      task: () => {
+        return this.repository.count({ where: scopedWhere });
+      },
     });
 
     return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
