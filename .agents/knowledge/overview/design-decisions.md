@@ -42,7 +42,7 @@ and parameter index - never a silent `undefined`.
 
 `@repository({ model, dataSource })` auto-injects the DataSource at constructor param[0] unless an
 explicit `@inject` already claims that slot. Source: `registerDataSourceInjection` in
-`packages/kernel/src/base/metadata/persistents/repository/injection.ts` calls
+`packages/kernel/src/decorators/persistents/repository/injection.ts` calls
 `validateFirstConstructorParameter` (`repository/validate.ts`), which checks the first parameter type
 extends `AbstractDataSource` and is compatible with the declared `dataSource`, before wiring it.
 This removes the single most repetitive line in every repository class without hiding what gets
@@ -72,7 +72,7 @@ Mixins compose the application surface. The metadata registry does not use them:
 (`packages/kernel/src/helpers/inversion/registry.ts`) holds five namespace objects (`artifacts`,
 `models`, `datasources`, `repositories`, `controllers`), so a concern adds its handling without
 widening one class. On the application side,
-`packages/kernel/src/base/mixins/common/types.ts` declares one interface per registration surface -
+`packages/kernel/src/mixins/common/types.ts` declares one interface per registration surface -
 `IComponentMixin`, `IControllerMixin`, `IRepositoryMixin`, `IServiceMixin`, `IConfigurationMixin`
 and `IArtifactRegistrationMixin` among them; read the file for the current set, it grows as
 surfaces are added. `IRestApplication` extends only the ones it actually needs rather than

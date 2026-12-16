@@ -1,5 +1,5 @@
-import type { BaseApplication } from '@/base/applications';
-import { ServerBootSteps, type TServerBootStep } from '@/base/applications';
+import type { BaseApplication } from '@/applications';
+import { ServerBootSteps, type TServerBootStep } from '@/applications';
 import type { IConfigurable, TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BindingVerifier, ResolverUtility, type TBindingSkip } from '@venizia/ignis-inversion';

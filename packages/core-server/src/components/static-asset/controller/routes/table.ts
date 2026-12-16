@@ -1,4 +1,4 @@
-import type { BaseRestController } from '@/base/controllers';
+import type { BaseRestController } from '@/controllers';
 import { StaticAssetRouteOptionsUtility } from '../../utilities/route-options.utility';
 import {
   type IStaticAssetRoute,

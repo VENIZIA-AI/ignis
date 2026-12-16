@@ -1,5 +1,5 @@
-import { ControllerTransports } from '@/base/controllers/common/constants';
-import type { IAuthRouteConfig } from '@/base/controllers/common/types';
+import { ControllerTransports } from '@/controllers/common/constants';
+import type { IAuthRouteConfig } from '@/controllers/common/types';
 import { MetadataRegistry } from '@/helpers/inversion';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';

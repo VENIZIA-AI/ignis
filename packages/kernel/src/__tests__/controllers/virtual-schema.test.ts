@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { z } from '@hono/zod-openapi';
-import { VirtualSchema } from '@/base/controllers/factory/virtual-schema';
+import { VirtualSchema } from '@/controllers/factory/virtual-schema';
 
 const select = z.object({ id: z.number(), name: z.string() });
 const virtual = {

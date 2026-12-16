@@ -12,15 +12,15 @@ Technical reference for REST controller classes - the foundation for creating HT
 > This page covers **REST controllers** (HTTP/JSON). For gRPC controllers using ConnectRPC, see the [gRPC Controllers Reference](./grpc-controllers.md).
 
 **Files:**
-- `packages/kernel/src/base/controllers/rest/abstract.ts` - Abstract base class
-- `packages/kernel/src/base/controllers/rest/base.ts` - Concrete base class
-- `packages/kernel/src/base/controllers/common/types/` - Shared types and interfaces
-- `packages/kernel/src/base/controllers/common/constants.ts` - Transport constants and headers
-- `packages/kernel/src/base/metadata/routes/rest.ts` - Route decorators (`@api`, `@get`, `@post`, etc.)
-- `packages/kernel/src/base/metadata/routes/controller.ts` - `@controller` decorator
-- `packages/kernel/src/base/controllers/factory/controller.ts` - CRUD controller factory
-- `packages/kernel/src/base/controllers/factory/crud/readable.ts` - CRUD read verbs and `getBaseWhere`
-- `packages/kernel/src/base/components/controller/rest/rest.component.ts` - RestComponent
+- `packages/kernel/src/controllers/rest/abstract.ts` - Abstract base class
+- `packages/kernel/src/controllers/rest/base.ts` - Concrete base class
+- `packages/kernel/src/controllers/common/types/` - Shared types and interfaces
+- `packages/kernel/src/controllers/common/constants.ts` - Transport constants and headers
+- `packages/kernel/src/decorators/routes/rest.ts` - Route decorators (`@api`, `@get`, `@post`, etc.)
+- `packages/kernel/src/decorators/routes/controller.ts` - `@controller` decorator
+- `packages/kernel/src/controllers/factory/controller.ts` - CRUD controller factory
+- `packages/kernel/src/controllers/factory/crud/readable.ts` - CRUD read verbs and `getBaseWhere`
+- `packages/kernel/src/components/controller/rest/rest.component.ts` - RestComponent
 
 ## Quick Reference
 
@@ -95,7 +95,7 @@ During `registerControllers()`, the application creates a `RestComponent` for RE
 
 ## `RestComponent`
 
-**File:** `packages/kernel/src/base/components/controller/rest/rest.component.ts`
+**File:** `packages/kernel/src/components/controller/rest/rest.component.ts`
 
 The `RestComponent` is responsible for discovering, configuring, and mounting all REST controllers onto the application's root Hono router. It is automatically instantiated by `RestApplication.registerControllers()` when the REST transport is enabled.
 
@@ -525,7 +525,7 @@ type TCrudRoutes<Repository extends object = { restoreById: unknown; restoreBy: 
 
 ## Route Decorators
 
-**File:** `packages/kernel/src/base/metadata/routes/rest.ts`
+**File:** `packages/kernel/src/decorators/routes/rest.ts`
 
 ### `@controller` Decorator
 
@@ -747,7 +747,7 @@ request: {
 
 ## Standard Headers and Constants
 
-**File:** `packages/kernel/src/base/controllers/common/constants.ts`
+**File:** `packages/kernel/src/controllers/common/constants.ts`
 
 ### `RestPaths`
 
@@ -773,7 +773,7 @@ class RestPaths {
 
 `CrudControllerFactory.build` generates a CRUD controller from a repository class. The entity comes from the class's `@repository({ model })` decorator, so you name the repository once and nothing else.
 
-**File:** `packages/kernel/src/base/controllers/factory/controller.ts`
+**File:** `packages/kernel/src/controllers/factory/controller.ts`
 
 ### `static crud<Repository extends TClass<IRepository>>(opts: ICrudControllerOptions<Repository>)`
 

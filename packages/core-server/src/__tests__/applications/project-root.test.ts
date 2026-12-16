@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { ServerApplication } from '@/base/applications';
-import type { IServerApplicationConfigs } from '@/base/applications';
+import { ServerApplication } from '@/applications';
+import type { IServerApplicationConfigs } from '@/applications';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { ModuleUtility } from '@venizia/ignis-helpers';

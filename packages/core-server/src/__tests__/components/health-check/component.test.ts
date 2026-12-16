@@ -1,9 +1,9 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { api, controller } from '@/base/metadata';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { api, controller } from '@/metadata';
+import { AppErrorMiddleware } from '@/middlewares';
 import { HealthCheckComponent } from '@/components/health-check';
 import { HealthCheckBindingKeys, type IHealthCheckOptions } from '@/components/health-check/common';
 import { HealthCheckController } from '@/components/health-check/controller';

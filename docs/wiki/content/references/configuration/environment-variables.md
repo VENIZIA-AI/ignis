@@ -6,8 +6,8 @@ Complete reference of all environment variables used by the IGNIS framework, gro
 
 - [`packages/core-server/src/common/environments.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/common/environments.ts) - `EnvironmentKeys`
 - [`packages/helpers/src/modules/env/app-env.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/env/app-env.ts) - `AppEnvs`, `Environment`
-- [`packages/core-server/src/base/applications/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/applications/base.ts) - `validateEnvs()`, `registerSecrets()`, `hydrateSecrets()`
-- [`packages/core-server/src/base/applications/server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/base/applications/server.ts) - host/port resolution priority
+- [`packages/core-server/src/applications/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/applications/base.ts) - `validateEnvs()`, `registerSecrets()`, `hydrateSecrets()`
+- [`packages/core-server/src/applications/server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/applications/server.ts) - host/port resolution priority
 - [`packages/helpers/src/modules/secrets/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/secrets/common/constants.ts) - `SecretProviders`, `VaultAuthMethods`
 - [`packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts) - HashiCorp Vault helper
 
@@ -127,7 +127,7 @@ APP_ENV_SERVER_BASE_PATH=/v1/api
 
 ### Priority Order
 
-The server host/port resolution uses this priority (`packages/core-server/src/base/applications/server.ts`):
+The server host/port resolution uses this priority (`packages/core-server/src/applications/server.ts`):
 1. Explicit config passed to the application constructor
 2. `HOST`/`PORT` variables (for cloud platforms)
 3. `APP_ENV_SERVER_HOST`/`APP_ENV_SERVER_PORT` variables
@@ -464,7 +464,7 @@ MY_APP_POSTGRES_HOST=localhost
 ## Validation
 
 Empty values are **permitted by default**. On startup `validateEnvs`
-(`packages/core-server/src/base/applications/base.ts`) reads `ALLOW_EMPTY_ENV_VALUE` once. Unless
+(`packages/core-server/src/applications/base.ts`) reads `ALLOW_EMPTY_ENV_VALUE` once. Unless
 you set it to `false` or `0`, the whole check is skipped and the startup banner prints
 `Empty values: ALLOWED (default)`.
 

@@ -1,6 +1,6 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { AbstractDataSource } from '@/base/datasources';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { AbstractDataSource } from '@/datasources';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { beforeEach, describe, expect, test } from 'bun:test';

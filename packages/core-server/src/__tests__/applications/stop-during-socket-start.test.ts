@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { SocketIOBindingKeys, SocketIOComponent } from '@/components/socket-io';
 import { SocketIOBunHandler } from '@/components/socket-io/handlers';
 import { WebSocketBindingKeys, WebSocketComponent } from '@/components/websocket';

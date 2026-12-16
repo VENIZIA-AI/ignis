@@ -1,5 +1,5 @@
-import { type BaseApplication } from '@/base/applications';
-import { controller, inject } from '@/base/metadata';
+import { type BaseApplication } from '@/applications';
+import { controller, inject } from '@/metadata';
 import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import { ServerInfoBindingKeys, type IServerInfoOptions } from './common';
 import { ServerInfoController } from './controller';

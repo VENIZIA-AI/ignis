@@ -1,4 +1,4 @@
-import { ExecutionRunner } from '@/base/execution';
+import { ExecutionRunner } from '@/execution';
 import { Execution, ExecutionModes } from '@/helpers';
 import { Container, EventBus, EventHandlerTypes } from '@venizia/ignis-kernel';
 import { NetworkTcpServer, SequentialQueueHelper } from '@venizia/ignis-helpers';

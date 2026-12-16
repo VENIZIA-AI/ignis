@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Layout: [monorepo layout](/overview/monorepo-layout.md).
 
-**1314 source files across 9 packages.**
+**1311 source files across 9 packages.**
 
 ## boot  (29 source files)
 
@@ -33,16 +33,20 @@ generated:
 | `http/` | 6 |
 | `testing/` | 3 |
 
-## core-server  (246 source files)
+## core-server  (245 source files)
 
 | Subsystem | Files |
 |---|---|
 | `components/` | 195 |
-| `base/` | 38 |
+| `controllers/` | 19 |
+| `applications/` | 8 |
+| `middlewares/` | 5 |
 | `utilities/` | 4 |
+| `execution/` | 3 |
 | `testing/` | 3 |
 | `common/` | 2 |
 | `helpers/` | 2 |
+| `metadata/` | 2 |
 | `connectors/` | 1 |
 
 ## core-worker  (21 source files)
@@ -87,10 +91,24 @@ generated:
 | `modules/` | 30 |
 | `common/` | 5 |
 
-## kernel  (227 source files)
+## kernel  (225 source files)
 
 | Subsystem | Files |
 |---|---|
-| `base/` | 193 |
+| `auth/` | 56 |
+| `controllers/` | 26 |
 | `helpers/` | 22 |
+| `decorators/` | 17 |
+| `middlewares/` | 17 |
+| `repositories/` | 16 |
+| `applications/` | 15 |
 | `common/` | 8 |
+| `models/` | 8 |
+| `components/` | 7 |
+| `datasources/` | 6 |
+| `events/` | 5 |
+| `configurations/` | 4 |
+| `mixins/` | 4 |
+| `request-context/` | 4 |
+| `services/` | 4 |
+| `providers/` | 2 |

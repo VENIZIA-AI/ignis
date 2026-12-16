@@ -1,10 +1,10 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { controller } from '@/base/metadata';
+import { controller } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '@/components/request-tracker';
 import { z } from '@hono/zod-openapi';

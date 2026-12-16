@@ -124,10 +124,10 @@ instead of `core.system_error`:
 
 | Catalog | Codes | Where |
 |---|---|---|
-| `AuthenticationErrors` | `core.authentication.*` | `packages/kernel/src/base/auth/authenticate/common/errors.ts` |
-| `AuthorizationErrors` | `core.authorization.*` | `packages/kernel/src/base/auth/authorize/common/errors.ts` |
-| `RepositoryErrors` | `core.repository.*` | `packages/kernel/src/base/repositories/common/errors.ts` |
-| `RequestErrors` | `core.request.*` | `packages/kernel/src/base/middlewares/common/errors.ts` |
+| `AuthenticationErrors` | `core.authentication.*` | `packages/kernel/src/auth/authenticate/common/errors.ts` |
+| `AuthorizationErrors` | `core.authorization.*` | `packages/kernel/src/auth/authorize/common/errors.ts` |
+| `RepositoryErrors` | `core.repository.*` | `packages/kernel/src/repositories/common/errors.ts` |
+| `RequestErrors` | `core.request.*` | `packages/kernel/src/middlewares/common/errors.ts` |
 | `StaticAssetErrors` | `core.static_asset.*` | `packages/core-server/src/components/static-asset/common/errors.ts` |
 | `SearchErrors` | `core.search_engine.*` | `packages/connectors/src/search/core/common/errors.ts` |
 | `MailErrors` | `core.mail.*` | `packages/core-server/src/components/mail/common/errors.ts` |

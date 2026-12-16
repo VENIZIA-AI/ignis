@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import type { IDataSource } from '@/base/datasources';
+import type { IDataSource } from '@/datasources';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';

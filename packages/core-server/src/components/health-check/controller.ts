@@ -1,5 +1,5 @@
-import { BaseRestController, type TRouteContext } from '@/base/controllers';
-import { api, inject } from '@/base/metadata';
+import { BaseRestController, type TRouteContext } from '@/controllers';
+import { api, inject } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';

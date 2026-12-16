@@ -1,8 +1,8 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import type { IDataSourceOpening, TAnyDataSourceSchema } from '@/base/datasources';
-import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '@/base/datasources';
-import { datasource } from '@/base/metadata';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import type { IDataSourceOpening, TAnyDataSourceSchema } from '@/datasources';
+import { AbstractDataSource, DataSourceOpenModes, DataSourceRoot } from '@/datasources';
+import { datasource } from '@/decorators';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { AbstractLogger } from '@venizia/ignis-helpers';

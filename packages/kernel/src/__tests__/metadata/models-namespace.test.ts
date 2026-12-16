@@ -1,4 +1,4 @@
-import { AbstractEntity } from '@/base/models';
+import { AbstractEntity } from '@/models';
 import { AuthorizeModelFormats, MetadataRegistry } from '@/helpers/inversion';
 import { RelationBuilderRegistry } from '@/helpers/inversion/common/relation-builder.registry';
 import { HTTP } from '@venizia/ignis-helpers/common';

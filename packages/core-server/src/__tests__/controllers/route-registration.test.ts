@@ -1,13 +1,13 @@
 // Must precede the controllers import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
-import '@/base/applications';
+import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
 import { CrudControllerFactory, CrudRoutes } from '@venizia/ignis-kernel';
-import { api, controller, del, get, model, patch, post, put, repository } from '@/base/metadata';
+import { api, controller, del, get, model, patch, post, put, repository } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,

@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { HealthCheckComponent } from '@/components/health-check';
 import {
   HealthCheckBindingKeys,
@@ -7,7 +7,7 @@ import {
   type IHealthCheckOptions,
 } from '@/components/health-check/common';
 import { HealthCheckReporter } from '@/components/health-check/reporter';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { AppErrorMiddleware } from '@/middlewares';
 import { notFoundHandler } from '@venizia/ignis-kernel';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

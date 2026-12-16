@@ -63,7 +63,7 @@ No single-statement `if` without `{ }` - it removes a whole class of dangling-el
 ## Early return over nesting
 
 Guard clauses at the top of a function, not a pyramid of nested `if`. `ServerApplication.stop`
-(`packages/core-server/src/base/applications/server.ts`) bails out before touching the server instance:
+(`packages/core-server/src/applications/server.ts`) bails out before touching the server instance:
 
 ```typescript
 if (!instance) {

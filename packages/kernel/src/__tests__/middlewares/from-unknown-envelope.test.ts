@@ -1,4 +1,4 @@
-import { BaseAppErrorMiddleware, notFoundHandler } from '@/base/middlewares';
+import { BaseAppErrorMiddleware, notFoundHandler } from '@/middlewares';
 import type { ILogger, TLogLevel } from '@venizia/ignis-helpers/core';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';

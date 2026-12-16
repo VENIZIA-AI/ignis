@@ -202,7 +202,7 @@ See [Definition patterns](/references/base/models-reference#definition-patterns)
 
 **Files:**
 
-- [`packages/kernel/src/base/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/base.ts) - neutral `AbstractEntity`
+- [`packages/kernel/src/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/base.ts) - neutral `AbstractEntity`
 - [`packages/connectors/src/relational/core/models/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/base.ts) - `BaseRelationalEntity`
 - [`packages/connectors/src/relational/core/models/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/factory.ts) - `ModelFactory.defineEntity`
 - [`packages/connectors/src/relational/core/models/relations.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/models/relations.ts) - `one`, `many`

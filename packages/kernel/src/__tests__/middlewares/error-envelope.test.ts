@@ -1,4 +1,4 @@
-import { BaseAppErrorMiddleware, notFoundHandler } from '@/base/middlewares';
+import { BaseAppErrorMiddleware, notFoundHandler } from '@/middlewares';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { MessageTemplate } from '@venizia/ignis-helpers/core';

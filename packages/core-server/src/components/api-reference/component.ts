@@ -1,5 +1,5 @@
-import { type BaseApplication } from '@/base/applications';
-import { inject } from '@/base/metadata';
+import { type BaseApplication } from '@/applications';
+import { inject } from '@/metadata';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import type { Context, Next } from 'hono';

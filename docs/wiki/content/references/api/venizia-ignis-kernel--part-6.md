@@ -56,7 +56,7 @@ export declare abstract class PersistableCrudController<TEntity extends Abstract
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/crud/persistable.ts`
+Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
 
 ## `post`
 
@@ -70,7 +70,7 @@ export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `PostgresErrorCodes`
 
@@ -109,7 +109,7 @@ export declare const PostgresErrorCodes: {
 };
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/definition.ts`
+Source: `packages/kernel/src/middlewares/app-error/definition.ts`
 
 ## `PostgresErrors`
 
@@ -137,7 +137,7 @@ export declare class PostgresErrors {
 }
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/postgres-errors.ts`
+Source: `packages/kernel/src/middlewares/app-error/postgres-errors.ts`
 
 ## `put`
 
@@ -151,7 +151,7 @@ export declare const put: <RestRouteConfigType extends Omit<IAuthRouteConfig, "m
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `ReadableCrudController`
 
@@ -184,7 +184,7 @@ export declare abstract class ReadableCrudController<TEntity extends AbstractEnt
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/crud/readable.ts`
+Source: `packages/kernel/src/controllers/factory/crud/readable.ts`
 
 ## `ReadPermissionRegistry`
 
@@ -241,7 +241,7 @@ export declare class RelationTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `RepositoryErrorCodes`
 
@@ -258,7 +258,7 @@ export declare class RepositoryErrorCodes {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `RepositoryErrors`
 
@@ -279,7 +279,7 @@ export declare const RepositoryErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/repositories/common/errors.ts`
+Source: `packages/kernel/src/repositories/common/errors.ts`
 
 ## `REQUEST_ID_KEY`
 
@@ -291,7 +291,7 @@ Hono context key the request id is stamped under; not-found and app-error read t
 export declare const REQUEST_ID_KEY = "requestId";
 ```
 
-Source: `packages/kernel/src/base/middlewares/common/constants.ts`
+Source: `packages/kernel/src/middlewares/common/constants.ts`
 
 ## `RequestContextRegistry`
 
@@ -315,7 +315,7 @@ export declare class RequestContextRegistry {
 }
 ```
 
-Source: `packages/kernel/src/base/request-context/registry.ts`
+Source: `packages/kernel/src/request-context/registry.ts`
 
 ## `RequestDomainResolver`
 
@@ -339,7 +339,7 @@ export declare class RequestDomainResolver {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/providers/request-domain.ts`
+Source: `packages/kernel/src/auth/authorize/providers/request-domain.ts`
 
 ## `RequestErrors`
 
@@ -376,7 +376,7 @@ export declare const RequestErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/middlewares/common/errors.ts`
+Source: `packages/kernel/src/middlewares/common/errors.ts`
 
 ## `RequestFilterGuard`
 
@@ -431,7 +431,7 @@ export declare class RequestFilterGuard {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/request-filter-guard.ts`
+Source: `packages/kernel/src/repositories/common/request-filter-guard.ts`
 
 ## `ResponseExtras`
 
@@ -464,7 +464,7 @@ export declare class ResponseExtras {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/extras.ts`
+Source: `packages/kernel/src/controllers/rest/extras.ts`
 
 ## `ResponseFormats`
 
@@ -479,7 +479,7 @@ export declare class ResponseFormats extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `RestApplication`
 
@@ -638,7 +638,7 @@ interface IRegisterDynamicBindingsOptions<T extends IConfigurable = IConfigurabl
 }
 ```
 
-Source: `packages/kernel/src/base/applications/rest.ts`
+Source: `packages/kernel/src/applications/rest.ts`
 
 ## `RestBindingKeys`
 
@@ -653,7 +653,7 @@ export declare class RestBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/base/components/controller/rest/common/types.ts`
+Source: `packages/kernel/src/components/controller/rest/common/types.ts`
 
 ## `RestComponent`
 
@@ -673,7 +673,7 @@ export declare class RestComponent<AppEnv extends Env = Env, AppSchema extends S
 }
 ```
 
-Source: `packages/kernel/src/base/components/controller/rest/rest.component.ts`
+Source: `packages/kernel/src/components/controller/rest/rest.component.ts`
 
 ## `RestPaths`
 
@@ -690,7 +690,7 @@ export declare class RestPaths {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `RoleStatuses`
 

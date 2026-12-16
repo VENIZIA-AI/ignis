@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import type { AbstractEntity } from '@/base/models';
+import type { AbstractEntity } from '@/models';
 import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { AuthorizeModelFormats, type TAuthorizeModelFormat } from '../common/constants';

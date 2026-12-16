@@ -1,5 +1,5 @@
-import { AbstractApplication, RestApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
+import { AbstractApplication, RestApplication } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { CoreBindings } from '@/common/bindings';
 import { Container } from '@/helpers/inversion/container';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

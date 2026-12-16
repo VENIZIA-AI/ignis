@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { AuthenticateComponent } from '@/components/auth/authenticate/component';
 import { JWKSVerifierTokenService } from '@/components/auth/authenticate/services/bearer/jwks/verifier.service';
 import { JoseLoader } from '@/components/auth/authenticate/services/jose-loader';

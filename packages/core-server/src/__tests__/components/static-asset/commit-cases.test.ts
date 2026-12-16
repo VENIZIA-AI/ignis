@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetValidation, type TStaticAssetEntry } from '@/components/static-asset/common';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import type { StaticAssetUploadCommitService } from '@/components/static-asset/services';

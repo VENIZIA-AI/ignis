@@ -1,11 +1,11 @@
 import 'reflect-metadata';
 import { describe, test, expect, beforeEach } from 'bun:test';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { type IApplicationConfigs, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { BaseRestController, type TRouteContext } from '@/base/controllers';
-import { controller } from '@/base/metadata';
+import { BaseRestController, type TRouteContext } from '@/controllers';
+import { controller } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';

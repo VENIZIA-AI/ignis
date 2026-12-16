@@ -2,7 +2,7 @@
 type: Architecture
 title: gRPC errors
 description: Which thrown errors keep their code and message over RPC and which answer internal.
-resource: packages/core-server/src/base/controllers/grpc/errors.ts
+resource: packages/core-server/src/controllers/grpc/errors.ts
 tags: [architecture, grpc]
 ---
 

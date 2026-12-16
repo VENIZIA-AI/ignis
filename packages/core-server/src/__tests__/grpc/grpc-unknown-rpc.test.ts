@@ -5,8 +5,8 @@ import { describe, test } from 'bun:test';
 import type { ConnectRouter } from '@connectrpc/connect';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { GRPC, type TGrpcMethod } from '@venizia/ignis-helpers/common';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { IConnectRpcModule } from '@/base/controllers/grpc/common/types';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
 
 const buildModule = (): IConnectRpcModule => {
   const router: ConnectRouter = {

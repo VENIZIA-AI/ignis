@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import { StaticAssetMetaLinkCodes, StaticAssetTokenStages } from '@/components/static-asset/common';
 import { StaticAssetCommitTokenUtility } from '@/components/static-asset/utilities';
@@ -10,7 +10,7 @@ import type {
   TStaticAssetComponentOptions,
   TStaticAssetEntry,
 } from '@/components/static-asset/common';
-import type { IAuthorizationSpec } from '@/base';
+import type { IAuthorizationSpec } from '@venizia/ignis-kernel';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';

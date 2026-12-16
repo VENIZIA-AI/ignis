@@ -4,7 +4,7 @@ import { join } from 'node:path';
 
 // The auth seam moved to the kernel package (`base/auth`, was `components/auth`) - the leaf-import
 // discipline this guards still matters there, so the read crosses into the sibling package.
-const AUTH_ROOT = join(__dirname, '../../../../kernel/src/base/auth');
+const AUTH_ROOT = join(__dirname, '../../../../kernel/src/auth');
 
 const readSource = async (opts: { relative: string }): Promise<string> => {
   return Bun.file(join(AUTH_ROOT, opts.relative)).text();

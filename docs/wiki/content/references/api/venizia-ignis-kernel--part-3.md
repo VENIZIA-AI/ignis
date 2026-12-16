@@ -261,7 +261,7 @@ export declare class CrudControllerFactory extends BaseHelper {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/controller.ts`
+Source: `packages/kernel/src/controllers/factory/controller.ts`
 
 ## `CrudRoutes`
 
@@ -281,7 +281,7 @@ export declare class CrudRoutes {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `DATA_SOURCE_BRAND`
 
@@ -294,7 +294,7 @@ classes of a newer one, and the other way round.
 export declare const DATA_SOURCE_BRAND: unique symbol;
 ```
 
-Source: `packages/kernel/src/base/datasources/root.ts`
+Source: `packages/kernel/src/datasources/root.ts`
 
 ## `DatabaseErrorCodes`
 
@@ -318,7 +318,7 @@ export declare class DatabaseErrorCodes {
 }
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/definition.ts`
+Source: `packages/kernel/src/middlewares/app-error/definition.ts`
 
 ## `DataSourceCloseDefaults`
 
@@ -333,7 +333,7 @@ export declare class DataSourceCloseDefaults {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DataSourceDrivers`
 
@@ -356,7 +356,7 @@ export declare class DataSourceDrivers {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DataSourceOpenDefaults`
 
@@ -371,7 +371,7 @@ export declare class DataSourceOpenDefaults {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DataSourceOpenModes`
 
@@ -386,7 +386,7 @@ export declare class DataSourceOpenModes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `DefaultRequestHeadersSchema`
 
@@ -403,7 +403,7 @@ export declare const DefaultRequestHeadersSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schemas.ts`
+Source: `packages/kernel/src/controllers/common/schemas.ts`
 
 ## `del`
 
@@ -417,7 +417,7 @@ export declare const del: <RestRouteConfigType extends Omit<IAuthRouteConfig, "m
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `EmojiFaviconMiddleware`
 
@@ -434,7 +434,7 @@ export declare class EmojiFaviconMiddleware {
 }
 ```
 
-Source: `packages/kernel/src/base/middlewares/emoji-favicon/emoji-favicon.middleware.ts`
+Source: `packages/kernel/src/middlewares/emoji-favicon/emoji-favicon.middleware.ts`
 
 ## `ErrorSchema`
 
@@ -458,7 +458,7 @@ export declare const ErrorSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/models/common/schemas.ts`
+Source: `packages/kernel/src/models/common/schemas.ts`
 
 ## `EventBus`
 
@@ -542,7 +542,7 @@ export declare class EventBus<TPayloadMap extends object> extends BaseHelper {
 }
 ```
 
-Source: `packages/kernel/src/base/events/event-bus.ts`
+Source: `packages/kernel/src/events/event-bus.ts`
 
 ## `EventDispatchRetry`
 
@@ -574,7 +574,7 @@ export declare class EventDispatchRetry {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/constants.ts`
+Source: `packages/kernel/src/events/common/constants.ts`
 
 ## `EventHandlerTypes`
 
@@ -595,7 +595,7 @@ export declare class EventHandlerTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/events/common/constants.ts`
+Source: `packages/kernel/src/events/common/constants.ts`
 
 ## `extractUserRoles`
 
@@ -609,7 +609,7 @@ export declare const extractUserRoles: (opts: {
 }) => string[];
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/providers/user-roles.ts`
+Source: `packages/kernel/src/auth/authorize/providers/user-roles.ts`
 
 ## `FieldsSchema`
 
@@ -621,7 +621,7 @@ Selected fields: an array of names to include, or a name-to-boolean map.
 export declare const FieldsSchema: z.ZodOptional<z.ZodUnion<[z.ZodRecord<z.ZodString, z.ZodBoolean>, z.ZodArray<z.ZodString>]>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `FilterQuerySchema`
 
@@ -664,7 +664,7 @@ export declare const FilterQuerySchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `FilterSchema`
 
@@ -698,7 +698,7 @@ export declare const FilterSchema: z.ZodOptional<z.ZodUnion<readonly [z.ZodObjec
 }, z.core.$strict>>]>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `findResponseHeaders`
 
@@ -710,7 +710,7 @@ OpenAPI response headers of a list route: `commonResponseHeaders` plus `Content-
 export declare const findResponseHeaders: TResponseHeaders;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `get`
 
@@ -724,7 +724,7 @@ export declare const get: <RestRouteConfigType extends Omit<IAuthRouteConfig, "m
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `GrantBuilder`
 
@@ -804,7 +804,7 @@ export declare class GrantBuilder extends BaseHelper {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/grant.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/grant.builder.ts`
 
 ## `IApplication`
 
@@ -823,7 +823,7 @@ export interface IApplication<AppEnv extends Env = Env, AppSchema extends Schema
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IApplicationConfigs`
 
@@ -903,7 +903,7 @@ export interface IApplicationConfigs {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IApplicationInfo`
 
@@ -925,7 +925,7 @@ export interface IApplicationInfo {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IArtifactRegistrationMixin`
 
@@ -939,7 +939,7 @@ export interface IArtifactRegistrationMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IArtifactTypeDefinition`
 
@@ -973,7 +973,7 @@ export interface IAuthenticateOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/options.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/options.ts`
 
 ## `IAuthenticationStrategy`
 
@@ -988,7 +988,7 @@ export interface IAuthenticationStrategy<E extends Env = Env> {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/strategy.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/strategy.ts`
 
 ## `IAuthorizationDomainSource`
 
@@ -1004,4 +1004,4 @@ export interface IAuthorizationDomainSource {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/types/request.ts`
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`

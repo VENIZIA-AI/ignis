@@ -16,7 +16,7 @@ import type {
   IRpcMetadata,
 } from '@venizia/ignis-kernel';
 import type { TContext } from '@venizia/ignis-kernel';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
+import { BaseGrpcController } from '@/controllers/grpc/base';
 import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */

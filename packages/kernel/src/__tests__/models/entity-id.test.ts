@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { ModelUtility } from '@/base/models/common';
-import type { TEntityId } from '@/base/models/common';
+import { ModelUtility } from '@/models/common';
+import type { TEntityId } from '@/models/common';
 
 describe('TEntityId', () => {
   test('a plain string does not assign - the reason the type exists', () => {

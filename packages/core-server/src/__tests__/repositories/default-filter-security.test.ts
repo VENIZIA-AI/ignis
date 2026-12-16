@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { pgTable, serial, varchar, boolean } from 'drizzle-orm/pg-core';
 
-import { model, repository } from '@/base/metadata';
+import { model, repository } from '@/metadata';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,

@@ -2,19 +2,16 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import type { ILogger, TLogLevel } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { Authentication } from '@/base/auth/authenticate/common/constants';
-import type { IAuthUser } from '@/base/auth/authenticate/common/types';
+import { Authentication } from '@/auth/authenticate/common/constants';
+import type { IAuthUser } from '@/auth/authenticate/common/types';
 import {
   AuthorizationDecisions,
   AuthorizationEnforcerTypes,
   type TAuthorizationDecision,
-} from '@/base/auth/authorize/common/constants';
-import type {
-  IAuthorizationEnforcer,
-  IAuthorizationSpec,
-} from '@/base/auth/authorize/common/types';
-import { AuthorizationEnforcerRegistry } from '@/base/auth/authorize/enforcers/enforcer-registry';
-import { AuthorizationProvider } from '@/base/auth/authorize/providers/authorization.provider';
+} from '@/auth/authorize/common/constants';
+import type { IAuthorizationEnforcer, IAuthorizationSpec } from '@/auth/authorize/common/types';
+import { AuthorizationEnforcerRegistry } from '@/auth/authorize/enforcers/enforcer-registry';
+import { AuthorizationProvider } from '@/auth/authorize/providers/authorization.provider';
 import { Container } from '@/helpers/inversion/container';
 
 type TTestRule = { action: string; resource: string; effect: 'allow' | 'deny' };

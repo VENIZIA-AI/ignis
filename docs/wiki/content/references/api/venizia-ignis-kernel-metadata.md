@@ -68,7 +68,7 @@ export declare class ArtifactBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/base/metadata/artifact-keys.ts`
+Source: `packages/kernel/src/decorators/artifact-keys.ts`
 
 ## `ArtifactGroup`
 
@@ -140,7 +140,7 @@ type TGroupResolver = (opts: {
 }) => Promise<IArtifactIndex>;
 ```
 
-Source: `packages/kernel/src/base/applications/artifact-group.ts`
+Source: `packages/kernel/src/applications/artifact-group.ts`
 
 ## `ArtifactNamespaces`
 
@@ -322,7 +322,7 @@ class AuditComponent extends BaseComponent {
 export declare const component: <ApplicationType = unknown>(opts?: IArtifactRegistrationOptions<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `configuration`
 
@@ -345,7 +345,7 @@ class IndexConfiguration extends BaseConfiguration {}
 export declare const configuration: <ApplicationType = unknown>(opts?: IArtifactRegistrationOptions<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `ControllerRegistry`
 
@@ -396,7 +396,7 @@ class AppDataSource extends BasePostgresDataSource<{ connectionString: string }>
 export declare const datasource: (metadata?: IDataSourceMetadata) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/persistents/datasource.ts`
+Source: `packages/kernel/src/decorators/persistents/datasource.ts`
 
 ## `DatasourceRegistry`
 
@@ -520,7 +520,7 @@ export interface IArtifactGroup extends Partial<Record<keyof IArtifactIndex, nev
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
+Source: `packages/kernel/src/applications/common/types/artifacts.ts`
 
 ## `IArtifactIndex`
 
@@ -541,7 +541,7 @@ export interface IArtifactIndex {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/artifacts.ts`
+Source: `packages/kernel/src/applications/common/types/artifacts.ts`
 
 ## `IArtifactMetadata`
 
@@ -597,7 +597,7 @@ Source: `packages/kernel/src/helpers/inversion/common/types/artifact.ts`
 export declare const inject: (opts: TInjectOptions) => (target: object, propertyName: string | symbol | undefined, parameterIndex?: number) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectors.ts`
+Source: `packages/kernel/src/decorators/injectors.ts`
 
 ## `injectable`
 
@@ -609,7 +609,7 @@ The root stereotype: marks a class as an artifact the application registers, wit
 export declare const injectable: <ApplicationType = unknown>(opts: IArtifactMetadata<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `InjectableUtility`
 
@@ -626,7 +626,7 @@ export declare class InjectableUtility {
 }
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `MetadataRegistry`
 
@@ -679,7 +679,7 @@ class Note extends ModelFactory.defineEntity({ table: noteTable }) {}
 export declare const model: (input?: IModelMetadata) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/persistents/model.ts`
+Source: `packages/kernel/src/decorators/persistents/model.ts`
 
 ## `ModelRegistry`
 
@@ -759,7 +759,7 @@ export declare const provide: (opts: {
 }) => MethodDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `repository`
 
@@ -782,7 +782,7 @@ class NoteRepository extends DefaultCRUDRepository<typeof noteTable> {}
 export declare const repository: <Model extends AbstractEntity = AbstractEntity, DataSource extends IDataSource = IDataSource>(metadata?: TRepositoryMetadata<Model, DataSource>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/persistents/repository/index.ts`
+Source: `packages/kernel/src/decorators/persistents/repository/index.ts`
 
 ## `RepositoryRegistry`
 
@@ -881,7 +881,7 @@ class MailService extends BaseService {
 export declare const service: <ApplicationType = unknown>(opts?: IArtifactRegistrationOptions<ApplicationType>) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/injectable.ts`
+Source: `packages/kernel/src/decorators/injectable.ts`
 
 ## `TBindingNamespace`
 
@@ -919,7 +919,7 @@ export type TMixinOpts<Options extends object = {}> = {
 };
 ```
 
-Source: `packages/kernel/src/base/mixins/common/options.ts`
+Source: `packages/kernel/src/mixins/common/options.ts`
 
 ## `TOptionsOf`
 
@@ -931,7 +931,7 @@ The options a class declares, read from its `IConfigurable`; `component()` and `
 export type TOptionsOf<Base> = Base extends IConfigurable<infer Options> ? Options : never;
 ```
 
-Source: `packages/kernel/src/base/mixins/common/options.ts`
+Source: `packages/kernel/src/mixins/common/options.ts`
 
 ## Re-exported
 

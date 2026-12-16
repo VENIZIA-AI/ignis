@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RestApplication } from '@venizia/ignis-kernel';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 
 describe('DI registration helpers live on the kernel layer', () => {
   test('RestApplication owns the framework-neutral registration methods', () => {

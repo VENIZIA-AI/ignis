@@ -184,7 +184,7 @@ export declare abstract class AbstractGrpcController<RouteEnv extends Env = Env,
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/abstract.ts`
+Source: `packages/core-server/src/controllers/grpc/abstract.ts`
 
 ## `AbstractJWKSTokenService`
 
@@ -659,7 +659,7 @@ export declare abstract class BaseApplication extends ServerApplication implemen
 }
 ```
 
-Source: `packages/core-server/src/base/applications/base.ts`
+Source: `packages/core-server/src/applications/base.ts`
 
 ## `BaseFilteredAdapter`
 
@@ -719,7 +719,7 @@ export declare abstract class BaseGrpcController<RouteEnv extends Env = Env, Rou
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/base.ts`
+Source: `packages/core-server/src/controllers/grpc/base.ts`
 
 ## `BaseRoleManager`
 
@@ -829,7 +829,7 @@ export declare class BunRuntimeGuard {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/server.ts`
+Source: `packages/core-server/src/applications/server.ts`
 
 ## `CASBIN_RBAC_DOMAIN_SCOPED_MODEL`
 

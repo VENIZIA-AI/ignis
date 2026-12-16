@@ -2,7 +2,7 @@
 type: Architecture
 title: Authentication
 description: How the AuthenticateComponent wires its jwt, basic and service branches, how strategies are registered and resolved, and what a request actually goes through to become an authenticated caller.
-resource: packages/kernel/src/base/auth/authenticate
+resource: packages/kernel/src/auth/authenticate
 tags: [architecture, authentication, jwt, jwks, basic, service-assertion, components]
 ---
 
@@ -21,7 +21,7 @@ Authentication in IGNIS is a component plus a strategy registry plus a Hono midd
 
 ## Where the code lives
 
-The tree is split across two packages. The seam lives in `@venizia/ignis-kernel` at `packages/kernel/src/base/auth/authenticate`: all of `common` (`Authentication`, `AuthenticationModes`, `JOSEStandards`, `JWKSModes`, `AuthenticateBindingKeys`, `IAuthenticationStrategy`, `IAuthUser`, `AuthenticationErrors`, `AuthenticationFieldCodecs`, `ServiceAssertion`), `AuthenticationProvider`, the `authenticate()` middleware, and `AuthenticationStrategyRegistry` over `AbstractAuthRegistry` (`packages/kernel/src/base/auth/base`). The Hono context variable declarations and the sign-in / sign-up / change-password request schemas moved with it.
+The tree is split across two packages. The seam lives in `@venizia/ignis-kernel` at `packages/kernel/src/auth/authenticate`: all of `common` (`Authentication`, `AuthenticationModes`, `JOSEStandards`, `JWKSModes`, `AuthenticateBindingKeys`, `IAuthenticationStrategy`, `IAuthUser`, `AuthenticationErrors`, `AuthenticationFieldCodecs`, `ServiceAssertion`), `AuthenticationProvider`, the `authenticate()` middleware, and `AuthenticationStrategyRegistry` over `AbstractAuthRegistry` (`packages/kernel/src/auth/base`). The Hono context variable declarations and the sign-in / sign-up / change-password request schemas moved with it.
 
 The concrete half stays in core at `packages/core-server/src/components/auth/authenticate`: `AuthenticateComponent`, the token services (`BasicTokenService`, `JWSTokenService`, `JWKSIssuerTokenService`, `JWKSVerifierTokenService`), the service assertion pair under `services/service` (`ServiceAssertionSignerService`, `ServiceAssertionVerifierService`), the shipped strategies and the generated controllers. Core's barrels re-export the kernel barrel, so `@/components/auth` and the `@venizia/ignis` root entrypoint still resolve every moved symbol. Unqualified paths below are core-relative.
 

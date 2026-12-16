@@ -1,6 +1,6 @@
-import { model } from '@/base/metadata';
-import { ModelMetadataUtility } from '@/base/metadata/model-metadata';
-import { AbstractEntity, ModelTypes } from '@/base/models';
+import { model } from '@/decorators';
+import { ModelMetadataUtility } from '@/decorators/model-metadata';
+import { AbstractEntity, ModelTypes } from '@/models';
 import { MetadataRegistry } from '@/helpers/inversion';
 import type { IModelMetadata } from '@/helpers/inversion';
 import { afterEach, describe, expect, test } from 'bun:test';

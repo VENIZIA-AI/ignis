@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetComponent } from '@/components/static-asset';
 import {
   StaticAssetBindingKeys,

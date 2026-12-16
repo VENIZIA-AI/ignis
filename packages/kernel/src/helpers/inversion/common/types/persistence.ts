@@ -1,15 +1,11 @@
-import type {
-  IDataSource,
-  IDataSourceOpenOptions,
-  TDataSourceDriverClass,
-} from '@/base/datasources';
-import type { AbstractEntity } from '@/base/models';
+import type { IDataSource, IDataSourceOpenOptions, TDataSourceDriverClass } from '@/datasources';
+import type { AbstractEntity } from '@/models';
 import type {
   IRepository,
   RepositoryTypes,
   TRepositoryOperationScope,
   TRepositoryType,
-} from '@/base/repositories';
+} from '@/repositories';
 import type { TClass, TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type { IArtifactRegistrationOptions, TDecoratorTarget } from './artifact';
 

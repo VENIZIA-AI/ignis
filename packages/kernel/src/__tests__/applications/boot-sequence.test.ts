@@ -1,13 +1,13 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes } from '@/helpers/inversion';
-import { BaseComponent } from '@/base/components';
+import { BaseComponent } from '@/components';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';
-import { BootSequence, BootSteps } from '@/base/applications/boot-sequence';
-import type { IBootSequenceStep } from '@/base/applications/boot-sequence';
+import { BootSequence, BootSteps } from '@/applications/boot-sequence';
+import type { IBootSequenceStep } from '@/applications/boot-sequence';
 import { RecordingLogger } from '../support/recording-logger';
 import { BindingKeys } from '@/helpers/inversion';
 

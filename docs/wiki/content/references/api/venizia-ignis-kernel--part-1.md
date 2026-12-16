@@ -56,7 +56,7 @@ export declare abstract class AbstractApplication extends Container {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/abstract.ts`
+Source: `packages/kernel/src/applications/abstract.ts`
 
 ## `AbstractAuthRegistry`
 
@@ -97,7 +97,7 @@ export declare abstract class AbstractAuthRegistry<TItem> extends BaseHelper {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/base/abstract-auth-registry.ts`
+Source: `packages/kernel/src/auth/registry.ts`
 
 ## `AbstractCrudController`
 
@@ -149,7 +149,7 @@ type TBulkWhereResolution<WhereType> = {
 };
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/crud/abstract.ts`
+Source: `packages/kernel/src/controllers/factory/crud/abstract.ts`
 
 ## `AbstractRestController`
 
@@ -209,7 +209,7 @@ export declare abstract class AbstractRestController<RouteEnv extends Env = Env,
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/abstract.ts`
+Source: `packages/kernel/src/controllers/rest/abstract.ts`
 
 ## `AnyObjectSchema`
 
@@ -221,7 +221,7 @@ Zod schema of an object with any keys; the fallback response schema when a route
 export declare const AnyObjectSchema: z.ZodObject<{}, z.core.$catchall<z.ZodAny>>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schema-builders.ts`
+Source: `packages/kernel/src/controllers/common/schema-builders.ts`
 
 ## `api`
 
@@ -235,7 +235,7 @@ export declare const api: <RestRouteConfigType extends IAuthRouteConfig>(opts: {
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
 
 ## `ArtifactIndexFields`
 
@@ -254,7 +254,7 @@ export declare class ArtifactIndexFields extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/constants.ts`
+Source: `packages/kernel/src/applications/common/constants.ts`
 
 ## `authenticate`
 
@@ -269,7 +269,7 @@ export declare const authenticate: (opts: {
 }) => import("hono").MiddlewareHandler<Env>;
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/middlewares/authenticate.middleware.ts`
+Source: `packages/kernel/src/auth/authenticate/middlewares/authenticate.middleware.ts`
 
 ## `AuthenticateBindingKeys`
 
@@ -298,7 +298,7 @@ export declare class AuthenticateBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/keys.ts`
+Source: `packages/kernel/src/auth/authenticate/common/keys.ts`
 
 ## `AuthenticateStrategy`
 
@@ -314,7 +314,7 @@ export declare class AuthenticateStrategy extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `Authentication`
 
@@ -336,7 +336,7 @@ export declare class Authentication {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `AuthenticationErrors`
 
@@ -470,7 +470,7 @@ export declare const AuthenticationErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/errors.ts`
+Source: `packages/kernel/src/auth/authenticate/common/errors.ts`
 
 ## `AuthenticationFieldCodecs`
 
@@ -490,7 +490,7 @@ export declare class AuthenticationFieldCodecs {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/codecs.ts`
+Source: `packages/kernel/src/auth/authenticate/common/codecs.ts`
 
 ## `AuthenticationModes`
 
@@ -505,7 +505,7 @@ export declare class AuthenticationModes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `AuthenticationProvider`
 
@@ -528,7 +528,7 @@ export declare class AuthenticationProvider<RouteEnv extends Env = Env> extends 
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/providers/authentication.provider.ts`
+Source: `packages/kernel/src/auth/authenticate/providers/authentication.provider.ts`
 
 ## `AuthenticationStrategyRegistry`
 
@@ -590,7 +590,7 @@ export declare class AuthenticationStrategyRegistry extends AbstractAuthRegistry
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/strategies/strategy-registry.ts`
+Source: `packages/kernel/src/auth/authenticate/strategies/strategy-registry.ts`
 
 ## `AuthenticationTokenTypes`
 
@@ -606,7 +606,7 @@ export declare class AuthenticationTokenTypes {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/authentication.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/authentication.ts`
 
 ## `Authorization`
 
@@ -624,7 +624,7 @@ export declare class Authorization {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationActions`
 
@@ -652,7 +652,7 @@ export declare class AuthorizationActions {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationDecisions`
 
@@ -671,7 +671,7 @@ export declare class AuthorizationDecisions extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationDomainScopes`
 
@@ -688,7 +688,7 @@ export declare class AuthorizationDomainScopes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationDomainSources`
 
@@ -705,7 +705,7 @@ export declare class AuthorizationDomainSources extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationEnforcerRegistry`
 
@@ -778,7 +778,7 @@ export declare class AuthorizationEnforcerRegistry extends AbstractAuthRegistry<
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/enforcers/enforcer-registry.ts`
+Source: `packages/kernel/src/auth/authorize/enforcers/enforcer-registry.ts`
 
 ## `AuthorizationEnforcerTypes`
 
@@ -793,7 +793,7 @@ export declare class AuthorizationEnforcerTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `AuthorizationErrors`
 
@@ -856,7 +856,7 @@ export declare const AuthorizationErrors: {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/errors.ts`
+Source: `packages/kernel/src/auth/authorize/common/errors.ts`
 
 ## `AuthorizationPermissionBuilder`
 
@@ -942,7 +942,7 @@ export declare class AuthorizationPermissionBuilder {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/permission.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/permission.builder.ts`
 
 ## `AuthorizationPolicyBuilder`
 
@@ -1134,4 +1134,4 @@ type TBuilderCustomGrantRow = Omit<TBuilderGrantRow, 'action'> & {
 };
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/builders/policy.builder.ts`
+Source: `packages/kernel/src/auth/authorize/builders/policy.builder.ts`

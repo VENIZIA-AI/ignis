@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
-import { controller } from '@/base/metadata';
+import { BaseApplication } from '@/applications';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
+import { controller } from '@/metadata';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import { RequestTrackerComponent } from '@/components/request-tracker';
 import { z } from '@hono/zod-openapi';

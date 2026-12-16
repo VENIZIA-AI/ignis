@@ -1,6 +1,6 @@
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { CorsUtility } from '@/base/applications/cors';
-import { RestApplication } from '@/base/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { CorsUtility } from '@/applications/cors';
+import { RestApplication } from '@/applications/rest';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 

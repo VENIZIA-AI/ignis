@@ -82,6 +82,6 @@ Details:
 
 **Files:**
 
-- [`packages/kernel/src/base/controllers/common/schema-builders.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/common/schema-builders.ts)
-- [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
-- [`packages/kernel/src/base/models/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/utilities.ts)
+- [`packages/kernel/src/controllers/common/schema-builders.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/common/schema-builders.ts)
+- [`packages/kernel/src/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/schemas.ts)
+- [`packages/kernel/src/models/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/utilities.ts)

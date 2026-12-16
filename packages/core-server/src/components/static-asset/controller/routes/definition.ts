@@ -1,4 +1,4 @@
-import type { IAuthRouteConfig } from '@/base';
+import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';

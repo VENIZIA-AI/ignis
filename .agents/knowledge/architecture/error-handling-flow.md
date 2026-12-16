@@ -2,7 +2,7 @@
 type: Architecture
 title: Error handling flow
 description: How an error travels from a throw site to an HTTP response, and what the production sanitization boundary suppresses.
-resource: packages/kernel/src/base/middlewares/app-error
+resource: packages/kernel/src/middlewares/app-error
 tags: [architecture, errors, middleware, security, isomorphic]
 ---
 
@@ -90,7 +90,7 @@ reaches the caller as a bogus 503. The error middleware uses the same test inlin
 
 ## Where the handler lives: one class, two options
 
-`BaseAppErrorMiddleware` (`packages/kernel/src/base/middlewares/app-error`) carries the whole
+`BaseAppErrorMiddleware` (`packages/kernel/src/middlewares/app-error`) carries the whole
 classification, logging and response-building path. It reads no node builtin and no `process`, so a
 Worker runs it unchanged. The two reads that need a host are constructor OPTIONS:
 

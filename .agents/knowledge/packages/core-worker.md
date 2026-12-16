@@ -240,7 +240,7 @@ is for.
   `lib.webworker` on every **consumer**.
 - **`WorkerApplication` inherits `initialize()` from the kernel, and a browser gets the phase order
   for free.** `AbstractApplication` declares it abstract, but `RestApplication` implements it
-  (`packages/kernel/src/base/applications/rest.ts`) as one line handing `getBootSequence()` to
+  (`packages/kernel/src/applications/rest.ts`) as one line handing `getBootSequence()` to
   `runBootSequence()`; `startServing()` calls it. The ten kernel steps run: `staticConfigure`,
   `registerArtifacts`, `preConfigure`, `registerConfigurations`, `registerDataSources`,
   `registerComponents`, `registerContributedDataSources`, `registerControllers`, `postConfigure`,

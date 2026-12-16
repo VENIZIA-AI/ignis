@@ -1,4 +1,4 @@
-import { ExecutionRunner } from '@/base/execution';
+import { ExecutionRunner } from '@/execution';
 import { Execution, ExecutionModes } from '@/helpers';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import { describe, expect, test } from 'bun:test';

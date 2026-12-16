@@ -1,5 +1,5 @@
-import { Injection } from '@/base/controllers/factory/injection';
-import type { TInjected, TInjectMap } from '@/base/controllers/factory/injection';
+import { Injection } from '@/controllers/factory/injection';
+import type { TInjected, TInjectMap } from '@/controllers/factory/injection';
 import { Container, MetadataRegistry } from '@/helpers/inversion';
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import type { ILogger } from '@venizia/ignis-helpers/core';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
+import { RequestSpyMiddleware } from '@/middlewares/request-spy/request-spy.middleware';
 
 /**
  * The spy never drains a body it does not own, in any environment. A handler that streams

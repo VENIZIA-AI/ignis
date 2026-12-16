@@ -2,7 +2,7 @@
 type: Architecture
 title: Artifact registration
 description: How a decorated class becomes a container binding - stereotype metadata, the generated index, configs.artifacts, and the registerArtifacts boot step.
-resource: packages/kernel/src/base/applications/rest.ts
+resource: packages/kernel/src/applications/rest.ts
 tags: [architecture, artifacts, registration, decorators, boot]
 ---
 
@@ -33,7 +33,7 @@ object as `configs.artifacts`. The `registerArtifacts` boot step - between `stat
 ## Stereotypes
 
 `@injectable({ type, ...IArtifactRegistrationOptions })` is the root
-(`packages/kernel/src/base/metadata/injectable.ts`); it refuses a `type` outside
+(`packages/kernel/src/decorators/injectable.ts`); it refuses a `type` outside
 `ArtifactTypes.isValid()` at decoration time. `@service`, `@component` and `@configuration` are
 thin calls to it. `@controller`, `@repository`, `@datasource` and `@model` call
 `injectable({ type, ...InjectableUtility.pickRegistrationOptions({ metadata }) })(target)` first, then their own

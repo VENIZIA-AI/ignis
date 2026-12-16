@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { ZodErrorHandler } from '@/base/middlewares/app-error/zod.handler';
+import { ZodErrorHandler } from '@/middlewares/app-error/zod.handler';
 
 /** In production a validation response carries the list of issues and nothing else about the error. */
 const format = (opts: { message: string; isProduction: boolean }) => {

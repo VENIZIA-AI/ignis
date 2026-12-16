@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetComponent } from '@/components/static-asset';
 import {
   StaticAssetBindingKeys,

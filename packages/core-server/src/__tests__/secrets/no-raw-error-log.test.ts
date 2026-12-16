@@ -1,4 +1,4 @@
-import { BaseApplication } from '@/base/applications/base';
+import { BaseApplication } from '@/applications/base';
 import {
   AbstractSecretsHelper,
   SecretProviders,

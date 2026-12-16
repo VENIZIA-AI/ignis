@@ -333,13 +333,13 @@ describe('barrel purity', () => {
     // `base/datasources` lives in the kernel package - the invariant (datasource abstractions
     // never mention the typesense connector) belongs there, not in this package.
     const rootIndex = await Bun.file('src/index.ts').text();
-    const datasourcesIndex = await Bun.file('../kernel/src/base/datasources/index.ts').text();
+    const datasourcesIndex = await Bun.file('../kernel/src/datasources/index.ts').text();
 
     expect(rootIndex).not.toContain('typesense');
     expect(datasourcesIndex).not.toContain('typesense');
   });
 
-  test('src/index.ts and the kernel base tree never import the typesense connector', async () => {
+  test('src/index.ts and the kernel source tree never import the typesense connector', async () => {
     // typesense is optional - only src/search/typesense/ and its sub-path consumers may reference
     // it; neutral code (the root barrel, the kernel's base tree) must never import it, even
     // transitively. This package has no local base tree of its own - that concept lives entirely
@@ -347,7 +347,7 @@ describe('barrel purity', () => {
     const rootIndex = await Bun.file('src/index.ts').text();
     expect(rootIndex).not.toContain('search/typesense');
 
-    const tsFiles = listTsFiles('../kernel/src/base');
+    const tsFiles = listTsFiles('../kernel/src');
 
     for (const file of tsFiles) {
       const content = await Bun.file(file).text();
@@ -355,7 +355,7 @@ describe('barrel purity', () => {
     }
   });
 
-  test('the kernel base tree has zero search-named folders (T3: search dissolved into search/typesense)', () => {
+  test('the kernel source tree has zero search-named folders (T3: search dissolved into search/typesense)', () => {
     // This package has no local base tree of its own - see the two tests above - so the
     // invariant now guards the sibling kernel package: its base tree must never regrow a
     // `search`-named folder, which is the exact naming collision this migration exists to avoid.
@@ -381,6 +381,6 @@ describe('barrel purity', () => {
       return false;
     };
 
-    expect(hasSearchFolder('../kernel/src/base')).toBe(false);
+    expect(hasSearchFolder('../kernel/src')).toBe(false);
   });
 });

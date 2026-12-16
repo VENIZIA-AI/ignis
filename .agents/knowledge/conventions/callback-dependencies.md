@@ -2,7 +2,7 @@
 type: Convention
 title: Callback dependencies
 description: A callback that runs on a request declares inject and receives injected; it never looks things up in the container.
-resource: packages/kernel/src/base/controllers/factory/injection.ts
+resource: packages/kernel/src/controllers/factory/injection.ts
 tags: [conventions, di, callbacks]
 ---
 
@@ -29,7 +29,7 @@ SearchControllerFactory.build({
 ```
 
 - **`inject` is `Record<string, TClass<object>>`; `injected` is `TInjected<Inject>`** (`Injection`,
-  `packages/kernel/src/base/controllers/factory/injection.ts`). `Injection.register` writes the constructor
+  `packages/kernel/src/controllers/factory/injection.ts`). `Injection.register` writes the constructor
   metadata after the repository; `Injection.collect` zips the names to the instances.
 - **Resolved once, at boot.** A class that is not registered fails the boot, not a request.
 - **Classes only.** A key-bound or optional dependency is out of scope.

@@ -10,14 +10,14 @@ lastUpdated: 2026-06-14
 IGNIS provides built-in middleware functions and a provider-based middleware class for handling common HTTP concerns: error handling, request logging, 404 responses, and favicon serving. These are registered automatically by `BaseApplication` during startup - you do not import or wire them manually.
 
 **Files:**
-- `packages/core-server/src/base/middlewares/app-error/app-error.middleware.ts`
-- `packages/kernel/src/base/middlewares/app-error/app-error.middleware.ts`
-- `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`
-- `packages/core-server/src/base/middlewares/request-spy/request-spy.middleware.ts`
-- `packages/kernel/src/base/middlewares/emoji-favicon/emoji-favicon.middleware.ts`
-- `packages/kernel/src/base/middlewares/form-body/form-body.middleware.ts`
-- `packages/kernel/src/base/applications/rest.ts`
-- `packages/kernel/src/base/middlewares/common/errors.ts`
+- `packages/core-server/src/middlewares/app-error/app-error.middleware.ts`
+- `packages/kernel/src/middlewares/app-error/app-error.middleware.ts`
+- `packages/kernel/src/middlewares/not-found/not-found.middleware.ts`
+- `packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts`
+- `packages/kernel/src/middlewares/emoji-favicon/emoji-favicon.middleware.ts`
+- `packages/kernel/src/middlewares/form-body/form-body.middleware.ts`
+- `packages/kernel/src/applications/rest.ts`
+- `packages/kernel/src/middlewares/common/errors.ts`
 
 ## Prerequisites
 

@@ -1,8 +1,8 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs } from '@/base/applications';
+import { BaseApplication } from '@/applications';
+import type { IApplicationConfigs } from '@/applications';
 import { ApplicationBootAssertion } from '@/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {

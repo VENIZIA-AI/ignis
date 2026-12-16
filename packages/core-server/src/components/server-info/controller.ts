@@ -1,4 +1,4 @@
-import { BaseRestController } from '@/base/controllers';
+import { BaseRestController } from '@/controllers';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';

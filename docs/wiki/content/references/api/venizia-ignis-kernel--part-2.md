@@ -82,7 +82,7 @@ export declare class AuthorizationPolicyVariants {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `AuthorizationProvider`
 
@@ -100,7 +100,7 @@ export declare class AuthorizationProvider extends BaseHelper implements IProvid
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/providers/authorization.provider.ts`
+Source: `packages/kernel/src/auth/authorize/providers/authorization.provider.ts`
 
 ## `AuthorizationRole`
 
@@ -144,7 +144,7 @@ export declare class AuthorizationRole implements IAuthorizationRole {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/models/authorization-role.model.ts`
+Source: `packages/kernel/src/auth/authorize/models/authorization-role.model.ts`
 
 ## `AuthorizationRoles`
 
@@ -164,7 +164,7 @@ export declare class AuthorizationRoles {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/authorization.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/authorization.ts`
 
 ## `authorize`
 
@@ -179,7 +179,7 @@ export declare const authorize: (opts: {
 }) => import("hono").MiddlewareHandler;
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/middlewares/authorize.middleware.ts`
+Source: `packages/kernel/src/auth/authorize/middlewares/authorize.middleware.ts`
 
 ## `AuthorizeBindingKeys`
 
@@ -196,7 +196,7 @@ export declare class AuthorizeBindingKeys {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/binding-keys.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/binding-keys.ts`
 
 ## `AuthorizeModelFormats`
 
@@ -318,7 +318,7 @@ type TErrorLogUrlReader = (opts: {
 }) => string;
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/app-error.middleware.ts`
+Source: `packages/kernel/src/middlewares/app-error/app-error.middleware.ts`
 
 ## `BaseComponent`
 
@@ -355,7 +355,7 @@ type TInitDefault = {
 };
 ```
 
-Source: `packages/kernel/src/base/components/base.ts`
+Source: `packages/kernel/src/components/base.ts`
 
 ## `BaseConfiguration`
 
@@ -376,7 +376,7 @@ export declare abstract class BaseConfiguration<ConfigurableOptions extends obje
 }
 ```
 
-Source: `packages/kernel/src/base/configurations/base.ts`
+Source: `packages/kernel/src/configurations/base.ts`
 
 ## `BaseProvider`
 
@@ -390,7 +390,7 @@ export declare abstract class BaseProvider<T> extends BaseHelper implements IPro
 }
 ```
 
-Source: `packages/kernel/src/base/providers/base.ts`
+Source: `packages/kernel/src/providers/base.ts`
 
 ## `BaseRestController`
 
@@ -529,7 +529,7 @@ export declare abstract class BaseRestController<RouteEnv extends Env = Env, Rou
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/base.ts`
+Source: `packages/kernel/src/controllers/rest/base.ts`
 
 ## `BaseService`
 
@@ -546,7 +546,7 @@ export declare abstract class BaseService extends BaseHelper implements IService
 }
 ```
 
-Source: `packages/kernel/src/base/services/base.ts`
+Source: `packages/kernel/src/services/base.ts`
 
 ## `bidiStream`
 
@@ -560,7 +560,7 @@ export declare const bidiStream: <RpcRouteConfigType extends Omit<IRpcMetadata, 
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `BigIntIdType`
 
@@ -572,7 +572,7 @@ Bigint entity id.
 export type BigIntIdType = bigint;
 ```
 
-Source: `packages/kernel/src/base/models/common/types/id.ts`
+Source: `packages/kernel/src/models/common/types/id.ts`
 
 ## `BodyLimits`
 
@@ -615,7 +615,7 @@ export declare class BodyLimits {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/body-limit.ts`
+Source: `packages/kernel/src/applications/body-limit.ts`
 
 ## `BootSequence`
 
@@ -635,7 +635,7 @@ export declare class BootSequence {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/boot-sequence.ts`
+Source: `packages/kernel/src/applications/boot-sequence.ts`
 
 ## `BootSteps`
 
@@ -659,7 +659,7 @@ export declare class BootSteps extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/boot-sequence.ts`
+Source: `packages/kernel/src/applications/boot-sequence.ts`
 
 ## `CasbinDomainMatchingFunctions`
 
@@ -682,7 +682,7 @@ export declare class CasbinDomainMatchingFunctions extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `CasbinEnforcerCachedDrivers`
 
@@ -696,7 +696,7 @@ export declare class CasbinEnforcerCachedDrivers extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `CasbinEnforcerModelDrivers`
 
@@ -711,7 +711,7 @@ export declare class CasbinEnforcerModelDrivers extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `CasbinRuleVariants`
 
@@ -737,7 +737,7 @@ export declare class CasbinRuleVariants {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authorize/common/constants/enforcer.ts`
+Source: `packages/kernel/src/auth/authorize/common/constants/enforcer.ts`
 
 ## `ChangePasswordRequestSchema`
 
@@ -754,7 +754,7 @@ export declare const ChangePasswordRequestSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/auth/models/requests/change-password.schema.ts`
+Source: `packages/kernel/src/auth/models/requests/change-password.schema.ts`
 
 ## `clientStream`
 
@@ -768,7 +768,7 @@ export declare const clientStream: <RpcRouteConfigType extends Omit<IRpcMetadata
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `commonResponseHeaders`
 
@@ -780,7 +780,7 @@ OpenAPI response headers every CRUD route documents: the request tracing id, the
 export declare const commonResponseHeaders: TResponseHeaders;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `CompressEncodings`
 
@@ -795,7 +795,7 @@ export declare class CompressEncodings extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/constants.ts`
+Source: `packages/kernel/src/applications/common/constants.ts`
 
 ## `Container`
 
@@ -831,7 +831,7 @@ export declare class ContextUtility {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/context/context.ts`
+Source: `packages/kernel/src/controllers/context/context.ts`
 
 ## `controller`
 
@@ -857,7 +857,7 @@ class OrderController extends BaseRestController {
 export declare const controller: (metadata: TControllerMetadata) => ClassDecorator;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/controller.ts`
+Source: `packages/kernel/src/decorators/routes/controller.ts`
 
 ## `ControllerTransports`
 
@@ -872,7 +872,7 @@ export declare class ControllerTransports {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `CoreBindings`
 
@@ -911,7 +911,7 @@ export declare const CountableHeadersSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/controllers/common/schemas.ts`
+Source: `packages/kernel/src/controllers/common/schemas.ts`
 
 ## `CountSchema`
 
@@ -927,4 +927,4 @@ export declare const CountSchema: z.ZodObject<{
 }, z.core.$strip>;
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/result-schemas.ts`
+Source: `packages/kernel/src/repositories/common/types/result-schemas.ts`

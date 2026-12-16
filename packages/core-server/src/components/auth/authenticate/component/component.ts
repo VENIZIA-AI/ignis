@@ -1,4 +1,4 @@
-import type { BaseApplication } from '@/base/applications/base';
+import type { BaseApplication } from '@/applications/base';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { Binding } from '@venizia/ignis-inversion';

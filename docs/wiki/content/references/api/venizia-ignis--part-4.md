@@ -183,7 +183,7 @@ Lives here, not in the kernel: `Bun.serve` resolves only through `@types/bun`, a
 export type TBunServerInstance = ReturnType<typeof Bun.serve>;
 ```
 
-Source: `packages/core-server/src/base/applications/server.ts`
+Source: `packages/core-server/src/applications/server.ts`
 
 ## `TCasbinPolicyConnector`
 
@@ -276,7 +276,7 @@ export type TGrpcNativeTls = TToggle<{
 }>;
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
 
 ## `TPermissionCommonColumns`
 
@@ -437,7 +437,7 @@ export type TRpcHandler<RequestType = unknown, ResponseType = unknown, RouteEnv 
 }) => TValueOrPromise<ResponseType>;
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `TRpcMiddleware`
 
@@ -449,7 +449,7 @@ Pre-built middleware function for gRPC auth enforcement.
 export type TRpcMiddleware<RouteEnv extends Env = Env> = (context: TRouteContext<RouteEnv>, next: Next) => TValueOrPromise<void | Response>;
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `TServerBootStep`
 
@@ -461,7 +461,7 @@ Union of the step names in `ServerBootSteps`, accepted by `BootSequence.insertAf
 export type TServerBootStep = TConstValue<typeof ServerBootSteps>;
 ```
 
-Source: `packages/core-server/src/base/applications/boot-steps.ts`
+Source: `packages/core-server/src/applications/boot-steps.ts`
 
 ## `UIProviderFactory`
 
@@ -495,7 +495,7 @@ The Hono context of the request of the current execution frame, or `undefined` w
 export declare const useRequestContext: <AppEnv extends Env = Env>() => Context<AppEnv> | undefined;
 ```
 
-Source: `packages/core-server/src/base/metadata/request-context.ts`
+Source: `packages/core-server/src/metadata/request-context.ts`
 
 ## `UserPolicyLineCache`
 

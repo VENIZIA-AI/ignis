@@ -10,16 +10,16 @@ Exhaustive reference for `OpenApiResponses.htmlContent()`, `OpenApiResponses.htm
 
 **Files:**
 
-- [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts) - `OpenApiResponses.htmlContent`, `OpenApiResponses.htmlResponse`
-- [`packages/kernel/src/base/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/base.ts) - `BaseRestController.defineJSXRoute`
-- [`packages/kernel/src/base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/abstract.ts) - `AbstractRestController.getJSXRouteConfigs`
+- [`packages/kernel/src/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/schemas.ts) - `OpenApiResponses.htmlContent`, `OpenApiResponses.htmlResponse`
+- [`packages/kernel/src/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/rest/base.ts) - `BaseRestController.defineJSXRoute`
+- [`packages/kernel/src/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/rest/abstract.ts) - `AbstractRestController.getJSXRouteConfigs`
 - [`packages/helpers/src/common/jsx.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/jsx.ts) - `FC`, `PropsWithChildren`, `Child` (re-exported from `hono/jsx`)
 
 ## `OpenApiResponses.htmlContent()`
 
 Creates a standard OpenAPI content object for `text/html` responses.
 
-`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
+`Source ->` [`packages/kernel/src/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/schemas.ts)
 
 ```typescript
 static htmlContent(opts: { description: string; required?: boolean }) {
@@ -53,7 +53,7 @@ An OpenAPI content configuration object: `description`, `content['text/html'].sc
 
 Creates a standard OpenAPI response object for HTML endpoints. It pairs a success (`200`) HTML response with the JSON error responses of `OpenApiResponses.errorResponses()`: `4XX` and `5XX`, both referencing the `ErrorResponse` component.
 
-`Source ->` [`packages/kernel/src/base/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/models/common/schemas.ts)
+`Source ->` [`packages/kernel/src/models/common/schemas.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/models/common/schemas.ts)
 
 ```typescript
 static htmlResponse(opts: { description: string; required?: boolean }) {
@@ -95,7 +95,7 @@ this.defineRoute({
 
 Defines and registers a JSX/HTML route in a single call - the JSX counterpart of `defineRoute()`.
 
-`Source ->` [`packages/kernel/src/base/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/base.ts)
+`Source ->` [`packages/kernel/src/controllers/rest/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/rest/base.ts)
 
 ```typescript
 defineJSXRoute<RouteConfig extends IAuthRouteConfig>(opts: {
@@ -118,7 +118,7 @@ An optional `hook` (Hono's validation `Hook`) is also accepted, see the table.
 
 `defineJSXRoute` is `defineRoute` with one difference: it builds the route configuration through `getJSXRouteConfigs` instead of `getRouteConfigs`.
 
-`Source ->` [`packages/kernel/src/base/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/controllers/rest/abstract.ts)
+`Source ->` [`packages/kernel/src/controllers/rest/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/controllers/rest/abstract.ts)
 
 ```typescript
 getJSXRouteConfigs<RouteConfig extends IAuthRouteConfig>(opts: { configs: RouteConfig }) {

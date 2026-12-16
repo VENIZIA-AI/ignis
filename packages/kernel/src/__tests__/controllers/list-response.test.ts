@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ResponseFormats } from '@/base/controllers/common';
-import type { TRouteContext } from '@/base/controllers/common';
-import { BaseRestController } from '@/base/controllers/rest/base';
-import { DataRangeUtility } from '@/base/repositories/common/types';
+import { ResponseFormats } from '@/controllers/common';
+import type { TRouteContext } from '@/controllers/common';
+import { BaseRestController } from '@/controllers/rest/base';
+import { DataRangeUtility } from '@/repositories/common/types';
 
 class ItemsController extends BaseRestController {
   constructor() {

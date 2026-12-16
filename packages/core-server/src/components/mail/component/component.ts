@@ -1,6 +1,6 @@
-import { type BaseApplication } from '@/base/applications';
+import { type BaseApplication } from '@/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { CoreBindings } from '@/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';

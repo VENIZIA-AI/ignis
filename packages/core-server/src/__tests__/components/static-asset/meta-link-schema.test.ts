@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { model } from '@/base/metadata';
-import type { BaseApplication } from '@/base/applications';
+import { model } from '@/metadata';
+import type { BaseApplication } from '@/applications';
 import { StaticAssetComponent } from '@/components/static-asset';
 import type { DiskHelper } from '@venizia/ignis-helpers';
 import type {

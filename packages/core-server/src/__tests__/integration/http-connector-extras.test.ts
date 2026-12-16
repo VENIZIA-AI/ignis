@@ -1,5 +1,5 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
@@ -8,9 +8,9 @@ import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { DataRangeUtility } from '@venizia/ignis-kernel/repository';
 import { HttpDataSource, HttpRepository } from '@venizia/ignis-connectors/http';
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
+import { AppErrorMiddleware } from '@/middlewares';
 
 /**
  * List extras against a real server, read through the http connector: the client names what it

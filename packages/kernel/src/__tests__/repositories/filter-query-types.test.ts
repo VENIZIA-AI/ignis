@@ -1,7 +1,7 @@
 // The parsed filter of `FilterQuerySchema` goes to a repository as it is. The typecheck is the test of the types.
-import type { IAuthRouteConfig, TContextOf } from '@/base/controllers';
-import { OpenApiResponses } from '@/base/models';
-import { FieldsSchema, FilterQuerySchema, FilterSchema } from '@/base/repositories/query-schemas';
+import type { IAuthRouteConfig, TContextOf } from '@/controllers';
+import { OpenApiResponses } from '@/models';
+import { FieldsSchema, FilterQuerySchema, FilterSchema } from '@/repositories/query-schemas';
 import type { IReadableRepository } from '@/repository';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { TByIdFilter, TFilter, TParsedFieldNames } from '@venizia/ignis-filter';

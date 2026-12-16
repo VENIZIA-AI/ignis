@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
+import { BaseApplication } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { BindingNamespaces, BindingKeys } from '@venizia/ignis-kernel';
 import type { Binding } from '@venizia/ignis-kernel';
 import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';

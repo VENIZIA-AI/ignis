@@ -1,4 +1,4 @@
-import type { AbstractEntity, TModelType, TVirtualColumnType } from '@/base/models';
+import type { AbstractEntity, TModelType, TVirtualColumnType } from '@/models';
 import type {
   ScopeFilters,
   ScopeThrough,
@@ -7,7 +7,7 @@ import type {
   TScopeOperation,
   TScopeWriteGuard,
   TWhere,
-} from '@/base/repositories';
+} from '@/repositories';
 import type { TClass, TNullable, TValueOrResolver } from '@venizia/ignis-helpers/common';
 import type { IArtifactRegistrationOptions } from './artifact';
 import type { IExecutionFrame } from '@venizia/ignis-helpers/core';

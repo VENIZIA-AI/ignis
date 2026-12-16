@@ -1,5 +1,5 @@
-import { BaseRestController } from '@/base/controllers';
-import { controller as controllerDecorator } from '@/base/metadata';
+import { BaseRestController } from '@/controllers';
+import { controller as controllerDecorator } from '@/metadata';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { TStaticAssetEntry } from '../common';

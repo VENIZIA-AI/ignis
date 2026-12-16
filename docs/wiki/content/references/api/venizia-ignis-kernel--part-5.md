@@ -248,7 +248,7 @@ export declare const InclusionSchema: z.ZodOptional<z.ZodArray<z.ZodObject<{
 }, z.core.$strict>>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `Injection`
 
@@ -286,7 +286,7 @@ export declare class Injection {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/injection.ts`
+Source: `packages/kernel/src/controllers/factory/injection.ts`
 
 ## `IPayloadFieldCodec`
 
@@ -306,7 +306,7 @@ export interface IPayloadFieldCodec<T = unknown> {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IPostgresError`
 
@@ -327,7 +327,7 @@ export interface IPostgresError {
 }
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/common/types.ts`
+Source: `packages/kernel/src/middlewares/app-error/common/types.ts`
 
 ## `IProvideMetadata`
 
@@ -359,7 +359,7 @@ export interface IQueryHandlerOptions<T = unknown> {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/query.ts`
+Source: `packages/kernel/src/repositories/common/types/query.ts`
 
 ## `IRawRepositoryMetadata`
 
@@ -423,7 +423,7 @@ export interface IReadRetryOptions<TResult> {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `IRemoteRepositoryMetadata`
 
@@ -486,7 +486,7 @@ export interface IRepositoryMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IRequestedExtra`
 
@@ -502,7 +502,7 @@ export interface IRequestedExtra {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/extras.ts`
+Source: `packages/kernel/src/controllers/rest/extras.ts`
 
 ## `IRequestIdOptions`
 
@@ -515,7 +515,7 @@ export interface IRequestIdOptions extends IBaseMiddlewareOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `IResolvedRepositoryMetadata`
 
@@ -545,7 +545,7 @@ export interface IRestApplication extends IApplication, IComponentMixin, IContro
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IRestComponentConfig`
 
@@ -558,7 +558,7 @@ export interface IRestComponentConfig {
 }
 ```
 
-Source: `packages/kernel/src/base/components/controller/rest/common/types.ts`
+Source: `packages/kernel/src/components/controller/rest/common/types.ts`
 
 ## `IRestControllerMetadata`
 
@@ -608,7 +608,7 @@ export interface IRestorableRepository<TDataObject extends object = object, Extr
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `IRpcMetadata`
 
@@ -655,7 +655,7 @@ export interface ISearchableDataSourceCapabilities extends IDataSourceCapabiliti
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IServerConfigMixin`
 
@@ -672,7 +672,7 @@ export interface IServerConfigMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IService`
 
@@ -685,7 +685,7 @@ export interface IService {
 }
 ```
 
-Source: `packages/kernel/src/base/services/common/types.ts`
+Source: `packages/kernel/src/services/common/types.ts`
 
 ## `IServiceAssertionClaims`
 
@@ -705,7 +705,7 @@ export interface IServiceAssertionClaims extends JWTPayload {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/service.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/service.ts`
 
 ## `IServiceAuthOptions`
 
@@ -794,7 +794,7 @@ export interface IServiceAuthOptions<E extends Env = Env> {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/service.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/service.ts`
 
 ## `IServiceMixin`
 
@@ -808,7 +808,7 @@ export interface IServiceMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IStaticServeMixin`
 
@@ -825,7 +825,7 @@ export interface IStaticServeMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `ITransaction`
 
@@ -841,7 +841,7 @@ export interface ITransaction {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `ITransactionOptions`
 
@@ -856,7 +856,7 @@ export interface ITransactionOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IVirtualColumn`
 
@@ -890,7 +890,7 @@ export interface IWithReadRetry<TResult> {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `IWithTransaction`
 
@@ -904,7 +904,7 @@ export interface IWithTransaction {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `JOSEStandards`
 
@@ -919,7 +919,7 @@ export declare class JOSEStandards extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSAlgorithms`
 
@@ -935,7 +935,7 @@ export declare class JWKSAlgorithms extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSKeyDrivers`
 
@@ -950,7 +950,7 @@ export declare class JWKSKeyDrivers extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSKeyFormats`
 
@@ -965,7 +965,7 @@ export declare class JWKSKeyFormats extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSModes`
 
@@ -980,7 +980,7 @@ export declare class JWKSModes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `LimitSchema`
 
@@ -992,7 +992,7 @@ Maximum number of rows; a non-negative integer.
 export declare const LimitSchema: z.ZodOptional<z.ZodNumber>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `LockStrengths`
 
@@ -1009,7 +1009,7 @@ export declare class LockStrengths extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `MetadataKeys`
 
@@ -1120,7 +1120,7 @@ export declare class ModelTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## `ModelUtility`
 
@@ -1137,7 +1137,7 @@ export declare class ModelUtility {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/utilities.ts`
+Source: `packages/kernel/src/models/common/utilities.ts`
 
 ## `notFoundHandler`
 
@@ -1149,7 +1149,7 @@ Builds the application not-found handler: a 404 JSON body carrying the request i
 export declare const notFoundHandler: () => NotFoundHandler;
 ```
 
-Source: `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`
+Source: `packages/kernel/src/middlewares/not-found/not-found.middleware.ts`
 
 ## `notFoundLogger`
 
@@ -1164,7 +1164,7 @@ export declare const notFoundLogger: (opts: {
 }) => MiddlewareHandler;
 ```
 
-Source: `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`
+Source: `packages/kernel/src/middlewares/not-found/not-found.middleware.ts`
 
 ## `NumberIdType`
 
@@ -1176,7 +1176,7 @@ Numeric entity id.
 export type NumberIdType = number;
 ```
 
-Source: `packages/kernel/src/base/models/common/types/id.ts`
+Source: `packages/kernel/src/models/common/types/id.ts`
 
 ## `OffsetSchema`
 
@@ -1188,7 +1188,7 @@ Number of rows to offset; a non-negative integer.
 export declare const OffsetSchema: z.ZodOptional<z.ZodNumber>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `OpenApiResponses`
 
@@ -1404,7 +1404,7 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 };
 ```
 
-Source: `packages/kernel/src/base/models/common/schemas.ts`
+Source: `packages/kernel/src/models/common/schemas.ts`
 
 ## `OpenApiSchemas`
 
@@ -1437,7 +1437,7 @@ declare const ID_SCHEMAS: {
 };
 ```
 
-Source: `packages/kernel/src/base/models/common/schemas.ts`
+Source: `packages/kernel/src/models/common/schemas.ts`
 
 ## `OrderBySchema`
 
@@ -1449,7 +1449,7 @@ Sort order: an array of strings such as `'createdAt ASC'`.
 export declare const OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `patch`
 
@@ -1463,4 +1463,4 @@ export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, 
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`

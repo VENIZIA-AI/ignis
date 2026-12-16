@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/naming-convention -- postgres-js spells its error fields in snake_case (`table_name`), and the fixtures copy the driver exactly */
 import { describe, expect, test } from 'bun:test';
-import { PostgresErrors } from '@/base/middlewares/app-error/postgres-errors';
+import { PostgresErrors } from '@/middlewares/app-error/postgres-errors';
 import * as kernel from '@/index';
 
 /** The error a node-postgres `DatabaseError` is: every protocol field is set, the unused ones as `undefined` (pg-protocol parser.js `parseErrorMessage`). */

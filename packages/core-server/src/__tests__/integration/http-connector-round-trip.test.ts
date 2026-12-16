@@ -1,5 +1,5 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { PGlite } from '@electric-sql/pglite';
@@ -19,8 +19,8 @@ import { HttpDataSource, HttpRepository } from '@venizia/ignis-connectors/http';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { repository } from '@/base/metadata';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { repository } from '@/metadata';
+import { AppErrorMiddleware } from '@/middlewares';
 
 /**
  * The http connector against a real IGNIS server: a generated CRUD controller over PGlite, served on

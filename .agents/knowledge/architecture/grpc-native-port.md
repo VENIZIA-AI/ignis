@@ -2,7 +2,7 @@
 type: Architecture
 title: gRPC native port
 description: The optional node:http2 listener that serves the gRPC protocol through the same application fetch.
-resource: packages/core-server/src/base/controllers/grpc/native
+resource: packages/core-server/src/controllers/grpc/native
 tags: [architecture, grpc]
 ---
 

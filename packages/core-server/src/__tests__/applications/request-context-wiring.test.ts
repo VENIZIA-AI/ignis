@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
+import { BaseApplication } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { PostgresUserAuditEnricher } from '@/connectors';
 import { RequestTrackerComponent } from '@/components';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

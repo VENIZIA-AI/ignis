@@ -1,6 +1,6 @@
 // The id type `OpenApiSchemas.idParams` gives a typed route. The typecheck is the test of the types.
-import type { IAuthRouteConfig, TContextOf } from '@/base/controllers';
-import { OpenApiResponses, OpenApiSchemas, type TIdSchemaType } from '@/base/models';
+import type { IAuthRouteConfig, TContextOf } from '@/controllers';
+import { OpenApiResponses, OpenApiSchemas, type TIdSchemaType } from '@/models';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';

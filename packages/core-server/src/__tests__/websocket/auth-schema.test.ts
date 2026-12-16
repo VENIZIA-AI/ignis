@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { WebSocketBindingKeys, WebSocketComponent } from '@/components/websocket';
 import { z } from '@hono/zod-openapi';
 import { AbstractRedisHelper, type TRedisClient } from '@venizia/ignis-helpers';

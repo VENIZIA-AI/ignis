@@ -1,4 +1,4 @@
-import type { IdType } from '@/base';
+import type { IdType } from '@venizia/ignis-kernel';
 import { DrizzleResultUtility } from '@/utilities';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import {

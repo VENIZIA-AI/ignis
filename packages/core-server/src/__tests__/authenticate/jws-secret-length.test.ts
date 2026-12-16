@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { AuthenticateComponent } from '@/components/auth/authenticate/component';
 import { JWSTokenService } from '@/components/auth/authenticate/services/bearer/jws.service';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';

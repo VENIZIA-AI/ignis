@@ -701,7 +701,7 @@ export declare class RouteConfigResolver {
 // ... cut
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/definition.ts`
+Source: `packages/kernel/src/controllers/factory/definition.ts`
 
 ## `RoutePathScopes`
 
@@ -717,7 +717,7 @@ export declare class RoutePathScopes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/common/constants.ts`
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `rpc`
 
@@ -731,7 +731,7 @@ export declare const rpc: <RpcRouteConfigType extends IRpcMetadata>(opts: {
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rpc.ts`
+Source: `packages/kernel/src/decorators/routes/rpc.ts`
 
 ## `ScopeFilterMissingBehaviors`
 
@@ -748,7 +748,7 @@ export declare class ScopeFilterMissingBehaviors extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `ScopeFilters`
 
@@ -771,7 +771,7 @@ export declare class ScopeFilters {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `ScopeOperations`
 
@@ -810,4 +810,4 @@ export declare class ScopeOperations {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`

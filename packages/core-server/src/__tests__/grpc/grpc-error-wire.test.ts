@@ -6,7 +6,7 @@ import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError, LoggerFactory } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { HTTPException } from 'hono/http-exception';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
+import { BaseGrpcController } from '@/controllers/grpc/base';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(

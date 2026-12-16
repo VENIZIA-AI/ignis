@@ -1,15 +1,15 @@
-import { GrpcTimeoutGuard } from '@/base/controllers/grpc/timeout.guard';
-import type { BaseApplication } from '@/base/applications';
+import { GrpcTimeoutGuard } from '@/controllers/grpc/timeout.guard';
+import type { BaseApplication } from '@/applications';
 import { BaseComponent, CoreBindings } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import type { AbstractGrpcController } from '@/base/controllers/grpc';
+import type { AbstractGrpcController } from '@/controllers/grpc';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { Binding, BindingValueTypes, MetadataRegistry } from '@venizia/ignis-kernel';
 import { ExecutionFrames, getError, Toggle } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import type { IGrpcComponentConfig, IGrpcNativeOptions } from './common/types';
-import { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
-import { ServerShutdown } from '@/base/applications/common/shutdown';
+import { GrpcListenerHelper } from '@/controllers/grpc/native/listener.helper';
+import { ServerShutdown } from '@/applications/common/shutdown';
 import { GrpcBindingKeys } from './common/types';
 
 const DEFAULT_OPTIONS: IGrpcComponentConfig = {};

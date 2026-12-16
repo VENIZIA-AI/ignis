@@ -32,13 +32,13 @@ import type { ClientHttp2Session } from 'node:http2';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { BaseApplication } from '@/base/applications';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { IGrpcNativeOptions } from '@/base/controllers/grpc/native/common/types';
+import { BaseApplication } from '@/applications';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import type { IGrpcNativeOptions } from '@/controllers/grpc/native/common/types';
 import { GrpcBindingKeys } from '@/components/controller/grpc';
-import { controller, useRequestContext } from '@/base/metadata';
-import { GrpcNativeCallStore } from '@/base/controllers/grpc/native/call.store';
-import { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
+import { controller, useRequestContext } from '@/metadata';
+import { GrpcNativeCallStore } from '@/controllers/grpc/native/call.store';
+import { GrpcListenerHelper } from '@/controllers/grpc/native/listener.helper';
 import { createFreshRegistry, TestAuthorizationEnforcer } from '../authorize/helpers';
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
