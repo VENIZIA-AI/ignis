@@ -9,69 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 6 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `PersistableCrudController`
-
-*class*
-
-Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
-
-```ts
-export declare abstract class PersistableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
-    /** POST / */
-    create(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 201>>;
-    /**
-     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
-     * The repository would otherwise fail with a 500.
-     */
-    assertNonEmptyUpdate(opts: {
-        scope: string;
-        data: object;
-    }): void;
-    /** PATCH /:id */
-    updateById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** PATCH / */
-    updateBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** DELETE /:id */
-    deleteById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** DELETE / */
-    deleteBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-    /** POST /:id/restore */
-    restoreById(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
-    /** POST /restore */
-    restoreBy(opts: {
-        context: TRouteContext<RouteEnv>;
-    }): Promise<Response>;
-}
-```
-
-Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
-
-## `post`
-
-*const*
-
-POST route decorator. Equivalent to @api but automatically sets method to 'post'.
-
-```ts
-export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
-    configs: RestRouteConfigType;
-}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
-```
-
-Source: `packages/kernel/src/decorators/routes/rest.ts`
-
 ## `PostgresErrorCodes`
 
 *const*
@@ -490,7 +427,6 @@ Adds the Hono router surface on top of `AbstractApplication` - no listening serv
 ```ts
 export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends AbstractApplication {
     private registeredBindings;
-    private artifactOptions;
     /** The router, and nothing else. What runtime is underneath and what socket is bound are `ServerApplication`'s to know - a browser Worker has neither, and carrying the union here made `RuntimeModules.detect()` answer `'node'` inside a Worker. */
     protected server: {
         hono: Hono<AppEnv, AppSchema, BasePath>;
@@ -540,9 +476,6 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
      */
     protected getBootSequence(): IBootSequenceStep[];
     initialize(): Promise<void>;
-    /** The application hook currently running, so `registerArtifact` can tell a hand registration inside `preConfigure`/`postConfigure` from one the index step made. */
-    private runningApplicationHook;
-    private runApplicationHook;
     /**
      * Bound keys carrying one of `tags` that nothing has resolved since the counts were last reset.
      * The counter answers "who was read", never "who is dead" - an unread binding may be an
@@ -574,20 +507,7 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
         }) => Promise<void>;
     }): Promise<void>;
     protected registerDynamicBindings<T extends IConfigurable = IConfigurable>(opts: IRegisterDynamicBindingsOptions<T>): Promise<void>;
-    /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
-    protected assertNoBindingCollision(opts: {
-        key: TBindingKey;
-        allowOverride?: boolean;
-        caller: string;
-    }): void;
-    /** Resolution order for every registration: explicit `opts` > the class's `@injectable` defaults > the derived key and the kind's default scope. `order` and `when` are `registerArtifacts`' concern, not this one. */
-    private registerArtifact;
-    configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
     registerConfigurations(): Promise<void>;
-    /** The options are checked against the ones the class declares. */
-    component<Base extends BaseComponent>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
-    /** A generic class or an explicit options type: the options decide the type argument. */
-    component<Base extends BaseComponent<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
     registerComponents(): Promise<void>;
     /**
      * Second DATASOURCE sweep, for datasources components contributed at any depth. Calls
@@ -597,11 +517,6 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
     registerContributedDataSources(): Promise<void>;
     /** REST only - the kernel has no gRPC (it reaches `node:module`). `BaseApplication` adds the gRPC branch on top. */
     registerControllers(): Promise<void>;
-    /** SINGLETON like `component()`: `RestComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
-    controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    dataSource<Base extends IDataSource>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
     /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
     registerArtifacts(index: TArtifactIndexInput): Promise<void>;
     /** Registers every class a stereotype decorated, with no `configs.artifacts` entry anywhere. `when` and `order` apply exactly as they do to a declared index - which is how one process running several applications keeps them apart. */

@@ -70,6 +70,7 @@ describe('clean-install manifest', () => {
       './component',
       './provider',
       './service',
+      './application',
     ]);
     expect(kernel?.types?.control).toBe('./metadata');
     expect(kernel?.types?.subpaths).not.toContain(kernel?.types?.control);

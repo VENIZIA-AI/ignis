@@ -1,23 +1,20 @@
 import { CoreBindings } from '@/common/bindings';
-import { Container } from '@/helpers/inversion/container';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
+import { ArtifactApplication } from './artifact-application';
 import type { IApplicationConfigs, IApplicationInfo } from './common';
 
 /** Runtime-neutral base of every application: a DI container that holds the configs, the post-start and post-stop hooks and the core bindings. Server hosting lives in the `@venizia/ignis` subclass. */
-export abstract class AbstractApplication extends Container {
-  protected configs: IApplicationConfigs;
+export abstract class AbstractApplication extends ArtifactApplication {
+  declare protected configs: IApplicationConfigs;
   protected projectRoot: string;
 
   private postStartHooks: Array<{ identifier: string; hook: () => TValueOrPromise<void> }> = [];
   private postStopHooks: Array<{ identifier: string; hook: () => TValueOrPromise<void> }> = [];
 
   constructor(opts: { scope: string; config: IApplicationConfigs }) {
-    const { scope, config } = opts;
-    super({ scope });
-
-    this.configs = Object.assign({}, config);
+    super(opts);
 
     this.projectRoot = this.getProjectRoot();
     this.logger.for('constructor').info('Project root: %s', this.projectRoot);

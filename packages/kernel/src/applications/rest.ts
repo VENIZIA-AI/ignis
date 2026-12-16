@@ -1,6 +1,6 @@
 import type { TBindingNamespace } from '@/common/bindings';
 import { ArtifactNamespaces, BindingNamespaces, CoreBindings } from '@/common/bindings';
-import type { Binding, TBindingKey, TBindingScope } from '@/helpers/inversion';
+import type { Binding, TBindingKey } from '@/helpers/inversion';
 import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import { BindingVerifier } from '@venizia/ignis-inversion';
 import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -15,19 +15,14 @@ import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
 import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
-import type { BaseComponent } from '../components';
 import { ArtifactBindingKeys } from '../decorators/artifact-keys';
 import { RestComponent } from '../controllers/rest/component';
-import type { BaseConfiguration } from '../configurations';
 import { ControllerTransports } from '../controllers/common/constants';
 import type { IDataSource, IDataSourceOpening } from '../datasources';
 import { DataSourceCloseDefaults, DataSourceOpenModes } from '../datasources';
 import { OPENING_HANDLES } from '../datasources/opening-handles';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
 import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-found.middleware';
-import type { TMixinOpts, TOptionsOf } from '../mixins/common';
-import type { IBaseRepository } from '../repositories';
-import type { IService } from '../services';
 import { AbstractApplication } from './abstract';
 import { BodyLimits } from './body-limit';
 import { RouterFactories } from './router-factory';
@@ -92,7 +87,6 @@ export abstract class RestApplication<
   BasePath extends string = '/',
 > extends AbstractApplication {
   private registeredBindings: Record<string, Set<TBindingKey>> = {};
-  private artifactOptions = new Map<string, object>();
 
   /** The router, and nothing else. What runtime is underneath and what socket is bound are `ServerApplication`'s to know - a browser Worker has neither, and carrying the union here made `RuntimeModules.detect()` answer `'node'` inside a Worker. */
   protected server: { hono: Hono<AppEnv, AppSchema, BasePath> };
@@ -350,22 +344,6 @@ export abstract class RestApplication<
     await this.runBootSequence({ steps: this.getBootSequence() });
   }
 
-  /** The application hook currently running, so `registerArtifact` can tell a hand registration inside `preConfigure`/`postConfigure` from one the index step made. */
-  private runningApplicationHook: string | undefined;
-
-  private async runApplicationHook(opts: {
-    name: string;
-    hook: () => TValueOrPromise<void>;
-  }): Promise<void> {
-    this.runningApplicationHook = opts.name;
-
-    try {
-      await opts.hook();
-    } finally {
-      this.runningApplicationHook = undefined;
-    }
-  }
-
   /**
    * Bound keys carrying one of `tags` that nothing has resolved since the counts were last reset.
    * The counter answers "who was read", never "who is dead" - an unread binding may be an
@@ -563,92 +541,6 @@ export abstract class RestApplication<
     });
   }
 
-  /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
-  protected assertNoBindingCollision(opts: {
-    key: TBindingKey;
-    allowOverride?: boolean;
-    caller: string;
-  }): void {
-    const { key, caller } = opts;
-    const allowOverride =
-      opts.allowOverride ?? this.configs.bootChecks?.binding?.allowOverride ?? true;
-
-    if (allowOverride || !this.isBound({ key })) {
-      return;
-    }
-
-    const reason =
-      opts.allowOverride === false
-        ? `'allowOverride: false' was set and this key collides with an existing binding | Use a distinct 'opts.binding' key, or drop 'allowOverride: false' if overriding is intentional`
-        : `'bootChecks.binding.allowOverride' is false and this key collides with an existing binding | Use a distinct 'opts.binding' key, or set 'allowOverride: true' on this registration if overriding is intentional`;
-
-    throw getError({
-      message: `[${caller}] Binding key already registered: '${key}' | ${reason}`,
-    });
-  }
-
-  /** Resolution order for every registration: explicit `opts` > the class's `@injectable` defaults > the derived key and the kind's default scope. `order` and `when` are `registerArtifacts`' concern, not this one. */
-  private registerArtifact<Base>(opts: {
-    target: TClass<Base>;
-    namespace: TBindingNamespace;
-    defaultScope: TBindingScope;
-    caller: string;
-    opts?: TMixinOpts;
-  }): Binding<Base> {
-    const { target, namespace, defaultScope, caller } = opts;
-    const declared = MetadataRegistry.getInstance().artifacts.get({ target });
-
-    if (
-      this.runningApplicationHook &&
-      this.configs.artifacts &&
-      this.configs.bootChecks?.binding?.allowManual === false
-    ) {
-      throw getError({
-        message: `[${caller}] '${target.name}' is registered by hand inside ${this.runningApplicationHook}() while 'configs.artifacts' is set and 'bootChecks.binding.allowManual' is false | Move the class into the generated index (or an explicit entry of 'configs.artifacts'), or allow manual registration`,
-      });
-    }
-
-    const pinned = opts.opts?.binding ?? declared?.binding;
-    BindingNamespaces.assertArtifactNamespace({
-      namespace: pinned?.namespace ?? namespace,
-      artifact: target.name,
-      caller,
-    });
-
-    const { key } = ArtifactBindingKeys.resolve({ target, namespace, binding: pinned });
-
-    // What `@inject({ target })` reads back. Only here knows the call site's `binding`, and a
-    // class registered by hand has no stereotype metadata to derive one from.
-    MetadataRegistry.getInstance().setBindingKey({ target, key });
-
-    if (opts.opts?.options !== undefined) {
-      this.artifactOptions.set(key, opts.opts.options);
-    }
-
-    this.assertNoBindingCollision({
-      key,
-      allowOverride: opts.opts?.allowOverride ?? declared?.allowOverride,
-      caller,
-    });
-
-    return this.bind<Base>({ key })
-      .toClass(target)
-      .setScope(declared?.scope ?? defaultScope);
-  }
-
-  configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(
-    target: TClass<Base>,
-    opts?: TMixinOpts<Options>,
-  ): Binding<Base> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.CONFIGURATION,
-      defaultScope: BindingScopes.SINGLETON,
-      caller: this.configuration.name,
-      opts,
-    });
-  }
-
   async registerConfigurations(): Promise<void> {
     await PerformanceUtility.executeWithMeasure({
       logger: this.logger,
@@ -657,29 +549,6 @@ export abstract class RestApplication<
       task: async () => {
         await this.registerDynamicBindings({ namespace: BindingNamespaces.CONFIGURATION });
       },
-    });
-  }
-
-  /** The options are checked against the ones the class declares. */
-  component<Base extends BaseComponent>(
-    target: TClass<Base>,
-    opts?: TMixinOpts<TOptionsOf<Base>>,
-  ): Binding<Base>;
-  /** A generic class or an explicit options type: the options decide the type argument. */
-  component<Base extends BaseComponent<Options>, Options extends object = {}>(
-    target: TClass<Base>,
-    opts?: TMixinOpts<Options>,
-  ): Binding<Base>;
-  component<Base extends BaseComponent<Options>, Options extends object = {}>(
-    target: TClass<Base>,
-    opts?: TMixinOpts<Options>,
-  ): Binding<Base> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.COMPONENT,
-      defaultScope: BindingScopes.SINGLETON,
-      caller: this.component.name,
-      opts,
     });
   }
 
@@ -726,50 +595,6 @@ export abstract class RestApplication<
         const restComponent = new RestComponent(this);
         await restComponent.configure();
       },
-    });
-  }
-
-  /** SINGLETON like `component()`: `RestComponent` mounts the one instance it resolves, so a second resolution must be that instance, not an unmounted twin. */
-  controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.CONTROLLER,
-      defaultScope: BindingScopes.SINGLETON,
-      caller: this.controller.name,
-      opts,
-    });
-  }
-
-  service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.SERVICE,
-      defaultScope: BindingScopes.TRANSIENT,
-      caller: this.service.name,
-      opts,
-    });
-  }
-
-  repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.REPOSITORY,
-      defaultScope: BindingScopes.TRANSIENT,
-      caller: this.repository.name,
-      opts,
-    });
-  }
-
-  dataSource<Base extends IDataSource>(
-    target: TClass<Base>,
-    opts?: TMixinOpts<TOptionsOf<Base>>,
-  ): Binding<Base> {
-    return this.registerArtifact({
-      target,
-      namespace: BindingNamespaces.DATASOURCE,
-      defaultScope: BindingScopes.SINGLETON,
-      caller: this.dataSource.name,
-      opts,
     });
   }
 

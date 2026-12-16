@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1038 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1040 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -530,6 +530,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `applicationEnvironment` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ApplicationEnvironment` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ApplicationError` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `ArtifactApplication` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `ArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactIndexFields` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ArtifactNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -726,6 +727,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IApplicationEnvironmentDefaultedTransformOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `IApplicationEnvironmentTransformOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `IApplicationInfo` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `IArtifactApplicationConfigs` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `IArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactIndex` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)

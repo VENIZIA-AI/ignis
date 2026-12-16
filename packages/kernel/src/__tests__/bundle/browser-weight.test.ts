@@ -193,6 +193,7 @@ const BASE_ENTRIES = [
   ['component', 'BaseComponent'],
   ['provider', 'BaseProvider'],
   ['service', 'BaseService'],
+  ['application', 'ArtifactApplication'],
 ] as const;
 
 /** The source file a sub-path publishes: its `exports` target, `dist/esm/x.js` read as `src/x.ts`. */

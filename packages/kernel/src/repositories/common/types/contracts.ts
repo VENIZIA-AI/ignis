@@ -1,14 +1,9 @@
-import type { DataSourceRoot } from '@/datasources';
+import type { IBaseRepository } from './base-repository';
 import type { AbstractEntity, IdType } from '@/models';
 import type { TByIdFilter, TFields, TFilter, TRow, TWhere } from '@venizia/ignis-filter';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import type { IExtraOptions, TFindOneOptions, TFindOptions, TFindRangeOptions } from './options';
 import type { TCount, TDataWithRange } from './results';
-
-/** The datasource every repository has; all a `RepositoryTypes.REMOTE` or `RAW` repository needs. */
-export interface IBaseRepository {
-  dataSource: DataSourceRoot;
-}
 
 /**
  * Base repository interface shared by every engine - engine-specific accessors (postgres's

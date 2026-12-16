@@ -52,6 +52,10 @@
       "types": "./dist/esm/index.d.ts",
       "default": "./dist/esm/index.js"
     },
+    "./application": {
+      "types": "./dist/esm/applications/artifact-application.d.ts",
+      "default": "./dist/esm/applications/artifact-application.js"
+    },
     "./component": {
       "types": "./dist/esm/components/index.d.ts",
       "default": "./dist/esm/components/index.js"

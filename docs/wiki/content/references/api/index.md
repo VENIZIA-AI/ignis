@@ -60,6 +60,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-helpers/winston`](/references/api/venizia-ignis-helpers-winston) | 9 | 9 |
 | [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion) | 72 | 72 |
 | [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel) | 369 | 369 |
+| [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application) | 2 | 2 |
 | [`@venizia/ignis-kernel/component`](/references/api/venizia-ignis-kernel-component) | 1 | 1 |
 | [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata) | 28 | 28 |
 | [`@venizia/ignis-kernel/provider`](/references/api/venizia-ignis-kernel-provider) | 1 | 1 |
