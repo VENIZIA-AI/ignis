@@ -113,7 +113,7 @@
   },
   {
     "rule": "long-file",
-    "path": "packages/helpers/src/modules/redis/base/abstract.helper.ts"
+    "path": "packages/helpers/src/modules/redis/abstract.helper.ts"
   },
   {
     "rule": "mixed-folder",

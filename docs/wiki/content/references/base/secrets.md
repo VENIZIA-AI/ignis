@@ -195,7 +195,7 @@ The fallback in development builds a fresh `SystemEnvsHelper`. It shuts down the
 
 ## `AbstractSecretsHelper` Machinery
 
-**File:** `packages/helpers/src/modules/secrets/base/abstract.helper.ts`
+**File:** `packages/helpers/src/modules/secrets/abstract.helper.ts`
 
 - **TTL cache** - `get()` / `getBundle()` cache each path for `cacheTtlSeconds` (default 300) and re-fetch on expiry.
 - **Renewal scheduler** - each lease schedules a renewal at `ttlSeconds × renewBeforeRatio` (default 0.66) through an injectable timer seam.

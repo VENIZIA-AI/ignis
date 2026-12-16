@@ -6,9 +6,9 @@ import { LoggerFactory } from '@/modules/logger';
 import { RetryUtility } from '@/modules/retry';
 import { BaseHelper } from '@/modules/base';
 import zlib from 'node:zlib';
-import { RedisConcurrency, RedisDefaults } from './../common/constants';
-import { type IRedisHelper } from './../common/interfaces';
-import { type IRedisHelperCallbacks, type TRedisClient } from './../common/types';
+import { RedisConcurrency, RedisDefaults } from './common/constants';
+import { type IRedisHelper } from './common/interfaces';
+import { type IRedisHelperCallbacks, type TRedisClient } from './common/types';
 
 /** Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.isRedisHelper` tests for it. */
 export const REDIS_HELPER_BRAND = Symbol.for('@venizia/ignis-helpers:abstract-redis-helper');

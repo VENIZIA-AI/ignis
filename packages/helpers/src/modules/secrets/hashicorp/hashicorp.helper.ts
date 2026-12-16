@@ -3,7 +3,7 @@ import { getError } from '@/modules/error';
 import { RetryJitterModes } from '@/modules/retry/common/constants';
 import { RetryUtility } from '@/utilities/retry.utility';
 import { ModuleUtility } from '@/utilities/module.utility';
-import { AbstractSecretsHelper } from '../base';
+import { AbstractSecretsHelper } from '../abstract.helper';
 import { VaultAuthMethods, type IClock, type ITimerAdapter, type TTimerHandle } from '../common';
 import { VaultAuthSchema, type TVaultAuth } from './auth';
 

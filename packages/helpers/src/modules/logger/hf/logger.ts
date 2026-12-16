@@ -1,4 +1,4 @@
-import { AbstractLogger } from '../base';
+import { AbstractLogger } from '../abstract';
 import { type ILogger, LogLevels, LoggerDebugGate, type TLogLevel } from '../common';
 import { LogFormatUtility } from '../formatting';
 import {

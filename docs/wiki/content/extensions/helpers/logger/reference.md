@@ -29,8 +29,8 @@ The default provider is the **console** (`ConsoleLogger`). `@venizia/ignis` sele
 
 - [`packages/helpers/src/modules/logger/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/common/types.ts) - `ILogger`, `TLogLevel`, `TLoggerFormat`
 - [`packages/helpers/src/modules/logger/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/common/constants.ts) - `LogLevels`, `LoggerFormats`
-- [`packages/helpers/src/modules/logger/base/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base/abstract.ts) - `AbstractLogger`
-- [`packages/helpers/src/modules/logger/base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base/base.ts) - `BaseLogger`
+- [`packages/helpers/src/modules/logger/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/abstract.ts) - `AbstractLogger`
+- [`packages/helpers/src/modules/logger/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base.ts) - `BaseLogger`
 - [`packages/helpers/src/modules/logger/formatting/deep-splat.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/formatting/deep-splat.ts) - `LogFormatUtility.formatMessage`, `%s` inspection widening
 - [`packages/helpers/src/modules/logger/winston/logger.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/winston/logger.ts) - `WinstonLogger`, `Logger` alias
 - [`packages/helpers/src/modules/logger/winston/logger-factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/winston/logger-factory.ts) - `WinstonLoggerFactory`
@@ -39,7 +39,7 @@ The default provider is the **console** (`ConsoleLogger`). `@venizia/ignis` sele
 - [`packages/helpers/src/modules/logger/hf/logger.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/hf/logger.ts) - `HfLogger`
 - [`packages/helpers/src/modules/logger/hf/flusher.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/hf/flusher.ts) - `HfLogFlusher`
 - [`packages/helpers/src/modules/logger/factory/factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/factory/factory.ts) - `LoggerFactory`
-- [`packages/helpers/src/modules/logger/base/console.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base/console.ts) - `ConsoleLogger`, the default provider
+- [`packages/helpers/src/modules/logger/console.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/console.ts) - `ConsoleLogger`, the default provider
 - [`packages/helpers/src/modules/logger/common/debug-gate.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/common/debug-gate.ts) - `LoggerDebugGate`
 
 ## Find what you need
@@ -70,9 +70,9 @@ The module follows IGNIS's house format - one folder per concern:
 
 ```
 ILogger (interface)                common/types.ts
-  └─ AbstractLogger (abstract)     base/abstract.ts    - the contract as a class, for `instanceof`
-       ├─ ConsoleLogger            base/console.ts      - the default provider, browser-safe
-       └─ BaseLogger (abstract)    base/base.ts         - scope, prefix, DEBUG gate, .for(), one write() sink
+  └─ AbstractLogger (abstract)     abstract.ts    - the contract as a class, for `instanceof`
+       ├─ ConsoleLogger            console.ts      - the default provider, browser-safe
+       └─ BaseLogger (abstract)    base.ts         - scope, prefix, DEBUG gate, .for(), one write() sink
             ├─ WinstonLogger       winston/logger.ts      - the server's provider, selected by @venizia/ignis
             └─ PinoLogger          pino/logger.ts          - sub-path @venizia/ignis-helpers/pino
 ```
@@ -241,7 +241,7 @@ LoggerFactory.use({ provider: PinoLogger, level: LogLevels.INFO });
 
 ## Log Levels
 
-`Source ->` [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/common/constants.ts), [`base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base/base.ts), [`winston/logger-factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/winston/logger-factory.ts)
+`Source ->` [`common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/common/constants.ts), [`base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base.ts), [`winston/logger-factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/winston/logger-factory.ts)
 
 Five levels, each with a direct method on `ILogger`: `debug`, `info`, `warn`, `error`, `emerg`. The generic `log(level, ...)` remains for dynamic level selection.
 
@@ -670,7 +670,7 @@ interface ICustomLoggerOptions {
 
 ## Debug Logging Behavior
 
-`Source ->` [`base/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base/base.ts)
+`Source ->` [`base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base.ts)
 
 The rule lives in `LoggerDebugGate` (`common/debug-gate.ts`) and every provider shares it, so Console, Winston, Pino and `HfLogger` agree. Debug logs require **both** conditions to be met:
 
