@@ -1,15 +1,12 @@
-import type { TBindingNamespace } from '@/common/bindings';
-import { ArtifactNamespaces, BindingNamespaces, CoreBindings } from '@/common/bindings';
-import { ArtifactTypes, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
+import { BindingNamespaces, CoreBindings } from '@/common/bindings';
 import { BindingVerifier } from '@venizia/ignis-inversion';
-import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { PerformanceUtility, getError, RequestIdGenerator } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
 import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
-import { ArtifactBindingKeys } from '../decorators/artifact-keys';
 import { RestComponent } from '../controllers/rest/component';
 import { ControllerTransports } from '../controllers/common/constants';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
@@ -18,10 +15,9 @@ import { AbstractApplication } from './abstract';
 import { BodyLimits } from './body-limit';
 import { RouterFactories } from './router-factory';
 import { CorsUtility } from './cors';
-import { ArtifactIndexHelper } from './artifact-index';
 import type { IBootSequenceStep } from './boot-sequence';
 import { BootSteps } from './boot-sequence';
-import type { IApplicationConfigs, IBodyLimitOptions, TArtifactIndexInput } from './common';
+import type { IApplicationConfigs, IBodyLimitOptions } from './common';
 
 /** Adds the Hono router surface on top of `AbstractApplication` - no listening server, so this is the layer a browser Worker or gRPC-only host can extend without pulling in `Bun.serve`. */
 export abstract class RestApplication<
@@ -403,163 +399,5 @@ export abstract class RestApplication<
         await restComponent.configure();
       },
     });
-  }
-
-  /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
-  async registerArtifacts(index: TArtifactIndexInput): Promise<void> {
-    const resolved = await ArtifactIndexHelper.getInstance().resolve({
-      input: index,
-      application: this,
-    });
-
-    const registry = MetadataRegistry.getInstance();
-    const categories: Array<[ReadonlyArray<TClass<unknown>>, TBindingNamespace]> = [
-      [resolved.configurations, BindingNamespaces.CONFIGURATION],
-      [resolved.dataSources, BindingNamespaces.DATASOURCE],
-      [resolved.components, BindingNamespaces.COMPONENT],
-      [resolved.repositories, BindingNamespaces.REPOSITORY],
-      [resolved.services, BindingNamespaces.SERVICE],
-      [resolved.controllers, BindingNamespaces.CONTROLLER],
-    ];
-    // An application's own types: each needs its definition loaded, or the class has no namespace and no default scope.
-    const custom = Object.entries(resolved.custom).flatMap(([type, targets]) => {
-      const definition = ArtifactTypes.definitionOf({ type });
-
-      if (!definition) {
-        throw getError({
-          message: `[registerArtifacts] '${targets[0]?.name ?? type}' is listed under the artifact type '${type}', which is not defined | Import the module that calls ArtifactTypes.define({ type: '${type}', ... }) before the application boots`,
-        });
-      }
-
-      return targets.map((target) => ({ target, definition }));
-    });
-    const collisions = ArtifactBindingKeys.findDerivedCollisions({
-      entries: [
-        ...categories.flatMap(([targets, namespace]) =>
-          targets.map((target) => ({
-            target,
-            namespace,
-            binding: registry.artifacts.get({ target })?.binding,
-          })),
-        ),
-        ...custom.map(({ target, definition }) => ({
-          target,
-          namespace: definition.namespace,
-          binding: registry.artifacts.get({ target })?.binding,
-        })),
-      ],
-    });
-
-    for (const key of collisions) {
-      const message = ArtifactBindingKeys.describeCollision({ key, caller: 'registerArtifacts' });
-
-      if (!this.configs.bootChecks?.allowDerivedKeyCollision) {
-        throw getError({ message });
-      }
-
-      this.logger.warn('%s', message);
-    }
-
-    for (const target of resolved.configurations) {
-      this.configuration(target);
-      this.bindProvidedKeys({ target });
-    }
-
-    for (const target of resolved.dataSources) {
-      this.dataSource(target);
-    }
-
-    for (const target of resolved.components) {
-      this.component(target);
-      this.bindProvidedKeys({ target });
-    }
-
-    for (const target of resolved.repositories) {
-      this.repository(target);
-    }
-
-    for (const target of resolved.services) {
-      this.service(target);
-    }
-
-    for (const { target, definition } of custom) {
-      this.registerArtifact({
-        target,
-        namespace: definition.namespace,
-        defaultScope: definition.scope,
-        caller: definition.type,
-      });
-    }
-
-    for (const target of resolved.controllers) {
-      this.controller(target);
-    }
-  }
-
-  /** Registers every class a stereotype decorated, with no `configs.artifacts` entry anywhere. `when` and `order` apply exactly as they do to a declared index - which is how one process running several applications keeps them apart. */
-  async registerDiscoveredArtifacts(): Promise<void> {
-    await this.registerArtifacts(ArtifactIndexHelper.getInstance().buildDiscoveredIndex());
-  }
-
-  /**
-   * The artifact boot step. `configs.discoverArtifacts` adds every decorated class in the import
-   * graph; `configs.artifacts` adds exactly what it lists. Both together register the union.
-   *
-   * An absent `artifacts` still registers nothing. Reading it as "register everything" would change
-   * what an existing application boots with, silently, and the failure would surface as ten times
-   * the bindings rather than as an error.
-   */
-  protected async registerConfiguredArtifacts(): Promise<void> {
-    const inputs: TArtifactIndexInput[] = [];
-
-    if (this.configs.discoverArtifacts) {
-      inputs.push(ArtifactIndexHelper.getInstance().buildDiscoveredIndex());
-    }
-
-    if (this.configs.artifacts) {
-      inputs.push(this.configs.artifacts);
-    }
-
-    if (inputs.length === 0) {
-      return;
-    }
-
-    await this.registerArtifacts(inputs);
-  }
-
-  /** Each `@provide` method becomes a lazy provider: the component is resolved (SINGLETON) and the method called on first `get`, so a provided value may depend on datasources or secrets that do not exist yet at registration time. */
-  private bindProvidedKeys(opts: { target: TClass<unknown> }): void {
-    const { target } = opts;
-    const registry = MetadataRegistry.getInstance();
-    const provides = registry.artifacts.provides({ target });
-
-    if (provides.length === 0) {
-      return;
-    }
-
-    const declared = registry.artifacts.get({ target });
-    const defaultNamespace = declared?.type
-      ? ArtifactNamespaces.resolve({ type: declared.type })
-      : BindingNamespaces.COMPONENT;
-    // The key the registration actually bound - a call-site override included.
-    const componentKey =
-      registry.getBindingKey({ target }) ??
-      ArtifactBindingKeys.resolve({
-        target,
-        namespace: defaultNamespace,
-        binding: declared?.binding,
-      }).key;
-
-    for (const entry of provides) {
-      this.bind({ key: entry.key })
-        .toProvider((container) => {
-          const instance = container.get<Record<string | symbol, () => unknown>>({
-            key: componentKey,
-          });
-
-          return instance[entry.methodName]();
-        })
-        .setScope(entry.scope ?? BindingScopes.SINGLETON);
-    }
   }
 }
