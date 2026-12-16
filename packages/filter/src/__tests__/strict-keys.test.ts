@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test';
 import { FilterSchema, InclusionSchema } from '@/schemas';
 
 /** The issues of a refused input, or none when it parsed. */
-const issuesOf = (input: unknown) => FilterSchema.safeParse(input).error?.issues ?? [];
+const issuesOf = (input: unknown) => {
+  return FilterSchema.safeParse(input).error?.issues ?? [];
+};
 
 describe('a filter refuses a key it does not have', () => {
   for (const [name, input, keys, path] of [

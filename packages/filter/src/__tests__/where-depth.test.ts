@@ -37,7 +37,11 @@ describe('the where schema bounds the nesting of and / or', () => {
   });
 
   test('wide is not deep: many siblings at one level parse', () => {
-    const wide = { and: Array.from({ length: 500 }, (_unused, index) => ({ id: index })) };
+    const wide = {
+      and: Array.from({ length: 500 }, (_unused, index) => {
+        return { id: index };
+      }),
+    };
 
     expect(WhereSchema.safeParse(wide).success).toBe(true);
   });
