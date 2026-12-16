@@ -72,8 +72,9 @@ describe('Route Config Integration', () => {
     });
 
     test('should accept full spec with all optional fields', () => {
-      const voter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> =>
-        AuthorizationDecisions.ALLOW;
+      const voter: TAuthorizationVoter = async (): Promise<TAuthorizationDecision> => {
+        return AuthorizationDecisions.ALLOW;
+      };
 
       const spec: IAuthorizationSpec = {
         action: 'update',

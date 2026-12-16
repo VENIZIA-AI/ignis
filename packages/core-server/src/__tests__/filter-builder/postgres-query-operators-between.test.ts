@@ -51,12 +51,12 @@ describe('PostgresQueryOperators.FNS - between/notBetween invalid-value errors',
   });
 
   test('a valid [min, max] tuple still builds the condition without throwing', () => {
-    expect(() =>
-      filterBuilder.toWhere({
+    expect(() => {
+      return filterBuilder.toWhere({
         tableName: 'items',
         schema: table,
         where: { price: { between: [10, 20] } },
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });

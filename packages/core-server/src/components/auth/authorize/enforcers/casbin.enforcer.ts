@@ -293,7 +293,9 @@ export class CasbinAuthorizationEnforcer<
 
     return (this.userPolicyLineCache ??= new UserPolicyLineCache({
       cached,
-      loadLines: (opts) => this.extractUserLines(opts),
+      loadLines: (opts) => {
+        return this.extractUserLines(opts);
+      },
     }));
   }
 

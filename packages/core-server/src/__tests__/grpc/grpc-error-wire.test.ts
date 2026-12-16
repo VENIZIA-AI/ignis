@@ -202,8 +202,12 @@ describe('gRPC errors - the level a failed RPC is logged at', () => {
       await call({ failure, env: 'production' });
 
       return log.mock.calls
-        .filter(([, message]) => String(message).includes('REQUEST ERROR'))
-        .map(([level]) => String(level));
+        .filter(([, message]) => {
+          return String(message).includes('REQUEST ERROR');
+        })
+        .map(([level]) => {
+          return String(level);
+        });
     } finally {
       log.mockRestore();
       LoggerFactory.reset();

@@ -143,7 +143,11 @@ describe('BaseApplication - registerDynamicBindings', () => {
 
     await application.runDynamicBindings({ namespace: BindingNamespaces.COMPONENT });
 
-    expect(order.filter((name) => name === 'Sibling')).toHaveLength(1);
+    expect(
+      order.filter((name) => {
+        return name === 'Sibling';
+      }),
+    ).toHaveLength(1);
   });
 
   test('a second pass does NOT re-configure bindings already configured', async () => {
@@ -176,8 +180,10 @@ describe('BaseApplication - registerDynamicBindings', () => {
     const order: string[] = [];
     const namespace = BindingNamespaces.COMPONENT;
     const key = BindingKeys.build<unknown>({ namespace, key: 'Alpha' });
-    const mark = (): string =>
-      application.isConfigured({ namespace, key }) ? 'configured' : 'pending';
+
+    const mark = (): string => {
+      return application.isConfigured({ namespace, key }) ? 'configured' : 'pending';
+    };
 
     application.bind({ key }).toValue(buildConfigurable({ name: 'Alpha', order }));
 

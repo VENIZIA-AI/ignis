@@ -79,9 +79,14 @@ describe('@repository - datasource auto-injection at param[0]', () => {
   test('resolver-form model and dataSource are resolved into the binding', () => {
     class ResolvedRepository {}
 
-    repository({ model: () => InjectorAccount, dataSource: () => InjectorPrimaryDataSource })(
-      ResolvedRepository,
-    );
+    repository({
+      model: () => {
+        return InjectorAccount;
+      },
+      dataSource: () => {
+        return InjectorPrimaryDataSource;
+      },
+    })(ResolvedRepository);
 
     const binding = registry.repositories.binding({ name: ResolvedRepository.name });
     expect(binding?.model).toBe(InjectorAccount);

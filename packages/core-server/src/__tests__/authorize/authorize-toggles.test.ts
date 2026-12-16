@@ -50,8 +50,15 @@ describe('CasbinAuthorizationEnforcer - the cached toggle', () => {
     const enforcer = new CasbinAuthorizationEnforcer(enforcerOptions({ use: 'false' }));
     const user = { userId: 'u1', principalType: 'User' };
     const calls = [
-      () => enforcer.buildRules({ user, context: new Context(new Request('http://localhost/')) }),
-      () => enforcer.invalidateUserCache({ user }),
+      () => {
+        return enforcer.buildRules({
+          user,
+          context: new Context(new Request('http://localhost/')),
+        });
+      },
+      () => {
+        return enforcer.invalidateUserCache({ user });
+      },
     ];
 
     for (const call of calls) {
@@ -67,13 +74,15 @@ describe('CasbinAuthorizationEnforcer - the cached toggle', () => {
 
 const dataSource: ICasbinPolicySource = {};
 
-const entities = (softDelete: IScopedCasbinEntities['softDelete']): IScopedCasbinEntities => ({
-  policyDefinition: { tableName: 'PolicyDefinition' },
-  permission: { tableName: 'Permission' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant'],
-  softDelete,
-});
+const entities = (softDelete: IScopedCasbinEntities['softDelete']): IScopedCasbinEntities => {
+  return {
+    policyDefinition: { tableName: 'PolicyDefinition' },
+    permission: { tableName: 'Permission' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant'],
+    softDelete,
+  };
+};
 
 /** The two builders of the soft-delete clause, built from one `softDelete` setting. */
 const builders = [
@@ -82,7 +91,9 @@ const builders = [
     build: (softDelete: IScopedCasbinEntities['softDelete']) => {
       const adapter = new ScopedCasbinAdapter({ dataSource, entities: entities(softDelete) });
 
-      return () => adapter['softDeleteClause']({ alias: 'p' });
+      return () => {
+        return adapter['softDeleteClause']({ alias: 'p' });
+      };
     },
   },
   {
@@ -90,7 +101,9 @@ const builders = [
     build: (softDelete: IScopedCasbinEntities['softDelete']) => {
       const expander = new CustomGrantExpander({ dataSource, entities: entities(softDelete) });
 
-      return () => expander['softDeleteClause']({ alias: 'p' });
+      return () => {
+        return expander['softDeleteClause']({ alias: 'p' });
+      };
     },
   },
 ];
@@ -99,9 +112,9 @@ describe('scoped casbin - the softDelete toggle', () => {
   test('both refuse a use that is not a boolean when they are built, naming the option', () => {
     for (const { scope, build } of builders) {
       for (const written of ['{"use":"false","columnName":"deleted_at"}', 'null', '{}']) {
-        expect(() => build(JSON.parse(written))).toThrow(
-          `option: [${scope}] entities.softDelete |`,
-        );
+        expect(() => {
+          return build(JSON.parse(written));
+        }).toThrow(`option: [${scope}] entities.softDelete |`);
       }
     }
   });
@@ -113,7 +126,9 @@ describe('scoped casbin - the softDelete toggle', () => {
         '{"use":true,"columnName":""}',
         '{"use":true,"columnName":1}',
       ]) {
-        expect(() => build(JSON.parse(written))).toThrow(
+        expect(() => {
+          return build(JSON.parse(written));
+        }).toThrow(
           expect.objectContaining({
             statusCode: 500,
             message: expect.stringContaining(
@@ -127,8 +142,12 @@ describe('scoped casbin - the softDelete toggle', () => {
 
   test('absent and off add no clause, on adds one', () => {
     const dialect = new PgDialect();
-    const textOf = (softDelete: IScopedCasbinEntities['softDelete']) =>
-      builders.map(({ build }) => dialect.sqlToQuery(build(softDelete)()).sql);
+
+    const textOf = (softDelete: IScopedCasbinEntities['softDelete']) => {
+      return builders.map(({ build }) => {
+        return dialect.sqlToQuery(build(softDelete)()).sql;
+      });
+    };
 
     expect(textOf(undefined)).toEqual(['', '']);
     expect(textOf({ use: false })).toEqual(['', '']);

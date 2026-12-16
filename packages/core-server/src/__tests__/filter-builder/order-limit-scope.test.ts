@@ -89,10 +89,14 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
     // models.getBySchema is exercised, so this is a fixture-boundary cast.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
       models: {
-        isShared: () => false,
-        getBySchema: () => ({
-          metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
-        }),
+        isShared: () => {
+          return false;
+        },
+        getBySchema: () => {
+          return {
+            metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
+          };
+        },
       },
     } as any);
 
@@ -107,10 +111,14 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
     // Fixture-boundary cast - see comment on the first mock in this describe block.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
       models: {
-        isShared: () => false,
-        getBySchema: () => ({
-          metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
-        }),
+        isShared: () => {
+          return false;
+        },
+        getBySchema: () => {
+          return {
+            metadata: { type: 'entity', settings: { query: { limit: { default: 7 } } } },
+          };
+        },
       },
     } as any);
 
@@ -124,8 +132,12 @@ describe("to-many relation scope honors the relation model's defaultLimit", () =
     // Fixture-boundary cast - see comment on the first mock in this describe block.
     const mockGetInstance = spyOn(MetadataRegistry, 'getInstance').mockReturnValue({
       models: {
-        isShared: () => false,
-        getBySchema: () => ({ metadata: { type: 'entity', settings: {} } }),
+        isShared: () => {
+          return false;
+        },
+        getBySchema: () => {
+          return { metadata: { type: 'entity', settings: {} } };
+        },
       },
     } as any);
 

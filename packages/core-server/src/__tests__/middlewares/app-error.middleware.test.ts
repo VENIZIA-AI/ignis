@@ -8,8 +8,14 @@ import { AppErrorMiddleware, RequestSpyMiddleware } from '@/middlewares';
 
 // Real Logger instance (a private constructor forces the factory) with output silenced - the handler logs the thrown error via `.log(level, ...)` and its env diagnostics via `.error`, neither wanted on the console.
 const logger = Logger.get('app-error-middleware-test');
-logger.error = () => undefined;
-logger.log = () => undefined;
+
+logger.error = () => {
+  return undefined;
+};
+
+logger.log = () => {
+  return undefined;
+};
 
 /** Reads a Hono Response body as a loosely-typed JSON object (Response.json() is `unknown`). */
 const readJson = async (res: Response): Promise<Record<string, any>> => {
@@ -36,23 +42,30 @@ const mount = (opts: { rootKey?: string; thrower: () => void }) => {
 };
 
 /** Builds a thrower that parses `input` with `schema` and throws the resulting ZodError. */
-const zodThrower = (schema: z.ZodType, input: unknown) => () => {
-  const r = schema.safeParse(input);
+const zodThrower = (schema: z.ZodType, input: unknown) => {
+  return () => {
+    const r = schema.safeParse(input);
 
-  if (r.success) {
-    throw new Error('expected validation to fail');
-  }
+    if (r.success) {
+      throw new Error('expected validation to fail');
+    }
 
-  throw r.error;
+    throw r.error;
+  };
 };
 
 describe('formatZodError — code/message pass-through from Zod', () => {
   test('custom params.code → code + message come from that issue', async () => {
     const schema = z.object({
-      quantity: z.number().refine((n) => Number.isInteger(n * 10000), {
-        message: 'Must not exceed 4 decimal places',
-        params: { code: 'numeric.decimal.too_many_places' },
-      }),
+      quantity: z.number().refine(
+        (n) => {
+          return Number.isInteger(n * 10000);
+        },
+        {
+          message: 'Must not exceed 4 decimal places',
+          params: { code: 'numeric.decimal.too_many_places' },
+        },
+      ),
     });
     const res = await mount({ thrower: zodThrower(schema, { quantity: 1.23456 }) }).request('/x');
     expect(res.status).toBe(422);
@@ -65,10 +78,15 @@ describe('formatZodError — code/message pass-through from Zod', () => {
   test('first issue WITH a custom code wins, even if a no-code issue precedes it', async () => {
     const schema = z.object({
       vendorId: z.string(), // issues[0]: invalid_type, no custom code
-      quantity: z.number().refine((n) => Number.isInteger(n * 10000), {
-        message: 'Must not exceed 4 decimal places',
-        params: { code: 'numeric.decimal.too_many_places' },
-      }), // issues[1]: custom code
+      quantity: z.number().refine(
+        (n) => {
+          return Number.isInteger(n * 10000);
+        },
+        {
+          message: 'Must not exceed 4 decimal places',
+          params: { code: 'numeric.decimal.too_many_places' },
+        },
+      ), // issues[1]: custom code
     });
     const res = await mount({ thrower: zodThrower(schema, { quantity: 1.23456 }) }).request('/x');
     const body = await readJson(res);
@@ -126,7 +144,12 @@ describe('formatZodError — code/message pass-through from Zod', () => {
   // Item B only — drop if rootKey support is not wanted.
   test('rootKey wraps the validation response when configured', async () => {
     const schema = z.object({
-      quantity: z.number().refine(() => false, { message: 'bad', params: { code: 'x.y' } }),
+      quantity: z.number().refine(
+        () => {
+          return false;
+        },
+        { message: 'bad', params: { code: 'x.y' } },
+      ),
     });
     const res = await mount({
       rootKey: 'error',
@@ -565,11 +588,13 @@ describe('AppErrorMiddleware - normalized cannot leak past sanitization', () => 
         messageCode: 'server.core.stock.low',
         statusCode: 409,
         messageArgs: { available: 2 },
-        transform: (snapshot) => ({
-          code: snapshot.message.code,
-          args: snapshot.message.args,
-          text: 'Chỉ còn 2 vé.',
-        }),
+        transform: (snapshot) => {
+          return {
+            code: snapshot.message.code,
+            args: snapshot.message.args,
+            text: 'Chỉ còn 2 vé.',
+          };
+        },
       });
     });
 
@@ -822,9 +847,9 @@ describe('AppErrorMiddleware - the logged error is summarized, not dumped raw', 
     await app.request('/', undefined, { NODE_ENV: 'development' });
 
     const block = calls[0]?.[calls[0].length - 1] as string;
-    const frames = (block.split('stack:\n')[1] ?? '')
-      .split('\n')
-      .filter((line) => line.includes(' at '));
+    const frames = (block.split('stack:\n')[1] ?? '').split('\n').filter((line) => {
+      return line.includes(' at ');
+    });
 
     expect(frames).toHaveLength(2);
   });

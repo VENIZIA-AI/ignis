@@ -26,29 +26,31 @@ import { expect, test } from 'bun:test';
 const applicationSchema = pgSchema('commerce');
 
 /** Every column `BaseMetaLinkModel.schema` declares, so only the Postgres schema differs. */
-const metaLinkColumns = () => ({
-  ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
-  ...PostgresTzEnricher.generateColumnDefs(),
-  bucketName: text('bucket_name').notNull(),
-  objectName: text('object_name').notNull(),
-  link: text().notNull(),
-  mimetype: text().notNull(),
-  size: integer().notNull(),
-  etag: text(),
-  metadata: jsonb().$type<Record<string, unknown>>(),
-  storageType: text('storage_type').notNull(),
-  isSynced: boolean('is_synced').notNull().default(false),
-  variant: text(),
-  sequence: integer().notNull().default(0),
-  principalType: text('principal_type'),
-  principalId: text('principal_id'),
-});
+const metaLinkColumns = () => {
+  return {
+    ...PostgresIdEnricher.generateColumnDefs({ id: { dataType: 'string' } }),
+    ...PostgresTzEnricher.generateColumnDefs(),
+    bucketName: text('bucket_name').notNull(),
+    objectName: text('object_name').notNull(),
+    link: text().notNull(),
+    mimetype: text().notNull(),
+    size: integer().notNull(),
+    etag: text(),
+    metadata: jsonb().$type<Record<string, unknown>>(),
+    storageType: text('storage_type').notNull(),
+    isSynced: boolean('is_synced').notNull().default(false),
+    variant: text(),
+    sequence: integer().notNull().default(0),
+    principalType: text('principal_type'),
+    principalId: text('principal_id'),
+  };
+};
 
 @model({ migration: { use: false } })
 class NamespacedMetaLinkModel extends BaseRelationalEntity<typeof NamespacedMetaLinkModel.schema> {
-  static override schema = applicationSchema.table('MetaLink', metaLinkColumns(), (def) => [
-    index('IDX_Namespaced_MetaLink_bucketName').on(def.bucketName),
-  ]);
+  static override schema = applicationSchema.table('MetaLink', metaLinkColumns(), (def) => {
+    return [index('IDX_Namespaced_MetaLink_bucketName').on(def.bucketName)];
+  });
 }
 
 /** `objectName` is missing. The component reads that field, so this table has to stay refused. */
@@ -104,8 +106,9 @@ export const metaLinkTypeAssertions = () => {
    * a namespaced table, handed straight to the component. The class has to be generic for this -
    * a bare `BaseComponent<TStaticAssetComponentOptions>` pins the options to the shipped table.
    */
-  const componentRegistration = () =>
-    application.component(StaticAssetComponent, { options: namespacedOptions });
+  const componentRegistration = () => {
+    return application.component(StaticAssetComponent, { options: namespacedOptions });
+  };
 
   const incompleteTable = {
     repository: incompleteRepository,

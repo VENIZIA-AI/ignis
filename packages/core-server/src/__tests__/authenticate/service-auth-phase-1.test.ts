@@ -99,13 +99,15 @@ describe('the registry is the source of truth for a strategy name', () => {
 
   /** For an application that wants a hard startup failure. The framework does not call this. */
   test('assertRegistered names the typo AND what was available', () => {
-    expect(() =>
-      registry.assertRegistered({ names: ['servcie'], scope: 'OrderController' }),
-    ).toThrow(/OrderController.*servcie.*registered: service/s);
+    expect(() => {
+      return registry.assertRegistered({ names: ['servcie'], scope: 'OrderController' });
+    }).toThrow(/OrderController.*servcie.*registered: service/s);
   });
 
   test('assertRegistered passes a registered name', () => {
-    expect(() => registry.assertRegistered({ names: ['service'] })).not.toThrow();
+    expect(() => {
+      return registry.assertRegistered({ names: ['service'] });
+    }).not.toThrow();
   });
 
   /**
@@ -114,18 +116,24 @@ describe('the registry is the source of truth for a strategy name', () => {
    * not resolve - throwing here would stop applications booting that work today.
    */
   test('reportUnregistered never throws, whatever it finds', () => {
-    expect(() =>
-      registry.reportUnregistered({ names: ['servcie'], scope: 'OrderController' }),
-    ).not.toThrow();
-    expect(() => registry.reportUnregistered({ names: ['service'] })).not.toThrow();
-    expect(() => registry.reportUnregistered({ names: [] })).not.toThrow();
+    expect(() => {
+      return registry.reportUnregistered({ names: ['servcie'], scope: 'OrderController' });
+    }).not.toThrow();
+    expect(() => {
+      return registry.reportUnregistered({ names: ['service'] });
+    }).not.toThrow();
+    expect(() => {
+      return registry.reportUnregistered({ names: [] });
+    }).not.toThrow();
   });
 
   /**
    * `assertRegistered` checks names only: a list with none has nothing unknown on it.
    */
   test('an EMPTY list has no unknown name', () => {
-    expect(() => registry.assertRegistered({ names: [] })).not.toThrow();
+    expect(() => {
+      return registry.assertRegistered({ names: [] });
+    }).not.toThrow();
   });
 
   /**
@@ -170,15 +178,15 @@ describe('a route naming an unregistered strategy still builds', () => {
     const controller = new ProbeController();
 
     // 'jwt' is what the framework's own auth controller asks for, and it is not registered here.
-    expect(() =>
-      controller.buildRouteMiddlewares({
+    expect(() => {
+      return controller.buildRouteMiddlewares({
         configs: {
           method: 'get',
           path: '/probe',
           responses: {},
           authenticate: { strategies: ['jwt'] },
         },
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });

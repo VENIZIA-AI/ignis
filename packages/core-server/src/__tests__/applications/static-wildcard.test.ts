@@ -50,7 +50,9 @@ const build = (opts: { restPath?: string }) => {
   application.init();
   application.static({ restPath: opts.restPath, folderPath: folder });
   const server = application.getServer();
-  server.get('/api/ping', (context) => context.json({ pong: true }));
+  server.get('/api/ping', (context) => {
+    return context.json({ pong: true });
+  });
 
   return server;
 };

@@ -38,7 +38,9 @@ describe('a private key can never reach the JWKS document', () => {
     const { privateKey } = await generateKeyPair('EdDSA', { extractable: true });
     const privateJwk = await exportJWK(privateKey);
 
-    expect(() => assertPublicJWK(privateJwk)).toThrow(/PRIVATE members/);
+    expect(() => {
+      return assertPublicJWK(privateJwk);
+    }).toThrow(/PRIVATE members/);
   });
 
   test('the guard names the members it found, so the operator can see which field is wrong', async () => {
@@ -64,10 +66,14 @@ describe('a private key can never reach the JWKS document', () => {
     const publicJwk = await exportJWK(publicKey);
 
     expect(publicJwk.d).toBeUndefined();
-    expect(() => assertPublicJWK(publicJwk)).not.toThrow();
+    expect(() => {
+      return assertPublicJWK(publicJwk);
+    }).not.toThrow();
   });
 
   test('a symmetric key is refused too - `k` is the whole secret', () => {
-    expect(() => assertPublicJWK({ kty: 'oct', k: 'c2VjcmV0' })).toThrow(/PRIVATE members/);
+    expect(() => {
+      return assertPublicJWK({ kty: 'oct', k: 'c2VjcmV0' });
+    }).toThrow(/PRIVATE members/);
   });
 });

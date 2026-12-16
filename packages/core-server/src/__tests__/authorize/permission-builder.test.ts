@@ -90,17 +90,23 @@ describe('AuthorizationPermissionBuilder.crud', () => {
     const rows = AuthorizationPermissionBuilder.crud({
       subject: 'SaleOrder',
       scope: SCOPE,
-      name: ({ subject, method }) => `${subject}.${method}`,
+      name: ({ subject, method }) => {
+        return `${subject}.${method}`;
+      },
     });
     expect(rows).toHaveLength(AuthorizationPermissionBuilder.DEFAULT_CRUD_METHODS.length);
 
-    const find = rows.find((r) => r.method === 'find');
+    const find = rows.find((r) => {
+      return r.method === 'find';
+    });
     expect(find?.code).toBe('SaleOrder.find');
     expect(find?.action).toBe(AuthorizationActions.READ);
     expect(find?.name).toBe('SaleOrder.find');
     expect(find?.description).toBeNull();
 
-    const del = rows.find((r) => r.method === 'deleteById');
+    const del = rows.find((r) => {
+      return r.method === 'deleteById';
+    });
     expect(del?.action).toBe(AuthorizationActions.DELETE);
   });
 
@@ -108,8 +114,12 @@ describe('AuthorizationPermissionBuilder.crud', () => {
     const rows = AuthorizationPermissionBuilder.crud({
       subject: 'SaleOrder',
       scope: SCOPE,
-      name: ({ method }) => method,
-      description: ({ subject, method }) => `${method} ${subject}`,
+      name: ({ method }) => {
+        return method;
+      },
+      description: ({ subject, method }) => {
+        return `${method} ${subject}`;
+      },
       methods: ['find', 'create'],
     });
     expect(rows).toHaveLength(2);

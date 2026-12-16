@@ -41,7 +41,9 @@ describe('AuthorizeComponent.binding()', () => {
   test('installs the read-permission checker, and installs none when it throws for missing options', async () => {
     ReadPermissionRegistry.clear();
     const failing = createFakeApplication({ options: undefined });
-    expect(() => new AuthorizeComponent(failing.application).binding()).toThrow();
+    expect(() => {
+      return new AuthorizeComponent(failing.application).binding();
+    }).toThrow();
     expect(ReadPermissionRegistry.resolve()).toBeUndefined();
 
     const { application } = createFakeApplication({ options: { defaultDecision: 'deny' } });
@@ -84,7 +86,9 @@ describe('AuthorizeComponent.binding()', () => {
         raw: { defaultDecision: 'deny', includeCheck },
       });
 
-      expect(() => new AuthorizeComponent(application).binding()).toThrow(/includeCheck/);
+      expect(() => {
+        return new AuthorizeComponent(application).binding();
+      }).toThrow(/includeCheck/);
       expect(ReadPermissionRegistry.resolve()).toBeUndefined();
     });
   }
@@ -93,7 +97,9 @@ describe('AuthorizeComponent.binding()', () => {
     const { application } = createFakeApplication({ options: undefined });
     const component = new AuthorizeComponent(application);
 
-    expect(() => component.binding()).toThrow(/No authorize options found/);
+    expect(() => {
+      return component.binding();
+    }).toThrow(/No authorize options found/);
   });
 
   test('does NOT bind always-allow-roles when alwaysAllowRoles is absent', async () => {
@@ -145,7 +151,11 @@ describe('AuthorizeComponent.binding()', () => {
       },
     };
     // Intercepts the scoped logger returned by logger.for(...); the fake implements only .for(), which is all this assertion needs.
-    component.logger = { for: () => scopedLogger } as any;
+    component.logger = {
+      for: () => {
+        return scopedLogger;
+      },
+    } as any;
 
     await component.binding();
 

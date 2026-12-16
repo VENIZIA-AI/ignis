@@ -12,8 +12,9 @@ import {
 } from './helpers';
 
 // createMockContext() returns a minimal stand-in (get/set/req.path), nowhere near the full Hono Context, so every direct middleware invocation below needs this one bridge cast.
-const invokeMiddleware = (middleware: MiddlewareHandler, context: unknown, next: Next) =>
-  middleware(context as Context, next);
+const invokeMiddleware = (middleware: MiddlewareHandler, context: unknown, next: Next) => {
+  return middleware(context as Context, next);
+};
 
 describe('Security Tests', () => {
   const setupSecurityTest = (opts?: {
@@ -264,7 +265,9 @@ describe('Security Tests', () => {
     test('should handle concurrent middleware executions without cross-contamination', async () => {
       setupSecurityTest({
         loadRulesFn: async ({ user }) => {
-          await new Promise((resolve) => setTimeout(resolve, Math.random() * 10));
+          await new Promise((resolve) => {
+            return setTimeout(resolve, Math.random() * 10);
+          });
 
           if (user.userId === 'admin') {
             return [{ action: 'delete', resource: 'User', effect: 'allow' as const }];

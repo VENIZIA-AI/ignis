@@ -112,9 +112,9 @@ export class GrpcNativeWriter {
       return undefined;
     }
 
-    const holder = [body, ...Object.values(body)].find(
-      (entry) => Parser.isRecord(entry) && typeof entry.message === 'string',
-    );
+    const holder = [body, ...Object.values(body)].find((entry) => {
+      return Parser.isRecord(entry) && typeof entry.message === 'string';
+    });
 
     return Parser.isRecord(holder) ? String(holder.message) : undefined;
   }

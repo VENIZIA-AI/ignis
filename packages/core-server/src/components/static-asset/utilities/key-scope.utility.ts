@@ -12,7 +12,12 @@ export class StaticAssetKeyScopeUtility {
     const trimmed = keyPrefix.replace(/^\/+|\/+$/g, '');
     const segments = trimmed ? trimmed.split('/') : [];
 
-    if (segments.length === 0 || segments.some((segment) => !helper.isValidSegment({ segment }))) {
+    if (
+      segments.length === 0 ||
+      segments.some((segment) => {
+        return !helper.isValidSegment({ segment });
+      })
+    ) {
       throw getError({
         message: `[${scope}] keyPrefix must be one or more valid key segments | value: ${keyPrefix}`,
       });
@@ -48,7 +53,9 @@ export class StaticAssetKeyScopeUtility {
     if (
       pendingPrefix.length < 2 ||
       !pendingPrefix.endsWith('/') ||
-      segments.some((segment) => !helper.isValidSegment({ segment }))
+      segments.some((segment) => {
+        return !helper.isValidSegment({ segment });
+      })
     ) {
       throw getError({
         message: `[${scope}] directUpload.pendingPrefix must be one or more valid key segments, each followed by a slash | value: '${pendingPrefix}'`,

@@ -13,9 +13,17 @@ interface IFakeClientSlot {
 const buildFakePool = (): IFakeClientSlot => {
   return {
     totalCount: 0,
-    connect: () =>
-      Promise.resolve({ query: () => Promise.resolve({ rows: [] }), release: () => {} }),
-    end: () => Promise.resolve(),
+    connect: () => {
+      return Promise.resolve({
+        query: () => {
+          return Promise.resolve({ rows: [] });
+        },
+        release: () => {},
+      });
+    },
+    end: () => {
+      return Promise.resolve();
+    },
   };
 };
 
@@ -65,6 +73,8 @@ describe('AbstractRelationalDataSource - the raw client slot', () => {
 
     const dataSource = new BareDataSource({ name: 'bare', config: {} });
 
-    expect(() => dataSource.getClient()).toThrow(/No driver and no client/);
+    expect(() => {
+      return dataSource.getClient();
+    }).toThrow(/No driver and no client/);
   });
 });

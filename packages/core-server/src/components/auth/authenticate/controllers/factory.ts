@@ -193,7 +193,9 @@ export class AuthControllerFactory {
               query: z.object({
                 withUserInformation: z
                   .enum(['true', 'false', '1', '0'])
-                  .transform((value) => value === 'true' || value === '1')
+                  .transform((value) => {
+                    return value === 'true' || value === '1';
+                  })
                   .optional()
                   .openapi({
                     description: 'Whether to attach user information to currentUser',

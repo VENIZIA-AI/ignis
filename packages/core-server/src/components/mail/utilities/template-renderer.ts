@@ -129,13 +129,11 @@ export class MailTemplateRenderer {
       }
     }
 
-    return rest.reduce<unknown>(
-      (current, segment) =>
-        current !== null && typeof current === 'object' && Object.hasOwn(current, segment)
-          ? Reflect.get(current, segment)
-          : undefined,
-      start,
-    );
+    return rest.reduce<unknown>((current, segment) => {
+      return current !== null && typeof current === 'object' && Object.hasOwn(current, segment)
+        ? Reflect.get(current, segment)
+        : undefined;
+    }, start);
   }
 
   /** The value of `key` in `data` (own properties only), or `undefined`. */

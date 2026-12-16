@@ -12,7 +12,9 @@ describe('MailErrors', () => {
   });
 
   test('the server-side codes live in MailErrorCodes only, and no code has two homes', () => {
-    const catalog = Object.values(MailErrors).map((definition) => definition.message.code);
+    const catalog = Object.values(MailErrors).map((definition) => {
+      return definition.message.code;
+    });
     const serverSide = [
       MailErrorCodes.SEND_FAILED,
       MailErrorCodes.BATCH_SEND_FAILED,

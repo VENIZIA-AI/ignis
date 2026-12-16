@@ -17,9 +17,9 @@ const withoutCasbin: BunPlugin = {
         loader: 'ts',
       };
     });
-    build.onResolve({ filter: /^[^./]/ }, (args) =>
-      args.path === ABSENT ? undefined : { path: args.path, external: true },
-    );
+    build.onResolve({ filter: /^[^./]/ }, (args) => {
+      return args.path === ABSENT ? undefined : { path: args.path, external: true };
+    });
   },
 };
 
@@ -34,7 +34,11 @@ describe('casbin is an optional peer', () => {
       plugins: [withoutCasbin],
       throw: false,
     });
-    expect(result.logs.map((log) => String(log.message))).toEqual([]);
+    expect(
+      result.logs.map((log) => {
+        return String(log.message);
+      }),
+    ).toEqual([]);
     expect(result.success).toBe(true);
   });
 });

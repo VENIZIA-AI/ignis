@@ -152,10 +152,11 @@ describe('MailgunTransportHelper - configuration', () => {
   test('a missing domain fails at CONFIGURE time, not at the first send', async () => {
     nextMailgunClient = new FakeMailgunMessagesClient();
 
-    const error = await catchApplicationError(
-      () =>
-        new TestableMailgunTransport({ config: wrongShape({ username: 'api', key: 'fake-key' }) }),
-    );
+    const error = await catchApplicationError(() => {
+      return new TestableMailgunTransport({
+        config: wrongShape({ username: 'api', key: 'fake-key' }),
+      });
+    });
 
     expect(error.normalized.code).toBe(MailErrors.INVALID_CONFIGURATION.message.code);
     expect(error.message).toContain('domain');
@@ -164,9 +165,9 @@ describe('MailgunTransportHelper - configuration', () => {
   test('a missing credential fails at configure time', async () => {
     nextMailgunClient = new FakeMailgunMessagesClient();
 
-    const error = await catchApplicationError(
-      () => new TestableMailgunTransport({ config: wrongShape({ domain: 'mail.test' }) }),
-    );
+    const error = await catchApplicationError(() => {
+      return new TestableMailgunTransport({ config: wrongShape({ domain: 'mail.test' }) });
+    });
 
     expect(error.normalized.code).toBe(MailErrors.INVALID_CONFIGURATION.message.code);
     expect(error.message).toContain('username');
@@ -176,12 +177,11 @@ describe('MailgunTransportHelper - configuration', () => {
   test('the configuration error never echoes the api key back', async () => {
     nextMailgunClient = new FakeMailgunMessagesClient();
 
-    const error = await catchApplicationError(
-      () =>
-        new TestableMailgunTransport({
-          config: wrongShape({ username: 'api', key: 'super-secret-key' }),
-        }),
-    );
+    const error = await catchApplicationError(() => {
+      return new TestableMailgunTransport({
+        config: wrongShape({ username: 'api', key: 'super-secret-key' }),
+      });
+    });
 
     expect(JSON.stringify({ message: error.message, extra: error.extra })).not.toContain(
       'super-secret-key',
@@ -293,9 +293,9 @@ describe('AmazonSesTransportHelper - configuration', () => {
   test('a missing region fails at CONFIGURE time, not at the first send', async () => {
     nextSesClient = new FakeSesClient();
 
-    const error = await catchApplicationError(
-      () => new TestableAmazonSesTransport({ config: wrongShape({}) }),
-    );
+    const error = await catchApplicationError(() => {
+      return new TestableAmazonSesTransport({ config: wrongShape({}) });
+    });
 
     expect(error.normalized.code).toBe(MailErrors.INVALID_CONFIGURATION.message.code);
     expect(error.message).toContain('region');
@@ -304,14 +304,13 @@ describe('AmazonSesTransportHelper - configuration', () => {
   test('the configuration error never echoes credentials back', async () => {
     nextSesClient = new FakeSesClient();
 
-    const error = await catchApplicationError(
-      () =>
-        new TestableAmazonSesTransport({
-          config: wrongShape({
-            credentials: { accessKeyId: 'AKIA', secretAccessKey: 'super-secret' },
-          }),
+    const error = await catchApplicationError(() => {
+      return new TestableAmazonSesTransport({
+        config: wrongShape({
+          credentials: { accessKeyId: 'AKIA', secretAccessKey: 'super-secret' },
         }),
-    );
+      });
+    });
 
     expect(JSON.stringify({ message: error.message, extra: error.extra })).not.toContain(
       'super-secret',
@@ -408,9 +407,15 @@ describe('AmazonSesTransportHelper - send', () => {
     );
 
     const raw = Buffer.from(sent.Content.Raw.Data).toString('utf-8');
-    const fromLine = raw.split('\r\n').find((line) => line.startsWith('From:'));
+    const fromLine = raw.split('\r\n').find((line) => {
+      return line.startsWith('From:');
+    });
     expect(fromLine).toMatch(/^From: =\?UTF-8\?B\?[A-Za-z0-9+/=]+\?= <no-reply@example\.com>$/);
-    expect([...fromLine!].every((char) => char.charCodeAt(0) <= 127)).toBe(true);
+    expect(
+      [...fromLine!].every((char) => {
+        return char.charCodeAt(0) <= 127;
+      }),
+    ).toBe(true);
   });
 
   test('a long non-ASCII subject splits into multiple encoded-words without cutting a character in half', async () => {
@@ -424,13 +429,15 @@ describe('AmazonSesTransportHelper - send', () => {
     expect(result.success).toBe(true);
     const [sent] = fakeClient.sentCommands;
     const raw = Buffer.from(sent.Content.Raw.Data).toString('utf-8');
-    const encodedWords = [...raw.matchAll(/=\?UTF-8\?B\?([A-Za-z0-9+/=]+)\?=/g)].map(
-      (match) => match[1],
-    );
+    const encodedWords = [...raw.matchAll(/=\?UTF-8\?B\?([A-Za-z0-9+/=]+)\?=/g)].map((match) => {
+      return match[1];
+    });
 
     expect(encodedWords.length).toBeGreaterThan(1);
     const decoded = encodedWords
-      .map((word) => Buffer.from(word, 'base64').toString('utf-8'))
+      .map((word) => {
+        return Buffer.from(word, 'base64').toString('utf-8');
+      })
       .join('');
     expect(decoded).toBe(subject);
     expect(decoded).not.toContain('\uFFFD');
@@ -438,7 +445,9 @@ describe('AmazonSesTransportHelper - send', () => {
 
   test('a long recipient list is folded so no physical line exceeds the SES 1000-byte cap', async () => {
     const { helper, fakeClient } = buildSesTransport();
-    const recipients = Array.from({ length: 50 }, (_, index) => `recipient${index}@example.com`);
+    const recipients = Array.from({ length: 50 }, (_, index) => {
+      return `recipient${index}@example.com`;
+    });
 
     const result = await helper.send({ to: recipients, subject: 'Hi', text: 'body' });
 
@@ -473,7 +482,9 @@ describe('AmazonSesTransportHelper - send', () => {
     const toBlock = raw
       .split('\r\n\r\n')[0]
       .split('\r\n')
-      .filter((l) => l.startsWith('To:') || l.startsWith(' '));
+      .filter((l) => {
+        return l.startsWith('To:') || l.startsWith(' ');
+      });
     expect(toBlock.join('').replace('To: ', '')).toBe(longAddress);
   });
 
@@ -686,9 +697,9 @@ describe('Transports - module handed over through the options', () => {
   });
 
   test('without a module, the missing peer still throws the install hint', async () => {
-    const error = await catchError(
-      () => new NodemailerTransportHelper({ config: { host: 'localhost', port: 1025 } }),
-    );
+    const error = await catchError(() => {
+      return new NodemailerTransportHelper({ config: { host: 'localhost', port: 1025 } });
+    });
 
     expect(error.message).toContain("Please install 'nodemailer'");
   });
@@ -719,9 +730,9 @@ describe('Transports - module handed over through the options', () => {
   });
 
   test('without a module, the missing SES peer still throws the install hint', async () => {
-    const error = await catchError(
-      () => new AmazonSesTransportHelper({ config: { region: 'us-east-1' } }),
-    );
+    const error = await catchError(() => {
+      return new AmazonSesTransportHelper({ config: { region: 'us-east-1' } });
+    });
 
     expect(error.message).toContain("Please install '@aws-sdk/client-sesv2'");
   });

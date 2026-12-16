@@ -20,18 +20,21 @@ const buildServer = (opts: { environment: string }) => {
 
   server.use('*', new RequestSpyMiddleware().value());
   // Answers without reading, so the status says whether the spy read the body first.
-  server.post('/echo', (context) => context.json({ bodyUsed: context.req.raw.bodyUsed }));
+  server.post('/echo', (context) => {
+    return context.json({ bodyUsed: context.req.raw.bodyUsed });
+  });
   server.onError(new AppErrorMiddleware({ logger: LoggerFactory.getLogger(['spy-form']) }).value());
 
   return server;
 };
 
-const post = (opts: { server: OpenAPIHono; contentType: string; body: string | FormData }) =>
-  opts.server.request('/echo', {
+const post = (opts: { server: OpenAPIHono; contentType: string; body: string | FormData }) => {
+  return opts.server.request('/echo', {
     method: 'POST',
     headers: opts.contentType ? { [HTTP.Headers.CONTENT_TYPE]: opts.contentType } : {},
     body: opts.body,
   });
+};
 
 describe('RequestSpyMiddleware - form bodies are parsed only where they are logged', () => {
   afterEach(() => {

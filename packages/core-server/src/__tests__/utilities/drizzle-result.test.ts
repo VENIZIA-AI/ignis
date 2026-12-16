@@ -40,20 +40,20 @@ describe('DrizzleResultUtility.readResultRows', () => {
 
   test('an object without a rows array throws rather than loading zero rows', () => {
     // Silently returning [] here would deny every authorization decision with no error.
-    expect(() =>
-      DrizzleResultUtility.readResultRows<IRow>({ result: { command: 'SELECT' } }),
-    ).toThrow(/Unrecognized driver result/);
+    expect(() => {
+      return DrizzleResultUtility.readResultRows<IRow>({ result: { command: 'SELECT' } });
+    }).toThrow(/Unrecognized driver result/);
   });
 
   test('a non-array rows property throws', () => {
-    expect(() => DrizzleResultUtility.readResultRows<IRow>({ result: { rows: 'nope' } })).toThrow(
-      /Unrecognized driver result/,
-    );
+    expect(() => {
+      return DrizzleResultUtility.readResultRows<IRow>({ result: { rows: 'nope' } });
+    }).toThrow(/Unrecognized driver result/);
   });
 
   test('a primitive throws', () => {
-    expect(() => DrizzleResultUtility.readResultRows<IRow>({ result: 7 })).toThrow(
-      /Unrecognized driver result/,
-    );
+    expect(() => {
+      return DrizzleResultUtility.readResultRows<IRow>({ result: 7 });
+    }).toThrow(/Unrecognized driver result/);
   });
 });

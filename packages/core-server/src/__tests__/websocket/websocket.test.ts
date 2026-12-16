@@ -76,9 +76,9 @@ describe('WebSocketBindingKeys', () => {
   });
 
   test('should have exactly 10 binding keys', () => {
-    const keys = Object.getOwnPropertyNames(WebSocketBindingKeys).filter(
-      (k) => !['length', 'prototype', 'name'].includes(k),
-    );
+    const keys = Object.getOwnPropertyNames(WebSocketBindingKeys).filter((k) => {
+      return !['length', 'prototype', 'name'].includes(k);
+    });
     expect(keys).toHaveLength(11);
   });
 });

@@ -23,7 +23,9 @@ const auditTable = pgTable('request_context_wiring_audit', {
 });
 
 /** What drizzle calls per inserted row - the value that actually lands in `created_by`. */
-const stampCreatedBy = (): unknown => auditTable.createdBy.defaultFn?.();
+const stampCreatedBy = (): unknown => {
+  return auditTable.createdBy.defaultFn?.();
+};
 
 const AUDIT_USER_ID = 7;
 

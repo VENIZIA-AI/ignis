@@ -31,7 +31,9 @@ class CountingPerUserAdapter implements FilteredAdapter {
     const { Helper } = await import('casbin');
 
     if (this.delayMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, this.delayMs));
+      await new Promise((resolve) => {
+        return setTimeout(resolve, this.delayMs);
+      });
     }
 
     Helper.loadPolicyLine(
@@ -150,15 +152,26 @@ function redisCached(opts: {
     driver: 'redis',
     options: {
       connection: {
-        getClient: () => opts.client,
-        get: ({ key }: { key: string }) => opts.client.get(key),
-        set: ({ key, value }: { key: string; value: unknown }) =>
-          opts.client.set(key, JSON.stringify(value)),
-        del: ({ keys }: { keys: string[] }) => opts.client.del(...keys),
+        getClient: () => {
+          return opts.client;
+        },
+        get: ({ key }: { key: string }) => {
+          return opts.client.get(key);
+        },
+        set: ({ key, value }: { key: string; value: unknown }) => {
+          return opts.client.set(key, JSON.stringify(value));
+        },
+        del: ({ keys }: { keys: string[] }) => {
+          return opts.client.del(...keys);
+        },
         // This fixture only exercises get/set/del out of IRedisHelper's dozens of methods.
       } as any,
       expiresIn: 60_000,
-      keyFn: opts.keyFn ?? (({ user }) => `casbin:User:${user.userId}`),
+      keyFn:
+        opts.keyFn ??
+        (({ user }) => {
+          return `casbin:User:${user.userId}`;
+        }),
     },
   };
 }
@@ -202,7 +215,9 @@ describe('enforcer-pool-stress — cross-user isolation under high concurrency',
       await e.configure();
 
       const userCount = 24;
-      const userIds = Array.from({ length: userCount }, (_, i) => `U${i}`);
+      const userIds = Array.from({ length: userCount }, (_, i) => {
+        return `U${i}`;
+      });
 
       // For each user, fire one OWN (must allow) + one CROSS (must deny against a neighbour secret).
       const tasks: Promise<{ source: 'own' | 'cross'; uid: string; decision: string }>[] = [];
@@ -210,10 +225,14 @@ describe('enforcer-pool-stress — cross-user isolation under high concurrency',
       for (const uid of userIds) {
         const other = `U${(Number(uid.slice(1)) + 1) % userCount}`;
         tasks.push(
-          decide(e, uid, `${uid}_secret`).then((d) => ({ source: 'own', uid, decision: d })),
+          decide(e, uid, `${uid}_secret`).then((d) => {
+            return { source: 'own', uid, decision: d };
+          }),
         );
         tasks.push(
-          decide(e, uid, `${other}_secret`).then((d) => ({ source: 'cross', uid, decision: d })),
+          decide(e, uid, `${other}_secret`).then((d) => {
+            return { source: 'cross', uid, decision: d };
+          }),
         );
       }
 
@@ -261,12 +280,12 @@ describe('enforcer-pool-stress — single-flight on cache miss', () => {
 
     const N = 12;
     const builds = await Promise.all(
-      Array.from({ length: N }, () =>
-        e.buildRules({
+      Array.from({ length: N }, () => {
+        return e.buildRules({
           user: { principalType: 'User', userId: 'X' },
           context: ContextUtility.asTypedContext({ context: {} }),
-        }),
-      ),
+        });
+      }),
     );
 
     // Adapter (extractUserLines) invoked exactly once despite N concurrent misses.
@@ -292,15 +311,19 @@ describe('enforcer-pool-stress — single-flight on cache miss', () => {
 
     const N = 8;
     const settled = await Promise.allSettled(
-      Array.from({ length: N }, () =>
-        e.buildRules({
+      Array.from({ length: N }, () => {
+        return e.buildRules({
           user: { principalType: 'User', userId: 'Y' },
           context: ContextUtility.asTypedContext({ context: {} }),
-        }),
-      ),
+        });
+      }),
     );
     // All N reject (fail-closed: buildRules surfaces the adapter error, never silently returns []).
-    expect(settled.every((s) => s.status === 'rejected')).toBe(true);
+    expect(
+      settled.every((s) => {
+        return s.status === 'rejected';
+      }),
+    ).toBe(true);
     // Single-flight collapsed the concurrent misses to ONE adapter call.
     expect(adapter.calls).toBe(1);
     // Nothing cached on failure.
@@ -333,8 +356,8 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
     });
 
     const evaluations = await Promise.all(
-      Array.from({ length: 50 }, (_, i) =>
-        e.evaluate({
+      Array.from({ length: 50 }, (_, i) => {
+        return e.evaluate({
           rules: rulesA,
           request: {
             resource: i % 2 === 0 ? 'A_secret' : 'nope',
@@ -342,8 +365,8 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
             domain: 'SYSTEM_WIDE',
           },
           context: ContextUtility.asTypedContext({ context: {} }),
-        }),
-      ),
+        });
+      }),
     );
 
     evaluations.forEach((d, i) => {
@@ -364,18 +387,22 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
     });
 
     // Saturating with a burst far beyond what one 20ms-timeout slot can drain is less intrusive than overriding loadPolicyLinesIntoModel to hold the slot; some acquisitions must time out.
-    const burst = Array.from({ length: 40 }, () =>
-      e
+    const burst = Array.from({ length: 40 }, () => {
+      return e
         .evaluate({
           rules,
           request: { resource: 'A_secret', action: 'read', domain: 'SYSTEM_WIDE' },
           context: ContextUtility.asTypedContext({ context: {} }),
         })
         .then(
-          (d) => ({ ok: true as const, d }),
-          (err) => ({ ok: false as const, err }),
-        ),
-    );
+          (d) => {
+            return { ok: true as const, d };
+          },
+          (err) => {
+            return { ok: false as const, err };
+          },
+        );
+    });
 
     const results = await Promise.all(burst);
 
@@ -495,7 +522,13 @@ describe('enforcer-pool-stress — keyFn faults (fail-closed)', () => {
   test("keyFn returns '' → resolveCacheKey throws, nothing written under ''", async () => {
     const client = new FakeRedisClient();
     const adapter = new CountingPerUserAdapter(0);
-    const e = cachedEnforcer({ adapter, client, keyFn: () => '' });
+    const e = cachedEnforcer({
+      adapter,
+      client,
+      keyFn: () => {
+        return '';
+      },
+    });
     await e.configure();
 
     let error: unknown;
@@ -607,9 +640,13 @@ describe('enforcer-pool-stress — load failure discard recovery under concurren
 
     // Fire a burst while the first 3 loads are doomed to throw → those reject (deny), pool re-creates.
     const first = await Promise.allSettled(
-      Array.from({ length: 6 }, () => decide(e, 'A', 'A_secret')),
+      Array.from({ length: 6 }, () => {
+        return decide(e, 'A', 'A_secret');
+      }),
     );
-    const rejected = first.filter((r) => r.status === 'rejected').length;
+    const rejected = first.filter((r) => {
+      return r.status === 'rejected';
+    }).length;
     expect(rejected).toBeGreaterThanOrEqual(3); // at least the 3 forced failures fail closed
 
     // Pool must have recovered: subsequent requests resolve to correct decisions.
@@ -660,12 +697,12 @@ describe('enforcer-pool-stress — rebuild/invalidate isolation under concurrenc
 
     await Promise.all([
       e.rebuildUserCache({ user: { principalType: 'User', userId: 'A' } }),
-      ...Array.from({ length: 6 }, () =>
-        e.buildRules({
+      ...Array.from({ length: 6 }, () => {
+        return e.buildRules({
           user: { principalType: 'User', userId: 'B' },
           context: ContextUtility.asTypedContext({ context: {} }),
-        }),
-      ),
+        });
+      }),
     ]);
 
     const cacheA = JSON.parse(client.store.get('casbin:User:A') ?? 'null') as string[];

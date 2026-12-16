@@ -110,7 +110,9 @@ class RegistryAccountController {}
 describe('MetadataRegistry - routes', () => {
   test('rest.routes preserves registration order', () => {
     const routes = registry.controllers.rest.routes({ target: RegistryFirstController.prototype });
-    const paths = Array.from(routes?.values() ?? []).map((route) => route.path);
+    const paths = Array.from(routes?.values() ?? []).map((route) => {
+      return route.path;
+    });
 
     expect(paths).toEqual(['/base', '/first']);
   });

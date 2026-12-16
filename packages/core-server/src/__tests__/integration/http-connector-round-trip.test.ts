@@ -65,8 +65,14 @@ class HttpRoundTripDataSource extends BasePostgresDataSource<{}, {}, {}, PGlite>
 class HttpRoundTripNoteRepository extends DefaultRelationalRepository<typeof table> {}
 
 const logger = Logger.get('http-round-trip-test');
-logger.error = () => undefined;
-logger.log = () => undefined;
+
+logger.error = () => {
+  return undefined;
+};
+
+logger.log = () => {
+  return undefined;
+};
 
 let dataSource: HttpRoundTripDataSource;
 let server: Bun.Server<undefined>;
@@ -206,7 +212,11 @@ describe('HttpRepository writes through a real IGNIS CRUD controller', () => {
     }
 
     const issues = caught.cause as Array<{ path: string }> | undefined;
-    expect(issues?.map((entry) => entry.path)).toContain('title');
+    expect(
+      issues?.map((entry) => {
+        return entry.path;
+      }),
+    ).toContain('title');
   });
 
   test("an envelope under the server's rootKey keeps the server's code and text", async () => {
@@ -231,15 +241,23 @@ describe('HttpRepository writes through a real IGNIS CRUD controller', () => {
 describe('HttpRepository reads through a real IGNIS CRUD controller', () => {
   test('a ranged find, findOne and existsWith read what the server holds', async () => {
     const created = await Promise.all(
-      ['r1', 'r2', 'r3'].map((title) => notes.create({ data: { title } })),
+      ['r1', 'r2', 'r3'].map((title) => {
+        return notes.create({ data: { title } });
+      }),
     );
-    const ids = created.map((entry) => entry.data.id);
+    const ids = created.map((entry) => {
+      return entry.data.id;
+    });
 
     const page = await notes.find({
       filter: { where: { id: { inq: ids } }, order: ['id ASC'], limit: 2, skip: 1 },
       options: { shouldQueryRange: true },
     });
-    expect(page.data.map((row) => row.title)).toEqual(['r2', 'r3']);
+    expect(
+      page.data.map((row) => {
+        return row.title;
+      }),
+    ).toEqual(['r2', 'r3']);
     expect(page.range).toMatchObject({ start: 1, end: 2, total: 3 });
 
     const result = await notes.findOne({ filter: { where: { title: 'r2' } } });

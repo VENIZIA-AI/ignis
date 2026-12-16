@@ -173,9 +173,9 @@ describe('FilterBuilder.mergeFilter - adversarial input handling', () => {
       };
 
       // The key names no column: it is refused, and nothing reaches Object.prototype.
-      expect(() => filterBuilder.mergeFilter({ defaultFilter, userFilter })).toThrow(
-        /Column NOT FOUND/,
-      );
+      expect(() => {
+        return filterBuilder.mergeFilter({ defaultFilter, userFilter });
+      }).toThrow(/Column NOT FOUND/);
       expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     });
 

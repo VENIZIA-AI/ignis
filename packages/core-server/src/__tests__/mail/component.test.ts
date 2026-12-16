@@ -57,10 +57,11 @@ describe('MailComponent - stop', () => {
 
     await component.configure();
 
-    expect(stopHooks.map((entry) => entry.identifier)).toEqual([
-      'mail.queue-executor.close',
-      'mail.transport.close',
-    ]);
+    expect(
+      stopHooks.map((entry) => {
+        return entry.identifier;
+      }),
+    ).toEqual(['mail.queue-executor.close', 'mail.transport.close']);
 
     for (const entry of stopHooks) {
       await entry.hook();
@@ -117,7 +118,9 @@ describe('MailComponent - wiring', () => {
   test('missing mail options fail loudly', async () => {
     const { component } = buildComponent({ mailOptions: null });
 
-    const error = await catchError(() => component.configure());
+    const error = await catchError(() => {
+      return component.configure();
+    });
 
     expect(error.message).toContain('Mail options not configured');
   });
@@ -193,8 +196,12 @@ describe('MailComponent - confidentiality', () => {
         type: 'direct',
         bullmq: {
           redis: {
-            getClient: () => ({ options: { password: 'super-secret-redis' } }),
-            duplicateClient: () => ({}),
+            getClient: () => {
+              return { options: { password: 'super-secret-redis' } };
+            },
+            duplicateClient: () => {
+              return {};
+            },
           },
           queue: { identifier: 'mail', name: 'mail' },
           mode: 'both',

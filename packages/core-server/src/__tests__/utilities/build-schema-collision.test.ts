@@ -69,7 +69,9 @@ describe('datasources.schema - two datasources own models of the same class name
       dataSource: HeldAlphaDataSource,
     });
 
-    const take = () => buildModelClass({ name: 'Shared', schema: { marker: 'SECOND' } });
+    const take = () => {
+      return buildModelClass({ name: 'Shared', schema: { marker: 'SECOND' } });
+    };
 
     expect(take).toThrow("The name 'Shared' is held by Shared");
     expect(registry.datasources.models({ dataSource: HeldBetaDataSource })).toHaveLength(0);

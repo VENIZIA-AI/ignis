@@ -11,7 +11,9 @@ const render = (opts: {
   data: Record<string, unknown>;
   format?: TMailTemplateFormat;
   missing?: TMailTemplateMissing;
-}) => new TemplateEngineService().renderSimpleTemplate(opts.template, opts.data, opts);
+}) => {
+  return new TemplateEngineService().renderSimpleTemplate(opts.template, opts.data, opts);
+};
 
 describe('TemplateEngineService - escaping', () => {
   test('{{key}} is HTML-escaped by default', () => {
@@ -68,8 +70,8 @@ describe('TemplateEngineService - validation reads the same placeholders', () =>
   test('requireValidate refuses a missing key in the triple form too', () => {
     const engine = new TemplateEngineService();
 
-    expect(() => engine.renderSimpleTemplate('{{{b}}}', {}, { requireValidate: true })).toThrow(
-      /Missing template data for keys: b/,
-    );
+    expect(() => {
+      return engine.renderSimpleTemplate('{{{b}}}', {}, { requireValidate: true });
+    }).toThrow(/Missing template data for keys: b/);
   });
 });

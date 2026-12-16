@@ -18,19 +18,27 @@ const logRequest = async (url: string): Promise<string> => {
     debug: () => {},
     emerg: () => {},
     log: () => {},
-    for: () => logger,
+    for: () => {
+      return logger;
+    },
   };
   middleware.logger = logger;
 
   const application = new Hono();
   application.use(middleware.value());
-  application.get('/callback', (context) => context.json({ ok: true }));
+  application.get('/callback', (context) => {
+    return context.json({ ok: true });
+  });
 
   await application.request(url);
 
   // What the logger prints for a `%j` argument.
   return JSON.stringify(
-    captured.map((args) => args.map((arg) => RedactUtility.toJsonSafe({ value: arg }))),
+    captured.map((args) => {
+      return args.map((arg) => {
+        return RedactUtility.toJsonSafe({ value: arg });
+      });
+    }),
   );
 };
 

@@ -44,13 +44,17 @@ const captureLoggedLines = async (opts: { environment?: string }): Promise<strin
     debug: () => {},
     emerg: () => {},
     log: () => {},
-    for: () => logger,
+    for: () => {
+      return logger;
+    },
   };
   middleware.logger = logger;
 
   const application = new Hono();
   application.use(middleware.value());
-  application.post('/users', (context) => context.json({ ok: true }));
+  application.post('/users', (context) => {
+    return context.json({ ok: true });
+  });
 
   await application.request('/users', {
     method: 'POST',

@@ -116,9 +116,9 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
 
     if (!MailTypeUtility.isTransport(options.config)) {
       const config: unknown = options.config;
-      const missingMethods = ['send', 'verify'].filter(
-        (method) => !Parser.isRecord(config) || typeof config[method] !== 'function',
-      );
+      const missingMethods = ['send', 'verify'].filter((method) => {
+        return !Parser.isRecord(config) || typeof config[method] !== 'function';
+      });
 
       throw getError({
         statusCode: HTTP.ResultCodes.RS_5.InternalServerError,

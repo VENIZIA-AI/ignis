@@ -145,7 +145,9 @@ describe('AbstractRepository read-retry engine', () => {
         retry: {
           maxAttempts: 2,
           backoff: FAST_RETRY_BACKOFF,
-          until: (row) => row?.status === 'PAID',
+          until: (row) => {
+            return row?.status === 'PAID';
+          },
         },
       },
     });
@@ -251,7 +253,11 @@ describe('AbstractRepository read-retry engine', () => {
     repository.responses = [[]];
 
     const controller = new AbortController();
-    const originalCount = () => repository.calls;
+
+    const originalCount = () => {
+      return repository.calls;
+    };
+
     let caught: unknown;
 
     // Abort as soon as the first attempt has come back unsatisfied.
@@ -336,7 +342,9 @@ describe('postgres readable retry wiring', () => {
         retry: {
           maxAttempts: 3,
           backoff: FAST_RETRY_BACKOFF,
-          until: (row) => row?.status === 'PAID',
+          until: (row) => {
+            return row?.status === 'PAID';
+          },
         },
       },
     });
@@ -365,11 +373,13 @@ describe('postgres readable retry wiring', () => {
 });
 
 /** Never executed. Write verbs must reject `retry` - deleting any marker below must break the build. */
-export const writeVerbsRejectRetryGuard = (repository: RetryProbeRepository) => [
-  // @ts-expect-error - create options never accept retry
-  repository.create({ data: {}, options: { retry: {} } }),
-  // @ts-expect-error - updateById options never accept retry
-  repository.updateById({ id: 1, data: {}, options: { retry: {} } }),
-  // @ts-expect-error - deleteById options never accept retry
-  repository.deleteById({ id: 1, options: { retry: {} } }),
-];
+export const writeVerbsRejectRetryGuard = (repository: RetryProbeRepository) => {
+  return [
+    // @ts-expect-error - create options never accept retry
+    repository.create({ data: {}, options: { retry: {} } }),
+    // @ts-expect-error - updateById options never accept retry
+    repository.updateById({ id: 1, data: {}, options: { retry: {} } }),
+    // @ts-expect-error - deleteById options never accept retry
+    repository.deleteById({ id: 1, options: { retry: {} } }),
+  ];
+};

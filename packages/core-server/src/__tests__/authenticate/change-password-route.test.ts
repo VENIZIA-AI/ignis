@@ -149,7 +149,9 @@ describe('POST /auth/change-password', () => {
     const server = await mountAuthController({ service });
 
     const withoutUserId = Object.fromEntries(
-      Object.entries(VALID_BODY).filter(([key]) => key !== 'userId'),
+      Object.entries(VALID_BODY).filter(([key]) => {
+        return key !== 'userId';
+      }),
     );
     const response = await postChangePassword({ server, body: withoutUserId });
 
@@ -279,7 +281,9 @@ describe('ChangePasswordRequestSchema documents what it validates', () => {
         },
         responses: { 200: { description: 'ok' } },
       }),
-      (context) => context.json({}),
+      (context) => {
+        return context.json({});
+      },
     );
 
     const document = application.getOpenAPI31Document({
@@ -305,7 +309,9 @@ describe('ChangePasswordRequestSchema documents what it validates', () => {
 
     const requiredByValidation = Object.keys(VALID_BODY).filter((field) => {
       const withoutField = Object.fromEntries(
-        Object.entries(VALID_BODY).filter(([key]) => key !== field),
+        Object.entries(VALID_BODY).filter(([key]) => {
+          return key !== field;
+        }),
       );
 
       return !ChangePasswordRequestSchema.safeParse(withoutField).success;

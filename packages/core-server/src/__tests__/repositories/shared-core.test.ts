@@ -61,8 +61,12 @@ describe('shared AbstractRepository core helpers', () => {
 
       const expectedMessage = '[create] Repository operation is NOT ALLOWED | scope: READ_ONLY';
 
-      expect(() => relationalRepository.create({ data: {} })).toThrow(expectedMessage);
-      expect(() => searchRepository.create({ data: {} })).toThrow(expectedMessage);
+      expect(() => {
+        return relationalRepository.create({ data: {} });
+      }).toThrow(expectedMessage);
+      expect(() => {
+        return searchRepository.create({ data: {} });
+      }).toThrow(expectedMessage);
     });
 
     test('the denial carries a machine-readable messageCode, identical for both families', () => {
@@ -84,9 +88,9 @@ describe('shared AbstractRepository core helpers', () => {
         }
       };
 
-      const denialCodes = [relationalRepository, searchRepository].map((repository) =>
-        denialCodeOf(repository),
-      );
+      const denialCodes = [relationalRepository, searchRepository].map((repository) => {
+        return denialCodeOf(repository);
+      });
 
       // The literal is the contract - clients branch on the code, never on the message text.
       // Changing this string breaks every caller that maps it.

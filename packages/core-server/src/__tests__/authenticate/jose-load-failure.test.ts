@@ -26,18 +26,24 @@ const JWT_OPTIONS: TJWTTokenServiceOptions = {
   standard: JOSEStandards.JWS,
   options: {
     jwtSecret: 'probe-secret-that-is-long-enough-for-hs256',
-    getTokenExpiresFn: () => 60,
+    getTokenExpiresFn: () => {
+      return 60;
+    },
     claims: { issuer: 'test-issuer', audience: 'test-audience' },
   },
 };
 
 const SERVICE_OPTIONS: IServiceAuthOptions = {
   name: 'probe-service',
-  resolvePrincipal: () => ({ userId: 'probe-service' }),
+  resolvePrincipal: () => {
+    return { userId: 'probe-service' };
+  },
 };
 
 const BASIC_OPTIONS: TBasicTokenServiceOptions = {
-  verifyCredentials: async () => null,
+  verifyCredentials: async () => {
+    return null;
+  },
 };
 
 class AuthenticationApplication extends BaseApplication {
@@ -131,7 +137,11 @@ describe('a jose that cannot load', () => {
   ])(
     'fails the boot of an application with $configured authentication, naming jose',
     async ({ options }) => {
-      useImporter({ importer: () => Promise.reject(MISSING_JOSE) });
+      useImporter({
+        importer: () => {
+          return Promise.reject(MISSING_JOSE);
+        },
+      });
 
       let failure: unknown;
 
