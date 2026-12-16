@@ -14,7 +14,10 @@ declare const orders: IReadableRepository<TOrder>;
 
 type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
-const assertType = <Assertion extends true>(): Assertion | undefined => undefined;
+
+const assertType = <Assertion extends true>(): Assertion | undefined => {
+  return undefined;
+};
 
 export async function typedFieldsShape() {
   // Array form: the row is exactly the listed keys.

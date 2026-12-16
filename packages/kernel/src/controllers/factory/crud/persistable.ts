@@ -14,8 +14,9 @@ import { ResponseFormats } from '../../common';
 
 const isRestorable = <TDataObject extends object>(
   repository: object,
-): repository is IRestorableRepository<TDataObject> =>
-  'restoreById' in repository && 'restoreBy' in repository;
+): repository is IRestorableRepository<TDataObject> => {
+  return 'restoreById' in repository && 'restoreBy' in repository;
+};
 
 /** The factory refuses to list a restore route over a repository without the restore methods, so this is the backstop for a controller built by hand. */
 const restorableOf = <TDataObject extends object>(opts: {

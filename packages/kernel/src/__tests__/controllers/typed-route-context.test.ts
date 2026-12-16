@@ -12,7 +12,9 @@ type TSame<Left, Right> =
     ? true
     : false;
 
-const check = <Holds extends true>(): Holds | undefined => undefined;
+const check = <Holds extends true>(): Holds | undefined => {
+  return undefined;
+};
 
 const responses = OpenApiResponses.jsonResponse({ schema: z.object({ name: z.string() }) });
 
@@ -107,7 +109,9 @@ const untypedParts = (
 
 /** A handler typed from its route still goes where a context of no route in particular is asked for. */
 const forwarded = (context: TContextOf<typeof CREATE>) => {
-  const read = (any: TRouteContext) => any.req.valid<{ name: string }>('json');
+  const read = (any: TRouteContext) => {
+    return any.req.valid<{ name: string }>('json');
+  };
 
   return read(context);
 };
@@ -138,7 +142,9 @@ const handedToHono = (
 const handedWithAnAppEnv = (
   context: TContextOf<typeof CREATE, TAppEnv>,
   read: (any: Context<TAppEnv>) => string,
-) => read(context);
+) => {
+  return read(context);
+};
 
 class OrderController extends BaseRestController {
   constructor() {
@@ -163,8 +169,12 @@ class OrderController extends BaseRestController {
         return context.json(form);
       },
     });
+
     // A handler written for no config in particular still registers.
-    const shared: TRouteHandler = (context) => context.json({ name: 'shared' });
+    const shared: TRouteHandler = (context) => {
+      return context.json({ name: 'shared' });
+    };
+
     this.defineRoute({ configs: BARE, handler: shared });
   }
 }

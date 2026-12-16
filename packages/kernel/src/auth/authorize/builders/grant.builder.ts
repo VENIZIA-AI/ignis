@@ -55,7 +55,9 @@ export class GrantBuilder extends BaseHelper {
   static getInstance() {
     return SingletonRealm.resolve({
       key: GrantBuilder.SINGLETON_REAL_KEY,
-      create: () => new GrantBuilder(),
+      create: () => {
+        return new GrantBuilder();
+      },
     });
   }
 
@@ -196,10 +198,18 @@ export class GrantBuilder extends BaseHelper {
       throw getError({ message: '[planGrant] intent.ops must not be empty.' });
     }
 
-    const subjectCatalog = opts.catalog.filter((entry) => entry.subject === opts.resource.subject);
-    const byMethod = new Map(subjectCatalog.map((entry) => [entry.method, entry]));
+    const subjectCatalog = opts.catalog.filter((entry) => {
+      return entry.subject === opts.resource.subject;
+    });
+    const byMethod = new Map(
+      subjectCatalog.map((entry) => {
+        return [entry.method, entry];
+      }),
+    );
 
-    const unknown = ops.filter((op) => !byMethod.has(op));
+    const unknown = ops.filter((op) => {
+      return !byMethod.has(op);
+    });
 
     if (unknown.length) {
       throw getError({
@@ -207,14 +217,15 @@ export class GrantBuilder extends BaseHelper {
       });
     }
 
-    const tierRow = (tier: TAuthorizationAction) =>
-      AuthorizationPolicyBuilder.grant({
+    const tierRow = (tier: TAuthorizationAction) => {
+      return AuthorizationPolicyBuilder.grant({
         subject: opts.subject,
         permission: { type: opts.resource.type, id: opts.resource.id },
         action: tier,
         domain,
         effect,
       });
+    };
 
     const rows: TPlannedGrantRow[] = [];
     const remaining = new Set(ops);
@@ -223,7 +234,9 @@ export class GrantBuilder extends BaseHelper {
       this.collapseRemainingIntoTiers({ subjectCatalog, remaining, rows, tierRow });
     }
 
-    const leftover = ops.filter((op) => remaining.has(op));
+    const leftover = ops.filter((op) => {
+      return remaining.has(op);
+    });
 
     if (!leftover.length) {
       return rows;
@@ -279,18 +292,26 @@ export class GrantBuilder extends BaseHelper {
     const spansAllNarrowTiers = GrantBuilder.NARROW_TIERS.every((tier) => {
       const covered = this.actionsCoveredBy({ tier });
 
-      return subjectCatalog.some((entry) => covered.has(entry.action));
+      return subjectCatalog.some((entry) => {
+        return covered.has(entry.action);
+      });
     });
 
     const manageCovered = this.actionsCoveredBy({ tier: AuthorizationActions.MANAGE });
     const manageOps = subjectCatalog
-      .filter((entry) => manageCovered.has(entry.action))
-      .map((entry) => entry.method);
+      .filter((entry) => {
+        return manageCovered.has(entry.action);
+      })
+      .map((entry) => {
+        return entry.method;
+      });
 
     if (
       spansAllNarrowTiers &&
       manageOps.length &&
-      manageOps.every((method) => remaining.has(method))
+      manageOps.every((method) => {
+        return remaining.has(method);
+      })
     ) {
       rows.push(tierRow(AuthorizationActions.MANAGE));
 
@@ -304,10 +325,19 @@ export class GrantBuilder extends BaseHelper {
     for (const tier of GrantBuilder.NARROW_TIERS) {
       const covered = this.actionsCoveredBy({ tier });
       const methods = subjectCatalog
-        .filter((entry) => covered.has(entry.action))
-        .map((entry) => entry.method);
+        .filter((entry) => {
+          return covered.has(entry.action);
+        })
+        .map((entry) => {
+          return entry.method;
+        });
 
-      if (!methods.length || !methods.every((method) => remaining.has(method))) {
+      if (
+        !methods.length ||
+        !methods.every((method) => {
+          return remaining.has(method);
+        })
+      ) {
         continue;
       }
 

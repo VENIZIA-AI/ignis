@@ -11,7 +11,9 @@ type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 /** Fails to compile unless `Condition` is `true`. */
-const assertType = <Condition extends true>(): Condition | undefined => undefined;
+const assertType = <Condition extends true>(): Condition | undefined => {
+  return undefined;
+};
 
 interface IWidget {
   id: string;

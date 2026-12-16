@@ -49,7 +49,9 @@ export class CorsUtility {
       !scheme ||
       !suffix ||
       (subdomain ? labels.length < 2 : port !== ANY_PORT) ||
-      !labels.every((label) => HOST_LABEL.test(label)) ||
+      !labels.every((label) => {
+        return HOST_LABEL.test(label);
+      }) ||
       (port !== undefined && port !== ANY_PORT && (Number(port) < 1 || Number(port) > 65535))
     ) {
       throw getError({
@@ -115,7 +117,9 @@ export class CorsUtility {
     return host
       .slice(0, host.length - tail.length)
       .split('.')
-      .every((label) => HOST_LABEL.test(label));
+      .every((label) => {
+        return HOST_LABEL.test(label);
+      });
   }
 
   /**
@@ -133,7 +137,11 @@ export class CorsUtility {
 
     const entries = Array.isArray(origin) ? origin : [origin];
 
-    if (!entries.some((value) => CorsUtility.isOriginPattern({ value }))) {
+    if (
+      !entries.some((value) => {
+        return CorsUtility.isOriginPattern({ value });
+      })
+    ) {
       return origin;
     }
 
@@ -151,9 +159,9 @@ export class CorsUtility {
     return (requestOrigin: string) => {
       if (
         exact.has(requestOrigin) ||
-        patterns.some((pattern) =>
-          CorsUtility.matchOriginPattern({ pattern, origin: requestOrigin }),
-        )
+        patterns.some((pattern) => {
+          return CorsUtility.matchOriginPattern({ pattern, origin: requestOrigin });
+        })
       ) {
         return requestOrigin;
       }

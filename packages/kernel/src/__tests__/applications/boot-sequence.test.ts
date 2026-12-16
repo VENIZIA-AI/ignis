@@ -11,21 +11,25 @@ import type { IBootSequenceStep } from '@/applications/boot-sequence';
 import { RecordingLogger } from '../support/recording-logger';
 import { BindingKeys } from '@/helpers/inversion';
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 /** Direct coverage of the utility itself: `insertAfter` has zero callers in the codebase besides
  * `BaseApplication.getBootSequence()`, and an off-by-one in the `slice` boundaries would otherwise
  * ship undetected in an exported public primitive. */
 describe('BootSequence', () => {
-  const buildSteps = (): IBootSequenceStep[] => [
-    { name: 'a', run: () => {} },
-    { name: 'b', run: () => {} },
-    { name: 'c', run: () => {} },
-  ];
+  const buildSteps = (): IBootSequenceStep[] => {
+    return [
+      { name: 'a', run: () => {} },
+      { name: 'b', run: () => {} },
+      { name: 'c', run: () => {} },
+    ];
+  };
 
   test('insertAfter places the new step immediately after the named target', () => {
     const steps = BootSequence.insertAfter({
@@ -34,7 +38,11 @@ describe('BootSequence', () => {
       step: { name: 'x', run: () => {} },
     });
 
-    expect(steps.map((step) => step.name)).toEqual(['a', 'b', 'x', 'c']);
+    expect(
+      steps.map((step) => {
+        return step.name;
+      }),
+    ).toEqual(['a', 'b', 'x', 'c']);
   });
 
   test('insertAfter on the last step still lands at the end', () => {
@@ -44,25 +52,29 @@ describe('BootSequence', () => {
       step: { name: 'x', run: () => {} },
     });
 
-    expect(steps.map((step) => step.name)).toEqual(['a', 'b', 'c', 'x']);
+    expect(
+      steps.map((step) => {
+        return step.name;
+      }),
+    ).toEqual(['a', 'b', 'c', 'x']);
   });
 
   test('an unknown target name throws instead of silently no-oping', () => {
-    expect(() =>
-      BootSequence.insertAfter({
+    expect(() => {
+      return BootSequence.insertAfter({
         steps: buildSteps(),
         target: 'unknown',
         step: { name: 'x', run: () => {} },
-      }),
-    ).toThrow("Unknown step: 'unknown'");
+      });
+    }).toThrow("Unknown step: 'unknown'");
   });
 
   test('a duplicated target name throws instead of splicing after the first match', () => {
     const steps = [...buildSteps(), { name: 'b', run: () => {} }];
 
-    expect(() =>
-      BootSequence.insertAfter({ steps, target: 'b', step: { name: 'x', run: () => {} } }),
-    ).toThrow("Ambiguous step: 'b' appears 2 times");
+    expect(() => {
+      return BootSequence.insertAfter({ steps, target: 'b', step: { name: 'x', run: () => {} } });
+    }).toThrow("Ambiguous step: 'b' appears 2 times");
   });
 
   test('BootSteps knows its own names and rejects a server-only one', () => {
@@ -76,7 +88,11 @@ describe('BootSequence', () => {
     const original = buildSteps();
     BootSequence.insertAfter({ steps: original, target: 'a', step: { name: 'x', run: () => {} } });
 
-    expect(original.map((step) => step.name)).toEqual(['a', 'b', 'c']);
+    expect(
+      original.map((step) => {
+        return step.name;
+      }),
+    ).toEqual(['a', 'b', 'c']);
   });
 });
 
@@ -177,8 +193,12 @@ describe('RestApplication boot sequence', () => {
 
     // executeWithPerformanceMeasure logs `[scope] DONE | description | Took` at debug; args[1] is the description.
     const completed = logger.calls
-      .filter((call) => call.level === 'debug' && call.message.includes('DONE'))
-      .map((call) => call.args[1]);
+      .filter((call) => {
+        return call.level === 'debug' && call.message.includes('DONE');
+      })
+      .map((call) => {
+        return call.args[1];
+      });
     expect(completed).toEqual([
       'Boot step 1/10 staticConfigure',
       'Boot step 2/10 registerArtifacts',
@@ -192,9 +212,9 @@ describe('RestApplication boot sequence', () => {
       'Boot step 10/10 verifyBindings',
     ]);
 
-    const summary = logger.calls.find(
-      (call) => call.level === 'info' && call.message.startsWith('Boot sequence complete'),
-    );
+    const summary = logger.calls.find((call) => {
+      return call.level === 'info' && call.message.startsWith('Boot sequence complete');
+    });
     expect(summary?.args[0]).toBe(10);
     expect(summary?.args[2]).toBe(
       'staticConfigure -> registerArtifacts -> preConfigure -> registerConfigurations -> registerDataSources -> registerComponents -> registerContributedDataSources -> registerControllers -> postConfigure -> verifyBindings',
@@ -225,7 +245,9 @@ describe('RestApplication boot sequence', () => {
     expect(failure).toBe(boom);
     expect(app.order).toEqual(['staticConfigure', 'registerArtifacts']);
 
-    const failed = logger.calls.find((call) => call.level === 'error');
+    const failed = logger.calls.find((call) => {
+      return call.level === 'error';
+    });
     expect(failed?.message).toStartWith('Boot step failed');
     expect(failed?.args.slice(0, 3)).toEqual(['preConfigure', 3, 10]);
   });

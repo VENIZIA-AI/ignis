@@ -115,9 +115,9 @@ describe('CrudControllerFactory.build injects the repository class it is given',
 
     Object.defineProperty(Anonymous, 'name', { value: '' });
 
-    expect(() => CrudControllerFactory.build({ repository: Anonymous })).toThrow(
-      '[CrudControllerFactory.build] Invalid repository name',
-    );
+    expect(() => {
+      return CrudControllerFactory.build({ repository: Anonymous });
+    }).toThrow('[CrudControllerFactory.build] Invalid repository name');
   });
 });
 
@@ -137,7 +137,9 @@ describe('CrudControllerFactory.registerRepositoryInjection - the one injection 
   });
 
   test('the target is a class - a plain function is a compile error', () => {
-    const plainFunction = () => undefined;
+    const plainFunction = () => {
+      return undefined;
+    };
 
     CrudControllerFactory.registerRepositoryInjection({
       // @ts-expect-error - a factory registers the injection on the class it generated, never on a plain function
@@ -154,13 +156,13 @@ describe('CrudControllerFactory.registerRepositoryInjection - the one injection 
   test('an empty name throws before anything is recorded, naming the calling factory', () => {
     class NamelessProbeController {}
 
-    expect(() =>
-      CrudControllerFactory.registerRepositoryInjection({
+    expect(() => {
+      return CrudControllerFactory.registerRepositoryInjection({
         target: NamelessProbeController,
         factoryName: 'defineProbeController',
         repositoryName: '',
-      }),
-    ).toThrow('[defineProbeController] Invalid repository name');
+      });
+    }).toThrow('[defineProbeController] Invalid repository name');
     expect(
       MetadataRegistry.getInstance().getInjectMetadata({ target: NamelessProbeController }),
     ).toBeUndefined();

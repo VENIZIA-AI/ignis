@@ -42,7 +42,9 @@ describe('the kernel binding keys keep their strings', () => {
 const claims = { issuer: 'identity', audience: 'inventory' };
 const jwsOptions: IJWSTokenServiceOptions = {
   jwtSecret: 'a-secret-of-at-least-thirty-two-bytes',
-  getTokenExpiresFn: () => 60,
+  getTokenExpiresFn: () => {
+    return 60;
+  },
   claims,
 };
 const issuerOptions: IJWKSIssuerOptions = {
@@ -55,7 +57,9 @@ const issuerOptions: IJWKSIssuerOptions = {
     public: 'public',
   },
   kid: 'key-1',
-  getTokenExpiresFn: () => 60,
+  getTokenExpiresFn: () => {
+    return 60;
+  },
   claims,
 };
 const verifierOptions: IJWKSVerifierOptions = {

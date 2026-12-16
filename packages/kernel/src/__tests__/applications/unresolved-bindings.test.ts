@@ -77,6 +77,8 @@ describe('getUnresolvedBindings', () => {
     });
     fresh.init();
 
-    expect(() => fresh.getUnresolvedBindings()).toThrow(/startResolutionCounting/);
+    expect(() => {
+      return fresh.getUnresolvedBindings();
+    }).toThrow(/startResolutionCounting/);
   });
 });

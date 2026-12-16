@@ -57,13 +57,17 @@ class RecordingApplication extends RestApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
-const buildApplication = () =>
-  new RecordingApplication({ scope: RecordingApplication.name, config: buildConfigs() });
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
+
+const buildApplication = () => {
+  return new RecordingApplication({ scope: RecordingApplication.name, config: buildConfigs() });
+};
 
 class Cmp extends BaseComponent {
   constructor() {
@@ -114,11 +118,15 @@ describe('RestApplication.registerArtifacts', () => {
 
   test('when: false skips the class; when reads the live application and may be async', async () => {
     @service<RecordingApplication>({
-      when: ({ application }) => application.runMode !== 'migrate',
+      when: ({ application }) => {
+        return application.runMode !== 'migrate';
+      },
     })
     class OnlyOutsideMigrate {}
     @service<RecordingApplication>({
-      when: async ({ application }) => application.runMode === 'migrate',
+      when: async ({ application }) => {
+        return application.runMode === 'migrate';
+      },
     })
     class OnlyInMigrate {}
     const application = buildApplication();
@@ -206,9 +214,9 @@ describe('RestApplication.registerArtifacts', () => {
     await application.registerArtifacts({ controllers: [Second, First] });
 
     expect(
-      application
-        .findByTag({ tag: BindingNamespaces.CONTROLLER })
-        .map((binding) => String(binding.key)),
+      application.findByTag({ tag: BindingNamespaces.CONTROLLER }).map((binding) => {
+        return String(binding.key);
+      }),
     ).toEqual([`${BindingNamespaces.CONTROLLER}.First`, `${BindingNamespaces.CONTROLLER}.Second`]);
   });
 });

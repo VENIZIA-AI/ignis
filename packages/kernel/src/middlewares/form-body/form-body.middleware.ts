@@ -14,7 +14,9 @@ export class FormBodyMiddleware {
 
     return (
       content !== undefined &&
-      FormBodyMiddleware.FORM_CONTENT_TYPES.some((contentType) => contentType in content)
+      FormBodyMiddleware.FORM_CONTENT_TYPES.some((contentType) => {
+        return contentType in content;
+      })
     );
   }
 
@@ -27,7 +29,11 @@ export class FormBodyMiddleware {
   static async read(context: Context, next: Next): Promise<void> {
     const contentType = context.req.header(HTTP.Headers.CONTENT_TYPE) ?? '';
 
-    if (FormBodyMiddleware.FORM_CONTENT_TYPES.some((formType) => contentType.includes(formType))) {
+    if (
+      FormBodyMiddleware.FORM_CONTENT_TYPES.some((formType) => {
+        return contentType.includes(formType);
+      })
+    ) {
       await FormBodyUtility.readFormBody({ req: context.req });
     }
 

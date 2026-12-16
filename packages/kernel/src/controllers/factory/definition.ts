@@ -68,7 +68,9 @@ export class RouteConfigResolver {
     // A `.transform()` pipe has no shape to read, so every key it might hold counts.
     const isObjectSchema = schema instanceof z.ZodObject;
     const omittedKeys = isObjectSchema
-      ? droppedKeys.filter((key) => Object.hasOwn(schema.shape, key))
+      ? droppedKeys.filter((key) => {
+          return Object.hasOwn(schema.shape, key);
+        })
       : droppedKeys;
 
     if (omittedKeys.length === 0) {
@@ -506,18 +508,20 @@ export class RouteConfigResolver {
     };
 
     /** Priority: endpoint authenticate > controller authenticate. */
-    const resolveRouteAuth = (routeKey: keyof ICustomizableRoutes) =>
-      RouteConfigResolver.resolveAuthenticate({
+    const resolveRouteAuth = (routeKey: keyof ICustomizableRoutes) => {
+      return RouteConfigResolver.resolveAuthenticate({
         controller: controllerAuth,
         endpoint: configOf(routeKey)?.authenticate,
       });
+    };
 
     /** Priority: endpoint authenticate.skip > endpoint authorize.skip > endpoint authorize > controller authorize. */
-    const resolveRouteAuthorize = (routeKey: keyof ICustomizableRoutes) =>
-      RouteConfigResolver.resolveAuthorize({
+    const resolveRouteAuthorize = (routeKey: keyof ICustomizableRoutes) => {
+      return RouteConfigResolver.resolveAuthorize({
         controller: controllerAuthorize,
         endpoint: configOf(routeKey),
       });
+    };
 
     const countConfig = configOf('count');
     const count =

@@ -13,7 +13,14 @@ const UNIQUE = Object.assign(new Error('duplicate key value violates unique cons
 const answer = async (opts: { thrown: unknown }) => {
   const application = new Hono();
 
-  application.use('*', requestId({ generator: () => 'req-typed' }));
+  application.use(
+    '*',
+    requestId({
+      generator: () => {
+        return 'req-typed';
+      },
+    }),
+  );
   application.get('/x', () => {
     throw opts.thrown;
   });

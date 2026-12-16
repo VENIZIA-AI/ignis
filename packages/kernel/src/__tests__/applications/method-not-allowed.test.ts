@@ -16,8 +16,9 @@ class MethodNotAllowedApplication extends RestApplication {
   setupMiddlewares(): void {}
 }
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
+const isRecord = (value: unknown): value is Record<string, unknown> => {
+  return typeof value === 'object' && value !== null;
+};
 
 const buildServer = async (opts?: { onWarn?: (line: string) => void }) => {
   const application = new MethodNotAllowedApplication({
@@ -41,14 +42,18 @@ const buildServer = async (opts?: { onWarn?: (line: string) => void }) => {
   await application['registerDefaultMiddlewares']();
 
   const server = application.getServer();
-  server.get('/items', (context) => context.json({ ok: true }));
-  server.post('/items', (context) => context.json({ ok: true }));
+  server.get('/items', (context) => {
+    return context.json({ ok: true });
+  });
+  server.post('/items', (context) => {
+    return context.json({ ok: true });
+  });
   server.get('/missing-record', () => {
     throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'no such record' });
   });
-  server.get('/returned-404', (context) =>
-    context.json({ gone: true }, HTTP.ResultCodes.RS_4.NotFound),
-  );
+  server.get('/returned-404', (context) => {
+    return context.json({ gone: true }, HTTP.ResultCodes.RS_4.NotFound);
+  });
 
   return server;
 };
@@ -82,7 +87,9 @@ describe('the default 405', () => {
     expect(typeof body.requestId).toBe('string');
     expect(
       Object.keys(body)
-        .filter((key) => key in notFoundBody)
+        .filter((key) => {
+          return key in notFoundBody;
+        })
         .sort(),
     ).toEqual(['message', 'requestId', 'statusCode']);
   });
@@ -108,7 +115,11 @@ describe('the default 405', () => {
 describe('one request, one log line', () => {
   test('a 405 is logged once, and not as a URL that was not found', async () => {
     const lines: string[] = [];
-    const server = await buildServer({ onWarn: (line) => lines.push(line) });
+    const server = await buildServer({
+      onWarn: (line) => {
+        return lines.push(line);
+      },
+    });
 
     const response = await server.request('/items', { method: 'DELETE' });
 
@@ -119,19 +130,31 @@ describe('one request, one log line', () => {
 
   test('a route that answers 404 itself is not logged as a URL that was not found', async () => {
     const lines: string[] = [];
-    const server = await buildServer({ onWarn: (line) => lines.push(line) });
+    const server = await buildServer({
+      onWarn: (line) => {
+        return lines.push(line);
+      },
+    });
 
     const thrown = await server.request('/missing-record');
     const returned = await server.request('/returned-404');
 
     expect(thrown.status).toBe(404);
     expect(returned.status).toBe(404);
-    expect(lines.filter((line) => line.includes('URL NOT FOUND'))).toHaveLength(0);
+    expect(
+      lines.filter((line) => {
+        return line.includes('URL NOT FOUND');
+      }),
+    ).toHaveLength(0);
   });
 
   test('an unknown path is logged once, as not found', async () => {
     const lines: string[] = [];
-    const server = await buildServer({ onWarn: (line) => lines.push(line) });
+    const server = await buildServer({
+      onWarn: (line) => {
+        return lines.push(line);
+      },
+    });
 
     const response = await server.request('/nowhere');
 

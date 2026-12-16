@@ -94,10 +94,9 @@ export class RequestFilterGuard {
 
   /** The refusal when a model has no query error of its own to borrow: a 400 `Column NOT FOUND`. */
   static columnNotFound(opts: { scope: string; key: string }): Error {
-    const quoted = JSON.stringify(opts.key).replace(
-      /[\u007f-\u009f\u2028\u2029]/g,
-      (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
-    );
+    const quoted = JSON.stringify(opts.key).replace(/[\u007f-\u009f\u2028\u2029]/g, (character) => {
+      return `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`;
+    });
 
     return getError({
       statusCode: HTTP.ResultCodes.RS_4.BadRequest,

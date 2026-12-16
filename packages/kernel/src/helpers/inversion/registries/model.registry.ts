@@ -18,7 +18,9 @@ import { ModelName } from './model-name';
 /** A decorator types its target as any function; a model is a class, which every function but an arrow function is. */
 const isModelClass = <Model extends AbstractEntity>(
   target: TDecoratorModelTarget<Model>,
-): target is TModelClass<Model> => typeof target === 'function' && target.prototype !== undefined;
+): target is TModelClass<Model> => {
+  return typeof target === 'function' && target.prototype !== undefined;
+};
 
 /** The authorize settings of the registered models: which model declares which principal. */
 export class ModelAuthorization {
@@ -46,7 +48,9 @@ export class ModelAuthorization {
 
     switch (opts.format) {
       case AuthorizeModelFormats.ARRAY: {
-        return principals.map((item) => item.principal);
+        return principals.map((item) => {
+          return item.principal;
+        });
       }
       case AuthorizeModelFormats.RECORD: {
         const record: Record<string, string> = {};

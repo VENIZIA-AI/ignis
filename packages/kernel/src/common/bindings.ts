@@ -36,7 +36,9 @@ export class BindingNamespaces {
 
   /** Whether `name` is the namespace of a built-in artifact type (or of the middlewares and providers the framework binds). */
   static isBuiltIn(opts: { name: string }): boolean {
-    return Object.values(BindingNamespaces).some((value) => value === opts.name);
+    return Object.values(BindingNamespaces).some((value) => {
+      return value === opts.name;
+    });
   }
 
   static createNamespace(opts: { name: string }) {

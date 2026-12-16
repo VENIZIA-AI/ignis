@@ -31,8 +31,14 @@ export class BootSequence {
   /** A duplicated name is refused as loudly as a missing one - picking the first match would splice a step into the wrong place silently. */
   private static indexOf(opts: { steps: IBootSequenceStep[]; target: string }): number {
     const { steps, target } = opts;
-    const matches = steps.flatMap((step, index) => (step.name === target ? [index] : []));
-    const known = steps.map((step) => step.name).join(', ');
+    const matches = steps.flatMap((step, index) => {
+      return step.name === target ? [index] : [];
+    });
+    const known = steps
+      .map((step) => {
+        return step.name;
+      })
+      .join(', ');
 
     switch (matches.length) {
       case 0: {

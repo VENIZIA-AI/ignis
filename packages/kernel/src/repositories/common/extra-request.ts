@@ -30,9 +30,9 @@ export class HttpExtraRequest {
   }): string | undefined {
     const { extra = {}, isEveryDefaultOff = false } = opts;
 
-    const entries = Object.entries(extra).map(([name, value]) =>
-      value === true ? name : value === false ? `-${name}` : `${name}(${value.join(',')})`,
-    );
+    const entries = Object.entries(extra).map(([name, value]) => {
+      return value === true ? name : value === false ? `-${name}` : `${name}(${value.join(',')})`;
+    });
     const tokens = isEveryDefaultOff ? ['-*', ...entries] : entries;
 
     return tokens.length > 0 ? tokens.join(',') : undefined;

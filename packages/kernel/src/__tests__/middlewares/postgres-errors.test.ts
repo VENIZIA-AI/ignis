@@ -157,7 +157,14 @@ describe('PostgresErrors.find - a value is a Postgres error only with a SQLSTATE
     ['empty', ''],
     ['padded', ' 23505'],
     ['null', null],
-    ['an object', { toString: () => '23505' }],
+    [
+      'an object',
+      {
+        toString: () => {
+          return '23505';
+        },
+      },
+    ],
   ])('code %s is not a Postgres error', (_label, code) => {
     expect(PostgresErrors.find({ error: Object.assign(new Error('x'), { code }) })).toBe(undefined);
   });
@@ -225,7 +232,12 @@ describe('PostgresErrors.find - hostile and non-error input', () => {
     ['a boolean', true],
     ['a bigint', BigInt(5)],
     ['a symbol', Symbol('x')],
-    ['a function', () => '23505'],
+    [
+      'a function',
+      () => {
+        return '23505';
+      },
+    ],
   ])('%s is not a Postgres error', (_label, error) => {
     expect(PostgresErrors.find({ error })).toBe(undefined);
   });

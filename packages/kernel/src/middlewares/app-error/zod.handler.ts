@@ -43,7 +43,9 @@ export class ZodErrorHandler {
     }
 
     const issues = Array.isArray(validationErrors)
-      ? validationErrors.filter((entry) => ZodErrorHandler.isIssue(entry))
+      ? validationErrors.filter((entry) => {
+          return ZodErrorHandler.isIssue(entry);
+        })
       : null;
 
     // Prefer the first issue with a custom `params.code`, else its raw Zod code.
@@ -52,8 +54,9 @@ export class ZodErrorHandler {
 
     if (issues && issues.length > 0) {
       const primaryIssue =
-        issues.find((issue) => ZodErrorHandler.extractIssueCode({ issue }) !== undefined) ??
-        issues[0];
+        issues.find((issue) => {
+          return ZodErrorHandler.extractIssueCode({ issue }) !== undefined;
+        }) ?? issues[0];
       const zodCode = typeof primaryIssue.code === 'string' ? primaryIssue.code : undefined;
       messageCode = ZodErrorHandler.extractIssueCode({ issue: primaryIssue }) ?? zodCode;
       message = primaryIssue.message;
@@ -75,13 +78,15 @@ export class ZodErrorHandler {
           path,
           stack: !isProduction ? error.stack : undefined,
           cause: issues
-            ? issues.map((el) => ({
-                path: el.path.join('.') || 'root',
-                message: el.message,
-                code: typeof el.code === 'string' ? el.code : undefined,
-                expected: el.expected,
-                received: el.received,
-              }))
+            ? issues.map((el) => {
+                return {
+                  path: el.path.join('.') || 'root',
+                  message: el.message,
+                  code: typeof el.code === 'string' ? el.code : undefined,
+                  expected: el.expected,
+                  received: el.received,
+                };
+              })
             : // A ZodError whose message is not an issue list: the raw error is for a developer, never for a production client.
               isProduction
               ? undefined

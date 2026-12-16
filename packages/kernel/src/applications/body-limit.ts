@@ -67,7 +67,9 @@ export class BodyLimits {
    * message). The host's own cap (`configs.server.maxRequestBodySize`) still holds.
    */
   static stream(): MiddlewareHandler {
-    const pass: MiddlewareHandler = (_context, next) => next();
+    const pass: MiddlewareHandler = (_context, next) => {
+      return next();
+    };
 
     return Object.assign(pass, {
       [ROUTE_BODY_LIMIT]: Number.POSITIVE_INFINITY,
@@ -77,15 +79,15 @@ export class BodyLimits {
 
   /** Whether the route this request matched reads its body itself (`BodyLimits.stream`). */
   static isStreamed(context: Context): boolean {
-    return matchedRoutes(context).some(
-      (matched) => Reflect.get(matched.handler, STREAMED_BODY) !== undefined,
-    );
+    return matchedRoutes(context).some((matched) => {
+      return Reflect.get(matched.handler, STREAMED_BODY) !== undefined;
+    });
   }
 
   /** Whether the route this request matched carries its own limit, so the default stands aside. */
   static hasRouteLimit(context: Context): boolean {
-    return matchedRoutes(context).some(
-      (matched) => Reflect.get(matched.handler, ROUTE_BODY_LIMIT) !== undefined,
-    );
+    return matchedRoutes(context).some((matched) => {
+      return Reflect.get(matched.handler, ROUTE_BODY_LIMIT) !== undefined;
+    });
   }
 }
