@@ -22,11 +22,22 @@ afterAll(() => {
 const reported = (opts: { file: string }) => {
   const root = mkdtempSync(join(tmpdir(), 'oxlint-base-'));
   roots.push(root);
-  const pick = (rules: Record<string, unknown> = {}) =>
-    Object.fromEntries(Object.entries(rules).filter(([name]) => RULES.includes(name)));
+
+  const pick = (rules: Record<string, unknown> = {}) => {
+    return Object.fromEntries(
+      Object.entries(rules).filter(([name]) => {
+        return RULES.includes(name);
+      }),
+    );
+  };
+
   const overrides = (oxlintConfigs.overrides ?? [])
-    .map((override) => ({ files: override.files, rules: pick(override.rules) }))
-    .filter((override) => Object.keys(override.rules).length > 0);
+    .map((override) => {
+      return { files: override.files, rules: pick(override.rules) };
+    })
+    .filter((override) => {
+      return Object.keys(override.rules).length > 0;
+    });
 
   mkdirSync(dirname(join(root, opts.file)), { recursive: true });
   writeFileSync(join(root, opts.file), CODE);
@@ -43,7 +54,9 @@ const reported = (opts: { file: string }) => {
   });
   const out = run.stdout.toString();
 
-  return RULES.filter((rule) => out.includes(`(${rule})`));
+  return RULES.filter((rule) => {
+    return out.includes(`(${rule})`);
+  });
 };
 
 describe('the base code rules of the oxlint preset', () => {

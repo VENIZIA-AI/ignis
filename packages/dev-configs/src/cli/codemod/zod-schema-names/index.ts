@@ -130,14 +130,20 @@ export class ZodSchemaNamesCommand {
 
     const cwd = realpathSync(opts.root);
     const root = ZodSchemaNamesCommand.projectRoot({ cwd });
-    const shown = (file: string) => relative(cwd, file).split(sep).join('/') || file;
+
+    const shown = (file: string) => {
+      return relative(cwd, file).split(sep).join('/') || file;
+    };
+
     const files = CodemodFiles.collect({ target: root });
     const known = new Set(files);
     const targets = new Set<string>();
 
     for (const path of paths.length > 0 ? paths : ['.']) {
       const target = realpathSync(resolve(cwd, path));
-      const found = CodemodFiles.collect({ target }).filter((file) => known.has(file));
+      const found = CodemodFiles.collect({ target }).filter((file) => {
+        return known.has(file);
+      });
 
       if (found.length === 0) {
         CliOutput.warn(
@@ -161,9 +167,9 @@ export class ZodSchemaNamesCommand {
     });
 
     for (const unit of plan.units) {
-      const names = [...new Set([unit.valueName, unit.typeName])].filter(
-        (name) => name !== unit.oldName,
-      );
+      const names = [...new Set([unit.valueName, unit.typeName])].filter((name) => {
+        return name !== unit.oldName;
+      });
       CliOutput.log(
         `rename  ${shown(unit.file)}:${unit.line}  ${unit.oldName} -> ${names.join(', ')}`,
       );

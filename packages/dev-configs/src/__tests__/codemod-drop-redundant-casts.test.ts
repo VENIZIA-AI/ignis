@@ -52,18 +52,35 @@ describe('drop-redundant-casts', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const write = (path: string, content: string) => writeFileSync(join(root, path), content);
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const run = (paths: string[], includeTests = false) =>
-    RedundantCasts.run({
+  const write = (path: string, content: string) => {
+    return writeFileSync(join(root, path), content);
+  };
+
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const run = (paths: string[], includeTests = false) => {
+    return RedundantCasts.run({
       typescript: ts,
       tsconfigPath: join(root, 'tsconfig.json'),
       root,
-      files: paths.map((path) => join(root, path)),
+      files: paths.map((path) => {
+        return join(root, path);
+      }),
       includeTests,
     });
-  const only = (paths: string[]) => run(paths).files[0];
-  const reasons = (result: ReturnType<typeof only>) => result?.kept.map((entry) => entry.reason);
+  };
+
+  const only = (paths: string[]) => {
+    return run(paths).files[0];
+  };
+
+  const reasons = (result: ReturnType<typeof only>) => {
+    return result?.kept.map((entry) => {
+      return entry.reason;
+    });
+  };
 
   test('a cast the compiler does not need is removed', () => {
     write('src/a.ts', "const name: string = 'x';\nexport const label = name as string;\n");
@@ -281,8 +298,12 @@ describe('drop-redundant-casts', () => {
   });
 
   describe('the command', () => {
-    const code = (args: string[]) =>
-      DropRedundantCastsCommand.run({ root, args: ['drop-redundant-casts', ...args].slice(1) });
+    const code = (args: string[]) => {
+      return DropRedundantCastsCommand.run({
+        root,
+        args: ['drop-redundant-casts', ...args].slice(1),
+      });
+    };
 
     const redundant = "const name: string = 'x';\nexport const label = name as string;\n";
 

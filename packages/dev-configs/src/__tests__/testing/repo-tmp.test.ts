@@ -13,7 +13,9 @@ const root = mkdtempSync(join(SCRATCH, 'repo-tmp-'));
 mkdirSync(join(root, '.git'));
 mkdirSync(join(root, 'packages/deep/src'), { recursive: true });
 
-afterAll(() => rmSync(root, { recursive: true, force: true }));
+afterAll(() => {
+  return rmSync(root, { recursive: true, force: true });
+});
 
 describe('RepoTmp.findRoot', () => {
   test('walks up to the nearest folder holding .git', () => {

@@ -71,10 +71,20 @@ export class CodemodFiles {
 
     return output
       .split('\0')
-      .filter((path) => path !== '' && CodemodFiles.isSource({ name: path, pattern }))
-      .filter((path) => !path.split('/').some((segment) => SKIPPED_DIRECTORIES.has(segment)))
-      .map((path) => join(target, path))
-      .filter((path) => existsSync(path) && statSync(path).isFile());
+      .filter((path) => {
+        return path !== '' && CodemodFiles.isSource({ name: path, pattern });
+      })
+      .filter((path) => {
+        return !path.split('/').some((segment) => {
+          return SKIPPED_DIRECTORIES.has(segment);
+        });
+      })
+      .map((path) => {
+        return join(target, path);
+      })
+      .filter((path) => {
+        return existsSync(path) && statSync(path).isFile();
+      });
   }
 
   /**

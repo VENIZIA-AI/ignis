@@ -57,9 +57,14 @@ describe('unified-signatures', () => {
   });
 
   test('the ESLint preset carries the same option', () => {
-    const entry = eslintConfigs.map((config) => config.rules?.[RULE]).find(Boolean);
-    const report = (code: string) =>
-      new Linter().verify(
+    const entry = eslintConfigs
+      .map((config) => {
+        return config.rules?.[RULE];
+      })
+      .find(Boolean);
+
+    const report = (code: string) => {
+      return new Linter().verify(
         code,
         [
           {
@@ -71,6 +76,7 @@ describe('unified-signatures', () => {
         ],
         { filename: 'subject.ts' },
       ).length;
+    };
 
     expect(report(DOCUMENTED)).toBe(0);
     expect(report(TWINS)).toBe(1);

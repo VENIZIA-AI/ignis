@@ -154,13 +154,17 @@ export class NoParentImportRule {
     const { absolute, map } = opts;
     const extensions = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.json'];
 
-    if (extensions.some((extension) => existsSync(`${absolute}${extension}`))) {
+    if (
+      extensions.some((extension) => {
+        return existsSync(`${absolute}${extension}`);
+      })
+    ) {
       return '';
     }
 
-    const isFolder = ['index.ts', 'index.tsx', 'index.js'].some((name) =>
-      existsSync(join(absolute, name)),
-    );
+    const isFolder = ['index.ts', 'index.tsx', 'index.js'].some((name) => {
+      return existsSync(join(absolute, name));
+    });
 
     return isFolder && !NoParentImportRule.pathsResolveFolders({ root: map.root }) ? '/index' : '';
   }
@@ -176,7 +180,9 @@ export class NoParentImportRule {
 
     return (
       Array.isArray(paths) &&
-      paths.some((entry) => typeof entry === 'string' && entry.endsWith('/*/index'))
+      paths.some((entry) => {
+        return typeof entry === 'string' && entry.endsWith('/*/index');
+      })
     );
   }
 
@@ -210,17 +216,27 @@ export class NoParentImportRule {
           data: { specifier: value },
           fix:
             opts.fixable && alias !== undefined && AstNode.isNode(source)
-              ? (fixer) => fixer.replaceText(source, `'${alias}'`)
+              ? (fixer) => {
+                  return fixer.replaceText(source, `'${alias}'`);
+                }
               : null,
         });
       };
 
       return {
-        [AstNodeTypes.IMPORT_DECLARATION]: (node: Rule.Node) => check(node),
-        [AstNodeTypes.EXPORT_NAMED_DECLARATION]: (node: Rule.Node) => check(node),
-        [AstNodeTypes.EXPORT_ALL_DECLARATION]: (node: Rule.Node) => check(node),
+        [AstNodeTypes.IMPORT_DECLARATION]: (node: Rule.Node) => {
+          return check(node);
+        },
+        [AstNodeTypes.EXPORT_NAMED_DECLARATION]: (node: Rule.Node) => {
+          return check(node);
+        },
+        [AstNodeTypes.EXPORT_ALL_DECLARATION]: (node: Rule.Node) => {
+          return check(node);
+        },
         // `import('../x')` is reported and left alone: its argument may be built, and the fix would not keep the laziness reading.
-        [AstNodeTypes.IMPORT_EXPRESSION]: (node: Rule.Node) => check(node, { fixable: false }),
+        [AstNodeTypes.IMPORT_EXPRESSION]: (node: Rule.Node) => {
+          return check(node, { fixable: false });
+        },
       };
     },
   };

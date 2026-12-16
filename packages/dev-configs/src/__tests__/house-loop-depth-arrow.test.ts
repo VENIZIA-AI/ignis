@@ -5,10 +5,13 @@ import { houseConfigs } from '../linters/house';
 const CONFIGS = houseConfigs;
 
 /** The findings of `ruleId` on `code` under the house configs. */
-const findings = (opts: { code: string; ruleId: string }) =>
-  new Linter()
+const findings = (opts: { code: string; ruleId: string }) => {
+  return new Linter()
     .verify(opts.code, CONFIGS, { filename: 'src/subject.ts' })
-    .filter((message) => message.ruleId === opts.ruleId);
+    .filter((message) => {
+      return message.ruleId === opts.ruleId;
+    });
+};
 
 const LOOP = '@venizia/no-call-in-loop-head';
 
@@ -42,9 +45,9 @@ describe('@venizia/no-call-in-loop-head', () => {
   });
 
   test('the house configs set it to error', () => {
-    const [severity] = findings({ code: 'for (const a of f()) {}', ruleId: LOOP }).map(
-      (m) => m.severity,
-    );
+    const [severity] = findings({ code: 'for (const a of f()) {}', ruleId: LOOP }).map((m) => {
+      return m.severity;
+    });
 
     expect(severity).toBe(2);
   });

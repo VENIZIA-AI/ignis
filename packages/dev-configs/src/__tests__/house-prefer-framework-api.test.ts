@@ -22,7 +22,9 @@ afterAll(() => {
 });
 
 /** `code` as the body of a hook, which is where the rule looks. */
-const inHook = (code: string) => `export const useSubject = async () => {\n${code}\n};\n`;
+const inHook = (code: string) => {
+  return `export const useSubject = async () => {\n${code}\n};\n`;
+};
 
 const lint = (opts: { code: string; options?: Linter.RuleEntry; filename?: string }) => {
   const config: Linter.Config[] = [
@@ -182,7 +184,9 @@ describe('@venizia/prefer-framework-api', () => {
   });
 
   test('every row has a unique id, a hook and a written form', () => {
-    const ids = BrowserApiPatterns.TABLE.map((pattern) => pattern.id);
+    const ids = BrowserApiPatterns.TABLE.map((pattern) => {
+      return pattern.id;
+    });
 
     expect(new Set(ids).size).toBe(ids.length);
 
@@ -225,9 +229,12 @@ describe('@venizia/prefer-framework-api', () => {
 
   test('reactHouseConfigs turns it on for .ts and .tsx source and off for tests; houseConfigs carries no hook row', () => {
     const code = inHook(`const q = window.matchMedia('print');`);
-    const at = (filename: string, configs: Linter.Config[]) =>
-      new Linter().verify(code, configs, { filename }).filter((message) => message.ruleId === NAME)
-        .length;
+
+    const at = (filename: string, configs: Linter.Config[]) => {
+      return new Linter().verify(code, configs, { filename }).filter((message) => {
+        return message.ruleId === NAME;
+      }).length;
+    };
 
     expect(at('src/use-query.ts', reactHouseConfigs)).toBe(1);
     expect(at('src/view.tsx', reactHouseConfigs)).toBe(1);

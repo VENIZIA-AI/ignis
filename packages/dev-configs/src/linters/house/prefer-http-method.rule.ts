@@ -71,15 +71,15 @@ class HttpMethodSites {
     }
 
     if (type === AstNodeTypes.CONDITIONAL_EXPRESSION) {
-      return ['consequent', 'alternate'].flatMap((key) =>
-        HttpMethodSites.literalsOf(HttpMethodSites.field(node, key)),
-      );
+      return ['consequent', 'alternate'].flatMap((key) => {
+        return HttpMethodSites.literalsOf(HttpMethodSites.field(node, key));
+      });
     }
 
     if (type === AstNodeTypes.LOGICAL_EXPRESSION) {
-      return ['left', 'right'].flatMap((key) =>
-        HttpMethodSites.literalsOf(HttpMethodSites.field(node, key)),
-      );
+      return ['left', 'right'].flatMap((key) => {
+        return HttpMethodSites.literalsOf(HttpMethodSites.field(node, key));
+      });
     }
 
     const isWrapped =
@@ -200,7 +200,9 @@ class HttpMethodSites {
     return (
       called !== undefined &&
       HttpMethodSites.SENDERS.has(called) &&
-      keys.some((key) => HttpMethodSites.TARGET_KEYS.has(key))
+      keys.some((key) => {
+        return HttpMethodSites.TARGET_KEYS.has(key);
+      })
     );
   }
 
@@ -265,7 +267,9 @@ export class PreferHttpMethodRule {
     },
     create: (context) => {
       const manifest = FrameworkExports.manifestFor({ directory: dirname(context.filename) });
-      const isIgnis = manifest?.dependencies.some((name) => name.startsWith('@venizia/ignis'));
+      const isIgnis = manifest?.dependencies.some((name) => {
+        return name.startsWith('@venizia/ignis');
+      });
 
       if (isIgnis !== true) {
         return {};

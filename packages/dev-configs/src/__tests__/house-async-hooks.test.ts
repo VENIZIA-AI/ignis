@@ -11,13 +11,15 @@ import {
 const findings = (opts: { code: string; ruleId: string; filename?: string }) => {
   const { code, ruleId, filename = 'src/subject.ts' } = opts;
 
-  return new Linter()
-    .verify(code, reactHouseConfigs, { filename })
-    .filter((message) => message.ruleId === ruleId);
+  return new Linter().verify(code, reactHouseConfigs, { filename }).filter((message) => {
+    return message.ruleId === ruleId;
+  });
 };
 
 describe('@venizia/no-async-hook-callback', () => {
-  const flagged = (code: string) => findings({ code, ruleId: NoAsyncHookCallbackRule.NAME });
+  const flagged = (code: string) => {
+    return findings({ code, ruleId: NoAsyncHookCallbackRule.NAME });
+  };
 
   test('reports an async arrow passed to a hook', () => {
     const result = flagged(`useEffect(async () => {}, []);`);
@@ -88,12 +90,18 @@ describe('@venizia/no-async-hook-callback', () => {
       filename: 'src/subject.ts',
     });
 
-    expect(messages.filter((m) => m.ruleId === NoAsyncHookCallbackRule.NAME).length).toBe(0);
+    expect(
+      messages.filter((m) => {
+        return m.ruleId === NoAsyncHookCallbackRule.NAME;
+      }).length,
+    ).toBe(0);
   });
 });
 
 describe('@venizia/effect-cleanup-consistency', () => {
-  const flagged = (code: string) => findings({ code, ruleId: EffectCleanupConsistencyRule.NAME });
+  const flagged = (code: string) => {
+    return findings({ code, ruleId: EffectCleanupConsistencyRule.NAME });
+  };
 
   test('passes a callback that returns nothing', () => {
     expect(flagged(`useEffect(() => { run(); }, []);`).length).toBe(0);
@@ -192,6 +200,10 @@ describe('@venizia/effect-cleanup-consistency', () => {
       { filename: 'src/subject.ts' },
     );
 
-    expect(messages.filter((m) => m.ruleId === EffectCleanupConsistencyRule.NAME).length).toBe(0);
+    expect(
+      messages.filter((m) => {
+        return m.ruleId === EffectCleanupConsistencyRule.NAME;
+      }).length,
+    ).toBe(0);
   });
 });

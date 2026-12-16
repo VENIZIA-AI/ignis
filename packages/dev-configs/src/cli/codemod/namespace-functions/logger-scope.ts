@@ -138,7 +138,9 @@ export class LoggerScopeRewriter {
 
     let output = source;
 
-    for (const edit of [...edits].sort((first, second) => second.start - first.start)) {
+    for (const edit of [...edits].sort((first, second) => {
+      return second.start - first.start;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -324,9 +326,9 @@ export class LoggerScopeRewriter {
 
     for (const [local, specifier] of locals.named) {
       const used = LoggerScopeRewriter.countReferences({ typescript, sourceFile, name: local });
-      const replaced = [...rewrittenOwners].filter(
-        (owner) => typescript.isIdentifier(owner) && owner.text === local,
-      ).length;
+      const replaced = [...rewrittenOwners].filter((owner) => {
+        return typescript.isIdentifier(owner) && owner.text === local;
+      }).length;
       const declaration = specifier.parent.parent.parent;
       const imported = declaration.importClause?.namedBindings;
 
@@ -373,8 +375,10 @@ export class LoggerScopeRewriter {
     report: (node: ts.Node, reason: string) => void;
   }): void {
     const { typescript, sourceFile, report } = opts;
-    const named = (element: { propertyName?: ts.ModuleExportName; name: ts.ModuleExportName }) =>
-      (element.propertyName ?? element.name).text === LoggerScopeRewriter.CLASS_NAME;
+
+    const named = (element: { propertyName?: ts.ModuleExportName; name: ts.ModuleExportName }) => {
+      return (element.propertyName ?? element.name).text === LoggerScopeRewriter.CLASS_NAME;
+    };
 
     for (const statement of sourceFile.statements) {
       if (
@@ -402,9 +406,9 @@ export class LoggerScopeRewriter {
         const isTypeImport = statement.importClause?.isTypeOnly === true;
         const typed =
           isNamed &&
-          bindings.elements.some(
-            (element) => named(element) && (isTypeImport || element.isTypeOnly),
-          );
+          bindings.elements.some((element) => {
+            return named(element) && (isTypeImport || element.isTypeOnly);
+          });
 
         if (typed) {
           report(
@@ -459,11 +463,12 @@ export class LoggerScopeRewriter {
         statement.name?.text === LoggerScopeRewriter.TARGET_NAME;
       const isNamedVariable =
         typescript.isVariableStatement(statement) &&
-        statement.declarationList.declarations.some(
-          (declaration) =>
+        statement.declarationList.declarations.some((declaration) => {
+          return (
             typescript.isIdentifier(declaration.name) &&
-            declaration.name.text === LoggerScopeRewriter.TARGET_NAME,
-        );
+            declaration.name.text === LoggerScopeRewriter.TARGET_NAME
+          );
+        });
 
       if (isNamedDeclaration || isNamedVariable) {
         found.collision = statement;

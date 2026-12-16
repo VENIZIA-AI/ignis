@@ -159,7 +159,9 @@ export class CheckCommand {
         xml: existsSync(path) ? readFileSync(path, 'utf8') : '',
       };
     });
-    const missing = parsed.positionals.filter((file) => !existsSync(resolve(opts.root, file)));
+    const missing = parsed.positionals.filter((file) => {
+      return !existsSync(resolve(opts.root, file));
+    });
 
     if (missing.length > 0) {
       CliOutput.error(`devz check test-weight: not found: ${missing.join(', ')}`);
@@ -192,7 +194,9 @@ export class CheckCommand {
       DeadTestCodeCandidateTypes.UNREFERENCED,
       DeadTestCodeCandidateTypes.FOLDER_REFERENCED,
     ]) {
-      const own = candidates.filter((candidate) => candidate.type === type);
+      const own = candidates.filter((candidate) => {
+        return candidate.type === type;
+      });
       CliOutput.log(`${type}: ${own.length}`);
 
       for (const candidate of own) {
@@ -238,7 +242,11 @@ export class CheckCommand {
       CliOutput.log(line);
     }
 
-    return results.every((result) => result.ok) ? 0 : 1;
+    return results.every((result) => {
+      return result.ok;
+    })
+      ? 0
+      : 1;
   }
 
   private static async runTestControls(opts: { root: string; args: string[] }): Promise<number> {
@@ -295,7 +303,9 @@ export class CheckCommand {
     }
 
     const targets = parsed.positionals.length
-      ? parsed.positionals.map((target) => resolve(opts.root, target))
+      ? parsed.positionals.map((target) => {
+          return resolve(opts.root, target);
+        })
       : SplitReport.defaultTargets({ root: opts.root });
 
     for (const packageDir of targets) {
@@ -363,8 +373,12 @@ export class CheckCommand {
     if (name === 'module-cycles') {
       return ModuleCyclesCheck.run({
         args: rest,
-        print: (line) => CliOutput.log(line),
-        printError: (line) => CliOutput.error(line),
+        print: (line) => {
+          return CliOutput.log(line);
+        },
+        printError: (line) => {
+          return CliOutput.error(line);
+        },
       });
     }
 
@@ -443,8 +457,12 @@ export class CheckCommand {
       options: claimsModule.PURITY_OPTIONS,
       filter: parsed.filter,
       claimsFile: relative(root, claimsPath),
-      print: (line) => (parsed.json ? lines.push(line) : CliOutput.log(line)),
-      printError: (line) => CliOutput.error(line),
+      print: (line) => {
+        return parsed.json ? lines.push(line) : CliOutput.log(line);
+      },
+      printError: (line) => {
+        return CliOutput.error(line);
+      },
     });
 
     if (report === undefined) {

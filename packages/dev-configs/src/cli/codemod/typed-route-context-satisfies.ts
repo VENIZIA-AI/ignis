@@ -100,10 +100,9 @@ export class TextEdits {
     }
 
     const contents = new Map(
-      [...edits].map(([file, own]) => [
-        file,
-        TextEdits.apply({ source: opts.sources.get(file) ?? '', edits: own }),
-      ]),
+      [...edits].map(([file, own]) => {
+        return [file, TextEdits.apply({ source: opts.sources.get(file) ?? '', edits: own })];
+      }),
     );
 
     return { edits, contents };
@@ -112,7 +111,9 @@ export class TextEdits {
   static apply(opts: { source: string; edits: ITextEdit[] }): string {
     let output = opts.source;
 
-    for (const edit of [...opts.edits].sort((a, b) => b.start - a.start || b.end - a.end)) {
+    for (const edit of [...opts.edits].sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -122,7 +123,9 @@ export class TextEdits {
   static toSource(opts: { edits: ITextEdit[]; position: number }): number {
     let moved = 0;
 
-    for (const edit of [...opts.edits].sort((a, b) => a.start - b.start || a.end - b.end)) {
+    for (const edit of [...opts.edits].sort((a, b) => {
+      return a.start - b.start || a.end - b.end;
+    })) {
       const start = edit.start + moved;
 
       if (opts.position < start) {
@@ -218,9 +221,9 @@ class ConfigDeclarations {
   private hasImportType(node: TypeScript.Node): boolean {
     return (
       this.options.typescript.isImportTypeNode(node) ||
-      this.options.typescript.forEachChild(node, (child) =>
-        this.hasImportType(child) ? true : undefined,
-      ) === true
+      this.options.typescript.forEachChild(node, (child) => {
+        return this.hasImportType(child) ? true : undefined;
+      }) === true
     );
   }
 
@@ -387,9 +390,9 @@ class ConfigDeclarations {
     }
 
     if (ts.isPropertyDeclaration(declaration)) {
-      const isReadonly = declaration.modifiers?.some(
-        (modifier) => modifier.kind === ts.SyntaxKind.ReadonlyKeyword,
-      );
+      const isReadonly = declaration.modifiers?.some((modifier) => {
+        return modifier.kind === ts.SyntaxKind.ReadonlyKeyword;
+      });
 
       if (!declaration.initializer) {
         return LeftReasons.NO_INITIALIZER;
@@ -435,9 +438,9 @@ class ConfigDeclarations {
   }): ITextEdit[] {
     const { declaration, type } = opts;
     const { source } = this.options;
-    const colon = declaration
-      .getChildren(this.file)
-      .find((child) => child.kind === this.options.typescript.SyntaxKind.ColonToken);
+    const colon = declaration.getChildren(this.file).find((child) => {
+      return child.kind === this.options.typescript.SyntaxKind.ColonToken;
+    });
     const start = colon?.getStart(this.file) ?? type.getStart(this.file);
     const typeStart = type.getStart(this.file);
     const end = type.getEnd();
@@ -523,14 +526,18 @@ class ConfigDeclarations {
 
     const isModified =
       ts.canHaveModifiers(statement) &&
-      ts.getModifiers(statement)?.some((modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword);
+      ts.getModifiers(statement)?.some((modifier) => {
+        return modifier.kind === ts.SyntaxKind.ExportKeyword;
+      });
 
     if (isModified || ts.isExportAssignment(statement)) {
       return true;
     }
 
     const names = ts.isVariableStatement(statement)
-      ? statement.declarationList.declarations.map((item) => item.name.getText(this.file))
+      ? statement.declarationList.declarations.map((item) => {
+          return item.name.getText(this.file);
+        })
       : ts.isClassDeclaration(statement) && statement.name
         ? [statement.name.text]
         : [];
@@ -545,9 +552,9 @@ class ConfigDeclarations {
         !item.moduleSpecifier &&
         item.exportClause !== undefined &&
         ts.isNamedExports(item.exportClause) &&
-        item.exportClause.elements.some((element) =>
-          names.includes((element.propertyName ?? element.name).text),
-        )
+        item.exportClause.elements.some((element) => {
+          return names.includes((element.propertyName ?? element.name).text);
+        })
       );
     });
   }
@@ -609,7 +616,13 @@ class SatisfiesProof {
     this.dropWritten(programs);
 
     if (this.accepted.size > 0) {
-      this.dropBreaking(new Set(this.errorsOf(programs, new Map()).map((error) => error.key)));
+      this.dropBreaking(
+        new Set(
+          this.errorsOf(programs, new Map()).map((error) => {
+            return error.key;
+          }),
+        ),
+      );
     }
 
     return { accepted: [...this.accepted], left: [...this.left.values()], untried: this.untried };
@@ -617,9 +630,15 @@ class SatisfiesProof {
 
   /** The programs that read a file with a candidate: no other can be broken by a rewrite. */
   private holding(programs: TypeScript.Program[]): TypeScript.Program[] {
-    const files = this.options.candidates.map((candidate) => candidate.file);
+    const files = this.options.candidates.map((candidate) => {
+      return candidate.file;
+    });
 
-    return programs.filter((program) => files.some((file) => program.getSourceFile(file)));
+    return programs.filter((program) => {
+      return files.some((file) => {
+        return program.getSourceFile(file);
+      });
+    });
   }
 
   private reject(opts: { candidate: ISatisfiesCandidate; reason: string }) {
@@ -642,9 +661,9 @@ class SatisfiesProof {
   }
 
   private ownFiles(program: TypeScript.Program): TypeScript.SourceFile[] {
-    return program
-      .getSourceFiles()
-      .filter((file) => !file.isDeclarationFile && !file.fileName.includes('/node_modules/'));
+    return program.getSourceFiles().filter((file) => {
+      return !file.isDeclarationFile && !file.fileName.includes('/node_modules/');
+    });
   }
 
   /** The candidates by their binding: the file and the position of its name in the source. */
@@ -720,7 +739,11 @@ class SatisfiesProof {
     const { typescript: ts } = this.options;
     const { program, node, edits, bindings, isThroughMembers = false, found } = opts;
     const checker = program.getTypeChecker();
-    const names = new Set([...bindings.values()].flat().map((candidate) => candidate.name));
+    const names = new Set(
+      [...bindings.values()].flat().map((candidate) => {
+        return candidate.name;
+      }),
+    );
 
     const visit = (current: TypeScript.Node): void => {
       ts.forEachChild(current, visit);
@@ -820,13 +843,18 @@ class SatisfiesProof {
         if (keys && this.unwrappedUse(current) === base) {
           const type = program.getTypeChecker().getTypeAtLocation(next.argumentExpression);
           const parts = type.isUnion() ? type.types : [type];
-          const literals = parts.flatMap((part) =>
-            part.isStringLiteral() || part.isNumberLiteral() ? [String(part.value)] : [],
-          );
+          const literals = parts.flatMap((part) => {
+            return part.isStringLiteral() || part.isNumberLiteral() ? [String(part.value)] : [];
+          });
 
           if (literals.length !== parts.length) {
             openIndex = LeftReasons.OPEN_KEY;
-          } else if (!isImplicitAnyRefused && !literals.every((key) => keys.has(key))) {
+          } else if (
+            !isImplicitAnyRefused &&
+            !literals.every((key) => {
+              return keys.has(key);
+            })
+          ) {
             openIndex = LeftReasons.ABSENT_KEY;
           }
         }
@@ -920,7 +948,9 @@ class SatisfiesProof {
         ];
 
         return diagnostics
-          .filter((item) => item.category === ts.DiagnosticCategory.Error)
+          .filter((item) => {
+            return item.category === ts.DiagnosticCategory.Error;
+          })
           .map((item) => {
             const position = item.start ?? 0;
             const own = edits.get(file.fileName) ?? [];
@@ -954,16 +984,19 @@ class SatisfiesProof {
     const { programs, error, edits } = opts;
     const own = edits.get(error.file) ?? [];
     const position = TextEdits.toSource({ edits: own, position: error.position });
-    const around = [...this.accepted].filter(
-      (candidate) =>
-        candidate.file === error.file && candidate.start <= position && position <= candidate.end,
-    );
+    const around = [...this.accepted].filter((candidate) => {
+      return (
+        candidate.file === error.file && candidate.start <= position && position <= candidate.end
+      );
+    });
 
     if (around.length > 0) {
       return around;
     }
 
-    const program = programs.find((item) => item.getSourceFile(error.file));
+    const program = programs.find((item) => {
+      return item.getSourceFile(error.file);
+    });
     const file = program?.getSourceFile(error.file);
 
     if (!program || !file) {
@@ -1010,8 +1043,12 @@ class SatisfiesProof {
       }
 
       nodes = nodes
-        .flatMap((node) => this.namedBy({ program, node }))
-        .filter((node) => !seen.has(node) && seen.add(node));
+        .flatMap((node) => {
+          return this.namedBy({ program, node });
+        })
+        .filter((node) => {
+          return !seen.has(node) && seen.add(node);
+        });
     }
 
     return [];
@@ -1039,7 +1076,11 @@ class SatisfiesProof {
 
         if (ts.isVariableDeclaration(declaration) || ts.isPropertyDeclaration(declaration)) {
           const { initializer, type } = declaration;
-          found.push(...[initializer, type].filter((part) => part !== undefined));
+          found.push(
+            ...[initializer, type].filter((part) => {
+              return part !== undefined;
+            }),
+          );
         }
 
         if (ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration)) {
@@ -1088,7 +1129,9 @@ class SatisfiesProof {
     const found = new Set<string>();
 
     for (const { file } of errors) {
-      const program = programs.find((item) => item.getSourceFile(file));
+      const program = programs.find((item) => {
+        return item.getSourceFile(file);
+      });
       const source = program?.getSourceFile(file);
 
       if (!program || !source) {
@@ -1129,7 +1172,9 @@ class SatisfiesProof {
     this.options.onRound?.({ round: this.rounds, limit: this.roundLimit, inDoubt });
     const { edits, contents } = TextEdits.writeAll({ sources: this.options.sources, candidates });
     const programs = this.holding(this.options.programs(contents));
-    const added = this.errorsOf(programs, edits).filter((error) => !baseline.has(error.key));
+    const added = this.errorsOf(programs, edits).filter((error) => {
+      return !baseline.has(error.key);
+    });
 
     return { edits, programs, added };
   }
@@ -1177,13 +1222,21 @@ class SatisfiesProof {
         return;
       }
 
-      const blames = added.map((error) => ({
-        error,
-        candidates: this.blamed({ programs, error, edits }),
-      }));
+      const blames = added.map((error) => {
+        return {
+          error,
+          candidates: this.blamed({ programs, error, edits }),
+        };
+      });
       // An error still there without the candidate left for it was not that candidate's alone.
-      const unsettled = alone.filter(({ place }) => added.some((error) => error.place === place));
-      const certain = blames.filter((blame) => blame.candidates.length === 1);
+      const unsettled = alone.filter(({ place }) => {
+        return added.some((error) => {
+          return error.place === place;
+        });
+      });
+      const certain = blames.filter((blame) => {
+        return blame.candidates.length === 1;
+      });
 
       if (unsettled.length === 0 && certain.length > 0) {
         alone = [];
@@ -1204,19 +1257,29 @@ class SatisfiesProof {
 
       // Several suspects, or none: which of them it takes is for the typecheck to say.
       const suspects = new Set([
-        ...unsettled.map(({ candidate }) => candidate),
-        ...blames.flatMap((blame) => blame.candidates),
+        ...unsettled.map(({ candidate }) => {
+          return candidate;
+        }),
+        ...blames.flatMap((blame) => {
+          return blame.candidates;
+        }),
       ]);
       const around = this.filesAround({ programs, errors: added });
       const [first, rest] = this.split({
-        isFirst: (candidate) =>
-          suspects.size === 0 ? around.has(candidate.file) : !suspects.has(candidate),
+        isFirst: (candidate) => {
+          return suspects.size === 0 ? around.has(candidate.file) : !suspects.has(candidate);
+        },
       });
       // The configs no error points near are proved at once, so the rounds are not spent before they are tried;
       // what is left is halved.
       const groups =
         suspects.size === 0 ? [rest, ...this.halves(first)] : [first, ...this.halves(rest)];
-      this.bisect({ baseline, groups: groups.filter((group) => group.length > 0) });
+      this.bisect({
+        baseline,
+        groups: groups.filter((group) => {
+          return group.length > 0;
+        }),
+      });
 
       return;
     }
@@ -1228,13 +1291,20 @@ class SatisfiesProof {
   }): [ISatisfiesCandidate[], ISatisfiesCandidate[]] {
     const all = [...this.accepted];
 
-    return [all.filter(opts.isFirst), all.filter((candidate) => !opts.isFirst(candidate))];
+    return [
+      all.filter(opts.isFirst),
+      all.filter((candidate) => {
+        return !opts.isFirst(candidate);
+      }),
+    ];
   }
 
   private halves(group: ISatisfiesCandidate[]): ISatisfiesCandidate[][] {
     const middle = Math.ceil(group.length / 2);
 
-    return [group.slice(0, middle), group.slice(middle)].filter((half) => half.length > 0);
+    return [group.slice(0, middle), group.slice(middle)].filter((half) => {
+      return half.length > 0;
+    });
   }
 
   /**
@@ -1277,7 +1347,11 @@ class SatisfiesProof {
       }
     }
 
-    this.rejectUntried(all.filter((candidate) => !proved.includes(candidate)));
+    this.rejectUntried(
+      all.filter((candidate) => {
+        return !proved.includes(candidate);
+      }),
+    );
   }
 }
 

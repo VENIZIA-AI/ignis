@@ -4,4 +4,6 @@
 // not caught by `findBuiltinSpecifiers` at all; only the unresolved-external check sees it.
 import { doSomething } from 'native-only-dependency';
 
-export const useIt = (): unknown => doSomething();
+export const useIt = (): unknown => {
+  return doSomething();
+};

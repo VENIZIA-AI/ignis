@@ -50,8 +50,13 @@ const programOf = (source: string, fileName: string) => {
   const files = new Map(VIRTUAL_FILES).set(fileName, source);
   const originalGetSourceFile = host.getSourceFile.bind(host);
 
-  host.fileExists = (name) => files.has(name);
-  host.readFile = (name) => files.get(name);
+  host.fileExists = (name) => {
+    return files.has(name);
+  };
+
+  host.readFile = (name) => {
+    return files.get(name);
+  };
 
   host.getSourceFile = (name, languageVersion, ...rest) => {
     const text = files.get(name);
@@ -61,8 +66,8 @@ const programOf = (source: string, fileName: string) => {
       : ts.createSourceFile(name, text, languageVersion, true);
   };
 
-  host.resolveModuleNames = (names) =>
-    names.map((name) => {
+  host.resolveModuleNames = (names) => {
+    return names.map((name) => {
       if (name.startsWith('@venizia/') || name === './container') {
         return {
           resolvedFileName: '/virtual/node_modules/@venizia/ignis/index.d.ts',
@@ -74,6 +79,7 @@ const programOf = (source: string, fileName: string) => {
         ? { resolvedFileName: '/virtual/src/thing.d.ts', extension: ts.Extension.Dts }
         : undefined;
     });
+  };
 
   const program = ts.createProgram({
     rootNames: [fileName, '/virtual/node_modules/typescript/lib/lib.stub.d.ts'],
@@ -95,15 +101,18 @@ const PACKAGES = new Map<string, string>([
   ['/virtual/fx/packages/kernel/package.json', '{"name":"fx-kernel"}'],
 ]);
 
-const rewrite = (source: string, importFrom?: string, fileName = '/virtual/src/file.ts') =>
-  BindingKeysCodemod.rewrite({
+const rewrite = (source: string, importFrom?: string, fileName = '/virtual/src/file.ts') => {
+  return BindingKeysCodemod.rewrite({
     typescript: ts,
     fileName,
     source,
     importFrom,
     program: programOf(source, fileName),
-    readFile: (path) => PACKAGES.get(path),
+    readFile: (path) => {
+      return PACKAGES.get(path);
+    },
   });
+};
 
 /** What a snippet needs to be about the container: the framework's names and a few receivers, on one line so line numbers stay the snippet's. */
 const PRELUDE =
@@ -240,7 +249,11 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.changed).toBe(false);
-    expect(result.manual.map((item) => item.line)).toEqual([3, 4, 5, 6]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([3, 4, 5, 6]);
     expect(result.manual[0].reason).toContain('Symbol');
   });
 
@@ -346,7 +359,11 @@ describe('devz codemod binding-keys: the rewrite', () => {
       `{ mailer: BindingKeys.build<Mailer>({ key: 'services.Mailer' }), clock: 'app.Clock' } as const`,
     );
     expect(result.output).toContain(`const LOOSE = { mailer: 'services.Mailer' };`);
-    expect(result.manual.map((item) => item.line)).toEqual([4]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([4]);
     expect(result.rewritten).toBe(1);
   });
 
@@ -448,7 +465,11 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.changed).toBe(false);
-    expect(result.manual.map((item) => item.line)).toEqual([2]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([2]);
   });
 
   test('a second run changes nothing', () => {
@@ -465,7 +486,11 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.changed).toBe(false);
-    expect(result.manual.map((item) => item.line)).toEqual([2]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([2]);
   });
 
   test('one type name that means two types at the use sites does not agree', () => {
@@ -511,7 +536,11 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.changed).toBe(false);
-    expect(result.manual.map((item) => item.line)).toEqual([3, 4, 5]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([3, 4, 5]);
   });
 
   test('a template written as ${namespace}.Name or ${namespace}.${name} becomes build({ namespace, key })', () => {
@@ -530,7 +559,11 @@ describe('devz codemod binding-keys: the rewrite', () => {
     expect(result.output).toContain(
       'a.get({ key: BindingKeys.build<Probe>({ namespace: NS.SERVICE, key: Probe.name }) });',
     );
-    expect(result.manual.map((item) => item.line)).toEqual([3]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([3]);
   });
 
   test('provide takes a key like inject does, scope included', () => {
@@ -551,7 +584,11 @@ describe('devz codemod binding-keys: the rewrite', () => {
     );
 
     expect(result.changed).toBe(false);
-    expect(result.manual.map((item) => item.line)).toEqual([1, 2]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([1, 2]);
     expect(result.manual[0].reason).toContain('type parameter');
   });
 
@@ -683,7 +720,11 @@ describe('devz codemod binding-keys: only the container is rewritten', () => {
       ].join('\n'),
     );
 
-    expect(result.manual.map((item) => item.line)).toEqual([4]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([4]);
     expect(result.manual[0].reason).toContain('string');
   });
 });

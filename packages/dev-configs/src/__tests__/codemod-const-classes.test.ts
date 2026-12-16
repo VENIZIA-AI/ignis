@@ -19,14 +19,15 @@ import { CliOutput } from '../common/cli-output';
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
 
-const convert = (source: string, overrides = {}) =>
-  ConstClasses.convert({
+const convert = (source: string, overrides = {}) => {
+  return ConstClasses.convert({
     typescript: ts,
     fileName: 'a.ts',
     source,
     relativePath: 'src/a.ts',
     overrides,
   });
+};
 
 const IMPORT = "import { ConstClass, type TConstValue } from '@venizia/ignis-helpers/common';";
 
@@ -89,11 +90,11 @@ describe('ConstClasses.convert - an exported type alias', () => {
   test('a multi-line union is read whole', () => {
     const result = convert("export type TMode =\n  | 'read'\n  | 'write'\n  | 'append';\n");
 
-    expect(result.proposals[0]?.members.map((member) => member.key)).toEqual([
-      'READ',
-      'WRITE',
-      'APPEND',
-    ]);
+    expect(
+      result.proposals[0]?.members.map((member) => {
+        return member.key;
+      }),
+    ).toEqual(['READ', 'WRITE', 'APPEND']);
   });
 
   test.each([
@@ -142,10 +143,11 @@ describe('ConstClasses.convert - a property of an exported interface or object t
       "export interface IOptions {\n  storage: 'memory' | 'disk';\n  mode: 'a' | 'b' | null;\n}\n",
     );
 
-    expect(result.proposals.map((proposal) => proposal.className)).toEqual([
-      'OptionsStorages',
-      'OptionsModes',
-    ]);
+    expect(
+      result.proposals.map((proposal) => {
+        return proposal.className;
+      }),
+    ).toEqual(['OptionsStorages', 'OptionsModes']);
     expect(result.output).toContain('  mode: TOptionsMode | null;');
   });
 
@@ -327,9 +329,18 @@ describe('devz codemod const-classes - the command', () => {
     rmSync(root, { recursive: true, force: true });
   });
 
-  const write = (path: string, content: string) => writeFileSync(join(root, path), content);
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const code = (args: string[]) => ConstClassesCommand.run({ root, args });
+  const write = (path: string, content: string) => {
+    return writeFileSync(join(root, path), content);
+  };
+
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const code = (args: string[]) => {
+    return ConstClassesCommand.run({ root, args });
+  };
+
   const source = "export type TMode = 'read' | 'write';\n";
 
   test('without --write it prints the proposal, writes nothing and exits 0', async () => {
@@ -400,9 +411,9 @@ describe('devz codemod const-classes - the command', () => {
     const configFile = ts.readConfigFile(join(root, 'tsconfig.json'), ts.sys.readFile);
     const parsed = ts.parseJsonConfigFileContent(configFile.config, ts.sys, root);
     const program = ts.createProgram(parsed.fileNames, parsed.options);
-    const messages = ts
-      .getPreEmitDiagnostics(program)
-      .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+    const messages = ts.getPreEmitDiagnostics(program).map((diagnostic) => {
+      return ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n');
+    });
 
     expect(read('src/a.ts')).toContain("import { ConstClass, type TConstValue } from './helpers';");
     expect(messages).toEqual([]);
@@ -635,9 +646,9 @@ const decoratorsByClass = (source: string): Record<string, string[]> => {
 
   for (const statement of sourceFile.statements) {
     if (ts.isClassDeclaration(statement) && statement.name) {
-      byClass[statement.name.text] = (ts.getDecorators(statement) ?? []).map((decorator) =>
-        decorator.getText(sourceFile),
-      );
+      byClass[statement.name.text] = (ts.getDecorators(statement) ?? []).map((decorator) => {
+        return decorator.getText(sourceFile);
+      });
     }
   }
 
@@ -684,7 +695,9 @@ describe('ConstClasses.convert - a decorated class keeps its decorators', () => 
       expect.objectContaining(decoratorsByClass(source)),
     );
     // The decorated class is still the first statement that follows its decorators.
-    const decorated = Object.entries(decoratorsByClass(source)).filter(([, d]) => d.length > 0);
+    const decorated = Object.entries(decoratorsByClass(source)).filter(([, d]) => {
+      return d.length > 0;
+    });
 
     for (const [className] of decorated) {
       expect(result.output).toMatch(new RegExp(`\\)\\s*\\n\\s*export class ${className} \\{`));

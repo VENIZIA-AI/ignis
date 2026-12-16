@@ -24,7 +24,9 @@ const leftover = (code: string): string[] => {
   const output = fixed(code);
   const messages = new Linter().verify(output, CONFIGS, { filename: 'src/subject.ts' });
 
-  return messages.map((message) => `${message.ruleId}: ${message.message}`);
+  return messages.map((message) => {
+    return `${message.ruleId}: ${message.message}`;
+  });
 };
 
 describe('a blank line after the import block', () => {
@@ -120,7 +122,11 @@ describe('a blank line around a block-like statement', () => {
     ].join('\n');
     const output = fixed(before);
 
-    expect(output.split('\n').filter((line) => line === '')).toHaveLength(8);
+    expect(
+      output.split('\n').filter((line) => {
+        return line === '';
+      }),
+    ).toHaveLength(8);
     expect(leftover(before)).toEqual([]);
   });
 
@@ -224,10 +230,14 @@ describe('where the rules are wired', () => {
     ['eslintConfigs', eslintConfigs],
   ] as const) {
     test(`${name} turns both rules on as errors`, () => {
-      const rules = configs.flatMap((config) => Object.entries(config.rules ?? {}));
+      const rules = configs.flatMap((config) => {
+        return Object.entries(config.rules ?? {});
+      });
 
       for (const ruleName of ruleNames) {
-        const entry = rules.find(([key]) => key === ruleName)?.[1];
+        const entry = rules.find(([key]) => {
+          return key === ruleName;
+        })?.[1];
         const severity = Array.isArray(entry) ? entry[0] : entry;
 
         expect(severity).toBe('error');

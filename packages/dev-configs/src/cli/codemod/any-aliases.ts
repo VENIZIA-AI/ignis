@@ -65,7 +65,9 @@ const ALIAS_PACKAGES = [
 ];
 
 const ALIAS_MODULE = new RegExp(
-  `^(?:${ALIAS_PACKAGES.map((name) => name.replace(/[/.-]/g, '\\$&')).join('|')})(?:/.*)?$`,
+  `^(?:${ALIAS_PACKAGES.map((name) => {
+    return name.replace(/[/.-]/g, '\\$&');
+  }).join('|')})(?:/.*)?$`,
 );
 
 /** The deleted aliases and what each becomes by default: what they stood for, so the types of the code do not change. */
@@ -134,8 +136,9 @@ export class AnyAliases {
     const local: Array<{ line: number; name: string }> = [];
     let rewritten = 0;
 
-    const lineOf = (node: import('typescript').Node): number =>
-      file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    const lineOf = (node: import('typescript').Node): number => {
+      return file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    };
 
     const addReplacement = (node: import('typescript').Node, replacement: string): void => {
       edits.push({ start: node.getStart(file), end: node.getEnd(), text: replacement });
@@ -158,9 +161,14 @@ export class AnyAliases {
       name: string,
       isNamespace: boolean,
     ): boolean => {
-      const hasInfer = (type: import('typescript').Node): boolean =>
-        (ts.isInferTypeNode(type) && type.typeParameter.name.text === name) ||
-        ts.forEachChild(type, (child) => (hasInfer(child) ? true : undefined)) === true;
+      const hasInfer = (type: import('typescript').Node): boolean => {
+        return (
+          (ts.isInferTypeNode(type) && type.typeParameter.name.text === name) ||
+          ts.forEachChild(type, (child) => {
+            return hasInfer(child) ? true : undefined;
+          }) === true
+        );
+      };
 
       // `child` is the node the walk came from: an `infer` name is bound in the true branch of its conditional type only.
       let child: import('typescript').Node = node;
@@ -176,7 +184,9 @@ export class AnyAliases {
               ts.isClassLike(scope) ||
               ts.isInterfaceDeclaration(scope) ||
               ts.isTypeAliasDeclaration(scope)) &&
-            scope.typeParameters?.some((parameter) => parameter.name.text === name)
+            scope.typeParameters?.some((parameter) => {
+              return parameter.name.text === name;
+            })
           ) {
             return true;
           }
@@ -423,7 +433,11 @@ export class AnyAliases {
         });
         const text = isMultiline
           ? `{\n${lines.join('\n')}\n}`
-          : `{ ${kept.map((item) => item.text).join(', ')} }`;
+          : `{ ${kept
+              .map((item) => {
+                return item.text;
+              })
+              .join(', ')} }`;
 
         edits.push({ start: named.getStart(file), end: named.getEnd(), text });
       }
@@ -574,7 +588,9 @@ export class AnyAliases {
 
     let output = source;
 
-    for (const edit of [...edits].sort((left, right) => right.start - left.start)) {
+    for (const edit of [...edits].sort((left, right) => {
+      return right.start - left.start;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -595,13 +611,23 @@ export class AnyAliasesCommand {
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
-    const unknown = flags.filter((flag) => !AnyAliasesFlags.isValid(flag));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
+    const unknown = flags.filter((flag) => {
+      return !AnyAliasesFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -643,7 +669,9 @@ export class AnyAliasesCommand {
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let referenceCount = 0;
     let manualCount = 0;

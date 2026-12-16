@@ -233,9 +233,15 @@ export class RedundantCasts {
     const original = new Map<string, string>();
     const current = new Map<string, string>();
     const results = new Map<string, IFileCastResult>();
-    const members = new Set(loaded.fileNames.map((name) => resolve(name)));
+    const members = new Set(
+      loaded.fileNames.map((name) => {
+        return resolve(name);
+      }),
+    );
 
-    for (const file of files.map((name) => resolve(name))) {
+    for (const file of files.map((name) => {
+      return resolve(name);
+    })) {
       if (!members.has(file)) {
         results.set(file, {
           file,
@@ -254,7 +260,9 @@ export class RedundantCasts {
     }
 
     const baseline = session.check(new Map(), { asReference: true }).counts;
-    const baselineErrors = [...baseline.values()].reduce((sum, count) => sum + count, 0);
+    const baselineErrors = [...baseline.values()].reduce((sum, count) => {
+      return sum + count;
+    }, 0);
     const rejected = new Set<string>();
     const removedPerFile = new Map<string, number>();
 
@@ -278,7 +286,9 @@ export class RedundantCasts {
       return added;
     };
 
-    const isBroken = (texts: Map<string, string>): boolean => newErrors(texts).length > 0;
+    const isBroken = (texts: Map<string, string>): boolean => {
+      return newErrors(texts).length > 0;
+    };
 
     for (let round = 0; round < MAX_ROUNDS; round += 1) {
       session.check(current, { asReference: true });
@@ -297,9 +307,17 @@ export class RedundantCasts {
       const accepted = RedundantCasts.search({
         candidates,
         base: [],
-        newErrors: (chosen) => newErrors(RedundantCasts.apply({ texts: current, chosen })),
-        suspectsOf: (chosen, found) =>
-          RedundantCasts.suspectsOf({ typescript, program: session.getProgram(), chosen, found }),
+        newErrors: (chosen) => {
+          return newErrors(RedundantCasts.apply({ texts: current, chosen }));
+        },
+        suspectsOf: (chosen, found) => {
+          return RedundantCasts.suspectsOf({
+            typescript,
+            program: session.getProgram(),
+            chosen,
+            found,
+          });
+        },
       });
       const acceptedKeys = new Set(accepted);
 
@@ -441,7 +459,9 @@ export class RedundantCasts {
       });
     }
 
-    found.sort((a, b) => a.file.localeCompare(b.file) || a.start - b.start || b.end - a.end);
+    found.sort((a, b) => {
+      return a.file.localeCompare(b.file) || a.start - b.start || b.end - a.end;
+    });
 
     const outermost: ICastCandidate[] = [];
     let last: ICastCandidate | undefined;
@@ -600,7 +620,9 @@ export class RedundantCasts {
       }
 
       const named = new Set(suspects);
-      remaining = remaining.filter((candidate) => !named.has(candidate));
+      remaining = remaining.filter((candidate) => {
+        return !named.has(candidate);
+      });
     }
 
     return RedundantCasts.halve({ candidates: remaining, base, newErrors });
@@ -656,8 +678,12 @@ export class RedundantCasts {
 
     for (const error of found) {
       const inFile = chosen
-        .filter((candidate) => candidate.file === error.file)
-        .sort((a, b) => a.start - b.start);
+        .filter((candidate) => {
+          return candidate.file === error.file;
+        })
+        .sort((a, b) => {
+          return a.start - b.start;
+        });
       const sourceFile = program.getSourceFile(error.file);
 
       if (inFile.length === 0 || !sourceFile) {
@@ -676,18 +702,25 @@ export class RedundantCasts {
         sourceFile,
         position: error.start,
       });
-      const distance = (item: { start: number; end: number }) =>
-        error.start < item.start
+
+      const distance = (item: { start: number; end: number }) => {
+        return error.start < item.start
           ? item.start - error.start
           : error.start > item.end
             ? error.start - item.end
             : 0;
-      const inside = placed.filter(
-        (item) => statement && item.start >= statement.pos && item.end <= statement.end,
-      );
-      const before = placed.filter((item) => item.start <= error.start);
+      };
+
+      const inside = placed.filter((item) => {
+        return statement && item.start >= statement.pos && item.end <= statement.end;
+      });
+      const before = placed.filter((item) => {
+        return item.start <= error.start;
+      });
       const pool = inside.length > 0 ? inside : before;
-      const nearest = [...pool].sort((a, b) => distance(a) - distance(b))[0];
+      const nearest = [...pool].sort((a, b) => {
+        return distance(a) - distance(b);
+      })[0];
 
       if (nearest) {
         suspects.add(nearest.candidate);
@@ -748,7 +781,9 @@ export class RedundantCasts {
     for (const [file, edits] of byFile) {
       let text = output.get(file) ?? '';
 
-      for (const edit of [...edits].sort((a, b) => b.start - a.start)) {
+      for (const edit of [...edits].sort((a, b) => {
+        return b.start - a.start;
+      })) {
         text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
       }
 
@@ -802,16 +837,18 @@ export class RedundantCasts {
           continue;
         }
 
-        const stale = bindings.elements.filter(
-          (element) => usedBefore.has(element.name.text) && !usedAfter.has(element.name.text),
-        );
+        const stale = bindings.elements.filter((element) => {
+          return usedBefore.has(element.name.text) && !usedAfter.has(element.name.text);
+        });
 
         if (stale.length === 0) {
           continue;
         }
 
         count += stale.length;
-        const remaining = bindings.elements.filter((element) => !stale.includes(element));
+        const remaining = bindings.elements.filter((element) => {
+          return !stale.includes(element);
+        });
         const start = statement.getStart(sourceFile);
 
         if (remaining.length === 0 && !clause.name) {
@@ -821,9 +858,9 @@ export class RedundantCasts {
         }
 
         const typeKeyword = clause.isTypeOnly ? 'type ' : '';
-        const names = remaining.map((element) =>
-          after.slice(element.getStart(sourceFile), element.end),
-        );
+        const names = remaining.map((element) => {
+          return after.slice(element.getStart(sourceFile), element.end);
+        });
         const head = clause.name ? `${clause.name.text}${names.length > 0 ? ', ' : ''}` : '';
         const named = names.length > 0 ? `{ ${names.join(', ')} }` : '';
         const from = after.slice(statement.moduleSpecifier.getStart(sourceFile), statement.end);
@@ -840,7 +877,9 @@ export class RedundantCasts {
 
       let text = after;
 
-      for (const edit of edits.sort((a, b) => b.start - a.start)) {
+      for (const edit of edits.sort((a, b) => {
+        return b.start - a.start;
+      })) {
         text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
       }
 
@@ -996,11 +1035,17 @@ export class DropRedundantCastsCommand {
       }
     }
 
-    const unknown = flags.filter((flag) => !CastFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !CastFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -1043,7 +1088,9 @@ export class DropRedundantCastsCommand {
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     const byProject = new Map<string, string[]>();
 
     for (const target of targets) {
@@ -1122,10 +1169,20 @@ export class DropRedundantCastsCommand {
         }
 
         const shown = relative(root, file.file);
-        const detail = [...new Set(file.kept.map((entry) => entry.reason))]
-          .map(
-            (reason) => `${file.kept.filter((entry) => entry.reason === reason).length} ${reason}`,
-          )
+        const detail = [
+          ...new Set(
+            file.kept.map((entry) => {
+              return entry.reason;
+            }),
+          ),
+        ]
+          .map((reason) => {
+            return `${
+              file.kept.filter((entry) => {
+                return entry.reason === reason;
+              }).length
+            } ${reason}`;
+          })
           .join(', ');
         CliOutput.log(
           `${file.removed > 0 ? verb : 'unchanged'}  ${shown}  (${file.removed} removed, ${file.kept.length} kept${detail ? `: ${detail}` : ''}${file.importsRemoved > 0 ? `, ${file.importsRemoved} import(s) dropped` : ''})`,
@@ -1144,7 +1201,11 @@ export class DropRedundantCastsCommand {
     CliOutput.log(
       `devz codemod drop-redundant-casts: ${removed} cast(s) ${isWrite ? 'removed' : 'would be removed'} in ${changedFiles} file(s), ${kept} kept` +
         (reasons.size > 0
-          ? ` (${[...reasons].map(([reason, count]) => `${count} ${reason}`).join(', ')})`
+          ? ` (${[...reasons]
+              .map(([reason, count]) => {
+                return `${count} ${reason}`;
+              })
+              .join(', ')})`
           : '') +
         (importsRemoved > 0 ? `, ${importsRemoved} unused import(s) dropped` : ''),
     );

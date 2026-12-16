@@ -41,18 +41,17 @@ const JUNIT = (
     skipped?: number;
     cases: Array<[string, string, number]>;
   }>,
-): string =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="bun test">\n${suites
-    .map(
-      (suite) =>
-        `  <testsuite name="${suite.file}" file="${suite.file}" tests="${suite.cases.length}" assertions="${suite.assertions}" failures="0" skipped="${suite.skipped ?? 0}" time="${suite.time}" hostname="h">\n${suite.cases
-          .map(
-            ([name, classname, time]) =>
-              `    <testcase name="${name}" classname="${classname}" time="${time}" file="${suite.file}" assertions="1" />`,
-          )
-          .join('\n')}\n  </testsuite>`,
-    )
+): string => {
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<testsuites name="bun test">\n${suites
+    .map((suite) => {
+      return `  <testsuite name="${suite.file}" file="${suite.file}" tests="${suite.cases.length}" assertions="${suite.assertions}" failures="0" skipped="${suite.skipped ?? 0}" time="${suite.time}" hostname="h">\n${suite.cases
+        .map(([name, classname, time]) => {
+          return `    <testcase name="${name}" classname="${classname}" time="${time}" file="${suite.file}" assertions="1" />`;
+        })
+        .join('\n')}\n  </testsuite>`;
+    })
     .join('\n')}\n</testsuites>`;
+};
 
 describe('test-weight', () => {
   const alpha = JUNIT([
@@ -135,8 +134,16 @@ describe('test-weight', () => {
     });
 
     expect(lines[0]).toStartWith('files 2 | cases 3');
-    expect(lines.find((line) => line.includes('a.test.ts'))).toContain('slowest');
-    expect(lines.some((line) => line.includes('b.test.ts') && line.includes('ms'))).toBe(false);
+    expect(
+      lines.find((line) => {
+        return line.includes('a.test.ts');
+      }),
+    ).toContain('slowest');
+    expect(
+      lines.some((line) => {
+        return line.includes('b.test.ts') && line.includes('ms');
+      }),
+    ).toBe(false);
   });
 
   test('the command: a missing file is a usage error, a real file prints and exits 0', async () => {
@@ -198,11 +205,11 @@ describe('test-controls', () => {
       ],
     });
 
-    expect(report.problems.map((problem) => problem.entry.gate)).toEqual([
-      'renamed',
-      'fewer',
-      'gone',
-    ]);
+    expect(
+      report.problems.map((problem) => {
+        return problem.entry.gate;
+      }),
+    ).toEqual(['renamed', 'fewer', 'gone']);
     expect(report.problems[0].message).toContain("gate 'renamed'");
     expect(report.problems[2].message).toContain('does not exist');
   });
@@ -266,9 +273,11 @@ describe('test-dead-code', () => {
 
     const candidates = DeadTestCodeCheck.find({ root });
 
-    expect(candidates.map((candidate) => candidate.file)).toEqual([
-      'pkg/src/__tests__/support/orphan-helper.ts',
-    ]);
+    expect(
+      candidates.map((candidate) => {
+        return candidate.file;
+      }),
+    ).toEqual(['pkg/src/__tests__/support/orphan-helper.ts']);
   });
 
   test('a file whose folder is named elsewhere but not the file itself is folder-referenced', () => {
@@ -294,8 +303,8 @@ describe('test-dead-code', () => {
 
 describe('test-mutate', () => {
   /** A project with a library, a survivor that checks `add`, and a candidate that checks `add` and `sub`. */
-  const project = (): string =>
-    makeFolder({
+  const project = (): string => {
+    return makeFolder({
       'package.json': '{ "name": "mutate-fixture", "private": true }\n',
       'src/lib.ts':
         'export const add = (a: number, b: number) => a + b;\nexport const sub = (a: number, b: number) => a - b;\n',
@@ -304,15 +313,18 @@ describe('test-mutate', () => {
       'src/__tests__/candidate.test.ts':
         "import { expect, test } from 'bun:test';\nimport { add, sub } from '../lib';\ntest('adds again', () => { expect(add(2, 3)).toBe(5); });\ntest('subtracts', () => { expect(sub(5, 3)).toBe(2); });\n",
     });
+  };
 
-  const line = (overrides: Partial<ILedgerLine> = {}): ILedgerLine => ({
-    id: 'add-plus',
-    candidate: 'src/__tests__/candidate.test.ts',
-    candidateName: 'adds again',
-    survivor: 'src/__tests__/survivor.test.ts',
-    mutant: { file: 'src/lib.ts', find: 'a + b', replace: 'a - b' },
-    ...overrides,
-  });
+  const line = (overrides: Partial<ILedgerLine> = {}): ILedgerLine => {
+    return {
+      id: 'add-plus',
+      candidate: 'src/__tests__/candidate.test.ts',
+      candidateName: 'adds again',
+      survivor: 'src/__tests__/survivor.test.ts',
+      mutant: { file: 'src/lib.ts', find: 'a + b', replace: 'a - b' },
+      ...overrides,
+    };
+  };
 
   test('a survivor and a candidate that both catch the mutant: ok, and the file is restored byte for byte', () => {
     const root = project();
@@ -362,13 +374,15 @@ describe('test-mutate', () => {
 
   test('a vacuous line holds when the candidate stays green under both mutants, and fails when the second turns it red', () => {
     const root = project();
-    const vacuous = (replace: string): ILedgerLine =>
-      line({
+
+    const vacuous = (replace: string): ILedgerLine => {
+      return line({
         id: 'vacuous',
         candidateName: 'subtracts',
         expectCandidate: 'vacuous',
         secondMutant: { file: 'src/lib.ts', find: 'a - b', replace },
       });
+    };
 
     expect(
       TestMutateCheck.replayLedger({ root, ledger: { mutants: [vacuous('a - b')] } })[0],
@@ -388,20 +402,20 @@ describe('test-mutate', () => {
     const root = project();
     const before = readFileSync(join(root, 'src/lib.ts'), 'utf8');
 
-    expect(() =>
-      TestMutateCheck.replayLedger({
+    expect(() => {
+      return TestMutateCheck.replayLedger({
         root,
         ledger: {
           mutants: [line({ mutant: { file: 'src/lib.ts', find: 'number', replace: 'string' } })],
         },
-      }),
-    ).toThrow(/occurs 4 times/);
-    expect(() =>
-      TestMutateCheck.replayLedger({
+      });
+    }).toThrow(/occurs 4 times/);
+    expect(() => {
+      return TestMutateCheck.replayLedger({
         root,
         ledger: { mutants: [line({ candidateName: 'no such case' })] },
-      }),
-    ).toThrow(/ran no case/);
+      });
+    }).toThrow(/ran no case/);
     expect(readFileSync(join(root, 'src/lib.ts'), 'utf8')).toBe(before);
     expect(existsSync(join(root, '.agents/local/tmp'))).toBe(true);
     expect(readFileSync(join(root, 'src/lib.ts'), 'utf8')).toBe(before);
@@ -437,9 +451,9 @@ describe('test-mutate', () => {
     mkdirSync(join(root, '.agents/local/tmp'), { recursive: true });
     writeFileSync(join(root, '.agents/local/tmp/test-mutate-add-plus-0.orig'), 'x');
 
-    expect(() => TestMutateCheck.replayLedger({ root, ledger: { mutants: [line()] } })).toThrow(
-      /interrupted run/,
-    );
+    expect(() => {
+      return TestMutateCheck.replayLedger({ root, ledger: { mutants: [line()] } });
+    }).toThrow(/interrupted run/);
   });
 
   test('the command: exit 0 when every line holds, 1 when one does not, 2 without a ledger', async () => {
@@ -488,8 +502,8 @@ describe('unknown values in the JSON input', () => {
     );
     const root = makeFolder({});
 
-    expect(() => TestMutateCheck.replayLedger({ root, ledger })).toThrow(
-      "[test-mutate][L7] unknown expectCandidate 'vacous' | expected: red, vacuous",
-    );
+    expect(() => {
+      return TestMutateCheck.replayLedger({ root, ledger });
+    }).toThrow("[test-mutate][L7] unknown expectCandidate 'vacous' | expected: red, vacuous");
   });
 });

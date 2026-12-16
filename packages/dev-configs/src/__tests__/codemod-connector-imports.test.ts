@@ -7,8 +7,9 @@ import { CodemodCommand } from '../cli/codemod';
 import { ConnectorImports, ConnectorSpecifiers } from '../cli/codemod/connector-imports';
 import { CliOutput } from '../common/cli-output';
 
-const rewrite = (source: string, fileName = 'file.ts') =>
-  ConnectorImports.rewrite({ typescript: ts, fileName, source });
+const rewrite = (source: string, fileName = 'file.ts') => {
+  return ConnectorImports.rewrite({ typescript: ts, fileName, source });
+};
 
 describe('devz codemod connector-imports: the rewrite', () => {
   test('every removed sub-path moves to the same name under @venizia/ignis-connectors', () => {
@@ -150,7 +151,10 @@ describe('devz codemod connector-imports: the command', () => {
     );
   };
 
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
   const OLD = `import { X } from '@venizia/ignis/postgres';\n`;
   const NEW = `import { X } from '@venizia/ignis-connectors/postgres';\n`;
 

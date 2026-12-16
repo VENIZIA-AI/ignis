@@ -84,15 +84,16 @@ export class ConnectorSpecifiers {
   ];
 
   static readonly MOVES: ReadonlyMap<string, string> = new Map(
-    ConnectorSpecifiers.SUBPATHS.map((subpath) => [
-      `${OLD_PREFIX}${subpath}`,
-      `${CONNECTORS_PACKAGE}/${subpath}`,
-    ]),
+    ConnectorSpecifiers.SUBPATHS.map((subpath) => {
+      return [`${OLD_PREFIX}${subpath}`, `${CONNECTORS_PACKAGE}/${subpath}`];
+    }),
   );
 
   /** The same table backward, for a downgrade. */
   static readonly REVERSE_MOVES: ReadonlyMap<string, string> = new Map(
-    [...ConnectorSpecifiers.MOVES].map(([from, to]) => [to, from]),
+    [...ConnectorSpecifiers.MOVES].map(([from, to]) => {
+      return [to, from];
+    }),
   );
 }
 
@@ -189,7 +190,9 @@ export class ConnectorImports {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start)) {
+    for (const edit of edits.sort((a, b) => {
+      return b.start - a.start;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -264,14 +267,24 @@ export class ConnectorImportsCommand {
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
 
-    const unknown = flags.filter((flag) => !ConnectorImportsFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !ConnectorImportsFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -301,7 +314,9 @@ export class ConnectorImportsCommand {
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     const missing = new Set<string>();
     let changedCount = 0;
     let specifierCount = 0;

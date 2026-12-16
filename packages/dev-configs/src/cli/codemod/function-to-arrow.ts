@@ -134,7 +134,9 @@ export class FunctionToArrow {
     );
     const host: ts.CompilerHost = {
       ...typescript.createCompilerHost({}),
-      getSourceFile: (name) => (name === fileName ? sourceFile : undefined),
+      getSourceFile: (name) => {
+        return name === fileName ? sourceFile : undefined;
+      },
     };
     const checker = typescript
       .createProgram([fileName], { noLib: true, noResolve: true, allowJs: false }, host)
@@ -218,22 +220,24 @@ export class FunctionToArrow {
   }): TArrowSkipReason | undefined {
     const { typescript, sourceFile, references, declaration, symbol } = opts;
     const uses = references.get(symbol) ?? [];
-    const isConstructed = uses.some(
-      ({ parent }) =>
+    const isConstructed = uses.some(({ parent }) => {
+      return (
         (typescript.isNewExpression(parent) &&
           parent.expression.getText(sourceFile) === declaration.name?.text) ||
-        (typescript.isPropertyAccessExpression(parent) && parent.name.text === 'prototype'),
-    );
+        (typescript.isPropertyAccessExpression(parent) && parent.name.text === 'prototype')
+      );
+    });
 
     if (isConstructed) {
       return ArrowSkipReasons.CONSTRUCTED;
     }
 
     const start = declaration.getStart(sourceFile);
-    const isHoisted = uses.some(
-      (node) =>
-        FunctionToArrow.runsFrom({ ...opts, node, seen: new Set<ts.Node>([declaration]) }) < start,
-    );
+    const isHoisted = uses.some((node) => {
+      return (
+        FunctionToArrow.runsFrom({ ...opts, node, seen: new Set<ts.Node>([declaration]) }) < start
+      );
+    });
 
     return isHoisted ? ArrowSkipReasons.HOISTED : undefined;
   }
@@ -249,7 +253,11 @@ export class FunctionToArrow {
     const { typescript, sourceFile, checker, references, declaration, name } = opts;
     const modifiers = typescript.getModifiers(declaration) ?? [];
 
-    if (modifiers.some((modifier) => modifier.kind === typescript.SyntaxKind.DefaultKeyword)) {
+    if (
+      modifiers.some((modifier) => {
+        return modifier.kind === typescript.SyntaxKind.DefaultKeyword;
+      })
+    ) {
       return ArrowSkipReasons.EXPORT_DEFAULT;
     }
 
@@ -319,9 +327,9 @@ export class FunctionToArrow {
       if (!typescript.isFunctionDeclaration(node) || !node.name) {
         if (
           typescript.isFunctionDeclaration(node) &&
-          (typescript.getModifiers(node) ?? []).some(
-            (modifier) => modifier.kind === typescript.SyntaxKind.DefaultKeyword,
-          )
+          (typescript.getModifiers(node) ?? []).some((modifier) => {
+            return modifier.kind === typescript.SyntaxKind.DefaultKeyword;
+          })
         ) {
           skipped.push({
             name: 'default',
@@ -353,7 +361,9 @@ export class FunctionToArrow {
         return;
       }
 
-      const modifiers = (typescript.getModifiers(node) ?? []).map((modifier) => modifier.kind);
+      const modifiers = (typescript.getModifiers(node) ?? []).map((modifier) => {
+        return modifier.kind;
+      });
       const isExported = modifiers.includes(typescript.SyntaxKind.ExportKeyword);
       const isAsync = modifiers.includes(typescript.SyntaxKind.AsyncKeyword);
       let signature = source.slice(name.end, node.body.getStart(sourceFile)).trimEnd();
@@ -378,14 +388,20 @@ export class FunctionToArrow {
     let output = source;
 
     // From the end; where a header starts at the point a semicolon goes in, the header is replaced first.
-    for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    for (const edit of edits.sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
     return {
       output,
-      rewritten: edits.filter((edit) => edit.end !== edit.start).length,
-      skipped: skipped.sort((a, b) => a.line - b.line),
+      rewritten: edits.filter((edit) => {
+        return edit.end !== edit.start;
+      }).length,
+      skipped: skipped.sort((a, b) => {
+        return a.line - b.line;
+      }),
     };
   }
 
@@ -418,9 +434,15 @@ export class FunctionToArrowCommand {
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
-    const unknown = flags.filter((flag) => !FunctionToArrowFlags.isValid(flag));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
+    const unknown = flags.filter((flag) => {
+      return !FunctionToArrowFlags.isValid(flag);
+    });
     const isWrite = flags.includes(FunctionToArrowFlags.WRITE);
     const isCheck = flags.includes(FunctionToArrowFlags.CHECK);
     const isDryRun = flags.includes(FunctionToArrowFlags.DRY_RUN);
@@ -428,7 +450,11 @@ export class FunctionToArrowCommand {
     if (unknown.length > 0 || (isWrite && (isCheck || isDryRun))) {
       const problem =
         unknown.length > 0
-          ? `unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}`
+          ? `unknown option ${unknown
+              .map((flag) => {
+                return `"${flag}"`;
+              })
+              .join(', ')}`
           : `${FunctionToArrowFlags.WRITE} contradicts a dry run`;
       CliOutput.error(`devz codemod: ${problem}\n${USAGE}`);
 
@@ -459,7 +485,9 @@ export class FunctionToArrowCommand {
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let rewrittenCount = 0;
     let refusedCount = 0;
@@ -485,7 +513,9 @@ export class FunctionToArrowCommand {
         const result = FunctionToArrow.rewrite({ typescript, fileName: file, source });
         const shown = relative(root, file).split('\\').join('/') || file;
         skips.push(
-          ...result.skipped.map((skip) => `  ${shown}:${skip.line}  ${skip.name}  ${skip.reason}`),
+          ...result.skipped.map((skip) => {
+            return `  ${shown}:${skip.line}  ${skip.name}  ${skip.reason}`;
+          }),
         );
 
         if (result.rewritten === 0) {

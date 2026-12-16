@@ -21,12 +21,17 @@ export class NoTypedRequestJsonRule {
     },
     create: (context) => {
       /** `req` or `<anything>.req`: the request of a Hono context. */
-      const isRequest = (node: unknown): boolean =>
-        (AstNode.getType({ node }) === AstNodeTypes.IDENTIFIER &&
-          AstNode.readField({ node, key: 'name' }) === 'req') ||
-        (AstNode.getType({ node }) === AstNodeTypes.MEMBER_EXPRESSION &&
-          AstNode.readField({ node: AstNode.readField({ node, key: 'property' }), key: 'name' }) ===
-            'req');
+      const isRequest = (node: unknown): boolean => {
+        return (
+          (AstNode.getType({ node }) === AstNodeTypes.IDENTIFIER &&
+            AstNode.readField({ node, key: 'name' }) === 'req') ||
+          (AstNode.getType({ node }) === AstNodeTypes.MEMBER_EXPRESSION &&
+            AstNode.readField({
+              node: AstNode.readField({ node, key: 'property' }),
+              key: 'name',
+            }) === 'req')
+        );
+      };
 
       return {
         [AstNodeTypes.CALL_EXPRESSION]: (node: Rule.Node) => {

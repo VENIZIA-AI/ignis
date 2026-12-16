@@ -138,7 +138,9 @@ export class ClassRenames {
   private static reversed(opts: { row: IClassRename }): IClassRename {
     const { row } = opts;
     const members = Object.fromEntries(
-      Object.entries(row.members ?? {}).map(([from, to]) => [to, from]),
+      Object.entries(row.members ?? {}).map(([from, to]) => {
+        return [to, from];
+      }),
     );
 
     return { ...row, oldName: row.newName, newName: row.oldName, members };
@@ -168,7 +170,9 @@ export class ClassRenames {
     }
 
     return ts.isIdentifier(scope)
-      ? namespaces.get(scope.text)?.find((row) => row.oldName === member)
+      ? namespaces.get(scope.text)?.find((row) => {
+          return row.oldName === member;
+        })
       : undefined;
   }
 
@@ -242,9 +246,9 @@ export class ClassRenames {
       return (
         bindings !== undefined &&
         ts.isNamedImports(bindings) &&
-        bindings.elements.some(
-          (element) => !element.propertyName && element.name.text === row.newName,
-        )
+        bindings.elements.some((element) => {
+          return !element.propertyName && element.name.text === row.newName;
+        })
       );
     });
   }
@@ -252,7 +256,9 @@ export class ClassRenames {
   private static owns(opts: { row: IClassRename; specifier: string }): boolean {
     const { row, specifier } = opts;
 
-    return row.packages.some((name) => specifier === name || specifier.startsWith(`${name}/`));
+    return row.packages.some((name) => {
+      return specifier === name || specifier.startsWith(`${name}/`);
+    });
   }
 
   /** The edit that drops one name from the braces of an import; a left-empty import goes whole. */
@@ -267,11 +273,18 @@ export class ClassRenames {
     const index = elements.indexOf(element);
     const next = elements[index + 1];
 
-    if (elements.slice(index + 1).some((candidate) => !removed.has(candidate)) && next) {
+    if (
+      elements.slice(index + 1).some((candidate) => {
+        return !removed.has(candidate);
+      }) &&
+      next
+    ) {
       return { start: element.getStart(file), end: next.getStart(file), text: '' };
     }
 
-    const kept = elements.slice(0, index).filter((candidate) => !removed.has(candidate));
+    const kept = elements.slice(0, index).filter((candidate) => {
+      return !removed.has(candidate);
+    });
     const previous = kept[kept.length - 1];
 
     if (previous) {
@@ -293,15 +306,19 @@ export class ClassRenames {
     rows?: ReadonlyArray<IClassRename>;
   }): IClassRenamesResult {
     const { typescript: ts, fileName, source, reverse = false } = opts;
-    const rows = (opts.rows ?? ClassRenameTable.ROWS).map((row) =>
-      reverse ? ClassRenames.reversed({ row }) : row,
-    );
+    const rows = (opts.rows ?? ClassRenameTable.ROWS).map((row) => {
+      return reverse ? ClassRenames.reversed({ row }) : row;
+    });
     const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
     const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind);
     const edits = new Map<number, { start: number; end: number; text: string }>();
 
-    const rowsOf = (specifier: string): ReadonlyArray<IClassRename> =>
-      rows.filter((row) => ClassRenames.owns({ row, specifier }));
+    const rowsOf = (specifier: string): ReadonlyArray<IClassRename> => {
+      return rows.filter((row) => {
+        return ClassRenames.owns({ row, specifier });
+      });
+    };
+
     const manual: ICodemodRewrite['manual'] = [];
 
     const rename = (node: import('typescript').Node, row: IClassRename, text = row.newName) => {
@@ -344,7 +361,9 @@ export class ClassRenames {
 
           for (const element of bindings.elements) {
             const imported = element.propertyName ?? element.name;
-            const row = owned.find((entry) => entry.oldName === imported.text);
+            const row = owned.find((entry) => {
+              return entry.oldName === imported.text;
+            });
 
             if (!row) {
               continue;
@@ -401,7 +420,9 @@ export class ClassRenames {
         } else if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
           for (const element of statement.exportClause.elements) {
             const exported = element.propertyName ?? element.name;
-            const row = owned.find((entry) => entry.oldName === exported.text);
+            const row = owned.find((entry) => {
+              return entry.oldName === exported.text;
+            });
 
             if (row) {
               rename(exported, row);
@@ -472,7 +493,10 @@ export class ClassRenames {
         const holder = ts.isIdentifier(expression)
           ? owners.get(expression.text)
           : ClassRenames.namespaceOwner({ typescript: ts, node: expression, namespaces });
-        const row = owned?.find((entry) => entry.oldName === name) ?? holder;
+        const row =
+          owned?.find((entry) => {
+            return entry.oldName === name;
+          }) ?? holder;
         const renamed = owned ? row?.newName : holder?.members?.[name];
 
         if (row && renamed) {
@@ -486,7 +510,9 @@ export class ClassRenames {
           ? [node.expression, node.name]
           : [node.left, node.right];
         const owned = ts.isIdentifier(scope) ? namespaces.get(scope.text) : undefined;
-        const row = owned?.find((entry) => entry.oldName === member.text);
+        const row = owned?.find((entry) => {
+          return entry.oldName === member.text;
+        });
 
         if (row) {
           rename(member, row);
@@ -510,7 +536,9 @@ export class ClassRenames {
 
     let output = source;
 
-    for (const edit of [...edits.values()].sort((a, b) => b.start - a.start)) {
+    for (const edit of [...edits.values()].sort((a, b) => {
+      return b.start - a.start;
+    })) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -538,8 +566,14 @@ export class ClassRenamesCommand {
       name,
       usage,
       isReversible: true,
-      marks: ({ reverse }) => rows.map((row) => (reverse ? row.newName : row.oldName)),
-      rewrite: (input) => ClassRenames.rewrite({ ...input, rows }),
+      marks: ({ reverse }) => {
+        return rows.map((row) => {
+          return reverse ? row.newName : row.oldName;
+        });
+      },
+      rewrite: (input) => {
+        return ClassRenames.rewrite({ ...input, rows });
+      },
     };
   }
 
@@ -564,13 +598,23 @@ export class ClassRenamesCommand {
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
-    const unknown = flags.filter((flag) => !ClassRenameFlags.isValid(flag));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
+    const unknown = flags.filter((flag) => {
+      return !ClassRenameFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${codemod.usage}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${codemod.usage}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -621,7 +665,9 @@ export class ClassRenamesCommand {
     }
 
     const names = codemod.marks({ reverse: isReverse });
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let renamedCount = 0;
     let refusedCount = 0;
@@ -644,7 +690,11 @@ export class ClassRenamesCommand {
       for (const file of files) {
         const source = readFileSync(file, 'utf8');
 
-        if (!names.some((name) => source.includes(name))) {
+        if (
+          !names.some((name) => {
+            return source.includes(name);
+          })
+        ) {
           continue;
         }
 
