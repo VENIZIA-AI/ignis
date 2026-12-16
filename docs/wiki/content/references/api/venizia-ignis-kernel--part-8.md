@@ -1376,32 +1376,6 @@ export type TLockStrength = TConstValue<typeof LockStrengths>;
 
 Source: `packages/kernel/src/base/repositories/common/constants.ts`
 
-## `TMixinOpts`
-
-*type*
-
-Options of the registration itself, never of the artifact - what the artifact needs goes on its class.
-
-```ts
-export type TMixinOpts<Options extends object = {}> = {
-    binding?: {
-        namespace: string;
-        key: string;
-    };
-    /**
-     * Matches `bind()`'s overwrite behavior; false makes a same-key re-registration throw. Unset, it
-     * follows `bootChecks.binding.allowOverride`.
-     *
-     * @default true
-     */
-    allowOverride?: boolean;
-    /** Options passed directly to `instance.configure(options)` during initialization. */
-    options?: Options;
-};
-```
-
-Source: `packages/kernel/src/base/mixins/common/types.ts`
-
 ## `TModelAccessSettings`
 
 *type*
@@ -1645,3 +1619,17 @@ export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationSc
 ```
 
 Source: `packages/kernel/src/base/repositories/common/constants.ts`
+
+## `TRepositoryPersistObject`
+
+*type*
+
+Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
+
+```ts
+export type TRepositoryPersistObject<Repository> = Repository extends {
+    $inferPersist?: infer TPersist;
+} ? TPersist extends object ? TPersist : object : object;
+```
+
+Source: `packages/kernel/src/base/controllers/common/types/controller.ts`

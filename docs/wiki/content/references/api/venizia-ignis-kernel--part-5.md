@@ -480,7 +480,8 @@ Mixin contract for registering datasources and repositories on the application.
 
 ```ts
 export interface IRepositoryMixin {
-    dataSource<Base extends IDataSource<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
+    /** The options are checked against the ones the class declares. */
+    dataSource<Base extends IDataSource>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
     repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }
 ```

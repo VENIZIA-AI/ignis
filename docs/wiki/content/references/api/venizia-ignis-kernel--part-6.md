@@ -584,6 +584,9 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
     private registerArtifact;
     configuration<Base extends BaseConfiguration<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
     registerConfigurations(): Promise<void>;
+    /** The options are checked against the ones the class declares. */
+    component<Base extends BaseComponent>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
+    /** A generic class or an explicit options type: the options decide the type argument. */
     component<Base extends BaseComponent<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
     registerComponents(): Promise<void>;
     /**
@@ -598,7 +601,7 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
     controller<Base>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
-    dataSource<Base extends IDataSource<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
+    dataSource<Base extends IDataSource>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
     /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
     registerArtifacts(index: TArtifactIndexInput): Promise<void>;
     /** Registers every class a stereotype decorated, with no `configs.artifacts` entry anywhere. `when` and `order` apply exactly as they do to a declared index - which is how one process running several applications keeps them apart. */
