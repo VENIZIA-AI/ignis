@@ -1,3 +1,4 @@
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { SQL, SQLWrapper } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
@@ -20,7 +21,7 @@ export class SubqueryUtility {
 
     if (!isSqlWrapper(value)) {
       throw getError({
-        statusCode: 400,
+        statusCode: HTTP.ResultCodes.RS_4.BadRequest,
         message: `[FilterBuilder][${operator}] Expected a Drizzle SQL subquery | Got: ${value === null ? 'null' : typeof value}`,
       });
     }

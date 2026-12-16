@@ -5,4 +5,12 @@ export default [
   ...houseConfigs,
   // This package has no TNullable and does not depend on helpers: the rule reports and does not fix.
   { rules: { '@venizia/prefer-tnullable': ['error', { source: null }] } },
+  // Nor can it import `HTTP.ResultCodes` (see `make/build.mk`): its 400 stays a number.
+  {
+    files: ['src/**/*.ts'],
+    ignores: ['**/__tests__/**'],
+    rules: {
+      '@venizia/prefer-framework-api': ['error', { hooks: false, ignore: ['http-status-literal'] }],
+    },
+  },
 ];
