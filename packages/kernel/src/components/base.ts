@@ -1,4 +1,5 @@
-import type { Binding, Container } from '@/helpers/inversion';
+import type { Binding } from '@venizia/ignis-inversion';
+import type { Container } from '@/helpers/inversion/container';
 import type { IConfigurable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 

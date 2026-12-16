@@ -558,7 +558,7 @@ export interface IRestComponentConfig {
 }
 ```
 
-Source: `packages/kernel/src/components/controller/rest/common/types.ts`
+Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
 ## `IRestControllerMetadata`
 
@@ -673,19 +673,6 @@ export interface IServerConfigMixin {
 ```
 
 Source: `packages/kernel/src/mixins/common/types.ts`
-
-## `IService`
-
-*interface*
-
-Marker interface every service implements, so mixins can constrain registration to services.
-
-```ts
-export interface IService {
-}
-```
-
-Source: `packages/kernel/src/services/common/types.ts`
 
 ## `IServiceAssertionClaims`
 

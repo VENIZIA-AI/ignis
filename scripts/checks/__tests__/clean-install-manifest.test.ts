@@ -54,6 +54,27 @@ describe('clean-install manifest', () => {
     ).toThrow(/does not declare as a peer/);
   });
 
+  test('a type claim naming a sub-path the package does not publish is refused', () => {
+    expect(() =>
+      InstallManifest.deriveRows({
+        claims: [{ package: 'kernel', types: { subpaths: ['./nope'], peers: [], control: '.' } }],
+      }),
+    ).toThrow(/types.*does not publish/);
+  });
+
+  test('the kernel type phase covers the hono-free entries and takes the metadata entry as its control', () => {
+    const kernel = INSTALL_CLAIMS.find((claim) => claim.package === 'kernel');
+
+    expect(kernel?.types?.subpaths).toEqual([
+      './statuses',
+      './component',
+      './provider',
+      './service',
+    ]);
+    expect(kernel?.types?.control).toBe('./metadata');
+    expect(kernel?.types?.subpaths).not.toContain(kernel?.types?.control);
+  });
+
   test('every published package in the workspace carries a claim', () => {
     const claimed = InstallManifest.assertEveryPackageClaimed({
       packages: InstallManifest.listPublished(),

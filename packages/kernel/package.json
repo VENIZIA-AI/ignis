@@ -52,13 +52,25 @@
       "types": "./dist/esm/index.d.ts",
       "default": "./dist/esm/index.js"
     },
+    "./component": {
+      "types": "./dist/esm/components/index.d.ts",
+      "default": "./dist/esm/components/index.js"
+    },
     "./metadata": {
       "types": "./dist/esm/metadata.d.ts",
       "default": "./dist/esm/metadata.js"
     },
+    "./provider": {
+      "types": "./dist/esm/providers/index.d.ts",
+      "default": "./dist/esm/providers/index.js"
+    },
     "./repository": {
       "types": "./dist/esm/repository.d.ts",
       "default": "./dist/esm/repository.js"
+    },
+    "./service": {
+      "types": "./dist/esm/services/index.d.ts",
+      "default": "./dist/esm/services/index.js"
     },
     "./statuses": {
       "types": "./dist/esm/statuses.d.ts",
