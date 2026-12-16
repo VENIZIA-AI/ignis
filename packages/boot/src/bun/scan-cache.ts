@@ -43,7 +43,11 @@ export class ArtifactScanCache {
     h3 ^= h1;
     h4 ^= h1;
 
-    return [h1, h2, h3, h4].map((lane) => (lane >>> 0).toString(16).padStart(8, '0')).join('');
+    return [h1, h2, h3, h4]
+      .map((lane) => {
+        return (lane >>> 0).toString(16).padStart(8, '0');
+      })
+      .join('');
   }
 
   static location(opts: { root: string }): string {
@@ -70,7 +74,9 @@ export class ArtifactScanCache {
 
     while (true) {
       const lockfile = ['bun.lock', 'bun.lockb', 'package-lock.json']
-        .map((name) => join(directory, name))
+        .map((name) => {
+          return join(directory, name);
+        })
         .find(existsSync);
 
       if (lockfile) {

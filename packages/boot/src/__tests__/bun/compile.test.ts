@@ -18,8 +18,12 @@ afterAll(() => {
 const frameworkSources: BunPlugin = {
   name: 'framework-sources',
   setup(build) {
-    build.onResolve({ filter: /^@venizia\/ignis-kernel$/ }, () => ({ path: KERNEL_STUB }));
-    build.onResolve({ filter: /^@venizia\/ignis-boot\/auto$/ }, () => ({ path: AUTO_SOURCE }));
+    build.onResolve({ filter: /^@venizia\/ignis-kernel$/ }, () => {
+      return { path: KERNEL_STUB };
+    });
+    build.onResolve({ filter: /^@venizia\/ignis-boot\/auto$/ }, () => {
+      return { path: AUTO_SOURCE };
+    });
   },
 };
 
@@ -34,14 +38,15 @@ const stage = (opts: { name: string; app: string }): string => {
   return join(root, 'app');
 };
 
-const compile = async (opts: { app: string; plugins: BunPlugin[] }) =>
-  Bun.build({
+const compile = async (opts: { app: string; plugins: BunPlugin[] }) => {
+  return Bun.build({
     entrypoints: [join(opts.app, 'src', 'index.ts')],
     compile: { outfile: join(opts.app, 'bin', 'app') },
     minify: true,
     plugins: opts.plugins,
     throw: false,
   });
+};
 
 describe('a compiled binary', () => {
   test('importing the auto module loads no class until artifacts are resolved', async () => {
@@ -122,7 +127,13 @@ describe('a compiled binary', () => {
     const result = await compile({ app, plugins: [frameworkSources] });
 
     expect(result.success).toBe(false);
-    expect(result.logs.map((log) => log.message).join('\n')).toContain('ignis:artifacts');
+    expect(
+      result.logs
+        .map((log) => {
+          return log.message;
+        })
+        .join('\n'),
+    ).toContain('ignis:artifacts');
   }, 60_000);
 
   test('an app that never imports the auto module builds and runs with no plugin', async () => {
@@ -180,7 +191,13 @@ describe('a compiled binary', () => {
       throw: false,
     });
 
-    expect(result.logs.map((log) => log.message).join('\n')).not.toContain('node:');
+    expect(
+      result.logs
+        .map((log) => {
+          return log.message;
+        })
+        .join('\n'),
+    ).not.toContain('node:');
     expect(result.success).toBe(true);
   }, 60_000);
 });

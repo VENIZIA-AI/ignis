@@ -78,11 +78,17 @@ export class ArtifactStereotypes {
     }
 
     return [...byType.entries()]
-      .sort(([left], [right]) => left.localeCompare(right))
-      .map(([type, artifacts]) => ({
-        type,
-        artifacts: artifacts.sort((left, right) => left.className.localeCompare(right.className)),
-      }));
+      .sort(([left], [right]) => {
+        return left.localeCompare(right);
+      })
+      .map(([type, artifacts]) => {
+        return {
+          type,
+          artifacts: artifacts.sort((left, right) => {
+            return left.className.localeCompare(right.className);
+          }),
+        };
+      });
   }
 
   static readonly DEFAULT_IGNORE = [

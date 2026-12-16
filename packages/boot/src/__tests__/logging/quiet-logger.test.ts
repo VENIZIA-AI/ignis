@@ -4,7 +4,9 @@ import { describe, expect, spyOn, test } from 'bun:test';
 
 describe('QuietLogger', () => {
   test('drops debug and info, sends warn and above to stderr, never writes to stdout', () => {
-    const stdout = spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const stdout = spyOn(process.stdout, 'write').mockImplementation(() => {
+      return true;
+    });
     const stderr = spyOn(console, 'error').mockImplementation(() => {});
 
     LoggerFactory.use({ provider: QuietLogger });

@@ -55,25 +55,39 @@ export class ArtifactIndexEmitter {
     command: { root: string; out: string; ignore?: string[]; sourceModules?: string[] };
   }): string {
     const { artifacts, outFile, exportName, command } = opts;
-    const emitted = artifacts.filter((artifact) => artifact.type !== ArtifactTypes.MODEL);
+    const emitted = artifacts.filter((artifact) => {
+      return artifact.type !== ArtifactTypes.MODEL;
+    });
 
     const imports = emitted
-      .map((artifact) => ({
-        name: artifact.className,
-        path: ArtifactIndexEmitter.importPath({
-          from: outFile,
-          to: artifact.filePath,
-          isAbsolute: opts.absoluteImports ?? false,
-        }),
-      }))
-      .sort((a, b) => a.path.localeCompare(b.path) || a.name.localeCompare(b.name))
-      .map((entry) => `import { ${entry.name} } from '${entry.path}';`);
+      .map((artifact) => {
+        return {
+          name: artifact.className,
+          path: ArtifactIndexEmitter.importPath({
+            from: outFile,
+            to: artifact.filePath,
+            isAbsolute: opts.absoluteImports ?? false,
+          }),
+        };
+      })
+      .sort((a, b) => {
+        return a.path.localeCompare(b.path) || a.name.localeCompare(b.name);
+      })
+      .map((entry) => {
+        return `import { ${entry.name} } from '${entry.path}';`;
+      });
 
     const fields = ArtifactStereotypes.EMIT_ORDER.flatMap(({ type, field }) => {
       const names = emitted
-        .filter((artifact) => artifact.type === type)
-        .map((artifact) => artifact.className)
-        .sort((a, b) => a.localeCompare(b));
+        .filter((artifact) => {
+          return artifact.type === type;
+        })
+        .map((artifact) => {
+          return artifact.className;
+        })
+        .sort((a, b) => {
+          return a.localeCompare(b);
+        });
 
       return ArtifactIndexEmitter.renderField({ field, names });
     });
@@ -108,12 +122,20 @@ export class ArtifactIndexEmitter {
       const key = /^[A-Za-z_$][\w$]*$/.test(type)
         ? type
         : ArtifactIndexEmitter.quote({ text: type });
-      const names = artifacts.map((artifact) => artifact.className);
+      const names = artifacts.map((artifact) => {
+        return artifact.className;
+      });
       const singleLine = `    ${key}: [${names.join(', ')}],`;
 
       return singleLine.length <= ArtifactIndexEmitter.PRINT_WIDTH
         ? [singleLine]
-        : [`    ${key}: [`, ...names.map((name) => `      ${name},`), '    ],'];
+        : [
+            `    ${key}: [`,
+            ...names.map((name) => {
+              return `      ${name},`;
+            }),
+            '    ],',
+          ];
     });
 
     return [`  ${ArtifactStereotypes.CUSTOM_FIELD}: {`, ...lines, '  },'];
@@ -128,7 +150,13 @@ export class ArtifactIndexEmitter {
       return [singleLine];
     }
 
-    return [`  ${field}: [`, ...names.map((name) => `    ${name},`), '  ],'];
+    return [
+      `  ${field}: [`,
+      ...names.map((name) => {
+        return `    ${name},`;
+      }),
+      '  ],',
+    ];
   }
 
   private static importPath(opts: { from: string; to: string; isAbsolute: boolean }): string {

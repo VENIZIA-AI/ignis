@@ -1,6 +1,8 @@
 import { controller } from '@venizia/ignis-kernel';
 
-const Page = () => <main>home</main>;
+const Page = () => {
+  return <main>home</main>;
+};
 
 @controller({ path: '/' })
 export class ViewController {

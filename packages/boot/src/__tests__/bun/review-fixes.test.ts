@@ -13,8 +13,10 @@ import { dirname, join, resolve } from 'node:path';
 
 const CORE = resolve(process.cwd(), 'src', '__tests__', 'fixtures', 'groups', 'core');
 const GROUPS_FILE = resolve(CORE, 'src', 'groups.ts');
-const rewrite = (source: string) =>
-  IgnisArtifactsPlugin.rewriteGroups({ filePath: GROUPS_FILE, source });
+
+const rewrite = (source: string) => {
+  return IgnisArtifactsPlugin.rewriteGroups({ filePath: GROUPS_FILE, source });
+};
 
 describe('rewriteGroups - layouts and refusals', () => {
   test('a multi-line define with a trailing comma stays valid TypeScript', () => {
@@ -22,7 +24,9 @@ describe('rewriteGroups - layouts and refusals', () => {
       "import { ArtifactGroup } from '@venizia/ignis-kernel';\nexport const A = ArtifactGroup.define({\n  folder: 'commerce',\n});\n",
     );
     expect(output).not.toContain(',,');
-    expect(() => new Bun.Transpiler({ loader: 'ts' }).transformSync(output)).not.toThrow();
+    expect(() => {
+      return new Bun.Transpiler({ loader: 'ts' }).transformSync(output);
+    }).not.toThrow();
   });
 
   test('a define that already carries content is left alone', () => {
@@ -35,24 +39,24 @@ describe('rewriteGroups - layouts and refusals', () => {
     const output = rewrite(
       "import { ArtifactGroup } from '@venizia/ignis-kernel';\nexport const A = ArtifactGroup.define({ folder: 'duplicates' });\n",
     );
-    const locals = [...output.matchAll(/import \{ TwinService as (\w+) \}/g)].map(
-      (match) => match[1],
-    );
+    const locals = [...output.matchAll(/import \{ TwinService as (\w+) \}/g)].map((match) => {
+      return match[1];
+    });
     expect(locals).toHaveLength(2);
     expect(new Set(locals).size).toBe(2);
   });
 
   test('a define it cannot rewrite (aliased class, shorthand or computed folder) fails the build', () => {
-    expect(() =>
-      rewrite(
+    expect(() => {
+      return rewrite(
         "import { ArtifactGroup as G } from '@venizia/ignis-kernel';\nexport const A = G.define({ folder: 'commerce' });\n",
-      ),
-    ).toThrow(/cannot be rewritten/);
-    expect(() =>
-      rewrite(
+      );
+    }).toThrow(/cannot be rewritten/);
+    expect(() => {
+      return rewrite(
         "import { ArtifactGroup } from '@venizia/ignis-kernel';\nconst folder = 'commerce';\nexport const A = ArtifactGroup.define({ folder });\n",
-      ),
-    ).toThrow(/cannot be rewritten/);
+      );
+    }).toThrow(/cannot be rewritten/);
   });
 });
 
@@ -84,7 +88,11 @@ describe('groupDefinitionFiles - workspace layouts', () => {
       root: join(root, 'apps', 'web', 'src'),
     });
     expect(files).toContain(GROUPS_FILE);
-    expect(files.some((file) => file.endsWith('own-groups.ts'))).toBe(true);
+    expect(
+      files.some((file) => {
+        return file.endsWith('own-groups.ts');
+      }),
+    ).toBe(true);
   });
 });
 

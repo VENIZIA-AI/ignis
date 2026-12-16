@@ -110,7 +110,9 @@ export class ArtifactSources {
 
       return (
         (folder === undefined || path.split(sep).slice(0, -1).includes(folder)) &&
-        !ignored.some((pattern) => matchesGlob(path, pattern))
+        !ignored.some((pattern) => {
+          return matchesGlob(path, pattern);
+        })
       );
     });
 
@@ -131,18 +133,25 @@ export class ArtifactSources {
     }
 
     const packageRoot = dirname(packageSource);
-    const compiledPath = (target: { tree: string; artifact: IScannedArtifact }): string =>
-      join(
+
+    const compiledPath = (target: { tree: string; artifact: IScannedArtifact }): string => {
+      return join(
         target.tree,
         relative(packageSource, target.artifact.filePath).replace(
           ArtifactStereotypes.SOURCE_EXTENSION,
           '.js',
         ),
       );
+    };
+
     const segments = relative(packageRoot, dirname(from)).split(sep);
     const tree = segments
-      .map((_segment, index) => join(packageRoot, ...segments.slice(0, index + 1)))
-      .find((candidate) => existsSync(compiledPath({ tree: candidate, artifact: probe })));
+      .map((_segment, index) => {
+        return join(packageRoot, ...segments.slice(0, index + 1));
+      })
+      .find((candidate) => {
+        return existsSync(compiledPath({ tree: candidate, artifact: probe }));
+      });
 
     return opts.artifacts.map((artifact) => {
       const compiled = tree ? compiledPath({ tree, artifact }) : undefined;

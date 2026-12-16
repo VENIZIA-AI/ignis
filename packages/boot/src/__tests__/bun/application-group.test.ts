@@ -16,7 +16,9 @@ describe('the application group', () => {
     });
     const names = Object.values(index)
       .flat()
-      .map((target) => target.name)
+      .map((target) => {
+        return target.name;
+      })
       .sort();
     expect(names).toEqual([
       'CategoryService',
@@ -36,7 +38,9 @@ describe('the application group', () => {
     expect(output).toMatch(
       /ArtifactGroup\.application\(\{ content: \{ repositories: \[__ignis_group_\d+\], services: \[/,
     );
-    expect(() => new Bun.Transpiler({ loader: 'ts' }).transformSync(output)).not.toThrow();
+    expect(() => {
+      return new Bun.Transpiler({ loader: 'ts' }).transformSync(output);
+    }).not.toThrow();
   });
 
   test('ignore leaves out the classes under its patterns, relative to src', async () => {
@@ -45,7 +49,9 @@ describe('the application group', () => {
     });
     const names = Object.values(index)
       .flat()
-      .map((target) => target.name)
+      .map((target) => {
+        return target.name;
+      })
       .sort();
     expect(names).toEqual(['CategoryService', 'StockRepository', 'StockService']);
   });
@@ -62,23 +68,23 @@ describe('the application group', () => {
   });
 
   test('a build refuses an ignore that is not a list of string literals', () => {
-    expect(() =>
-      IgnisArtifactsPlugin.rewriteGroups({
+    expect(() => {
+      return IgnisArtifactsPlugin.rewriteGroups({
         filePath: GROUPS_FILE,
         source:
           "import { ArtifactGroup } from '@venizia/ignis-kernel';\nconst patterns = ['services/**'];\nexport const Own = ArtifactGroup.application({ ignore: patterns });\n",
-      }),
-    ).toThrow(/ignore is not an array of string literals/);
+      });
+    }).toThrow(/ignore is not an array of string literals/);
   });
 
   test('a build refuses an ignore list that mixes literals and names', () => {
-    expect(() =>
-      IgnisArtifactsPlugin.rewriteGroups({
+    expect(() => {
+      return IgnisArtifactsPlugin.rewriteGroups({
         filePath: GROUPS_FILE,
         source:
           "import { ArtifactGroup } from '@venizia/ignis-kernel';\nconst pattern = 'services/**';\nexport const Own = ArtifactGroup.application({ ignore: ['models/**', pattern] });\n",
-      }),
-    ).toThrow(/ignore is not an array of string literals/);
+      });
+    }).toThrow(/ignore is not an array of string literals/);
   });
 });
 
@@ -91,8 +97,8 @@ describe('the auto module\x27s root', () => {
   });
 
   test('a package without src is a clear error, not ENOENT', () => {
-    expect(() =>
-      IgnisArtifactsPlugin.render({ root: resolve(tmpdir(), 'no-such-package', 'src') }),
-    ).toThrow(/has no src directory/);
+    expect(() => {
+      return IgnisArtifactsPlugin.render({ root: resolve(tmpdir(), 'no-such-package', 'src') });
+    }).toThrow(/has no src directory/);
   });
 });
