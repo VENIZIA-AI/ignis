@@ -531,7 +531,7 @@ export interface IBaseRepository {
 }
 ```
 
-Source: `packages/kernel/src/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/base-repository.ts`
 
 ## `ICreatableRepository`
 

@@ -832,7 +832,7 @@ Source: `packages/kernel/src/applications/common/types/application.ts`
 No `host`/`port`: a browser Worker has neither, and carrying them here made one silently configured with `localhost:3000`. `@venizia/ignis` widens this shape with both - see its `IServerApplicationConfigs`.
 
 ```ts
-export interface IApplicationConfigs {
+export interface IApplicationConfigs extends IArtifactApplicationConfigs {
     path: {
         base: string;
         /**
@@ -853,33 +853,6 @@ export interface IApplicationConfigs {
         rootKey?: string;
         environment?: string;
     };
-    /** Generated indexes to register before `preConfigure` - one, or an array composed from several packages. */
-    artifacts?: TArtifactIndexInput;
-    /**
-     * Registers every class a stereotype decorated, so an application lists none of its own. An absent
-     * `artifacts` keeps meaning "register nothing", never "register everything". Both together
-     * register the union, de-duplicated - which is how an application discovers its own classes and
-     * still composes a library index.
-     *
-     * @default false
-     */
-    discoverArtifacts?: boolean;
-    /** Boot-time checks. Without `binding`, nothing is verified, and hand registration and same-key override stay allowed. */
-    bootChecks?: {
-        binding?: {
-            doVerify: boolean;
-            allowManual: boolean;
-            /** @default true */
-            allowOverride: boolean;
-        };
-        /**
-         * Two different classes deriving one binding key from their class name fail registration: in a
-         * minified build the second would silently replace the first. A development setup that
-         * re-registers after a hot reload re-evaluates modules, which looks the same; `true` there turns
-         * the failure into a warning.
-         */
-        allowDerivedKeyCollision?: boolean;
-    };
     /**
      * Controller transports to enable.
      *
@@ -892,13 +865,6 @@ export interface IApplicationConfigs {
     };
     /** The framework installs `cors` (first) and `bodyLimit` (right after the request id). Every other key is typed only: wire it in `setupMiddlewares()`. */
     middlewares?: IMiddlewareConfigs;
-    /**
-     * How long `stop()` waits, in ms, for one datasource's `close()` before it logs and moves on; `0`
-     * waits without limit.
-     *
-     * @default 10_000
-     */
-    dataSourceCloseTimeoutMs?: number;
     [key: string]: unknown;
 }
 ```
@@ -1001,6 +967,61 @@ export interface IAuthorizationDomainSource {
     from: TAuthorizationDomainSource;
     key: string;
     type: string;
+}
+```
+
+Source: `packages/kernel/src/auth/authorize/common/types/request.ts`
+
+## `IAuthorizationEnforcer`
+
+*interface*
+
+Builds rules and evaluates requests. Cache management (`invalidateUserCache`/`rebuildUserCache`) is OPTIONAL - only on per-user-caching enforcers; the registry feature-detects it at runtime.
+
+```ts
+export interface IAuthorizationEnforcer<E extends Env = Env, TAction = string, TResource = string, TRules = unknown, TBuildRulesReturn = TValueOrPromise<TRules>, TEvaluateReturn = TValueOrPromise<TAuthorizationDecision>> {
+    name: string;
+    configure(): TValueOrPromise<void>;
+    buildRules(opts: {
+        user: IAuthorizationUser;
+        context: TContext<E, string>;
+    }): TBuildRulesReturn;
+    evaluate(opts: {
+        rules: TRules;
+        request: IAuthorizationRequest<TAction, TResource>;
+        context: TContext<E, string>;
+    }): TEvaluateReturn;
+    /** Drop a user's cached policies. Implemented only by caching enforcers. */
+    invalidateUserCache?(opts: {
+        user: IAuthorizationUser;
+    }): Promise<{
+        invalidatedKeys: number;
+    }>;
+    /** Drop + rebuild a user's cached policies. Implemented only by caching enforcers. */
+    rebuildUserCache?(opts: {
+        user: IAuthorizationUser;
+    }): Promise<{
+        cacheKey: string;
+        lineCount: number;
+    }>;
+}
+```
+
+Source: `packages/kernel/src/auth/authorize/common/types/enforcer.ts`
+
+## `IAuthorizationRequest`
+
+*interface*
+
+What an enforcer evaluates: an action on a resource, with optional attribute conditions and domain.
+
+```ts
+export interface IAuthorizationRequest<TAction = string, TResource = string> {
+    action: TAction;
+    resource: TResource;
+    conditions?: TAuthorizationConditions;
+    /** Resolved domain scope for this request as a casbin domain string `"<DomainType>_<id>"` (e.g. `"Merchant_7"`), or the `"SYSTEM_WIDE"` sentinel to enforce across all domains. */
+    domain?: string;
 }
 ```
 

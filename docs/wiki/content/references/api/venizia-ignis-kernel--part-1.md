@@ -16,7 +16,7 @@ Part 1 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 Runtime-neutral base of every application: a DI container that holds the configs, the post-start and post-stop hooks and the core bindings. Server hosting lives in the `@venizia/ignis` subclass.
 
 ```ts
-export declare abstract class AbstractApplication extends Container {
+export declare abstract class AbstractApplication extends ArtifactApplication {
     protected configs: IApplicationConfigs;
     protected projectRoot: string;
     private postStartHooks;

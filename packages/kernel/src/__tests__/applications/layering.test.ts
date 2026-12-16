@@ -1,4 +1,4 @@
-import { AbstractApplication, RestApplication } from '@/applications';
+import { AbstractApplication, ArtifactApplication, RestApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { CoreBindings } from '@/common/bindings';
 import { Container } from '@/helpers/inversion/container';
@@ -18,19 +18,29 @@ const ABSTRACT_APPLICATION_MEMBERS = [
   'registerPostStopHook',
 ];
 
-/** What moved DOWN onto `RestApplication` when the kernel was carved out - the router surface, every artifact registration, and the default middleware stack every host shares. */
-const REST_APPLICATION_MEMBERS = [
-  'assertBodyLimitUnchanged',
+/** What `ArtifactApplication` owns: the registration flow of the six kinds, with no router and no Hono. */
+const ARTIFACT_APPLICATION_MEMBERS = [
   'assertNoBindingCollision',
-  'bindProvidedKeys',
-  'buildErrorMiddleware',
-  'closeDataSources',
   'component',
   'configuration',
   'constructor',
   'controller',
-  'createRouter',
   'dataSource',
+  'getDefaultScope',
+  'registerArtifact',
+  'repository',
+  'runApplicationHook',
+  'service',
+];
+
+/** What moved DOWN onto `RestApplication` when the kernel was carved out - the router surface, every artifact registration, and the default middleware stack every host shares. */
+const REST_APPLICATION_MEMBERS = [
+  'assertBodyLimitUnchanged',
+  'bindProvidedKeys',
+  'buildErrorMiddleware',
+  'closeDataSources',
+  'constructor',
+  'createRouter',
   'drainByTag',
   'generateRequestId',
   'getBootSequence',
@@ -40,7 +50,6 @@ const REST_APPLICATION_MEMBERS = [
   'initialize',
   'inspectRoutes',
   'isSameBodyLimit',
-  'registerArtifact',
   'registerArtifacts',
   'registerComponents',
   'registerConfigurations',
@@ -52,11 +61,8 @@ const REST_APPLICATION_MEMBERS = [
   'registerDefaultMiddlewares',
   'registerDiscoveredArtifacts',
   'registerDynamicBindings',
-  'repository',
   'resolveBodyLimit',
-  'runApplicationHook',
   'runBootSequence',
-  'service',
   'toInstalledBodyLimit',
   'verifyBindings',
 ];
@@ -86,9 +92,14 @@ const buildConfigs = (opts?: Partial<IApplicationConfigs>): IApplicationConfigs 
 
 /** A member-PRESENT assertion cannot tell inherited from redeclared; only the exact own-member list catches the router surface being copied back onto `AbstractApplication`. */
 describe('the kernel application layering - what left, not only what arrived', () => {
-  test('RestApplication -> AbstractApplication -> Container, in that order', () => {
+  test('RestApplication -> AbstractApplication -> ArtifactApplication -> Container, in that order', () => {
     expect(Object.getPrototypeOf(RestApplication)).toBe(AbstractApplication);
-    expect(Object.getPrototypeOf(AbstractApplication)).toBe(Container);
+    expect(Object.getPrototypeOf(AbstractApplication)).toBe(ArtifactApplication);
+    expect(Object.getPrototypeOf(ArtifactApplication)).toBe(Container);
+  });
+
+  test('ArtifactApplication owns exactly the registration flow', () => {
+    expect(ownMembersOf(ArtifactApplication.prototype)).toEqual(ARTIFACT_APPLICATION_MEMBERS);
   });
 
   test('AbstractApplication owns exactly the container, config and hook plumbing', () => {

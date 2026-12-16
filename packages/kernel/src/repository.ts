@@ -24,10 +24,10 @@ export type {
   IPersistableRepository,
   IReadableRepository,
   IRepository,
-  IBaseRepository,
   IUpdatableRepository,
 } from '@/repositories/common/types/contracts';
 
+export type { IBaseRepository } from '@/repositories/common/types/base-repository';
 export { DataRangeUtility } from '@/repositories/common/types/results';
 
 // How a client reads what an IGNIS server answers - shared by the http connector and any client

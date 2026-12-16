@@ -1423,7 +1423,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ignis-kernel` (468)
+### `@venizia/ignis-kernel` (470)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -1434,6 +1434,7 @@ generated:
 - `AbstractRestController` class
 - `AnyObjectSchema` const
 - `api` const
+- `ArtifactApplication` class
 - `ArtifactGroup` class
 - `ArtifactIndexFields` class
 - `ArtifactNamespaces` class
@@ -1536,6 +1537,7 @@ generated:
 - `IApplication` interface
 - `IApplicationConfigs` interface
 - `IApplicationInfo` interface
+- `IArtifactApplicationConfigs` interface
 - `IArtifactGroup` interface
 - `IArtifactIndex` interface
 - `IArtifactMetadata` interface
@@ -1893,6 +1895,11 @@ generated:
 - `VirtualColumnTypes` class
 - `WhereQuerySchema` const
 - `WhereSchema` const
+
+### `@venizia/ignis-kernel/application` (2)
+
+- `ArtifactApplication` class
+- `IArtifactApplicationConfigs` interface
 
 ### `@venizia/ignis-kernel/component` (1)
 
@@ -2716,7 +2723,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1162)
+### `@venizia/ignis` (1164)
 
 - `AbortSignals` class
 - `AbstractApplication` class
@@ -2752,6 +2759,7 @@ generated:
 - `applicationEnvironment` const
 - `ApplicationEnvironment` class
 - `ApplicationError` class
+- `ArtifactApplication` class
 - `ArtifactGroup` class
 - `ArtifactIndexFields` class
 - `ArtifactNamespaces` class
@@ -2985,6 +2993,7 @@ generated:
 - `IApplicationEnvironmentDefaultedTransformOptions` interface
 - `IApplicationEnvironmentTransformOptions` interface
 - `IApplicationInfo` interface
+- `IArtifactApplicationConfigs` interface
 - `IArtifactGroup` interface
 - `IArtifactIndex` interface
 - `IArtifactMetadata` interface

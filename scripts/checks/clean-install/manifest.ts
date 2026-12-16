@@ -65,7 +65,7 @@ export const INSTALL_CLAIMS: IInstallClaim[] = [
     // `./metadata` types name hono on purpose (its registries return route configs), so it is the control.
     // axios and ioredis come in through the declarations of `ignis-helpers`.
     types: {
-      subpaths: ['./statuses', './component', './provider', './service'],
+      subpaths: ['./statuses', './component', './provider', './service', './application'],
       peers: ['axios', 'ioredis'],
       control: './metadata',
     },

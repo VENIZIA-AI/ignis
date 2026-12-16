@@ -1,3 +1,4 @@
+export * from './base-repository';
 export * from './contracts';
 export * from './options';
 export * from './query';
