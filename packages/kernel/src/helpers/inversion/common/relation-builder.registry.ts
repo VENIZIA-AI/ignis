@@ -23,7 +23,9 @@ export class RelationBuilderRegistry {
   private static slot(): IBuilderSlot {
     return SingletonRealm.resolve({
       key: RelationBuilderRegistry.SINGLETON_REAL_KEY,
-      create: (): IBuilderSlot => ({ builder: undefined }),
+      create: (): IBuilderSlot => {
+        return { builder: undefined };
+      },
     });
   }
 

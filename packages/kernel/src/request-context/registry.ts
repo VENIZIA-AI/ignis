@@ -24,7 +24,9 @@ export class RequestContextRegistry {
   private static slot(): IResolverSlot {
     return SingletonRealm.resolve({
       key: RequestContextRegistry.SINGLETON_REAL_KEY,
-      create: (): IResolverSlot => ({ resolver: undefined }),
+      create: (): IResolverSlot => {
+        return { resolver: undefined };
+      },
     });
   }
 

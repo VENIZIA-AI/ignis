@@ -35,7 +35,9 @@ export class AuthorizationEnforcerRegistry extends AbstractAuthRegistry<IAuthori
   static getInstance() {
     return SingletonRealm.resolve({
       key: AuthorizationEnforcerRegistry.SINGLETON_REAL_KEY,
-      create: () => new AuthorizationEnforcerRegistry(),
+      create: () => {
+        return new AuthorizationEnforcerRegistry();
+      },
     });
   }
 
@@ -69,8 +71,12 @@ export class AuthorizationEnforcerRegistry extends AbstractAuthRegistry<IAuthori
   }) {
     const { container, enforcers } = opts;
 
-    const names = enforcers.map((e) => e.name);
-    const duplicateNames = names.filter((n, i) => names.indexOf(n) !== i);
+    const names = enforcers.map((e) => {
+      return e.name;
+    });
+    const duplicateNames = names.filter((n, i) => {
+      return names.indexOf(n) !== i;
+    });
 
     if (duplicateNames.length) {
       throw getError({
@@ -129,7 +135,13 @@ export class AuthorizationEnforcerRegistry extends AbstractAuthRegistry<IAuthori
     // `Promise.resolve` because `configure()` is declared `TValueOrPromise<void>` - a synchronous
     // implementation returns plain `void`, which has no `.then`.
     // One configuration serves every caller waiting for it, so it starts from nothing.
-    const pending = Promise.resolve(ExecutionFrames.root({ task: () => enforcer.configure() }))
+    const pending = Promise.resolve(
+      ExecutionFrames.root({
+        task: () => {
+          return enforcer.configure();
+        },
+      }),
+    )
       .then(() => {
         this.configuredEnforcers.add(opts.name);
       })

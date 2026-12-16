@@ -45,11 +45,15 @@ export class MetadataRegistry extends _MetadataRegistry {
   static getInstance(): MetadataRegistry {
     const instance = SingletonRealm.resolve({
       key: MetadataRegistry.SINGLETON_REAL_KEY,
-      create: () => new MetadataRegistry(),
+      create: () => {
+        return new MetadataRegistry();
+      },
     });
 
     // A registry made by an older copy of the kernel lacks the namespaces that came after it: that copy would keep writing to its own stores while this one reads the namespaces, and discovery, bindings and routes would split without a sign.
-    const missing = MetadataRegistry.NAMESPACES.filter((name) => !Reflect.has(instance, name));
+    const missing = MetadataRegistry.NAMESPACES.filter((name) => {
+      return !Reflect.has(instance, name);
+    });
 
     if (missing.length > 0) {
       throw getError({

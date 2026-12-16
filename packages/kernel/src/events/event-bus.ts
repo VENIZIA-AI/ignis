@@ -142,7 +142,9 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
         }
 
         return {
-          invokeHandler: ({ event }) => container.get({ key }).handle({ event }),
+          invokeHandler: ({ event }) => {
+            return container.get({ key }).handle({ event });
+          },
           description: `binding-key:${key}`,
         };
       }
@@ -157,7 +159,9 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
         }
 
         return {
-          invokeHandler: ({ event }) => fn({ event }),
+          invokeHandler: ({ event }) => {
+            return fn({ event });
+          },
           description: `function:${fn.name || 'anonymous'}`,
         };
       }
@@ -259,7 +263,9 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
       queueMicrotask(() => {
         // `dispatch` catches every failure path itself and never rejects - this `.catch` is an
         // unreachable backstop, kept (and logged) rather than left floating, for the day it isn't.
-        run(() => this.dispatch({ event, registration })).catch((error: unknown) => {
+        run(() => {
+          return this.dispatch({ event, registration });
+        }).catch((error: unknown) => {
           this.logger.error(
             '[publish] Unexpected dispatch failure | name: %s | Error: %s',
             event.name,

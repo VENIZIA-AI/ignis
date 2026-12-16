@@ -63,7 +63,11 @@ export class Injection {
     const names = Object.keys(inject ?? {});
     const candidate = {
       inject,
-      injected: Object.fromEntries(names.map((name, position) => [name, instances[position]])),
+      injected: Object.fromEntries(
+        names.map((name, position) => {
+          return [name, instances[position]];
+        }),
+      ),
     };
 
     if (!Injection.isComplete(candidate)) {

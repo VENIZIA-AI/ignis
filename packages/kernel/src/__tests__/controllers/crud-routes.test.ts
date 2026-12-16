@@ -238,37 +238,37 @@ describe('CrudControllerFactory.build - the restore routes', () => {
   });
 
   test('a repository without restore methods is a compile error, and a throw when the controller is built', () => {
-    expect(() =>
-      CrudControllerFactory.build({
+    expect(() => {
+      return CrudControllerFactory.build({
         repository: PlainProbeRepository,
         // @ts-expect-error this repository has no restoreById
         routes: { restoreById: true },
-      }),
-    ).toThrow('a restore route needs a repository with both restoreById and restoreBy');
-    expect(() =>
-      CrudControllerFactory.build({
+      });
+    }).toThrow('a restore route needs a repository with both restoreById and restoreBy');
+    expect(() => {
+      return CrudControllerFactory.build({
         repository: PlainProbeRepository,
         // @ts-expect-error this repository has no restoreBy
         routes: { restoreBy: true },
-      }),
-    ).toThrow('a restore route needs a repository with both restoreById and restoreBy');
+      });
+    }).toThrow('a restore route needs a repository with both restoreById and restoreBy');
   });
 
   test('a repository with only one restore method refuses both restore routes', () => {
-    expect(() =>
-      CrudControllerFactory.build({
+    expect(() => {
+      return CrudControllerFactory.build({
         repository: HalfRestorableRepository,
         // @ts-expect-error restoreBy is missing, and the route needs both methods
         routes: { restoreById: true },
-      }),
-    ).toThrow('a restore route needs a repository with both restoreById and restoreBy');
-    expect(() =>
-      CrudControllerFactory.build({
+      });
+    }).toThrow('a restore route needs a repository with both restoreById and restoreBy');
+    expect(() => {
+      return CrudControllerFactory.build({
         repository: HalfRestorableRepository,
         // @ts-expect-error restoreBy is missing
         routes: { restoreBy: true },
-      }),
-    ).toThrow('a restore route needs a repository with both restoreById and restoreBy');
+      });
+    }).toThrow('a restore route needs a repository with both restoreById and restoreBy');
   });
 });
 
@@ -282,7 +282,9 @@ describe('CrudControllerFactory.build - routes of the subclass come first', () =
     @controller({ path: '/orders' })
     class OrderController extends CrudController {
       override binding() {
-        this.router.get('/launchpad', (context) => context.text('custom'));
+        this.router.get('/launchpad', (context) => {
+          return context.text('custom');
+        });
       }
     }
 

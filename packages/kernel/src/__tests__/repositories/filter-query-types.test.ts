@@ -13,7 +13,9 @@ type TSame<Left, Right> =
     ? true
     : false;
 
-const check = <Holds extends true>(): Holds | undefined => undefined;
+const check = <Holds extends true>(): Holds | undefined => {
+  return undefined;
+};
 
 const responses = OpenApiResponses.jsonResponse({ schema: z.object({ name: z.string() }) });
 
@@ -123,7 +125,9 @@ describe('the `fields` entry of a filter', () => {
       responses: { 200: { description: 'ok' } },
     });
 
-    app.openapi(route, (context) => context.body(null));
+    app.openapi(route, (context) => {
+      return context.body(null);
+    });
 
     return app.getOpenAPI31Document({ openapi: '3.1.0', info: { title: 't', version: '1' } });
   };

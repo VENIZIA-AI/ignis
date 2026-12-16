@@ -32,7 +32,9 @@ export class ArtifactTypes extends ConstClass {
   static #definitions(): Map<string, IArtifactTypeDefinition> {
     return SingletonRealm.resolve({
       key: 'artifact-type-definitions',
-      create: () => new Map<string, IArtifactTypeDefinition>(),
+      create: () => {
+        return new Map<string, IArtifactTypeDefinition>();
+      },
     });
   }
 
@@ -76,9 +78,9 @@ export class ArtifactTypes extends ConstClass {
       });
     }
 
-    const sharing = [...ArtifactTypes.#definitions().values()].find(
-      (definition) => definition.namespace === namespace && definition.type !== type,
-    );
+    const sharing = [...ArtifactTypes.#definitions().values()].find((definition) => {
+      return definition.namespace === namespace && definition.type !== type;
+    });
 
     if (sharing) {
       throw getError({
@@ -100,7 +102,9 @@ export class ArtifactTypes extends ConstClass {
 
     return <ApplicationType = unknown>(
       registration?: IArtifactRegistrationOptions<ApplicationType>,
-    ): ClassDecorator => injectable<ApplicationType>({ type, ...registration });
+    ): ClassDecorator => {
+      return injectable<ApplicationType>({ type, ...registration });
+    };
   }
 
   /** The names of the types `define` recorded, in the order they were defined. */

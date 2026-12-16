@@ -92,7 +92,9 @@ export abstract class AbstractApplication extends ArtifactApplication {
     throw getError({
       statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
       message: `[executePostStartHooks] Failed post-start hook(s): ${failures
-        .map((failure) => `${failure.identifier} (${failure.error})`)
+        .map((failure) => {
+          return `${failure.identifier} (${failure.error})`;
+        })
         .join(', ')}`,
     });
   }
@@ -119,7 +121,9 @@ export abstract class AbstractApplication extends ArtifactApplication {
   protected registerCoreBindings() {
     this.bind<typeof this>({
       key: CoreBindings.APPLICATION_INSTANCE,
-    }).toProvider((_) => this);
+    }).toProvider((_) => {
+      return this;
+    });
   }
 
   init() {

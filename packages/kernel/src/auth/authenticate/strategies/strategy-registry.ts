@@ -17,7 +17,9 @@ export class AuthenticationStrategyRegistry extends AbstractAuthRegistry<IAuthen
   static getInstance() {
     return SingletonRealm.resolve({
       key: AuthenticationStrategyRegistry.SINGLETON_REAL_KEY,
-      create: () => new AuthenticationStrategyRegistry(),
+      create: () => {
+        return new AuthenticationStrategyRegistry();
+      },
     });
   }
 
@@ -58,7 +60,9 @@ export class AuthenticationStrategyRegistry extends AbstractAuthRegistry<IAuthen
       return [];
     }
 
-    return names.filter((name) => !this.has({ name }));
+    return names.filter((name) => {
+      return !this.has({ name });
+    });
   }
 
   /**

@@ -5,7 +5,13 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 
 /** Stands in for a Hono context - `resolve()` hands back whatever the resolver returned, untouched, so only identity matters here. */
 const buildContext = (opts: { marker: string }): Context => {
-  return { marker: opts.marker, req: {}, get: () => undefined } as unknown as Context;
+  return {
+    marker: opts.marker,
+    req: {},
+    get: () => {
+      return undefined;
+    },
+  } as unknown as Context;
 };
 
 /**
@@ -19,12 +25,24 @@ describe('RequestContextRegistry - an execution frame answers before the resolve
 
   beforeEach(() => {
     globalThis.ignisExecutionRunner = {
-      read: () => store.frame,
-      capture: () => ({ values: {} }),
-      run: (opts) => opts.task(),
-      runFrame: (opts) => opts.task(),
+      read: () => {
+        return store.frame;
+      },
+      capture: () => {
+        return { values: {} };
+      },
+      run: (opts) => {
+        return opts.task();
+      },
+      runFrame: (opts) => {
+        return opts.task();
+      },
     };
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({ marker: 'resolver' }) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({ marker: 'resolver' });
+      },
+    });
   });
 
   afterEach(() => {
@@ -67,20 +85,32 @@ describe('RequestContextRegistry - the three states a caller must be able to tel
   });
 
   test('state 1b - a resolver that finds no context resolves to undefined, the same answer', () => {
-    RequestContextRegistry.setResolver({ resolver: () => undefined });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return undefined;
+      },
+    });
 
     expect(RequestContextRegistry.resolve()).toBeUndefined();
   });
 
   test('state 2 - a resolver that finds a context hands back that exact object', () => {
     const context = buildContext({ marker: 'live-request' });
-    RequestContextRegistry.setResolver({ resolver: () => context });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return context;
+      },
+    });
 
     expect(RequestContextRegistry.resolve()).toBe(context);
   });
 
   test('clearResolver puts the registry back into state 1a, not into an empty-context state', () => {
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({ marker: 'live' }) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({ marker: 'live' });
+      },
+    });
     RequestContextRegistry.clearResolver();
 
     expect(RequestContextRegistry.resolve()).toBeUndefined();
@@ -90,8 +120,16 @@ describe('RequestContextRegistry - the three states a caller must be able to tel
     const first = buildContext({ marker: 'first' });
     const second = buildContext({ marker: 'second' });
 
-    RequestContextRegistry.setResolver({ resolver: () => first });
-    RequestContextRegistry.setResolver({ resolver: () => second });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return first;
+      },
+    });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return second;
+      },
+    });
 
     expect(RequestContextRegistry.resolve()).toBe(second);
   });
@@ -122,11 +160,19 @@ describe('RequestContextRegistry - the three states a caller must be able to tel
   /** A resolver installed and then cleared must not leave the previous one reachable behind it. */
   test('installing, clearing and installing again resolves through the newest resolver only', () => {
     const first = buildContext({ marker: 'first' });
-    RequestContextRegistry.setResolver({ resolver: () => first });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return first;
+      },
+    });
     RequestContextRegistry.clearResolver();
 
     const second = buildContext({ marker: 'second' });
-    RequestContextRegistry.setResolver({ resolver: () => second });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return second;
+      },
+    });
 
     expect(RequestContextRegistry.resolve()).toBe(second);
   });

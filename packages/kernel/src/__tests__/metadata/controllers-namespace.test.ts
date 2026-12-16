@@ -6,7 +6,9 @@ import { describe, expect, test } from 'bun:test';
 
 const { controllers } = MetadataRegistry.getInstance();
 
-const route = (path: string): IAuthRouteConfig => ({ path, method: 'get', responses: {} });
+const route = (path: string): IAuthRouteConfig => {
+  return { path, method: 'get', responses: {} };
+};
 
 describe('MetadataRegistry.controllers', () => {
   test('metadata is stored on the class and read along the prototype chain', () => {

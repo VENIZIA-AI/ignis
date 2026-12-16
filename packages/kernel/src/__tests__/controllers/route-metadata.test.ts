@@ -29,14 +29,20 @@ class OrderController extends BaseRestController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: { method: 'get', path: '/defined', responses, ...guarded },
-      handler: (context) => context.json({ ok: true }),
+      handler: (context) => {
+        return context.json({ ok: true });
+      },
     });
     this.bindRoute({ configs: { method: 'get', path: '/bound', responses, ...guarded } }).to({
-      handler: (context) => context.json({ ok: true }),
+      handler: (context) => {
+        return context.json({ ok: true });
+      },
     });
     this.defineJSXRoute({
       configs: { method: 'get', path: '/page', responses: {}, ...guarded },
-      handler: (context) => context.html('<p></p>'),
+      handler: (context) => {
+        return context.html('<p></p>');
+      },
     });
   }
 }
@@ -67,8 +73,9 @@ class ItemController extends CrudControllerFactory.build({
   }
 }
 
-const documentOf = (router: OpenAPIHono) =>
-  router.getOpenAPI31Document({ openapi: '3.1.0', info: { title: 'routes', version: '1' } });
+const documentOf = (router: OpenAPIHono) => {
+  return router.getOpenAPI31Document({ openapi: '3.1.0', info: { title: 'routes', version: '1' } });
+};
 
 describe('a registered route', () => {
   test('a CRUD route and a decorator route publish neither member', async () => {

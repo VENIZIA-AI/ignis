@@ -20,11 +20,12 @@ class TestApplication extends RestApplication {
   setupMiddlewares(): void {}
 }
 
-const buildApp = () =>
-  new TestApplication({
+const buildApp = () => {
+  return new TestApplication({
     scope: TestApplication.name,
     config: { host: '127.0.0.1', port: 0, path: { base: '/', isStrict: false } },
   });
+};
 
 describe('@configuration ordering and topological sort', () => {
   test('executes diamond dependencies in topological order with name tie-breaking', async () => {

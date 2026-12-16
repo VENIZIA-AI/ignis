@@ -133,7 +133,11 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
   test('the request-context resolver crosses copies in both directions', () => {
     const context = new Context(new Request('http://ignis.internal/'));
 
-    copyA.RequestContextRegistry.setResolver({ resolver: () => context });
+    copyA.RequestContextRegistry.setResolver({
+      resolver: () => {
+        return context;
+      },
+    });
     expect(copyB.RequestContextRegistry.resolve()).toBe(context);
 
     copyB.RequestContextRegistry.clearResolver();
@@ -173,7 +177,11 @@ describe('a second copy of the kernel is harmless, not forbidden', () => {
     copyA.RequestContextRegistry.clearResolver();
 
     const context = new Context(new Request('http://ignis.internal/'));
-    copyB.RequestContextRegistry.setResolver({ resolver: () => context });
+    copyB.RequestContextRegistry.setResolver({
+      resolver: () => {
+        return context;
+      },
+    });
 
     expect(copyA.RequestContextRegistry.resolve()).toBe(context);
 
