@@ -59,7 +59,7 @@ describe('the harness sees a Node global', () => {
 });
 
 describe('BaseHelper stays browser-pure', () => {
-  const baseSource = join(PACKAGE_ROOT, 'src/modules/base/base.ts');
+  const baseSource = join(PACKAGE_ROOT, 'src/modules/base.ts');
 
   test('its browser bundle imports nothing from node and reads process only through a guard', async () => {
     const text = await buildBrowserText({ entry: baseSource });

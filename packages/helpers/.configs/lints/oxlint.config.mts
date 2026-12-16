@@ -8,7 +8,7 @@ export default defineConfig({
     {
       // The files whose job is writing to the console: the logger itself.
       files: [
-        '**/src/modules/logger/base/console.ts',
+        '**/src/modules/logger/console.ts',
         '**/src/modules/logger/common/constants.ts',
         '**/src/modules/logger/pino/backing.ts',
         '**/src/modules/logger/pino/destination.ts',

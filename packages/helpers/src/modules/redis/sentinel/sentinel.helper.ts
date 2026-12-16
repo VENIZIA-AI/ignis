@@ -1,7 +1,7 @@
 import { getError } from '@/modules/error';
 import { ModuleUtility } from '@/utilities/module.utility';
 import type { Redis } from 'ioredis';
-import { AbstractRedisHelper } from './../base';
+import { AbstractRedisHelper } from '../abstract.helper';
 import { RedisDefaults } from './../common';
 import { RedisSentinelDefaults, RedisSentinelRoles } from './constants';
 import type { IRedisSentinelHelperOptions } from './types';

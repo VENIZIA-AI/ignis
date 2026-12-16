@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { ConsoleLogger } from '@/modules/logger/base/console';
+import { ConsoleLogger } from '@/modules/logger/console';
 import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
 import { type ILoggerProvider, LogLevels } from '@/modules/logger/common/types';
 

@@ -27,7 +27,7 @@ export declare abstract class AbstractLogger implements ILogger {
 }
 ```
 
-Source: `packages/helpers/src/modules/logger/base/abstract.ts`
+Source: `packages/helpers/src/modules/logger/abstract.ts`
 
 ## `AbstractRedisHelper`
 
@@ -289,7 +289,7 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
 }
 ```
 
-Source: `packages/helpers/src/modules/redis/base/abstract.helper.ts`
+Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
 
 ## `AbstractSecretsHelper`
 
@@ -374,7 +374,7 @@ interface IRawFetchResult {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/base/abstract.helper.ts`
+Source: `packages/helpers/src/modules/secrets/abstract.helper.ts`
 
 ## `AbstractWorkerBusHelper`
 
@@ -685,7 +685,7 @@ export declare abstract class BaseLogger extends AbstractLogger {
 }
 ```
 
-Source: `packages/helpers/src/modules/logger/base/base.ts`
+Source: `packages/helpers/src/modules/logger/base.ts`
 
 ## `BaseNetworkTcpClient`
 
@@ -944,7 +944,7 @@ export declare abstract class BaseStorageHelper extends BaseHelper implements IS
 }
 ```
 
-Source: `packages/helpers/src/modules/storage/base/base.ts`
+Source: `packages/helpers/src/modules/storage/base.ts`
 
 ## `BaseWorkerBusHelper`
 

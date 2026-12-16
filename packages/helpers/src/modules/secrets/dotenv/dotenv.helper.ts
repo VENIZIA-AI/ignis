@@ -1,6 +1,6 @@
 import { getError } from '@/modules/error';
 import { ModuleUtility } from '@/utilities/module.utility';
-import { AbstractSecretsHelper } from '../base';
+import { AbstractSecretsHelper } from '../abstract.helper';
 import type { IClock, ISecretLease, ITimerAdapter } from '../common';
 
 /** The part of `@dotenvx/dotenvx` this helper calls: `config` loads and decrypts the vault file. */

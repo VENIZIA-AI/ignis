@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { getError } from '@/modules/error';
-import { AbstractSecretsHelper } from '@/modules/secrets/base/abstract.helper';
+import { AbstractSecretsHelper } from '@/modules/secrets/abstract.helper';
 import type {
   IClock,
   ISecretRotatable,
