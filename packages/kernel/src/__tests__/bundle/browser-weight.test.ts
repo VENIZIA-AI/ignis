@@ -206,7 +206,8 @@ const sourceOf = async (subpath: string): Promise<string> => {
 for (const [subpath, exported] of BASE_ENTRIES) {
   describe(`the ${subpath} entry carries ${exported} and nothing from the HTTP layer`, () => {
     test(`it bundles under ${CEILING_BYTES / 1024} KB minified`, async () => {
-      const { bytes } = await bundle(await sourceOf(subpath));
+      const entry = await sourceOf(subpath);
+      const { bytes } = await bundle(entry);
 
       expect(
         bytes,
@@ -215,13 +216,15 @@ for (const [subpath, exported] of BASE_ENTRIES) {
     });
 
     test('no hono, @hono or drizzle-orm file is an input', async () => {
-      const { inputs } = await bundle(await sourceOf(subpath));
+      const entry = await sourceOf(subpath);
+      const { inputs } = await bundle(entry);
 
       expect(inputs.filter((input) => FORBIDDEN_INPUT.test(input))).toEqual([]);
     });
 
     test(`it exports ${exported} and is the class the root exports`, async () => {
-      const loaded = await import(await sourceOf(subpath));
+      const entry = await sourceOf(subpath);
+      const loaded = await import(entry);
       const root = await import('../../index.js');
 
       expect(Object.keys(loaded)).toEqual([exported]);
