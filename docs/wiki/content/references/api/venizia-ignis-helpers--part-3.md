@@ -1382,7 +1382,7 @@ Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.i
 export declare const REDIS_HELPER_BRAND: unique symbol;
 ```
 
-Source: `packages/helpers/dist/esm/modules/redis/abstract.helper.d.ts`
+Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
 
 ## `RedisClusterHelper`
 

@@ -1,5 +1,5 @@
-import { LoggerDebugGate } from '../common/debug-gate';
-import { type ILogger, LogLevels, type TLogLevel } from '../common/types';
+import { LoggerDebugGate } from './common/debug-gate';
+import { type ILogger, LogLevels, type TLogLevel } from './common/types';
 import { AbstractLogger } from './abstract';
 
 /**

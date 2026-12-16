@@ -1,5 +1,5 @@
 import { getError } from '@/modules/error';
-import { AbstractSecretsHelper } from '../base';
+import { AbstractSecretsHelper } from '../abstract.helper';
 import type { IClock, ISecretLease, ITimerAdapter } from '../common';
 
 /** Secrets provider that serves the current `process.env` entries. Dynamic leases are not supported: `lease()` throws. */

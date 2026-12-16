@@ -281,15 +281,15 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'internal bookkeeping',
   },
-  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_CONNECT)': {
+  'helpers/modules/queue/kafka/base.ts | on(BROKER_CONNECT)': {
     count: 1,
     reason: 'client events: not framed, no work of the application',
   },
-  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_DISCONNECT)': {
+  'helpers/modules/queue/kafka/base.ts | on(BROKER_DISCONNECT)': {
     count: 1,
     reason: 'client events: not framed',
   },
-  'helpers/modules/queue/kafka/base/base.ts | on(BROKER_FAILED)': {
+  'helpers/modules/queue/kafka/base.ts | on(BROKER_FAILED)': {
     count: 1,
     reason: 'client events: not framed',
   },
@@ -349,23 +349,23 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'acknowledgement of the subscribe: logs only',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(connect)': {
+  'helpers/modules/redis/abstract.helper.ts | on(connect)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(error)': {
+  'helpers/modules/redis/abstract.helper.ts | on(error)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(ready)': {
+  'helpers/modules/redis/abstract.helper.ts | on(ready)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | on(reconnecting)': {
+  'helpers/modules/redis/abstract.helper.ts | on(reconnecting)': {
     count: 1,
     reason: 'connection state: not framed',
   },
-  'helpers/modules/redis/base/abstract.helper.ts | subscribe()': {
+  'helpers/modules/redis/abstract.helper.ts | subscribe()': {
     count: 1,
     reason: 'acknowledgement: logs only; an application frames its own message listener',
   },
@@ -381,7 +381,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/secrets/base/abstract.helper.ts | setTimeout()': {
+  'helpers/modules/secrets/abstract.helper.ts | setTimeout()': {
     count: 1,
     reason: 'the injected timer; the handler it gets is a framed listener',
   },

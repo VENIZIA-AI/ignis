@@ -1,6 +1,6 @@
 import { ModuleUtility } from '@/utilities/module.utility';
 import type { Cluster, ClusterOptions } from 'ioredis';
-import { AbstractRedisHelper } from './../base';
+import { AbstractRedisHelper } from '../abstract.helper';
 import { RedisDefaults } from './../common';
 import type { IRedisClusterHelperOptions } from './types';
 

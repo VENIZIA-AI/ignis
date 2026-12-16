@@ -1,6 +1,6 @@
 import { ModuleUtility } from '@/utilities/module.utility';
 import type { Redis } from 'ioredis';
-import { AbstractRedisHelper } from './../base';
+import { AbstractRedisHelper } from '../abstract.helper';
 import { RedisDefaults } from './../common';
 import type { IRedisSingleHelperOptions } from './types';
 

@@ -12,7 +12,7 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (76)
+### `@venizia/dev-configs` (77)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -46,6 +46,7 @@ generated:
 - `NoAsyncHookCallbackRule` class
 - `NoAwaitNewChainRule` class
 - `NoAwaitPromiseChainRule` class
+- `NoCallInLoopHeadRule` class
 - `NoInlineAwaitRule` class
 - `NoLeakedRenderRule` class
 - `NoNewErrorRule` class
@@ -95,7 +96,7 @@ generated:
 
 - `BunCompiler` class
 
-### `@venizia/dev-configs/linters` (75)
+### `@venizia/dev-configs/linters` (76)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -128,6 +129,7 @@ generated:
 - `NoAsyncHookCallbackRule` class
 - `NoAwaitNewChainRule` class
 - `NoAwaitPromiseChainRule` class
+- `NoCallInLoopHeadRule` class
 - `NoInlineAwaitRule` class
 - `NoLeakedRenderRule` class
 - `NoNewErrorRule` class

@@ -13,7 +13,7 @@ import type {
   ITimerAdapter,
   TSecretRotationHandler,
   TTimerHandle,
-} from '../common';
+} from './common';
 import { ExecutionFrames } from '@/modules/execution';
 
 interface ICacheEntry {

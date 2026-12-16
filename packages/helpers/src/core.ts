@@ -7,7 +7,7 @@ export { LogLevels } from './modules/logger/common/types';
 export type { ILogger, ILoggerProvider, TLogLevel } from './modules/logger/common/types';
 // The one way to get a logger, the same in the browser and on the server: `LoggerFactory` imports nothing from node, and its
 // default provider is the console. An application chooses another with `LoggerFactory.use({ provider, level })`.
-export { ConsoleLogger } from './modules/logger/base/console';
+export { ConsoleLogger } from './modules/logger/console';
 export { LoggerFactory } from './modules/logger/factory';
 export * from './modules/network/http-request/fetcher/base-fetcher';
 export * from './modules/network/http-request/fetcher/common';

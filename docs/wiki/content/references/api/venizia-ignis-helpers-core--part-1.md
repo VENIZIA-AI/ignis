@@ -295,7 +295,7 @@ export declare class BaseHelper {
 }
 ```
 
-Source: `packages/helpers/dist/esm/modules/base.d.ts`
+Source: `packages/helpers/src/modules/base.ts`
 
 ## `BaseNetworkRequest`
 
@@ -455,7 +455,7 @@ export declare class ConsoleLogger extends AbstractLogger {
 }
 ```
 
-Source: `packages/helpers/dist/esm/modules/logger/console.d.ts`
+Source: `packages/helpers/src/modules/logger/console.ts`
 
 ## `DEFAULT_NUMERIC_LENGTH`
 

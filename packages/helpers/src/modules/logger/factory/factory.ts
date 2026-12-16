@@ -1,5 +1,5 @@
-import { AbstractLogger } from '../base/abstract';
-import { ConsoleLogger } from '../base/console';
+import { AbstractLogger } from '../abstract';
+import { ConsoleLogger } from '../console';
 import { LoggerDebugGate } from '../common/debug-gate';
 import { type ILogger, type ILoggerProvider, LogLevels, type TLogLevel } from '../common/types';
 
