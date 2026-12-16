@@ -209,7 +209,16 @@ Keep the module that imports `@venizia/ignis-boot/auto` free of decorated classe
 A development server that re-evaluates modules declares the same class again, and with `bootChecks.binding.allowOverride: false` that looks like a collision. Set `bootChecks.allowHotReload: true` (default `false`) there. A class declared again with the same name and the same source text, on the same key, then registers again. Two different classes that end on one key still throw when at least one of them pinned the key; a subclass pinning its parent's key passes. With the flag off, nothing changes.
 
 ```typescript
-configs: { bootChecks: { binding: { doVerify: true, allowManual: true, allowOverride: false }, allowHotReload: import.meta.hot !== undefined } }
+configs: {
+  bootChecks: {
+    binding: {
+      doVerify: true,
+      allowManual: true,
+      allowOverride: false,
+    },
+    allowHotReload: import.meta.hot !== undefined,
+  },
+}
 ```
 
 ### Browser subpaths
