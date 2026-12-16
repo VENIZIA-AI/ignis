@@ -204,6 +204,20 @@ The plugin scans the `src` beside the `package.json` of Vite's root (pass `root`
 
 Keep the module that imports `@venizia/ignis-boot/auto` free of decorated classes - one class per file under `src`, and `application.ts` holding only the application. The built list imports every class back, so a class defined in that module, or a module it is imported by, is read before it exists; registration then stops with `lists an entry that is not a class ... import cycle`.
 
+### Hot reload in development
+
+A development server that re-evaluates modules declares the same class again, and with `bootChecks.binding.allowOverride: false` that looks like a collision. Set `bootChecks.allowHotReload: true` (default `false`) there. A class declared again with the same name and the same source text, on the same key, then registers again. Two different classes that end on one key still throw when at least one of them pinned the key; a subclass pinning its parent's key passes. With the flag off, nothing changes.
+
+```typescript
+configs: { bootChecks: { binding: { doVerify: true, allowManual: true, allowOverride: false }, allowHotReload: import.meta.hot !== undefined } }
+```
+
+### Browser subpaths
+
+A browser app imports from the subpaths of `@venizia/ignis-kernel`, one per role: `/component` (`BaseComponent`), `/provider` (`BaseProvider`), `/service` (`BaseService` and the `IService` type) and `/application` (`ArtifactApplication` and `IArtifactApplicationConfigs`). The root exports the same classes. None of the four has `hono`, `@hono` or `drizzle-orm` in its bundle or its type declarations. Extend `ArtifactApplication`, which has no router, instead of `RestApplication`.
+
+`/metadata` (the decorators, `ArtifactGroup` and the registries) has no `hono` in its bundle, but its type declarations are not clean: type checking needs `hono`, `@hono/zod-openapi`, `drizzle-orm`, `jose` and `casbin` installed.
+
 ### Start-up cost from source
 
 The first start scans `src` (TypeScript parses every file). The answer is cached under the package's `node_modules/.cache/ignis-artifacts/`, keyed on the size and modification time of every `.ts` file under `src`, the package manifest and the lockfile, so the next start skips the scan and never loads TypeScript; any edit makes the next start scan again. A binary never scans.

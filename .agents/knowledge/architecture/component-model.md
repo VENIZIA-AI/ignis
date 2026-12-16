@@ -20,7 +20,7 @@ one `binding()` method that wires itself into the application. Health checks, th
 authentication, mail, static assets and Socket.IO are all components.
 
 The base class and most components live in different packages. `BaseComponent` is browser-pure and
-ships from `@venizia/ignis-kernel` (`packages/kernel/src/components/base.ts`), and so does
+ships from `@venizia/ignis-kernel` (`packages/kernel/src/components/base.ts`), also through the browser-safe subpath `@venizia/ignis-kernel/component` (no `hono`, `@hono` or `drizzle-orm` in bundle or types). `ArtifactApplication` registers a component as SINGLETON by default (`getDefaultScope`). So does
 `RestComponent` (`packages/kernel/src/controllers/rest/component.ts`) - REST
 controller registration belongs to `RestApplication` by inheritance now, and core re-exports the
 kernel barrel, so `RestComponent` is still reachable from `@venizia/ignis`. Every other concrete
