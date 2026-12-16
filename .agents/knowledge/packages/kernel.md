@@ -39,7 +39,9 @@ the ES build without a per-consumer pre-bundling workaround. `packages/core-serv
 the kernel barrel wholesale, so `@venizia/ignis` keeps its published name and its full public
 surface: no consumer import changed when this package was carved out of core.
 
-Three entries, not one. The root barrel is 161 KB gzipped in a browser bundle and correctly so - it
+The package also has four browser-safe subpaths, one per role: `./component` (`BaseComponent`), `./provider` (`BaseProvider`), `./service` (`BaseService`, the `IService` type) and `./application` (`ArtifactApplication`, `IArtifactApplicationConfigs`). The root exports the same classes. None of them has `hono`, `@hono` or `drizzle-orm` in its bundle or its type declarations. A browser app imports from them and extends `ArtifactApplication` (no router, no Hono) instead of `RestApplication`. `./metadata` is runtime-clean, but its TYPE declarations are leaky: type checking needs `hono`, `@hono/zod-openapi`, `drizzle-orm`, `jose` and `casbin` installed.
+
+The package has more than one entry. The root barrel is 161 KB gzipped in a browser bundle and correctly so - it
 carries the REST surface, and `base/controllers` needs zod. `./metadata` is 13.9 KB for the whole surface, 11.0 KB when a consumer names two symbols: the stereotypes,
 the binding namespaces, `ArtifactTypes`/`BindingKeys`/`MetadataRegistry`, for a consumer that
 registers and resolves classes and never serves HTTP. `CoreBindings` is deliberately absent - the
@@ -211,6 +213,7 @@ model registry, the repository bindings, and datasource auto-discovery live.
 | Not cross-checked | A hand registration after the call, or a second call, is not cross-checked. |
 | Subclass override | A subclass registered AFTER its same-named parent is exempt - the override pattern (a service package extending a core repository under the core name, listed after it) - while a parent after its subclass still throws, since it would replace the subclass. |
 | Hot reload | A hot reload that re-registers in the same process (a discovery app re-booting in a Vite Worker) re-decorates a same-named class and looks identical to a real collision - `bootChecks.allowDerivedKeyCollision: true` turns the failure into a warning there. |
+| Hot reload flag | `bootChecks.allowHotReload` (default `false`) is for a development setup that re-evaluates modules. A class declared again with the same name and the same source text on the same key registers again even with `allowOverride: false`; two different classes ending on one key throw when at least one pinned it (a subclass pinning its parent's key passes). Off: no change. |
 | Example flag | `examples/browser-bff` sets it from `import.meta.hot`. |
 | Keyed by class | The repository->binding map and the datasource->models map are keyed by class (`repositories.binding({ target })` walks the prototype chain); the by-name API stays for name holders. |
 

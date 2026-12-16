@@ -1,14 +1,15 @@
 ---
 title: Application Reference
-description: Technical reference for the four application layers - AbstractApplication, RestApplication, ServerApplication and BaseApplication
+description: Technical reference for the application layers - ArtifactApplication, AbstractApplication, RestApplication, ServerApplication and BaseApplication
 difficulty: beginner
 ---
 
 # Deep Dive: Application
 
-Extend `BaseApplication`. The three classes above it exist so a host that cannot open a socket - a browser Worker, a test harness - can still serve the same controllers.
+Extend `BaseApplication`. The four classes above it exist so a host that cannot open a socket - a browser Worker, a test harness - can still serve the same controllers.
 
 **Files:**
+- `packages/kernel/src/applications/artifact-application.ts`
 - `packages/kernel/src/applications/abstract.ts`
 - `packages/kernel/src/applications/rest.ts`
 - `packages/core-server/src/applications/server.ts`
@@ -17,10 +18,11 @@ Extend `BaseApplication`. The three classes above it exist so a host that cannot
 
 ## Quick Reference
 
-Each layer adds one capability. The first two ship from `@venizia/ignis-kernel` and touch no node builtin; the last two ship from `@venizia/ignis`.
+Each layer adds one capability. The first three ship from `@venizia/ignis-kernel` and touch no node builtin; the last two ship from `@venizia/ignis`.
 
 | Class | Adds | Key Methods |
 |-------|------|-------------|
+| **ArtifactApplication** | the registration flow of the six artifact kinds, no router, no Hono | `component()`, `configuration()`, `controller()`, `service()`, `repository()`, `dataSource()`, `registerArtifacts()` |
 | **AbstractApplication** | config, lifecycle hooks, the DI container | `init()`, `registerPostStartHook()`, `registerPostStopHook()` |
 | **RestApplication** | the two routers and the whole registration surface | `getServer()`, `getRootRouter()`, `registerArtifacts()` and the registration methods |
 | **ServerApplication** | the socket | `start()`, `stop()`, `getServerHost()`, `getServerPort()`, `getServerAddress()` |
@@ -33,12 +35,32 @@ Registration is a kernel capability, not a server one. `component()`, `controlle
 > [!NOTE]
 > Every symbol still resolves from `@venizia/ignis` - `packages/core-server` re-exports the kernel wholesale. The split changed no import path.
 
-## `AbstractApplication`
+## `ArtifactApplication`
 
-Config, lifecycle and the container. No router, no server. Extends `Container`.
+The registration flow, with no router and no Hono. Abstract, extends `Container`, and `AbstractApplication` (so `RestApplication` too) inherits it. The constructor takes `{ scope, config? }`.
 
 ```typescript
-abstract class AbstractApplication extends Container
+abstract class ArtifactApplication extends Container
+```
+
+It holds the `component`, `configuration`, `controller`, `service`, `repository` and `dataSource` registration methods, the same-key guard, the sweeps `registerConfigurations`, `registerDataSources`, `registerComponents`, `registerContributedDataSources` and `closeDataSources`, then `registerArtifacts`, `registerDiscoveredArtifacts`, `registerConfiguredArtifacts` and the `@provide` binding. `registerArtifact` is protected.
+
+The protected `getDefaultScope({ namespace })` gives the scope a registration takes when the class names none: `service` and `repository` are `TRANSIENT`, every other kind is `SINGLETON`. A scope on the stereotype still wins. A host overrides the method once to change the default for every kind (a React hook resolves on every render).
+
+A browser app that needs no router extends `ArtifactApplication` instead of `RestApplication`. Import it, with its config type, from the browser-safe subpath:
+
+```typescript
+import { ArtifactApplication, type IArtifactApplicationConfigs } from '@venizia/ignis-kernel/application';
+```
+
+The bundle and the type declarations of `/application` carry no `hono`, `@hono` or `drizzle-orm`.
+
+## `AbstractApplication`
+
+Config, lifecycle and the container. No router, no server. Extends `ArtifactApplication`.
+
+```typescript
+abstract class AbstractApplication extends ArtifactApplication
 ```
 
 ### Constructor
@@ -416,6 +438,7 @@ interface IApplicationConfigs {
   bootChecks?: {                          // Boot-time checks; absent means nothing is verified
     binding?: { doVerify: boolean; allowManual: boolean; allowOverride: boolean };
     allowDerivedKeyCollision?: boolean;   // true turns a derived-binding-key collision into a warning (default: false)
+    allowHotReload?: boolean;             // development setup that re-evaluates modules: the same class declared again registers again (default: false)
   };
   debug?: { shouldShowRoutes?: boolean }; // Show registered routes on startup
   transports?: TControllerTransport[];    // Controller transports: 'rest' | 'grpc' (default: ['rest'])

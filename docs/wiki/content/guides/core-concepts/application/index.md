@@ -168,7 +168,7 @@ Application configuration is passed to the `BaseApplication` constructor via an 
 | `server.shutdownTimeout` | `number` | `15_000` | Milliseconds requests in flight get once `stop()` starts; a second later their connections close. Keep it below your deployment's grace period |
 | `server.maxRequestBodySize` | `number` | Bun's default | Largest request body, in bytes. Passed to `Bun.serve`. |
 | `discoverArtifacts` | `boolean` | `false` | Registers every decorated class the application imports, with no index. With `artifacts` too, the union registers. |
-| `bootChecks` | `object` | `undefined` | Boot-time checks (`binding`, `allowDerivedKeyCollision`) |
+| `bootChecks` | `object` | `undefined` | Boot-time checks (`binding`, `allowDerivedKeyCollision`, `allowHotReload`) |
 | `dataSourceCloseTimeoutMs` | `number` | `10_000` | How long `stop()` waits for one datasource to close. `0` waits without limit. |
 
 Notes on the options:
@@ -178,7 +178,7 @@ Notes on the options:
 - `path.isStrict`: the type requires `path` to carry it, and an omitted value at run time means `true`. Under `false`, declare routes without a trailing slash: a route declared as `/users/` is unreachable.
 - `error.environment`: `BaseApplication` ignores it and reads `process.env.NODE_ENV`. Set it where there is no `process.env`, such as a browser Worker.
 - `middlewares.bodyLimit`: it runs ahead of every other middleware. Setting it replaces the default, `enable: false` removes it, and a route sets its own with `BodyLimits.route`.
-- `bootChecks`: `binding.{ doVerify, allowManual, allowOverride }` and `allowDerivedKeyCollision`. Without `binding`, nothing is verified. See [Registering artifacts](./bootstrapping).
+- `bootChecks`: `binding.{ doVerify, allowManual, allowOverride }`, `allowDerivedKeyCollision` and `allowHotReload`. Without `binding`, nothing is verified. See [Registering artifacts](./bootstrapping).
 
 ### Example Configuration
 
