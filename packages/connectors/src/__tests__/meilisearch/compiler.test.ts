@@ -121,7 +121,9 @@ describe('MeilisearchCollectionCompiler.compile', () => {
       ],
     });
 
-    expect(() => MeilisearchCollectionCompiler.compile({ definition })).toThrow(/embed provider/);
+    expect(() => {
+      return MeilisearchCollectionCompiler.compile({ definition });
+    }).toThrow(/embed provider/);
   });
 
   test('a geopoint field not named _geo throws', () => {
@@ -130,7 +132,9 @@ describe('MeilisearchCollectionCompiler.compile', () => {
       fields: [field.id(), field.geopoint('location')],
     });
 
-    expect(() => MeilisearchCollectionCompiler.compile({ definition })).toThrow(/_geo/);
+    expect(() => {
+      return MeilisearchCollectionCompiler.compile({ definition });
+    }).toThrow(/_geo/);
   });
 
   test('a second geopoint field throws', () => {
@@ -139,9 +143,9 @@ describe('MeilisearchCollectionCompiler.compile', () => {
       fields: [field.id(), field.geopoint('_geo'), field.geopoint('other')],
     });
 
-    expect(() => MeilisearchCollectionCompiler.compile({ definition })).toThrow(
-      /exactly one geo field/,
-    );
+    expect(() => {
+      return MeilisearchCollectionCompiler.compile({ definition });
+    }).toThrow(/exactly one geo field/);
   });
 
   test('a geopoint named _geo compiles', () => {
@@ -150,7 +154,9 @@ describe('MeilisearchCollectionCompiler.compile', () => {
       fields: [field.id(), field.geopoint('_geo', { filterable: true })],
     });
 
-    expect(() => MeilisearchCollectionCompiler.compile({ definition })).not.toThrow();
+    expect(() => {
+      return MeilisearchCollectionCompiler.compile({ definition });
+    }).not.toThrow();
   });
 
   test('a non-cosine vector distance throws', () => {
@@ -159,7 +165,9 @@ describe('MeilisearchCollectionCompiler.compile', () => {
       fields: [field.id(), field.vector('embedding', { dimensions: 8, distance: 'l2' })],
     });
 
-    expect(() => MeilisearchCollectionCompiler.compile({ definition })).toThrow(/cosine/);
+    expect(() => {
+      return MeilisearchCollectionCompiler.compile({ definition });
+    }).toThrow(/cosine/);
   });
 
   test('a defaultSort field that is not sortable throws', () => {
@@ -169,7 +177,9 @@ describe('MeilisearchCollectionCompiler.compile', () => {
       defaultSort: 'score',
     });
 
-    expect(() => MeilisearchCollectionCompiler.compile({ definition })).toThrow(/sortable/);
+    expect(() => {
+      return MeilisearchCollectionCompiler.compile({ definition });
+    }).toThrow(/sortable/);
   });
 
   test('a sortable defaultSort field compiles', () => {

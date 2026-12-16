@@ -90,7 +90,9 @@ describe('IRelationalQueryExecutor', () => {
     ]);
 
     const implementedVerbs = Object.keys(createFakeExecutor())
-      .filter((key) => key !== 'calls' && key !== 'supportsRowLock')
+      .filter((key) => {
+        return key !== 'calls' && key !== 'supportsRowLock';
+      })
       .sort();
     expect(implementedVerbs).toEqual(declaredVerbs);
   });

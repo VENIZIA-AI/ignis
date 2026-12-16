@@ -25,25 +25,27 @@ class SettingsRepository extends DefaultSearchRepository {}
 const catalog = { fields: new Map(), hidden: new Set<string>(), defaultQueryBy: [] };
 
 const check = (opts: { settings: object; isFixed?: boolean; allowed?: string[] }) => {
-  return () =>
-    SearchSettingsUtility.assert({
+  return () => {
+    return SearchSettingsUtility.assert({
       settings: opts.settings,
       scope: 'settings',
       catalog,
       allowedTuning: new Set(opts.allowed),
       isFixed: opts.isFixed ?? true,
     });
+  };
 };
 
 const build = (sortBy: string) => {
-  return () =>
-    SearchControllerFactory.build({
+  return () => {
+    return SearchControllerFactory.build({
       repository: SettingsRepository,
       routes: { search: { use: true } },
       authenticate: { skip: true },
       // @ts-expect-error: the repository declares no tuning type; the setting is read at run time
       query: { fixed: { tuning: { sortBy } } },
     });
+  };
 };
 
 describe('an undefined tuning value in the settings is not given', () => {

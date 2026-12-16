@@ -6,15 +6,29 @@ import { AbstractPostgresDataSource } from '@/relational/postgres/datasources';
 describe('neutral driver contract', () => {
   test('a driver is implementable over an arbitrary connector type', async () => {
     const driver: IRelationalDriver<{ tag: string }, { closed: boolean }> = {
-      createConnector: () => ({ tag: 'fake' }),
-      acquire: async () => ({
-        connector: { tag: 'fake' },
-        execute: async () => ({ count: 0 }),
-        query: async () => [],
-        release: () => undefined,
-      }),
-      getClient: () => ({ closed: false }),
-      end: async () => undefined,
+      createConnector: () => {
+        return { tag: 'fake' };
+      },
+      acquire: async () => {
+        return {
+          connector: { tag: 'fake' },
+          execute: async () => {
+            return { count: 0 };
+          },
+          query: async () => {
+            return [];
+          },
+          release: () => {
+            return undefined;
+          },
+        };
+      },
+      getClient: () => {
+        return { closed: false };
+      },
+      end: async () => {
+        return undefined;
+      },
     };
 
     const connection = await driver.acquire({ schema: {} as never });

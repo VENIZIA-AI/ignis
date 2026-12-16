@@ -7,8 +7,8 @@ const rawNodes = process.env['APP_ENV_TYPESENSE_NODES'];
 const apiKey = process.env['APP_ENV_TYPESENSE_API_KEY'];
 const hasEnv = Boolean(rawNodes && apiKey);
 
-const parseNodes = (value: string) =>
-  value.split(',').map((part) => {
+const parseNodes = (value: string) => {
+  return value.split(',').map((part) => {
     const [protocol, host, port] = part.split(':');
 
     return {
@@ -17,6 +17,7 @@ const parseNodes = (value: string) =>
       port: parseInt(port || '8108', 10),
     };
   });
+};
 
 describe.if(hasEnv)('TypesenseConnector integration (live)', () => {
   const helper = new TypesenseConnector({

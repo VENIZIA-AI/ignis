@@ -19,8 +19,18 @@ const capture = (task: () => unknown): ApplicationError => {
 };
 
 describe.each([
-  ['postgres', () => new PostgresQueryDialect()],
-  ['sqlite', () => new SqliteQueryDialect()],
+  [
+    'postgres',
+    () => {
+      return new PostgresQueryDialect();
+    },
+  ],
+  [
+    'sqlite',
+    () => {
+      return new SqliteQueryDialect();
+    },
+  ],
 ])('toInclude, %s - an unknown relation', (_engine, build) => {
   const dialect = build();
   const relations = { owner: { type: 'one' } } as never;
@@ -28,7 +38,9 @@ describe.each([
   test.each(['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf'])(
     'the inherited name %p is a not-found error, not an internal one',
     (name) => {
-      const error = capture(() => dialect.toInclude({ include: [name] as never, relations }));
+      const error = capture(() => {
+        return dialect.toInclude({ include: [name] as never, relations });
+      });
 
       expect(error.statusCode).toBe(400);
       expect(error.message).toContain('Relation NOT FOUND');
@@ -36,17 +48,17 @@ describe.each([
   );
 
   test('an unknown name in the object form is the same error', () => {
-    const error = capture(() =>
-      dialect.toInclude({ include: [{ relation: 'constructor' }] as never, relations }),
-    );
+    const error = capture(() => {
+      return dialect.toInclude({ include: [{ relation: 'constructor' }] as never, relations });
+    });
 
     expect(error.statusCode).toBe(400);
   });
 
   test('the name is echoed escaped, on one line', () => {
-    const error = capture(() =>
-      dialect.toInclude({ include: ['bad\nFORGED name'] as never, relations }),
-    );
+    const error = capture(() => {
+      return dialect.toInclude({ include: ['bad\nFORGED name'] as never, relations });
+    });
 
     expect(error.message).not.toContain('\n');
     expect(error.message).toContain('bad\\u000aFORGED name');
@@ -55,9 +67,9 @@ describe.each([
   test.each([[['zzz']], [{ a: 1 }], [42], [true]])(
     'a relation name that is not a string (%p) is a 400 invalid-format error, not a TypeError',
     (value) => {
-      const error = capture(() =>
-        dialect.toInclude({ include: [{ relation: value }] as never, relations }),
-      );
+      const error = capture(() => {
+        return dialect.toInclude({ include: [{ relation: value }] as never, relations });
+      });
 
       expect(error.statusCode).toBe(400);
       expect(error.message).toContain('Invalid include format');
@@ -67,7 +79,9 @@ describe.each([
   test.each([[null], [undefined], [7]])(
     'an include entry that is %p is a 400 invalid-format error',
     (entry) => {
-      const error = capture(() => dialect.toInclude({ include: [entry] as never, relations }));
+      const error = capture(() => {
+        return dialect.toInclude({ include: [entry] as never, relations });
+      });
 
       expect(error.statusCode).toBe(400);
       expect(error.message).toContain('Invalid include format');

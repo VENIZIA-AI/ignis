@@ -12,7 +12,9 @@ const buildPgArrayComparison = (opts: {
   const { column, value, operator } = opts;
 
   const items = sql.join(
-    value.map((item) => sql`${item}`),
+    value.map((item) => {
+      return sql`${item}`;
+    }),
     sql`, `,
   );
 
@@ -60,10 +62,18 @@ export class PostgresQueryOperators extends SqlQueryOperators {
     },
 
     // The template `ilike` builds; `ilike` itself types the operand as `string | SQLWrapper`, which a caller's value is not.
-    [this.ILIKE]: (opts: IQueryHandlerOptions) => sql`${opts.column} ilike ${opts.value}`,
-    [this.NOT_ILIKE]: (opts: IQueryHandlerOptions) => not(sql`${opts.column} ilike ${opts.value}`),
+    [this.ILIKE]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} ilike ${opts.value}`;
+    },
+    [this.NOT_ILIKE]: (opts: IQueryHandlerOptions) => {
+      return not(sql`${opts.column} ilike ${opts.value}`);
+    },
 
-    [this.REGEXP]: (opts: IQueryHandlerOptions) => sql`${opts.column} ~ ${opts.value}`,
-    [this.IREGEXP]: (opts: IQueryHandlerOptions) => sql`${opts.column} ~* ${opts.value}`,
+    [this.REGEXP]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} ~ ${opts.value}`;
+    },
+    [this.IREGEXP]: (opts: IQueryHandlerOptions) => {
+      return sql`${opts.column} ~* ${opts.value}`;
+    },
   };
 }

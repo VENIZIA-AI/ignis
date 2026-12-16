@@ -38,7 +38,9 @@ const build = (opts: { hits?: Array<Record<string, unknown>> } = {}) => {
   dataSource.fakeConnector.searchResponse = {
     found: hits.length,
     isFoundExact: true,
-    hits: hits.map((document) => ({ document })),
+    hits: hits.map((document) => {
+      return { document };
+    }),
   };
 
   const repository = new PersistableSearchRepository(dataSource, {

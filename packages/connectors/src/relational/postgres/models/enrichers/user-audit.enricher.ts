@@ -25,11 +25,13 @@ const buildUserAuditColumn = (opts: {
   switch (columnOpts.dataType) {
     case 'number': {
       const col = integer(columnOpts.columnName).$type<number | null>();
-      const userIdGetter = () =>
-        AuditUserResolver.resolveAuditUserNumber({
+
+      const userIdGetter = () => {
+        return AuditUserResolver.resolveAuditUserNumber({
           columnField,
           allowAnonymous: columnOpts.allowAnonymous ?? true,
         });
+      };
 
       return columnField === 'createdBy'
         ? col.$default(userIdGetter)
@@ -39,11 +41,12 @@ const buildUserAuditColumn = (opts: {
     case 'string': {
       const col = text(columnOpts.columnName).$type<string | null>();
 
-      const userIdGetter = () =>
-        AuditUserResolver.resolveAuditUserText({
+      const userIdGetter = () => {
+        return AuditUserResolver.resolveAuditUserText({
           columnField,
           allowAnonymous: columnOpts.allowAnonymous ?? true,
         });
+      };
 
       return columnField === 'createdBy'
         ? col.$default(userIdGetter)

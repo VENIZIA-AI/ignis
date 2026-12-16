@@ -147,8 +147,12 @@ export class TypesenseMapper {
 
     if (Array.isArray(raw['facet_counts'])) {
       result.facetCounts = raw['facet_counts']
-        .map((entry) => TypesenseMapper.mapFacetCount({ raw: entry }))
-        .filter((facet): facet is ISearchFacetCount => facet !== null);
+        .map((entry) => {
+          return TypesenseMapper.mapFacetCount({ raw: entry });
+        })
+        .filter((facet): facet is ISearchFacetCount => {
+          return facet !== null;
+        });
     }
 
     if (Array.isArray(raw['grouped_hits'])) {
@@ -156,7 +160,9 @@ export class TypesenseMapper {
     }
 
     if (Array.isArray(raw['hits'])) {
-      result.hits = raw['hits'].map((hit) => TypesenseMapper.mapSearchHit<TDocument>({ hit }));
+      result.hits = raw['hits'].map((hit) => {
+        return TypesenseMapper.mapSearchHit<TDocument>({ hit });
+      });
     }
 
     return result;

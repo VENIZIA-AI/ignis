@@ -116,10 +116,12 @@ export class ScopeJsonKey {
       }
 
       default: {
-        const keys = Object.keys(row).filter(
-          (key) => row[key] !== undefined && FilterKeys.columnOf({ key }) === column,
-        );
-        const paths = keys.filter((key) => key !== column);
+        const keys = Object.keys(row).filter((key) => {
+          return row[key] !== undefined && FilterKeys.columnOf({ key }) === column;
+        });
+        const paths = keys.filter((key) => {
+          return key !== column;
+        });
 
         if (keys.length === 0) {
           return [];

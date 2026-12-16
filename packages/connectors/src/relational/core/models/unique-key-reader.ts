@@ -28,12 +28,16 @@ export class UniqueKeyReader {
   }): IUniqueKey<Schema> {
     const { table, index } = opts;
     const declared = UniqueKeyReader.listDeclared({ table });
-    const refuse = (detail: string) =>
-      getError({
+
+    const refuse = (detail: string) => {
+      return getError({
         message: `[UniqueKeys][of] Table: ${getTableName(table)} | ${detail} | index: '${EchoUtility.toSafeEcho({ value: String(index) })}'`,
       });
+    };
 
-    const found = declared.find((key) => key.name === index);
+    const found = declared.find((key) => {
+      return key.name === index;
+    });
 
     if (!found) {
       throw refuse('no index or constraint of the table has this name');
@@ -69,7 +73,9 @@ export class UniqueKeyReader {
     const composite = config.primaryKeys.at(0);
     const entries: ReadonlyArray<unknown> = composite
       ? composite.columns
-      : Object.values(UniqueKeyReader.columnsOf({ table })).filter((column) => column.primary);
+      : Object.values(UniqueKeyReader.columnsOf({ table })).filter((column) => {
+          return column.primary;
+        });
     const columns: Array<TTableColumnKey<Schema>> = [];
 
     for (const entry of entries) {
@@ -173,10 +179,9 @@ export class UniqueKeyReader {
     const name = entry.name;
     const columns = UniqueKeyReader.columnsOf({ table });
 
-    return Object.keys(columns).find(
-      (key): key is TTableColumnKey<Schema> =>
-        UniqueKeyReader.isColumnKey(table, key) && columns[key].name === name,
-    );
+    return Object.keys(columns).find((key): key is TTableColumnKey<Schema> => {
+      return UniqueKeyReader.isColumnKey(table, key) && columns[key].name === name;
+    });
   }
 
   /** The table's columns by property. */

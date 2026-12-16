@@ -8,8 +8,12 @@ const invoices = pgTable('subject_invoice', { id: integer('id').primaryKey() });
 const receipts = pgTable('subject_receipt', { id: integer('id').primaryKey() });
 const notes = pgTable('subject_note', { id: integer('id').primaryKey() });
 
-const collection = (name: string) =>
-  SearchCollectionFactory.define({ name, fields: [field.string('title', { searchable: true })] });
+const collection = (name: string) => {
+  return SearchCollectionFactory.define({
+    name,
+    fields: [field.string('title', { searchable: true })],
+  });
+};
 
 describe('AUTHORIZATION_SUBJECT is always a string', () => {
   test('a decorated entity with a principal gets the principal', () => {

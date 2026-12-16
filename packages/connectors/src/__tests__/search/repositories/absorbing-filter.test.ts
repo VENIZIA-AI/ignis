@@ -28,7 +28,11 @@ const buildRepository = () => {
 const emptyPermissionScope = () => {
   const permittedIds: string[] = [];
 
-  return { or: permittedIds.map((id) => ({ id })) };
+  return {
+    or: permittedIds.map((id) => {
+      return { id };
+    }),
+  };
 };
 
 describe('absorbing filter - read path', () => {

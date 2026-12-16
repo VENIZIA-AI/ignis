@@ -161,9 +161,9 @@ export abstract class BaseRelationalDataSource<
       dataSource: this.constructor.name,
       schema: discovered,
     });
-    const fatal = unpaired.find((item) =>
-      RelationPairing.isInverseOne({ relation: item.relation }),
-    );
+    const fatal = unpaired.find((item) => {
+      return RelationPairing.isInverseOne({ relation: item.relation });
+    });
 
     if (fatal) {
       throw getError({ message: fatal.message });
@@ -206,7 +206,9 @@ export abstract class BaseRelationalDataSource<
   protected override createOpening(): TRelationalDataSourceOpening<TConnector, Client> {
     return {
       ...super.createOpening(),
-      beginTransaction: (opts) => this.openTransaction(opts),
+      beginTransaction: (opts) => {
+        return this.openTransaction(opts);
+      },
     };
   }
 

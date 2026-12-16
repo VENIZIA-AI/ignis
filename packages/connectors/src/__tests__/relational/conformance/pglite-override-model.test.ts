@@ -21,16 +21,22 @@ const ownerTable = pgTable('override_owner', {
 });
 const toyTable = pgTable('override_toy', {
   id: integer('id').primaryKey(),
-  ownerId: integer('owner_id').references(() => ownerTable.id),
+  ownerId: integer('owner_id').references(() => {
+    return ownerTable.id;
+  }),
 });
 
 const OwnerBase = ModelFactory.defineEntity({
   table: ownerTable,
-  relations: () => ({ toys: many(toyTable, { relationName: 'owner' }) }),
+  relations: () => {
+    return { toys: many(toyTable, { relationName: 'owner' }) };
+  },
 });
 const ToyBase = ModelFactory.defineEntity({
   table: toyTable,
-  relations: () => ({ owner: one(ownerTable) }),
+  relations: () => {
+    return { owner: one(ownerTable) };
+  },
 });
 
 @model({ name: 'override_owner', type: 'entity' })
@@ -116,7 +122,11 @@ describe('an override that takes a model name over', () => {
   test("the parent's repository applies the override's settings at the root", async () => {
     const rows = await parentRepository.find({ filter: {} });
 
-    expect(rows.map((row) => row.id)).toEqual([1]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([1]);
   });
 
   test('an include into the table applies the same settings', async () => {
@@ -124,7 +134,11 @@ describe('an override that takes a model name over', () => {
       filter: { order: ['id'], include: [{ relation: 'owner' }] },
     });
 
-    expect(rows.map((row) => [row.id, Reflect.get(row, 'owner')?.id ?? null])).toEqual([
+    expect(
+      rows.map((row) => {
+        return [row.id, Reflect.get(row, 'owner')?.id ?? null];
+      }),
+    ).toEqual([
       [5, 1],
       [6, null],
     ]);

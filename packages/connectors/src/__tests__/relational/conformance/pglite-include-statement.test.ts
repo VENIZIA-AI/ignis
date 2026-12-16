@@ -10,10 +10,23 @@ defineIncludeStatementCases({
   target: 'pglite',
   open: async ({ schema, setup, parseJson, casing }) => {
     const client = new PGlite(
-      parseJson ? { parsers: Object.fromEntries(JSON_TYPES.map((id) => [id, parseJson])) } : {},
+      parseJson
+        ? {
+            parsers: Object.fromEntries(
+              JSON_TYPES.map((id) => {
+                return [id, parseJson];
+              }),
+            ),
+          }
+        : {},
     );
     await client.exec(setup);
 
-    return { db: drizzle({ client, schema, casing }), close: () => client.close() };
+    return {
+      db: drizzle({ client, schema, casing }),
+      close: () => {
+        return client.close();
+      },
+    };
   },
 });

@@ -18,16 +18,22 @@ const ownerTable = pgTable('one_defaults_owner', {
 });
 const toyTable = pgTable('one_defaults_toy', {
   id: integer('id').primaryKey(),
-  ownerId: integer('owner_id').references(() => ownerTable.id),
+  ownerId: integer('owner_id').references(() => {
+    return ownerTable.id;
+  }),
 });
 
 const OwnerBase = ModelFactory.defineEntity({
   table: ownerTable,
-  relations: () => ({ toys: many(toyTable, { relationName: 'owner' }) }),
+  relations: () => {
+    return { toys: many(toyTable, { relationName: 'owner' }) };
+  },
 });
 const ToyBase = ModelFactory.defineEntity({
   table: toyTable,
-  relations: () => ({ owner: one(ownerTable) }),
+  relations: () => {
+    return { owner: one(ownerTable) };
+  },
 });
 
 const where = { deletedAt: null };
@@ -151,7 +157,9 @@ describe('findOne reads default fields and include like find', () => {
         expect(result8).toBeNull();
 
         for (const filter of [{ include: [{ relation: 'toys' }] }, { fields: ['id' as const] }]) {
-          const error = await captureRejection(() => repository.findOne({ filter, options }));
+          const error = await captureRejection(() => {
+            return repository.findOne({ filter, options });
+          });
 
           expect(String(error)).toContain('incompatible with Query API');
         }
@@ -164,9 +172,11 @@ describe('findOne reads default fields and include like find', () => {
 
 describe('findOne checks include limits', () => {
   test('a negative include limit is refused', async () => {
-    const error = await captureRejection(() =>
-      withInclude.findOne({ filter: { include: [{ relation: 'toys', scope: { limit: -1 } }] } }),
-    );
+    const error = await captureRejection(() => {
+      return withInclude.findOne({
+        filter: { include: [{ relation: 'toys', scope: { limit: -1 } }] },
+      });
+    });
 
     expect(String(error)).toContain("Invalid 'limit' on relation scope");
   });

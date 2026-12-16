@@ -109,7 +109,9 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
   const setup = async (): Promise<IUpsertContext<TTransaction>> => {
     const ctx = context();
     await ctx.reset();
-    ctx.setResolver(() => MINE);
+    ctx.setResolver(() => {
+      return MINE;
+    });
 
     return ctx;
   };
@@ -117,7 +119,9 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
   const rowOf = async (opts: { ctx: IUpsertContext<TTransaction>; code: string }) => {
     const rows = await opts.ctx.rawRows();
 
-    return rows.find((row) => row.code === opts.code);
+    return rows.find((row) => {
+      return row.code === opts.code;
+    });
   };
 
   /** The call is refused with the write-denied 403 and the table is byte for byte what it was. */
@@ -218,18 +222,24 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
 
     test('eight concurrent upserts of one key leave exactly one row', async () => {
       const ctx = await setup();
-      const calls = Array.from({ length: 8 }, (_, index) =>
-        ctx.items.upsert({
+      const calls = Array.from({ length: 8 }, (_, index) => {
+        return ctx.items.upsert({
           data: { merchantId: ME, code: 'N', value: `v${index}` },
           on: ctx.codeKey,
-        }),
-      );
+        });
+      });
 
       const results = await Promise.all(calls);
       const rows = await ctx.rawRows();
-      const written = rows.filter((row) => row.code === 'N');
+      const written = rows.filter((row) => {
+        return row.code === 'N';
+      });
 
-      expect(results.every((rs) => rs.count === 1)).toBe(true);
+      expect(
+        results.every((rs) => {
+          return rs.count === 1;
+        }),
+      ).toBe(true);
       expect(written).toHaveLength(1);
       expect(rows).toHaveLength(5);
     });
@@ -246,8 +256,16 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
       const rows = await ctx.rawRows();
 
       expect(rs.data).toMatchObject({ id: 5, slug: 'c', value: 'reborn' });
-      expect(rows.filter((row) => row.slug === 'c')).toHaveLength(2);
-      expect(rows.find((row) => row.id === 3)).toMatchObject({ value: 'v3', isDeleted: true });
+      expect(
+        rows.filter((row) => {
+          return row.slug === 'c';
+        }),
+      ).toHaveLength(2);
+      expect(
+        rows.find((row) => {
+          return row.id === 3;
+        }),
+      ).toMatchObject({ value: 'v3', isDeleted: true });
     });
 
     test('a live row holding the key is updated', async () => {
@@ -286,17 +304,20 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
 
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.items.upsert({
+        task: () => {
+          return ctx.items.upsert({
             data: { merchantId: 'm2', code: 'N', value: 'x' },
             on: ctx.codeKey,
             // The update branch writes no scope column, so only the CREATE guard can refuse the new row.
             update: ['value'],
-          }),
+          });
+        },
       });
       await expectDenied({
         ctx,
-        task: () => ctx.items.upsert({ data: { code: 'N', value: 'x' }, on: ctx.codeKey }),
+        task: () => {
+          return ctx.items.upsert({ data: { code: 'N', value: 'x' }, on: ctx.codeKey });
+        },
       });
     });
 
@@ -305,13 +326,14 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
 
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.assignItems.upsert({
+        task: () => {
+          return ctx.assignItems.upsert({
             data: { merchantId: 'm2', code: 'N', value: 'x' },
             on: ctx.codeKey,
             // The update branch writes no scope column, so only the CREATE guard can refuse the new row.
             update: ['value'],
-          }),
+          });
+        },
       });
     });
 
@@ -320,20 +342,22 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
 
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.items.upsert({
+        task: () => {
+          return ctx.items.upsert({
             data: { merchantId: ME, code: 'B', value: 'stolen', secret: 'stolen' },
             on: ctx.codeKey,
-          }),
+          });
+        },
       });
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.items.upsert({
+        task: () => {
+          return ctx.items.upsert({
             data: { merchantId: ME, code: 'B', value: 'stolen' },
             on: ctx.codeKey,
             options: { shouldReturn: false },
-          }),
+          });
+        },
       });
     });
 
@@ -351,11 +375,12 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
 
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.items.upsert({
+        task: () => {
+          return ctx.items.upsert({
             data: { merchantId: 'm2', code: 'A', value: 'moved' },
             on: ctx.codeKey,
-          }),
+          });
+        },
       });
       expect(operations).toEqual([ScopeOperations.CREATE, ScopeOperations.UPDATE]);
     });
@@ -365,35 +390,40 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
 
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.items.upsert({
+        task: () => {
+          return ctx.items.upsert({
             data: { merchantId: ME, code: 'C', value: 'revived' },
             on: ctx.codeKey,
-          }),
+          });
+        },
       });
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.items.upsert({
+        task: () => {
+          return ctx.items.upsert({
             data: { merchantId: ME, code: 'C', value: 'revived' },
             on: ctx.codeKey,
             options: { shouldSkipDefaultFilter: true },
-          }),
+          });
+        },
       });
     });
 
     test('a shared row the caller may read is not updated without `write.sharedRows`', async () => {
       const ctx = await setup();
 
-      ctx.setResolver(() => ({ or: [{ merchantId: ME }, { merchantId: null }] }));
+      ctx.setResolver(() => {
+        return { or: [{ merchantId: ME }, { merchantId: null }] };
+      });
 
       await expectDenied({
         ctx,
-        task: () =>
-          ctx.items.upsert({
+        task: () => {
+          return ctx.items.upsert({
             data: { merchantId: ME, code: 'S', value: 'taken' },
             on: ctx.codeKey,
-          }),
+          });
+        },
       });
     });
   });
@@ -410,85 +440,105 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
     }
 
     // A literal case, so a case the type forbids on purpose carries its own `@ts-expect-error`.
-    const refusalCase = (refusal: IRefusalCase): IRefusalCase => refusal;
+    const refusalCase = (refusal: IRefusalCase): IRefusalCase => {
+      return refusal;
+    };
 
     const refusals: Array<IRefusalCase> = [
       refusalCase({
         label: 'a null in a key column',
-        opts: (ctx) => ({ data: { merchantId: ME, slug: null, code: 'N' }, on: ctx.slugKey }),
+        opts: (ctx) => {
+          return { data: { merchantId: ME, slug: null, code: 'N' }, on: ctx.slugKey };
+        },
         message: /the key 'upsert_\w+_merchant_slug' needs a value in every column \| column: slug/,
         status: 400,
       }),
       refusalCase({
         label: 'a key of another table',
-        opts: (ctx) => ({ data: { merchantId: ME, code: 'A', value: 'x' }, on: ctx.foreignKey }),
+        opts: (ctx) => {
+          return { data: { merchantId: ME, code: 'A', value: 'x' }, on: ctx.foreignKey };
+        },
         message: /'on' is a key of another table/,
         status: 400,
       }),
       refusalCase({
         label: 'an update column of the key',
-        opts: (ctx) => ({
-          data: { merchantId: ME, code: 'A', value: 'x' },
-          on: ctx.codeKey,
-          update: ['code'],
-        }),
+        opts: (ctx) => {
+          return {
+            data: { merchantId: ME, code: 'A', value: 'x' },
+            on: ctx.codeKey,
+            update: ['code'],
+          };
+        },
         message: /'update' names a column of the key 'upsert_\w+_code'/,
         status: 400,
       }),
       refusalCase({
         label: 'an update column that is the primary key, with another key as on',
-        opts: (ctx) => ({
-          data: { id: 777, merchantId: ME, code: 'A', value: 'x' },
-          on: ctx.codeKey,
-          update: ['id'],
-        }),
+        opts: (ctx) => {
+          return {
+            data: { id: 777, merchantId: ME, code: 'A', value: 'x' },
+            on: ctx.codeKey,
+            update: ['id'],
+          };
+        },
         message: /'update' names a primary key column \| key: 'id'/,
         status: 400,
       }),
       refusalCase({
         label: 'a hand-built key naming a column the table does not have',
-        opts: (ctx) => ({
-          data: { merchantId: ME, code: 'A', value: 'x' },
-          on: { ...ctx.codeKey, columns: ['ghost'] },
-        }),
+        opts: (ctx) => {
+          return {
+            data: { merchantId: ME, code: 'A', value: 'x' },
+            on: { ...ctx.codeKey, columns: ['ghost'] },
+          };
+        },
         message: /names a column the table does not have \| column: 'ghost'/,
         status: 400,
       }),
       refusalCase({
         label: 'an update column that is a creation audit column',
-        opts: (ctx) => ({
-          data: { merchantId: ME, code: 'A', createdAt: 'x' },
-          on: ctx.codeKey,
-          // @ts-expect-error the type forbids a creation audit column here; the repository must refuse it too
-          update: ['createdAt'],
-        }),
+        // @ts-expect-error the type forbids a creation audit column here; the repository must refuse it too
+        opts: (ctx) => {
+          return {
+            data: { merchantId: ME, code: 'A', createdAt: 'x' },
+            on: ctx.codeKey,
+            update: ['createdAt'],
+          };
+        },
         message: /'update' names a creation audit column \| key: 'createdAt'/,
         status: 400,
       }),
       refusalCase({
         label: 'an update column the data does not set',
-        opts: (ctx) => ({
-          data: { merchantId: ME, code: 'A' },
-          on: ctx.codeKey,
-          update: ['value'],
-        }),
+        opts: (ctx) => {
+          return {
+            data: { merchantId: ME, code: 'A' },
+            on: ctx.codeKey,
+            update: ['value'],
+          };
+        },
         message: /'update' names a column the data does not set \| key: 'value'/,
         status: 400,
       }),
       refusalCase({
         label: 'an update column that is no column, echoed safely',
-        opts: (ctx) => ({
-          data: { merchantId: ME, code: 'A' },
-          on: ctx.codeKey,
-          // @ts-expect-error the type allows only column names; the repository must refuse any other string
-          update: ['nope"; DROP TABLE x;--\n'],
-        }),
+        // @ts-expect-error the type allows only column names; the repository must refuse any other string
+        opts: (ctx) => {
+          return {
+            data: { merchantId: ME, code: 'A' },
+            on: ctx.codeKey,
+            update: ['nope"; DROP TABLE x;--\n'],
+          };
+        },
         message: /'update' names no column of the table \| key: 'nope"; DROP TABLE x;--\\u000a'/,
         status: 400,
       }),
       refusalCase({
         label: 'nothing left to update',
-        opts: (ctx) => ({ data: { code: 'A' }, on: ctx.codeKey }),
+        opts: (ctx) => {
+          return { data: { code: 'A' }, on: ctx.codeKey };
+        },
         message: /nothing to update on a conflict/,
         status: 400,
       }),

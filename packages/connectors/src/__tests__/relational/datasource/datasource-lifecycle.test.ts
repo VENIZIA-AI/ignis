@@ -44,8 +44,12 @@ describe('AbstractRelationalDataSource - wiring', () => {
   test('a datasource with no client and no driver says what is missing', () => {
     const dataSource = new FakeDataSource();
 
-    expect(() => dataSource.getConnector()).toThrow('No driver and no client');
-    expect(() => dataSource.getClient()).toThrow('No driver and no client');
+    expect(() => {
+      return dataSource.getConnector();
+    }).toThrow('No driver and no client');
+    expect(() => {
+      return dataSource.getClient();
+    }).toThrow('No driver and no client');
   });
 
   test('keeps the schema it was given and reports no transactions', async () => {
@@ -53,7 +57,9 @@ describe('AbstractRelationalDataSource - wiring', () => {
 
     expect(dataSource.getSchema()).toEqual({});
     expect(dataSource.getCapabilities()).toEqual({ transactions: false });
-    const result = await captureRejection(() => dataSource.beginTransaction());
+    const result = await captureRejection(() => {
+      return dataSource.beginTransaction();
+    });
     expect(String(result)).toMatch(/not supported/i);
   });
 
@@ -91,7 +97,9 @@ describe('AbstractRelationalDataSource - close', () => {
   test('a datasource that was never configured closes without touching anything', async () => {
     const dataSource = new FakeDataSource();
 
-    const result = await captureRejection(() => dataSource.close());
+    const result = await captureRejection(() => {
+      return dataSource.close();
+    });
     expect(result).toBeUndefined();
   });
 });
@@ -120,9 +128,9 @@ describe('AbstractRelationalDataSource - secret rotation', () => {
     const oldClient = dataSource.builds[0];
     dataSource.failNextConfigure = true;
 
-    const error = await captureRejection(() =>
-      dataSource.onSecretRotated({ key: 'warehouse', secret: { password: 'bad' } }),
-    );
+    const error = await captureRejection(() => {
+      return dataSource.onSecretRotated({ key: 'warehouse', secret: { password: 'bad' } });
+    });
 
     expect(String(error)).toContain('bad rotated token');
 

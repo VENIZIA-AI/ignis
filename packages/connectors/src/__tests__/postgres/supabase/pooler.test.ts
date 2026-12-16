@@ -27,8 +27,8 @@ describe('SupabasePooler.buildPostgresJsOptions', () => {
   });
 
   test('an unknown mode throws, naming the accepted modes', () => {
-    expect(() => SupabasePooler.buildPostgresJsOptions({ mode: 'nope' as never })).toThrow(
-      /pooler mode/i,
-    );
+    expect(() => {
+      return SupabasePooler.buildPostgresJsOptions({ mode: 'nope' as never });
+    }).toThrow(/pooler mode/i);
   });
 });

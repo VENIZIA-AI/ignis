@@ -53,14 +53,38 @@ const buildQueuedSelectConnector = (opts: { rowSets: Array<Array<Record<string, 
 
   const buildChain = (rows: Array<Record<string, unknown>>): Record<string, unknown> => {
     const chain: Record<string, unknown> = {};
-    chain.from = () => chain;
-    chain.$dynamic = () => chain;
-    chain.where = () => chain;
-    chain.orderBy = () => chain;
-    chain.limit = () => chain;
-    chain.offset = () => chain;
-    chain.for = () => chain;
-    chain.then = (resolve: (value: unknown) => void) => resolve(rows);
+
+    chain.from = () => {
+      return chain;
+    };
+
+    chain.$dynamic = () => {
+      return chain;
+    };
+
+    chain.where = () => {
+      return chain;
+    };
+
+    chain.orderBy = () => {
+      return chain;
+    };
+
+    chain.limit = () => {
+      return chain;
+    };
+
+    chain.offset = () => {
+      return chain;
+    };
+
+    chain.for = () => {
+      return chain;
+    };
+
+    chain.then = (resolve: (value: unknown) => void) => {
+      return resolve(rows);
+    };
 
     return chain;
   };
@@ -74,7 +98,9 @@ const buildQueuedSelectConnector = (opts: { rowSets: Array<Array<Record<string, 
 
         return buildChain(rows);
       },
-      $count: async () => 0,
+      $count: async () => {
+        return 0;
+      },
     },
   };
 };
@@ -180,7 +206,9 @@ describe('SoftDeletableRelationalRepository.findById - read retry', () => {
         retry: {
           maxAttempts: 3,
           backoff: FAST_RETRY_BACKOFF,
-          until: (row) => row?.status === 'ready',
+          until: (row) => {
+            return row?.status === 'ready';
+          },
         },
       },
     });

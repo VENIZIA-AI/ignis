@@ -120,7 +120,10 @@ describe('TransactionDouble', () => {
 
   test('reading connector throws an application error that names the fix', () => {
     const double = new TransactionDouble();
-    const readConnector = (): unknown => double.connector;
+
+    const readConnector = (): unknown => {
+      return double.connector;
+    };
 
     let caught: unknown;
 

@@ -10,7 +10,9 @@ import { SqliteDataTypeEnricher } from '@/relational/sqlite/models';
 type TEqual<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
 /** Fails to compile unless `Condition` is `true`. */
-const assertType = <Condition extends true>(): Condition | undefined => undefined;
+const assertType = <Condition extends true>(): Condition | undefined => {
+  return undefined;
+};
 
 const postgresTable = pgTable('json_values_pg', {
   ...PostgresDataTypeEnricher.generateColumnDefs(),
@@ -50,8 +52,12 @@ describe('the jValue column holds any JSON value, on both dialects', () => {
   });
 
   test('a function, a Date and an undefined member are refused', () => {
-    // @ts-expect-error a function is not JSON
-    const refusedFunction: TPostgresInsert = { jValue: () => 1 };
+    const refusedFunction: TPostgresInsert = {
+      // @ts-expect-error a function is not JSON
+      jValue: () => {
+        return 1;
+      },
+    };
     // @ts-expect-error a Date is not JSON: send its ISO string
     const refusedDate: TSqliteInsert = { jValue: new Date() };
     // @ts-expect-error undefined inside a record is not JSON

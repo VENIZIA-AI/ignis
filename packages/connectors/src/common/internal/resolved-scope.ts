@@ -28,7 +28,9 @@ export class ResolvedScope {
         !Array.isArray(entry) &&
         !(entry instanceof Date) &&
         Object.getPrototypeOf(entry) === Object.prototype &&
-        Object.values(entry).some((operand) => operand === undefined)
+        Object.values(entry).some((operand) => {
+          return operand === undefined;
+        })
       ) {
         return false;
       }
@@ -38,12 +40,19 @@ export class ResolvedScope {
         return (
           Array.isArray(entry) &&
           entry.length > 0 &&
-          entry.every((branch) => ResolvedScope.isUsable(branch))
+          entry.every((branch) => {
+            return ResolvedScope.isUsable(branch);
+          })
         );
       }
 
       if (key === QueryOperators.OR) {
-        return Array.isArray(entry) && entry.every((branch) => ResolvedScope.isUsable(branch));
+        return (
+          Array.isArray(entry) &&
+          entry.every((branch) => {
+            return ResolvedScope.isUsable(branch);
+          })
+        );
       }
 
       return true;

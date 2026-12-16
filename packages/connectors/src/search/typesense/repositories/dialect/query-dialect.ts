@@ -177,7 +177,9 @@ class TuningWireKeys {
   };
 
   private static readonly FIELD_BY_WIRE: Record<string, string> = Object.fromEntries(
-    Object.entries(TuningWireKeys.WIRE_BY_FIELD).map(([field, wire]) => [wire, field]),
+    Object.entries(TuningWireKeys.WIRE_BY_FIELD).map(([field, wire]) => {
+      return [wire, field];
+    }),
   );
 
   /** The camelCase field a key names, whether it is spelled camelCase or as the wire name; undefined for any other key. */
@@ -199,9 +201,9 @@ class TuningWireKeys {
 
     if (TuningWireKeys.INTEGER_FIELDS.has(field)) {
       const values = Array.isArray(value) && field === 'numTypos' ? value : [value];
-      const isInvalid = values.some(
-        (item) => typeof item !== 'number' || !Number.isInteger(item) || item < 0,
-      );
+      const isInvalid = values.some((item) => {
+        return typeof item !== 'number' || !Number.isInteger(item) || item < 0;
+      });
 
       if (isInvalid || values.length === 0) {
         throw getError({
@@ -285,7 +287,9 @@ class SearchWireKeys {
 
   /** camelCase field -> wire key, built once from ENTRIES so `wireKey` is O(1) per lookup, not O(n) per field per query. */
   private static readonly WIRE_BY_FIELD: Record<string, string> = Object.fromEntries(
-    SearchWireKeys.ENTRIES.map((entry) => [entry.from, entry.to]),
+    SearchWireKeys.ENTRIES.map((entry) => {
+      return [entry.from, entry.to];
+    }),
   );
 
   /** Resolves a camelCase field to its wire key; unmapped keys (`page`, `offset`) pass through. */
@@ -512,7 +516,9 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
     const { field, nearVector, k, alpha, distanceThreshold, ef } = opts;
 
     const vectorCsv = (nearVector ?? [])
-      .map((value) => this.escapeValue({ field, value }))
+      .map((value) => {
+        return this.escapeValue({ field, value });
+      })
       .join(', ');
 
     let clause = `${field}:([${vectorCsv}]`;
@@ -669,7 +675,9 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
 
     // Parenthesised once two clauses actually join, reproducing byte-for-byte what the previous
     // `{ and: [defaultWhere, where] }` merge emitted through the logical-group path.
-    return clauses.filter((clause) => clause.outcome === SearchFilterOutcomes.FILTER).length > 1
+    return clauses.filter((clause) => {
+      return clause.outcome === SearchFilterOutcomes.FILTER;
+    }).length > 1
       ? SearchDialectUtility.parenthesize({ compiled: combined })
       : combined;
   }
@@ -767,9 +775,9 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
       });
     }
 
-    const clauses = Object.entries(value).map(([op, opValue]) =>
-      this.compileOperatorClause({ field, op, value: opValue }),
-    );
+    const clauses = Object.entries(value).map(([op, opValue]) => {
+      return this.compileOperatorClause({ field, op, value: opValue });
+    });
 
     const combined = SearchDialectUtility.reduceCompiled({
       clauses,
@@ -779,7 +787,9 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
 
     // Parenthesised only when more than one operator actually contributed a filter, preserving the
     // exact shape callers already assert on for the single-operator case.
-    return clauses.filter((clause) => clause.outcome === SearchFilterOutcomes.FILTER).length > 1
+    return clauses.filter((clause) => {
+      return clause.outcome === SearchFilterOutcomes.FILTER;
+    }).length > 1
       ? SearchDialectUtility.parenthesize({ compiled: combined })
       : combined;
   }
@@ -983,7 +993,11 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
       });
     }
 
-    return value.map((item) => this.escapeValue({ field, value: item })).join(',');
+    return value
+      .map((item) => {
+        return this.escapeValue({ field, value: item });
+      })
+      .join(',');
   }
 
   /** Shared by `between` and `notBetween` so the two cannot disagree on what a valid range is. */

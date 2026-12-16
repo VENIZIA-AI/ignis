@@ -226,9 +226,9 @@ describe('defineEntity keeps the compiler strict', () => {
 
     const probeEntries = [...Object.entries(PROBES), [CANARY, CANARY_BODY]];
     await Promise.all(
-      probeEntries.map(([name, body]) =>
-        writeFile(path.join(probeDirectory, `${name}.probe.ts`), body),
-      ),
+      probeEntries.map(([name, body]) => {
+        return writeFile(path.join(probeDirectory, `${name}.probe.ts`), body);
+      }),
     );
 
     // Declarations are emitted, as a consumer's build does: a factory-built class that cannot be
@@ -248,7 +248,9 @@ describe('defineEntity keeps the compiler strict', () => {
           incremental: false,
         },
         include: [],
-        files: probeEntries.map(([name]) => path.join(probeDirectory, `${name}.probe.ts`)),
+        files: probeEntries.map(([name]) => {
+          return path.join(probeDirectory, `${name}.probe.ts`);
+        }),
       }),
     );
 
@@ -260,14 +262,22 @@ describe('defineEntity keeps the compiler strict', () => {
     });
 
     compilerOutput = `${result.stdout.toString()}${result.stderr.toString()}`;
-    errorsByProbe = Object.fromEntries(probeEntries.map(([name]) => [name, []]));
+    errorsByProbe = Object.fromEntries(
+      probeEntries.map(([name]) => {
+        return [name, []];
+      }),
+    );
 
     const lines = compilerOutput.split('\n');
 
     for (const line of lines) {
       const owner = probeEntries
-        .map(([name]) => name)
-        .find((name) => line.includes(`/${name}.probe.ts`));
+        .map(([name]) => {
+          return name;
+        })
+        .find((name) => {
+          return line.includes(`/${name}.probe.ts`);
+        });
 
       if (owner && line.includes('error TS')) {
         errorsByProbe[owner].push(line);

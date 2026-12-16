@@ -96,10 +96,13 @@ interface IAuditedTable {
   modifiedBy: { onUpdateFn?: () => unknown };
 }
 
-const stampCreatedBy = (opts: { table: IAuditedTable }): unknown =>
-  opts.table.createdBy.defaultFn?.();
-const stampModifiedBy = (opts: { table: IAuditedTable }): unknown =>
-  opts.table.modifiedBy.onUpdateFn?.();
+const stampCreatedBy = (opts: { table: IAuditedTable }): unknown => {
+  return opts.table.createdBy.defaultFn?.();
+};
+
+const stampModifiedBy = (opts: { table: IAuditedTable }): unknown => {
+  return opts.table.modifiedBy.onUpdateFn?.();
+};
 
 const TIERS: Array<{ name: string; anonymous: IAuditedTable; strict: IAuditedTable }> = [
   { name: 'postgres', anonymous: postgresAnonymousTable, strict: postgresStrictTable },
@@ -129,29 +132,51 @@ describe.each(TIERS)('the $name user-audit enricher - request context states', (
     expect(stampCreatedBy({ table: tier.anonymous })).toBeNull();
     expect(stampModifiedBy({ table: tier.anonymous })).toBeNull();
 
-    expect(() => stampCreatedBy({ table: tier.strict })).toThrow(NO_CONTEXT_MESSAGE);
-    expect(() => stampModifiedBy({ table: tier.strict })).toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampModifiedBy({ table: tier.strict });
+    }).toThrow(NO_CONTEXT_MESSAGE);
   });
 
   test('state 1 - a resolver that finds no context reads the same way', () => {
-    RequestContextRegistry.setResolver({ resolver: () => undefined });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return undefined;
+      },
+    });
 
     expect(stampCreatedBy({ table: tier.anonymous })).toBeNull();
-    expect(() => stampCreatedBy({ table: tier.strict })).toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).toThrow(NO_CONTEXT_MESSAGE);
   });
 
   test('state 2 - a context with no user is its own state, with its own error', () => {
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({}) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({});
+      },
+    });
 
     expect(stampCreatedBy({ table: tier.anonymous })).toBeNull();
     expect(stampModifiedBy({ table: tier.anonymous })).toBeNull();
 
-    expect(() => stampCreatedBy({ table: tier.strict })).toThrow(NO_USER_MESSAGE);
-    expect(() => stampCreatedBy({ table: tier.strict })).not.toThrow(NO_CONTEXT_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).toThrow(NO_USER_MESSAGE);
+    expect(() => {
+      return stampCreatedBy({ table: tier.strict });
+    }).not.toThrow(NO_CONTEXT_MESSAGE);
   });
 
   test('state 3 - a context with a user stamps that user, whatever allowAnonymous says', () => {
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({ userId: 42 }) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({ userId: 42 });
+      },
+    });
 
     expect(stampCreatedBy({ table: tier.anonymous })).toBe(42);
     expect(stampModifiedBy({ table: tier.anonymous })).toBe(42);
@@ -314,7 +339,9 @@ const ROUTE_TIERS: IRouteTier[] = [
       return {
         repository,
         router,
-        close: () => dataSource.endDriver(),
+        close: () => {
+          return dataSource.endDriver();
+        },
       };
     },
   },
@@ -342,7 +369,9 @@ const ROUTE_TIERS: IRouteTier[] = [
       return {
         repository,
         router,
-        close: async () => client.close(),
+        close: async () => {
+          return client.close();
+        },
       };
     },
   },
@@ -369,7 +398,11 @@ describe.each(ROUTE_TIERS)('a generated CRUD route on $name stamps the signed-in
   });
 
   const signIn = (opts: { userId: number }) => {
-    RequestContextRegistry.setResolver({ resolver: () => buildContext({ userId: opts.userId }) });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return buildContext({ userId: opts.userId });
+      },
+    });
   };
 
   const request = (opts: { method: string; path: string; body: object }): Promise<Response> => {
@@ -577,7 +610,11 @@ describe('the user an audit column can hold', () => {
     const context = new Context(new Request('http://localhost/'));
     // A request carries whatever its authentication put there, typed or not.
     Reflect.apply(context.set, context, [Authentication.AUDIT_USER_ID, user]);
-    RequestContextRegistry.setResolver({ resolver: () => context });
+    RequestContextRegistry.setResolver({
+      resolver: () => {
+        return context;
+      },
+    });
   };
 
   for (const tier of TIERS) {
@@ -590,12 +627,12 @@ describe('the user an audit column can hold', () => {
 
       for (const user of [1.5, Number.NaN, Infinity]) {
         requestOf(user);
-        expect(() =>
-          AuditUserResolver.resolveAuditUserText({
+        expect(() => {
+          return AuditUserResolver.resolveAuditUserText({
             columnField: 'createdBy',
             allowAnonymous: true,
-          }),
-        ).toThrow(/audit user/);
+          });
+        }).toThrow(/audit user/);
       }
 
       const refused = [
@@ -614,7 +651,9 @@ describe('the user an audit column can hold', () => {
 
       for (const user of refused) {
         requestOf(user);
-        expect(() => stampCreatedBy({ table: tier.anonymous })).toThrow(/audit user/);
+        expect(() => {
+          return stampCreatedBy({ table: tier.anonymous });
+        }).toThrow(/audit user/);
       }
     });
   }

@@ -50,7 +50,9 @@ class FakeTypesenseConnector {
 }
 
 /** FakeTypesenseConnector implements only the methods these tests exercise; TypesenseConnector is a concrete class with a private `client` field, so no fake is structurally assignable to it - this is the single boundary cast every fake-connector injection in this file funnels through. */
-const asTypesenseConnector = (fake: FakeTypesenseConnector): TypesenseConnector => fake as any;
+const asTypesenseConnector = (fake: FakeTypesenseConnector): TypesenseConnector => {
+  return fake as any;
+};
 
 // Prefixed, and every fixture datasource name in this package must stay unique: the registry keys
 // `datasources` also under a string equal to the CLASS NAME, and the whole suite shares one realm-anchored
@@ -145,8 +147,12 @@ describe('TypesenseDataSource', () => {
       config: { nodes: [{ host: 'localhost', port: 8108 }], apiKey: 'xyz' },
     });
 
-    expect(() => ds.getConnector()).toThrow(/\[TypesenseDataSource\] Connector not initialized/);
-    expect(() => ds.getConnector()).toThrow(/Name: no-connector-ds \| Call configure\(\) first/);
+    expect(() => {
+      return ds.getConnector();
+    }).toThrow(/\[TypesenseDataSource\] Connector not initialized/);
+    expect(() => {
+      return ds.getConnector();
+    }).toThrow(/Name: no-connector-ds \| Call configure\(\) first/);
   });
 
   test('autoProvision: false skips ensureCollection entirely', async () => {

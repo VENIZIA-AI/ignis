@@ -22,7 +22,9 @@ const responseWith = (opts: {
   const { count, found, cutoff, timeMs } = opts;
   const response: Record<string, unknown> = {
     found: found ?? count,
-    hits: Array.from({ length: count }, (_unused, index) => ({ document: { id: String(index) } })),
+    hits: Array.from({ length: count }, (_unused, index) => {
+      return { document: { id: String(index) } };
+    }),
   };
 
   response['out_of'] = found ?? count;
@@ -39,7 +41,9 @@ const responseWith = (opts: {
 };
 
 const entriesOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
-  const call = fake.calls.find((entry) => entry.op === 'multiSearch.perform');
+  const call = fake.calls.find((entry) => {
+    return entry.op === 'multiSearch.perform';
+  });
 
   return ((call?.args[0] as { searches?: Record<string, unknown>[] })?.searches ?? []) as Record<
     string,
@@ -47,8 +51,11 @@ const entriesOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
   >[];
 };
 
-const callCount = (fake: { calls: Array<{ op: string }> }) =>
-  fake.calls.filter((call) => call.op === 'multiSearch.perform').length;
+const callCount = (fake: { calls: Array<{ op: string }> }) => {
+  return fake.calls.filter((call) => {
+    return call.op === 'multiSearch.perform';
+  }).length;
+};
 
 describe('search() - one collection is the arity-1 case of the transport', () => {
   test('a page within the ceiling sends ONE entry and passes params through untouched', async () => {
@@ -66,10 +73,9 @@ describe('search() - one collection is the arity-1 case of the transport', () =>
 
     // uuid-shaped on purpose: this is the authorization-scope filter that broke the GET path, and
     // a uuid costs ~39 characters once quoted and comma-joined, so 120 of them clear 4000.
-    const ids = Array.from(
-      { length: 120 },
-      (_unused, index) => `\`3f2504e0-4f89-11d3-9a0c-${String(index).padStart(12, '0')}\``,
-    ).join(',');
+    const ids = Array.from({ length: 120 }, (_unused, index) => {
+      return `\`3f2504e0-4f89-11d3-9a0c-${String(index).padStart(12, '0')}\``;
+    }).join(',');
 
     await helper.search({
       collection: 'products',
@@ -88,7 +94,11 @@ describe('search() - window splitting', () => {
     await helper.search({ collection: 'products', params: { q: '*', ['per_page']: 600 } });
 
     expect(callCount(fake)).toBe(1);
-    expect(entriesOf(fake).map((entry) => [entry['offset'], entry['limit']])).toEqual([
+    expect(
+      entriesOf(fake).map((entry) => {
+        return [entry['offset'], entry['limit']];
+      }),
+    ).toEqual([
       [0, 250],
       [250, 250],
       [500, 100],
@@ -115,7 +125,11 @@ describe('search() - window splitting', () => {
 
     await helper.search({ collection: 'products', params: { q: '*', offset: 1000, limit: 400 } });
 
-    expect(entriesOf(fake).map((entry) => entry['offset'])).toEqual([1000, 1250]);
+    expect(
+      entriesOf(fake).map((entry) => {
+        return entry['offset'];
+      }),
+    ).toEqual([1000, 1250]);
   });
 
   test('hits from every window are concatenated in order', async () => {

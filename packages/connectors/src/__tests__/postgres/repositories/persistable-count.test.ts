@@ -24,7 +24,11 @@ class PersistableCountFixtureEntity extends BasePostgresEntity {
 /** `resolveConnector()` falls back to `dataSource.getConnector()` when no transaction is passed. */
 const buildRepository = (opts: { result: unknown }) => {
   const connector = buildFakeConnector({ result: opts.result });
-  const dataSource = new StubDataSource({ connector: () => connector });
+  const dataSource = new StubDataSource({
+    connector: () => {
+      return connector;
+    },
+  });
 
   return new PersistableRepository(dataSource, {
     entityClass: PersistableCountFixtureEntity,

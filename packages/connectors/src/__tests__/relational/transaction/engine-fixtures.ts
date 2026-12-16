@@ -42,8 +42,9 @@ export class RecordingDriver<TConnector> implements IRelationalDriver<TConnector
   }
 
   countEndStatements(): number {
-    return this.statements.filter((statement) => TransactionEndStatements.isValid(statement))
-      .length;
+    return this.statements.filter((statement) => {
+      return TransactionEndStatements.isValid(statement);
+    }).length;
   }
 
   createConnector(opts: { schema: TAnyDataSourceSchema }): TConnector {
@@ -68,7 +69,9 @@ export class RecordingDriver<TConnector> implements IRelationalDriver<TConnector
         return connection.execute(executeOpts);
       },
 
-      query: <R>(queryOpts: { statement: string }) => connection.query<R>(queryOpts),
+      query: <R>(queryOpts: { statement: string }) => {
+        return connection.query<R>(queryOpts);
+      },
 
       release: (releaseOpts?: { destroy?: boolean }) => {
         this.releases.push({ isDestroyed: releaseOpts?.destroy === true });
@@ -212,7 +215,9 @@ export const buildRealHandleProbe = (opts: {
 
       return {
         transaction,
-        countEndStatements: () => dataSource.recorder.countEndStatements(),
+        countEndStatements: () => {
+          return dataSource.recorder.countEndStatements();
+        },
       };
     },
   };

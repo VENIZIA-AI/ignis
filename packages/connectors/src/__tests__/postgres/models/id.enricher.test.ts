@@ -23,7 +23,12 @@ describe('PostgresIdEnricher.generateColumnDefs - string ids', () => {
     const table = pgTable(
       'id_enricher_custom',
       PostgresIdEnricher.generateColumnDefs({
-        id: { dataType: 'string', generator: () => 'custom-id' },
+        id: {
+          dataType: 'string',
+          generator: () => {
+            return 'custom-id';
+          },
+        },
       }),
     );
 

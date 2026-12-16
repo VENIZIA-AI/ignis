@@ -9,8 +9,9 @@ const table = pgTable('articles', {
 });
 
 /** A named member of a chunk the fragment carries, or `undefined` for a chunk that is not an object (a bare parameter value). */
-const readMember = (chunk: unknown, name: string): unknown =>
-  typeof chunk === 'object' && chunk !== null ? Reflect.get(chunk, name) : undefined;
+const readMember = (chunk: unknown, name: string): unknown => {
+  return typeof chunk === 'object' && chunk !== null ? Reflect.get(chunk, name) : undefined;
+};
 
 /** Renders a Drizzle SQL fragment into `{ sql, params }` exactly as the driver would receive it. */
 const render = (fragment: unknown): { sql: string; params: unknown[] } => {

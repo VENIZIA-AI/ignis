@@ -8,14 +8,17 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 const dialect = new PgDialect();
 
 /** Renders a captured statement exactly as the driver would send it, params separated from text. */
-const compile = (statement: SQL) => dialect.sqlToQuery(statement);
+const compile = (statement: SQL) => {
+  return dialect.sqlToQuery(statement);
+};
 
 /** The members the fake transaction carries, stated as a guard so it can be handed over as one. */
-const isTransaction = (value: unknown): value is IDatabaseTransaction =>
-  DuckTypingUtility.hasMembers({
+const isTransaction = (value: unknown): value is IDatabaseTransaction => {
+  return DuckTypingUtility.hasMembers({
     value,
     members: { isolationLevel: 'string', commit: 'function', rollback: 'function' },
   });
+};
 
 const buildTransaction = () => {
   const executed: SQL[] = [];
@@ -30,8 +33,12 @@ const buildTransaction = () => {
         return undefined;
       },
     },
-    commit: async () => undefined,
-    rollback: async () => undefined,
+    commit: async () => {
+      return undefined;
+    },
+    rollback: async () => {
+      return undefined;
+    },
   };
 
   if (!isTransaction(transaction)) {

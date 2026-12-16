@@ -81,12 +81,16 @@ class AuthRepository extends HttpRepository {
   transformed() {
     return this.execute({
       paths: ['auth', 'count'],
-      schema: z.object({ n: z.string() }).transform((value) => Number(value.n)),
+      schema: z.object({ n: z.string() }).transform((value) => {
+        return Number(value.n);
+      }),
     });
   }
 }
 
-const repository = () => new AuthRepository();
+const repository = () => {
+  return new AuthRepository();
+};
 
 describe('HttpRepository.execute', () => {
   test('a call with a schema returns the parsed data, typed by the schema', async () => {

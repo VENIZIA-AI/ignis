@@ -239,7 +239,11 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   private toConflictTarget(opts: { columns: AnyColumn[] }): SQLiteColumn[] {
     const { columns } = opts;
 
-    if (!columns.every((column): column is SQLiteColumn => is(column, SQLiteColumn))) {
+    if (
+      !columns.every((column): column is SQLiteColumn => {
+        return is(column, SQLiteColumn);
+      })
+    ) {
       throw getError({
         message: '[insert] Invalid conflict target | every target column must be a SQLite column',
       });

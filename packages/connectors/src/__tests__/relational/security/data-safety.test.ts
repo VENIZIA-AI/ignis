@@ -53,13 +53,34 @@ const buildRecordingConnector = () => {
   } = {};
 
   const chain: Record<string, unknown> = {};
-  chain.from = () => chain;
-  chain.$dynamic = () => chain;
-  chain.where = () => chain;
-  chain.orderBy = () => chain;
-  chain.limit = () => chain;
-  chain.offset = () => chain;
-  chain.values = () => chain;
+
+  chain.from = () => {
+    return chain;
+  };
+
+  chain.$dynamic = () => {
+    return chain;
+  };
+
+  chain.where = () => {
+    return chain;
+  };
+
+  chain.orderBy = () => {
+    return chain;
+  };
+
+  chain.limit = () => {
+    return chain;
+  };
+
+  chain.offset = () => {
+    return chain;
+  };
+
+  chain.values = () => {
+    return chain;
+  };
 
   chain.set = (payload: Record<string, unknown>) => {
     captured.setPayload = payload;
@@ -75,7 +96,9 @@ const buildRecordingConnector = () => {
 
   // Every non-`returning()` terminal resolves to an empty row set; no test here takes the
   // `shouldReturn: false` branch that would read a driver result instead.
-  chain.then = (resolve: (value: unknown) => void) => resolve([]);
+  chain.then = (resolve: (value: unknown) => void) => {
+    return resolve([]);
+  };
 
   return {
     trail,
@@ -102,12 +125,16 @@ const buildRecordingConnector = () => {
 
         return chain;
       },
-      $count: async () => 0,
+      $count: async () => {
+        return 0;
+      },
     },
   };
 };
 
-const buildDataSource = (connector: unknown) => new StubDataSource({ connector });
+const buildDataSource = (connector: unknown) => {
+  return new StubDataSource({ connector });
+};
 
 const defined = <T>(value: T | undefined, label: string): T => {
   if (value === undefined) {

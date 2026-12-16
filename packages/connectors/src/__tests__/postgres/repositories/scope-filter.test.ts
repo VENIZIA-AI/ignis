@@ -41,7 +41,9 @@ let denyTenant: TNullable<string> = 'tenant-a';
   type: 'entity',
   settings: {
     access: {
-      resolve: () => (denyTenant == null ? denyTenant : { tenantId: denyTenant }),
+      resolve: () => {
+        return denyTenant == null ? denyTenant : { tenantId: denyTenant };
+      },
     },
   },
 })
@@ -56,7 +58,9 @@ let allowTenant: TNullable<string> = null;
   type: 'entity',
   settings: {
     access: {
-      resolve: () => (allowTenant === null ? allowTenant : { tenantId: allowTenant }),
+      resolve: () => {
+        return allowTenant === null ? allowTenant : { tenantId: allowTenant };
+      },
       onMissing: ScopeFilterMissingBehaviors.ALLOW,
     },
   },
@@ -86,7 +90,11 @@ class ThrowingScopeEntity extends BaseRelationalEntity<typeof scopeFilterUnitTab
   name: 'scope_filter_unit_ScopedWithDefaultFilterEntity',
   type: 'entity',
   settings: {
-    access: { resolve: () => ({ tenantId: 'tenant-a' }) },
+    access: {
+      resolve: () => {
+        return { tenantId: 'tenant-a' };
+      },
+    },
     query: { filter: { where: { name: { neq: 'archived' } } } },
   },
 })
@@ -111,10 +119,13 @@ class DefaultFilterOnlyEntity extends BaseRelationalEntity<typeof scopeFilterUni
   static override schema = scopeFilterUnitTable;
 }
 
-const buildRepository = (entityClass: TClass<BaseRelationalEntity<typeof scopeFilterUnitTable>>) =>
-  new DefaultRelationalRepository<typeof scopeFilterUnitTable>(new StubDataSource(), {
+const buildRepository = (
+  entityClass: TClass<BaseRelationalEntity<typeof scopeFilterUnitTable>>,
+) => {
+  return new DefaultRelationalRepository<typeof scopeFilterUnitTable>(new StubDataSource(), {
     entityClass,
   });
+};
 
 describe('applyScopeFilter - AND-composed into every call, never removable by shouldSkipDefaultFilter', () => {
   test('the resolved scope is AND-composed with the caller filter', () => {
@@ -188,7 +199,9 @@ describe('applyScopeFilter - AND-composed into every call, never removable by sh
   test('a throwing resolver propagates instead of silently un-scoping the query', () => {
     const repository = buildRepository(ThrowingScopeEntity);
 
-    expect(() => repository.applyDefaultFilter({ userFilter: {} })).toThrow(ScopeResolutionError);
+    expect(() => {
+      return repository.applyDefaultFilter({ userFilter: {} });
+    }).toThrow(ScopeResolutionError);
   });
 
   test('the framework-internal escape hatch is not reachable through shouldSkipDefaultFilter', () => {

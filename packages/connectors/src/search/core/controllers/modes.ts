@@ -32,7 +32,9 @@ export class SearchModeAllowlist {
     const resolved: TSearchFriendlyMode[] = [];
 
     for (const name of allow) {
-      const mode = SearchModeAllowlist.DEFAULTS.find((candidate) => candidate === name);
+      const mode = SearchModeAllowlist.DEFAULTS.find((candidate) => {
+        return candidate === name;
+      });
 
       if (mode === undefined) {
         throw getError({

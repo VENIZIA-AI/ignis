@@ -231,7 +231,9 @@ export abstract class AbstractSearchController<
     const rs = await this.measure({
       scope: 'multiSearch',
       args: input,
-      task: () => this.repository.multiSearch(input),
+      task: () => {
+        return this.repository.multiSearch(input);
+      },
     });
 
     return context.json(rs, HTTP.ResultCodes.RS_2.Ok);

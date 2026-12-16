@@ -110,7 +110,9 @@ export class ReadableRelationalRepository<
 
     return {
       ...judge,
-      filterRefusal: (opts) => merge(opts.filter).error,
+      filterRefusal: (opts) => {
+        return merge(opts.filter).error;
+      },
       readOrder: (opts) => {
         const { merged } = merge(opts.filter);
         const isCoreAPI = merged !== undefined && this.canUseCoreAPI(merged);
@@ -232,13 +234,16 @@ export class ReadableRelationalRepository<
 
     const { columns: requested, where, orderBy, limit, offset } = query;
     const { extras } = query;
-    const virtuals = Object.entries(extras ?? {}).filter(([, node]) =>
-      VirtualColumns.find({ node }),
-    );
+    const virtuals = Object.entries(extras ?? {}).filter(([, node]) => {
+      return VirtualColumns.find({ node });
+    });
     const refused = [
       where && !is(where, SQL) && 'where',
       orderBy != null &&
-        (!Array.isArray(orderBy) || orderBy.some((entry) => typeof entry === 'function')) &&
+        (!Array.isArray(orderBy) ||
+          orderBy.some((entry) => {
+            return typeof entry === 'function';
+          })) &&
         'orderBy',
       extras &&
         (typeof extras === 'function' || virtuals.length < Object.keys(extras).length) &&
@@ -254,15 +259,27 @@ export class ReadableRelationalRepository<
 
     const table = getTableColumns(this.entity.schema);
     const visible = this.getVisibleProperties() ?? table;
-    const listed = Object.entries(requested ?? {}).filter(
-      ([name, value]) => value !== undefined && Object.hasOwn(table, name),
+    const listed = Object.entries(requested ?? {}).filter(([name, value]) => {
+      return value !== undefined && Object.hasOwn(table, name);
+    });
+    const included = listed
+      .filter(([, value]) => {
+        return value === true;
+      })
+      .map(([name]) => {
+        return name;
+      });
+    const excluded = new Set(
+      listed.map(([name]) => {
+        return name;
+      }),
     );
-    const included = listed.filter(([, value]) => value === true).map(([name]) => name);
-    const excluded = new Set(listed.map(([name]) => name));
     const remaining =
       requested && excluded.size === 0
         ? []
-        : Object.keys(visible).filter((name) => !excluded.has(name));
+        : Object.keys(visible).filter((name) => {
+            return !excluded.has(name);
+          });
     const names = included.length > 0 ? included : remaining;
 
     if (names.length === 0 && virtuals.length === 0) {
@@ -270,7 +287,11 @@ export class ReadableRelationalRepository<
     }
 
     const columns = {
-      ...Object.fromEntries(names.map((name) => [name, table[name]])),
+      ...Object.fromEntries(
+        names.map((name) => {
+          return [name, table[name]];
+        }),
+      ),
       ...Object.fromEntries(virtuals),
     };
 
@@ -364,8 +385,9 @@ export class ReadableRelationalRepository<
     // `mergedFilter.where` already carries the row scope; `count()` re-applies it (a harmless
     // AND-composed repeat, since `count()` stays a public override point read-retry/range test
     // doubles rely on stubbing entirely).
-    const countPromise = () =>
-      this.count({ where: mergedFilter.where ?? {}, options: effectiveOptions });
+    const countPromise = () => {
+      return this.count({ where: mergedFilter.where ?? {}, options: effectiveOptions });
+    };
 
     let data: Array<TRow<DataObject, R, F>>;
     let total: number;
@@ -424,9 +446,9 @@ export class ReadableRelationalRepository<
   }): AsyncGenerator<Array<unknown>, void, undefined> {
     const { filter = {}, options } = opts;
     const scope = `[${this.constructor.name}][findEvery]`;
-    const refused = (['order', 'limit', 'skip', 'offset', 'include'] as const).filter(
-      (key) => filter[key] !== undefined,
-    );
+    const refused = (['order', 'limit', 'skip', 'offset', 'include'] as const).filter((key) => {
+      return filter[key] !== undefined;
+    });
 
     if (refused.length > 0) {
       throw getError({
@@ -462,13 +484,16 @@ export class ReadableRelationalRepository<
     }
 
     const { where, fields } = filter;
-    const isColumn = (name: string): name is Extract<keyof DataObject, string> =>
-      Object.hasOwn(this.entity.schema, name);
+
+    const isColumn = (name: string): name is Extract<keyof DataObject, string> => {
+      return Object.hasOwn(this.entity.schema, name);
+    };
+
     const selected = Array.isArray(fields)
       ? fields
-      : Object.entries(fields ?? {}).flatMap(([name, isSelected]) =>
-          isSelected === true && isColumn(name) ? [name] : [],
-        );
+      : Object.entries(fields ?? {}).flatMap(([name, isSelected]) => {
+          return isSelected === true && isColumn(name) ? [name] : [];
+        });
     const isKeyAdded = selected.length > 0 && !selected.includes('id');
     let keyset: Pick<TWhere<DataObject>, 'id'> | undefined;
 
@@ -491,7 +516,9 @@ export class ReadableRelationalRepository<
       }
 
       yield isKeyAdded
-        ? page.map((row) => ObjectUtility.omit({ source: row, keys: ['id'] }))
+        ? page.map((row) => {
+            return ObjectUtility.omit({ source: row, keys: ['id'] });
+          })
         : page;
 
       if (page.length < pageSize) {
@@ -530,11 +557,13 @@ export class ReadableRelationalRepository<
 
     const { filter, options } = opts;
     const defaults = options?.shouldSkipDefaultFilter ? undefined : this.getDefaultFilter();
-    const applyDefaults = () =>
-      this.applyDefaultFilter({
+
+    const applyDefaults = () => {
+      return this.applyDefaultFilter({
         userFilter: filter,
         shouldSkipDefaultFilter: options?.shouldSkipDefaultFilter,
       });
+    };
 
     // A default `fields` or `include` chooses the API, as in `find`. A locked read is chosen by the caller's own filter: only the Core API can lock.
     const isShapedByDefault =

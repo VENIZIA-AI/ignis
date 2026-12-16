@@ -24,8 +24,8 @@ class ModesAllowProductRepository extends DefaultSearchRepository<TProductDocume
 
 let sequence = 0;
 
-const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
-  router.onError((error, context) => {
+const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) => {
+  return router.onError((error, context) => {
     const { statusCode, status, name } = error as {
       statusCode?: number;
       status?: number;
@@ -37,6 +37,7 @@ const answerErrors = (router: Pick<OpenAPIHono, 'onError'>) =>
       (statusCode ?? status ?? (name === 'ZodError' ? 400 : 500)) as never,
     );
   });
+};
 
 const mount = async (opts: { modes?: unknown }) => {
   sequence += 1;
@@ -89,10 +90,11 @@ const post = async (opts: {
   return response.status;
 };
 
-const documentText = (router: Awaited<ReturnType<typeof mount>>['router']) =>
-  JSON.stringify(
+const documentText = (router: Awaited<ReturnType<typeof mount>>['router']) => {
+  return JSON.stringify(
     router.getOpenAPIDocument({ openapi: '3.0.0', info: { title: 't', version: '1' } }).paths,
   );
+};
 
 const DESCRIPTIONS = {
   keyword: 'Keyword full-text search',
@@ -184,28 +186,29 @@ describe('modes.allow is checked when the controller is built', () => {
     ['an unknown name', ['fuzzy'], 'cannot allow'],
     ['something that is not a list', 'keyword', 'non-empty list'],
   ])('%s is refused', (_name, allow, message) => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: ModesAllowProductRepository,
         routes: { search: { use: true } },
         authenticate: { skip: true },
         modes: { allow } as never,
-      }),
-    ).toThrow(message);
+      });
+    }).toThrow(message);
   });
 });
 
 describe('modes.allow is typed from the mode names', () => {
   test('a typo does not compile', () => {
     // Never called: the type error is the test.
-    const typo = () =>
-      SearchControllerFactory.build({
+    const typo = () => {
+      return SearchControllerFactory.build({
         repository: ModesAllowProductRepository,
         routes: { search: { use: true } },
         authenticate: { skip: true },
         // @ts-expect-error 'keywords' is not a mode name
         modes: { allow: ['keywords'] },
       });
+    };
 
     expect(typeof typo).toBe('function');
   });

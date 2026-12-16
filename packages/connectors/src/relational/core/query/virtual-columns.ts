@@ -62,7 +62,9 @@ export class VirtualColumns {
       virtual: opts.virtual,
       table: opts.table,
       relations: Array.isArray(declared)
-        ? declared.map((relation) => String(Reflect.get(Object(relation), 'name')))
+        ? declared.map((relation) => {
+            return String(Reflect.get(Object(relation), 'name'));
+          })
         : [],
     });
     VirtualColumns.checked.add(opts.virtual);
@@ -146,22 +148,26 @@ export class VirtualColumns {
     table: Table;
   }): TDrizzleQueryOptions {
     const { query, virtual, hidden, table } = opts;
-    const named = Object.keys(query.columns ?? {}).filter(
-      (key) => virtual && Object.hasOwn(virtual, key),
-    );
+    const named = Object.keys(query.columns ?? {}).filter((key) => {
+      return virtual && Object.hasOwn(virtual, key);
+    });
 
     if (!virtual || named.length === 0) {
       return query;
     }
 
     const columns = Object.fromEntries(
-      Object.entries(query.columns ?? {}).filter(([key]) => !named.includes(key)),
+      Object.entries(query.columns ?? {}).filter(([key]) => {
+        return !named.includes(key);
+      }),
     );
     const { extras } = query;
     const kept = extras ?? {};
     const own = getTableColumns(table);
     const built = named
-      .filter((name) => query.columns?.[name] === true && !hidden.has(name))
+      .filter((name) => {
+        return query.columns?.[name] === true && !hidden.has(name);
+      })
       .map((name) => {
         const { type } = virtual[name];
         const expression = virtual[name].sql({ table: own });
@@ -186,10 +192,12 @@ export class VirtualColumns {
     mark: IVirtualMark;
   }): DriverValueDecoder<unknown, unknown> {
     const { engine, mark } = opts;
-    const unfit = () =>
-      refuse({
+
+    const unfit = () => {
+      return refuse({
         reason: `Virtual column '${mark.name}' of type '${mark.type}' came back as a value that does not fit it`,
       });
+    };
 
     return {
       mapFromDriverValue: (value: unknown) => {

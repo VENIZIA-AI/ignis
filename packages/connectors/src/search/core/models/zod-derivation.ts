@@ -66,8 +66,12 @@ export const buildShape = (
   opts: { shouldFillNullable: boolean },
 ): Record<string, z.ZodType> => {
   const entries = fields
-    .map((field) => [field.name, buildFieldSchema({ field, ...opts })] as const)
-    .filter((entry): entry is [string, z.ZodType] => entry[1] !== undefined);
+    .map((field) => {
+      return [field.name, buildFieldSchema({ field, ...opts })] as const;
+    })
+    .filter((entry): entry is [string, z.ZodType] => {
+      return entry[1] !== undefined;
+    });
 
   return Object.fromEntries(entries);
 };

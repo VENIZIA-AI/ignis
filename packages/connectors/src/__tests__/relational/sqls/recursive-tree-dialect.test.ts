@@ -15,26 +15,26 @@ const mysqlNodesTable = mysqlTable('tree_nodes', {
 
 describe('RecursiveTreeSql.walk - a table dialect that is neither Postgres nor SQLite is rejected', () => {
   test('a MySQL table throws naming the table, not a mismatched dialect emission', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSql.walk({
         name: 'walked',
         table: mysqlNodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 10,
-      }),
-    ).toThrow(/table/);
+      });
+    }).toThrow(/table/);
   });
 
   test('the error names the table', () => {
-    expect(() =>
-      RecursiveTreeSql.walk({
+    expect(() => {
+      return RecursiveTreeSql.walk({
         name: 'walked',
         table: mysqlNodesTable,
         rootId: 'root-1',
         direction: RecursiveTreeDirections.DOWN,
         maxDepth: 10,
-      }),
-    ).toThrow(/tree_nodes/);
+      });
+    }).toThrow(/tree_nodes/);
   });
 });

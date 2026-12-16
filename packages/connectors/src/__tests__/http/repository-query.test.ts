@@ -28,12 +28,13 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string }) => {
 
 type TRow = { id: string };
 
-const build = (opts?: { defaultLimit?: number; paths?: { count?: string } }) =>
-  new HttpRepository<TRow>({
+const build = (opts?: { defaultLimit?: number; paths?: { count?: string } }) => {
+  return new HttpRepository<TRow>({
     dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
+};
 
 describe('an extra query rides beside the filter', () => {
   test('find sends query params next to filter', async () => {
@@ -64,7 +65,11 @@ describe('an extra query rides beside the filter', () => {
     await repository.count({ where: { id: 'a' }, query: { scope: 's' } });
     await repository.existsWith({ where: { id: 'a' }, query: { scope: 's' } });
 
-    expect(calls.map((call) => call.url.searchParams.get('scope'))).toEqual(['s', 's', 's', 's']);
+    expect(
+      calls.map((call) => {
+        return call.url.searchParams.get('scope');
+      }),
+    ).toEqual(['s', 's', 's', 's']);
   });
 
   test('count on paths.count carries it beside where', async () => {
@@ -168,7 +173,11 @@ describe('a default limit is data on the repository', () => {
   });
 
   test('a limit that is not a positive integer is refused at construction', () => {
-    expect(() => build({ defaultLimit: 0 })).toThrow(/defaultLimit/);
-    expect(() => build({ defaultLimit: 1.5 })).toThrow(/defaultLimit/);
+    expect(() => {
+      return build({ defaultLimit: 0 });
+    }).toThrow(/defaultLimit/);
+    expect(() => {
+      return build({ defaultLimit: 1.5 });
+    }).toThrow(/defaultLimit/);
   });
 });

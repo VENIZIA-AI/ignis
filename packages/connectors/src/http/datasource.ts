@@ -128,7 +128,10 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     const isJson =
       value !== null &&
       typeof value === 'object' &&
-      (!Array.isArray(value) || value.some((entry) => entry !== null && typeof entry === 'object'));
+      (!Array.isArray(value) ||
+        value.some((entry) => {
+          return entry !== null && typeof entry === 'object';
+        }));
 
     try {
       return QueryStringUtility.toQueryString({
@@ -149,7 +152,9 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
     const url = UrlBuilder.join({ baseUrl: this.settings.baseUrl, paths, scope: this.name });
 
     const written = Object.entries(query ?? {})
-      .map(([key, value]) => this.writeQueryParameter({ key, value }))
+      .map(([key, value]) => {
+        return this.writeQueryParameter({ key, value });
+      })
       .filter(Boolean)
       .join('&');
 
@@ -213,7 +218,9 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
             headers.delete(name);
           }
 
-          built.forEach((value, name) => headers.set(name, value));
+          built.forEach((value, name) => {
+            return headers.set(name, value);
+          });
         },
       },
     });
@@ -225,7 +232,9 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
         body: payload,
         signal,
         // Every status is an answer the data source reads itself; a 401 with a refresh hook throws once so the retry can see it.
-        acceptStatus: (status) => !onUnauthorized || status !== HTTP.ResultCodes.RS_4.Unauthorized,
+        acceptStatus: (status) => {
+          return !onUnauthorized || status !== HTTP.ResultCodes.RS_4.Unauthorized;
+        },
         retry: onUnauthorized
           ? {
               maxAttempts: 2,

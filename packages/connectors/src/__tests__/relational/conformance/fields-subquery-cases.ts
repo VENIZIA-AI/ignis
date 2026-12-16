@@ -94,9 +94,9 @@ const idsOf = (rows: unknown) => {
     throw new Error('expected a list');
   }
 
-  return rows.map((row: unknown) =>
-    typeof row === 'object' && row !== null && 'id' in row ? row.id : undefined,
-  );
+  return rows.map((row: unknown) => {
+    return typeof row === 'object' && row !== null && 'id' in row ? row.id : undefined;
+  });
 };
 
 const expectIds = async (read: Promise<unknown>, expected: number[]) => {
@@ -105,8 +105,12 @@ const expectIds = async (read: Promise<unknown>, expected: number[]) => {
   expect(idsOf(rows)).toEqual(expected);
 };
 
-const dataOf = (ranged: unknown) =>
-  typeof ranged === 'object' && ranged !== null && 'data' in ranged ? ranged.data : undefined;
+const dataOf = (ranged: unknown) => {
+  return typeof ranged === 'object' && ranged !== null && 'data' in ranged
+    ? ranged.data
+    : undefined;
+};
+
 const order = ['id ASC'];
 
 /** Every base read, with and without `fields`, against the hand-worked ids. */
@@ -121,20 +125,37 @@ const expectReads = async (opts: {
   await expectIds(repository.find({ filter }), expected);
   await expectRead(
     repository.find({ filter: { ...filter, fields: ['id'] } }),
-    expected.map((id) => ({ id })),
+    expected.map((id) => {
+      return { id };
+    }),
   );
 
   const ranged = await repository.find({
     filter: { ...filter, fields: ['id'] },
     options: { shouldQueryRange: true },
   });
-  expect(dataOf(ranged)).toStrictEqual(expected.map((id) => ({ id })));
+  expect(dataOf(ranged)).toStrictEqual(
+    expected.map((id) => {
+      return { id };
+    }),
+  );
 
   const retried = await repository.find({
     filter: { ...filter, fields: ['id'] },
-    options: { retry: { maxAttempts: 1, until: () => true } },
+    options: {
+      retry: {
+        maxAttempts: 1,
+        until: () => {
+          return true;
+        },
+      },
+    },
   });
-  expect(retried).toStrictEqual(expected.map((id) => ({ id })));
+  expect(retried).toStrictEqual(
+    expected.map((id) => {
+      return { id };
+    }),
+  );
 
   const first = expected.length > 0 ? { id: expected[0] } : null;
   await expectRead(repository.findOne({ filter: { ...filter, fields: ['id'] } }), first);
@@ -153,10 +174,18 @@ const expectReads = async (opts: {
     filter: { ...(where && { where }), fields: ['id'] },
     pageSize: 2,
   })) {
-    paged.push(...idsOf(page).map((id) => ({ id })));
+    paged.push(
+      ...idsOf(page).map((id) => {
+        return { id };
+      }),
+    );
   }
 
-  expect(paged).toStrictEqual(expected.map((id) => ({ id })));
+  expect(paged).toStrictEqual(
+    expected.map((id) => {
+      return { id };
+    }),
+  );
 };
 
 export const defineFieldsSubqueryCases = (context: () => ISubqueryContext) => {

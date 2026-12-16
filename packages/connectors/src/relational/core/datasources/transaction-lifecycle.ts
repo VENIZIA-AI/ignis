@@ -70,8 +70,13 @@ export abstract class TransactionLifecycle implements ITransaction {
   }
 
   // Own properties, not prototype methods, so a detached `transaction.commit` still works.
-  readonly commit = (): Promise<void> => this.end({ end: TransactionLifecycle.COMMIT });
-  readonly rollback = (): Promise<void> => this.end({ end: TransactionLifecycle.ROLLBACK });
+  readonly commit = (): Promise<void> => {
+    return this.end({ end: TransactionLifecycle.COMMIT });
+  };
+
+  readonly rollback = (): Promise<void> => {
+    return this.end({ end: TransactionLifecycle.ROLLBACK });
+  };
 
   /** Runs the end statement. Called at most once per transaction, after the state has left ACTIVE. */
   protected abstract executeEnd(opts: { end: ITransactionEnd }): Promise<unknown>;

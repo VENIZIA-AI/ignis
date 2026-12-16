@@ -87,14 +87,20 @@ interface INode {
 const MAX_ITEMS = 100;
 
 // A fault of the schema, the data or the engine is the server's (500); only the caller's own input is a 400.
-const refuse = (opts: { reason: string; isCallerInput?: boolean }) =>
-  refusal({
+const refuse = (opts: { reason: string; isCallerInput?: boolean }) => {
+  return refusal({
     statusCode: opts.isCallerInput ? HTTP.ResultCodes.RS_4.BadRequest : undefined,
     reason: `[IncludeStatement] ${opts.reason}`,
   });
-const isWrapper = (value: unknown): value is SQLWrapper =>
-  typeof value === 'object' && value !== null && 'getSQL' in value;
-const name = (opts: { value: string }) => sql.identifier(opts.value);
+};
+
+const isWrapper = (value: unknown): value is SQLWrapper => {
+  return typeof value === 'object' && value !== null && 'getSQL' in value;
+};
+
+const name = (opts: { value: string }) => {
+  return sql.identifier(opts.value);
+};
 
 /** A `Buffer` where there is one, as the drivers give; else the `Uint8Array` a browser driver gives. */
 const bytes = (opts: { hex: unknown }): Uint8Array => {
@@ -104,28 +110,57 @@ const bytes = (opts: { hex: unknown }): Uint8Array => {
     return Buffer.from(hex, 'hex');
   }
 
-  return Uint8Array.from({ length: hex.length / 2 }, (_, at) =>
-    Number.parseInt(hex.slice(at * 2, at * 2 + 2), 16),
-  );
+  return Uint8Array.from({ length: hex.length / 2 }, (_, at) => {
+    return Number.parseInt(hex.slice(at * 2, at * 2 + 2), 16);
+  });
 };
 
 // PostgreSQL: a JSON number, boolean or string that reads back as the driver's own value goes as it is.
-const asIs: ICodec = { write: ({ reference }) => reference, read: ({ value }) => value };
+const asIs: ICodec = {
+  write: ({ reference }) => {
+    return reference;
+  },
+  read: ({ value }) => {
+    return value;
+  },
+};
 // The type's own text, which is what the driver hands to the column's decoder.
 const asText: ICodec = {
-  write: ({ reference }) => sql`${reference}::text`,
-  read: ({ value }) => value,
+  write: ({ reference }) => {
+    return sql`${reference}::text`;
+  },
+  read: ({ value }) => {
+    return value;
+  },
 };
-const asFloat: ICodec = { write: asText.write, read: ({ value }) => Number(value) };
+const asFloat: ICodec = {
+  write: asText.write,
+  read: ({ value }) => {
+    return Number(value);
+  },
+};
 // Sent as text so that a JSON null (the text 'null') stays apart from a SQL NULL.
-const asJson: ICodec = { write: asText.write, read: ({ value }) => JSON.parse(String(value)) };
+const asJson: ICodec = {
+  write: asText.write,
+  read: ({ value }) => {
+    return JSON.parse(String(value));
+  },
+};
 const asBytes: ICodec = {
-  write: ({ reference }) => sql`encode(${reference}, 'hex')`,
-  read: ({ value }) => bytes({ hex: value }),
+  write: ({ reference }) => {
+    return sql`encode(${reference}, 'hex')`;
+  },
+  read: ({ value }) => {
+    return bytes({ hex: value });
+  },
 };
 
-const group = (opts: { codec: ICodec; types: string[] }) =>
-  opts.types.map((type): [string, ICodec] => [type, opts.codec]);
+const group = (opts: { codec: ICodec; types: string[] }) => {
+  return opts.types.map((type): [string, ICodec] => {
+    return [type, opts.codec];
+  });
+};
+
 /** By SQL type name, without length or precision, for built-in and custom columns alike. A type that is not listed is refused. */
 const POSTGRES = new Map<string, ICodec>([
   // The network types go as their JSON string: casting inet to text would add a netmask.
@@ -184,8 +219,9 @@ const ARRAY_ELEMENTS = ['PgInteger', 'PgSmallInt', 'PgBoolean', 'PgText', 'PgVar
 // SQLite types each value, not each column. Every string carries a one-letter tag: text, real, blob.
 // A negative zero reads as 0: no core SQLite function writes its sign.
 const sqliteValue: ICodec = {
-  write: ({ reference }) =>
-    sql`case typeof(${reference}) when 'text' then 't' || ${reference} when 'real' then 'r' || printf('%!.17g', ${reference}) when 'blob' then 'b' || hex(${reference}) else ${reference} end`,
+  write: ({ reference }) => {
+    return sql`case typeof(${reference}) when 'text' then 't' || ${reference} when 'real' then 'r' || printf('%!.17g', ${reference}) when 'blob' then 'b' || hex(${reference}) else ${reference} end`;
+  },
   read: ({ value }) => {
     if (typeof value === 'number' && !Number.isSafeInteger(value)) {
       // The driver refuses such an integer in a plain read too.
@@ -269,8 +305,9 @@ const virtualCodecOf = (opts: { engine: TRelationalDialect; mark: IVirtualMark }
 };
 
 // Drizzle's own select reads this column as text, so its decoder expects text.
-const selectOf = ({ column }: { column: Column }) =>
-  column.columnType === 'SQLiteNumericBigInt' ? sql`cast(${column} as text)` : undefined;
+const selectOf = ({ column }: { column: Column }) => {
+  return column.columnType === 'SQLiteNumericBigInt' ? sql`cast(${column} as text)` : undefined;
+};
 
 interface IOneParts {
   row: SQL;
@@ -284,19 +321,29 @@ interface IManyParts extends IOneParts {
 const DIALECTS = {
   postgres: {
     row: sql.raw('json_build_array'),
-    one: ({ row, from }: IOneParts) => sql`(select ${row} from ${from})`,
-    many: ({ row, from, order }: IManyParts) =>
-      sql`array_to_json(array(select ${row} from ${from}${order}))`,
+    one: ({ row, from }: IOneParts) => {
+      return sql`(select ${row} from ${from})`;
+    },
+    many: ({ row, from, order }: IManyParts) => {
+      return sql`array_to_json(array(select ${row} from ${from}${order}))`;
+    },
     // A relation's value leaves as text, so no JSON parser of the app reads it.
-    send: ({ value }: { value: SQL }) => sql`(${value})::text`,
+    send: ({ value }: { value: SQL }) => {
+      return sql`(${value})::text`;
+    },
   },
   sqlite: {
     row: sql.raw('json_array'),
     // json() again: a subquery's result is otherwise read as a string.
-    one: ({ row, from }: IOneParts) => sql`json((select ${row} from ${from}))`,
-    many: ({ row, from, order }: IManyParts) =>
-      sql`json((select json_group_array(${row}${order}) from ${from}))`,
-    send: ({ value }: { value: SQL }) => value,
+    one: ({ row, from }: IOneParts) => {
+      return sql`json((select ${row} from ${from}))`;
+    },
+    many: ({ row, from, order }: IManyParts) => {
+      return sql`json((select json_group_array(${row}${order}) from ${from}))`;
+    },
+    send: ({ value }: { value: SQL }) => {
+      return value;
+    },
   },
 };
 
@@ -327,17 +374,29 @@ const propertiesOf = (opts: { table: Table; requested: unknown }): string[] => {
     throw refuse({ reason: `'columns' must be an object` });
   }
 
-  const listed = Object.entries(requested).filter(
-    ([key, value]) => value !== undefined && all.includes(key),
-  );
+  const listed = Object.entries(requested).filter(([key, value]) => {
+    return value !== undefined && all.includes(key);
+  });
 
   if (listed.length === 0) {
     return [];
   }
 
-  const chosen = listed.filter(([, value]) => value === true).map(([key]) => key);
+  const chosen = listed
+    .filter(([, value]) => {
+      return value === true;
+    })
+    .map(([key]) => {
+      return key;
+    });
 
-  return chosen.length > 0 ? chosen : all.filter((key) => !listed.some(([other]) => other === key));
+  return chosen.length > 0
+    ? chosen
+    : all.filter((key) => {
+        return !listed.some(([other]) => {
+          return other === key;
+        });
+      });
 };
 
 interface INodeOptions {
@@ -354,10 +413,16 @@ interface INodeOptions {
 /** The order to repeat outside a level: only when every entry is a node IGNIS built on this table's own column. */
 const sortOf = (opts: { table: Table; orderBy: SQLWrapper[] }): IOrderRecord[] => {
   const own: unknown[] = Object.values(getTableColumns(opts.table));
-  const records = opts.orderBy.map((node) => OrderRecords.find({ node }));
+  const records = opts.orderBy.map((node) => {
+    return OrderRecords.find({ node });
+  });
 
-  return records.every((record) => record !== undefined && own.includes(record.column))
-    ? records.filter((record) => record !== undefined)
+  return records.every((record) => {
+    return record !== undefined && own.includes(record.column);
+  })
+    ? records.filter((record) => {
+        return record !== undefined;
+      })
     : [];
 };
 
@@ -382,14 +447,21 @@ const nodeOf = (opts: INodeOptions): INode => {
   const { extras } = config;
   const virtuals =
     extras && typeof extras !== 'function'
-      ? Object.entries(extras).map(([property, extra]) => ({
-          property,
-          extra,
-          mark: VirtualColumns.find({ node: extra }),
-        }))
+      ? Object.entries(extras).map(([property, extra]) => {
+          return {
+            property,
+            extra,
+            mark: VirtualColumns.find({ node: extra }),
+          };
+        })
       : [];
 
-  if ((extras && typeof extras === 'function') || virtuals.some(({ mark }) => !mark)) {
+  if (
+    (extras && typeof extras === 'function') ||
+    virtuals.some(({ mark }) => {
+      return !mark;
+    })
+  ) {
     throw refuse({ reason: 'Query keys that are not supported: extras' });
   }
 
@@ -434,8 +506,8 @@ const nodeOf = (opts: INodeOptions): INode => {
           select: build.engine === 'sqlite' ? selectOf({ column }) : undefined,
         };
       }),
-      ...virtuals.flatMap(({ property, extra, mark }) =>
-        mark && is(extra, SQL.Aliased)
+      ...virtuals.flatMap(({ property, extra, mark }) => {
+        return mark && is(extra, SQL.Aliased)
           ? [
               {
                 property,
@@ -446,8 +518,8 @@ const nodeOf = (opts: INodeOptions): INode => {
                   : extra.sql,
               },
             ]
-          : [],
-      ),
+          : [];
+      }),
     ],
     keys: [],
     sort,
@@ -499,11 +571,19 @@ const nodeOf = (opts: INodeOptions): INode => {
       throw refuse({ reason: `The key lists of relation '${property}' are empty or unequal` });
     }
 
-    const pairs = fields.map((field, index) => ({ field, reference: references[index] }));
-    const owns = ({ owner, column }: { owner: Table; column: Column }) =>
-      Object.values(getTableColumns(owner)).includes(column);
-    const isOwn = (pair: (typeof pairs)[number]) =>
-      owns({ owner: table, column: pair.field }) && owns({ owner: child, column: pair.reference });
+    const pairs = fields.map((field, index) => {
+      return { field, reference: references[index] };
+    });
+
+    const owns = ({ owner, column }: { owner: Table; column: Column }) => {
+      return Object.values(getTableColumns(owner)).includes(column);
+    };
+
+    const isOwn = (pair: (typeof pairs)[number]) => {
+      return (
+        owns({ owner: table, column: pair.field }) && owns({ owner: child, column: pair.reference })
+      );
+    };
 
     if (!pairs.every(isOwn)) {
       throw refuse({ reason: `The keys of relation '${property}' belong to another table object` });
@@ -553,18 +633,15 @@ const nodeOf = (opts: INodeOptions): INode => {
 const readOf = (opts: { node: INode; keys: SQL[]; isOne: boolean }): SQL => {
   const { node, keys, isOne } = opts;
   const selected = [
-    ...node.columns.map(
-      (item, index) =>
-        sql`${item.select ?? item.column} as ${name({ value: `${RESERVED_PREFIX}c${node.id}_${index}` })}`,
-    ),
-    ...node.keys.map(
-      (column, index) =>
-        sql`${column} as ${name({ value: `${RESERVED_PREFIX}k${node.id}_${index}` })}`,
-    ),
-    ...node.sort.map(
-      ({ expression }, index) =>
-        sql`${expression} as ${name({ value: `${RESERVED_PREFIX}o${node.id}_${index}` })}`,
-    ),
+    ...node.columns.map((item, index) => {
+      return sql`${item.select ?? item.column} as ${name({ value: `${RESERVED_PREFIX}c${node.id}_${index}` })}`;
+    }),
+    ...node.keys.map((column, index) => {
+      return sql`${column} as ${name({ value: `${RESERVED_PREFIX}k${node.id}_${index}` })}`;
+    }),
+    ...node.sort.map(({ expression }, index) => {
+      return sql`${expression} as ${name({ value: `${RESERVED_PREFIX}o${node.id}_${index}` })}`;
+    }),
   ];
   // Each condition has its own brackets, and a newline ends a trailing line comment.
   const conditions = [...keys, ...(node.where ? [sql`(${node.where}\n)`] : [])];
@@ -578,7 +655,9 @@ const readOf = (opts: { node: INode; keys: SQL[]; isOne: boolean }): SQL => {
   if (node.orderBy.length > 0) {
     parts.push(
       sql` order by ${sql.join(
-        node.orderBy.map((entry) => sql`${entry}\n`),
+        node.orderBy.map((entry) => {
+          return sql`${entry}\n`;
+        }),
         sql`, `,
       )}`,
     );
@@ -603,12 +682,15 @@ const ownOf = (opts: { node: INode; suffix: string; index: number }) => {
   return sql`${alias}.${column}`;
 };
 
-const orderOf = ({ node }: { node: INode }): SQL[] =>
-  node.sort.map(
-    ({ direction }, index) => sql`${ownOf({ node, suffix: 'o', index })} ${sql.raw(direction)}`,
-  );
-const fromOf = (opts: { node: INode; keys: SQL[]; isOne: boolean }) =>
-  sql`(${readOf(opts)}) as ${name({ value: `${RESERVED_PREFIX}a${opts.node.id}` })}`;
+const orderOf = ({ node }: { node: INode }): SQL[] => {
+  return node.sort.map(({ direction }, index) => {
+    return sql`${ownOf({ node, suffix: 'o', index })} ${sql.raw(direction)}`;
+  });
+};
+
+const fromOf = (opts: { node: INode; keys: SQL[]; isOne: boolean }) => {
+  return sql`(${readOf(opts)}) as ${name({ value: `${RESERVED_PREFIX}a${opts.node.id}` })}`;
+};
 
 /** The JSON of one relation of a level's row. */
 const relationOf = (opts: {
@@ -618,10 +700,9 @@ const relationOf = (opts: {
 }): SQL => {
   const { engine, node, child } = opts;
   const dialect = DIALECTS[engine];
-  const keys = child.pairs.map(
-    (pair) =>
-      sql`(${pair.reference} = ${ownOf({ node, suffix: 'k', index: node.keys.indexOf(pair.field) })})`,
-  );
+  const keys = child.pairs.map((pair) => {
+    return sql`(${pair.reference} = ${ownOf({ node, suffix: 'k', index: node.keys.indexOf(pair.field) })})`;
+  });
   const plain = fromOf({ node: child.node, keys, isOne: child.isOne });
   const order = orderOf({ node: child.node });
   const alias = name({ value: `${RESERVED_PREFIX}a${child.node.id}` });
@@ -631,12 +712,14 @@ const relationOf = (opts: {
   const from = ranked
     ? sql`(select ${alias}.*, row_number() over (order by ${sql.join(order, sql`, `)}) as ${rank} from ${plain}) as ${alias}`
     : plain;
-  const items = child.node.columns.map((item, index) =>
-    (item.codec ?? asIs).write({ reference: ownOf({ node: child.node, suffix: 'c', index }) }),
-  );
-  const relations = child.node.children.map((nested) =>
-    relationOf({ engine, node: child.node, child: nested }),
-  );
+  const items = child.node.columns.map((item, index) => {
+    return (item.codec ?? asIs).write({
+      reference: ownOf({ node: child.node, suffix: 'c', index }),
+    });
+  });
+  const relations = child.node.children.map((nested) => {
+    return relationOf({ engine, node: child.node, child: nested });
+  });
   const lead = ranked ? [sql`${alias}.${rank}`] : [];
   const row = sql`${dialect.row}(${sql.join([...lead, ...items, ...relations], sql`, `)})`;
 
@@ -666,7 +749,9 @@ class RelationRows {
 
     const rows = child.node.ranked ? RelationRows.byRank({ value }) : value;
 
-    return rows.map((item) => RelationRows.ofRow({ node: child.node, values: item }));
+    return rows.map((item) => {
+      return RelationRows.ofRow({ node: child.node, values: item });
+    });
   }
 
   /** The rows in the order of their leading number, which is then dropped. */
@@ -679,7 +764,13 @@ class RelationRows {
       return item;
     });
 
-    return numbered.sort((left, right) => left[0] - right[0]).map((item) => item.slice(1));
+    return numbered
+      .sort((left, right) => {
+        return left[0] - right[0];
+      })
+      .map((item) => {
+        return item.slice(1);
+      });
   }
 
   private static ofRow(opts: { node: INode; values: unknown }): Record<string, unknown> {
@@ -720,9 +811,13 @@ const assertNoClash = ({ fullSchema }: { fullSchema: Record<string, unknown> }) 
 
     const names = [
       getTableName(table),
-      ...Object.values(getTableColumns(table)).map((column) => column.name),
+      ...Object.values(getTableColumns(table)).map((column) => {
+        return column.name;
+      }),
     ];
-    const clash = names.find((value) => value.toLowerCase().startsWith(RESERVED_PREFIX));
+    const clash = names.find((value) => {
+      return value.toLowerCase().startsWith(RESERVED_PREFIX);
+    });
 
     if (clash) {
       throw refuse({ reason: `The name '${clash}' uses the reserved prefix '${RESERVED_PREFIX}'` });
@@ -734,20 +829,22 @@ const assertNoClash = ({ fullSchema }: { fullSchema: Record<string, unknown> }) 
 
 const relationDecoder = (opts: {
   child: INode['children'][number];
-}): DriverValueDecoder<unknown, unknown> => ({
-  mapFromDriverValue: (value: unknown) =>
-    RelationRows.ofRelation({ child: opts.child, value: JSON.parse(String(value)) }),
-});
+}): DriverValueDecoder<unknown, unknown> => {
+  return {
+    mapFromDriverValue: (value: unknown) => {
+      return RelationRows.ofRelation({ child: opts.child, value: JSON.parse(String(value)) });
+    },
+  };
+};
 
 /** One statement for a query tree with relations, each level a plain read of its real table. */
 export class IncludeStatement {
   /** The statement's fields as a Core select takes them. */
   static toSelection(opts: { statement: IIncludeStatement }) {
     return Object.fromEntries(
-      opts.statement.fields.map(({ property, value, decoder }) => [
-        property,
-        value.mapWith(decoder),
-      ]),
+      opts.statement.fields.map(({ property, value, decoder }) => {
+        return [property, value.mapWith(decoder)];
+      }),
     );
   }
 
@@ -770,11 +867,13 @@ export class IncludeStatement {
       state,
       isRoot: true,
     });
-    const columns = root.columns.map(({ property, decoder }, index) => ({
-      property,
-      value: ownOf({ node: root, suffix: 'c', index }),
-      decoder,
-    }));
+    const columns = root.columns.map(({ property, decoder }, index) => {
+      return {
+        property,
+        value: ownOf({ node: root, suffix: 'c', index }),
+        decoder,
+      };
+    });
     const relations = root.children.map((child) => {
       const read = relationOf({ engine, node: root, child });
       const value = DIALECTS[engine].send({ value: read });

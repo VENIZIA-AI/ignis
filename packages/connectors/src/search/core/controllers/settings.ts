@@ -151,7 +151,10 @@ export class SearchSettingsUtility {
     statusCode?: number;
   }): ISearchLooseSettings {
     const { settings, scope, catalog, allowedTuning, isFixed, statusCode } = opts;
-    const fail = (message: string) => SearchSettingsUtility.fail({ scope, message, statusCode });
+
+    const fail = (message: string) => {
+      return SearchSettingsUtility.fail({ scope, message, statusCode });
+    };
 
     if (!Parser.isPlainRecord(settings)) {
       throw fail(`the settings must be an object | got: ${typeof settings}`);
@@ -184,7 +187,12 @@ export class SearchSettingsUtility {
     const { queryBy, queryByWeights, order, tuning } = settings;
 
     if (queryBy !== undefined) {
-      if (!Array.isArray(queryBy) || queryBy.some((name) => typeof name !== 'string')) {
+      if (
+        !Array.isArray(queryBy) ||
+        queryBy.some((name) => {
+          return typeof name !== 'string';
+        })
+      ) {
         throw fail('queryBy must be a list of field names');
       }
 
@@ -210,7 +218,9 @@ export class SearchSettingsUtility {
       }
 
       if (queryBy !== undefined) {
-        const missing = queryBy.filter((name: string) => record[name] === undefined);
+        const missing = queryBy.filter((name: string) => {
+          return record[name] === undefined;
+        });
 
         if (missing.length > 0) {
           throw fail(`${where} must name every queryBy field | missing: ${missing.join(', ')}`);
@@ -266,7 +276,12 @@ export class SearchSettingsUtility {
     }
 
     if (order !== undefined) {
-      if (!Array.isArray(order) || order.some((entry) => typeof entry !== 'string')) {
+      if (
+        !Array.isArray(order) ||
+        order.some((entry) => {
+          return typeof entry !== 'string';
+        })
+      ) {
         throw fail("order must be a list of entries such as 'price' or 'price DESC'");
       }
 
@@ -314,9 +329,9 @@ export class SearchSettingsUtility {
 
         if (
           isFixed &&
-          [...allowedTuning].some((allowed) =>
-            SearchEngineParams.isSameName({ left: allowed, right: name }),
-          )
+          [...allowedTuning].some((allowed) => {
+            return SearchEngineParams.isSameName({ left: allowed, right: name });
+          })
         ) {
           throw fail(
             `tuning '${name}' is fixed and also in allow.tuning | a name is fixed or open to the client, never both`,
@@ -352,7 +367,9 @@ export class SearchSettingsUtility {
     return opts.value
       .replaceAll(/[`"]/g, '')
       .split(/[\s()[\],:=!<>&|*$']+/)
-      .filter((token) => token.length > 0);
+      .filter((token) => {
+        return token.length > 0;
+      });
   }
 
   /** The top-level entries of an engine sort string: a comma inside brackets or a quoted string does not split. */
@@ -381,7 +398,13 @@ export class SearchSettingsUtility {
 
     entries.push(opts.value.slice(start));
 
-    return entries.map((entry) => entry.trim()).filter((entry) => entry.length > 0);
+    return entries
+      .map((entry) => {
+        return entry.trim();
+      })
+      .filter((entry) => {
+        return entry.length > 0;
+      });
   }
 
   /** The name an entry starts with: the run before the first `(`, `:` or whitespace, without quotes. */
@@ -457,23 +480,29 @@ export class SearchSettingsUtility {
     const { input, fixed, defaults, catalog } = opts;
     const next: Record<string, unknown> = { ...input };
     const serverTuning: Record<string, unknown> = {};
-    const refuse = (what: string) =>
-      SearchSettingsUtility.fail({
+
+    const refuse = (what: string) => {
+      return SearchSettingsUtility.fail({
         scope: 'search',
         message: `${what} is fixed by this search controller and cannot be sent`,
         statusCode: HTTP.ResultCodes.RS_4.BadRequest,
       });
+    };
+
     // The fields a keyed setting aligns to: the client's own `queryBy` makes a gap its mistake (400); the server's list or the model's makes it the server's (500).
     const isNamesFromClient =
       fixed.queryBy === undefined && 'queryBy' in input && input.queryBy !== undefined;
-    const notNamed = (what: string) =>
-      SearchSettingsUtility.fail({
+
+    const notNamed = (what: string) => {
+      return SearchSettingsUtility.fail({
         scope: 'search',
         message: `the fixed ${what} does not name every queryBy field of this request`,
         statusCode: isNamesFromClient
           ? HTTP.ResultCodes.RS_4.BadRequest
           : HTTP.ResultCodes.RS_5.InternalServerError,
       });
+    };
+
     let names: readonly string[] | undefined;
 
     if (input.mode !== SearchModes.SEMANTIC) {
@@ -522,8 +551,12 @@ export class SearchSettingsUtility {
     }
 
     // One sort: `order` and `tuning.sortBy` are the same setting, whichever layer gives it.
-    const sortOf = (layer: ISearchLooseSettings) =>
-      layer.order ?? (layer.tuning?.['sortBy'] !== undefined ? layer.tuning['sortBy'] : undefined);
+    const sortOf = (layer: ISearchLooseSettings) => {
+      return (
+        layer.order ?? (layer.tuning?.['sortBy'] !== undefined ? layer.tuning['sortBy'] : undefined)
+      );
+    };
+
     const clientOrder = input.filter?.order;
     const hasClientOrder = clientOrder !== undefined && clientOrder.length > 0;
 
@@ -560,10 +593,11 @@ export class SearchSettingsUtility {
 
       if (fixed.tuning?.[name] !== undefined) {
         if (
-          Object.entries(clientTuning).some(
-            ([sent, value]) =>
-              value !== undefined && SearchEngineParams.isSameName({ left: sent, right: name }),
-          )
+          Object.entries(clientTuning).some(([sent, value]) => {
+            return (
+              value !== undefined && SearchEngineParams.isSameName({ left: sent, right: name })
+            );
+          })
         ) {
           throw refuse(`tuning '${name}'`);
         }

@@ -95,12 +95,12 @@ describe('SearchControllerFactory.build injects the repository class', () => {
   });
 
   test('a repository class without @repository({ model }) is refused when the controller is built', () => {
-    expect(() =>
-      SearchControllerFactory.build({
+    expect(() => {
+      return SearchControllerFactory.build({
         repository: ModelessSearchRepository,
         routes: { search: { use: true } },
         authenticate: { skip: true },
-      }),
-    ).toThrow('[SearchControllerFactory.build] Cannot resolve the entity');
+      });
+    }).toThrow('[SearchControllerFactory.build] Cannot resolve the entity');
   });
 });

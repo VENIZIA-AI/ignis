@@ -298,7 +298,9 @@ export abstract class FilterBuilder extends BaseHelper {
       return left.getTime() === right.getTime();
     }
 
-    const isPrimitive = (value: unknown) => value === null || typeof value !== 'object';
+    const isPrimitive = (value: unknown) => {
+      return value === null || typeof value !== 'object';
+    };
 
     return isPrimitive(left) && isPrimitive(right) && Object.is(left, right);
   }
@@ -343,7 +345,11 @@ export abstract class FilterBuilder extends BaseHelper {
 
     const hidden = this.resolveHiddenProperties({ schema: opts.schema, modelEntry: entry });
 
-    return Object.fromEntries(Object.entries(declared).filter(([name]) => !hidden.has(name)));
+    return Object.fromEntries(
+      Object.entries(declared).filter(([name]) => {
+        return !hidden.has(name);
+      }),
+    );
   }
 
   /** Resolves default filter for a schema from MetadataRegistry. */
@@ -468,7 +474,15 @@ export abstract class FilterBuilder extends BaseHelper {
 
     // Opaque on purpose: drizzle's relational query rewrites every column it finds in a `where` to the relation's alias,
     // the parent's columns inside this subquery included. A wrapper it does not look into keeps them qualified.
-    return { [link.childProperty]: { inSql: { getSQL: () => subquery } } };
+    return {
+      [link.childProperty]: {
+        inSql: {
+          getSQL: () => {
+            return subquery;
+          },
+        },
+      },
+    };
   }
 
   /**
@@ -730,7 +744,9 @@ export abstract class FilterBuilder extends BaseHelper {
     }
 
     const names = Object.keys(value);
-    const unknown = names.find((name) => !QueryOperators.isValid(name));
+    const unknown = names.find((name) => {
+      return !QueryOperators.isValid(name);
+    });
 
     if (unknown === undefined) {
       this.assertKnownOperators({ value: value[QueryOperators.NOT], key, isObjectColumn });
@@ -738,7 +754,12 @@ export abstract class FilterBuilder extends BaseHelper {
       return;
     }
 
-    if (isObjectColumn && !names.some((name) => QueryOperators.isValid(name))) {
+    if (
+      isObjectColumn &&
+      !names.some((name) => {
+        return QueryOperators.isValid(name);
+      })
+    ) {
       return;
     }
 
@@ -801,9 +822,9 @@ export abstract class FilterBuilder extends BaseHelper {
     const { values, key, tableName } = opts;
 
     // A `null` element is passed on as the SQL NULL it is, which compares as UNKNOWN, as it does for any column.
-    return values.map((value) =>
-      value === null ? null : DateOperandUtility.toDate({ value, key, tableName }),
-    );
+    return values.map((value) => {
+      return value === null ? null : DateOperandUtility.toDate({ value, key, tableName });
+    });
   }
 
   /** A list operator given something that is no list: the membership operators read it as one value, `between` leaves its own refusal to the operator. */
@@ -1102,7 +1123,11 @@ export abstract class FilterBuilder extends BaseHelper {
       return undefined;
     }
 
-    return keys.every((key) => QueryOperators.isValid(key)) ? value : undefined;
+    return keys.every((key) => {
+      return QueryOperators.isValid(key);
+    })
+      ? value
+      : undefined;
   }
 
   /**
@@ -1157,7 +1182,9 @@ export abstract class FilterBuilder extends BaseHelper {
     const { value } = opts;
 
     if (Array.isArray(value)) {
-      return value.some((item) => this.holdsSql({ value: item }));
+      return value.some((item) => {
+        return this.holdsSql({ value: item });
+      });
     }
 
     return (
@@ -1227,8 +1254,12 @@ export abstract class FilterBuilder extends BaseHelper {
     const { key, value, tableName, schema } = opts;
 
     const clauses = (Array.isArray(value) ? value : [value])
-      .map((inner) => this.toWhere({ tableName, schema, where: inner }))
-      .filter((c): c is SQL => !!c);
+      .map((inner) => {
+        return this.toWhere({ tableName, schema, where: inner });
+      })
+      .filter((c): c is SQL => {
+        return !!c;
+      });
 
     if (clauses.length === 0) {
       // An empty conjunction is vacuously TRUE so dropping it is correct, but an empty DISJUNCTION
@@ -1331,7 +1362,9 @@ export abstract class FilterBuilder extends BaseHelper {
         MEMBERSHIP_OPERATORS.has(op) &&
         Array.isArray(operand) &&
         operand.length > 0 &&
-        operand.every((entry) => typeof entry === 'number')
+        operand.every((entry) => {
+          return typeof entry === 'number';
+        })
       ) {
         return true;
       }

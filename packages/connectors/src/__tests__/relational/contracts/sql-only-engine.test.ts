@@ -159,7 +159,9 @@ describe('an engine that only runs SQL extends AbstractRelationalDataSource', ()
     const application = buildApplication();
     application.dataSource(FirstUseGizmoDataSource);
 
-    const error = await captureRejection(() => application.registerDataSources());
+    const error = await captureRejection(() => {
+      return application.registerDataSources();
+    });
 
     expect(String(error)).toContain("open: 'first-use' is not supported");
   });
@@ -175,7 +177,9 @@ describe('an engine that only runs SQL extends AbstractRelationalDataSource', ()
 
     const dataSource = new NoSchemaDataSource({ name: NoSchemaDataSource.name, config: {} });
 
-    expect(() => dataSource.configure()).toThrow('Schema not initialized');
+    expect(() => {
+      return dataSource.configure();
+    }).toThrow('Schema not initialized');
   });
 });
 
