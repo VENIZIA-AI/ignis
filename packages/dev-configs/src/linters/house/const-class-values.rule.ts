@@ -126,9 +126,16 @@ export class ConstClassValuesRule {
             return;
           }
 
-          const values = members.filter((member) => !isNullish({ member }));
+          const values = members.filter((member) => {
+            return !isNullish({ member });
+          });
 
-          if (values.length < 2 || !values.every((member) => isStringLiteral({ member }))) {
+          if (
+            values.length < 2 ||
+            !values.every((member) => {
+              return isStringLiteral({ member });
+            })
+          ) {
             return;
           }
 

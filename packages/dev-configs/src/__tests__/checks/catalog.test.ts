@@ -90,11 +90,16 @@ describe('CatalogCheck.find', () => {
       presetPrefix: 'presets/',
     });
 
-    expect(without.problems.map((problem) => problem.file)).toEqual([
-      'packages/a/package.json',
-      'presets/lib/preset.json',
-    ]);
-    expect(withPreset.problems.map((problem) => problem.file)).toEqual(['packages/a/package.json']);
+    expect(
+      without.problems.map((problem) => {
+        return problem.file;
+      }),
+    ).toEqual(['packages/a/package.json', 'presets/lib/preset.json']);
+    expect(
+      withPreset.problems.map((problem) => {
+        return problem.file;
+      }),
+    ).toEqual(['packages/a/package.json']);
   });
 
   test('positive control: a catalog entry nobody references is dead weight', async () => {
@@ -127,7 +132,11 @@ describe('CatalogCheck.find', () => {
       globs: ['examples/*/package.json', 'packages/*/package.json'],
     });
 
-    expect(problems.map((problem) => problem.file)).toEqual(['examples/e/package.json']);
+    expect(
+      problems.map((problem) => {
+        return problem.file;
+      }),
+    ).toEqual(['examples/e/package.json']);
   });
 
   test('a pinned manifest must equal the catalog version, not catalog:', async () => {

@@ -100,12 +100,14 @@ class Project {
     const program = BindingKeysCommand.createProgram({
       typescript: ts,
       root: this.root,
-      files: this.names.map((name) => join(this.root, name)),
+      files: this.names.map((name) => {
+        return join(this.root, name);
+      }),
     });
 
-    return ts
-      .getPreEmitDiagnostics(program)
-      .map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n'));
+    return ts.getPreEmitDiagnostics(program).map((error) => {
+      return ts.flattenDiagnosticMessageText(error.messageText, '\n');
+    });
   }
 
   [Symbol.dispose]() {
@@ -441,9 +443,9 @@ describe('devz codemod typed-route-context: a config it cannot rewrite safely', 
         ],
       },
     });
-    using _dirty = spyOn(CodemodFiles, 'dirty').mockImplementation(
-      ({ target }) => new Set(target.endsWith('routes.ts') ? [target] : []),
-    );
+    using _dirty = spyOn(CodemodFiles, 'dirty').mockImplementation(({ target }) => {
+      return new Set(target.endsWith('routes.ts') ? [target] : []);
+    });
 
     const result = await project.run(['--write']);
 
@@ -457,12 +459,21 @@ describe('devz codemod typed-route-context: a config it cannot rewrite safely', 
 
 const NAMES = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8'];
 /** Eight configs, each safe on its own; line 2 declares `c1`. */
-const EIGHT = NAMES.map((name) => `export const ${name}: IAuthRouteConfig = ${LITERAL};`);
+const EIGHT = NAMES.map((name) => {
+  return `export const ${name}: IAuthRouteConfig = ${LITERAL};`;
+});
 const MAKE = "export const make = (): IAuthRouteConfig => ({ method: 'post', path: '/' });";
 
 /** The configs of `routes` still declared wide. */
-const wideIn = (text: string) =>
-  [...text.matchAll(/const (\w+): /g)].map(([, name]) => name).filter((name) => name !== 'make');
+const wideIn = (text: string) => {
+  return [...text.matchAll(/const (\w+): /g)]
+    .map(([, name]) => {
+      return name;
+    })
+    .filter((name) => {
+      return name !== 'make';
+    });
+};
 
 describe('devz codemod typed-route-context: an error away from the config that causes it', () => {
   test('a registry pushed to: one of the configs it holds is enough to leave', async () => {
@@ -535,7 +546,9 @@ describe('devz codemod typed-route-context: an error away from the config that c
     ['a shorthand group', `{ ${NAMES.join(', ')} }`, 'ALL.c4.authenticate'],
     [
       'a group under other keys',
-      `{ ${NAMES.map((name) => `K_${name}: ${name}`).join(', ')} }`,
+      `{ ${NAMES.map((name) => {
+        return `K_${name}: ${name}`;
+      }).join(', ')} }`,
       'ALL.K_c4.authenticate',
     ],
   ]) {
@@ -587,10 +600,20 @@ describe('devz codemod typed-route-context: an error away from the config that c
 
     await project.run(['--write']);
 
-    const roots = programs.mock.calls.map(([opts]) => opts.root);
+    const roots = programs.mock.calls.map(([opts]) => {
+      return opts.root;
+    });
 
-    expect(roots.filter((root) => root.endsWith('other'))).toHaveLength(1);
-    expect(roots.filter((root) => root.endsWith('lib')).length).toBeGreaterThan(2);
+    expect(
+      roots.filter((root) => {
+        return root.endsWith('other');
+      }),
+    ).toHaveLength(1);
+    expect(
+      roots.filter((root) => {
+        return root.endsWith('lib');
+      }).length,
+    ).toBeGreaterThan(2);
   });
 
   /** The array comes out of a method, which the codemod does not follow, so nothing leads from the failing statement to a config. */
@@ -638,7 +661,9 @@ describe('devz codemod typed-route-context: an error away from the config that c
           root: project.root,
           files: [file],
           contents,
-        }).map(({ program }) => program);
+        }).map(({ program }) => {
+          return program;
+        });
       },
       roundLimit: 3,
     });
@@ -681,11 +706,13 @@ describe('devz codemod typed-route-context: an error away from the config that c
           IMPORT,
           ...EIGHT,
           MAKE,
-          ...sites.flatMap((site) => [
-            `function pick${site}() { if (Math.random()) { return c${site}; } return c${site}; }`,
-            `export let held${site} = pick${site}();`,
-            `held${site} = make();`,
-          ]),
+          ...sites.flatMap((site) => {
+            return [
+              `function pick${site}() { if (Math.random()) { return c${site}; } return c${site}; }`,
+              `export let held${site} = pick${site}();`,
+              `held${site} = make();`,
+            ];
+          }),
         ],
       },
     });
@@ -693,17 +720,20 @@ describe('devz codemod typed-route-context: an error away from the config that c
 
     await project.run(['--write']);
 
-    expect(wideIn(project.read('routes.ts'))).toEqual(sites.map((site) => `c${site}`));
+    expect(wideIn(project.read('routes.ts'))).toEqual(
+      sites.map((site) => {
+        return `c${site}`;
+      }),
+    );
     expect(project.errors()).toEqual([]);
     // The text as it was, every candidate, the rest, and the handler step's two asks.
     expect(programs.mock.calls.length).toBeLessThanOrEqual(5);
   });
 
   test('halving starts with the configs of the file that fails and the files it imports', async () => {
-    const far = Array.from(
-      { length: 40 },
-      (_, index) => `export const f${index}: IAuthRouteConfig = ${LITERAL};`,
-    );
+    const far = Array.from({ length: 40 }, (_, index) => {
+      return `export const f${index}: IAuthRouteConfig = ${LITERAL};`;
+    });
     using project = Project.create({
       files: {
         'far.ts': [IMPORT, ...far],
@@ -736,15 +766,19 @@ describe('devz codemod typed-route-context: an error away from the config that c
   test('at the cap, what was not tried is one line, and each round is reported', async () => {
     using project = Project.create({ files: { 'routes.ts': HIDDEN } });
     const prove = SatisfiesRewrite.prove;
-    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) =>
-      prove({ ...opts, roundLimit: 3 }),
-    );
+    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) => {
+      return prove({ ...opts, roundLimit: 3 });
+    });
 
     const result = await project.run(['--write']);
 
     expect(result.log).toContain('proving  round 1/3, 8 config(s) in doubt');
     expect(result.log).toContain('proving  round 3/3, 4 config(s) in doubt');
-    expect(result.warn.split('\n').filter((line) => line.includes('not tried'))).toEqual([
+    expect(
+      result.warn.split('\n').filter((line) => {
+        return line.includes('not tried');
+      }),
+    ).toEqual([
       'not tried  4 config(s) in routes.ts: the codemod stops after 3 typecheck rounds. "git add" or commit what it wrote, then run it again',
     ]);
     expect(result.warn).not.toContain('left     ');
@@ -756,18 +790,17 @@ describe('devz codemod typed-route-context: an error away from the config that c
       files: {
         'far.ts': [
           IMPORT,
-          ...Array.from(
-            { length: 12 },
-            (_, index) => `export const f${index}: IAuthRouteConfig = ${LITERAL};`,
-          ),
+          ...Array.from({ length: 12 }, (_, index) => {
+            return `export const f${index}: IAuthRouteConfig = ${LITERAL};`;
+          }),
         ],
         'routes.ts': HIDDEN,
       },
     });
     const prove = SatisfiesRewrite.prove;
-    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) =>
-      prove({ ...opts, roundLimit: 3 }),
-    );
+    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) => {
+      return prove({ ...opts, roundLimit: 3 });
+    });
 
     await project.run(['--write']);
 
@@ -779,9 +812,9 @@ describe('devz codemod typed-route-context: an error away from the config that c
     using project = Project.create({ files: { 'routes.ts': HIDDEN } });
     const prove = SatisfiesRewrite.prove;
     // One round proves nothing here, so no file would change.
-    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) =>
-      prove({ ...opts, roundLimit: 1 }),
-    );
+    using _prove = spyOn(SatisfiesRewrite, 'prove').mockImplementation((opts) => {
+      return prove({ ...opts, roundLimit: 1 });
+    });
 
     const dry = await project.run([]);
     const check = await project.run(['--check']);

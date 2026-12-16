@@ -84,7 +84,9 @@ export class CatalogCheck {
 
     const problems: ICatalogProblem[] = [];
     const referenced = new Set<string>();
-    const presentPinned = pinned.filter((file) => existsSync(join(root, file)));
+    const presentPinned = pinned.filter((file) => {
+      return existsSync(join(root, file));
+    });
 
     const files = new Set<string>();
 

@@ -17,31 +17,35 @@ export class NoUnbracedCaseRule {
       schema: [],
       messages: { unbraced: 'Wrap the statements of this case in a block: `case x: { ... }`.' },
     },
-    create: (context) => ({
-      [AstNodeTypes.SWITCH_CASE]: (node: Rule.Node) => {
-        const statements: unknown = AstNode.readField({ node, key: 'consequent' });
+    create: (context) => {
+      return {
+        [AstNodeTypes.SWITCH_CASE]: (node: Rule.Node) => {
+          const statements: unknown = AstNode.readField({ node, key: 'consequent' });
 
-        if (!Array.isArray(statements) || statements.length === 0) {
-          return;
-        }
+          if (!Array.isArray(statements) || statements.length === 0) {
+            return;
+          }
 
-        const [first] = statements;
-        const last = statements[statements.length - 1];
+          const [first] = statements;
+          const last = statements[statements.length - 1];
 
-        if (
-          statements.length === 1 &&
-          AstNode.getType({ node: first }) === AstNodeTypes.BLOCK_STATEMENT
-        ) {
-          return;
-        }
+          if (
+            statements.length === 1 &&
+            AstNode.getType({ node: first }) === AstNodeTypes.BLOCK_STATEMENT
+          ) {
+            return;
+          }
 
-        context.report({
-          node,
-          messageId: 'unbraced',
-          fix: (fixer) => [fixer.insertTextBefore(first, '{ '), fixer.insertTextAfter(last, ' }')],
-        });
-      },
-    }),
+          context.report({
+            node,
+            messageId: 'unbraced',
+            fix: (fixer) => {
+              return [fixer.insertTextBefore(first, '{ '), fixer.insertTextAfter(last, ' }')];
+            },
+          });
+        },
+      };
+    },
   };
 
   static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {

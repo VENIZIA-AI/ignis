@@ -12,10 +12,11 @@ const BRACED = `switch (value) {\n  case 'a': {\n    run();\n    break;\n  }\n  
 const STACKED = `switch (value) {\n  case 'a':\n  case 'b': {\n    run();\n    break;\n  }\n}\n`;
 
 /** The `@venizia/no-unbraced-case` findings of `code` under the ESLint-only preset. */
-const findings = (code: string) =>
-  new Linter()
-    .verify(code, eslintConfigs, { filename: 'subject.js' })
-    .filter((message) => message.ruleId === NoUnbracedCaseRule.NAME);
+const findings = (code: string) => {
+  return new Linter().verify(code, eslintConfigs, { filename: 'subject.js' }).filter((message) => {
+    return message.ruleId === NoUnbracedCaseRule.NAME;
+  });
+};
 
 describe('@venizia/no-unbraced-case', () => {
   test('eslintConfigs reports each case and default that has statements without a block', () => {
@@ -40,14 +41,23 @@ describe('@venizia/no-unbraced-case', () => {
 /** Every preset keeps the braces rule: `curly` for control-flow bodies and the switch-case check. */
 describe('the braces rule stays in every preset', () => {
   test('eslintConfigs pins curly: all and @venizia/no-unbraced-case', () => {
-    const rules = Object.assign({}, ...eslintConfigs.map((config) => config.rules ?? {}));
+    const rules = Object.assign(
+      {},
+      ...eslintConfigs.map((config) => {
+        return config.rules ?? {};
+      }),
+    );
 
     expect(rules.curly).toEqual(['error', 'all']);
     expect(rules[NoUnbracedCaseRule.NAME]).toEqual(NoUnbracedCaseRule.build());
   });
 
   test('oxlintConfigs pins curly: all and unicorn/switch-case-braces: always', () => {
-    const curly = oxlintConfigs.overrides?.map((override) => override.rules?.curly).find(Boolean);
+    const curly = oxlintConfigs.overrides
+      ?.map((override) => {
+        return override.rules?.curly;
+      })
+      .find(Boolean);
 
     expect(curly).toEqual(['error', 'all']);
     expect(oxlintConfigs.rules?.[SwitchCaseBracesRule.NAME]).toEqual(SwitchCaseBracesRule.build());

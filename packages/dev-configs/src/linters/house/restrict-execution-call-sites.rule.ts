@@ -34,7 +34,9 @@ export class RestrictExecutionCallSitesRule {
 
     return (
       Array.isArray(globs) &&
-      globs.some((glob) => typeof glob === 'string' && matchesGlob(path, glob))
+      globs.some((glob) => {
+        return typeof glob === 'string' && matchesGlob(path, glob);
+      })
     );
   }
 
@@ -95,7 +97,10 @@ export class RestrictExecutionCallSitesRule {
     },
     create: (context) => {
       const options: unknown = context.options[0];
-      const globsOf = (key: string) => AstNode.readField({ node: options, key });
+
+      const globsOf = (key: string) => {
+        return AstNode.readField({ node: options, key });
+      };
 
       if (RestrictExecutionCallSitesRule.matches({ context, globs: globsOf('allowRoot') })) {
         return {};

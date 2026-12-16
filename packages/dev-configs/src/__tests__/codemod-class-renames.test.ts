@@ -7,13 +7,14 @@ import { CodemodCommand } from '../cli/codemod';
 import { ClassRenameTable, ClassRenames } from '../cli/codemod/class-renames';
 import { CliOutput } from '../common/cli-output';
 
-const rewrite = (source: string, reverse = false) =>
-  ClassRenames.rewrite({
+const rewrite = (source: string, reverse = false) => {
+  return ClassRenames.rewrite({
     typescript: ts,
     fileName: source.includes('<div') ? 'file.tsx' : 'file.ts',
     source,
     reverse,
   });
+};
 
 describe('devz codemod class-renames: the rewrite', () => {
   test('the import and every use are renamed, in code and in types', () => {

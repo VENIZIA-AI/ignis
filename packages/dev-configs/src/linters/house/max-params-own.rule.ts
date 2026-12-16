@@ -5,8 +5,9 @@ import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 const HOOK_NAME = /^use[A-Z]/;
 const CALL_TYPES = new Set([AstNodeTypes.CALL_EXPRESSION, AstNodeTypes.NEW_EXPRESSION]);
 
-const isArrayContaining = (opts: { list: unknown; item: unknown }) =>
-  Array.isArray(opts.list) && opts.list.includes(opts.item);
+const isArrayContaining = (opts: { list: unknown; item: unknown }) => {
+  return Array.isArray(opts.list) && opts.list.includes(opts.item);
+};
 
 /** `useX(...)`: a hook's callback is ours, so it counts. */
 const isHookCall = (call: unknown) => {
@@ -21,13 +22,16 @@ const isHookCall = (call: unknown) => {
 };
 
 /** `node` is an argument of a call or `new` that is not a hook. */
-const isLibraryArgument = (opts: { node: unknown; parent: unknown }) =>
-  CALL_TYPES.has(AstNode.getType({ node: opts.parent }) ?? '') &&
-  isArrayContaining({
-    list: AstNode.readField({ node: opts.parent, key: 'arguments' }),
-    item: opts.node,
-  }) &&
-  !isHookCall(opts.parent);
+const isLibraryArgument = (opts: { node: unknown; parent: unknown }) => {
+  return (
+    CALL_TYPES.has(AstNode.getType({ node: opts.parent }) ?? '') &&
+    isArrayContaining({
+      list: AstNode.readField({ node: opts.parent, key: 'arguments' }),
+      item: opts.node,
+    }) &&
+    !isHookCall(opts.parent)
+  );
+};
 
 /**
  * An object literal whose shape something else declares: a typed variable, `satisfies`, or an argument

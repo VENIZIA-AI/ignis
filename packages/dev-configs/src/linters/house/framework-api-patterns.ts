@@ -33,14 +33,15 @@ const ENV_READ_CONVERSIONS: string = [
   'CallExpression[callee.name=/^(Number|parseInt|parseFloat)$/]',
   'CallExpression[callee.object.name="Number"][callee.property.name=/^parse(Int|Float)$/]',
 ]
-  .flatMap((call) => [`${call} > ${ENV_READ}`, `${call} > LogicalExpression > ${ENV_READ}.left`])
+  .flatMap((call) => {
+    return [`${call} > ${ENV_READ}`, `${call} > LogicalExpression > ${ENV_READ}.left`];
+  })
   .concat(
     [
       'CallExpression[callee.object.name=/^(Parser|ParseUtility)$/][callee.property.name=/^to(Number|Integer|Int|Float)$/] > ObjectExpression > Property[key.name="input"]',
-    ].flatMap((input) => [
-      `${input} > ${ENV_READ}`,
-      `${input} > LogicalExpression > ${ENV_READ}.left`,
-    ]),
+    ].flatMap((input) => {
+      return [`${input} > ${ENV_READ}`, `${input} > LogicalExpression > ${ENV_READ}.left`];
+    }),
     [
       `LogicalExpression[operator="??"][right.type=/^(Literal|TemplateLiteral)$/] > ${ENV_READ}.left`,
     ],
@@ -58,10 +59,9 @@ const PARSE_CALL = [
 
 /** A call whose first argument is an env read, alone or before `??` / `||`: `env-read-conversion` reports it. */
 const NOT_ENV_READ_ARGUMENT = ['arguments.0', 'arguments.0.left']
-  .map(
-    (path) =>
-      `:not([${path}.callee.object.name=/^(AppEnvs|applicationEnvironment)$/][${path}.callee.property.name=/^(get|getRequired)$/])`,
-  )
+  .map((path) => {
+    return `:not([${path}.callee.object.name=/^(AppEnvs|applicationEnvironment)$/][${path}.callee.property.name=/^(get|getRequired)$/])`;
+  })
   .join('');
 
 /**
@@ -69,11 +69,12 @@ const NOT_ENV_READ_ARGUMENT = ['arguments.0', 'arguments.0.left']
  * with no radix, or radix 10, is reported. A parse of an env read is left to `env-read-conversion`, so no call is
  * reported twice.
  */
-const PARSE_CONVERSIONS: string = PARSE_CALL.flatMap((call) => [
-  `${call}[arguments.length=1]`,
-  `${call}[arguments.1.value=10]`,
-])
-  .map((call) => `${call}${NOT_ENV_READ_ARGUMENT}`)
+const PARSE_CONVERSIONS: string = PARSE_CALL.flatMap((call) => {
+  return [`${call}[arguments.length=1]`, `${call}[arguments.1.value=10]`];
+})
+  .map((call) => {
+    return `${call}${NOT_ENV_READ_ARGUMENT}`;
+  })
   .join(', ');
 
 /** A status code written as a number: a `status` or `statusCode` property, a compare of one, a `.status(...)` call. */

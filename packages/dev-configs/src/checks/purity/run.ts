@@ -50,7 +50,9 @@ export interface IPurityReport {
   checked: number;
 }
 
-const formatList = (values: string[]): string => values.join(', ') || 'none';
+const formatList = (values: string[]): string => {
+  return values.join(', ') || 'none';
+};
 
 /** The `devz check purity` command: probes every published entry of the claimed packages and reports a verdict per row. */
 export class PurityCheck {
@@ -73,13 +75,23 @@ export class PurityCheck {
     const { root, claims, options, filter, claimsFile, print, printError } = opts;
     const manifest = PurityManifest.build({ claims, root, options });
     const rows: IPurityEntry[] = filter
-      ? manifest.filter((row) => row.package === filter)
+      ? manifest.filter((row) => {
+          return row.package === filter;
+        })
       : manifest;
 
     // Non-zero, not a friendly note: a mistyped `package` or a renamed directory would otherwise turn
     // a release-blocking gate into a silent no-op that still reports success.
     if (rows.length === 0) {
-      const known = [...new Set(manifest.map((row) => row.package))].sort().join(', ');
+      const known = [
+        ...new Set(
+          manifest.map((row) => {
+            return row.package;
+          }),
+        ),
+      ]
+        .sort()
+        .join(', ');
       printError(
         `[purity] No manifest entry matches "${filter}" | Known packages: ${known} - a filter that ` +
           `matches nothing is a broken gate, not an empty one.`,
@@ -88,7 +100,11 @@ export class PurityCheck {
       return undefined;
     }
 
-    const labelWidth = Math.max(...rows.map((row) => row.label.length));
+    const labelWidth = Math.max(
+      ...rows.map((row) => {
+        return row.label.length;
+      }),
+    );
     const verdicts: IPurityRowVerdict[] = [];
     let failed = 0;
     let waived = 0;

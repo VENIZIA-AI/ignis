@@ -61,8 +61,13 @@ describe('devz codemod --write without a path', () => {
     );
   };
 
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const run = (args: string[]) => CodemodCommand.run({ root, args });
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const run = (args: string[]) => {
+    return CodemodCommand.run({ root, args });
+  };
 
   const INLINE = 'test("a", async () => {\n  expect(await f()).toBe(1);\n});\n';
   const UNION = "export type TMode = 'read' | 'write';\n";

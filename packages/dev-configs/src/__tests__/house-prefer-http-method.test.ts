@@ -51,7 +51,9 @@ const run = (opts: { code: string; root?: string; source?: string | null }) => {
   const filename = join(root, 'src', 'a.ts');
 
   return {
-    found: linter.verify(code, config, filename).map((message) => message.messageId),
+    found: linter.verify(code, config, filename).map((message) => {
+      return message.messageId;
+    }),
     fixed: linter.verifyAndFix(code, config, filename).output,
   };
 };
@@ -246,7 +248,11 @@ describe('prefer-http-method: where it applies', () => {
 
   test('both presets turn it on as an error, and off in tests', () => {
     for (const preset of [houseConfigs, reactHouseConfigs]) {
-      const levels = preset.map((config) => config.rules?.[NAME]).filter(Boolean);
+      const levels = preset
+        .map((config) => {
+          return config.rules?.[NAME];
+        })
+        .filter(Boolean);
 
       expect(levels).toEqual([['error'], 'off']);
     }

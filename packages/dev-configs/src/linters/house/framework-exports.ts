@@ -134,7 +134,9 @@ export class FrameworkExports {
       found = {
         directory,
         name: typeof name === 'string' ? name : undefined,
-        dependencies: names.filter((entry) => entry.startsWith(FrameworkExports.SCOPE)),
+        dependencies: names.filter((entry) => {
+          return entry.startsWith(FrameworkExports.SCOPE);
+        }),
       };
     } else {
       const parent = dirname(directory);
@@ -173,14 +175,18 @@ export class FrameworkExports {
       }
 
       return typeof value === 'object' && value !== null
-        ? Object.values(value).flatMap((entry) => declarations(entry))
+        ? Object.values(value).flatMap((entry) => {
+            return declarations(entry);
+          })
         : [];
     };
 
     if (typeof exported === 'object' && exported !== null) {
-      return Object.entries(exported).flatMap(([key, value]) =>
-        declarations(value).map((file) => ({ subpath: key === '.' ? '' : key.slice(1), file })),
-      );
+      return Object.entries(exported).flatMap(([key, value]) => {
+        return declarations(value).map((file) => {
+          return { subpath: key === '.' ? '' : key.slice(1), file };
+        });
+      });
     }
 
     const legacy = AstNode.readField({ node: manifest, key: 'types' });
@@ -192,9 +198,9 @@ export class FrameworkExports {
   private static resolveRelative(opts: { from: string; specifier: string }): string | undefined {
     const base = resolve(dirname(opts.from), opts.specifier.replace(/\.(?:[cm]?js|[cm]?ts)$/, ''));
 
-    return [`${base}.d.ts`, `${base}.d.mts`, join(base, 'index.d.ts')].find((file) =>
-      existsSync(file),
-    );
+    return [`${base}.d.ts`, `${base}.d.mts`, join(base, 'index.d.ts')].find((file) => {
+      return existsSync(file);
+    });
   }
 
   /**
@@ -218,15 +224,21 @@ export class FrameworkExports {
     seen.add(file);
 
     const source = typescript.createSourceFile(file, text, typescript.ScriptTarget.Latest, false);
-    const typeOf = (node: ts.Statement): TDeclarationType =>
-      typescript.isInterfaceDeclaration(node) || typescript.isTypeAliasDeclaration(node)
+
+    const typeOf = (node: ts.Statement): TDeclarationType => {
+      return typescript.isInterfaceDeclaration(node) || typescript.isTypeAliasDeclaration(node)
         ? 'type'
         : 'value';
-    const isExported = (node: ts.Node) =>
-      typescript.canHaveModifiers(node) &&
-      (typescript.getModifiers(node) ?? []).some(
-        (modifier) => modifier.kind === typescript.SyntaxKind.ExportKeyword,
+    };
+
+    const isExported = (node: ts.Node) => {
+      return (
+        typescript.canHaveModifiers(node) &&
+        (typescript.getModifiers(node) ?? []).some((modifier) => {
+          return modifier.kind === typescript.SyntaxKind.ExportKeyword;
+        })
       );
+    };
 
     // What the file declares, exported or not: `declare class X {}` then `export { X }` is a value.
     const locals = new Map<string, TDeclarationType>();
@@ -369,7 +381,13 @@ export class FrameworkExports {
       }
 
       const declared = FrameworkExports.namesOf({ typescript, file: path, seen: new Set() });
-      const types = [...declared].filter(([, type]) => type === 'type').map(([entry]) => entry);
+      const types = [...declared]
+        .filter(([, type]) => {
+          return type === 'type';
+        })
+        .map(([entry]) => {
+          return entry;
+        });
 
       for (const entry of types) {
         if (types.length < (sizes.get(entry) ?? Number.POSITIVE_INFINITY)) {

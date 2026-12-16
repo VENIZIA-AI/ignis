@@ -19,7 +19,11 @@ afterAll(() => {
 /** A package folder whose manifest has this name and these dependencies. */
 const project = (opts: { name?: string; dependencies?: string[] }) => {
   const root = mkdtempSync(join(tmpdir(), 'framework-rows-'));
-  const dependencies = Object.fromEntries((opts.dependencies ?? []).map((entry) => [entry, '1']));
+  const dependencies = Object.fromEntries(
+    (opts.dependencies ?? []).map((entry) => {
+      return [entry, '1'];
+    }),
+  );
 
   roots.push(root);
   mkdirSync(join(root, 'src'));
@@ -61,7 +65,9 @@ const lint = (
       ],
       { filename: join(root, file) },
     )
-    .map((message) => message.message);
+    .map((message) => {
+      return message.message;
+    });
 };
 
 describe('@venizia/prefer-framework-api, rows outside React', () => {
@@ -231,7 +237,9 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     for (const match of [{ type: 'literal' }, { type: 'member' }, { type: 'selector' }]) {
       const row = { id: 'broken', message: 'Broken.', match };
 
-      expect(() => lint("const a = 'text';", { entry: ['error', { extra: [row] }] })).toThrow();
+      expect(() => {
+        return lint("const a = 'text';", { entry: ['error', { extra: [row] }] });
+      }).toThrow();
     }
   });
 
@@ -305,7 +313,11 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       return entry === undefined ? [] : [[config.files, Array.isArray(entry) ? entry[0] : entry]];
     });
 
-    expect(levels.map(([, level]) => level)).toEqual(['error', 'off']);
+    expect(
+      levels.map(([, level]) => {
+        return level;
+      }),
+    ).toEqual(['error', 'off']);
   });
 });
 

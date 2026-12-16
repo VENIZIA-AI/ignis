@@ -9,10 +9,18 @@ import { DEV_CONFIGS_MAPPINGS } from '../cli/codemod/namespace-functions/mapping
 
 /** Each module specifier the table names, mapped to the source entry that `exports` points at. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  '@venizia/dev-configs': () => import('../index.js'),
-  '@venizia/dev-configs/checks': () => import('../checks/index.js'),
-  '@venizia/dev-configs/testing': () => import('../testing/index.js'),
-  '@venizia/dev-configs/linters': () => import('../linters/index.js'),
+  '@venizia/dev-configs': () => {
+    return import('../index.js');
+  },
+  '@venizia/dev-configs/checks': () => {
+    return import('../checks/index.js');
+  },
+  '@venizia/dev-configs/testing': () => {
+    return import('../testing/index.js');
+  },
+  '@venizia/dev-configs/linters': () => {
+    return import('../linters/index.js');
+  },
 };
 
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {

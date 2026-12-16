@@ -24,29 +24,31 @@ export class NoAsyncHookCallbackRule {
           'Do not pass an async function to `{{hook}}`; pass a sync callback and handle the promise inside it with .then/.catch/.finally.',
       },
     },
-    create: (context) => ({
-      [AstNodeTypes.CALL_EXPRESSION]: (node: Rule.Node) => {
-        const hook = HookSupport.calleeName({ call: node });
+    create: (context) => {
+      return {
+        [AstNodeTypes.CALL_EXPRESSION]: (node: Rule.Node) => {
+          const hook = HookSupport.calleeName({ call: node });
 
-        if (hook === undefined || !HookSupport.isHook({ name: hook })) {
-          return;
-        }
+          if (hook === undefined || !HookSupport.isHook({ name: hook })) {
+            return;
+          }
 
-        const args = AstNode.readField({ node, key: 'arguments' });
+          const args = AstNode.readField({ node, key: 'arguments' });
 
-        if (!Array.isArray(args)) {
-          return;
-        }
+          if (!Array.isArray(args)) {
+            return;
+          }
 
-        for (const argument of args) {
-          for (const found of HookSupport.asyncFunctionsIn({ node: argument })) {
-            if (AwaitSupport.isNode(found)) {
-              context.report({ node: found, messageId: 'asyncCallback', data: { hook } });
+          for (const argument of args) {
+            for (const found of HookSupport.asyncFunctionsIn({ node: argument })) {
+              if (AwaitSupport.isNode(found)) {
+                context.report({ node: found, messageId: 'asyncCallback', data: { hook } });
+              }
             }
           }
-        }
-      },
-    }),
+        },
+      };
+    },
   };
 
   static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {

@@ -28,9 +28,9 @@ const findings = (opts: {
 }) => {
   const { code, ruleId, configs = CONFIGS, filename = 'src/subject.ts' } = opts;
 
-  return new Linter()
-    .verify(code, configs, { filename })
-    .filter((message) => message.ruleId === ruleId);
+  return new Linter().verify(code, configs, { filename }).filter((message) => {
+    return message.ruleId === ruleId;
+  });
 };
 
 /** Only `no-await-promise-chain`, at error: what its own fixer does, with no other rule fixing after it. */
@@ -49,10 +49,13 @@ const CHAIN_ONLY: Linter.Config[] = [
   },
 ];
 
-const fixChainOnly = (code: string) =>
-  new Linter().verifyAndFix(code, CHAIN_ONLY, { filename: 'src/subject.ts' }).output;
+const fixChainOnly = (code: string) => {
+  return new Linter().verifyAndFix(code, CHAIN_ONLY, { filename: 'src/subject.ts' }).output;
+};
 
-const wrap = (body: string) => `async function run() {\n  ${body}\n}`;
+const wrap = (body: string) => {
+  return `async function run() {\n  ${body}\n}`;
+};
 
 /**
  * Type errors of `code` under strict TypeScript (`noImplicitAny`, `useUnknownInCatchVariables`), compiled in
@@ -74,19 +77,18 @@ const typeErrors = (code: string): string[] => {
   };
   const host = ts.createCompilerHost(options, true);
   const readSource = host.getSourceFile.bind(host);
-  host.getSourceFile = (name, languageVersion, onError, shouldCreate) =>
-    name === fileName
+
+  host.getSourceFile = (name, languageVersion, onError, shouldCreate) => {
+    return name === fileName
       ? ts.createSourceFile(name, source, languageVersion, true)
       : readSource(name, languageVersion, onError, shouldCreate);
+  };
 
   const program = ts.createProgram({ rootNames: [fileName], options, host });
 
-  return ts
-    .getPreEmitDiagnostics(program)
-    .map(
-      (diagnostic) =>
-        `TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`,
-    );
+  return ts.getPreEmitDiagnostics(program).map((diagnostic) => {
+    return `TS${diagnostic.code}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`;
+  });
 };
 
 describe('@venizia/no-await-promise-chain: what is reported', () => {
@@ -482,7 +484,11 @@ describe('@venizia/no-silent-catch', () => {
     );
 
     expect(out.output).toContain('} catch {');
-    expect(out.messages.map((message) => message.ruleId)).toEqual([SILENT]);
+    expect(
+      out.messages.map((message) => {
+        return message.ruleId;
+      }),
+    ).toEqual([SILENT]);
   });
 
   test('is on in both house arrays', () => {

@@ -129,13 +129,24 @@ export class AwaitSupport {
   static isPure(opts: { node: unknown }): boolean {
     const { node } = opts;
     const type = AstNode.getType({ node }) ?? '';
-    const pure = (child: unknown) => AwaitSupport.isPure({ node: child });
-    const field = (key: string) => AstNode.readField({ node, key });
+
+    const pure = (child: unknown) => {
+      return AwaitSupport.isPure({ node: child });
+    };
+
+    const field = (key: string) => {
+      return AstNode.readField({ node, key });
+    };
 
     const all = (key: string) => {
       const list = AstNode.readField({ node, key });
 
-      return Array.isArray(list) && list.every((entry) => entry === null || pure(entry));
+      return (
+        Array.isArray(list) &&
+        list.every((entry) => {
+          return entry === null || pure(entry);
+        })
+      );
     };
 
     if (
@@ -151,25 +162,86 @@ export class AwaitSupport {
     }
 
     const parts = new Map<string, () => boolean>([
-      [AstNodeTypes.TEMPLATE_LITERAL, () => all('expressions')],
-      [AstNodeTypes.MEMBER_EXPRESSION, () => pure(field('object')) && pure(field('property'))],
-      [AstNodeTypes.ARRAY_EXPRESSION, () => all('elements')],
-      [AstNodeTypes.OBJECT_EXPRESSION, () => all('properties')],
-      [AstNodeTypes.PROPERTY, () => pure(field('key')) && pure(field('value'))],
-      [AstNodeTypes.SPREAD_ELEMENT, () => pure(field('argument'))],
+      [
+        AstNodeTypes.TEMPLATE_LITERAL,
+        () => {
+          return all('expressions');
+        },
+      ],
+      [
+        AstNodeTypes.MEMBER_EXPRESSION,
+        () => {
+          return pure(field('object')) && pure(field('property'));
+        },
+      ],
+      [
+        AstNodeTypes.ARRAY_EXPRESSION,
+        () => {
+          return all('elements');
+        },
+      ],
+      [
+        AstNodeTypes.OBJECT_EXPRESSION,
+        () => {
+          return all('properties');
+        },
+      ],
+      [
+        AstNodeTypes.PROPERTY,
+        () => {
+          return pure(field('key')) && pure(field('value'));
+        },
+      ],
+      [
+        AstNodeTypes.SPREAD_ELEMENT,
+        () => {
+          return pure(field('argument'));
+        },
+      ],
       [
         AstNodeTypes.UNARY_EXPRESSION,
-        () => field('operator') !== 'delete' && pure(field('argument')),
+        () => {
+          return field('operator') !== 'delete' && pure(field('argument'));
+        },
       ],
-      [AstNodeTypes.BINARY_EXPRESSION, () => pure(field('left')) && pure(field('right'))],
-      [AstNodeTypes.LOGICAL_EXPRESSION, () => pure(field('left')) && pure(field('right'))],
+      [
+        AstNodeTypes.BINARY_EXPRESSION,
+        () => {
+          return pure(field('left')) && pure(field('right'));
+        },
+      ],
+      [
+        AstNodeTypes.LOGICAL_EXPRESSION,
+        () => {
+          return pure(field('left')) && pure(field('right'));
+        },
+      ],
       [
         AstNodeTypes.CONDITIONAL_EXPRESSION,
-        () => ['test', 'consequent', 'alternate'].every((key) => pure(field(key))),
+        () => {
+          return ['test', 'consequent', 'alternate'].every((key) => {
+            return pure(field(key));
+          });
+        },
       ],
-      [AstNodeTypes.AS_EXPRESSION, () => pure(field('expression'))],
-      [AstNodeTypes.NON_NULL_EXPRESSION, () => pure(field('expression'))],
-      [AstNodeTypes.SATISFIES_EXPRESSION, () => pure(field('expression'))],
+      [
+        AstNodeTypes.AS_EXPRESSION,
+        () => {
+          return pure(field('expression'));
+        },
+      ],
+      [
+        AstNodeTypes.NON_NULL_EXPRESSION,
+        () => {
+          return pure(field('expression'));
+        },
+      ],
+      [
+        AstNodeTypes.SATISFIES_EXPRESSION,
+        () => {
+          return pure(field('expression'));
+        },
+      ],
     ]);
 
     return parts.get(type)?.() ?? false;
@@ -204,7 +276,9 @@ export class AwaitSupport {
           const value = AstNode.readField({ node, key });
           const entries = Array.isArray(value) ? value : [value];
 
-          return entries.some((entry) => entry && entry !== opts.awaitNode && visit(entry));
+          return entries.some((entry) => {
+            return entry && entry !== opts.awaitNode && visit(entry);
+          });
         });
       }
 

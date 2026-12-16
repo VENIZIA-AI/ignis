@@ -44,30 +44,37 @@ const git = (opts: { root: string; args: string[] }): { status: number; stdout: 
 const referencedElsewhere = (opts: { root: string; needle: string; self: string }): boolean => {
   const result = git({ root: opts.root, args: ['grep', '-l', '-I', '-F', '-e', opts.needle] });
 
-  return result.stdout.split('\n').some((line) => line !== '' && line !== opts.self);
+  return result.stdout.split('\n').some((line) => {
+    return line !== '' && line !== opts.self;
+  });
 };
 
-const escapeForRegex = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeForRegex = (text: string): string => {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+};
 
 /** Files other than `self` that mention the name of the file as a path segment or an import. */
 const nameReferencedElsewhere = (opts: { root: string; stem: string; self: string }): boolean => {
   const pattern = `[/'"\`]${escapeForRegex(opts.stem)}(\\.|'|"|\`|$)`;
   const result = git({ root: opts.root, args: ['grep', '-l', '-I', '-E', '-e', pattern] });
 
-  return result.stdout.split('\n').some((line) => line !== '' && line !== opts.self);
+  return result.stdout.split('\n').some((line) => {
+    return line !== '' && line !== opts.self;
+  });
 };
 
 /** Finds support files under `__tests__` (fixtures, helpers) that no tracked file refers to, using `git grep` in the given repository. */
 export class DeadTestCodeCheck {
   static find(opts: { root: string }): IDeadTestCodeCandidate[] {
     const tracked = git({ root: opts.root, args: ['ls-files'] }).stdout.split('\n');
-    const support = tracked.filter(
-      (file) =>
+    const support = tracked.filter((file) => {
+      return (
         file.includes('/__tests__/') &&
         SUPPORT_EXTENSION.test(file) &&
         !TEST_FILE.test(file) &&
-        !file.endsWith('.d.ts'),
-    );
+        !file.endsWith('.d.ts')
+      );
+    });
     const candidates: IDeadTestCodeCandidate[] = [];
 
     for (const file of support) {

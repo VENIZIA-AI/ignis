@@ -53,15 +53,16 @@ export class ZodNameLocator {
         continue;
       }
 
-      const own = (symbol.declarations ?? []).filter(
-        (declaration) => declaration.getSourceFile() === source,
-      );
+      const own = (symbol.declarations ?? []).filter((declaration) => {
+        return declaration.getSourceFile() === source;
+      });
       const isShared =
-        own.some((declaration) => ts.isVariableDeclaration(declaration)) &&
-        own.some(
-          (declaration) =>
-            ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration),
-        );
+        own.some((declaration) => {
+          return ts.isVariableDeclaration(declaration);
+        }) &&
+        own.some((declaration) => {
+          return ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration);
+        });
       const declarations = new Set(ZodNameLocator.keysOf({ typescript: ts, symbol }));
       const key = [...declarations].toSorted().join(' ');
       const known = units.get(key);
@@ -107,12 +108,18 @@ export class ZodNameLocator {
     const { project, unit } = opts;
     const found = new Map<string, IZodNameLocation>();
     const positions = [...unit.declarations]
-      .filter((key) => key.startsWith(`${unit.file}:`))
-      .map((key) => Number(key.slice(unit.file.length + 1)));
+      .filter((key) => {
+        return key.startsWith(`${unit.file}:`);
+      })
+      .map((key) => {
+        return Number(key.slice(unit.file.length + 1));
+      });
 
     // The declarations first, then each re-export that would keep the old name: TypeScript stops at one of those, and
     // answers its importers when asked at it. The queue grows while it is read.
-    const queue = positions.map((position) => ({ file: unit.file, position }));
+    const queue = positions.map((position) => {
+      return { file: unit.file, position };
+    });
 
     for (const { file: from, position } of queue) {
       for (const { entry } of project.holding(from)) {
@@ -164,13 +171,14 @@ export class ZodNameLocator {
     const module = checker.getSymbolAtLocation(source);
 
     if (!module) {
-      return source.statements.some(
-        (statement) =>
+      return source.statements.some((statement) => {
+        return (
           ts.isVariableStatement(statement) &&
-          statement.declarationList.declarations.some((each) =>
-            declarations.has(`${source.fileName}:${each.name.getStart(source)}`),
-          ),
-      );
+          statement.declarationList.declarations.some((each) => {
+            return declarations.has(`${source.fileName}:${each.name.getStart(source)}`);
+          })
+        );
+      });
     }
 
     return checker.getExportsOfModule(module).some((exported) => {
@@ -179,9 +187,9 @@ export class ZodNameLocator {
 
       return (
         exported.name === name &&
-        ZodNameLocator.keysOf({ typescript: ts, symbol: target }).some((key) =>
-          declarations.has(key),
-        )
+        ZodNameLocator.keysOf({ typescript: ts, symbol: target }).some((key) => {
+          return declarations.has(key);
+        })
       );
     });
   }
