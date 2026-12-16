@@ -11,23 +11,11 @@ import { onBeforeUnmount, onMounted, type Ref } from 'vue';
 
 const runs = new WeakMap<Element, object>();
 
-const sleep = (ms: number): Promise<void> => {
-  return new Promise((resolve) => {
-    return setTimeout(resolve, ms);
-  });
-};
-
-const jitter = (min: number, max: number): number => {
-  return min + Math.random() * (max - min);
-};
-
-const calm = (): boolean => {
-  return matchMedia('(prefers-reduced-motion: reduce)').matches;
-};
-
-const part = (row: Element, selector: string): HTMLElement => {
-  return row.querySelector(selector) as HTMLElement;
-};
+const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const jitter = (min: number, max: number): number => min + Math.random() * (max - min);
+const calm = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const part = (row: Element, selector: string): HTMLElement =>
+  row.querySelector(selector) as HTMLElement;
 
 const finish = (term: HTMLElement): void => {
   term.querySelectorAll<HTMLElement>('.term-cmd:not(.term-next)').forEach((row) => {
@@ -36,9 +24,7 @@ const finish = (term: HTMLElement): void => {
     part(row, '.typed-done').textContent = row.dataset.text ?? '';
     part(row, '.typed-rest').textContent = '';
   });
-  term.querySelectorAll('.term-group').forEach((group) => {
-    return group.classList.add('is-in');
-  });
+  term.querySelectorAll('.term-group').forEach((group) => group.classList.add('is-in'));
   term.querySelector('.term-next')?.classList.add('is-on', 'is-active', 'is-idle');
   term.classList.add('is-done');
 };
@@ -53,9 +39,7 @@ const reset = (term: HTMLElement): void => {
       part(row, '.typed-rest').textContent = row.dataset.text;
     }
   });
-  term.querySelectorAll('.term-group').forEach((group) => {
-    return group.classList.remove('is-in');
-  });
+  term.querySelectorAll('.term-group').forEach((group) => group.classList.remove('is-in'));
 };
 
 export const playTerminal = async (term: HTMLElement): Promise<void> => {
@@ -71,10 +55,7 @@ export const playTerminal = async (term: HTMLElement): Promise<void> => {
 
   reset(term);
 
-  const alive = (): boolean => {
-    return runs.get(term) === token;
-  };
-
+  const alive = (): boolean => runs.get(term) === token;
   const steps = [...term.children] as HTMLElement[];
 
   await sleep(450);
@@ -150,12 +131,8 @@ export const useTerminal = (root: Ref<HTMLElement | null>): void => {
       { threshold: 0.45 },
     );
 
-    root.value?.querySelectorAll('[data-term]').forEach((term) => {
-      return observer?.observe(term);
-    });
+    root.value?.querySelectorAll('[data-term]').forEach((term) => observer?.observe(term));
   });
 
-  onBeforeUnmount(() => {
-    return observer?.disconnect();
-  });
+  onBeforeUnmount(() => observer?.disconnect());
 };

@@ -40,16 +40,13 @@ interface IPagefindBuild {
 }
 
 /** The module is read from the wiki's own install, so its shape is checked. */
-const isPagefindBuild = (value: unknown): value is IPagefindBuild => {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'createIndex' in value &&
-    typeof value.createIndex === 'function' &&
-    'close' in value &&
-    typeof value.close === 'function'
-  );
-};
+const isPagefindBuild = (value: unknown): value is IPagefindBuild =>
+  typeof value === 'object' &&
+  value !== null &&
+  'createIndex' in value &&
+  typeof value.createIndex === 'function' &&
+  'close' in value &&
+  typeof value.close === 'function';
 
 export class SearchIndex {
   /**
@@ -138,11 +135,7 @@ export class SearchIndex {
         content: SearchIndex.mark({ html }),
       });
 
-      errors.push(
-        ...added.errors.map((error) => {
-          return `${page}: ${error}`;
-        }),
-      );
+      errors.push(...added.errors.map((error) => `${page}: ${error}`));
       pages++;
     }
 

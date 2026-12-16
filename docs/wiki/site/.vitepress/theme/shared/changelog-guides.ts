@@ -43,34 +43,24 @@ export type TVersionGuide = { version: string; blocks: TGuideBlock[] };
  */
 export type TGuideCount = { version: string; ids: string[]; covered: string[]; codemods: string[] };
 
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-};
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const strings = (value: unknown): string[] => {
-  return Array.isArray(value)
-    ? value.filter((entry): entry is string => {
-        return typeof entry === 'string';
-      })
-    : [];
-};
+const strings = (value: unknown): string[] =>
+  Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
 
 /** Code as HTML: escaped, with a `//` comment line in a span the stylesheet colours. */
-export const codeHtml = (opts: { code: string }): string => {
-  return opts.code
+export const codeHtml = (opts: { code: string }): string =>
+  opts.code
     .replace(/\s+$/, '')
     .split('\n')
-    .map((line) => {
-      return /^\s*\/\//.test(line)
-        ? `<span class="c">${escapeHtml(line)}</span>`
-        : escapeHtml(line);
-    })
+    .map((line) =>
+      /^\s*\/\//.test(line) ? `<span class="c">${escapeHtml(line)}</span>` : escapeHtml(line),
+    )
     .join('\n');
-};
 
-const codeOf = (value: unknown): string | undefined => {
-  return typeof value === 'string' && value.trim() !== '' ? codeHtml({ code: value }) : undefined;
-};
+const codeOf = (value: unknown): string | undefined =>
+  typeof value === 'string' && value.trim() !== '' ? codeHtml({ code: value }) : undefined;
 
 const directionOf = (value: unknown): TGuideDirection => {
   const direction = isRecord(value) ? value : {};
@@ -121,23 +111,17 @@ export const parseGuide = (opts: { text: string }): TGuideBlock[] => {
 };
 
 /** The order an upgrade runs: the blocks a codemod covers first, then the edits by hand, each group in file order. */
-export const orderBlocks = (opts: { blocks: TGuideBlock[] }): TGuideBlock[] => {
-  return [
-    ...opts.blocks.filter((block) => {
-      return block.codemod !== undefined;
-    }),
-    ...opts.blocks.filter((block) => {
-      return block.codemod === undefined;
-    }),
-  ];
-};
+export const orderBlocks = (opts: { blocks: TGuideBlock[] }): TGuideBlock[] => [
+  ...opts.blocks.filter((block) => block.codemod !== undefined),
+  ...opts.blocks.filter((block) => block.codemod === undefined),
+];
 
 /**
  * The guides of the `migration.yaml` files in `files` (each in its version's folder): the versions that have at least one
  * block, newest first, with the blocks in the order an upgrade runs them.
  */
-export const guidesFromFiles = (opts: { files: string[] }): TVersionGuide[] => {
-  return opts.files
+export const guidesFromFiles = (opts: { files: string[] }): TVersionGuide[] =>
+  opts.files
     .flatMap((file): TVersionGuide[] => {
       const version = basename(dirname(file));
       const blocks = parseGuide({ text: readFileSync(file, 'utf8') });
@@ -151,21 +135,13 @@ export const guidesFromFiles = (opts: { files: string[] }): TVersionGuide[] => {
 
       return b[0] - a[0] || b[1] - a[1] || b[2] - a[2];
     });
-};
 
 /** The pages of the dynamic route `changelogs/upgrade/[version].md`: one per guide in `directory` (`changelogs/`), its blocks the params of the page. */
-export const guidePaths = (opts: { directory: string }): { params: TVersionGuide }[] => {
-  return guidesFromFiles({
+export const guidePaths = (opts: { directory: string }): { params: TVersionGuide }[] =>
+  guidesFromFiles({
     files: !existsSync(opts.directory)
       ? []
       : readdirSync(opts.directory)
-          .map((name) => {
-            return join(opts.directory, name, 'migration.yaml');
-          })
-          .filter((file) => {
-            return existsSync(file);
-          }),
-  }).map((guide) => {
-    return { params: guide };
-  });
-};
+          .map((name) => join(opts.directory, name, 'migration.yaml'))
+          .filter((file) => existsSync(file)),
+  }).map((guide) => ({ params: guide }));

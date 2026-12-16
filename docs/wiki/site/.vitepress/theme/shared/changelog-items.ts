@@ -39,35 +39,30 @@ const LINK = /\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g;
 const SAFE_TARGET = /^(?:https?:\/\/|\/(?!\/)|#)/;
 
 /** Text as HTML: `&`, `<` and `>` escaped. */
-export const escapeHtml = (value: string): string => {
-  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-};
+export const escapeHtml = (value: string): string =>
+  value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /** Inline markdown as HTML: code spans, bold and links; every other character is text. */
-export const renderInline = (opts: { text: string }): string => {
-  return (
-    opts.text
-      // the wiki writes a template-looking code span as `<code v-pre>`; here it is a plain code span
-      .replace(/<code v-pre>([\s\S]*?)<\/code>/g, '`$1`')
-      .split(/(`[^`]+`)/)
-      .map((part, index) => {
-        if (index % 2 === 1) {
-          return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
-        }
+export const renderInline = (opts: { text: string }): string =>
+  opts.text
+    // the wiki writes a template-looking code span as `<code v-pre>`; here it is a plain code span
+    .replace(/<code v-pre>([\s\S]*?)<\/code>/g, '`$1`')
+    .split(/(`[^`]+`)/)
+    .map((part, index) => {
+      if (index % 2 === 1) {
+        return `<code>${escapeHtml(part.slice(1, -1))}</code>`;
+      }
 
-        return escapeHtml(part)
-          .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-          .replace(LINK, (_match, label: string, target: string) =>
+      return escapeHtml(part)
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(LINK, (_match, label: string, target: string) =>
           // the text is escaped already, so the target is too: only the quote that would end the attribute is left
-          {
-            return SAFE_TARGET.test(target)
-              ? `<a href="${target.replace(/"/g, '&quot;')}">${label}</a>`
-              : label;
-          });
-      })
-      .join('')
-  );
-};
+          SAFE_TARGET.test(target)
+            ? `<a href="${target.replace(/"/g, '&quot;')}">${label}</a>`
+            : label,
+        );
+    })
+    .join('');
 
 /** Paragraphs split on blank lines, a block of `- ` lines as a list, a fenced block as a code block. */
 export const renderParagraphs = (opts: { text: string }): string => {
@@ -75,28 +70,15 @@ export const renderParagraphs = (opts: { text: string }): string => {
   let lines: string[] = [];
   let fence: string | null = null;
   let code: string[] = [];
-
   const flush = (): void => {
     if (lines.length === 0) {
       return;
     }
 
     blocks.push(
-      lines.every((line) => {
-        return /^\s*- /.test(line);
-      })
-        ? `<ul>${lines
-            .map((line) => {
-              return `<li>${renderInline({ text: line.replace(/^\s*- /, '') })}</li>`;
-            })
-            .join('')}</ul>`
-        : `<p>${renderInline({
-            text: lines
-              .map((line) => {
-                return line.trim();
-              })
-              .join(' '),
-          })}</p>`,
+      lines.every((line) => /^\s*- /.test(line))
+        ? `<ul>${lines.map((line) => `<li>${renderInline({ text: line.replace(/^\s*- /, '') })}</li>`).join('')}</ul>`
+        : `<p>${renderInline({ text: lines.map((line) => line.trim()).join(' ') })}</p>`,
     );
     lines = [];
   };
@@ -138,7 +120,6 @@ export const parseItems = (opts: { src: string }): TVersionItem[] => {
   let section: TSectionName | undefined;
   let fence: string | null = null;
   let current: { head: RegExpExecArray; lines: string[] } | undefined;
-
   const close = (): void => {
     if (current === undefined || section === undefined) {
       current = undefined;
@@ -147,12 +128,7 @@ export const parseItems = (opts: { src: string }): TVersionItem[] => {
     }
 
     const [, title, id, packages = '', first = ''] = current.head;
-    const prose = [
-      first,
-      ...current.lines.map((line) => {
-        return line.replace(/^ {1,2}/, '');
-      }),
-    ]
+    const prose = [first, ...current.lines.map((line) => line.replace(/^ {1,2}/, ''))]
       .join('\n')
       .trim();
 
@@ -161,9 +137,7 @@ export const parseItems = (opts: { src: string }): TVersionItem[] => {
       title: title.replace(/`/g, ''),
       titleHtml: renderInline({ text: title }),
       section,
-      packages: [...packages.matchAll(/`([^`]+)`/g)].map((match) => {
-        return match[1];
-      }),
+      packages: [...packages.matchAll(/`([^`]+)`/g)].map((match) => match[1]),
       html: renderParagraphs({ text: prose }),
     });
     current = undefined;
@@ -191,9 +165,7 @@ export const parseItems = (opts: { src: string }): TVersionItem[] => {
 
     if (heading !== null) {
       close();
-      section = SECTION_NAMES.find((name) => {
-        return name === heading[1];
-      });
+      section = SECTION_NAMES.find((name) => name === heading[1]);
       continue;
     }
 
@@ -214,25 +186,15 @@ export const parseItems = (opts: { src: string }): TVersionItem[] => {
 };
 
 /** The count of items per section, in the order of the sections, leaving out an empty one. */
-export const countSections = (opts: { items: TVersionItem[] }): [TSectionName, number][] => {
-  return SECTION_NAMES.map((name): [TSectionName, number] => {
-    return [
-      name,
-      opts.items.filter((item) => {
-        return item.section === name;
-      }).length,
-    ];
-  }).filter(([, count]) => {
-    return count > 0;
-  });
-};
+export const countSections = (opts: { items: TVersionItem[] }): [TSectionName, number][] =>
+  SECTION_NAMES.map((name): [TSectionName, number] => [
+    name,
+    opts.items.filter((item) => item.section === name).length,
+  ]).filter(([, count]) => count > 0);
 
 /** The first sentence of a paragraph of plain text: up to the first full stop, or all of it. */
-export const firstSentence = (opts: { text: string }): string => {
-  return /^(.+?[.!?])(?:\s|$)/s.exec(opts.text.trim())?.[1] ?? opts.text.trim();
-};
+export const firstSentence = (opts: { text: string }): string =>
+  /^(.+?[.!?])(?:\s|$)/s.exec(opts.text.trim())?.[1] ?? opts.text.trim();
 
 /** An npm name without its scope: `@venizia/ignis-kernel` is `ignis-kernel`. */
-export const shortPackage = (opts: { name: string }): string => {
-  return opts.name.replace(/^@[^/]+\//, '');
-};
+export const shortPackage = (opts: { name: string }): string => opts.name.replace(/^@[^/]+\//, '');

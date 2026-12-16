@@ -14,21 +14,15 @@ export type TCodeThemeOptions = {
   accent: string;
 };
 
-const channel = (hex: string, at: number): number => {
-  return Number.parseInt(hex.slice(at, at + 2), 16);
-};
+const channel = (hex: string, at: number): number => Number.parseInt(hex.slice(at, at + 2), 16);
 
 /** `hex` blended towards white by `toward` (0 is `hex`, 1 is white). */
 const tint = (hex: string, toward: number): string => {
-  const parts = [1, 3, 5].map((at) => {
-    return Math.round(channel(hex, at) + (255 - channel(hex, at)) * toward);
-  });
+  const parts = [1, 3, 5].map((at) =>
+    Math.round(channel(hex, at) + (255 - channel(hex, at)) * toward),
+  );
 
-  return `#${parts
-    .map((value) => {
-      return value.toString(16).padStart(2, '0');
-    })
-    .join('')}`;
+  return `#${parts.map((value) => value.toString(16).padStart(2, '0')).join('')}`;
 };
 
 export const venziaCodeTheme = (opts: TCodeThemeOptions) => {
@@ -73,11 +67,9 @@ export const venziaCodeTheme = (opts: TCodeThemeOptions) => {
     name: 'venizia-product',
     type: 'dark' as const,
     colors: { 'editor.background': '#0e0e10', 'editor.foreground': text },
-    tokenColors: rules.map(([scope, foreground, fontStyle]) => {
-      return {
-        scope,
-        settings: fontStyle ? { foreground, fontStyle } : { foreground },
-      };
-    }),
+    tokenColors: rules.map(([scope, foreground, fontStyle]) => ({
+      scope,
+      settings: fontStyle ? { foreground, fontStyle } : { foreground },
+    })),
   };
 };

@@ -32,19 +32,14 @@ const PAGES = 8;
 const SECTIONS = 3;
 
 /** The types of the npm package cover its build API, not the module a build writes for the browser, so its shape is checked. */
-const isPagefind = (value: unknown): value is IPagefind => {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'debouncedSearch' in value &&
-    typeof value.debouncedSearch === 'function'
-  );
-};
+const isPagefind = (value: unknown): value is IPagefind =>
+  typeof value === 'object' &&
+  value !== null &&
+  'debouncedSearch' in value &&
+  typeof value.debouncedSearch === 'function';
 
 /** A heading as a reader sees it: VitePress puts a zero-width space before the anchor of one. */
-const headingOf = (text: string): string => {
-  return text.replaceAll('\u{200B}', '').trim();
-};
+const headingOf = (text: string): string => text.replaceAll('\u{200B}', '').trim();
 
 export class WikiSearch {
   private static module: Promise<IPagefind> | undefined;
@@ -71,13 +66,7 @@ export class WikiSearch {
 
     // Two sections under one name read as the same result twice: the first stays.
     return named
-      .filter((hit, at) => {
-        return (
-          named.findIndex((other) => {
-            return other.title === hit.title;
-          }) === at
-        );
-      })
+      .filter((hit, at) => named.findIndex((other) => other.title === hit.title) === at)
       .slice(0, SECTIONS);
   }
 
@@ -108,14 +97,8 @@ export class WikiSearch {
       return undefined;
     }
 
-    const pages = await Promise.all(
-      found.results.slice(0, PAGES).map((result) => {
-        return result.data();
-      }),
-    );
+    const pages = await Promise.all(found.results.slice(0, PAGES).map((result) => result.data()));
 
-    return pages.flatMap((page) => {
-      return WikiSearch.hitsOf({ page });
-    });
+    return pages.flatMap((page) => WikiSearch.hitsOf({ page }));
   }
 }

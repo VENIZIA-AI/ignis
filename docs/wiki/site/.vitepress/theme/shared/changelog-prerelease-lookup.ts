@@ -24,10 +24,9 @@ export const latestPrerelease = (opts: {
 /** The newest prerelease of `line` of every package that has one, in the order of the manifest. */
 export const prereleaseRows = (opts: {
   line: string;
-}): { name: string; version: string; date: string }[] => {
-  return Object.entries(data.packages).flatMap(([name, lines]) => {
+}): { name: string; version: string; date: string }[] =>
+  Object.entries(data.packages).flatMap(([name, lines]) => {
     const found = lines[opts.line];
 
     return found === undefined ? [] : [{ name, version: found.version, date: found.date }];
   });
-};

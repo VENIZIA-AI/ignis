@@ -15,7 +15,6 @@ const FADE_MS = 200;
 
 export const provideThemeSwitch = (): void => {
   const { isDark } = useData();
-
   const flip = (): void => {
     isDark.value = !isDark.value;
   };
@@ -40,8 +39,6 @@ export const provideThemeSwitch = (): void => {
 
     root.classList.add('theme-fade');
     flip();
-    setTimeout(() => {
-      return root.classList.remove('theme-fade');
-    }, FADE_MS + 60);
+    setTimeout(() => root.classList.remove('theme-fade'), FADE_MS + 60);
   });
 };

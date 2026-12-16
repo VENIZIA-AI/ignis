@@ -8,9 +8,8 @@
  */
 const PREFIX = 'changelog-done:';
 
-export const doneKey = (opts: { project: string; version: string }): string => {
-  return `${PREFIX}${opts.project}:${opts.version}`;
-};
+export const doneKey = (opts: { project: string; version: string }): string =>
+  `${PREFIX}${opts.project}:${opts.version}`;
 
 /** The browser's storage, or `undefined` when there is none or touching it throws. */
 export const browserStorage = (): Storage | undefined => {
@@ -33,9 +32,7 @@ export const readDone = (opts: {
 
     return new Set(
       Array.isArray(parsed)
-        ? parsed.filter((entry): entry is string => {
-            return typeof entry === 'string';
-          })
+        ? parsed.filter((entry): entry is string => typeof entry === 'string')
         : [],
     );
   } catch {

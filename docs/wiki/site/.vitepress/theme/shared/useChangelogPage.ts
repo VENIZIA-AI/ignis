@@ -16,24 +16,16 @@ import { latestPrerelease, prereleaseRows } from './changelog-prerelease-lookup'
 
 export const useChangelogVersion = () => {
   const { page, site, theme } = useData();
-  const version = computed(() => {
-    return /^changelogs\/(\d+\.\d+\.\d+)/.exec(page.value.relativePath)?.[1] ?? '';
-  });
-  const entry = computed(() => {
-    return versions.find((candidate) => {
-      return candidate.version === version.value;
-    });
-  });
+  const version = computed(
+    () => /^changelogs\/(\d+\.\d+\.\d+)/.exec(page.value.relativePath)?.[1] ?? '',
+  );
+  const entry = computed(() => versions.find((candidate) => candidate.version === version.value));
   const previous = computed(() => {
-    const index = versions.findIndex((candidate) => {
-      return candidate.version === version.value;
-    });
+    const index = versions.findIndex((candidate) => candidate.version === version.value);
 
     return index === -1 ? undefined : versions[index + 1]?.version;
   });
-  const prerelease = computed(() => {
-    return entry.value !== undefined && entry.value.released === null;
-  });
+  const prerelease = computed(() => entry.value !== undefined && entry.value.released === null);
   const dateLine = computed(() => {
     const released = entry.value?.released;
 
@@ -43,12 +35,12 @@ export const useChangelogVersion = () => {
   });
 
   /** The newest prerelease of this version, while it is in progress; none for a stable version or a line with no prerelease tag. */
-  const latest = computed(() => {
-    return prerelease.value ? latestPrerelease({ line: version.value }) : undefined;
-  });
-  const prereleases = computed(() => {
-    return prerelease.value ? prereleaseRows({ line: version.value }) : [];
-  });
+  const latest = computed(() =>
+    prerelease.value ? latestPrerelease({ line: version.value }) : undefined,
+  );
+  const prereleases = computed(() =>
+    prerelease.value ? prereleaseRows({ line: version.value }) : [],
+  );
 
   return {
     version,
@@ -58,24 +50,12 @@ export const useChangelogVersion = () => {
     latest,
     prereleases,
     dateLine,
-    project: computed(() => {
-      return site.value.title;
-    }),
-    items: computed(() => {
-      return (
-        itemSets.find((candidate) => {
-          return candidate.version === version.value;
-        })?.items ?? []
-      );
-    }),
-    guide: computed(() => {
-      return guideCounts.find((candidate) => {
-        return candidate.version === version.value;
-      });
-    }),
-    guideUrl: computed(() => {
-      return `/changelogs/${version.value}/upgrade`;
-    }),
+    project: computed(() => site.value.title),
+    items: computed(
+      () => itemSets.find((candidate) => candidate.version === version.value)?.items ?? [],
+    ),
+    guide: computed(() => guideCounts.find((candidate) => candidate.version === version.value)),
+    guideUrl: computed(() => `/changelogs/${version.value}/upgrade`),
     /** The address of a file of the repository, from the wiki's edit link (`.../edit/<branch>/<folder>/:path`); none without one. */
     sourceUrl: (path: string): string | undefined => {
       const pattern: unknown = theme.value.editLink?.pattern;
@@ -99,16 +79,13 @@ export const usePackageFilter = (opts: { lists: () => string[][] }) => {
       }
     }
 
-    const list = [...counts].sort((left, right) => {
-      return right[1] - left[1] || left[0].localeCompare(right[0]);
-    });
+    const list = [...counts].sort(
+      (left, right) => right[1] - left[1] || left[0].localeCompare(right[0]),
+    );
     const max = list[0]?.[1] ?? 1;
 
-    return list.map(([name, count]) => {
-      return { name, count, width: Math.round((count / max) * 100) };
-    });
+    return list.map(([name, count]) => ({ name, count, width: Math.round((count / max) * 100) }));
   });
-
   const toggle = (name: string): void => {
     const next = new Set(selected.value);
 
@@ -124,13 +101,7 @@ export const usePackageFilter = (opts: { lists: () => string[][] }) => {
     packages,
     toggle,
     /** Whether an entry with these packages passes the filter: all do when none is selected. */
-    matches: (names: string[]): boolean => {
-      return (
-        selected.value.size === 0 ||
-        names.some((name) => {
-          return selected.value.has(name);
-        })
-      );
-    },
+    matches: (names: string[]): boolean =>
+      selected.value.size === 0 || names.some((name) => selected.value.has(name)),
   };
 };

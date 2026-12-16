@@ -69,9 +69,7 @@ const typeOfBadge = (text: string): TChangelogType => {
   return known ?? { label: text.split(',')[0].trim(), group: 'other' };
 };
 
-const text = (value: unknown): string => {
-  return typeof value === 'string' ? value.trim() : '';
-};
+const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /**
  * One version folder (`changelogs/<X.Y.Z>/log.md`) as the index and the feed know it. Only the frontmatter, the
@@ -129,15 +127,14 @@ export const releasedOf = (value: unknown): string | null | undefined => {
 };
 
 /** Markdown as one line of plain text: no code marks, link targets, emphasis or tags. */
-export const plainText = (markdown: string): string => {
-  return markdown
+export const plainText = (markdown: string): string =>
+  markdown
     .replace(/`([^`]*)`/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/<[^>]+>/g, '')
     .replace(/(\*\*|__|\*|_)(.+?)\1/g, '$2')
     .replace(/\s+/g, ' ')
     .trim();
-};
 
 /** Whether the page has a `## Breaking` heading outside a code fence. */
 const hasBreakingSection = (src: string): boolean => {
@@ -198,23 +195,15 @@ export const parseVersion = (opts: {
   }
 
   const packages = Array.isArray(opts.frontmatter.packages)
-    ? opts.frontmatter.packages.filter((entry): entry is string => {
-        return typeof entry === 'string';
-      })
+    ? opts.frontmatter.packages.filter((entry): entry is string => typeof entry === 'string')
     : [];
 
   const overview = introOf(opts.src);
   const highlights = Array.isArray(opts.frontmatter.highlights)
     ? opts.frontmatter.highlights
-        .filter((entry): entry is string => {
-          return typeof entry === 'string';
-        })
-        .map((entry) => {
-          return entry.trim();
-        })
-        .filter((entry) => {
-          return entry !== '';
-        })
+        .filter((entry): entry is string => typeof entry === 'string')
+        .map((entry) => entry.trim())
+        .filter((entry) => entry !== '')
     : [];
 
   return {
@@ -231,18 +220,15 @@ export const parseVersion = (opts: {
   };
 };
 
-const numbers = (version: string): number[] => {
-  return version.split('.').map(Number);
-};
+const numbers = (version: string): number[] => version.split('.').map(Number);
 
 /** Newest first, by version number. */
-export const sortVersions = (versions: TVersionEntry[]): TVersionEntry[] => {
-  return [...versions].sort((a, b) => {
+export const sortVersions = (versions: TVersionEntry[]): TVersionEntry[] =>
+  [...versions].sort((a, b) => {
     const [left, right] = [numbers(a.version), numbers(b.version)];
 
     return right[0] - left[0] || right[1] - left[1] || right[2] - left[2];
   });
-};
 
 export const parseEntry = (opts: {
   url: string;
@@ -266,36 +252,20 @@ export const parseEntry = (opts: {
     slug.includes('batch-overview') ||
     /\(overview\)\s*$/i.test(title);
   const explicit = Array.isArray(opts.frontmatter.badges)
-    ? opts.frontmatter.badges.filter((entry): entry is string => {
-        return typeof entry === 'string';
-      })
+    ? opts.frontmatter.badges.filter((entry): entry is string => typeof entry === 'string')
     : [];
   const badges =
-    explicit.length > 0
-      ? explicit
-      : [...opts.src.matchAll(BADGE)].map((match) => {
-          return match[1];
-        });
+    explicit.length > 0 ? explicit : [...opts.src.matchAll(BADGE)].map((match) => match[1]);
   const types = isRelease
     ? [{ label: 'Release', group: 'releases' as const }]
     : [
         ...new Map(
-          badges
-            .map((badge) => {
-              return typeOfBadge(badge);
-            })
-            .map((type) => {
-              return [type.label, type];
-            }),
+          badges.map((badge) => typeOfBadge(badge)).map((type) => [type.label, type]),
         ).values(),
-      ].sort((a, b) => {
-        return GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group);
-      });
+      ].sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
   const release = text(opts.frontmatter.release);
   const packages = Array.isArray(opts.frontmatter.packages)
-    ? opts.frontmatter.packages.filter((entry): entry is string => {
-        return typeof entry === 'string';
-      })
+    ? opts.frontmatter.packages.filter((entry): entry is string => typeof entry === 'string')
     : [];
 
   return {
@@ -314,15 +284,13 @@ export const parseEntry = (opts: {
 };
 
 /** Newest first; on one day a release overview comes before the others, then the file name, descending. */
-export const sortEntries = (entries: TChangelogEntry[]): TChangelogEntry[] => {
-  return [...entries].sort((a, b) => {
-    return (
+export const sortEntries = (entries: TChangelogEntry[]): TChangelogEntry[] =>
+  [...entries].sort(
+    (a, b) =>
       b.date.localeCompare(a.date) ||
       Number(b.isRelease) - Number(a.isRelease) ||
-      b.slug.localeCompare(a.slug)
-    );
-  });
-};
+      b.slug.localeCompare(a.slug),
+  );
 
 const MONTHS = [
   'January',
@@ -357,15 +325,11 @@ export const FILTERS: { id: string; label: string; groups: TChangelogGroup[] }[]
 ];
 
 export const matchesFilter = (entry: TChangelogEntry, id: string): boolean => {
-  const filter = FILTERS.find((candidate) => {
-    return candidate.id === id;
-  });
+  const filter = FILTERS.find((candidate) => candidate.id === id);
 
   return (
     filter === undefined ||
     filter.groups.length === 0 ||
-    entry.types.some((type) => {
-      return filter.groups.includes(type.group);
-    })
+    entry.types.some((type) => filter.groups.includes(type.group))
   );
 };

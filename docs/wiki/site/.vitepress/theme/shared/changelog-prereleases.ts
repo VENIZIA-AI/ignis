@@ -42,10 +42,7 @@ interface IManifest {
 }
 
 const VERSION = String.raw`(\d+\.\d+\.\d+)-(\d+)`;
-
-const escapeRegExp = (text: string): string => {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-};
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 export class PrereleaseTags {
   static readonly EMPTY: IPrereleases = { main: '', packages: {} };
@@ -86,9 +83,7 @@ export class PrereleaseTags {
       ...(manifest.release?.tagPattern === undefined ? [] : [manifest.release.tagPattern]),
       ...(manifest.release?.legacyTagPatterns ?? []),
     ];
-    const live = (manifest.packages ?? []).filter((candidate) => {
-      return candidate.retired !== true;
-    });
+    const live = (manifest.packages ?? []).filter((candidate) => candidate.retired !== true);
     const packages: IPrereleases['packages'] = {};
 
     for (const candidate of live) {
@@ -117,17 +112,16 @@ export class PrereleaseTags {
 
       if (Object.keys(lines).length > 0) {
         packages[candidate.name] = Object.fromEntries(
-          Object.entries(lines).map(([line, { version, tag, date }]) => {
-            return [line, { version, tag, date }];
-          }),
+          Object.entries(lines).map(([line, { version, tag, date }]) => [
+            line,
+            { version, tag, date },
+          ]),
         );
       }
     }
 
     const preferred = manifest.name === undefined ? undefined : `@venizia/${manifest.name}`;
-    const main = live.some((candidate) => {
-      return candidate.name === preferred;
-    })
+    const main = live.some((candidate) => candidate.name === preferred)
       ? (preferred ?? '')
       : (live[0]?.name ?? '');
 
@@ -182,12 +176,8 @@ export class PrereleaseTags {
         root === undefined
           ? undefined
           : ['atlas.manifest.json', 'vulcan.manifest.json']
-              .map((name) => {
-                return join(root, '.agents', name);
-              })
-              .find((path) => {
-                return existsSync(path);
-              });
+              .map((name) => join(root, '.agents', name))
+              .find((path) => existsSync(path));
 
       if (root === undefined || manifestPath === undefined) {
         return PrereleaseTags.EMPTY;

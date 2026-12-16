@@ -30,79 +30,52 @@ export type TVersionItems = { version: string; items: TVersionItem[] };
 const MIGRATIONS = '../../../../content/changelogs/*/migration.yaml';
 
 /** The items of every version folder, parsed from the log at build time. */
-export const createItemsLoader = () => {
-  return createContentLoader('changelogs/*/log.md', {
+export const createItemsLoader = () =>
+  createContentLoader('changelogs/*/log.md', {
     includeSrc: true,
-    transform: (raw): TVersionItems[] => {
-      return raw.flatMap((page) => {
+    transform: (raw): TVersionItems[] =>
+      raw.flatMap((page) => {
         const version = /\/changelogs\/(\d+\.\d+\.\d+)/.exec(page.url)?.[1];
 
         return version === undefined
           ? []
           : [{ version, items: parseItems({ src: page.src ?? '' }) }];
-      });
-    },
+      }),
   });
-};
 
 /** How many blocks each guide has and which codemods: small enough for the index and every version page. */
-export const createGuideCountsLoader = () => {
-  return {
-    watch: [MIGRATIONS],
-    load: (files: string[]): TGuideCount[] => {
-      return guidesFromFiles({ files }).map(({ version, blocks }) => {
-        return {
-          version,
-          ids: blocks.map((block) => {
-            return block.id;
-          }),
-          covered: blocks
-            .filter((block) => {
-              return block.codemod !== undefined;
-            })
-            .map((block) => {
-              return block.id;
-            }),
-          codemods: [
-            ...new Set(
-              blocks.flatMap((block) => {
-                return block.codemod === undefined ? [] : [block.codemod];
-              }),
-            ),
-          ],
-        };
-      });
-    },
-  };
-};
+export const createGuideCountsLoader = () => ({
+  watch: [MIGRATIONS],
+  load: (files: string[]): TGuideCount[] =>
+    guidesFromFiles({ files }).map(({ version, blocks }) => ({
+      version,
+      ids: blocks.map((block) => block.id),
+      covered: blocks.filter((block) => block.codemod !== undefined).map((block) => block.id),
+      codemods: [
+        ...new Set(blocks.flatMap((block) => (block.codemod === undefined ? [] : [block.codemod]))),
+      ],
+    })),
+});
 
-export const createEntriesLoader = () => {
-  return createContentLoader('changelogs/*.md', {
+export const createEntriesLoader = () =>
+  createContentLoader('changelogs/*.md', {
     includeSrc: true,
-    transform: (raw): TChangelogEntry[] => {
-      return sortEntries(
+    transform: (raw): TChangelogEntry[] =>
+      sortEntries(
         raw
-          .map((page) => {
-            return parseEntry({
-              url: page.url,
-              frontmatter: page.frontmatter,
-              src: page.src ?? '',
-            });
-          })
-          .filter((entry): entry is TChangelogEntry => {
-            return entry !== null;
-          }),
-      );
-    },
+          .map((page) =>
+            parseEntry({ url: page.url, frontmatter: page.frontmatter, src: page.src ?? '' }),
+          )
+          .filter((entry): entry is TChangelogEntry => entry !== null),
+      ),
   });
-};
 
 /** The version folders (`changelogs/<X.Y.Z>/log.md`), newest first; a wiki that keeps none has an empty list. */
-export const createVersionsLoader = () => {
-  return createContentLoader('changelogs/*/log.md', {
+export const createVersionsLoader = () =>
+  createContentLoader('changelogs/*/log.md', {
     includeSrc: true,
-    transform: (raw): TVersionEntry[] => {
-      return sortVersions(
+    transform: (raw): TVersionEntry[] =>
+      sortVersions(
         raw.flatMap((page) => {
           const entry = parseVersion({
             url: page.url,
@@ -112,10 +85,8 @@ export const createVersionsLoader = () => {
 
           return entry === null ? [] : [entry];
         }),
-      );
-    },
+      ),
   });
-};
 
 /** Writes `changelog.xml` into the output folder; a wiki's config calls it from its `buildEnd` hook. */
 export const writeChangelogFeed = async (opts: {
