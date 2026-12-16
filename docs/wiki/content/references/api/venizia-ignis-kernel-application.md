@@ -21,6 +21,7 @@ the same-key guard runs on every one. `RestApplication` inherits it; a browser h
 export declare abstract class ArtifactApplication extends Container {
     protected configs: IArtifactApplicationConfigs;
     protected artifactOptions: Map<string, object>;
+    private registeredBindings;
     constructor(opts: {
         scope: string;
         config?: IArtifactApplicationConfigs;
@@ -59,6 +60,45 @@ export declare abstract class ArtifactApplication extends Container {
     service<Base extends IService>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
     dataSource<Base extends IDataSource>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
+    /**
+     * `configured` is the drain's state, mutated in place: a fresh `Set` gives a one-shot complete
+     * drain (`RestComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
+     * which is why a second sweep touches only what the first one missed.
+     */
+    drainByTag<T>(opts: {
+        tag: string;
+        configured: Set<string>;
+        onEach: (opts: {
+            binding: Binding<T>;
+        }) => Promise<void>;
+    }): Promise<void>;
+    protected registerDynamicBindings<T extends IConfigurable = IConfigurable>(opts: IRegisterDynamicBindingsOptions<T>): Promise<void>;
+    registerConfigurations(): Promise<void>;
+    registerComponents(): Promise<void>;
+    /**
+     * Second DATASOURCE sweep, for datasources components contributed at any depth. Calls
+     * `registerDynamicBindings` directly: `this.registerDataSources()` is polymorphic and an override
+     * would run twice. Runs after every component, so a component a datasource registers is never configured.
+     */
+    registerContributedDataSources(): Promise<void>;
+    registerDataSources(): Promise<void>;
+    /**
+     * Closes every datasource the boot configured, so a stopped application holds no pool, socket or
+     * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeoutMs`, is logged
+     * and never stops the rest. A datasource configured by hand is closed by whoever configured it.
+     */
+    protected closeDataSources(): Promise<void>;
+}
+
+interface IRegisterDynamicBindingsOptions<T extends IConfigurable = IConfigurable> {
+    namespace: TBindingNamespace;
+    onBeforeConfigure?: (opts: {
+        binding: Binding<T>;
+    }) => Promise<void>;
+    onAfterConfigure?: (opts: {
+        binding: Binding<T>;
+        instance: T;
+    }) => Promise<void>;
 }
 ```
 

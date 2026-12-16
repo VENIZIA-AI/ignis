@@ -8,12 +8,15 @@ import { BindingKeys, BindingScopes, MetadataRegistry } from '@/helpers/inversio
 import type { TBindingNamespace } from '@/common/bindings';
 import type { TMixinOpts } from '@/mixins/common/options';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDataSource, TAnyDataSourceSchema } from '@/datasources';
 import { describe, expect, test } from 'bun:test';
 import { ProbeDataSource, ProbeRepository } from '../support/artifact-fixtures';
 
 /** A subclass with no Hono and no router: what a browser host extends. */
 class BrowserApplication extends ArtifactApplication {
   readConfigs = () => this.configs;
+
+  closeAll = () => this.closeDataSources();
 
   readHooks = async (opts: { name: string; hook: () => TValueOrPromise<void> }) => {
     await this.runApplicationHook(opts);
@@ -171,5 +174,141 @@ describe('ArtifactApplication - the registration guards', () => {
         }),
       }),
     ).toBe(true);
+  });
+});
+
+/** A component the container can build: it records what `configure()` received and may register one more while it binds. */
+const configured: Array<{ name: string; options: unknown }> = [];
+
+class SweptComponent extends BaseComponent<{ level: number }> {
+  static onBinding?: () => void;
+
+  constructor() {
+    super({ scope: SweptComponent.name });
+  }
+
+  override binding(): TValueOrPromise<void> {
+    configured.push({ name: SweptComponent.name, options: this.options });
+    SweptComponent.onBinding?.();
+  }
+}
+
+class LateComponent extends BaseComponent {
+  constructor() {
+    super({ scope: LateComponent.name });
+  }
+
+  override binding(): TValueOrPromise<void> {
+    configured.push({ name: LateComponent.name, options: this.options });
+  }
+}
+
+class SweptConfiguration extends BaseConfiguration<{ region: string }> {
+  static seen: Array<unknown> = [];
+
+  protected override setup(opts?: { region: string }): void {
+    SweptConfiguration.seen.push(opts);
+  }
+}
+
+class SweptDataSource implements IDataSource {
+  name = SweptDataSource.name;
+  settings = {};
+  schema: TAnyDataSourceSchema = {};
+  configureCalls: unknown[] = [];
+  deferCalls: unknown[] = [];
+  closeCalls = 0;
+  deferred = false;
+  hangOnClose = false;
+
+  getSettings(): object {
+    return this.settings;
+  }
+
+  getSchema(): TAnyDataSourceSchema {
+    return this.schema;
+  }
+
+  configure(opts?: unknown): Promise<void> {
+    this.configureCalls.push(opts);
+
+    return Promise.resolve();
+  }
+
+  isOpenDeferred(): boolean {
+    return this.deferred;
+  }
+
+  deferOpen(opts: { options?: unknown }): void {
+    this.deferCalls.push(opts.options);
+  }
+
+  close(): Promise<void> {
+    this.closeCalls += 1;
+
+    return this.hangOnClose ? new Promise<void>(() => {}) : Promise.resolve();
+  }
+}
+
+describe('ArtifactApplication - the sweeps that configure what was registered', () => {
+  test('registerComponents configures each component once with its options, and drains one a configure() added', async () => {
+    configured.length = 0;
+    const application = build();
+
+    SweptComponent.onBinding = () => {
+      application.component(LateComponent);
+    };
+
+    application.component(SweptComponent, { options: { level: 3 } });
+
+    await application.registerComponents();
+    await application.registerComponents();
+    SweptComponent.onBinding = undefined;
+
+    expect(configured).toEqual([
+      { name: SweptComponent.name, options: { level: 3 } },
+      { name: LateComponent.name, options: undefined },
+    ]);
+  });
+
+  test('registerConfigurations hands a configuration its options', async () => {
+    SweptConfiguration.seen = [];
+    const application = build();
+    application.configuration(SweptConfiguration, { options: { region: 'eu' } });
+
+    await application.registerConfigurations();
+
+    expect(SweptConfiguration.seen).toEqual([{ region: 'eu' }]);
+  });
+
+  test('registerDataSources configures a datasource, or defers it when it opens on first use', async () => {
+    const application = build();
+    const key = `${BindingNamespaces.DATASOURCE}.${SweptDataSource.name}`;
+    application.dataSource(SweptDataSource, { options: { pool: 2 } });
+    const instance = application.get<SweptDataSource>({
+      key: BindingKeys.build<SweptDataSource>({ key }),
+    });
+    instance.deferred = true;
+
+    await application.registerDataSources();
+
+    expect(instance.deferCalls).toEqual([{ pool: 2 }]);
+    expect(instance.configureCalls).toEqual([]);
+  });
+
+  test('closeDataSources closes each configured datasource, and a close that hangs is cut at dataSourceCloseTimeoutMs', async () => {
+    const application = build({ config: { dataSourceCloseTimeoutMs: 20 } });
+    const key = `${BindingNamespaces.DATASOURCE}.${SweptDataSource.name}`;
+    application.dataSource(SweptDataSource);
+    const instance = application.get<SweptDataSource>({
+      key: BindingKeys.build<SweptDataSource>({ key }),
+    });
+    await application.registerDataSources();
+
+    await application.closeAll();
+    instance.hangOnClose = true;
+    await application.closeAll();
+
+    expect(instance.closeCalls).toBe(2);
   });
 });

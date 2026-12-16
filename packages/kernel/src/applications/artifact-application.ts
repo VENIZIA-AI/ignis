@@ -2,7 +2,9 @@ import type { TBindingNamespace } from '@/common/bindings';
 import { BindingNamespaces } from '@/common/bindings';
 import type { BaseComponent } from '@/components/base';
 import type { BaseConfiguration } from '@/configurations/base';
-import type { IDataSource } from '@/datasources';
+import type { IDataSource, IDataSourceOpening } from '@/datasources';
+import { DataSourceCloseDefaults, DataSourceOpenModes } from '@/datasources';
+import { OPENING_HANDLES } from '@/datasources/opening-handles';
 import { ArtifactBindingKeys } from '@/decorators/artifact-keys';
 import { Container } from '@/helpers/inversion/container';
 import { MetadataRegistry } from '@/helpers/inversion/registry';
@@ -11,9 +13,57 @@ import type { IBaseRepository } from '@/repositories/common/types/base-repositor
 import type { IService } from '@/services/common/types';
 import type { Binding, TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
 import { BindingScopes } from '@venizia/ignis-inversion';
-import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { PerformanceUtility, RetryUtility, getError } from '@venizia/ignis-helpers/core';
 import type { TArtifactIndexInput } from './common/types/artifacts';
+
+interface IRegisterDynamicBindingsOptions<T extends IConfigurable = IConfigurable> {
+  namespace: TBindingNamespace;
+
+  onBeforeConfigure?: (opts: { binding: Binding<T> }) => Promise<void>;
+  onAfterConfigure?: (opts: { binding: Binding<T>; instance: T }) => Promise<void>;
+}
+
+/**
+ * Runtime checks that narrow a bound instance to the members the boot calls on it. Positional: a type predicate narrows
+ * its own parameter.
+ */
+class BootTargets {
+  private static isObjectLike(value: unknown): value is object {
+    return (typeof value === 'object' && value !== null) || typeof value === 'function';
+  }
+
+  /** Has `isOpenDeferred()`, so the boot can ask whether its open waits for the first use. */
+  static canDeferOpen(
+    value: unknown,
+  ): value is Pick<IDataSource, 'deferOpen'> & Required<Pick<IDataSource, 'isOpenDeferred'>> {
+    return (
+      BootTargets.isObjectLike(value) &&
+      'isOpenDeferred' in value &&
+      typeof value.isOpenDeferred === 'function'
+    );
+  }
+
+  /** Has `configure()`; a datasource's takes the opening handles in its second argument. */
+  static isConfigurable(value: unknown): value is Pick<IDataSource, 'configure'> {
+    return (
+      BootTargets.isObjectLike(value) &&
+      'configure' in value &&
+      typeof value.configure === 'function'
+    );
+  }
+
+  /** Carries the opening handles every datasource root defines. */
+  static hasOpeningHandles(
+    value: unknown,
+  ): value is { [OPENING_HANDLES]: () => IDataSourceOpening } {
+    return (
+      BootTargets.isObjectLike(value) &&
+      OPENING_HANDLES in value &&
+      typeof value[OPENING_HANDLES] === 'function'
+    );
+  }
+}
 
 /** What the registration flow reads: the generated indexes, discovery, the boot checks and the datasource close timeout. */
 export interface IArtifactApplicationConfigs {
@@ -66,6 +116,7 @@ export interface IArtifactApplicationConfigs {
 export abstract class ArtifactApplication extends Container {
   protected configs: IArtifactApplicationConfigs;
   protected artifactOptions = new Map<string, object>();
+  private registeredBindings: Record<string, Set<TBindingKey>> = {};
 
   constructor(opts: { scope: string; config?: IArtifactApplicationConfigs }) {
     super({ scope: opts.scope });
@@ -249,5 +300,185 @@ export abstract class ArtifactApplication extends Container {
       caller: this.dataSource.name,
       opts,
     });
+  }
+
+  /**
+   * `configured` is the drain's state, mutated in place: a fresh `Set` gives a one-shot complete
+   * drain (`RestComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
+   * which is why a second sweep touches only what the first one missed.
+   */
+  async drainByTag<T>(opts: {
+    tag: string;
+    configured: Set<string>;
+    onEach: (opts: { binding: Binding<T> }) => Promise<void>;
+  }): Promise<void> {
+    const { tag, configured, onEach } = opts;
+
+    // A whole batch is drained before re-scanning: the re-scan exists only to pick up bindings a
+    // `configure()` added, and asking after every single item makes boot N+1 full scans of the
+    // binding map - 3.5ms at 200 controllers, against 0.04ms for this shape.
+    let bindings = this.findByTag<T>({ tag, exclude: configured });
+
+    while (bindings.length > 0) {
+      for (const binding of bindings) {
+        // Within a batch a nested `configure()` may already have taken this one.
+        if (configured.has(binding.key)) {
+          continue;
+        }
+
+        await onEach({ binding });
+        configured.add(binding.key);
+      }
+
+      // Re-fetch excluding already configured - picks up dynamically added bindings
+      bindings = this.findByTag<T>({ tag, exclude: configured });
+    }
+  }
+
+  protected async registerDynamicBindings<T extends IConfigurable = IConfigurable>(
+    opts: IRegisterDynamicBindingsOptions<T>,
+  ): Promise<void> {
+    const logger = this.logger.for(this.registerDynamicBindings.name);
+    const { namespace, onBeforeConfigure, onAfterConfigure } = opts;
+
+    if (!this.registeredBindings[namespace]) {
+      this.registeredBindings[namespace] = new Set<TBindingKey>();
+    }
+
+    const configured = this.registeredBindings[namespace];
+
+    await this.drainByTag<T>({
+      tag: namespace,
+      configured,
+      onEach: async ({ binding }) => {
+        if (onBeforeConfigure) {
+          await onBeforeConfigure({ binding });
+        }
+
+        const instance = this.get<T>({ key: binding.key, isOptional: false });
+
+        if (!instance) {
+          logger.debug('No binding instance | namespace: %s | key: %s', namespace, binding.key);
+
+          return;
+        }
+
+        // A family on `DataSourceRoot` does not read `@datasource` metadata, so the boot reads the declaration itself: `first-use` on a family that cannot honour it is refused by `deferOpen`, never ignored.
+        const isDeclaredDeferred =
+          namespace === BindingNamespaces.DATASOURCE &&
+          MetadataRegistry.getInstance().datasources.metadata({ target: instance.constructor })
+            ?.open?.on === DataSourceOpenModes.FIRST_USE;
+
+        if (
+          namespace === BindingNamespaces.DATASOURCE &&
+          BootTargets.canDeferOpen(instance) &&
+          (instance.isOpenDeferred() === true || isDeclaredDeferred)
+        ) {
+          // Opens at the first call that needs it; the application starts, and listens, without it.
+          instance.deferOpen?.({ options: this.artifactOptions.get(binding.key) });
+          logger.info('Datasource opens on first use | key: %s', binding.key);
+        } else if (BootTargets.isConfigurable(instance)) {
+          const options = this.artifactOptions.get(binding.key);
+          // A datasource also gets the handles of its open (the same body works at start and on first use).
+          const opening =
+            namespace === BindingNamespaces.DATASOURCE && BootTargets.hasOpeningHandles(instance)
+              ? instance[OPENING_HANDLES]()
+              : undefined;
+
+          await instance.configure(options, opening);
+        }
+
+        // Marked before the after-hook runs, so the hook sees its own binding as configured.
+        configured.add(binding.key);
+
+        if (onAfterConfigure) {
+          await onAfterConfigure({ binding, instance });
+        }
+      },
+    });
+  }
+
+  async registerConfigurations(): Promise<void> {
+    await PerformanceUtility.executeWithMeasure({
+      logger: this.logger,
+      scope: this.registerConfigurations.name,
+      description: 'Register application configurations',
+      task: async () => {
+        await this.registerDynamicBindings({ namespace: BindingNamespaces.CONFIGURATION });
+      },
+    });
+  }
+
+  async registerComponents(): Promise<void> {
+    await PerformanceUtility.executeWithMeasure({
+      logger: this.logger,
+      scope: this.registerComponents.name,
+      description: 'Register application components',
+      task: async () => {
+        await this.registerDynamicBindings({ namespace: BindingNamespaces.COMPONENT });
+      },
+    });
+  }
+
+  /**
+   * Second DATASOURCE sweep, for datasources components contributed at any depth. Calls
+   * `registerDynamicBindings` directly: `this.registerDataSources()` is polymorphic and an override
+   * would run twice. Runs after every component, so a component a datasource registers is never configured.
+   */
+  async registerContributedDataSources(): Promise<void> {
+    await PerformanceUtility.executeWithMeasure({
+      logger: this.logger,
+      scope: this.registerContributedDataSources.name,
+      description: 'Register application contributed data sources',
+      task: async () => {
+        await this.registerDynamicBindings({ namespace: BindingNamespaces.DATASOURCE });
+      },
+    });
+  }
+
+  async registerDataSources(): Promise<void> {
+    await PerformanceUtility.executeWithMeasure({
+      logger: this.logger,
+      scope: this.registerDataSources.name,
+      description: 'Register application data sources',
+      task: async () => {
+        await this.registerDynamicBindings({ namespace: BindingNamespaces.DATASOURCE });
+      },
+    });
+  }
+
+  /**
+   * Closes every datasource the boot configured, so a stopped application holds no pool, socket or
+   * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeoutMs`, is logged
+   * and never stops the rest. A datasource configured by hand is closed by whoever configured it.
+   */
+  protected async closeDataSources(): Promise<void> {
+    const keys = this.registeredBindings[BindingNamespaces.DATASOURCE] ?? new Set<TBindingKey>();
+    const timeoutMs = this.configs.dataSourceCloseTimeoutMs ?? DataSourceCloseDefaults.TIMEOUT_MS;
+    const logger = this.logger.for(this.closeDataSources.name);
+
+    for (const key of keys) {
+      try {
+        const dataSource = this.get<IDataSource>({ key, isOptional: true });
+
+        if (!dataSource?.close) {
+          logger.debug('Nothing to close | key: %s', key);
+          continue;
+        }
+
+        const closing = dataSource.close();
+        await RetryUtility.runWithTimeout({ operation: key, timeoutMs, execution: () => closing });
+      } catch (error) {
+        if (RetryUtility.isRetryTimeoutError(error)) {
+          logger.error('Close timed out | key: %s | timeoutMs: %d', key, timeoutMs);
+          continue;
+        }
+
+        logger.error('Failed to close datasource | key: %s | error: %s', key, error);
+        continue;
+      }
+
+      logger.info('Closed datasource | key: %s', key);
+    }
   }
 }

@@ -426,7 +426,6 @@ Adds the Hono router surface on top of `AbstractApplication` - no listening serv
 
 ```ts
 export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchema extends Schema = {}, BasePath extends string = '/'> extends AbstractApplication {
-    private registeredBindings;
     /** The router, and nothing else. What runtime is underneath and what socket is bound are `ServerApplication`'s to know - a browser Worker has neither, and carrying the union here made `RuntimeModules.detect()` answer `'node'` inside a Worker. */
     protected server: {
         hono: Hono<AppEnv, AppSchema, BasePath>;
@@ -494,27 +493,6 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
         steps: IBootSequenceStep[];
     }): Promise<void>;
     protected inspectRoutes(): void;
-    /**
-     * `configured` is the drain's state, mutated in place: a fresh `Set` gives a one-shot complete
-     * drain (`RestComponent`); `registerDynamicBindings` passes its persistent per-namespace `Set`,
-     * which is why a second sweep touches only what the first one missed.
-     */
-    drainByTag<T>(opts: {
-        tag: string;
-        configured: Set<string>;
-        onEach: (opts: {
-            binding: Binding<T>;
-        }) => Promise<void>;
-    }): Promise<void>;
-    protected registerDynamicBindings<T extends IConfigurable = IConfigurable>(opts: IRegisterDynamicBindingsOptions<T>): Promise<void>;
-    registerConfigurations(): Promise<void>;
-    registerComponents(): Promise<void>;
-    /**
-     * Second DATASOURCE sweep, for datasources components contributed at any depth. Calls
-     * `registerDynamicBindings` directly: `this.registerDataSources()` is polymorphic and an override
-     * would run twice. Runs after every component, so a component a datasource registers is never configured.
-     */
-    registerContributedDataSources(): Promise<void>;
     /** REST only - the kernel has no gRPC (it reaches `node:module`). `BaseApplication` adds the gRPC branch on top. */
     registerControllers(): Promise<void>;
     /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
@@ -532,24 +510,6 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
     protected registerConfiguredArtifacts(): Promise<void>;
     /** Each `@provide` method becomes a lazy provider: the component is resolved (SINGLETON) and the method called on first `get`, so a provided value may depend on datasources or secrets that do not exist yet at registration time. */
     private bindProvidedKeys;
-    registerDataSources(): Promise<void>;
-    /**
-     * Closes every datasource the boot configured, so a stopped application holds no pool, socket or
-     * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeoutMs`, is logged
-     * and never stops the rest. A datasource configured by hand is closed by whoever configured it.
-     */
-    protected closeDataSources(): Promise<void>;
-}
-
-interface IRegisterDynamicBindingsOptions<T extends IConfigurable = IConfigurable> {
-    namespace: TBindingNamespace;
-    onBeforeConfigure?: (opts: {
-        binding: Binding<T>;
-    }) => Promise<void>;
-    onAfterConfigure?: (opts: {
-        binding: Binding<T>;
-        instance: T;
-    }) => Promise<void>;
 }
 ```
 
