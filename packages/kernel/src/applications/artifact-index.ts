@@ -1,7 +1,8 @@
-import { MetadataRegistry } from '@/helpers/inversion';
+import { ArtifactTypes } from '@/helpers/inversion/common/constants';
+import { MetadataRegistry } from '@/helpers/inversion/registry';
 import { SingletonRealm } from '@/helpers/singleton-realm';
 import type { TClass } from '@venizia/ignis-helpers/common';
-import { ArtifactTypes, ResolverUtility } from '@/helpers/inversion';
+import { ResolverUtility } from '@venizia/ignis-inversion';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { ArtifactGroup } from './artifact-group';
 import type {
@@ -9,8 +10,8 @@ import type {
   IArtifactIndex,
   IConditionalArtifactIndex,
   TArtifactIndexInput,
-} from './common';
-import { ArtifactIndexFields, type TArtifactIndexField } from './common';
+} from './common/types/artifacts';
+import { ArtifactIndexFields, type TArtifactIndexField } from './common/constants';
 
 /** Turns a `configs.artifacts` input into the classes to register: flattens nested indexes, drops the classes whose `when` says no, orders the rest. It never touches the container - `registerArtifacts` does the binding. */
 export class ArtifactIndexHelper extends BaseHelper {

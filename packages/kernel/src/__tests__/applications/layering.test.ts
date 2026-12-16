@@ -21,6 +21,7 @@ const ABSTRACT_APPLICATION_MEMBERS = [
 /** What `ArtifactApplication` owns: the registration flow of the six kinds, with no router and no Hono. */
 const ARTIFACT_APPLICATION_MEMBERS = [
   'assertNoBindingCollision',
+  'bindProvidedKeys',
   'closeDataSources',
   'component',
   'configuration',
@@ -30,20 +31,23 @@ const ARTIFACT_APPLICATION_MEMBERS = [
   'drainByTag',
   'getDefaultScope',
   'registerArtifact',
+  'registerArtifacts',
   'registerComponents',
   'registerConfigurations',
+  'registerConfiguredArtifacts',
   'registerContributedDataSources',
   'registerDataSources',
+  'registerDiscoveredArtifacts',
   'registerDynamicBindings',
   'repository',
   'runApplicationHook',
   'service',
+  'trackHotReload',
 ];
 
 /** What moved DOWN onto `RestApplication` when the kernel was carved out - the router surface, every artifact registration, and the default middleware stack every host shares. */
 const REST_APPLICATION_MEMBERS = [
   'assertBodyLimitUnchanged',
-  'bindProvidedKeys',
   'buildErrorMiddleware',
   'constructor',
   'createRouter',
@@ -55,12 +59,9 @@ const REST_APPLICATION_MEMBERS = [
   'initialize',
   'inspectRoutes',
   'isSameBodyLimit',
-  'registerArtifacts',
-  'registerConfiguredArtifacts',
   'registerControllers',
   'registerCoreBindings',
   'registerDefaultMiddlewares',
-  'registerDiscoveredArtifacts',
   'resolveBodyLimit',
   'runBootSequence',
   'toInstalledBodyLimit',

@@ -1,11 +1,12 @@
 import type { TBindingNamespace } from '@/common/bindings';
-import { BindingNamespaces } from '@/common/bindings';
+import { ArtifactNamespaces, BindingNamespaces } from '@/common/bindings';
 import type { BaseComponent } from '@/components/base';
 import type { BaseConfiguration } from '@/configurations/base';
 import type { IDataSource, IDataSourceOpening } from '@/datasources';
 import { DataSourceCloseDefaults, DataSourceOpenModes } from '@/datasources';
 import { OPENING_HANDLES } from '@/datasources/opening-handles';
 import { ArtifactBindingKeys } from '@/decorators/artifact-keys';
+import { ArtifactTypes } from '@/helpers/inversion/common/constants';
 import { Container } from '@/helpers/inversion/container';
 import { MetadataRegistry } from '@/helpers/inversion/registry';
 import type { TMixinOpts, TOptionsOf } from '@/mixins/common/options';
@@ -15,6 +16,7 @@ import type { Binding, TBindingKey, TBindingScope } from '@venizia/ignis-inversi
 import { BindingScopes } from '@venizia/ignis-inversion';
 import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { PerformanceUtility, RetryUtility, getError } from '@venizia/ignis-helpers/core';
+import { ArtifactIndexHelper } from './artifact-index';
 import type { TArtifactIndexInput } from './common/types/artifacts';
 
 interface IRegisterDynamicBindingsOptions<T extends IConfigurable = IConfigurable> {
@@ -97,6 +99,16 @@ export interface IArtifactApplicationConfigs {
      * the failure into a warning.
      */
     allowDerivedKeyCollision?: boolean;
+
+    /**
+     * For a development setup that re-evaluates modules (hot reload). A class declared again with the
+     * same name and the same source, on the same key, registers again even with `allowOverride: false`;
+     * and two different classes that end on one key throw when at least one of them pinned it - a
+     * subclass pinning its parent's key is the override pattern and passes. Off, behaviour is unchanged.
+     *
+     * @default false
+     */
+    allowHotReload?: boolean;
   };
 
   /**
@@ -147,6 +159,45 @@ export abstract class ArtifactApplication extends Container {
     } finally {
       this.runningApplicationHook = undefined;
     }
+  }
+
+  /**
+   * The class that last took each key, kept only under `bootChecks.allowHotReload`: a `Binding` does not
+   * expose its class, and the registry maps a class to its key, not the other way.
+   */
+  private hotReloadOwners = new Map<string, { target: Function; isPinned: boolean }>();
+
+  /**
+   * `bootChecks.allowHotReload`: answers whether this registration re-declares what already holds the
+   * key (same name and same source text, the shape a re-evaluated module has), and throws when two
+   * different classes end on one key and at least one pinned it. A subclass of the owner is the override
+   * pattern and passes.
+   */
+  private trackHotReload(opts: {
+    key: TBindingKey;
+    target: Function;
+    isPinned: boolean;
+    caller: string;
+  }): boolean {
+    const { key, target, isPinned, caller } = opts;
+    const owner = this.hotReloadOwners.get(key);
+    this.hotReloadOwners.set(key, { target, isPinned });
+
+    if (!owner || owner.target === target) {
+      return owner !== undefined;
+    }
+
+    if (owner.target.name === target.name && String(owner.target) === String(target)) {
+      return true;
+    }
+
+    if ((isPinned || owner.isPinned) && !(target.prototype instanceof owner.target)) {
+      throw getError({
+        message: `[${caller}] '${target.name}' and '${owner.target.name}' both end on '${key}', and at least one of them pins it | Two different classes must not share a pinned binding key; a subclass may pin its parent's key to override it`,
+      });
+    }
+
+    return false;
   }
 
   /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
@@ -211,9 +262,15 @@ export abstract class ArtifactApplication extends Container {
       this.artifactOptions.set(key, opts.opts.options);
     }
 
+    const isSameDeclaration = this.configs.bootChecks?.allowHotReload
+      ? this.trackHotReload({ key, target, isPinned: pinned !== undefined, caller })
+      : false;
+
     this.assertNoBindingCollision({
       key,
-      allowOverride: opts.opts?.allowOverride ?? declared?.allowOverride,
+      allowOverride: isSameDeclaration
+        ? true
+        : (opts.opts?.allowOverride ?? declared?.allowOverride),
       caller,
     });
 
@@ -479,6 +536,164 @@ export abstract class ArtifactApplication extends Container {
       }
 
       logger.info('Closed datasource | key: %s', key);
+    }
+  }
+
+  /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
+  async registerArtifacts(index: TArtifactIndexInput): Promise<void> {
+    const resolved = await ArtifactIndexHelper.getInstance().resolve({
+      input: index,
+      application: this,
+    });
+
+    const registry = MetadataRegistry.getInstance();
+    const categories: Array<[ReadonlyArray<TClass<unknown>>, TBindingNamespace]> = [
+      [resolved.configurations, BindingNamespaces.CONFIGURATION],
+      [resolved.dataSources, BindingNamespaces.DATASOURCE],
+      [resolved.components, BindingNamespaces.COMPONENT],
+      [resolved.repositories, BindingNamespaces.REPOSITORY],
+      [resolved.services, BindingNamespaces.SERVICE],
+      [resolved.controllers, BindingNamespaces.CONTROLLER],
+    ];
+    // An application's own types: each needs its definition loaded, or the class has no namespace and no default scope.
+    const custom = Object.entries(resolved.custom).flatMap(([type, targets]) => {
+      const definition = ArtifactTypes.definitionOf({ type });
+
+      if (!definition) {
+        throw getError({
+          message: `[registerArtifacts] '${targets[0]?.name ?? type}' is listed under the artifact type '${type}', which is not defined | Import the module that calls ArtifactTypes.define({ type: '${type}', ... }) before the application boots`,
+        });
+      }
+
+      return targets.map((target) => ({ target, definition }));
+    });
+    const collisions = ArtifactBindingKeys.findDerivedCollisions({
+      entries: [
+        ...categories.flatMap(([targets, namespace]) =>
+          targets.map((target) => ({
+            target,
+            namespace,
+            binding: registry.artifacts.get({ target })?.binding,
+          })),
+        ),
+        ...custom.map(({ target, definition }) => ({
+          target,
+          namespace: definition.namespace,
+          binding: registry.artifacts.get({ target })?.binding,
+        })),
+      ],
+    });
+
+    for (const key of collisions) {
+      const message = ArtifactBindingKeys.describeCollision({ key, caller: 'registerArtifacts' });
+
+      if (!this.configs.bootChecks?.allowDerivedKeyCollision) {
+        throw getError({ message });
+      }
+
+      this.logger.warn('%s', message);
+    }
+
+    for (const target of resolved.configurations) {
+      this.configuration(target);
+      this.bindProvidedKeys({ target });
+    }
+
+    for (const target of resolved.dataSources) {
+      this.dataSource(target);
+    }
+
+    for (const target of resolved.components) {
+      this.component(target);
+      this.bindProvidedKeys({ target });
+    }
+
+    for (const target of resolved.repositories) {
+      this.repository(target);
+    }
+
+    for (const target of resolved.services) {
+      this.service(target);
+    }
+
+    for (const { target, definition } of custom) {
+      this.registerArtifact({
+        target,
+        namespace: definition.namespace,
+        defaultScope: definition.scope,
+        caller: definition.type,
+      });
+    }
+
+    for (const target of resolved.controllers) {
+      this.controller(target);
+    }
+  }
+
+  /** Registers every class a stereotype decorated, with no `configs.artifacts` entry anywhere. `when` and `order` apply exactly as they do to a declared index - which is how one process running several applications keeps them apart. */
+  async registerDiscoveredArtifacts(): Promise<void> {
+    await this.registerArtifacts(ArtifactIndexHelper.getInstance().buildDiscoveredIndex());
+  }
+
+  /**
+   * The artifact boot step. `configs.discoverArtifacts` adds every decorated class in the import
+   * graph; `configs.artifacts` adds exactly what it lists. Both together register the union.
+   *
+   * An absent `artifacts` still registers nothing. Reading it as "register everything" would change
+   * what an existing application boots with, silently, and the failure would surface as ten times
+   * the bindings rather than as an error.
+   */
+  protected async registerConfiguredArtifacts(): Promise<void> {
+    const inputs: TArtifactIndexInput[] = [];
+
+    if (this.configs.discoverArtifacts) {
+      inputs.push(ArtifactIndexHelper.getInstance().buildDiscoveredIndex());
+    }
+
+    if (this.configs.artifacts) {
+      inputs.push(this.configs.artifacts);
+    }
+
+    if (inputs.length === 0) {
+      return;
+    }
+
+    await this.registerArtifacts(inputs);
+  }
+
+  /** Each `@provide` method becomes a lazy provider: the component is resolved (SINGLETON) and the method called on first `get`, so a provided value may depend on datasources or secrets that do not exist yet at registration time. */
+  protected bindProvidedKeys(opts: { target: TClass<unknown> }): void {
+    const { target } = opts;
+    const registry = MetadataRegistry.getInstance();
+    const provides = registry.artifacts.provides({ target });
+
+    if (provides.length === 0) {
+      return;
+    }
+
+    const declared = registry.artifacts.get({ target });
+    const defaultNamespace = declared?.type
+      ? ArtifactNamespaces.resolve({ type: declared.type })
+      : BindingNamespaces.COMPONENT;
+    // The key the registration actually bound - a call-site override included.
+    const componentKey =
+      registry.getBindingKey({ target }) ??
+      ArtifactBindingKeys.resolve({
+        target,
+        namespace: defaultNamespace,
+        binding: declared?.binding,
+      }).key;
+
+    for (const entry of provides) {
+      this.bind({ key: entry.key })
+        .toProvider((container) => {
+          const instance = container.get<Record<string | symbol, () => unknown>>({
+            key: componentKey,
+          });
+
+          return instance[entry.methodName]();
+        })
+        .setScope(entry.scope ?? BindingScopes.SINGLETON);
     }
   }
 }

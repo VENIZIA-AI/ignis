@@ -2,7 +2,7 @@ import { ArtifactApplication } from '@/applications/artifact-application';
 import { BindingNamespaces } from '@/common/bindings';
 import { BaseComponent } from '@/components/base';
 import { BaseConfiguration } from '@/configurations/base';
-import { service } from '@/decorators';
+import { configuration, provide, service } from '@/decorators';
 import type { Binding, TBindingScope } from '@/helpers/inversion';
 import { BindingKeys, BindingScopes, MetadataRegistry } from '@/helpers/inversion';
 import type { TBindingNamespace } from '@/common/bindings';
@@ -17,6 +17,8 @@ class BrowserApplication extends ArtifactApplication {
   readConfigs = () => this.configs;
 
   closeAll = () => this.closeDataSources();
+
+  readConfiguredArtifacts = () => this.registerConfiguredArtifacts();
 
   readHooks = async (opts: { name: string; hook: () => TValueOrPromise<void> }) => {
     await this.runApplicationHook(opts);
@@ -310,5 +312,160 @@ describe('ArtifactApplication - the sweeps that configure what was registered', 
     await application.closeAll();
 
     expect(instance.closeCalls).toBe(2);
+  });
+});
+
+@configuration()
+class ProvidingConfiguration extends BaseConfiguration {
+  @provide({ key: BindingKeys.build<string>({ key: 'configurations.region' }) })
+  region(): string {
+    return 'eu';
+  }
+}
+
+describe('ArtifactApplication - registration by index, with no router', () => {
+  test('registerArtifacts binds a listed class and a @provide method becomes a lazy provider', async () => {
+    const application = build();
+
+    await application.registerArtifacts({ configurations: [ProvidingConfiguration] });
+
+    expect(
+      application.get<string>({ key: BindingKeys.build<string>({ key: 'configurations.region' }) }),
+    ).toBe('eu');
+    expect(
+      application.isBound({
+        key: BindingKeys.build<unknown>({
+          key: `${BindingNamespaces.CONFIGURATION}.${ProvidingConfiguration.name}`,
+        }),
+      }),
+    ).toBe(true);
+  });
+
+  test('registerDiscoveredArtifacts registers every decorated class, and a configs.artifacts input alone registers only what it lists', async () => {
+    const discovering = build();
+    await discovering.registerDiscoveredArtifacts();
+    const listed = build({ config: { artifacts: { services: [SingletonService] } } });
+    await listed.readConfiguredArtifacts();
+
+    const key = (name: string) =>
+      BindingKeys.build<unknown>({ key: `${BindingNamespaces.SERVICE}.${name}` });
+
+    expect(discovering.isBound({ key: key(SingletonService.name) })).toBe(true);
+    expect(listed.isBound({ key: key(SingletonService.name) })).toBe(true);
+    expect(listed.isBound({ key: key(ProbeService.name) })).toBe(false);
+  });
+});
+
+const hotReload = (opts?: { on?: boolean }) =>
+  build({ config: { bootChecks: { allowHotReload: opts?.on ?? true } } });
+
+const pin = (key: string) => ({ binding: { namespace: BindingNamespaces.SERVICE, key } });
+
+/** What a hot reload does: the module is evaluated again, so the same declaration is a new class object. */
+const declareTwice = () => {
+  const declare = () => {
+    class Reloaded {
+      value = 1;
+    }
+
+    return Reloaded;
+  };
+
+  return [declare(), declare()] as const;
+};
+
+describe('ArtifactApplication - bootChecks.allowHotReload', () => {
+  test('off (the default): the same class registered twice with allowOverride false throws, and pinned keys are not counted', () => {
+    const application = hotReload({ on: false });
+    const [first, second] = declareTwice();
+    application.service(first, { allowOverride: false });
+
+    expect(() => application.service(second, { allowOverride: false })).toThrow(
+      'Binding key already registered',
+    );
+
+    class PinnedA {}
+    class PinnedB {}
+    application.service(PinnedA, pin('Shared'));
+
+    expect(() => application.service(PinnedB, pin('Shared'))).not.toThrow();
+  });
+
+  test('on: the same declaration again, even as a new class object and with allowOverride false, does not throw', () => {
+    const application = hotReload();
+    const [first, second] = declareTwice();
+    application.service(first, { allowOverride: false });
+
+    expect(() => application.service(second, { allowOverride: false })).not.toThrow();
+    expect(() => application.service(second, { allowOverride: false })).not.toThrow();
+  });
+
+  test('on: a different class on the same key throws when at least one of the two pinned it', () => {
+    class PinnedOne {}
+    class PinnedTwo {}
+    class DerivedOne {}
+    const key = 'Shared';
+
+    const pinnedAgainstPinned = hotReload();
+    pinnedAgainstPinned.service(PinnedOne, pin(key));
+
+    expect(() => pinnedAgainstPinned.service(PinnedTwo, pin(key))).toThrow(
+      `'${PinnedTwo.name}' and '${PinnedOne.name}' both end on '${BindingNamespaces.SERVICE}.${key}'`,
+    );
+
+    const derivedThenPinned = hotReload();
+    derivedThenPinned.service(DerivedOne);
+
+    expect(() => derivedThenPinned.service(PinnedTwo, pin(DerivedOne.name))).toThrow('both end on');
+
+    const pinnedThenDerived = hotReload();
+    pinnedThenDerived.service(PinnedOne, pin(DerivedOne.name));
+
+    expect(() => pinnedThenDerived.service(DerivedOne)).toThrow('both end on');
+  });
+
+  test('on: a subclass pinning its parent key is the override pattern and does not throw', () => {
+    class Parent {}
+    class Child extends Parent {}
+    const application = hotReload();
+    application.service(Parent, pin('Shared'));
+
+    expect(() => application.service(Child, pin('Shared'))).not.toThrow();
+  });
+
+  test('on: a decorated child and its decorated parent, each under its own class-name key, register together', async () => {
+    @service()
+    class ParentService {}
+
+    @service()
+    class ChildService extends ParentService {}
+
+    const application = hotReload();
+
+    await application.registerArtifacts({ services: [ParentService, ChildService] });
+
+    expect(
+      application.isBound({
+        key: BindingKeys.build<unknown>({
+          key: `${BindingNamespaces.SERVICE}.${ChildService.name}`,
+        }),
+      }),
+    ).toBe(true);
+
+    class ParentRepository extends ProbeRepository {}
+
+    class ChildRepository extends ParentRepository {}
+
+    const repositories = hotReload();
+
+    await repositories.registerArtifacts({ repositories: [ParentRepository, ChildRepository] });
+
+    expect(
+      repositories.isBound({
+        key: BindingKeys.build<unknown>({
+          key: `${BindingNamespaces.REPOSITORY}.${ChildRepository.name}`,
+        }),
+      }),
+    ).toBe(true);
   });
 });

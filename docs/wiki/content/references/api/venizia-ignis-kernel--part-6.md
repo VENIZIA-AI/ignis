@@ -495,21 +495,6 @@ export declare abstract class RestApplication<AppEnv extends Env = Env, AppSchem
     protected inspectRoutes(): void;
     /** REST only - the kernel has no gRPC (it reaches `node:module`). `BaseApplication` adds the gRPC branch on top. */
     registerControllers(): Promise<void>;
-    /** The boot step body behind `configs.artifacts`, also callable by hand: registers every kind in dependency order across the given indexes. */
-    registerArtifacts(index: TArtifactIndexInput): Promise<void>;
-    /** Registers every class a stereotype decorated, with no `configs.artifacts` entry anywhere. `when` and `order` apply exactly as they do to a declared index - which is how one process running several applications keeps them apart. */
-    registerDiscoveredArtifacts(): Promise<void>;
-    /**
-     * The artifact boot step. `configs.discoverArtifacts` adds every decorated class in the import
-     * graph; `configs.artifacts` adds exactly what it lists. Both together register the union.
-     *
-     * An absent `artifacts` still registers nothing. Reading it as "register everything" would change
-     * what an existing application boots with, silently, and the failure would surface as ten times
-     * the bindings rather than as an error.
-     */
-    protected registerConfiguredArtifacts(): Promise<void>;
-    /** Each `@provide` method becomes a lazy provider: the component is resolved (SINGLETON) and the method called on first `get`, so a provided value may depend on datasources or secrets that do not exist yet at registration time. */
-    private bindProvidedKeys;
 }
 ```
 
