@@ -31,7 +31,9 @@ describe('ResolverUtility.isClass', () => {
   test('a function used as a RESOLVER is not a class, arrow or not', () => {
     class User {}
 
-    const arrowResolver = () => User;
+    const arrowResolver = () => {
+      return User;
+    };
 
     function functionResolver() {
       return User;

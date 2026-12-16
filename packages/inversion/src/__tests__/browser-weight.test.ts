@@ -8,7 +8,9 @@ import { join } from 'node:path';
  * it itself, so the package entry does not. A bundler decides what to keep, and Bun and Vite disagree on a
  * side-effect import, so the guard reads the source: the import is where it belongs, and only there.
  */
-const read = (path: string) => readFileSync(join(process.cwd(), 'src', path), 'utf8');
+const read = (path: string) => {
+  return readFileSync(join(process.cwd(), 'src', path), 'utf8');
+};
 
 const IMPORT_POLYFILL = /^import 'reflect-metadata';$/m;
 

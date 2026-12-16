@@ -67,9 +67,9 @@ export class MetadataRegistry extends BaseHelper {
   getMethodNames<T = unknown>(opts: { target: TClass<T> }): string[] {
     const { target } = opts;
     const prototype = target.prototype;
-    const methods = Object.getOwnPropertyNames(prototype).filter(
-      (name) => name !== 'constructor' && typeof prototype[name] === 'function',
-    );
+    const methods = Object.getOwnPropertyNames(prototype).filter((name) => {
+      return name !== 'constructor' && typeof prototype[name] === 'function';
+    });
 
     return methods;
   }

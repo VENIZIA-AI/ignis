@@ -7,7 +7,9 @@ import { inject } from '../modules/metadata/injectors';
 import { metadataRegistry } from '../modules/registry';
 import { BindingKeys } from '@/modules/binding/common/constants';
 
-const buildContainer = () => new Container({ scope: 'container-correctness-test' });
+const buildContainer = () => {
+  return new Container({ scope: 'container-correctness-test' });
+};
 
 describe("a subclass's property @inject leaves its parent and siblings alone", () => {
   class Parent {
@@ -78,7 +80,9 @@ describe('isOptional holds on the { target } form', () => {
       dependency: Unregistered;
     }
 
-    expect(() => buildContainer().resolve(Required)).toThrow(/Unregistered/);
+    expect(() => {
+      return buildContainer().resolve(Required);
+    }).toThrow(/Unregistered/);
   });
 });
 
@@ -154,9 +158,9 @@ describe('a dependency cycle is named, not a stack overflow', () => {
     container.bind({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) }).toClass(CycleX);
     container.bind({ key: BindingKeys.build<unknown>({ key: 'cycle.y' }) }).toClass(CycleY);
 
-    expect(() => container.get({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) })).toThrow(
-      /Circular dependency \| .*cycle\.[xy] -> cycle\.[xy]/,
-    );
+    expect(() => {
+      return container.get({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) });
+    }).toThrow(/Circular dependency \| .*cycle\.[xy] -> cycle\.[xy]/);
   });
 
   test('the container still resolves after a cycle was reported', () => {
@@ -165,7 +169,9 @@ describe('a dependency cycle is named, not a stack overflow', () => {
     container.bind({ key: BindingKeys.build<unknown>({ key: 'cycle.y' }) }).toClass(CycleY);
     container.bind({ key: BindingKeys.build<unknown>({ key: 'plain' }) }).toValue(1);
 
-    expect(() => container.get({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) })).toThrow();
+    expect(() => {
+      return container.get({ key: BindingKeys.build<unknown>({ key: 'cycle.x' }) });
+    }).toThrow();
     expect(container.get({ key: BindingKeys.build<number>({ key: 'plain' }) })).toBe(1);
   });
 
@@ -207,7 +213,9 @@ describe('the singleton cache holds any value, falsy ones included', () => {
     const container = buildContainer();
     container
       .bind({ key: BindingKeys.build<unknown>({ key: 'session' }) })
-      .toProvider(() => session)
+      .toProvider(() => {
+        return session;
+      })
       .setScope(BindingScopes.SINGLETON);
 
     expect(container.get({ key: BindingKeys.build<unknown>({ key: 'session' }) })).toBeNull();
@@ -250,10 +258,13 @@ describe('the singleton cache holds any value, falsy ones included', () => {
       })
       .setScope(BindingScopes.SINGLETON);
 
-    const read = () =>
-      container
+    const read = () => {
+      return container
         .get({ key: BindingKeys.build<Promise<string>>({ key: 'config' }) })
-        .catch((error: Error) => error.message);
+        .catch((error: Error) => {
+          return error.message;
+        });
+    };
 
     const result = await read();
     expect(result).toBe('offline');
@@ -284,7 +295,9 @@ describe('the singleton cache holds any value, falsy ones included', () => {
   });
 });
 
-const chainKey = (level: number) => BindingKeys.build<unknown>({ key: `chain.${level}` });
+const chainKey = (level: number) => {
+  return BindingKeys.build<unknown>({ key: `chain.${level}` });
+};
 
 describe('a deep resolution that throws leaves nothing behind', () => {
   test('a chain past the tracking depth that failed once resolves the next time', () => {
@@ -292,9 +305,9 @@ describe('a deep resolution that throws leaves nothing behind', () => {
     const container = buildContainer();
 
     for (let level = 0; level < 80; level++) {
-      container
-        .bind({ key: chainKey(level) })
-        .toProvider((inner) => inner.get({ key: chainKey(level + 1) }));
+      container.bind({ key: chainKey(level) }).toProvider((inner) => {
+        return inner.get({ key: chainKey(level + 1) });
+      });
     }
 
     container.bind({ key: BindingKeys.build<unknown>({ key: 'chain.80' }) }).toProvider(() => {
@@ -305,9 +318,9 @@ describe('a deep resolution that throws leaves nothing behind', () => {
       return 'end';
     });
 
-    expect(() => container.get({ key: BindingKeys.build<unknown>({ key: 'chain.0' }) })).toThrow(
-      'not ready',
-    );
+    expect(() => {
+      return container.get({ key: BindingKeys.build<unknown>({ key: 'chain.0' }) });
+    }).toThrow('not ready');
 
     isReady = true;
     expect(container.get({ key: BindingKeys.build<unknown>({ key: 'chain.0' }) })).toBe('end');
@@ -316,10 +329,10 @@ describe('a deep resolution that throws leaves nothing behind', () => {
 
 describe('a missing namespaced key names the key', () => {
   test('the message carries namespace.key, not [object Object]', () => {
-    expect(() =>
-      buildContainer().get({
+    expect(() => {
+      return buildContainer().get({
         key: BindingKeys.build<unknown>({ namespace: 'services', key: 'Mail' }),
-      }),
-    ).toThrow(/Binding key: services\.Mail is not bounded/);
+      });
+    }).toThrow(/Binding key: services\.Mail is not bounded/);
   });
 });
