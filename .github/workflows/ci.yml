@@ -143,6 +143,10 @@ jobs:
         if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
         run: make docs wiki-links-check wiki-anchors-check api-check api-undocumented
 
+      - name: Public surface
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: make surface-check
+
   test:
     name: Test (${{ matrix.name }})
     needs: build

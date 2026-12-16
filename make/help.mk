@@ -59,6 +59,8 @@ help:
 	@$(HELP_ROW) "okf-coverage" "Report bundle coverage against the source inventory."
 	@$(HELP_ROW) "split-report" "Report hub files, stray types, missing barrels, long files, cycles (informational)."
 	@$(HELP_ROW) "atlas-releases" "Print the releases atlas computes from the git tags."
+	@$(HELP_ROW) "surface-gen" "Snapshot every exported symbol into .agents/knowledge/reference/public-surface.md. Needs a build."
+	@$(HELP_ROW) "surface-check" "Gate: the public surface equals the snapshot. Needs a build."
 	@$(HELP_ROW) "atlas-symbols" "Print the symbols atlas reads from the built .d.ts."
 	@$(HELP_ROW) "api-gen" "Write the API reference pages (docs/wiki/content/references/api) from the built .d.ts."
 	@$(HELP_ROW) "api-check" "Gate: the API reference pages are fresh. Needs a build."

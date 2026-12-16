@@ -47,6 +47,42 @@ const ENV_READ_CONVERSIONS: string = [
   )
   .join(', ');
 
+/** A numeric literal that reads as an HTTP status code: three digits, 100 to 599. */
+const STATUS_LITERAL = 'Literal[raw=/^[1-5][0-9][0-9]$/]';
+
+/** The `parseInt` and `parseFloat` calls, bare or on `Number`. */
+const PARSE_CALL = [
+  'CallExpression[callee.name=/^parse(Int|Float)$/]',
+  'CallExpression[callee.object.name="Number"][callee.property.name=/^parse(Int|Float)$/]',
+];
+
+/** A call whose first argument is an env read, alone or before `??` / `||`: `env-read-conversion` reports it. */
+const NOT_ENV_READ_ARGUMENT = ['arguments.0', 'arguments.0.left']
+  .map(
+    (path) =>
+      `:not([${path}.callee.object.name=/^(AppEnvs|applicationEnvironment)$/][${path}.callee.property.name=/^(get|getRequired)$/])`,
+  )
+  .join('');
+
+/**
+ * A parse that takes a radix other than 10 is a hex or octal read, which `Parser.toInteger` does not do: only a parse
+ * with no radix, or radix 10, is reported. A parse of an env read is left to `env-read-conversion`, so no call is
+ * reported twice.
+ */
+const PARSE_CONVERSIONS: string = PARSE_CALL.flatMap((call) => [
+  `${call}[arguments.length=1]`,
+  `${call}[arguments.1.value=10]`,
+])
+  .map((call) => `${call}${NOT_ENV_READ_ARGUMENT}`)
+  .join(', ');
+
+/** A status code written as a number: a `status` or `statusCode` property, a compare of one, a `.status(...)` call. */
+const STATUS_LITERALS: string = [
+  `Property[key.name=/^(status|statusCode)$/] > ${STATUS_LITERAL}`,
+  `BinaryExpression[left.property.name=/^(status|statusCode)$/] > ${STATUS_LITERAL}`,
+  `CallExpression[callee.property.name='status'] > ${STATUS_LITERAL}`,
+].join(', ');
+
 /** One hand-written form `@venizia/prefer-framework-api` reports anywhere in a file. */
 export interface IFrameworkApiPattern {
   /** The name `ignore` takes to switch the row off. */
@@ -128,6 +164,56 @@ export class FrameworkApiPatterns {
       },
       message:
         "Require the value instead, a `localhost` URL as a fallback is used wherever the setting is missing: `AppEnvs.getRequired(key)` (`import { AppEnvs } from '@venizia/ignis-helpers';`) or `RuntimeConfig.getRequired({ key })` (`import { RuntimeConfig } from '@venizia/ardor-kernel';`).",
+    },
+    // A timer built before the race (`const timeout = new Promise(...setTimeout...)`, then `Promise.race([work, timeout])`)
+    // is not seen: the selector looks for a `setTimeout` inside the call. A race against an abort signal is not a timeout.
+    {
+      id: 'promise-race-timeout',
+      match: {
+        type: 'selector',
+        selector:
+          "CallExpression[callee.object.name='Promise'][callee.property.name='race']:has(CallExpression[callee.name='setTimeout'])",
+      },
+      message:
+        "Use `Execution.withTimeout({ call, timeoutMs })`, which clears its timer on every path, not `Promise.race` against a `setTimeout`: `import { Execution } from '@venizia/ignis-helpers/core';`",
+      dependsOn: '@venizia/ignis',
+      owner: '@venizia/ignis-helpers',
+    },
+    // A parse with a radix other than 10 (hex, octal) passes: `Parser` has no radix.
+    {
+      id: 'parse-number',
+      match: { type: 'selector', selector: PARSE_CONVERSIONS },
+      message:
+        "Use `Parser.toInteger({ input })` or `Parser.toFloat({ input })`, which refuse a text that is not a number instead of returning `NaN`: `import { Parser } from '@venizia/ignis-helpers/core';`",
+      dependsOn: '@venizia/ignis',
+      owner: '@venizia/ignis-helpers',
+    },
+    {
+      id: 'raw-fetch',
+      match: { type: 'selector', selector: "CallExpression[callee.name='fetch']" },
+      message:
+        "Use `NativeFetcher`, which adds the timeout, the retry and the header and redirect handling, not `fetch`: `import { NativeFetcher } from '@venizia/ignis-helpers/core';`",
+      dependsOn: '@venizia/ignis',
+      owner: '@venizia/ignis-helpers',
+    },
+    {
+      id: 'abort-signal-any',
+      match: {
+        type: 'selector',
+        selector: "CallExpression[callee.object.name='AbortSignal'][callee.property.name='any']",
+      },
+      message:
+        "Use `AbortSignals.any({ signals })`, which also works where `AbortSignal.any` is missing (iOS before 17.4), not `AbortSignal.any`: `import { AbortSignals } from '@venizia/ignis-helpers/core';`",
+      dependsOn: '@venizia/ignis',
+      owner: '@venizia/ignis-helpers',
+    },
+    {
+      id: 'http-status-literal',
+      match: { type: 'selector', selector: STATUS_LITERALS },
+      message:
+        "Write a status code with `HTTP.ResultCodes` (`HTTP.ResultCodes.RS_4.NotFound`), not a number: `import { HTTP } from '@venizia/ignis-helpers/common';`",
+      dependsOn: '@venizia/ignis',
+      owner: '@venizia/ignis-helpers',
     },
   ];
 }

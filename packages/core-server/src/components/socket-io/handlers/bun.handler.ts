@@ -1,4 +1,5 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import type { TBunServerInstance } from '@/base/applications';
 import type { ServerOptions } from 'socket.io';
@@ -47,7 +48,9 @@ export class SocketIOBunHandler {
       // This path does not go through the application's middlewares, so it opens its own frame: without one, a
       // request would run in whatever frame started the server.
       return ExecutionFrames.root({
-        task: () => engine.handleRequest(req, server) ?? new Response(null, { status: 404 }),
+        task: () =>
+          engine.handleRequest(req, server) ??
+          new Response(null, { status: HTTP.ResultCodes.RS_4.NotFound }),
       });
     };
   }
