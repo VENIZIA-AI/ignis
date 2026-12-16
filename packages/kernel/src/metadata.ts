@@ -34,6 +34,8 @@ export type { TBindingNamespace } from '@/common/bindings';
  * another, with nothing failing until run time. It stays on the root barrel.
  */
 
+export type { TMixinOpts, TOptionsOf } from '@/base/mixins/common/options';
+
 export { ArtifactTypes, BindingKeys, MetadataRegistry } from '@/helpers/inversion';
 export type {
   ArtifactRegistry,
