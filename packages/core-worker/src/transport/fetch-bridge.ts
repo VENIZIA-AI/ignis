@@ -68,8 +68,12 @@ export class BffFetchBridge {
   private static toPrefixList(basePath: string | Array<string>): Array<string> {
     // Trailing slashes trimmed once, so the boundary test below is one comparison and one prefix check.
     const prefixes = (Array.isArray(basePath) ? basePath : [basePath])
-      .map((prefix) => prefix.replace(/\/+$/, ''))
-      .filter((prefix) => prefix.length > 0);
+      .map((prefix) => {
+        return prefix.replace(/\/+$/, '');
+      })
+      .filter((prefix) => {
+        return prefix.length > 0;
+      });
 
     if (prefixes.length === 0) {
       throw getError({
@@ -102,9 +106,9 @@ export class BffFetchBridge {
       opts.origin === undefined
         ? undefined
         : new Set(
-            (Array.isArray(opts.origin) ? opts.origin : [opts.origin]).map(
-              (value) => new URL(value).origin,
-            ),
+            (Array.isArray(opts.origin) ? opts.origin : [opts.origin]).map((value) => {
+              return new URL(value).origin;
+            }),
           );
     const carrier: IFetchCarrier = opts.carrier ?? globalThis;
 
@@ -124,9 +128,9 @@ export class BffFetchBridge {
       const url = new URL(BffFetchBridge.resolveRequestUrl(input));
       const { pathname } = url;
       const isOwnOrigin = origins === undefined || origins.has(url.origin);
-      const isOwnPath = prefixes.some(
-        (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
-      );
+      const isOwnPath = prefixes.some((prefix) => {
+        return pathname === prefix || pathname.startsWith(`${prefix}/`);
+      });
 
       if (!isOwnOrigin || !isOwnPath) {
         return networkFetch(input, init);

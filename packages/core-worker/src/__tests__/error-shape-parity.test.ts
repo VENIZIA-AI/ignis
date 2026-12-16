@@ -20,10 +20,15 @@ const ORIGIN = 'http://ignis.internal';
 const ORDER_NOT_FOUND_CODE = 'server.sale.order.not_found';
 
 const QUANTITY_SCHEMA = z.object({
-  quantity: z.number().refine((n) => Number.isInteger(n * 10000), {
-    message: 'Must not exceed 4 decimal places',
-    params: { code: 'numeric.decimal.too_many_places' },
-  }),
+  quantity: z.number().refine(
+    (n) => {
+      return Number.isInteger(n * 10000);
+    },
+    {
+      message: 'Must not exceed 4 decimal places',
+      params: { code: 'numeric.decimal.too_many_places' },
+    },
+  ),
 });
 
 /** The two throws both hosts must render identically - defined once so neither host can drift into throwing something else. */
@@ -90,18 +95,22 @@ class ParityWorkerApplication extends WorkerApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 /**
  * What `@venizia/ignis` restores on top of the shared stack - one OPTION now, not a subclass.
  * `ErrorPrettier` is deliberately left out: it changes the log rendering only, never a byte of the
  * response body these tests read.
  */
-const SERVER_SHAPED_ENVIRONMENT = (): string | undefined => process.env.NODE_ENV;
+const SERVER_SHAPED_ENVIRONMENT = (): string | undefined => {
+  return process.env.NODE_ENV;
+};
 
 /** Silenced: both hosts log the thrown error, and neither log is what these tests read. */
 const SILENT_LOGGER: ILogger = {
@@ -111,7 +120,9 @@ const SILENT_LOGGER: ILogger = {
   info: () => {},
   debug: () => {},
   emerg: () => {},
-  for: () => SILENT_LOGGER,
+  for: () => {
+    return SILENT_LOGGER;
+  },
 };
 
 /**

@@ -176,7 +176,9 @@ describe('BffFetchBridge.install', () => {
 
     const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
 
-    const laterPatch = (async () => new Response('later')) as unknown as typeof globalThis.fetch;
+    const laterPatch = (async () => {
+      return new Response('later');
+    }) as unknown as typeof globalThis.fetch;
     carrier.fetch = laterPatch;
 
     uninstall();
@@ -190,9 +192,9 @@ describe('BffFetchBridge.install', () => {
 
     const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
 
-    expect(() => BffFetchBridge.install({ transport, basePath: '/other', carrier })).toThrow(
-      /already installed/,
-    );
+    expect(() => {
+      return BffFetchBridge.install({ transport, basePath: '/other', carrier });
+    }).toThrow(/already installed/);
 
     uninstall();
   });
@@ -201,12 +203,12 @@ describe('BffFetchBridge.install', () => {
     const { transport } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    expect(() => BffFetchBridge.install({ transport, basePath: '', carrier })).toThrow(
-      /Invalid basePath/,
-    );
-    expect(() => BffFetchBridge.install({ transport, basePath: [], carrier })).toThrow(
-      /Invalid basePath/,
-    );
+    expect(() => {
+      return BffFetchBridge.install({ transport, basePath: '', carrier });
+    }).toThrow(/Invalid basePath/);
+    expect(() => {
+      return BffFetchBridge.install({ transport, basePath: [], carrier });
+    }).toThrow(/Invalid basePath/);
   });
 
   /** Whatever the runtime hung on `fetch` has to survive the swap - Bun puts `preconnect` there. */
@@ -214,7 +216,12 @@ describe('BffFetchBridge.install', () => {
     const { transport } = createRecordingTransport();
     const { carrier } = createCarrier();
 
-    Object.defineProperty(carrier.fetch, 'preconnect', { value: () => 'kept', configurable: true });
+    Object.defineProperty(carrier.fetch, 'preconnect', {
+      value: () => {
+        return 'kept';
+      },
+      configurable: true,
+    });
 
     const uninstall = BffFetchBridge.install({ transport, basePath: '/api', carrier });
 
@@ -275,8 +282,16 @@ describe('BffFetchBridge.install - which requests it claims', () => {
     await carrier.fetch('https://app.test/api');
     await carrier.fetch('https://app.test/api/notes?limit=5');
 
-    expect(networkCalls.map((call) => new URL(call.url).pathname)).toEqual(['/apix', '/api-docs']);
-    expect(seen.map((call) => new URL(call.url).pathname)).toEqual(['/api', '/api/notes']);
+    expect(
+      networkCalls.map((call) => {
+        return new URL(call.url).pathname;
+      }),
+    ).toEqual(['/apix', '/api-docs']);
+    expect(
+      seen.map((call) => {
+        return new URL(call.url).pathname;
+      }),
+    ).toEqual(['/api', '/api/notes']);
 
     uninstall();
   });
@@ -326,7 +341,11 @@ describe('BffFetchBridge.install - origin is opt-in', () => {
     await carrier.fetch('https://gateway.example.com/v1/api/b');
     await carrier.fetch('https://elsewhere.example.com/v1/api/c');
 
-    expect(seen.map((call) => new URL(call.url).pathname)).toEqual(['/v1/api/a', '/v1/api/b']);
+    expect(
+      seen.map((call) => {
+        return new URL(call.url).pathname;
+      }),
+    ).toEqual(['/v1/api/a', '/v1/api/b']);
     expect(networkCalls).toHaveLength(1);
 
     uninstall();
