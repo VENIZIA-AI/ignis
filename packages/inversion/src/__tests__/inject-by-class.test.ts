@@ -106,8 +106,12 @@ describe('@inject({ target })', () => {
 
   /** A circular import hands the decorator `undefined`; the metadata must never record that hole. */
   test('refuses a target that is not a class, at decoration time', () => {
-    expect(() => inject({ target: undefined as never })).toThrow();
-    expect(() => inject({ target: 'services.NoteService' as never })).toThrow();
+    expect(() => {
+      return inject({ target: undefined as never });
+    }).toThrow();
+    expect(() => {
+      return inject({ target: 'services.NoteService' as never });
+    }).toThrow();
   });
 
   /** A subclass of a registered class is not itself registered - inheriting the key resolves the wrong binding. */
@@ -154,7 +158,14 @@ describe('@inject({ target: () => Class })', () => {
 
   test('a thunk resolves to the same binding as the class itself', () => {
     class NoteController {
-      constructor(@inject({ target: () => NoteService }) readonly noteService: NoteService) {}
+      constructor(
+        @inject({
+          target: () => {
+            return NoteService;
+          },
+        })
+        readonly noteService: NoteService,
+      ) {}
     }
 
     expect(container.instantiate(NoteController).noteService.find()).toBe('note');
@@ -184,7 +195,11 @@ describe('@inject({ target: () => Class })', () => {
   test('a thunk that does not return a class is refused, naming the class and the position', () => {
     class BadController {
       constructor(
-        @inject({ target: () => 'services.NoteService' as never })
+        @inject({
+          target: () => {
+            return 'services.NoteService' as never;
+          },
+        })
         readonly noteService: NoteService,
       ) {}
     }
@@ -251,9 +266,9 @@ describe('@inject({ target }) and a same-name class', () => {
       constructor(@inject({ target: Library }) readonly links: { origin: string }) {}
     }
 
-    expect(() => container.instantiate(ImageQueue)).toThrow(
-      /bound to a different class named 'MetaLinkRepository'/,
-    );
+    expect(() => {
+      return container.instantiate(ImageQueue);
+    }).toThrow(/bound to a different class named 'MetaLinkRepository'/);
   });
 
   test('a subclass bound under the base class key still resolves', () => {

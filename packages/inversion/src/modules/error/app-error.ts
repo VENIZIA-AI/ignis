@@ -270,8 +270,11 @@ export class ApplicationError extends Error {
 }
 
 /** Builds an `ApplicationError`; same as `ApplicationError.getError`. */
-export const getError = (opts: TError): ApplicationError => ApplicationError.getError(opts);
+export const getError = (opts: TError): ApplicationError => {
+  return ApplicationError.getError(opts);
+};
 
 /** Rebuilds an `ApplicationError` from the wire payload a client received; same as `ApplicationError.fromError`. */
-export const fromError = (opts: { error: TResponsedError }): ApplicationError =>
-  ApplicationError.fromError(opts);
+export const fromError = (opts: { error: TResponsedError }): ApplicationError => {
+  return ApplicationError.fromError(opts);
+};

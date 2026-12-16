@@ -6,9 +6,13 @@ const GENERIC_MESSAGE = 'An unknown value was thrown';
 const UNEXPECTED_KEY = '@venizia/ignis-inversion:unexpected-error';
 
 /** Whether the private marker the kernel middleware reads is on the error. */
-const isUnexpected = (error: object): boolean => Symbol.for(UNEXPECTED_KEY) in error;
+const isUnexpected = (error: object): boolean => {
+  return Symbol.for(UNEXPECTED_KEY) in error;
+};
 
-const wrap = (error: unknown): ApplicationError => ApplicationError.fromUnknown({ error });
+const wrap = (error: unknown): ApplicationError => {
+  return ApplicationError.fromUnknown({ error });
+};
 
 /** True for a character that cannot break a log line: no C0, DEL, C1 control and no Unicode line terminator. */
 const isPlainCharacter = (char: string): boolean => {
@@ -127,7 +131,9 @@ describe('ApplicationError.fromUnknown - the private unexpected marker', () => {
 
     expect(Object.keys(wrapped)).not.toContain('unexpected');
     expect(
-      Object.getOwnPropertySymbols(wrapped).some((symbol) => symbol.description === UNEXPECTED_KEY),
+      Object.getOwnPropertySymbols(wrapped).some((symbol) => {
+        return symbol.description === UNEXPECTED_KEY;
+      }),
     ).toBe(true);
     expect(JSON.stringify(wrapped)).not.toContain('unexpected');
     expect(Object.entries(wrapped).flat().includes(true)).toBe(false);
@@ -135,7 +141,9 @@ describe('ApplicationError.fromUnknown - the private unexpected marker', () => {
 });
 
 describe('ApplicationError.fromUnknown - the status code rules', () => {
-  const statusOf = (value: unknown): number => wrap({ statusCode: value }).statusCode;
+  const statusOf = (value: unknown): number => {
+    return wrap({ statusCode: value }).statusCode;
+  };
 
   test.each([400, 404, 418, 499, 500, 503, 599])('%p is kept', (value) => {
     expect(statusOf(value)).toBe(value);
@@ -179,7 +187,14 @@ describe('ApplicationError.fromUnknown - the message rules', () => {
     ['an object', { message: { text: 'nested' } }],
     ['an array', { message: ['a'] }],
     ['null', { message: null }],
-    ['a function', { message: () => 'x' }],
+    [
+      'a function',
+      {
+        message: () => {
+          return 'x';
+        },
+      },
+    ],
     ['absent', {}],
   ])('a message that is %s gets the generic message', (_label, value) => {
     expect(wrap(value).message).toBe(GENERIC_MESSAGE);
@@ -206,7 +221,11 @@ describe('ApplicationError.fromUnknown - the message rules', () => {
     expect(wrapped.message).toBe(
       'line one\\u000aline two\\u000d\\u0000\\u001b[31mred\\u007f\\u0085\\u2028\\u2029',
     );
-    expect(Array.from(wrapped.message).every((char) => isPlainCharacter(char))).toBe(true);
+    expect(
+      Array.from(wrapped.message).every((char) => {
+        return isPlainCharacter(char);
+      }),
+    ).toBe(true);
   });
 
   test('ordinary punctuation is left as written', () => {
@@ -267,7 +286,12 @@ describe('ApplicationError.fromUnknown - never throws, for any input', () => {
     ['true', true],
     ['a symbol', Symbol('thrown')],
     ['a registered symbol', Symbol.for('thrown')],
-    ['a function', () => 1],
+    [
+      'a function',
+      () => {
+        return 1;
+      },
+    ],
     ['an array', ['a', 'b']],
     ['a Date', new Date(0)],
     ['an object without a prototype', Object.create(null)],
