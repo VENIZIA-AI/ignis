@@ -1,6 +1,11 @@
 import { houseConfigs } from '@venizia/dev-configs/linters';
 import { builtinModules } from 'node:module';
 
+// Off until the fix PRs land: the three rules are on for every other project.
+const UNTIL_FIXED = {
+  rules: { 'max-depth': 'off', 'arrow-body-style': 'off', '@venizia/no-call-in-loop-head': 'off' },
+};
+
 /**
  * A browser Worker has no Node or Bun host. `tsconfig.build.json` sets `types: []`, which removes the
  * `Bun` namespace, but it cannot remove Node's globals: `ioredis` (reached through
@@ -93,4 +98,4 @@ const browserPurity = {
 
 // oxlint (.configs/oxlint.config.mts) owns the shared preset; this file adds what oxlint cannot run: the
 // ESQuery selector below, and the naming rule. src/__tests__/browser-purity.test.ts lints with it.
-export default [...houseConfigs, browserPurity];
+export default [...houseConfigs, browserPurity, UNTIL_FIXED];

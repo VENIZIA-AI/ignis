@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-45 exports, 45 with TSDoc. 30 more are re-exported from other entries (listed at the end).
+46 exports, 46 with TSDoc. 30 more are re-exported from other entries (listed at the end).
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -98,6 +98,10 @@ The declarations are on 2 pages; each export below links to its own.
 ## `NoAwaitPromiseChainRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#noawaitpromisechainrule)
+
+## `NoCallInLoopHeadRule`
+
+*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nocallinloopheadrule)
 
 ## `NoInlineAwaitRule`
 

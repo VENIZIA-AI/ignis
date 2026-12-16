@@ -4,6 +4,7 @@ import { ConstClassValuesRule } from './const-class-values.rule';
 import { EffectCleanupConsistencyRule } from './effect-cleanup-consistency.rule';
 import { MaxParamsOwnRule } from './max-params-own.rule';
 import { NoAsyncHookCallbackRule } from './no-async-hook-callback.rule';
+import { NoCallInLoopHeadRule } from './no-call-in-loop-head.rule';
 import { NoAwaitNewChainRule } from './no-await-new-chain.rule';
 import { NoAwaitPromiseChainRule } from './no-await-promise-chain.rule';
 import { NoInlineAwaitRule } from './no-inline-await.rule';
@@ -31,6 +32,7 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'const-class-values': ConstClassValuesRule.RULE,
     'effect-cleanup-consistency': EffectCleanupConsistencyRule.RULE,
     'max-params-own': MaxParamsOwnRule.RULE,
+    'no-call-in-loop-head': NoCallInLoopHeadRule.RULE,
     'no-async-hook-callback': NoAsyncHookCallbackRule.RULE,
     'no-await-new-chain': NoAwaitNewChainRule.RULE,
     'no-await-promise-chain': NoAwaitPromiseChainRule.RULE,

@@ -81,6 +81,9 @@ Every lint preset (backend, browser and React) lives here, and ARDOR consumes th
 | Rule | In | Notes |
 |---|---|---|
 | `max-params-own` | `houseConfigs`, `reactHouseConfigs` | At most 5 positional parameters on a function we write |
+| `no-call-in-loop-head` | both | `error`: the head of a `for...of` / `for...in` is a name, not a call; no fix |
+| `max-depth` | both | ESLint core, `error` at 3 |
+| `arrow-body-style` | both | ESLint core, `error` with `always`: an arrow takes a block and an explicit `return`; `--fix` writes it |
 | `no-new-error` | both | `getError`, never `new Error` / `Error()`; off in tests |
 | `typed-route-context` | both | `error`, tests too, syntax only: wide `IAuthRouteConfig` annotation on an object literal; `valid<T>()` on a `TContextOf` param or an unannotated `defineRoute`/`bindRoute` handler; decorator vs `TContextOf` mismatch; same-class forward to another route. Codemod `typed-route-context` |
 | `prefer-http-method` | both; off in tests | a verb string under `method`/`verb`/`httpMethod` in a route config or request object, or assigned to such a variable, is `HTTP.Methods.X`; fix for the exact lowercase value, and for an uppercase one only where the framework reads it (a route config; an object with `url`/`path`/`paths`/`baseUrl` passed to `.execute`/`.send`/`.request`, or the `params` of a `.send` with a `resource`, both only in a file importing no other HTTP client; never an object written into a `fetch` or `new Request` call). Syntax only: `require`, `import()`, a package sub-path and a client socket's `send` are not recognised; needs an `@venizia/ignis*` dependency; option `source` (`null` = no fix) |
