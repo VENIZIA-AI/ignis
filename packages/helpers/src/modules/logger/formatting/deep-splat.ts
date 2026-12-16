@@ -45,9 +45,9 @@ export class LogFormatUtility {
   }): string {
     const { message, args, inspectOptions = LogFormatUtility.buildInspectOptions() } = opts;
 
-    const placeholders = (message.match(PLACEHOLDER_PATTERN) ?? []).filter(
-      (token) => token !== '%%',
-    );
+    const placeholders = (message.match(PLACEHOLDER_PATTERN) ?? []).filter((token) => {
+      return token !== '%%';
+    });
 
     const widened = args.map((arg, index) => {
       const placeholder = placeholders[index];

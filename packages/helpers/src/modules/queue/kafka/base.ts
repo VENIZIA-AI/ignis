@@ -113,7 +113,9 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
       HookUtility.invoke({
         logger: this.logger,
         scope: 'configureBrokerConnect',
-        execution: () => this.onBrokerConnect?.({ broker: payload.broker }),
+        execution: () => {
+          return this.onBrokerConnect?.({ broker: payload.broker });
+        },
       });
     });
   }
@@ -137,7 +139,9 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
       HookUtility.invoke({
         logger: this.logger,
         scope: 'configureBrokerDisconnect',
-        execution: () => this.onBrokerDisconnect?.({ broker: payload.broker }),
+        execution: () => {
+          return this.onBrokerDisconnect?.({ broker: payload.broker });
+        },
       });
     });
   }
@@ -191,7 +195,9 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
   /** Closes through `closeClient()`, and rejects when that takes longer than `shutdownTimeout`. */
   protected gracefulCloseClient(): Promise<void> {
     return Execution.withTimeout({
-      call: () => this.closeClient(),
+      call: () => {
+        return this.closeClient();
+      },
       timeoutMs: this.shutdownTimeout,
       message: '[gracefulCloseClient] Shutdown timed out',
     });

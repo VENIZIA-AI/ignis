@@ -67,7 +67,9 @@ describe('a refused status keeps its body', () => {
     const error = await failure(
       new NativeFetcher({ name: 'n' }).get({
         url: `${base}/not-modified`,
-        acceptStatus: () => false,
+        acceptStatus: () => {
+          return false;
+        },
       }),
     );
 
@@ -100,7 +102,9 @@ describe('the fetcher sender', () => {
     const original = globalThis.fetch;
     const fetcher = new NativeFetcher({ name: 'n' });
 
-    globalThis.fetch = (async () => new Response('swapped')) as unknown as typeof fetch;
+    globalThis.fetch = (async () => {
+      return new Response('swapped');
+    }) as unknown as typeof fetch;
 
     try {
       const response = await fetcher.get({ url: `${base}/x` });
@@ -146,7 +150,13 @@ describe('shouldRetry may be async', () => {
     await failure(
       fetcher.get({
         url: `${base}/x`,
-        retry: { maxAttempts: 3, backoff: FAST, shouldRetry: async () => false },
+        retry: {
+          maxAttempts: 3,
+          backoff: FAST,
+          shouldRetry: async () => {
+            return false;
+          },
+        },
       }),
     );
     expect(calls).toBe(1);
@@ -155,7 +165,13 @@ describe('shouldRetry may be async', () => {
     await failure(
       fetcher.get({
         url: `${base}/x`,
-        retry: { maxAttempts: 3, backoff: FAST, shouldRetry: async () => true },
+        retry: {
+          maxAttempts: 3,
+          backoff: FAST,
+          shouldRetry: async () => {
+            return true;
+          },
+        },
       }),
     );
     expect(calls).toBe(3);

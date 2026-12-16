@@ -72,7 +72,10 @@ export class RetryUtility {
           );
         };
 
-        removeAbortListener = () => signal.removeEventListener('abort', onAbort);
+        removeAbortListener = () => {
+          return signal.removeEventListener('abort', onAbort);
+        };
+
         signal.addEventListener('abort', onAbort, { once: true });
       });
     } finally {
@@ -216,7 +219,9 @@ export class RetryUtility {
       const value = await RetryUtility.runWithTimeout({
         operation,
         timeoutMs: attemptTimeoutMs,
-        execution: () => execution({ attempt, signal }),
+        execution: () => {
+          return execution({ attempt, signal });
+        },
       });
 
       return { isResolved: true, value };

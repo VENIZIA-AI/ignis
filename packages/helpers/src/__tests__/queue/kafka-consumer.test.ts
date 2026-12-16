@@ -200,7 +200,11 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
 
     await Reflect.apply(helper['closeOldClient'], helper, [{ client: old }]);
     const refusing = new FakeConsumerClient();
-    refusing.close = () => Promise.reject(new Error('old client refused')); // raw driver error
+
+    refusing.close = () => {
+      return Promise.reject(new Error('old client refused'));
+    }; // raw driver error
+
     const [outcome] = await Promise.allSettled([
       Reflect.apply(helper['closeOldClient'], helper, [{ client: refusing }]),
     ]);
@@ -215,7 +219,10 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
       hooks: { shutdownTimeout: 20 },
     });
     const hanging = new FakeConsumerClient();
-    hanging.close = () => new Promise<void>(() => {});
+
+    hanging.close = () => {
+      return new Promise<void>(() => {});
+    };
 
     const [outcome] = await Promise.allSettled([
       Reflect.apply(helper['closeOldClient'], helper, [{ client: hanging }]),
@@ -230,7 +237,9 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
     const old = new FakeConsumerClient();
     const next = new FakeConsumerClient();
     const helper = buildHelper({ client: old });
-    Reflect.set(helper, 'buildClient', () => next);
+    Reflect.set(helper, 'buildClient', () => {
+      return next;
+    });
 
     await helper['rebuildClient']();
     await flush();
@@ -241,16 +250,22 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
 
   test('a rebuild warns when the client it replaced does not close', async () => {
     const old = new FakeConsumerClient();
-    old.close = () => Promise.reject(new Error('old client refused')); // raw driver error
+
+    old.close = () => {
+      return Promise.reject(new Error('old client refused'));
+    }; // raw driver error
+
     const helper = buildHelper({ client: old });
-    Reflect.set(helper, 'buildClient', () => new FakeConsumerClient());
+    Reflect.set(helper, 'buildClient', () => {
+      return new FakeConsumerClient();
+    });
     const warn = spyOn(helper['logger'], 'warn');
 
     await helper['rebuildClient']();
     await flush();
-    const warnings = warn.mock.calls.filter(([message]) =>
-      String(message).includes('close of old client failed'),
-    );
+    const warnings = warn.mock.calls.filter(([message]) => {
+      return String(message).includes('close of old client failed');
+    });
     warn.mockRestore();
 
     expect(warnings).toHaveLength(1);
@@ -283,7 +298,11 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
     client.streams[0].push({ message: { key: 'good' } });
     await flush();
 
-    expect(received.map((message) => message.key)).toEqual(['bad', 'good']);
+    expect(
+      received.map((message) => {
+        return message.key;
+      }),
+    ).toEqual(['bad', 'good']);
     expect(errors.length).toBe(1);
 
     await helper.close();

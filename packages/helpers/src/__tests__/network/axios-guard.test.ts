@@ -9,16 +9,23 @@ import { RejectionUtility } from '@venizia/dev-configs/testing';
 
 const realDnsModule = await import('node:dns/promises');
 const realDns = { ...realDnsModule };
-const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => []);
+const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
+  return [];
+});
 
-await mock.module('node:dns/promises', () => ({ lookup: lookupMock }));
+await mock.module('node:dns/promises', () => {
+  return { lookup: lookupMock };
+});
 
 const { UrlGuard } = await import('@/modules/network/utilities/url-safety/guard');
 const { UrlPolicy } = await import('@/modules/network/utilities/url-safety/policy');
 const { AxiosFetcher } = await import('@/modules/network/http-request/fetcher/axios-fetcher');
 
-const answer = (...addresses: string[]) =>
-  addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+const answer = (...addresses: string[]) => {
+  return addresses.map((address) => {
+    return { address, family: address.includes(':') ? 6 : 4 };
+  });
+};
 
 const startServer = (opts: { hostname: string; port?: number; label: string }) => {
   const seen: Array<{ path: string; host: string | null }> = [];
@@ -49,9 +56,9 @@ beforeEach(() => {
   // Loopback stands in for a public address, so a local server can be the vetted target.
   const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);
 
-  spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) =>
-    opts.address === '127.0.0.1' || opts.address === '127.0.0.2' ? false : original(opts),
-  );
+  spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
+    return opts.address === '127.0.0.1' || opts.address === '127.0.0.2' ? false : original(opts);
+  });
 });
 
 afterEach(async () => {
@@ -65,7 +72,9 @@ afterEach(async () => {
 afterAll(async () => {
   mock.restore();
   // Later files in this process resolve names for real again.
-  await mock.module('node:dns/promises', () => realDns);
+  await mock.module('node:dns/promises', () => {
+    return realDns;
+  });
 });
 
 describe('AxiosFetcher with a guard connects to the vetted address', () => {
@@ -124,9 +133,9 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
   test('a redirect into a host that resolves to a private address is refused on that hop', async () => {
     const { server, seen } = startServer({ hostname: '127.0.0.1', label: 'A' });
     servers.push(server);
-    lookupMock.mockImplementation(async (hostname: string) =>
-      hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1'),
-    );
+    lookupMock.mockImplementation(async (hostname: string) => {
+      return hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1');
+    });
 
     const fetcher = new AxiosFetcher({ name: 'hop', guardEngine: UrlGuard });
     const error = await RejectionUtility.rejectionOf({
@@ -134,7 +143,11 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     });
 
     expect(UrlPolicy.isRefusedError({ error })).toBe(true);
-    expect(seen.map((hit) => hit.path)).toEqual(['/to-internal']);
+    expect(
+      seen.map((hit) => {
+        return hit.path;
+      }),
+    ).toEqual(['/to-internal']);
   });
 
   test('every retry attempt re-resolves and re-pins', async () => {
@@ -167,9 +180,9 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
   test('a body that cannot be sent twice is not replayed to another origin', async () => {
     const { server } = startServer({ hostname: '127.0.0.1', label: 'A' });
     servers.push(server);
-    lookupMock.mockImplementation(async (hostname: string) =>
-      hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1'),
-    );
+    lookupMock.mockImplementation(async (hostname: string) => {
+      return hostname === 'internal.test' ? answer('10.0.0.5') : answer('127.0.0.1');
+    });
 
     const fetcher = new AxiosFetcher({ name: 'replay', guardEngine: UrlGuard });
     const error = await RejectionUtility.rejectionOf({

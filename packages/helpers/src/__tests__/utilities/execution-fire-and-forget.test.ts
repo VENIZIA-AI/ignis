@@ -28,7 +28,11 @@ const buildLogger = () => {
   return { logger, errors };
 };
 
-const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
+const tick = () => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, 0);
+  });
+};
 
 describe('Execution.fireAndForget', () => {
   test('a synchronous value passes through untouched - nothing logged, nothing thrown', () => {

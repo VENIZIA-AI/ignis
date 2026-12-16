@@ -24,13 +24,35 @@ const NEW_YORK = 'America/New_York';
 const LORD_HOWE = 'Australia/Lord_Howe';
 
 const adapters: Array<{ name: string; build: () => ITemporalAdapter }> = [
-  { name: 'native Temporal', build: () => new NativeTemporalAdapter() },
-  { name: 'Intl', build: () => new IntlTemporalAdapter() },
-  { name: 'dayjs', build: () => new DayjsTemporalAdapter({ dayjs }) },
-  { name: 'luxon', build: () => new LuxonTemporalAdapter({ DateTime }) },
+  {
+    name: 'native Temporal',
+    build: () => {
+      return new NativeTemporalAdapter();
+    },
+  },
+  {
+    name: 'Intl',
+    build: () => {
+      return new IntlTemporalAdapter();
+    },
+  },
+  {
+    name: 'dayjs',
+    build: () => {
+      return new DayjsTemporalAdapter({ dayjs });
+    },
+  },
+  {
+    name: 'luxon',
+    build: () => {
+      return new LuxonTemporalAdapter({ DateTime });
+    },
+  },
 ];
 
-const iso = (value: Date): string => value.toISOString();
+const iso = (value: Date): string => {
+  return value.toISOString();
+};
 
 /** The status code a call throws with, or undefined when it does not throw. */
 const statusOf = (run: () => unknown): unknown => {
@@ -85,9 +107,9 @@ for (const { name, build } of adapters) {
       });
 
       test('an unknown time zone is refused when the helper is built', () => {
-        expect(() => new TemporalHelper({ adapter: build(), tz: 'Mars/Olympus' })).toThrow(
-          /time zone/i,
-        );
+        expect(() => {
+          return new TemporalHelper({ adapter: build(), tz: 'Mars/Olympus' });
+        }).toThrow(/time zone/i);
       });
     });
 
@@ -148,19 +170,21 @@ for (const { name, build } of adapters) {
       });
 
       test('a value that does not match its pattern is refused', () => {
-        expect(() => saigon.parse({ value: '2026-09-19', pattern: 'YYYYMMDD' })).toThrow(
-          /does not match/,
-        );
+        expect(() => {
+          return saigon.parse({ value: '2026-09-19', pattern: 'YYYYMMDD' });
+        }).toThrow(/does not match/);
       });
 
       test('a date the calendar does not have is refused, not rolled over', () => {
-        expect(() => saigon.parse({ value: '2026-02-30', pattern: 'YYYY-MM-DD' })).toThrow(
-          /not a real/,
-        );
+        expect(() => {
+          return saigon.parse({ value: '2026-02-30', pattern: 'YYYY-MM-DD' });
+        }).toThrow(/not a real/);
       });
 
       test('a token this dialect does not have is refused at the pattern, not guessed', () => {
-        expect(() => saigon.format({ value: new Date(), pattern: 'yyyy-MM-dd' })).toThrow(/token/);
+        expect(() => {
+          return saigon.format({ value: new Date(), pattern: 'yyyy-MM-dd' });
+        }).toThrow(/token/);
       });
     });
 
@@ -197,9 +221,9 @@ for (const { name, build } of adapters) {
       });
 
       test('a fractional amount is refused', () => {
-        expect(() =>
-          saigon.add({ value: new Date(), amount: 1.5, unit: TemporalUnits.DAY }),
-        ).toThrow(/integer/);
+        expect(() => {
+          return saigon.add({ value: new Date(), amount: 1.5, unit: TemporalUnits.DAY });
+        }).toThrow(/integer/);
       });
     });
 
@@ -333,8 +357,14 @@ for (const { name, build } of adapters) {
         ['years', { amount: 300_000, unit: TemporalUnits.YEAR }],
         ['days', { amount: 5_000_000, unit: TemporalUnits.DAY }],
       ])('adding past year 9999 in %s is a 400, never an Invalid Date', (_label, move) => {
-        const run = () =>
-          universal.add({ value: '2026-01-01T00:00:00Z', amount: move.amount, unit: move.unit });
+        const run = () => {
+          return universal.add({
+            value: '2026-01-01T00:00:00Z',
+            amount: move.amount,
+            unit: move.unit,
+          });
+        };
+
         expect(statusOf(run)).toBe(400);
       });
 
@@ -344,18 +374,23 @@ for (const { name, build } of adapters) {
       });
 
       test('an unknown zone on an elapsed-time add is refused like any other', () => {
-        const run = () =>
-          universal.add({
+        const run = () => {
+          return universal.add({
             value: 0,
             amount: 1,
             unit: TemporalUnits.HOUR,
             tz: 'Mars/Olympus',
           });
+        };
+
         expect(statusOf(run)).toBe(400);
       });
 
       test('the adapter itself refuses an unknown zone with a 400', () => {
-        const run = () => build().getOffsetMilliseconds({ value: new Date(0), tz: 'Mars/Olympus' });
+        const run = () => {
+          return build().getOffsetMilliseconds({ value: new Date(0), tz: 'Mars/Olympus' });
+        };
+
         expect(statusOf(run)).toBe(400);
       });
     });
@@ -369,7 +404,9 @@ describe('adapters refuse a library they cannot drive', () => {
     Reflect.deleteProperty(globalThis, 'Temporal');
 
     try {
-      expect(() => new NativeTemporalAdapter()).toThrow(/Temporal is not available/);
+      expect(() => {
+        return new NativeTemporalAdapter();
+      }).toThrow(/Temporal is not available/);
     } finally {
       if (descriptor) {
         Object.defineProperty(globalThis, 'Temporal', descriptor);
@@ -379,8 +416,14 @@ describe('adapters refuse a library they cannot drive', () => {
 
   // A JavaScript caller, or one whose dayjs types carry the plugin but whose runtime never extended it.
   test('dayjs without the timezone plugin names the plugin', () => {
-    const bare = { dayjs: () => undefined };
-    expect(() => Reflect.construct(DayjsTemporalAdapter, [bare])).toThrow(/timezone/);
+    const bare = {
+      dayjs: () => {
+        return undefined;
+      },
+    };
+    expect(() => {
+      return Reflect.construct(DayjsTemporalAdapter, [bare]);
+    }).toThrow(/timezone/);
   });
 });
 
@@ -395,7 +438,9 @@ describe('TemporalHelper input', () => {
   });
 
   test('an invalid Date is refused, not formatted as NaN', () => {
-    expect(() => helper.format({ value: new Date('nope') })).toThrow(/invalid/i);
+    expect(() => {
+      return helper.format({ value: new Date('nope') });
+    }).toThrow(/invalid/i);
   });
 
   test('a helper built without a zone computes in UTC', () => {
@@ -411,7 +456,9 @@ describe('TemporalPattern tokens', () => {
   test.each(['DDDD', 'HHH', 'ZZZ', 'Do', 'SS', 'YYYYY', 'MMMMM', 'ddddd', 'AA', 'LLL'])(
     "'%s' is refused, not split into smaller tokens",
     (pattern) => {
-      expect(() => helper.format({ value: 0, pattern })).toThrow(/unknown token/);
+      expect(() => {
+        return helper.format({ value: 0, pattern });
+      }).toThrow(/unknown token/);
     },
   );
 });
@@ -437,7 +484,11 @@ describe('TemporalHelper offsets', () => {
     ['2026-01-01 00:00 +0575', 'YYYY-MM-DD HH:mm ZZ'],
     ['2026-01-01 00:00 +07:00:60', 'YYYY-MM-DD HH:mm Z'],
   ])("'%s' is refused, not rolled over", (value, pattern) => {
-    expect(statusOf(() => helper.parse({ value, pattern }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.parse({ value, pattern });
+      }),
+    ).toBe(400);
   });
 
   // ISO 8601 allows an hour-only offset; Temporal.Instant.from accepts it too.
@@ -449,13 +500,29 @@ describe('TemporalHelper offsets', () => {
   });
 
   test('an offset with no time is refused, so a date is never read as a date plus an hour', () => {
-    expect(statusOf(() => helper.parse({ value: '2026-09-19-05' }))).toBe(400);
-    expect(statusOf(() => helper.parse({ value: '2026-09-19Z' }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.parse({ value: '2026-09-19-05' });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.parse({ value: '2026-09-19Z' });
+      }),
+    ).toBe(400);
   });
 
   test('year 0 and year 10000 are refused', () => {
-    expect(statusOf(() => helper.parse({ value: '0000-06-15' }))).toBe(400);
-    expect(statusOf(() => helper.toDate({ value: Date.UTC(10_000, 0, 1) }))).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.parse({ value: '0000-06-15' });
+      }),
+    ).toBe(400);
+    expect(
+      statusOf(() => {
+        return helper.toDate({ value: Date.UTC(10_000, 0, 1) });
+      }),
+    ).toBe(400);
   });
 });
 

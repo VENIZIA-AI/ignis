@@ -20,7 +20,9 @@ export class StorageUtility {
 
     const marker = `${error.code ?? ''} ${error.name ?? ''}`.toLowerCase();
 
-    return ['nosuchkey', 'nosuchbucket', 'notfound'].some((needle) => marker.includes(needle));
+    return ['nosuchkey', 'nosuchbucket', 'notfound'].some((needle) => {
+      return marker.includes(needle);
+    });
   }
 
   /** A version id that names a version. S3 and MinIO answer the literal `null`, or nothing, for an object in a bucket where versioning is off or suspended. */

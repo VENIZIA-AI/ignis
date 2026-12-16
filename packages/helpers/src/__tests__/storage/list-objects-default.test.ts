@@ -54,7 +54,11 @@ describe('listObjects useRecursive default', () => {
   test('the disk helper lists the top level only', async () => {
     const objects = await buildDisk().listObjects({ bucket: { name: 'assets' } });
 
-    expect(objects.map((object) => object.name)).toEqual(['top.txt']);
+    expect(
+      objects.map((object) => {
+        return object.name;
+      }),
+    ).toEqual(['top.txt']);
   });
 
   test('the Bun S3 helper asks for the top level only', async () => {
@@ -74,7 +78,13 @@ describe('listObjects useRecursive default', () => {
 
     await helper.listObjects({ bucket: { name: 'assets' }, useRecursive: true });
 
-    expect(disk.map((object) => object.name).sort()).toEqual(['folder/nested.txt', 'top.txt']);
+    expect(
+      disk
+        .map((object) => {
+          return object.name;
+        })
+        .sort(),
+    ).toEqual(['folder/nested.txt', 'top.txt']);
     expect(delimiters).toEqual([undefined]);
   });
 });

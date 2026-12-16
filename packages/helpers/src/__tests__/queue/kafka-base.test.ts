@@ -224,9 +224,9 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
     untyped(true),
   ]) {
     test(`shutdownTimeout ${JSON.stringify(shutdownTimeout)} is refused as the helper is built`, () => {
-      expect(() => new TestKafkaHelper({ client: new FakeKafkaClient(), shutdownTimeout })).toThrow(
-        'shutdownTimeout',
-      );
+      expect(() => {
+        return new TestKafkaHelper({ client: new FakeKafkaClient(), shutdownTimeout });
+      }).toThrow('shutdownTimeout');
     });
   }
 
@@ -305,7 +305,9 @@ class ExtendingKafkaHelper extends BaseKafkaHelper<Base<BaseOptions>> {
         HookUtility.invoke({
           logger: this.logger,
           scope: 'configureBrokerConnect',
-          execution: () => this.onBrokerConnect?.({ broker: payload.broker }),
+          execution: () => {
+            return this.onBrokerConnect?.({ broker: payload.broker });
+          },
         });
       },
     );

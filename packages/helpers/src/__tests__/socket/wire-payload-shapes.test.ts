@@ -14,12 +14,22 @@ describe('a room list off the wire', () => {
 
 describe('a Redis fan-out message', () => {
   const receive = (raw: string) => {
-    const error = mock(() => undefined);
-    const broadcast = mock(() => undefined);
+    const error = mock(() => {
+      return undefined;
+    });
+    const broadcast = mock(() => {
+      return undefined;
+    });
     const server = {
       serverId: 'this',
-      logger: { for: () => ({ error }) },
-      onRedisMessage: () => undefined,
+      logger: {
+        for: () => {
+          return { error };
+        },
+      },
+      onRedisMessage: () => {
+        return undefined;
+      },
       broadcast,
     };
     WebSocketServerHelper.prototype['onRedisMessage'].call(server as never, { channel: 'c', raw });

@@ -67,7 +67,11 @@ describe('HfQueueHelper — generic FIFO queue (O(1) enqueue/dequeue/cancel)', (
       out.push(q.dequeue() as number);
     }
 
-    expect(out).toEqual(Array.from({ length: count }, (_, i) => i));
+    expect(out).toEqual(
+      Array.from({ length: count }, (_, i) => {
+        return i;
+      }),
+    );
     expect(q.size).toBe(0);
     expect(q.dequeue()).toBeNull();
   });

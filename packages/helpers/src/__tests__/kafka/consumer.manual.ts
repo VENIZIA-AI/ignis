@@ -44,7 +44,9 @@ async function main() {
             headers: Object.fromEntries(message.headers ?? new Map()),
             timestamp: message.timestamp,
           },
-          (_key, value) => (typeof value === 'bigint' ? value.toString() : value),
+          (_key, value) => {
+            return typeof value === 'bigint' ? value.toString() : value;
+          },
         ),
       );
     },

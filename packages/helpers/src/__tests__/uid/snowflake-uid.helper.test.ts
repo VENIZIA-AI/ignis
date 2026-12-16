@@ -48,12 +48,12 @@ describe('SnowflakeUidHelper', () => {
     });
 
     test('rejects an out-of-range workerId instead of truncating it into another worker id space', () => {
-      expect(() => new SnowflakeUidHelper({ workerId: 1024 })).toThrow(
-        /Worker ID must be an integer between/,
-      );
-      expect(() => new SnowflakeUidHelper({ workerId: -1 })).toThrow(
-        /Worker ID must be an integer between/,
-      );
+      expect(() => {
+        return new SnowflakeUidHelper({ workerId: 1024 });
+      }).toThrow(/Worker ID must be an integer between/);
+      expect(() => {
+        return new SnowflakeUidHelper({ workerId: -1 });
+      }).toThrow(/Worker ID must be an integer between/);
 
       try {
         new SnowflakeUidHelper({ workerId: 5000 });
@@ -83,11 +83,15 @@ describe('SnowflakeUidHelper', () => {
     });
 
     test('rejects a non-positive or future epoch', () => {
-      expect(() => new SnowflakeUidHelper({ epoch: BigInt(0) })).toThrow(/positive number/);
-      expect(() => new SnowflakeUidHelper({ epoch: BigInt(-1) })).toThrow(/positive number/);
-      expect(() => new SnowflakeUidHelper({ epoch: BigInt(Date.now() + 60_000) })).toThrow(
-        /cannot be in the future/,
-      );
+      expect(() => {
+        return new SnowflakeUidHelper({ epoch: BigInt(0) });
+      }).toThrow(/positive number/);
+      expect(() => {
+        return new SnowflakeUidHelper({ epoch: BigInt(-1) });
+      }).toThrow(/positive number/);
+      expect(() => {
+        return new SnowflakeUidHelper({ epoch: BigInt(Date.now() + 60_000) });
+      }).toThrow(/cannot be in the future/);
     });
   });
 
@@ -139,10 +143,16 @@ describe('SnowflakeUidHelper', () => {
 
       expect(new Set(ids).size).toBe(total);
 
-      const sequences = ids.map((id) => helper.extractSequence(id));
+      const sequences = ids.map((id) => {
+        return helper.extractSequence(id);
+      });
       expect(Math.max(...sequences)).toBe(Number(SnowflakeConfig.MAX_SEQUENCE));
 
-      const timestamps = new Set(ids.map((id) => helper.extractTimestamp(id).getTime()));
+      const timestamps = new Set(
+        ids.map((id) => {
+          return helper.extractTimestamp(id).getTime();
+        }),
+      );
       expect(timestamps.size).toBeGreaterThanOrEqual(3);
 
       const perTimestamp = new Map<number, number>();

@@ -40,8 +40,12 @@ describe('ModuleUtility - project root', () => {
     const root = buildProjectRoot();
     roots.push(root);
 
-    expect(() => ModuleUtility.loadSync({ module: 'probe-peer' })).toThrow('probe-peer');
-    expect(() => ModuleUtility.assertInstalled({ modules: ['probe-peer'] })).toThrow('probe-peer');
+    expect(() => {
+      return ModuleUtility.loadSync({ module: 'probe-peer' });
+    }).toThrow('probe-peer');
+    expect(() => {
+      return ModuleUtility.assertInstalled({ modules: ['probe-peer'] });
+    }).toThrow('probe-peer');
 
     ModuleUtility.setProjectRoot({ projectRoot: root });
 
@@ -49,7 +53,9 @@ describe('ModuleUtility - project root', () => {
     expect(ModuleUtility.loadSync<{ fromProjectRoot: boolean }>({ module: 'probe-peer' })).toEqual({
       fromProjectRoot: true,
     });
-    expect(() => ModuleUtility.assertInstalled({ modules: ['probe-peer'] })).not.toThrow();
+    expect(() => {
+      return ModuleUtility.assertInstalled({ modules: ['probe-peer'] });
+    }).not.toThrow();
   });
 
   test('the root lives in a globalThis slot, so a second module copy reads the same value', () => {

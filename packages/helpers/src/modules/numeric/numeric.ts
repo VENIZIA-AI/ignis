@@ -32,7 +32,9 @@ export class Numeric {
     return new NumericDefinition({
       digit: opts.digit,
       rounding: opts.rounding,
-      create: (created) => new Numeric(created),
+      create: (created) => {
+        return new Numeric(created);
+      },
     });
   }
 

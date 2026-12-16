@@ -78,10 +78,14 @@ const importPrivate = (source: {
   return crypto.subtle.importKey('jwk', jwk, CURVE, false, ['deriveBits']);
 };
 
-const toBuffer = (base64: string): Buffer => Buffer.from(base64, 'base64');
+const toBuffer = (base64: string): Buffer => {
+  return Buffer.from(base64, 'base64');
+};
 
 /** The same bytes as a plain `Uint8Array` over an `ArrayBuffer`, which is what WebCrypto takes as `BufferSource`. */
-const toBytes = (base64: string): Uint8Array<ArrayBuffer> => new Uint8Array(toBuffer(base64));
+const toBytes = (base64: string): Uint8Array<ArrayBuffer> => {
+  return new Uint8Array(toBuffer(base64));
+};
 
 /** The wire format written out with raw WebCrypto and `Buffer`, with none of `ECDH`'s code in it. */
 const referenceKey = async (opts: {

@@ -36,8 +36,9 @@ const createFakePort = () => {
   return Object.assign(new EventEmitter(), { postMessage: mock(() => {}) });
 };
 
-const isMessagePort = (value: unknown): value is MessagePort =>
-  value instanceof EventEmitter && 'postMessage' in value;
+const isMessagePort = (value: unknown): value is MessagePort => {
+  return value instanceof EventEmitter && 'postMessage' in value;
+};
 
 const asMessagePort = (port: ReturnType<typeof createFakePort>): MessagePort => {
   if (!isMessagePort(port)) {
@@ -73,8 +74,12 @@ describe('BaseWorkerHelper | event binding', () => {
   test('falls back to logging when no handler is registered', () => {
     const helper = createWorkerHelper({});
 
-    expect(() => helper.worker.emit('message', { hello: 'world' })).not.toThrow();
-    expect(() => helper.worker.emit('exit', 0)).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('message', { hello: 'world' });
+    }).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('exit', 0);
+    }).not.toThrow();
   });
 
   test('a synchronously throwing onMessage handler does not escape the worker listener', () => {
@@ -86,7 +91,9 @@ describe('BaseWorkerHelper | event binding', () => {
       },
     });
 
-    expect(() => helper.worker.emit('message', { hello: 'world' })).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('message', { hello: 'world' });
+    }).not.toThrow();
   });
 
   test('a synchronously throwing onError handler does not escape the worker listener', () => {
@@ -98,7 +105,9 @@ describe('BaseWorkerHelper | event binding', () => {
       },
     });
 
-    expect(() => helper.worker.emit('error', getError({ message: 'worker boom' }))).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('error', getError({ message: 'worker boom' }));
+    }).not.toThrow();
   });
 
   test('a synchronously throwing onOnline handler does not escape the worker listener', () => {
@@ -110,7 +119,9 @@ describe('BaseWorkerHelper | event binding', () => {
       },
     });
 
-    expect(() => helper.worker.emit('online')).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('online');
+    }).not.toThrow();
   });
 
   test('a synchronously throwing onExit handler does not escape the worker listener', () => {
@@ -122,7 +133,9 @@ describe('BaseWorkerHelper | event binding', () => {
       },
     });
 
-    expect(() => helper.worker.emit('exit', 1)).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('exit', 1);
+    }).not.toThrow();
   });
 
   test('a synchronously throwing onMessageError handler does not escape the worker listener', () => {
@@ -134,19 +147,23 @@ describe('BaseWorkerHelper | event binding', () => {
       },
     });
 
-    expect(() =>
-      helper.worker.emit('messageerror', getError({ message: 'decode boom' })),
-    ).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('messageerror', getError({ message: 'decode boom' }));
+    }).not.toThrow();
   });
 
   test('a rejecting async handler does not escape the worker listener', () => {
     const helper = createWorkerHelper({
       eventHandlers: {
-        onMessage: () => Promise.reject(getError({ message: 'async onMessage boom' })),
+        onMessage: () => {
+          return Promise.reject(getError({ message: 'async onMessage boom' }));
+        },
       },
     });
 
-    expect(() => helper.worker.emit('message', { hello: 'world' })).not.toThrow();
+    expect(() => {
+      return helper.worker.emit('message', { hello: 'world' });
+    }).not.toThrow();
   });
 
   test('runs a real worker end to end: online then exit', async () => {
@@ -245,7 +262,9 @@ describe('BaseWorkerBusHelper | port binding', () => {
       }),
     });
 
-    expect(() => port.emit('message', { hello: 'world' })).not.toThrow();
+    expect(() => {
+      return port.emit('message', { hello: 'world' });
+    }).not.toThrow();
   });
 
   test('a synchronously throwing onError handler does not escape the port listener', () => {
@@ -263,7 +282,9 @@ describe('BaseWorkerBusHelper | port binding', () => {
       }),
     });
 
-    expect(() => port.emit('error', getError({ message: 'port boom' }))).not.toThrow();
+    expect(() => {
+      return port.emit('error', getError({ message: 'port boom' }));
+    }).not.toThrow();
   });
 
   test('a synchronously throwing onClose handler does not escape the port listener', () => {
@@ -281,7 +302,9 @@ describe('BaseWorkerBusHelper | port binding', () => {
       }),
     });
 
-    expect(() => port.emit('close')).not.toThrow();
+    expect(() => {
+      return port.emit('close');
+    }).not.toThrow();
   });
 
   test('a rejecting async onMessage handler does not escape the port listener', () => {
@@ -292,11 +315,15 @@ describe('BaseWorkerBusHelper | port binding', () => {
       port: asMessagePort(port),
       busHandler: new BaseWorkerMessageBusHandlerHelper<unknown>({
         scope: 'test-bus-handler',
-        onMessage: () => Promise.reject(getError({ message: 'async bus onMessage boom' })),
+        onMessage: () => {
+          return Promise.reject(getError({ message: 'async bus onMessage boom' }));
+        },
       }),
     });
 
-    expect(() => port.emit('message', { hello: 'world' })).not.toThrow();
+    expect(() => {
+      return port.emit('message', { hello: 'world' });
+    }).not.toThrow();
   });
 });
 
@@ -339,15 +366,17 @@ describe('BaseWorkerBusHelper | postMessage', () => {
       throw getError({ message: 'sync onBeforePostMessage boom' });
     };
 
-    expect(() => bus.postMessage({ message: { value: 1 }, transferList: undefined })).not.toThrow();
+    expect(() => {
+      return bus.postMessage({ message: { value: 1 }, transferList: undefined });
+    }).not.toThrow();
     expect(port.postMessage).toHaveBeenCalledTimes(1);
   });
 });
 
 describe('BaseWorkerThreadHelper', () => {
   test('refuses to start in the main thread', () => {
-    expect(() => new BaseWorkerThreadHelper({ scope: 'main-thread' })).toThrow(
-      /Cannot start worker in MAIN_THREAD/,
-    );
+    expect(() => {
+      return new BaseWorkerThreadHelper({ scope: 'main-thread' });
+    }).toThrow(/Cannot start worker in MAIN_THREAD/);
   });
 });

@@ -6,8 +6,9 @@ import type { IClock, ITimerAdapter, TTimerHandle } from '@/modules/secrets/comm
 import { getError } from '@/modules/error';
 
 /** Routes captured log calls through the REAL formatter, so the test proves the raw error object (with its enumerable `config.headers['X-Vault-Token']`) is redacted by the logger's deep-inspect path before reaching a sink. */
-const formatLogArgs = ([message, ...args]: unknown[]) =>
-  LogFormatUtility.formatMessage({ message: String(message), args });
+const formatLogArgs = ([message, ...args]: unknown[]) => {
+  return LogFormatUtility.formatMessage({ message: String(message), args });
+};
 
 const makeCapturingLogger = () => {
   const messages: string[] = [];
@@ -23,7 +24,10 @@ const makeCapturingLogger = () => {
     error: record,
     fatal: record,
   };
-  sink['for'] = () => sink;
+
+  sink['for'] = () => {
+    return sink;
+  };
 
   return { messages, sink };
 };
@@ -402,13 +406,12 @@ describe('HashiCorpVaultHelper', () => {
   });
 
   test('invalid auth configuration surfaces as an ApplicationError, not a raw ZodError', () => {
-    expect(
-      () =>
-        new HashiCorpVaultHelper({
-          endpoint: 'http://vault',
-          auth: { method: 'nope' } as any,
-          client: fakeClient(),
-        }),
-    ).toThrow(/Invalid Vault auth configuration/);
+    expect(() => {
+      return new HashiCorpVaultHelper({
+        endpoint: 'http://vault',
+        auth: { method: 'nope' } as any,
+        client: fakeClient(),
+      });
+    }).toThrow(/Invalid Vault auth configuration/);
   });
 });

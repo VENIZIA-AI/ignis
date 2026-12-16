@@ -25,11 +25,11 @@ const buildDrizzleError = () => {
 
 /** The shape a Kafka client throws: the wrapper message names nothing, and one member carries each thing that actually failed. */
 const buildAggregateError = (memberCount: number) => {
-  const members = Array.from({ length: memberCount }, (_, index) =>
-    Object.assign(new Error(`Topic authorization failed for topic ${index}.`), {
+  const members = Array.from({ length: memberCount }, (_, index) => {
+    return Object.assign(new Error(`Topic authorization failed for topic ${index}.`), {
       code: 'PLT_KFK_PROTOCOL',
-    }),
-  );
+    });
+  });
 
   return Object.assign(
     new AggregateError(members, 'Received response with error while executing API Metadata(v12)'),
@@ -187,10 +187,12 @@ describe('ErrorPrettier.summarize', () => {
   });
 
   test('counts off ZodError issues beyond the cap instead of truncating silently', () => {
-    const issues = Array.from({ length: 14 }, (_unused, index) => ({
-      path: [`field${index}`],
-      message: 'required',
-    }));
+    const issues = Array.from({ length: 14 }, (_unused, index) => {
+      return {
+        path: [`field${index}`],
+        message: 'required',
+      };
+    });
     const error = Object.assign(new Error(JSON.stringify(issues)), { name: 'ZodError' });
 
     const message = ErrorPrettier.summarize({ error }).message ?? '';
@@ -356,8 +358,8 @@ describe('ErrorPrettier.format', () => {
 
 /** `%{placeholder}` stays raw by design - i18n resolves it downstream - so the log must carry the values separately or a reader cannot tell WHICH field failed. */
 describe('ErrorPrettier and normalized args', () => {
-  const buildImmutableFieldError = () =>
-    getError({
+  const buildImmutableFieldError = () => {
+    return getError({
       message: {
         text: 'Field %{field} is fixed at creation and cannot be changed.',
         code: 'server.core.inventory.ticket.update.immutable_field',
@@ -365,6 +367,7 @@ describe('ErrorPrettier and normalized args', () => {
       },
       statusCode: 400,
     });
+  };
 
   test('summarize exposes normalized args', () => {
     const summary = ErrorPrettier.summarize({ error: buildImmutableFieldError() });
@@ -495,9 +498,9 @@ describe('ErrorPrettier stack budget', () => {
 
   test('format forwards maxStackFrames - callers were pinned at the default', () => {
     const block = ErrorPrettier.format({ error: captured(), maxStackFrames: 1 });
-    const frames = (block.split('stack:\n')[1] ?? '')
-      .split('\n')
-      .filter((line) => line.includes(' at '));
+    const frames = (block.split('stack:\n')[1] ?? '').split('\n').filter((line) => {
+      return line.includes(' at ');
+    });
 
     expect(frames).toHaveLength(1);
   });
@@ -505,8 +508,8 @@ describe('ErrorPrettier stack budget', () => {
 
 /** A multi-line block becomes one record per line in a log monitor, so the error loses its context. */
 describe('ErrorPrettier JSON rendering', () => {
-  const buildError = () =>
-    getError({
+  const buildError = () => {
+    return getError({
       message: {
         text: 'Field %{field} is fixed at creation and cannot be changed.',
         code: 'server.core.inventory.ticket.update.immutable_field',
@@ -514,6 +517,7 @@ describe('ErrorPrettier JSON rendering', () => {
       },
       statusCode: 400,
     });
+  };
 
   test('json renders ONE physical line', () => {
     const line = ErrorPrettier.format({ error: buildError(), format: 'json' });
@@ -584,7 +588,9 @@ describe('ErrorPrettier JSON rendering', () => {
     });
 
     expect(block.startsWith('- message: ')).toBe(true);
-    expect(() => JSON.parse(block)).toThrow();
+    expect(() => {
+      return JSON.parse(block);
+    }).toThrow();
   });
 });
 
@@ -605,7 +611,9 @@ describe('ErrorPrettier JSON resilience', () => {
       format: 'json',
     });
 
-    expect(() => JSON.parse(line)).not.toThrow();
+    expect(() => {
+      return JSON.parse(line);
+    }).not.toThrow();
     expect(JSON.parse(line).extra.self).toBe('[Circular]');
   });
 
@@ -615,7 +623,9 @@ describe('ErrorPrettier JSON resilience', () => {
 
     const line = ErrorPrettier.format({ error, includeStack: false, format: 'json' });
 
-    expect(() => JSON.parse(line)).not.toThrow();
+    expect(() => {
+      return JSON.parse(line);
+    }).not.toThrow();
   });
 
   test('the non-cyclic payload is untouched - resilience must not degrade the common case', () => {
@@ -632,8 +642,9 @@ describe('ErrorPrettier JSON resilience', () => {
 
 /** The factory-frame filter must name IGNIS's own file, not any file that happens to sit at the same path. */
 describe('ErrorPrettier factory-frame filter precision', () => {
-  const frameStack = (frames: Array<string>) =>
-    Object.assign(new Error('boom'), { stack: ['Error: boom', ...frames].join('\n') });
+  const frameStack = (frames: Array<string>) => {
+    return Object.assign(new Error('boom'), { stack: ['Error: boom', ...frames].join('\n') });
+  };
 
   test("an application's own modules/error/app-error is NOT swallowed", () => {
     const error = frameStack([
@@ -671,9 +682,9 @@ describe('ErrorPrettier factory-frame filter and ApplicationError.throw', () => 
     'C:\\app\\node_modules\\@venizia\\ignis-inversion\\dist\\esm\\modules\\error\\app-error.js',
     '/repo/packages/inversion/src/modules/error/app-error.ts',
   ])('skips every frame of %s, so the real caller comes first', (path) => {
-    const frames = ['getError', 'throw', 'throwNotSupported'].map(
-      (name) => `    at ${name} (${path}:12:11)`,
-    );
+    const frames = ['getError', 'throw', 'throwNotSupported'].map((name) => {
+      return `    at ${name} (${path}:12:11)`;
+    });
     const error = Object.assign(new Error('boom'), {
       stack: ['Error: boom', ...frames, library, caller].join('\n'),
     });

@@ -48,7 +48,9 @@ describe('ConstClass', () => {
   });
 
   test('values throws when the class holds no string', () => {
-    expect(() => Empty.values()).toThrow('Empty has no values');
+    expect(() => {
+      return Empty.values();
+    }).toThrow('Empty has no values');
   });
 
   test('isValid accepts a member value and rejects everything else', () => {

@@ -54,24 +54,41 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     reason: string;
     isViolated: (name: string) => boolean;
   }> = [
-    { reason: 'Name is empty or whitespace only', isViolated: (name) => name.trim().length === 0 },
+    {
+      reason: 'Name is empty or whitespace only',
+      isViolated: (name) => {
+        return name.trim().length === 0;
+      },
+    },
     {
       reason: 'Name contains invalid path characters',
-      isViolated: (name) => name.includes('..') || name.includes('/') || name.includes('\\'),
+      isViolated: (name) => {
+        return name.includes('..') || name.includes('/') || name.includes('\\');
+      },
     },
-    { reason: 'Name cannot start with a dot', isViolated: (name) => name.startsWith('.') },
+    {
+      reason: 'Name cannot start with a dot',
+      isViolated: (name) => {
+        return name.startsWith('.');
+      },
+    },
     {
       reason: 'Name contains dangerous characters',
-      isViolated: (name) => BaseStorageHelper.DANGEROUS_NAME_CHARACTERS.test(name),
+      isViolated: (name) => {
+        return BaseStorageHelper.DANGEROUS_NAME_CHARACTERS.test(name);
+      },
     },
     {
       reason: 'Name contains a control or bidirectional character',
-      isViolated: (name) => BaseStorageHelper.UNSAFE_NAME_CHARACTERS.test(name),
+      isViolated: (name) => {
+        return BaseStorageHelper.UNSAFE_NAME_CHARACTERS.test(name);
+      },
     },
     {
       reason: `Name is longer than ${StorageLimits.MAX_SEGMENT_BYTES} bytes`,
-      isViolated: (name) =>
-        BaseStorageHelper.UTF8.encode(name).byteLength > StorageLimits.MAX_SEGMENT_BYTES,
+      isViolated: (name) => {
+        return BaseStorageHelper.UTF8.encode(name).byteLength > StorageLimits.MAX_SEGMENT_BYTES;
+      },
     },
   ];
 
@@ -81,7 +98,9 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     const reason =
       typeof name === 'string'
-        ? BaseStorageHelper.SEGMENT_RULES.find((rule) => rule.isViolated(name))?.reason
+        ? BaseStorageHelper.SEGMENT_RULES.find((rule) => {
+            return rule.isViolated(name);
+          })?.reason
         : 'Name is not a string';
 
     if (reason === undefined) {
@@ -138,7 +157,11 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     const segments = normalized.split('/');
 
-    if (segments.some((s) => s.length === 0)) {
+    if (
+      segments.some((s) => {
+        return s.length === 0;
+      })
+    ) {
       this.logger
         .for(this.isValidKeyPath.name)
         .error(
@@ -236,7 +259,9 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     const bucketName = opts.bucket.name;
     const encodedName = opts.object.key
       .split('/')
-      .map((segment) => encodeURIComponent(segment))
+      .map((segment) => {
+        return encodeURIComponent(segment);
+      })
       .join('/');
 
     return `${this.defaultLinkPrefix}${bucketName}/${encodedName}`;
@@ -464,7 +489,11 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     return Execution.withLimit({
       limit: Math.max(1, opts.limit ?? StorageConcurrency.DEFAULT_LIMIT),
-      tasks: items.map((item, index) => () => task({ item, index })),
+      tasks: items.map((item, index) => {
+        return () => {
+          return task({ item, index });
+        };
+      }),
     });
   }
 

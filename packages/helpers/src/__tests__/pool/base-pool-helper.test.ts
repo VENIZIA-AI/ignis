@@ -7,13 +7,21 @@ function counterPool(size: number) {
   const destroyed: number[] = [];
   const pool = new BasePoolHelper<number>({
     size,
-    create: () => ++n,
+    create: () => {
+      return ++n;
+    },
     destroy: (r) => {
       destroyed.push(r);
     },
   });
 
-  return { pool, destroyed, createdCount: () => n };
+  return {
+    pool,
+    destroyed,
+    createdCount: () => {
+      return n;
+    },
+  };
 }
 
 describe('BasePoolHelper — core acquire/release', () => {
@@ -42,7 +50,9 @@ describe('BasePoolHelper — core acquire/release', () => {
       b = r;
     });
     // While `a` is borrowed and size=1, the second acquire must WAIT.
-    await new Promise((r) => setTimeout(r, 10));
+    await new Promise((r) => {
+      return setTimeout(r, 10);
+    });
     expect(b).toBeUndefined();
     pool.release({ resource: a });
     await pending;
@@ -63,7 +73,12 @@ describe('BasePoolHelper — core acquire/release', () => {
 describe('BasePoolHelper — warmup', () => {
   test('warmup pre-creates `size` resources into idle', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 3, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 3,
+      create: () => {
+        return ++n;
+      },
+    });
     await pool.warmup();
     expect(n).toBe(3);
     expect(pool.getStats()).toEqual({ size: 3, available: 3, borrowed: 0, pending: 0 });
@@ -71,7 +86,12 @@ describe('BasePoolHelper — warmup', () => {
 
   test('warmup is idempotent up to size (no over-create)', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 2, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 2,
+      create: () => {
+        return ++n;
+      },
+    });
     await pool.warmup();
     await pool.warmup();
     expect(n).toBe(2);
@@ -79,7 +99,12 @@ describe('BasePoolHelper — warmup', () => {
 
   test('concurrent warmup() does not over-create beyond size', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 3, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 3,
+      create: () => {
+        return ++n;
+      },
+    });
     await Promise.all([pool.warmup(), pool.warmup()]);
     expect(n).toBe(3);
     expect(pool.getStats().available).toBe(3);
@@ -89,12 +114,23 @@ describe('BasePoolHelper — warmup', () => {
 describe('BasePoolHelper — waiting, timeout, load-shed', () => {
   test('waiters are served FIFO when a resource frees up', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return ++n;
+      },
+    });
     const a = await pool.acquire(); // holds the only resource
     const order: string[] = [];
-    const w1 = pool.acquire().then(() => order.push('w1'));
-    const w2 = pool.acquire().then(() => order.push('w2'));
-    await new Promise((r) => setTimeout(r, 5));
+    const w1 = pool.acquire().then(() => {
+      return order.push('w1');
+    });
+    const w2 = pool.acquire().then(() => {
+      return order.push('w2');
+    });
+    await new Promise((r) => {
+      return setTimeout(r, 5);
+    });
     pool.release({ resource: a }); // → w1
     await w1;
     pool.release({ resource: a }); // → w2 (a is the same single resource)
@@ -103,7 +139,13 @@ describe('BasePoolHelper — waiting, timeout, load-shed', () => {
   });
 
   test('acquire rejects after acquireTimeoutMs when pool stays exhausted', async () => {
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => 1, acquireTimeoutMs: 20 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return 1;
+      },
+      acquireTimeoutMs: 20,
+    });
     await pool.acquire(); // exhaust
     let error: unknown;
 
@@ -118,7 +160,13 @@ describe('BasePoolHelper — waiting, timeout, load-shed', () => {
   });
 
   test('acquire rejects immediately when maxWaitingClients exceeded', async () => {
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => 1, maxWaitingClients: 1 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return 1;
+      },
+      maxWaitingClients: 1,
+    });
     await pool.acquire(); // exhaust
     const w1 = pool.acquire(); // queued (pending = 1)
     let error: unknown;
@@ -132,7 +180,9 @@ describe('BasePoolHelper — waiting, timeout, load-shed', () => {
     expect(error).toBeDefined();
     // cleanup so the test process doesn't hang on the still-pending w1
     // eslint-disable-next-line @venizia/no-silent-catch -- the pending waiter's rejection is irrelevant to this test; only an unhandled-rejection warning is lost
-    w1.catch(() => undefined);
+    w1.catch(() => {
+      return undefined;
+    });
   });
 
   test('create failure rejects the waiting acquirer and does not leak capacity', async () => {
@@ -172,11 +222,15 @@ describe('BasePoolHelper — validate/reset hooks', () => {
     const invalid = new Set<number>();
     const pool = new BasePoolHelper<number>({
       size: 2,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: (r) => {
         destroyed.push(r);
       },
-      validate: (r) => !invalid.has(r),
+      validate: (r) => {
+        return !invalid.has(r);
+      },
     });
     const a = await pool.acquire(); // resource 1
     pool.release({ resource: a });
@@ -191,7 +245,9 @@ describe('BasePoolHelper — validate/reset hooks', () => {
     let n = 0;
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       reset: (r) => {
         reset.push(r);
       },
@@ -207,8 +263,17 @@ describe('BasePoolHelper — validate/reset hooks', () => {
 describe('BasePoolHelper — use()', () => {
   test('use() releases the resource on success', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => ++n });
-    const result = await pool.use({ execution: async (r) => `used-${r}` });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return ++n;
+      },
+    });
+    const result = await pool.use({
+      execution: async (r) => {
+        return `used-${r}`;
+      },
+    });
     expect(result).toBe('used-1');
     expect(pool.getStats()).toEqual({ size: 1, available: 1, borrowed: 0, pending: 0 });
   });
@@ -218,7 +283,9 @@ describe('BasePoolHelper — use()', () => {
     const destroyed: number[] = [];
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: (r) => {
         destroyed.push(r);
       },
@@ -240,7 +307,11 @@ describe('BasePoolHelper — use()', () => {
     expect(pool.getStats().available).toBe(0);
     expect(pool.getStats().borrowed).toBe(0);
     // a fresh resource is created on the next use
-    const result = await pool.use({ execution: async (r) => r });
+    const result = await pool.use({
+      execution: async (r) => {
+        return r;
+      },
+    });
     expect(result).toBe(2);
   });
 });
@@ -251,7 +322,9 @@ describe('BasePoolHelper — destroy()', () => {
     const destroyed: number[] = [];
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: (r) => {
         destroyed.push(r);
       },
@@ -271,7 +344,9 @@ describe('BasePoolHelper — destroy()', () => {
 
     // releasing a borrowed resource after destroy() destroys it
     pool.release({ resource: a });
-    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => {
+      return setTimeout(r, 0);
+    });
     expect(destroyed).toContain(a);
 
     let acqErr: unknown;

@@ -234,7 +234,11 @@ export class BunS3Helper extends BaseStorageHelper {
 
     const buckets = await this.getBuckets();
 
-    return buckets.find((bucket) => bucket.name === name) ?? null;
+    return (
+      buckets.find((bucket) => {
+        return bucket.name === name;
+      }) ?? null
+    );
   }
 
   async createBucket(opts: { bucket: IBucketRef }): Promise<IBucketInfo | null> {
@@ -650,7 +654,9 @@ export class BunS3Helper extends BaseStorageHelper {
 
     await this.mapWithConcurrency({
       items: objects,
-      task: ({ item: object }) => this.removeObject({ bucket, object }),
+      task: ({ item: object }) => {
+        return this.removeObject({ bucket, object });
+      },
     });
   }
 

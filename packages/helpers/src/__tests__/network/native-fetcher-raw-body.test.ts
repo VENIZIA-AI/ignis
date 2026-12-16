@@ -13,12 +13,28 @@ describe('NativeFetcher.isRawBody', () => {
       new ReadableStream(),
     ];
 
-    expect(raw.map((body) => NativeFetcher.isRawBody(body))).toEqual(raw.map(() => true));
+    expect(
+      raw.map((body) => {
+        return NativeFetcher.isRawBody(body);
+      }),
+    ).toEqual(
+      raw.map(() => {
+        return true;
+      }),
+    );
   });
 
   test('a plain object, an array, a number and undefined are not', () => {
     const encoded = [{ a: 1 }, [1], 1, undefined, null];
 
-    expect(encoded.map((body) => NativeFetcher.isRawBody(body))).toEqual(encoded.map(() => false));
+    expect(
+      encoded.map((body) => {
+        return NativeFetcher.isRawBody(body);
+      }),
+    ).toEqual(
+      encoded.map(() => {
+        return false;
+      }),
+    );
   });
 });

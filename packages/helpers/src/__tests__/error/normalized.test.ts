@@ -81,7 +81,12 @@ describe('normalized - transform', () => {
   });
 
   test('transform never leaks into extra', () => {
-    const error = getError({ message: 'x', transform: () => ({ text: 't', code: 'c', args: {} }) });
+    const error = getError({
+      message: 'x',
+      transform: () => {
+        return { text: 't', code: 'c', args: {} };
+      },
+    });
 
     expect(error.extra).toBeUndefined();
   });

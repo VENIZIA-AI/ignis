@@ -80,8 +80,9 @@ const scrubString = (value: string): string => {
 };
 
 /** Kill-switch for local debugging: only the literal `false` disables redaction. It deliberately does not read the other false words (fail-closed). Read per call so it can be flipped at runtime. Never disable in production. `force` is the caller opting out of the switch: it always masks. */
-const isRedactionEnabled = (force?: boolean): boolean =>
-  force === true || globalThis.process?.env?.APP_ENV_LOGGER_DO_REDACT !== 'false';
+const isRedactionEnabled = (force?: boolean): boolean => {
+  return force === true || globalThis.process?.env?.APP_ENV_LOGGER_DO_REDACT !== 'false';
+};
 
 /** Longest string a log line carries whole. `APP_ENV_LOGGER_MAX_STRING_LENGTH=0` turns capping off. */
 const DEFAULT_MAX_STRING_LENGTH = 2048;
@@ -190,7 +191,9 @@ const deepSanitize = (value: unknown, context: TSanitizeContext): unknown => {
   }
 
   if (Array.isArray(value)) {
-    return value.map((entry) => deepSanitize(entry, nested));
+    return value.map((entry) => {
+      return deepSanitize(entry, nested);
+    });
   }
 
   const source = value;

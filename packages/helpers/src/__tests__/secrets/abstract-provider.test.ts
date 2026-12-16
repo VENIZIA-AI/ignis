@@ -150,7 +150,10 @@ const build = () => {
 };
 
 const createDeferred = () => {
-  let resolve: () => void = () => undefined;
+  let resolve: () => void = () => {
+    return undefined;
+  };
+
   const promise = new Promise<void>((res) => {
     resolve = res;
   });
@@ -314,9 +317,15 @@ describe('AbstractSecretsHelper', () => {
 
   // Fix 3 - renewBeforeRatio must be within (0, 1].
   test('constructor rejects an out-of-range renewBeforeRatio', () => {
-    expect(() => new FakeSecretsHelper({ scope: 'Fake', renewBeforeRatio: 0 })).toThrow();
-    expect(() => new FakeSecretsHelper({ scope: 'Fake', renewBeforeRatio: 1.5 })).toThrow();
-    expect(() => new FakeSecretsHelper({ scope: 'Fake', renewBeforeRatio: 1 })).not.toThrow();
+    expect(() => {
+      return new FakeSecretsHelper({ scope: 'Fake', renewBeforeRatio: 0 });
+    }).toThrow();
+    expect(() => {
+      return new FakeSecretsHelper({ scope: 'Fake', renewBeforeRatio: 1.5 });
+    }).toThrow();
+    expect(() => {
+      return new FakeSecretsHelper({ scope: 'Fake', renewBeforeRatio: 1 });
+    }).not.toThrow();
   });
 
   // Backoff after very many consecutive failures must saturate at the ceiling, never collapse to the floor (an unclamped attempt makes 2 ** (attempt - 1) overflow to Infinity, and clampDelayMs's non-finite branch returns the floor).
@@ -370,7 +379,9 @@ describe('AbstractSecretsHelper', () => {
       onSecretRotated() {
         started.push('hanging');
 
-        return new Promise<void>(() => undefined); // never resolves
+        return new Promise<void>(() => {
+          return undefined;
+        }); // never resolves
       },
     };
     ctx.provider.registerRotatable({ key: 'datasources.postgres', target: hanging });

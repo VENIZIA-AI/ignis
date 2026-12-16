@@ -6,9 +6,13 @@
 
 import { describe, expect, mock, spyOn, test } from 'bun:test';
 
-await mock.module('node:dns/promises', () => ({
-  lookup: async () => [{ address: '127.0.0.1', family: 4 }],
-}));
+await mock.module('node:dns/promises', () => {
+  return {
+    lookup: async () => {
+      return [{ address: '127.0.0.1', family: 4 }];
+    },
+  };
+});
 
 const { UrlGuard } = await import('@/modules/network/utilities/url-safety/guard');
 const { createFetchGuarded } = await import('./guarded');
@@ -18,9 +22,9 @@ const { UrlSchemes } = await import('@/modules/network/utilities/url-safety/comm
 
 const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);
 
-spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) =>
-  opts.address === '127.0.0.1' ? false : original(opts),
-);
+spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
+  return opts.address === '127.0.0.1' ? false : original(opts);
+});
 
 const port = process.env.PIN_PORT;
 const policy = { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS] };

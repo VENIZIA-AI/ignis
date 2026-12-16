@@ -214,7 +214,11 @@ export class BaseNetworkTcpClient<
 
     // The listeners close over THIS socket: `this.client` is nulled by disconnect() and swapped by a reconnect, so reading it back would drop the close hook - or hand it the wrong socket.
     const client = this.createClientFn(this.options, () => {
-      ExecutionFrames.root({ task: () => this.onConnected?.({ client }) });
+      ExecutionFrames.root({
+        task: () => {
+          return this.onConnected?.({ client });
+        },
+      });
     });
 
     this.client = client;

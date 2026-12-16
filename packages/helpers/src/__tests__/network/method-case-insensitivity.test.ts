@@ -97,12 +97,42 @@ describe('HTTP method case - every method, both spellings, both clients', () => 
       const service = client.getNetworkService();
 
       const verbs = [
-        { run: () => service.get({ url: `${baseUrl}/probe` }), expected: 'GET' },
-        { run: () => service.post({ url: `${baseUrl}/probe` }), expected: 'POST' },
-        { run: () => service.put({ url: `${baseUrl}/probe` }), expected: 'PUT' },
-        { run: () => service.patch({ url: `${baseUrl}/probe` }), expected: 'PATCH' },
-        { run: () => service.delete({ url: `${baseUrl}/probe` }), expected: 'DELETE' },
-        { run: () => service.query({ url: `${baseUrl}/probe` }), expected: 'QUERY' },
+        {
+          run: () => {
+            return service.get({ url: `${baseUrl}/probe` });
+          },
+          expected: 'GET',
+        },
+        {
+          run: () => {
+            return service.post({ url: `${baseUrl}/probe` });
+          },
+          expected: 'POST',
+        },
+        {
+          run: () => {
+            return service.put({ url: `${baseUrl}/probe` });
+          },
+          expected: 'PUT',
+        },
+        {
+          run: () => {
+            return service.patch({ url: `${baseUrl}/probe` });
+          },
+          expected: 'PATCH',
+        },
+        {
+          run: () => {
+            return service.delete({ url: `${baseUrl}/probe` });
+          },
+          expected: 'DELETE',
+        },
+        {
+          run: () => {
+            return service.query({ url: `${baseUrl}/probe` });
+          },
+          expected: 'QUERY',
+        },
       ];
 
       for (const verb of verbs) {

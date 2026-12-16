@@ -43,8 +43,12 @@ describe('MessageCode.build - the builder', () => {
   });
 
   test('rejects a code with fewer than two segments - a bare word is not a namespace', () => {
-    expect(() => MessageCode.build({ parts: ['core'] })).toThrow(/at least 2 segments/);
-    expect(() => MessageCode.build({ parts: [] })).toThrow(/at least 2 segments/);
+    expect(() => {
+      return MessageCode.build({ parts: ['core'] });
+    }).toThrow(/at least 2 segments/);
+    expect(() => {
+      return MessageCode.build({ parts: [] });
+    }).toThrow(/at least 2 segments/);
   });
 
   test('rejects anything but lower snake_case in a segment', () => {
@@ -52,7 +56,9 @@ describe('MessageCode.build - the builder', () => {
     const badCodes = ['Core', 'not-supported', 'has space', 'has.dot', ''];
 
     for (const bad of badCodes) {
-      expect(() => MessageCode.build({ parts: ['core', bad] })).toThrow(/Invalid segment/);
+      expect(() => {
+        return MessageCode.build({ parts: ['core', bad] });
+      }).toThrow(/Invalid segment/);
     }
   });
 

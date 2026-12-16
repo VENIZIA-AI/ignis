@@ -170,7 +170,9 @@ describe('redactSecrets - the depth bound', () => {
     const messages = ['deep %s', 'deep %o', 'deep %O', 'deep'];
 
     for (const message of messages) {
-      expect(() => LogFormatUtility.formatMessage({ message, args: [deep] })).not.toThrow();
+      expect(() => {
+        return LogFormatUtility.formatMessage({ message, args: [deep] });
+      }).not.toThrow();
     }
   });
 });

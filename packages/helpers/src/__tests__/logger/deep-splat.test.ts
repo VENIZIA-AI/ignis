@@ -34,7 +34,13 @@ describe('formatLogMessage - %s is widened to full depth', () => {
   test('a long array under %s is not truncated with "... more items"', () => {
     const formatted = LogFormatUtility.formatMessage({
       message: 'Items: %s',
-      args: [{ items: Array.from({ length: 200 }, (_, index) => index) }],
+      args: [
+        {
+          items: Array.from({ length: 200 }, (_, index) => {
+            return index;
+          }),
+        },
+      ],
     });
 
     expect(formatted).toContain('199');

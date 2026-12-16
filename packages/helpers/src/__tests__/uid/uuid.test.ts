@@ -5,11 +5,17 @@ import { UuidV5Generator } from '@/modules/uid/uuid/v5';
 
 const UUID_SHAPE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
-const toHex = (opts: { bytes: Uint8Array }): string =>
-  [...opts.bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+const toHex = (opts: { bytes: Uint8Array }): string => {
+  return [...opts.bytes]
+    .map((byte) => {
+      return byte.toString(16).padStart(2, '0');
+    })
+    .join('');
+};
 
-const nativeSha1 = (opts: { bytes: Uint8Array }): string =>
-  new Bun.CryptoHasher('sha1').update(opts.bytes).digest('hex');
+const nativeSha1 = (opts: { bytes: Uint8Array }): string => {
+  return new Bun.CryptoHasher('sha1').update(opts.bytes).digest('hex');
+};
 
 describe('Sha1Digest', () => {
   test('matches the platform hash on the empty input', () => {
@@ -119,9 +125,9 @@ describe('UuidHelper.v5', () => {
   // Encoding replaces a lone surrogate with U+FFFD, so two different malformed names would
   // silently share one id - a collision on an idempotency key.
   test('refuses a name carrying a lone surrogate', () => {
-    expect(() => uuid.v5({ namespace: UuidNamespaces.DNS, name: 'order-\uD800' })).toThrow(
-      /lone surrogate/,
-    );
+    expect(() => {
+      return uuid.v5({ namespace: UuidNamespaces.DNS, name: 'order-\uD800' });
+    }).toThrow(/lone surrogate/);
   });
 
   /** RFC 9562 v5 from the platform SHA-1: an oracle that shares no code with the generator. */
@@ -130,7 +136,9 @@ describe('UuidHelper.v5', () => {
       opts.namespace
         .replaceAll('-', '')
         .match(/../g)
-        ?.map((pair) => Number.parseInt(pair, 16)) ?? [],
+        ?.map((pair) => {
+          return Number.parseInt(pair, 16);
+        }) ?? [],
     );
     const hash = new Bun.CryptoHasher('sha1')
       .update(namespaceBytes)
@@ -185,7 +193,9 @@ describe('UuidHelper.v5', () => {
   });
 
   test('a namespace that is not a UUID is refused', () => {
-    expect(() => uuid.v5({ namespace: 'not-a-uuid', name: 'x' })).toThrow(/namespace/i);
+    expect(() => {
+      return uuid.v5({ namespace: 'not-a-uuid', name: 'x' });
+    }).toThrow(/namespace/i);
   });
 
   test('accepts a namespace a caller minted themselves', () => {
@@ -205,7 +215,11 @@ describe('UuidHelper.v4', () => {
   });
 
   test('does not repeat across 20k draws', () => {
-    const ids = new Set(Array.from({ length: 20_000 }, () => uuid.v4()));
+    const ids = new Set(
+      Array.from({ length: 20_000 }, () => {
+        return uuid.v4();
+      }),
+    );
     expect(ids.size).toBe(20_000);
   });
 });
@@ -214,7 +228,9 @@ describe('UuidHelper.v7', () => {
   const uuid = UuidHelper.getInstance();
 
   test('carries version 7 and climbs', () => {
-    const ids = Array.from({ length: 5_000 }, () => uuid.v7());
+    const ids = Array.from({ length: 5_000 }, () => {
+      return uuid.v7();
+    });
     const sorted = [...ids].sort();
 
     expect(ids[0][14]).toBe('7');
@@ -248,7 +264,9 @@ describe('UuidHelper.inspect', () => {
   test('a burst leads the clock by the milliseconds it borrowed, and no more', () => {
     const generate = UuidV7Generator.create();
     const count = 20_000;
-    const ids = Array.from({ length: count }, () => generate());
+    const ids = Array.from({ length: count }, () => {
+      return generate();
+    });
     const last = uuid.inspect({ value: ids[count - 1] })?.createdAt?.getTime() ?? 0;
 
     // The counter seeds below 0x800, so a millisecond holds at least 2048 ids before it borrows.

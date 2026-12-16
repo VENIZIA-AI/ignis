@@ -175,7 +175,11 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
     }
 
     const toDestroy = this.idle.splice(0);
-    await Promise.all(toDestroy.map((resource) => this.destroyResource({ resource })));
+    await Promise.all(
+      toDestroy.map((resource) => {
+        return this.destroyResource({ resource });
+      }),
+    );
   }
 
   // ----------------------------------------------------------------------------------------------------------
@@ -211,7 +215,11 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
   /** Fire-and-forget dispatch with logged rejection; shared by all dispatch call sites. */
   private safeDispatch(opts: { action: string }): void {
     // The loop serves whoever waits, so it starts from nothing, not from the caller that happens to run it.
-    ExecutionFrames.root({ task: () => this.dispatch() }).catch((error) => {
+    ExecutionFrames.root({
+      task: () => {
+        return this.dispatch();
+      },
+    }).catch((error) => {
       this.logger
         .for(this.dispatch.name)
         .warn('dispatch error | action: %s | Error: %s', opts.action, error);

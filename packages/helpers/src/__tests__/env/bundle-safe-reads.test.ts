@@ -40,7 +40,9 @@ const runBundled = async (opts: {
   }
 
   const inherited = Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => key !== 'NODE_ENV'),
+    Object.entries(process.env).filter(([key]) => {
+      return key !== 'NODE_ENV';
+    }),
   );
   const run = SpawnUtility.spawnSyncBounded({
     cmd: ['bun', outfile],
@@ -52,7 +54,9 @@ const runBundled = async (opts: {
   const line = run.stdout
     .toString()
     .split('\n')
-    .find((text) => text.startsWith('RESULT:'));
+    .find((text) => {
+      return text.startsWith('RESULT:');
+    });
 
   if (!line) {
     throw new Error(

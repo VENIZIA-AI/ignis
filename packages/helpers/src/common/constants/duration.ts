@@ -88,11 +88,15 @@ export class DurationAliases {
  */
 const ALIAS_LOOKUP: Map<string, TDurationUnit> = new Map(
   Object.entries(DurationAliases)
-    .filter((entry): entry is [string, TDurationUnit] => DurationUnits.isValid(entry[1]))
-    .flatMap(([spelling, unit]): Array<[string, TDurationUnit]> => [
-      [spelling, unit],
-      [spelling.toLowerCase(), unit],
-    ]),
+    .filter((entry): entry is [string, TDurationUnit] => {
+      return DurationUnits.isValid(entry[1]);
+    })
+    .flatMap(([spelling, unit]): Array<[string, TDurationUnit]> => {
+      return [
+        [spelling, unit],
+        [spelling.toLowerCase(), unit],
+      ];
+    }),
 );
 
 /** A parsed duration: a `value` counted in `unit`. The value may be negative or fractional. */

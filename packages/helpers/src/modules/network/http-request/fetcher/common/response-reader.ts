@@ -151,7 +151,9 @@ export class HttpResponseReader {
       messageArgs: server.normalized?.args,
       extra: Object.keys(extra).length > 0 ? extra : undefined,
       cause: server.details?.cause,
-      transform: ({ message }) => ({ ...message, text: displayText }),
+      transform: ({ message }) => {
+        return { ...message, text: displayText };
+      },
     });
   }
 
@@ -334,9 +336,9 @@ export class HttpResponseReader {
           charset === '' || charset === 'utf-8'
             ? decodeURIComponent(encoded)
             : charset === 'iso-8859-1'
-              ? encoded.replace(/%([0-9a-f]{2})/gi, (_, hex: string) =>
-                  String.fromCharCode(Number.parseInt(hex, 16)),
-                )
+              ? encoded.replace(/%([0-9a-f]{2})/gi, (_, hex: string) => {
+                  return String.fromCharCode(Number.parseInt(hex, 16));
+                })
               : '';
 
         // An empty `filename*` reads as absent: the plain `filename` below is the answer then.

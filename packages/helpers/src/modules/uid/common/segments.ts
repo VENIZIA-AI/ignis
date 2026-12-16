@@ -83,7 +83,9 @@ export class UidSegments {
       });
     }
 
-    const shared = [...new Set(value)].filter((character) => alphabet.includes(character));
+    const shared = [...new Set(value)].filter((character) => {
+      return alphabet.includes(character);
+    });
 
     if (shared.length > 0) {
       throw getError({

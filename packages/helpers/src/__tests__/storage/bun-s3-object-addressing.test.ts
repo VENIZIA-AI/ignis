@@ -53,10 +53,17 @@ const run = async (opts: { virtualHostedStyle: boolean; bucket: string }) => {
     calls[name] = [...seen];
   };
 
-  await record('writeStream', () =>
-    helper.writeStream({ bucket, object, source: new Blob(['x']), contentType: 'text/plain' }),
-  );
-  await record('getStat', () => helper.getStat({ bucket, object }));
+  await record('writeStream', () => {
+    return helper.writeStream({
+      bucket,
+      object,
+      source: new Blob(['x']),
+      contentType: 'text/plain',
+    });
+  });
+  await record('getStat', () => {
+    return helper.getStat({ bucket, object });
+  });
   await record('getObject', async () => {
     const source = await helper.getObject({ bucket, object });
     const chunks: unknown[] = [];
@@ -70,9 +77,15 @@ const run = async (opts: { virtualHostedStyle: boolean; bucket: string }) => {
 
     await stream.getReader().read();
   });
-  await record('removeObject', () => helper.removeObject({ bucket, object }));
-  await record('listObjects', () => helper.listObjects({ bucket }));
-  await record('hasBucket', () => helper.hasBucket({ bucket }));
+  await record('removeObject', () => {
+    return helper.removeObject({ bucket, object });
+  });
+  await record('listObjects', () => {
+    return helper.listObjects({ bucket });
+  });
+  await record('hasBucket', () => {
+    return helper.hasBucket({ bucket });
+  });
 
   return calls;
 };

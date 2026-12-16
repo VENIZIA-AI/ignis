@@ -81,7 +81,9 @@ export class MQTTClientHelper extends BaseHelper {
       HookUtility.invoke({
         logger: this.logger,
         scope: 'onConnect',
-        execution: () => this.onConnect?.(),
+        execution: () => {
+          return this.onConnect?.();
+        },
       });
     });
 
@@ -89,7 +91,9 @@ export class MQTTClientHelper extends BaseHelper {
       HookUtility.invoke({
         logger: this.logger,
         scope: 'onDisconnect',
-        execution: () => this.onDisconnect?.(),
+        execution: () => {
+          return this.onDisconnect?.();
+        },
       });
     });
 
@@ -97,7 +101,13 @@ export class MQTTClientHelper extends BaseHelper {
       HookUtility.invoke({
         logger: this.logger,
         scope: 'onMessage',
-        execution: () => ExecutionFrames.root({ task: () => this.onMessage?.({ topic, message }) }),
+        execution: () => {
+          return ExecutionFrames.root({
+            task: () => {
+              return this.onMessage?.({ topic, message });
+            },
+          });
+        },
       });
     });
 
@@ -105,7 +115,9 @@ export class MQTTClientHelper extends BaseHelper {
       HookUtility.invoke({
         logger: this.logger,
         scope: 'onError',
-        execution: () => this.onError?.(error),
+        execution: () => {
+          return this.onError?.(error);
+        },
       });
     });
 
@@ -113,7 +125,9 @@ export class MQTTClientHelper extends BaseHelper {
       HookUtility.invoke({
         logger: this.logger,
         scope: 'onClose',
-        execution: () => this.onClose?.(error),
+        execution: () => {
+          return this.onClose?.(error);
+        },
       });
     });
   }

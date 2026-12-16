@@ -60,10 +60,18 @@ describe('Storage - upload', () => {
           }
         }),
         spyOn(fsp, 'stat').mockResolvedValue(
-          Object.assign(fs.statSync('.'), { isDirectory: () => bucketExists }),
+          Object.assign(fs.statSync('.'), {
+            isDirectory: () => {
+              return bucketExists;
+            },
+          }),
         ),
-        spyOn(fsp, 'mkdir').mockImplementation(async () => undefined),
-        spyOn(fsp, 'realpath').mockImplementation((async (target: string) => target) as never),
+        spyOn(fsp, 'mkdir').mockImplementation(async () => {
+          return undefined;
+        }),
+        spyOn(fsp, 'realpath').mockImplementation((async (target: string) => {
+          return target;
+        }) as never),
         spyOn(fsp, 'writeFile').mockImplementation(async (objectPath, data) => {
           if (!Buffer.isBuffer(data)) {
             throw new Error('[writeFile] The upload wrote something other than a buffer');
@@ -170,8 +178,12 @@ describe('Storage - upload', () => {
       const result = await helper.upload({
         bucket: { name: 'assets' },
         files: [buildFile()],
-        normalizeNameFn: ({ file }) => `custom/${file.originalName}`,
-        normalizeLinkFn: ({ bucket, object }) => `https://cdn/${bucket.name}/${object.key}`,
+        normalizeNameFn: ({ file }) => {
+          return `custom/${file.originalName}`;
+        },
+        normalizeLinkFn: ({ bucket, object }) => {
+          return `https://cdn/${bucket.name}/${object.key}`;
+        },
       });
 
       expect(result[0].object.key).toBe('custom/Hello World.png');
@@ -259,8 +271,12 @@ describe('Storage - upload', () => {
       const result = await helper.upload({
         bucket: { name: 'assets' },
         files: [buildFile()],
-        normalizeNameFn: ({ file }) => `custom/${file.originalName}`,
-        normalizeLinkFn: ({ bucket, object }) => `https://cdn/${bucket.name}/${object.key}`,
+        normalizeNameFn: ({ file }) => {
+          return `custom/${file.originalName}`;
+        },
+        normalizeLinkFn: ({ bucket, object }) => {
+          return `https://cdn/${bucket.name}/${object.key}`;
+        },
       });
 
       expect(result[0].object.key).toBe('custom/Hello World.png');

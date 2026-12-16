@@ -8,8 +8,12 @@ export const toDelimitedArray = (opts: { input: unknown; separator?: string }): 
 
   return String(input)
     .split(separator)
-    .map((entry) => entry.trim())
-    .filter((entry) => entry.length > 0);
+    .map((entry) => {
+      return entry.trim();
+    })
+    .filter((entry) => {
+      return entry.length > 0;
+    });
 };
 
 /**

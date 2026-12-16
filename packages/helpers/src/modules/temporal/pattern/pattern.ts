@@ -98,7 +98,9 @@ export class TemporalPattern {
     const input = {
       parts: opts.parts,
       names: opts.names,
-      locale: () => (resolved ??= TemporalLocale.of({ locale: opts.locale })),
+      locale: () => {
+        return (resolved ??= TemporalLocale.of({ locale: opts.locale }));
+      },
     };
 
     let text = '';

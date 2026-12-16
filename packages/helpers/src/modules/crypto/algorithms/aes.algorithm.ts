@@ -86,7 +86,9 @@ export class AES extends BaseCryptoAlgorithm<
       return this.normalizeSecretKey({ secret, length, kdfSalt, kdfIterations });
     }
 
-    const entry = secret.find((e) => e.id === id);
+    const entry = secret.find((e) => {
+      return e.id === id;
+    });
 
     if (!entry) {
       throw getError({

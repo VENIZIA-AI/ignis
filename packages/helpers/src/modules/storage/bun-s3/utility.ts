@@ -25,7 +25,9 @@ export class S3SignatureUtility {
 
   private static toHex(opts: { bytes: Uint8Array }): string {
     return Array.from(opts.bytes)
-      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .map((byte) => {
+        return byte.toString(16).padStart(2, '0');
+      })
       .join('');
   }
 
@@ -37,17 +39,18 @@ export class S3SignatureUtility {
 
   /** SigV4 canonical form needs every reserved character `encodeURIComponent` leaves untouched also percent-encoded. */
   private static encodeSigV4Component(opts: { value: string }): string {
-    return encodeURIComponent(opts.value).replace(
-      /[!'()*]/g,
-      (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-    );
+    return encodeURIComponent(opts.value).replace(/[!'()*]/g, (char) => {
+      return `%${char.charCodeAt(0).toString(16).toUpperCase()}`;
+    });
   }
 
   /** Signing the raw path answers 403 SignatureDoesNotMatch, because `fetch` encodes it on the wire. Separators stay literal. */
   private static encodeSigV4Path(opts: { path: string }): string {
     return opts.path
       .split('/')
-      .map((segment) => S3SignatureUtility.encodeSigV4Component({ value: segment }))
+      .map((segment) => {
+        return S3SignatureUtility.encodeSigV4Component({ value: segment });
+      })
       .join('/');
   }
 
@@ -70,7 +73,9 @@ export class S3SignatureUtility {
       return '';
     }
 
-    const keys = Object.keys(query).filter((key) => query[key] !== undefined);
+    const keys = Object.keys(query).filter((key) => {
+      return query[key] !== undefined;
+    });
 
     if (keys.length === 0) {
       return '';
@@ -78,10 +83,9 @@ export class S3SignatureUtility {
 
     return keys
       .sort()
-      .map(
-        (key) =>
-          `${S3SignatureUtility.encodeSigV4Component({ value: key })}=${S3SignatureUtility.encodeSigV4Component({ value: query[key] ?? '' })}`,
-      )
+      .map((key) => {
+        return `${S3SignatureUtility.encodeSigV4Component({ value: key })}=${S3SignatureUtility.encodeSigV4Component({ value: query[key] ?? '' })}`;
+      })
       .join('&');
   }
 
@@ -182,7 +186,11 @@ export class S3SignatureUtility {
     S3SignatureUtility.addSignedHeaders({ target: canonicalHeadersMap, headers: extraHeaders });
 
     const sortedKeys = Object.keys(canonicalHeadersMap).sort();
-    const canonicalHeaders = sortedKeys.map((k) => `${k}:${canonicalHeadersMap[k]}\n`).join('');
+    const canonicalHeaders = sortedKeys
+      .map((k) => {
+        return `${k}:${canonicalHeadersMap[k]}\n`;
+      })
+      .join('');
     const signedHeaders = sortedKeys.join(';');
 
     const canonicalRequest = [
@@ -237,10 +245,9 @@ export class S3SignatureUtility {
   /** S3's PUT tagging body - no XML dependency, so this is hand-built rather than templated by a library. */
   static buildTaggingXml(opts: { tags: Record<string, string> }): string {
     const tagEntries = Object.entries(opts.tags)
-      .map(
-        ([key, value]) =>
-          `<Tag><Key>${S3SignatureUtility.escapeXmlText({ value: key })}</Key><Value>${S3SignatureUtility.escapeXmlText({ value })}</Value></Tag>`,
-      )
+      .map(([key, value]) => {
+        return `<Tag><Key>${S3SignatureUtility.escapeXmlText({ value: key })}</Key><Value>${S3SignatureUtility.escapeXmlText({ value })}</Value></Tag>`;
+      })
       .join('');
 
     return `<Tagging><TagSet>${tagEntries}</TagSet></Tagging>`;
@@ -249,10 +256,9 @@ export class S3SignatureUtility {
   /** The `x-amz-tagging` header: a URL-encoded query string, unlike the XML the tagging API takes. */
   static buildTaggingHeader(opts: { tags: Record<string, string> }): string {
     return Object.entries(opts.tags)
-      .map(
-        ([key, value]) =>
-          `${S3SignatureUtility.encodeSigV4Component({ value: key })}=${S3SignatureUtility.encodeSigV4Component({ value })}`,
-      )
+      .map(([key, value]) => {
+        return `${S3SignatureUtility.encodeSigV4Component({ value: key })}=${S3SignatureUtility.encodeSigV4Component({ value })}`;
+      })
       .join('&');
   }
 
@@ -342,7 +348,9 @@ export class S3SignatureUtility {
       { bucket },
       { key },
       ['content-length-range', 0, maxBytes],
-      ...Object.entries(fields).map(([fieldName, fieldValue]) => ({ [fieldName]: fieldValue })),
+      ...Object.entries(fields).map(([fieldName, fieldValue]) => {
+        return { [fieldName]: fieldValue };
+      }),
     ];
 
     // The form field is spelled `Content-Type`; a policy condition matches it case-sensitively.
@@ -443,7 +451,11 @@ export class S3SignatureUtility {
       method.toUpperCase(),
       canonicalPath,
       canonicalQueryString,
-      sortedKeys.map((key) => `${key}:${canonicalHeadersMap[key]}\n`).join(''),
+      sortedKeys
+        .map((key) => {
+          return `${key}:${canonicalHeadersMap[key]}\n`;
+        })
+        .join(''),
       signedHeaders,
       S3Signing.UNSIGNED_PAYLOAD,
     ].join('\n');

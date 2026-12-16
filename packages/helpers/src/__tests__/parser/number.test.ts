@@ -9,7 +9,14 @@ const REFUSED: ReadonlyArray<{ title: string; input: unknown }> = [
   { title: 'an object', input: {} },
   { title: 'an array', input: [1.5] },
   { title: 'a date', input: new Date(0) },
-  { title: 'an object with valueOf', input: { valueOf: () => 7 } },
+  {
+    title: 'an object with valueOf',
+    input: {
+      valueOf: () => {
+        return 7;
+      },
+    },
+  },
   { title: 'a boxed number', input: Object(5) },
   { title: 'hex text', input: '0x10' },
   { title: 'separators', input: '1_000' },
@@ -21,28 +28,49 @@ const REFUSED: ReadonlyArray<{ title: string; input: unknown }> = [
 ];
 
 const CALLS = [
-  { name: 'toNumber', call: (input: unknown) => Parser.toNumber({ input }) },
-  { name: 'toInteger', call: (input: unknown) => Parser.toInteger({ input }) },
-  { name: 'toFloat', call: (input: unknown) => Parser.toFloat({ input, digits: 2 }) },
+  {
+    name: 'toNumber',
+    call: (input: unknown) => {
+      return Parser.toNumber({ input });
+    },
+  },
+  {
+    name: 'toInteger',
+    call: (input: unknown) => {
+      return Parser.toInteger({ input });
+    },
+  },
+  {
+    name: 'toFloat',
+    call: (input: unknown) => {
+      return Parser.toFloat({ input, digits: 2 });
+    },
+  },
 ];
 
 describe('Parser numbers', () => {
   for (const { name, call } of CALLS) {
     test(`${name}: nothing set throws, naming itself`, () => {
       for (const input of [undefined, null, '', '   ', '\t\n']) {
-        expect(() => call(input)).toThrow(`[${name}]`);
+        expect(() => {
+          return call(input);
+        }).toThrow(`[${name}]`);
       }
     });
 
     for (const { title, input } of REFUSED) {
       test(`${name}: refuses ${title}, naming itself`, () => {
-        expect(() => call(input)).toThrow(`[${name}]`);
+        expect(() => {
+          return call(input);
+        }).toThrow(`[${name}]`);
       });
     }
   }
 
   test('reads decimal text', () => {
-    const answers = ['1e3', '+5', ' 12.5 ', '5.'].map((input) => Parser.toNumber({ input }));
+    const answers = ['1e3', '+5', ' 12.5 ', '5.'].map((input) => {
+      return Parser.toNumber({ input });
+    });
 
     expect(answers).toEqual([1000, 5, 12.5, 5]);
   });
@@ -62,7 +90,9 @@ describe('Parser numbers', () => {
 
   for (const digits of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY]) {
     test(`toFloat refuses digits ${digits}, naming the option`, () => {
-      expect(() => Parser.toFloat({ input: 1, digits })).toThrow('[toFloat] digits');
+      expect(() => {
+        return Parser.toFloat({ input: 1, digits });
+      }).toThrow('[toFloat] digits');
     });
   }
 
@@ -77,7 +107,14 @@ describe('Parser numbers', () => {
 
   for (const digits of [0, 15, 20, 100, 400]) {
     test(`round at ${digits} digits stays finite, stable and positive at zero`, () => {
-      for (const value of [...LARGE, ...LARGE.map((large) => -large), 0, -0]) {
+      for (const value of [
+        ...LARGE,
+        ...LARGE.map((large) => {
+          return -large;
+        }),
+        0,
+        -0,
+      ]) {
         const once = round({ value, digits });
 
         expect(Number.isFinite(once)).toBe(true);
@@ -113,7 +150,9 @@ describe('Parser numbers, the limits', () => {
 
   test('text too large for a number is refused', () => {
     for (const { call } of CALLS) {
-      expect(() => call('1e400')).toThrow('is not a number');
+      expect(() => {
+        return call('1e400');
+      }).toThrow('is not a number');
     }
   });
 });

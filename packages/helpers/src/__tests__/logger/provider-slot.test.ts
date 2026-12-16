@@ -75,7 +75,9 @@ const runInFreshProcess = async (opts: {
     const line = result.stdout
       .toString()
       .split('\n')
-      .find((text) => text.startsWith('RESULT:'));
+      .find((text) => {
+        return text.startsWith('RESULT:');
+      });
 
     if (!line) {
       throw new Error(`[provider-slot] no result | stderr: ${result.stderr.toString()}`);

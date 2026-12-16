@@ -1,11 +1,12 @@
 import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { describe, expect, test } from 'bun:test';
 
-const respond = (opts: { status: number; body?: unknown; raw?: string }): Response =>
-  new Response(opts.raw ?? JSON.stringify(opts.body), {
+const respond = (opts: { status: number; body?: unknown; raw?: string }): Response => {
+  return new Response(opts.raw ?? JSON.stringify(opts.body), {
     status: opts.status,
     headers: { 'content-type': 'application/json' },
   });
+};
 
 describe('HttpResponseReader.toApplicationError', () => {
   test('carries the status, code, args, text and cause the server sent', async () => {

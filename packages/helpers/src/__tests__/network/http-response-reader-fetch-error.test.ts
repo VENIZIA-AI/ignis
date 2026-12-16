@@ -7,11 +7,12 @@ import { afterAll, describe, expect, test } from 'bun:test';
 const server = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
-  fetch: () =>
-    Response.json(
+  fetch: () => {
+    return Response.json(
       { message: 'raw', normalized: { text: 'Name is required', code: 'validation.required' } },
       { status: 422 },
-    ),
+    );
+  },
 });
 
 afterAll(async () => {
