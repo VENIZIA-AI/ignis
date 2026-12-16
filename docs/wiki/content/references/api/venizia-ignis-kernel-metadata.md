@@ -925,7 +925,7 @@ Source: `packages/kernel/src/base/mixins/common/options.ts`
 
 *type*
 
-The options a class declares, read from its `IConfigurable`; the default of `Options` on `component()`, `configuration()` and `dataSource()`, so an inline literal is checked against the class.
+The options a class declares, read from its `IConfigurable`; `component()` and `dataSource()` check an inline `options` literal against it.
 
 ```ts
 export type TOptionsOf<Base> = Base extends IConfigurable<infer Options> ? Options : never;
