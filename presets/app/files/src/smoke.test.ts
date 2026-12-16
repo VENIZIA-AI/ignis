@@ -9,7 +9,13 @@ const START_TIMEOUT_MS = 10_000;
 const POLL_INTERVAL_MS = 100;
 
 const findFreePort = async () => {
-  const probe = Bun.serve({ hostname: HOST, port: 0, fetch: () => new Response() });
+  const probe = Bun.serve({
+    hostname: HOST,
+    port: 0,
+    fetch: () => {
+      return new Response();
+    },
+  });
   const port = probe.port;
   await probe.stop(true);
 
