@@ -95,12 +95,9 @@ Transport components are instantiated directly by the application during `regist
 `RestComponent` ships from `@venizia/ignis-kernel`, because REST touches no node builtin:
 
 ```
-packages/kernel/src/components/controller/
-├── index.ts              # Barrel re-exports rest/
-└── rest/
-    ├── rest.component.ts
-    └── common/
-        └── types.ts      # IRestComponentConfig, RestBindingKeys
+packages/kernel/src/controllers/rest/
+├── component.ts          # RestComponent
+└── component-types.ts    # IRestComponentConfig, RestBindingKeys
 ```
 
 `GrpcComponent` stays in `@venizia/ignis`, because it needs `AbstractGrpcController`, which reaches `node:module`:
