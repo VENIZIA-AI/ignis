@@ -1,4 +1,5 @@
 import { ArtifactTypes } from '@/helpers/inversion/common/constants';
+import type { TArtifactCondition } from '@/helpers/inversion/common/types/artifact';
 import { MetadataRegistry } from '@/helpers/inversion/registry';
 import { SingletonRealm } from '@/helpers/singleton-realm';
 import type { TClass } from '@venizia/ignis-helpers/common';
@@ -250,7 +251,11 @@ export class ArtifactIndexHelper extends BaseHelper {
     }
 
     if (this.isConditional(input)) {
-      const isSelected = await input.when({ application });
+      const isSelected = await this.decide({
+        when: input.when,
+        subject: 'a conditional index entry',
+        application,
+      });
 
       if (!isSelected) {
         this.logger.debug('Skipped by condition | conditional index entry');
@@ -367,6 +372,26 @@ export class ArtifactIndexHelper extends BaseHelper {
       return true;
     }
 
-    return when({ application });
+    return this.decide({ when, subject: `${target.name}`, application });
+  }
+
+  /** Runs one `when` and, when it throws or rejects, names who owned it and keeps the original as the cause. Boot-time only. */
+  private async decide(opts: {
+    when: TArtifactCondition;
+    subject: string;
+    application: unknown;
+  }): Promise<boolean> {
+    const { when, subject, application } = opts;
+
+    try {
+      const result = await when({ application });
+
+      return result;
+    } catch (error) {
+      throw getError({
+        message: `[ArtifactIndexHelper] the \`when\` of ${subject} threw | ${error instanceof Error ? error.message : 'a value that is not an Error was thrown'}`,
+        cause: error,
+      });
+    }
   }
 }

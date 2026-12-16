@@ -6,6 +6,17 @@ import { describe, expect, test } from 'bun:test';
 
 const helper = ArtifactIndexHelper.getInstance();
 
+/** What a promise rejects with, or undefined when it resolves. */
+const rejection = async (opts: { run: () => Promise<unknown> }) => {
+  try {
+    await opts.run();
+  } catch (error) {
+    return error;
+  }
+
+  return undefined;
+};
+
 class Plain {}
 class AlsoPlain {}
 
@@ -108,6 +119,61 @@ describe('ArtifactIndexHelper.select', () => {
     });
 
     expect(selected).toEqual([OnlyInMigrate, Plain]);
+  });
+
+  test('a when that throws or rejects names its class and keeps the original as the cause', async () => {
+    const boom = new Error('flag store is down');
+
+    @service({
+      when: () => {
+        throw boom;
+      },
+    })
+    class ThrowingService {}
+    @service({
+      when: async () => {
+        throw boom;
+      },
+    })
+    class RejectingService {}
+
+    for (const target of [ThrowingService, RejectingService]) {
+      const failure = await rejection({
+        run: () =>
+          helper.select({
+            indexes: [{ services: [target] }],
+            field: ArtifactIndexFields.SERVICES,
+            application: {},
+          }),
+      });
+
+      expect(failure).toBeInstanceOf(Error);
+      expect(failure).toHaveProperty(
+        'message',
+        expect.stringContaining(`the \`when\` of ${target.name} threw`),
+      );
+      expect(failure).toHaveProperty('message', expect.stringContaining('flag store is down'));
+      expect(failure).toHaveProperty('cause', boom);
+    }
+  });
+
+  test('a conditional index entry whose when throws is named too', async () => {
+    const boom = new Error('gate is down');
+    const failure = await rejection({
+      run: () =>
+        helper.flatten({
+          input: {
+            when: () => {
+              throw boom;
+            },
+            index: { services: [Plain] },
+          },
+          application: {},
+        }),
+    });
+
+    expect(failure).toHaveProperty('message', expect.stringContaining('a conditional index entry'));
+    expect(failure).toHaveProperty('cause', boom);
   });
 
   test('order sorts within the kind; ties keep index order', async () => {
