@@ -41,7 +41,9 @@ const variantTable = sqliteTable(VARIANT_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   productId: integer('product_id')
     .notNull()
-    .references(() => productTable.id),
+    .references(() => {
+      return productTable.id;
+    }),
   name: text('name').notNull(),
 });
 
@@ -49,7 +51,9 @@ const noteTable = sqliteTable(NOTE_TABLE, {
   id: integer('id').primaryKey({ autoIncrement: true }),
   productId: integer('product_id')
     .notNull()
-    .references(() => productTable.id),
+    .references(() => {
+      return productTable.id;
+    }),
   merchantId: text('merchant_id'),
   name: text('name').notNull(),
 });
@@ -79,22 +83,32 @@ let noteScope: TScopeResolution = {};
 
 const ProductBase = ModelFactory.defineEntity({
   table: productTable,
-  relations: () => ({
-    variants: many(variantTable, { relationName: 'product' }),
-    notes: many(noteTable, { relationName: 'product' }),
-  }),
+  relations: () => {
+    return {
+      variants: many(variantTable, { relationName: 'product' }),
+      notes: many(noteTable, { relationName: 'product' }),
+    };
+  },
 });
 
 @model({
   name: PRODUCT_TABLE,
   type: 'entity',
-  settings: { access: { resolve: () => productScope } },
+  settings: {
+    access: {
+      resolve: () => {
+        return productScope;
+      },
+    },
+  },
 })
 class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
   table: variantTable,
-  relations: () => ({ product: one(productTable) }),
+  relations: () => {
+    return { product: one(productTable) };
+  },
 });
 
 @model({
@@ -108,13 +122,19 @@ class Variant extends VariantBase {}
 
 const NoteBase = ModelFactory.defineEntity({
   table: noteTable,
-  relations: () => ({ product: one(productTable) }),
+  relations: () => {
+    return { product: one(productTable) };
+  },
 });
 
 @model({
   type: 'entity',
   settings: {
-    access: { resolve: () => noteScope },
+    access: {
+      resolve: () => {
+        return noteScope;
+      },
+    },
     query: { filter: { where: { name: 'n1' } } },
   },
 })
@@ -126,7 +146,11 @@ const ItemBase = ModelFactory.defineEntity({ table: itemTable });
   name: ITEM_TABLE,
   type: 'entity',
   settings: {
-    access: { resolve: () => itemScope },
+    access: {
+      resolve: () => {
+        return itemScope;
+      },
+    },
     query: { filter: { where: { status: 'live' } } },
   },
 })
@@ -215,64 +239,73 @@ afterAll(async () => {
   await dataSource.endDriver();
 });
 
-const sqlText = (value: string | null): string => (value === null ? 'null' : `'${value}'`);
+const sqlText = (value: string | null): string => {
+  return value === null ? 'null' : `'${value}'`;
+};
 
-defineScopeCompositionCases(() => ({
-  products,
-  notes,
-  variants,
-  items,
-  itemNames: async () => {
-    const result = await client.execute(`SELECT name FROM ${ITEM_TABLE} ORDER BY id`);
+defineScopeCompositionCases(() => {
+  return {
+    products,
+    notes,
+    variants,
+    items,
+    itemNames: async () => {
+      const result = await client.execute(`SELECT name FROM ${ITEM_TABLE} ORDER BY id`);
 
-    return result.rows.map((row) => String(row.name));
-  },
-  setItemScope: (scope) => {
-    itemScope = scope;
-  },
-  setProductScope: (scope) => {
-    productScope = scope;
-  },
-  setNoteScope: (scope) => {
-    noteScope = scope;
-  },
-  reset: async () => {
-    await client.executeMultiple(
-      `DELETE FROM ${NOTE_TABLE}; DELETE FROM ${VARIANT_TABLE}; DELETE FROM ${PRODUCT_TABLE}; DELETE FROM ${ITEM_TABLE}; DELETE FROM sqlite_sequence WHERE name IN ('${NOTE_TABLE}', '${VARIANT_TABLE}', '${PRODUCT_TABLE}', '${ITEM_TABLE}');`,
-    );
-    await client.executeMultiple(
-      `INSERT INTO ${ITEM_TABLE} (merchant_id, status, name) VALUES ('m1','live','a'), ('m1','archived','b'), ('m2','live','c'), ('m2','archived','d');`,
-    );
-    await client.executeMultiple(
-      ROWS.map(
-        (row) =>
-          `INSERT INTO ${PRODUCT_TABLE} (merchant_id, region, name) VALUES (${sqlText(row.merchantId)}, '${row.region}', '${row.name}');`,
-      ).join('\n'),
-    );
-    // Two variants under each of the first four products (v1..v8), one note per product, in its merchant.
-    await client.executeMultiple(
-      [1, 2, 3, 4]
-        .map(
-          (id) =>
-            `INSERT INTO ${VARIANT_TABLE} (product_id, name) VALUES (${id}, 'v${id * 2 - 1}'), (${id}, 'v${id * 2}');`,
-        )
-        .join('\n'),
-    );
-    await client.executeMultiple(
-      ROWS.map(
-        (row, index) =>
-          `INSERT INTO ${NOTE_TABLE} (product_id, merchant_id, name) VALUES (${index + 1}, ${sqlText(row.merchantId)}, 'n${index + 1}');`,
-      ).join('\n'),
-    );
-  },
-  productNames: async () => {
-    const result = await client.execute(`SELECT name FROM ${PRODUCT_TABLE} ORDER BY id`);
+      return result.rows.map((row) => {
+        return String(row.name);
+      });
+    },
+    setItemScope: (scope) => {
+      itemScope = scope;
+    },
+    setProductScope: (scope) => {
+      productScope = scope;
+    },
+    setNoteScope: (scope) => {
+      noteScope = scope;
+    },
+    reset: async () => {
+      await client.executeMultiple(
+        `DELETE FROM ${NOTE_TABLE}; DELETE FROM ${VARIANT_TABLE}; DELETE FROM ${PRODUCT_TABLE}; DELETE FROM ${ITEM_TABLE}; DELETE FROM sqlite_sequence WHERE name IN ('${NOTE_TABLE}', '${VARIANT_TABLE}', '${PRODUCT_TABLE}', '${ITEM_TABLE}');`,
+      );
+      await client.executeMultiple(
+        `INSERT INTO ${ITEM_TABLE} (merchant_id, status, name) VALUES ('m1','live','a'), ('m1','archived','b'), ('m2','live','c'), ('m2','archived','d');`,
+      );
+      await client.executeMultiple(
+        ROWS.map((row) => {
+          return `INSERT INTO ${PRODUCT_TABLE} (merchant_id, region, name) VALUES (${sqlText(row.merchantId)}, '${row.region}', '${row.name}');`;
+        }).join('\n'),
+      );
+      // Two variants under each of the first four products (v1..v8), one note per product, in its merchant.
+      await client.executeMultiple(
+        [1, 2, 3, 4]
+          .map((id) => {
+            return `INSERT INTO ${VARIANT_TABLE} (product_id, name) VALUES (${id}, 'v${id * 2 - 1}'), (${id}, 'v${id * 2}');`;
+          })
+          .join('\n'),
+      );
+      await client.executeMultiple(
+        ROWS.map((row, index) => {
+          return `INSERT INTO ${NOTE_TABLE} (product_id, merchant_id, name) VALUES (${index + 1}, ${sqlText(row.merchantId)}, 'n${index + 1}');`;
+        }).join('\n'),
+      );
+    },
+    productNames: async () => {
+      const result = await client.execute(`SELECT name FROM ${PRODUCT_TABLE} ORDER BY id`);
 
-    return result.rows.map((row) => String(row.name));
-  },
-  renamedNames: async () => {
-    const result = await client.execute(`SELECT name FROM ${PRODUCT_TABLE} WHERE name = 'renamed'`);
+      return result.rows.map((row) => {
+        return String(row.name);
+      });
+    },
+    renamedNames: async () => {
+      const result = await client.execute(
+        `SELECT name FROM ${PRODUCT_TABLE} WHERE name = 'renamed'`,
+      );
 
-    return result.rows.map((row) => String(row.name));
-  },
-}));
+      return result.rows.map((row) => {
+        return String(row.name);
+      });
+    },
+  };
+});

@@ -138,7 +138,9 @@ export const defineScopeWriteJsonCases = (opts: {
         await ctx.create({ mode: 'assign', data: { name: 'bare' } });
 
         const rows = await ctx.rows();
-        const written = rows.filter((row) => row.name === 'stamped' || row.name === 'bare');
+        const written = rows.filter((row) => {
+          return row.name === 'stamped' || row.name === 'bare';
+        });
 
         expect(written).toEqual([
           { name: 'stamped', meta: { tag: 's', merchantId: 'm-a' } },
@@ -228,7 +230,11 @@ export const defineScopeWriteJsonCases = (opts: {
         });
 
         const rows = await ctx.rows();
-        expect(rows.map((row) => row.meta)).toEqual([
+        expect(
+          rows.map((row) => {
+            return row.meta;
+          }),
+        ).toEqual([
           { merchantId: 'm-a', tag: 'changed' },
           { merchantId: 'm-a', tag: 'two' },
           { merchantId: 'm-b', tag: 'one' },
@@ -261,7 +267,11 @@ export const defineScopeWriteJsonCases = (opts: {
         await ctx.update({ mode: 'reject', where: {}, data: { name: 'renamed' }, force: true });
 
         const rows = await ctx.rows();
-        expect(rows.map((row) => row.name)).toEqual(['renamed', 'renamed', 'b1', 'none']);
+        expect(
+          rows.map((row) => {
+            return row.name;
+          }),
+        ).toEqual(['renamed', 'renamed', 'b1', 'none']);
       });
     });
 
@@ -272,7 +282,11 @@ export const defineScopeWriteJsonCases = (opts: {
         await ctx.remove({ mode: 'reject', where: {}, force: true });
 
         const rows = await ctx.rows();
-        expect(rows.map((row) => row.name)).toEqual(['b1', 'none']);
+        expect(
+          rows.map((row) => {
+            return row.name;
+          }),
+        ).toEqual(['b1', 'none']);
       });
 
       test('a caller where that names another merchant row removes nothing', async () => {

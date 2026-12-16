@@ -42,7 +42,9 @@ let writeScope: string[] = [];
 
 const ParentBase = ModelFactory.defineEntity({
   table: parentTable,
-  relations: () => ({ children: many(childTable, { relationName: 'parent' }) }),
+  relations: () => {
+    return { children: many(childTable, { relationName: 'parent' }) };
+  },
 });
 
 @model({
@@ -59,9 +61,11 @@ class Parent extends ParentBase {}
 
 const ChildBase = ModelFactory.defineEntity({
   table: childTable,
-  relations: () => ({
-    parent: one(parentTable, { fields: [childTable.parentCode], references: [parentTable.code] }),
-  }),
+  relations: () => {
+    return {
+      parent: one(parentTable, { fields: [childTable.parentCode], references: [parentTable.code] }),
+    };
+  },
 });
 
 @model({
@@ -167,20 +171,22 @@ const childNames = async (): Promise<string[]> => {
     `SELECT name FROM ${CHILD_TABLE} ORDER BY id`,
   );
 
-  return rows.map((row) => row.name);
+  return rows.map((row) => {
+    return row.name;
+  });
 };
 
 describe('a parent column that is not unique', () => {
   test('a key that matches two parent rows does not hide a key that matches none', async () => {
     // A matches two rows (m1 and m2), B matches none in scope: two rows come back for two keys.
-    const message = await refusal(() =>
-      children.createAll({
+    const message = await refusal(() => {
+      return children.createAll({
         data: [
           { parentCode: 'A', name: 'a' },
           { parentCode: 'B', name: 'b' },
         ],
-      }),
-    );
+      });
+    });
     const written = await childNames();
 
     expect(message).toContain('write refused by the access scope');
@@ -205,7 +211,13 @@ describe('a parent that reads wide and writes narrow', () => {
     writeScope = ['m1'];
     const listed = await parents.find({ filter: {} });
 
-    expect(listed.map((row) => row.merchantId).sort()).toEqual(['m1', 'm2', 'm2']);
+    expect(
+      listed
+        .map((row) => {
+          return row.merchantId;
+        })
+        .sort(),
+    ).toEqual(['m1', 'm2', 'm2']);
   });
 
   test('the write scope governs the child writes, the read scope its reads', async () => {
@@ -213,11 +225,17 @@ describe('a parent that reads wide and writes narrow', () => {
     await client.exec(`INSERT INTO ${CHILD_TABLE} (parent_code, name) VALUES ('C', 'existing')`);
 
     const read = await children.find({ filter: {} });
-    const refused = await refusal(() => children.create({ data: { parentCode: 'C', name: 'x' } }));
+    const refused = await refusal(() => {
+      return children.create({ data: { parentCode: 'C', name: 'x' } });
+    });
     await children.create({ data: { parentCode: 'A', name: 'ok' } });
     const written = await childNames();
 
-    expect(read.map((row) => row.name)).toEqual(['existing']);
+    expect(
+      read.map((row) => {
+        return row.name;
+      }),
+    ).toEqual(['existing']);
     expect(refused).toContain('write refused by the access scope');
     expect(written).toEqual(['existing', 'ok']);
   });

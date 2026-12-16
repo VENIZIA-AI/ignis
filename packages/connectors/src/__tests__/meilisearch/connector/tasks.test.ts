@@ -76,9 +76,9 @@ describe('MeilisearchConnector - waitForTask', () => {
       taskError: { code: 'internal', message: 'boom' },
     });
 
-    const error = await captureRejection(() =>
-      failing.collection.ensure({ schema: { uid: 'x', primaryKey: 'id', settings: {} } }),
-    );
+    const error = await captureRejection(() => {
+      return failing.collection.ensure({ schema: { uid: 'x', primaryKey: 'id', settings: {} } });
+    });
 
     expect((error as Error).message).toMatch(/temporarily unavailable/);
   });
@@ -91,9 +91,9 @@ describe('MeilisearchConnector - waitForTask', () => {
       taskIntervalMs: 2,
     });
 
-    const error = await captureRejection(() =>
-      connector.collection.ensure({ schema: { uid: 'articles', settings: {} } }),
-    );
+    const error = await captureRejection(() => {
+      return connector.collection.ensure({ schema: { uid: 'articles', settings: {} } });
+    });
 
     expect((error as Error).message).toMatch(/timed out/i);
   });
@@ -164,11 +164,13 @@ describe('MeilisearchConnector - count and updateBy', () => {
 
   test('updateBy() pages past a single fetch page', async () => {
     // 2500 documents > the 1000-document fetch page size, so `collectMatchingIds` must loop.
-    const documents = Array.from({ length: 2500 }, (_, index) => ({
-      id: String(index),
-      score: 5,
-      title: 'old',
-    }));
+    const documents = Array.from({ length: 2500 }, (_, index) => {
+      return {
+        id: String(index),
+        score: 5,
+        title: 'old',
+      };
+    });
 
     await connector.document.import({ collection: 'articles', documents });
 
@@ -227,9 +229,9 @@ describe('MeilisearchConnector - engine-specific groups', () => {
   test('union multi-search throws NotSupported rather than silently degrading', async () => {
     const { connector } = await buildConnector();
 
-    const error = await captureRejection(() =>
-      connector.multiSearch({ searches: [], union: true }),
-    );
+    const error = await captureRejection(() => {
+      return connector.multiSearch({ searches: [], union: true });
+    });
 
     expect((error as Error).message).toMatch(/Union multi-search is not supported/);
   });
@@ -237,9 +239,9 @@ describe('MeilisearchConnector - engine-specific groups', () => {
   test('patchSchema throws - Meilisearch is schemaless', async () => {
     const { connector } = await buildConnector();
 
-    expect(() => connector.collection.patchSchema({ name: 'articles', fields: [] })).toThrow(
-      /schemaless/,
-    );
+    expect(() => {
+      return connector.collection.patchSchema({ name: 'articles', fields: [] });
+    }).toThrow(/schemaless/);
   });
 });
 
@@ -311,12 +313,12 @@ describe('MeilisearchConnector - importDocuments keeps framework-shaped errors i
     });
     await client.createIndex('articles', {});
 
-    const error = await captureRejection(() =>
-      connector.importDocuments({
+    const error = await captureRejection(() => {
+      return connector.importDocuments({
         collection: 'articles',
         documents: [{ id: '1', title: 'A' }],
-      }),
-    );
+      });
+    });
 
     // waitForTask already shaped this failure as 504 + task_timeout; re-wrapping it as a 503 dependency_unavailable would erase the timeout semantics the caller needs.
     expect((error as { statusCode?: number }).statusCode).toBe(504);

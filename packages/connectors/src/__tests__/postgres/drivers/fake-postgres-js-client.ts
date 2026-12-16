@@ -6,10 +6,12 @@ export interface IReleaseCall {
 }
 
 /** drizzle mutates `options.parsers` / `options.serializers` when it binds a postgres-js client. */
-const buildClientOptions = () => ({
-  parsers: {} as Record<string, unknown>,
-  serializers: {} as Record<string, unknown>,
-});
+const buildClientOptions = () => {
+  return {
+    parsers: {} as Record<string, unknown>,
+    serializers: {} as Record<string, unknown>,
+  };
+};
 
 /** Fake postgres-js `ReservedSql`: `release()` takes no argument (the missing destroy semantics are the point) and deliberately carries NO `options` property, matching the real one - drizzle crashes on that and the driver must shim it, so an own `options` would hide the bug. */
 export class FakeReservedSql {
@@ -71,8 +73,12 @@ export class FakeSql {
 }
 
 /** The verbs `PostgresJsDriver` checks, stated as a guard so a fake can be handed over as a `Sql`. */
-const isSql = (value: unknown): value is Sql =>
-  DuckTypingUtility.hasMembers({ value, members: { reserve: 'function', unsafe: 'function' } });
+const isSql = (value: unknown): value is Sql => {
+  return DuckTypingUtility.hasMembers({
+    value,
+    members: { reserve: 'function', unsafe: 'function' },
+  });
+};
 
 /** A fake client the driver accepts as a real `Sql`. */
 export const createFakeSql = (opts?: { failOn?: string; command?: string }): FakeSql & Sql => {

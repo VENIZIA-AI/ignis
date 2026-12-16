@@ -11,9 +11,19 @@ const build = (failOn?: string) => {
 
   return {
     driver,
-    statements: () => sql.reserved.flatMap((connection) => connection.statements),
-    releases: () => sql.reserved.flatMap((connection) => connection.releases),
-    ended: () => sql.ended,
+    statements: () => {
+      return sql.reserved.flatMap((connection) => {
+        return connection.statements;
+      });
+    },
+    releases: () => {
+      return sql.reserved.flatMap((connection) => {
+        return connection.releases;
+      });
+    },
+    ended: () => {
+      return sql.ended;
+    },
   };
 };
 

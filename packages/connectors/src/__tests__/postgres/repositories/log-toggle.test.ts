@@ -19,7 +19,9 @@ class LogToggleFixtureEntity extends BasePostgresEntity {
 const buildRepository = () => {
   const connector = buildFakeConnector({ result: { rows: [], rowCount: 1 } });
   const dataSource = new StubDataSource({
-    connector: () => connector,
+    connector: () => {
+      return connector;
+    },
     dialect: new PostgresQueryDialect(),
   });
 
@@ -33,10 +35,30 @@ const writes = (log: TRepositoryLogOptions | undefined) => {
   const options = { shouldReturn: false, log } as const;
 
   return [
-    ['create', () => repository.create({ data: { name: 'x' }, options })],
-    ['upsert', () => repository.upsert({ data: { id: 1, name: 'x' }, options })],
-    ['updateBy', () => repository.updateBy({ data: { name: 'x' }, where, options })],
-    ['deleteBy', () => repository.deleteBy({ where, options })],
+    [
+      'create',
+      () => {
+        return repository.create({ data: { name: 'x' }, options });
+      },
+    ],
+    [
+      'upsert',
+      () => {
+        return repository.upsert({ data: { id: 1, name: 'x' }, options });
+      },
+    ],
+    [
+      'updateBy',
+      () => {
+        return repository.updateBy({ data: { name: 'x' }, where, options });
+      },
+    ],
+    [
+      'deleteBy',
+      () => {
+        return repository.deleteBy({ where, options });
+      },
+    ],
   ] as const;
 };
 

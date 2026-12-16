@@ -59,40 +59,90 @@ export class FakeSearchEngineHelper implements ISearchConnector {
   countDocumentsResponse = 0;
 
   readonly collection: ISearchCollectionScoped = {
-    create: () => this.createCollection(),
-    ensure: () => this.ensureCollection(),
-    get: () => this.getCollection(),
-    list: () => this.listCollections(),
-    exists: () => this.collectionExists(),
-    patchSchema: () => this.patchCollectionSchema(),
-    delete: () => this.deleteCollection(),
+    create: () => {
+      return this.createCollection();
+    },
+    ensure: () => {
+      return this.ensureCollection();
+    },
+    get: () => {
+      return this.getCollection();
+    },
+    list: () => {
+      return this.listCollections();
+    },
+    exists: () => {
+      return this.collectionExists();
+    },
+    patchSchema: () => {
+      return this.patchCollectionSchema();
+    },
+    delete: () => {
+      return this.deleteCollection();
+    },
   };
 
   readonly alias: ISearchAliasScoped = {
-    upsert: () => this.upsertAlias(),
-    get: () => this.getAlias(),
+    upsert: () => {
+      return this.upsertAlias();
+    },
+    get: () => {
+      return this.getAlias();
+    },
   };
 
   readonly synonymSet: ISearchSynonymSetScoped = {
-    upsert: () => this.upsertSynonymSet(),
-    get: () => this.getSynonymSet(),
-    list: () => this.listSynonymSets(),
-    delete: () => this.deleteSynonymSet(),
-    link: () => this.linkSynonymSets(),
+    upsert: () => {
+      return this.upsertSynonymSet();
+    },
+    get: () => {
+      return this.getSynonymSet();
+    },
+    list: () => {
+      return this.listSynonymSets();
+    },
+    delete: () => {
+      return this.deleteSynonymSet();
+    },
+    link: () => {
+      return this.linkSynonymSets();
+    },
   };
 
   readonly document: ISearchDocumentScoped = {
-    create: (opts) => this.createDocument(opts),
-    get: (opts) => this.getDocument(opts),
-    count: (opts) => this.countDocuments(opts),
-    upsert: (opts) => this.upsertDocument(opts),
-    update: (opts) => this.updateDocument(opts),
-    delete: (opts) => this.deleteDocument(opts),
-    import: (opts) => this.importDocuments(opts),
-    updateBy: (opts) => this.updateByFilter(opts),
-    deleteBy: (opts) => this.deleteByFilter(opts),
-    deleteAll: (opts) => this.deleteAllDocuments(opts),
-    export: () => this.exportDocuments(),
+    create: (opts) => {
+      return this.createDocument(opts);
+    },
+    get: (opts) => {
+      return this.getDocument(opts);
+    },
+    count: (opts) => {
+      return this.countDocuments(opts);
+    },
+    upsert: (opts) => {
+      return this.upsertDocument(opts);
+    },
+    update: (opts) => {
+      return this.updateDocument(opts);
+    },
+    delete: (opts) => {
+      return this.deleteDocument(opts);
+    },
+    import: (opts) => {
+      return this.importDocuments(opts);
+    },
+    updateBy: (opts) => {
+      return this.updateByFilter(opts);
+    },
+    deleteBy: (opts) => {
+      return this.deleteByFilter(opts);
+    },
+    deleteAll: (opts) => {
+      return this.deleteAllDocuments(opts);
+    },
+    export: () => {
+      return this.exportDocuments();
+    },
   };
 
   async getHealth(): Promise<{ ok: boolean }> {

@@ -14,10 +14,14 @@ defineIncludeVirtualCases({
     tableOf: sqliteTable,
     integer,
     text,
-    custom: ({ name, fromDriver }) =>
-      customType<{ data: unknown; driverData: unknown }>({ dataType: () => 'text', fromDriver })(
-        name,
-      ),
+    custom: ({ name, fromDriver }) => {
+      return customType<{ data: unknown; driverData: unknown }>({
+        dataType: () => {
+          return 'text';
+        },
+        fromDriver,
+      })(name);
+    },
     Entity: BaseSqliteEntity,
     DataSource: BaseSqliteDataSource,
     driver: LibSqlDriver,
@@ -40,9 +44,9 @@ defineIncludeVirtualCases({
 
           // Only the files this database made.
           await Promise.all(
-            ['', '-wal', '-shm', '-journal'].map((suffix) =>
-              rm(`${path}${suffix}`, { force: true }),
-            ),
+            ['', '-wal', '-shm', '-journal'].map((suffix) => {
+              return rm(`${path}${suffix}`, { force: true });
+            }),
           );
         },
       };

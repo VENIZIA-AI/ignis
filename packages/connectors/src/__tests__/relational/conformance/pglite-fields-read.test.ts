@@ -29,14 +29,25 @@ import { BasePostgresEntity } from '@/relational/postgres/models';
 import { PGliteDefaultRepository, PGliteSoftDeletableRepository } from './pglite-repositories';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
 
-const bytes = customType<{ data: Uint8Array }>({ dataType: () => 'bytea' });
-const tagged = customType<{ data: { tag: string }; driverData: string }>({
-  dataType: () => 'text',
-  fromDriver: (value) => ({ tag: value }),
-  toDriver: (value) => value.tag,
+const bytes = customType<{ data: Uint8Array }>({
+  dataType: () => {
+    return 'bytea';
+  },
 });
-const tableOf = () =>
-  pgTable('fields_read_item', {
+const tagged = customType<{ data: { tag: string }; driverData: string }>({
+  dataType: () => {
+    return 'text';
+  },
+  fromDriver: (value) => {
+    return { tag: value };
+  },
+  toDriver: (value) => {
+    return value.tag;
+  },
+});
+
+const tableOf = () => {
+  return pgTable('fields_read_item', {
     id: integer('id').primaryKey(),
     name: text('name'),
     secret: text('secret'),
@@ -62,6 +73,8 @@ const tableOf = () =>
     list: integer('list').array(),
     label: tagged('label'),
   });
+};
+
 const table = tableOf();
 const partTable = pgTable('fields_read_part', {
   id: integer('id').primaryKey(),
@@ -104,7 +117,9 @@ class FieldsHiddenDefault extends BasePostgresEntity<typeof table> {
 @model({ type: 'entity' })
 class FieldsExtended extends BasePostgresEntity<typeof table> {
   static override schema = tables.FieldsExtended;
-  static override relations = () => [partsRelation];
+  static override relations = () => {
+    return [partsRelation];
+  };
 }
 @model({ type: 'entity', settings: { query: { filter: { where: { deletedAt: null } } } } })
 class FieldsSoft extends BasePostgresEntity<typeof table> {
@@ -277,29 +292,31 @@ const statementsOf = async (task: () => Promise<unknown>) => {
   }
 };
 
-defineFieldsReadCases(() => ({
-  row,
-  plain,
-  hidden,
-  defaulted,
-  hiddenDefault,
-  soft,
-  narrowed,
-  unregistered,
-  moved,
-  withoutColumns,
-  overrideSelected,
-  shaped,
-  setShape: (next: Record<string, unknown>) => {
-    shape = next;
-  },
-  overrideColumns,
-  setColumns: (columns: Record<string, unknown>) => {
-    overridden = columns;
-  },
-  extended,
-  setExtras: (value: unknown) => {
-    extras = value;
-  },
-  statementsOf,
-}));
+defineFieldsReadCases(() => {
+  return {
+    row,
+    plain,
+    hidden,
+    defaulted,
+    hiddenDefault,
+    soft,
+    narrowed,
+    unregistered,
+    moved,
+    withoutColumns,
+    overrideSelected,
+    shaped,
+    setShape: (next: Record<string, unknown>) => {
+      shape = next;
+    },
+    overrideColumns,
+    setColumns: (columns: Record<string, unknown>) => {
+      overridden = columns;
+    },
+    extended,
+    setExtras: (value: unknown) => {
+      extras = value;
+    },
+    statementsOf,
+  };
+});

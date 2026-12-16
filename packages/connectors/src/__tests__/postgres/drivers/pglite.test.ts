@@ -12,7 +12,11 @@ import { StubDataSource } from '../repositories/stub-data-source';
 // threshold: up to 6.9 s here, in a parallel run on a small runner.
 setDefaultTimeout(30_000);
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => {
+  return new Promise<void>((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 /**
  * The neutral `PgDatabase` types `execute()` through the
@@ -51,19 +55,39 @@ class RoundTripEntity extends BasePostgresEntity {
 describe('PGliteDriver - constructor guard', () => {
   test('rejects a `pg.Pool`-shaped object', () => {
     const poolShaped = {
-      connect: () => undefined,
-      query: () => undefined,
-      end: () => undefined,
+      connect: () => {
+        return undefined;
+      },
+      query: () => {
+        return undefined;
+      },
+      end: () => {
+        return undefined;
+      },
       totalCount: 0,
     };
 
-    expect(() => Reflect.construct(PGliteDriver, [{ client: poolShaped }])).toThrow(/PGlite/);
+    expect(() => {
+      return Reflect.construct(PGliteDriver, [{ client: poolShaped }]);
+    }).toThrow(/PGlite/);
   });
 
   test('rejects a `postgres` Sql-shaped object', () => {
-    const sqlShaped = { reserve: () => undefined, unsafe: () => undefined, end: () => undefined };
+    const sqlShaped = {
+      reserve: () => {
+        return undefined;
+      },
+      unsafe: () => {
+        return undefined;
+      },
+      end: () => {
+        return undefined;
+      },
+    };
 
-    expect(() => Reflect.construct(PGliteDriver, [{ client: sqlShaped }])).toThrow(/PGlite/);
+    expect(() => {
+      return Reflect.construct(PGliteDriver, [{ client: sqlShaped }]);
+    }).toThrow(/PGlite/);
   });
 });
 
@@ -211,7 +235,9 @@ describe('PGliteDriver - against a real PGlite instance', () => {
 
   test('a repository round-trips uuid, jsonb and timestamptz through the driver', async () => {
     const dataSource = new StubDataSource({
-      connector: () => driver.createConnector({ schema: { roundTripTable } }),
+      connector: () => {
+        return driver.createConnector({ schema: { roundTripTable } });
+      },
     });
 
     const repository = new DefaultCRUDRepository(dataSource, {

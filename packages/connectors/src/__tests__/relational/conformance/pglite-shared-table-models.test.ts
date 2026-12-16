@@ -115,8 +115,9 @@ describe('a table claimed by two models keeps the settings of the model that nam
 
   // The path that reads the schema map: an included relation is known by its table object alone.
   test('a lookup by the schema object is refused, not answered by one of the two', () => {
-    const resolve = () =>
-      new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
+    const resolve = () => {
+      return new PostgresFilterBuilder().resolveHiddenProperties({ schema: accountTable });
+    };
 
     expect(resolve).toThrow(/An include through table 'shared_table_account' is refused/);
   });

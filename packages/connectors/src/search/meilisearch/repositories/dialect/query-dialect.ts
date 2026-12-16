@@ -115,7 +115,11 @@ class SearchWireKeys {
 
   /** Resolves a camelCase field to its wire key; unmapped keys (`page`) pass through. */
   static wireKey(field: string): string {
-    return SearchWireKeys.ENTRIES.find((entry) => entry.from === field)?.to ?? field;
+    return (
+      SearchWireKeys.ENTRIES.find((entry) => {
+        return entry.from === field;
+      })?.to ?? field
+    );
   }
 }
 
@@ -221,7 +225,11 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     }
 
     const selected =
-      requested === '' ? [] : requested.split(',').filter((name) => !hidden.has(name));
+      requested === ''
+        ? []
+        : requested.split(',').filter((name) => {
+            return !hidden.has(name);
+          });
 
     if (selected.length > 0) {
       return selected.join(',');
@@ -231,9 +239,15 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       return '';
     }
 
-    const visible = [...declared].filter((name) => !hidden.has(name));
+    const visible = [...declared].filter((name) => {
+      return !hidden.has(name);
+    });
 
-    return [...new Set(['id', ...visible])].filter((name) => !hidden.has(name)).join(',');
+    return [...new Set(['id', ...visible])]
+      .filter((name) => {
+        return !hidden.has(name);
+      })
+      .join(',');
   }
 
   /** Maps the neutral query onto Meilisearch wire params. Pagination always uses the exhaustive `page`/`hitsPerPage` mode (exact `totalHits`), never `offset`/`limit`; `engineParams` merges last, verbatim. */
@@ -273,9 +287,9 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
     }
 
     // An entry with no value never replaces a parameter the dialect compiled.
-    const given = Object.entries(engineParams ?? {}).filter(
-      ([key, value]) => value !== undefined && (value !== null || !Object.hasOwn(wire, key)),
-    );
+    const given = Object.entries(engineParams ?? {}).filter(([key, value]) => {
+      return value !== undefined && (value !== null || !Object.hasOwn(wire, key));
+    });
 
     return { ...wire, ...Object.fromEntries(given) };
   }
@@ -436,7 +450,9 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
 
     // Parenthesised once two clauses actually join, reproducing byte-for-byte what the previous
     // `{ and: [defaultWhere, where] }` merge emitted through the logical-group path.
-    return clauses.filter((clause) => clause.outcome === SearchFilterOutcomes.FILTER).length > 1
+    return clauses.filter((clause) => {
+      return clause.outcome === SearchFilterOutcomes.FILTER;
+    }).length > 1
       ? SearchDialectUtility.parenthesize({ compiled: combined })
       : combined;
   }
@@ -562,9 +578,9 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       });
     }
 
-    const clauses = Object.entries(value).map(([operator, operand]) =>
-      this.compileOperatorClause({ field, operator, value: operand }),
-    );
+    const clauses = Object.entries(value).map(([operator, operand]) => {
+      return this.compileOperatorClause({ field, operator, value: operand });
+    });
 
     const combined = SearchDialectUtility.reduceCompiled({
       clauses,
@@ -574,7 +590,9 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
 
     // Parenthesised only when more than one operator actually contributed a filter, preserving the
     // exact shape callers already assert on for the single-operator case.
-    return clauses.filter((clause) => clause.outcome === SearchFilterOutcomes.FILTER).length > 1
+    return clauses.filter((clause) => {
+      return clause.outcome === SearchFilterOutcomes.FILTER;
+    }).length > 1
       ? SearchDialectUtility.parenthesize({ compiled: combined })
       : combined;
   }
@@ -722,7 +740,11 @@ export class MeilisearchQueryDialect extends BaseHelper implements ISearchQueryD
       });
     }
 
-    return value.map((item) => this.escapeValue({ field, value: item })).join(', ');
+    return value
+      .map((item) => {
+        return this.escapeValue({ field, value: item });
+      })
+      .join(', ');
   }
 
   /** Shared by `between` and `notBetween` so the two cannot disagree on what a valid range is. */

@@ -3,8 +3,13 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { SQL, SQLWrapper } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 
-const isSqlWrapper = (value: unknown): value is SQLWrapper =>
-  typeof value === 'object' && value !== null && typeof Reflect.get(value, 'getSQL') === 'function';
+const isSqlWrapper = (value: unknown): value is SQLWrapper => {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof Reflect.get(value, 'getSQL') === 'function'
+  );
+};
 
 export class SubqueryUtility {
   /**

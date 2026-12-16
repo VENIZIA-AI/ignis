@@ -12,20 +12,31 @@ describe('MeilisearchConnector - reading every matching document', () => {
       client,
     });
     await connector.collection.ensure({ schema: { uid: 'docs', primaryKey: 'id', settings: {} } });
-    const all = Array.from({ length: 1500 }, (_, position) => ({ id: String(position) }));
-    const original = client.index.bind(client);
-    client.index = (uid: string) => ({
-      ...original(uid),
-      getDocuments: async (params: unknown) => {
-        const offset = Number(Reflect.get(Object(params), 'offset'));
-
-        return { results: all.slice(offset, offset + 900), total: all.length };
-      },
+    const all = Array.from({ length: 1500 }, (_, position) => {
+      return { id: String(position) };
     });
+    const original = client.index.bind(client);
+
+    client.index = (uid: string) => {
+      return {
+        ...original(uid),
+        getDocuments: async (params: unknown) => {
+          const offset = Number(Reflect.get(Object(params), 'offset'));
+
+          return { results: all.slice(offset, offset + 900), total: all.length };
+        },
+      };
+    };
 
     const rows = await connector.document.export({ collection: 'docs' });
 
-    expect(rows).toBe(all.map((row) => JSON.stringify(row)).join('\n'));
+    expect(rows).toBe(
+      all
+        .map((row) => {
+          return JSON.stringify(row);
+        })
+        .join('\n'),
+    );
   });
 
   for (const scenario of [
@@ -43,30 +54,37 @@ describe('MeilisearchConnector - reading every matching document', () => {
       await connector.collection.ensure({
         schema: { uid: 'docs', primaryKey: 'id', settings: {} },
       });
-      const all = Array.from({ length: 1500 }, (_, position) => ({ id: String(position) }));
+      const all = Array.from({ length: 1500 }, (_, position) => {
+        return { id: String(position) };
+      });
       const original = client.index.bind(client);
       let pages = 0;
-      client.index = (uid: string) => ({
-        ...original(uid),
-        getDocuments: async (params: unknown) => {
-          pages += 1;
 
-          if (pages > 5) {
-            throw new Error('the read does not end');
-          }
+      client.index = (uid: string) => {
+        return {
+          ...original(uid),
+          getDocuments: async (params: unknown) => {
+            pages += 1;
 
-          const offset = Number(Reflect.get(Object(params), 'offset'));
+            if (pages > 5) {
+              throw new Error('the read does not end');
+            }
 
-          return { results: all.slice(offset, offset + scenario.size), total: all.length };
-        },
-      });
+            const offset = Number(Reflect.get(Object(params), 'offset'));
+
+            return { results: all.slice(offset, offset + scenario.size), total: all.length };
+          },
+        };
+      };
 
       const rows = await connector.document.export({ collection: 'docs' });
 
       expect(rows).toBe(
         all
           .slice(0, scenario.served)
-          .map((row) => JSON.stringify(row))
+          .map((row) => {
+            return JSON.stringify(row);
+          })
           .join('\n'),
       );
     });

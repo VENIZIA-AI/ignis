@@ -6,7 +6,9 @@ describe('HttpDataSource.write - an empty count header', () => {
   const spies: Array<{ mockRestore: () => void }> = [];
 
   afterEach(() => {
-    spies.splice(0).forEach((spy) => spy.mockRestore());
+    spies.splice(0).forEach((spy) => {
+      return spy.mockRestore();
+    });
   });
 
   const countOf = async (opts: { body: unknown; header: string }) => {

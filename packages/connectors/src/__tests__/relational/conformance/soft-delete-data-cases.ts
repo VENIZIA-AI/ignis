@@ -79,8 +79,18 @@ const MINE = { merchantId: ME };
 const MESSAGE = 'deletedAt changes only through deleteById/deleteBy and restoreById/restoreBy';
 
 const DELETED_AT_DATA: ReadonlyArray<{ title: string; data: () => Record<string, unknown> }> = [
-  { title: 'a date under the property name', data: () => ({ deletedAt: new Date() }) },
-  { title: 'null under the property name', data: () => ({ deletedAt: null }) },
+  {
+    title: 'a date under the property name',
+    data: () => {
+      return { deletedAt: new Date() };
+    },
+  },
+  {
+    title: 'null under the property name',
+    data: () => {
+      return { deletedAt: null };
+    },
+  },
 ];
 
 /** Data whose `deletedAt` reads as unset the first time and as a date every time after: only a check and a write that read it separately disagree. */
@@ -115,7 +125,9 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
   const setup = async (): Promise<ISoftDeleteDataContext<TTransaction>> => {
     const ctx = context();
     await ctx.reset();
-    ctx.setResolver(() => MINE);
+    ctx.setResolver(() => {
+      return MINE;
+    });
 
     return ctx;
   };
@@ -123,7 +135,9 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
   const rowOf = async (opts: { ctx: ISoftDeleteDataContext<TTransaction>; code: string }) => {
     const rows = await opts.ctx.rawRows();
 
-    return rows.find((row) => row.code === opts.code);
+    return rows.find((row) => {
+      return row.code === opts.code;
+    });
   };
 
   const expectRow = async (opts: {
@@ -139,7 +153,9 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
   const deletedCountOf = async (opts: { ctx: ISoftDeleteDataContext }) => {
     const rows = await opts.ctx.rawRows();
 
-    return rows.filter((row) => row.isDeleted).length;
+    return rows.filter((row) => {
+      return row.isDeleted;
+    }).length;
   };
 
   const expectBadRequest = async (opts: {
@@ -174,7 +190,12 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
       test(`updateById refuses ${title}`, async () => {
         const ctx = await setup();
 
-        await expectRefused({ ctx, task: () => ctx.items.updateById({ id: 1, data: data() }) });
+        await expectRefused({
+          ctx,
+          task: () => {
+            return ctx.items.updateById({ id: 1, data: data() });
+          },
+        });
       });
 
       test(`updateBy refuses ${title}`, async () => {
@@ -182,7 +203,9 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
 
         await expectRefused({
           ctx,
-          task: () => ctx.items.updateBy({ where: MINE, data: data() }),
+          task: () => {
+            return ctx.items.updateBy({ where: MINE, data: data() });
+          },
         });
       });
 
@@ -191,13 +214,14 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
 
         await expectRefused({
           ctx,
-          task: () =>
-            ctx.items.updateEach({
+          task: () => {
+            return ctx.items.updateEach({
               rows: [
                 { id: 1, data: { status: 'closed' } },
                 { id: 3, data: data() },
               ],
-            }),
+            });
+          },
         });
       });
 
@@ -206,11 +230,12 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
 
         await expectRefused({
           ctx,
-          task: () =>
-            ctx.items.upsert({
+          task: () => {
+            return ctx.items.upsert({
               data: { merchantId: ME, code: 'A', ...data() },
               on: ctx.codeKey,
-            }),
+            });
+          },
         });
       });
     }
@@ -247,11 +272,23 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
       const ctx = await setup();
       const data = { [ctx.deletedAtColumn]: new Date() };
 
-      await expectBadRequest({ ctx, task: () => ctx.items.updateById({ id: 1, data }) });
-      await expectBadRequest({ ctx, task: () => ctx.items.updateBy({ where: MINE, data }) });
       await expectBadRequest({
         ctx,
-        task: () => ctx.items.updateEach({ rows: [{ id: 1, data }] }),
+        task: () => {
+          return ctx.items.updateById({ id: 1, data });
+        },
+      });
+      await expectBadRequest({
+        ctx,
+        task: () => {
+          return ctx.items.updateBy({ where: MINE, data });
+        },
+      });
+      await expectBadRequest({
+        ctx,
+        task: () => {
+          return ctx.items.updateEach({ rows: [{ id: 1, data }] });
+        },
       });
 
       await ctx.items.upsert({ data: { merchantId: ME, code: 'A', ...data }, on: ctx.codeKey });
@@ -284,9 +321,15 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
       const before = await ctx.rawRows();
 
       for (const task of [
-        () => ctx.open.updateBy({ where: {}, data: { status: 'closed' } }),
-        () => ctx.open.deleteBy({ where: {} }),
-        () => ctx.open.restoreBy({ where: {} }),
+        () => {
+          return ctx.open.updateBy({ where: {}, data: { status: 'closed' } });
+        },
+        () => {
+          return ctx.open.deleteBy({ where: {} });
+        },
+        () => {
+          return ctx.open.restoreBy({ where: {} });
+        },
       ]) {
         const error = await RejectionUtility.rejectionOf({ task: task() });
 
@@ -416,11 +459,15 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
 
       await expectDenied({
         ctx,
-        task: () => ctx.items.deleteById({ id: 1, data: { merchantId: OTHER } }),
+        task: () => {
+          return ctx.items.deleteById({ id: 1, data: { merchantId: OTHER } });
+        },
       });
       await expectDenied({
         ctx,
-        task: () => ctx.items.deleteBy({ where: MINE, data: { merchantId: OTHER } }),
+        task: () => {
+          return ctx.items.deleteBy({ where: MINE, data: { merchantId: OTHER } });
+        },
       });
     });
 
@@ -436,13 +483,15 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
     test('the data is checked against what DELETE may write, not what UPDATE may', async () => {
       const ctx = await setup();
 
-      ctx.setResolver(({ operation }) =>
-        operation === ScopeOperations.DELETE ? { merchantId: ME, status: 'open' } : MINE,
-      );
+      ctx.setResolver(({ operation }) => {
+        return operation === ScopeOperations.DELETE ? { merchantId: ME, status: 'open' } : MINE;
+      });
 
       await expectDenied({
         ctx,
-        task: () => ctx.items.deleteById({ id: 1, data: { status: 'closed' } }),
+        task: () => {
+          return ctx.items.deleteById({ id: 1, data: { status: 'closed' } });
+        },
       });
 
       const rs = await ctx.items.updateById({ id: 1, data: { status: 'closed' } });
@@ -474,11 +523,15 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
 
         await expectRefused({
           ctx,
-          task: () => ctx.items.deleteById({ id: 1, data: data() }),
+          task: () => {
+            return ctx.items.deleteById({ id: 1, data: data() });
+          },
         });
         await expectRefused({
           ctx,
-          task: () => ctx.items.deleteBy({ where: MINE, data: data() }),
+          task: () => {
+            return ctx.items.deleteBy({ where: MINE, data: data() });
+          },
         });
       });
     }
@@ -487,8 +540,18 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
       const ctx = await setup();
       const data = { [ctx.deletedAtColumn]: new Date() };
 
-      await expectBadRequest({ ctx, task: () => ctx.items.deleteById({ id: 1, data }) });
-      await expectBadRequest({ ctx, task: () => ctx.items.deleteBy({ where: MINE, data }) });
+      await expectBadRequest({
+        ctx,
+        task: () => {
+          return ctx.items.deleteById({ id: 1, data });
+        },
+      });
+      await expectBadRequest({
+        ctx,
+        task: () => {
+          return ctx.items.deleteBy({ where: MINE, data });
+        },
+      });
     });
 
     test('data that moves the id is refused, so a soft delete cannot change the key', async () => {
@@ -498,14 +561,18 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
       await expectRefused({
         ctx,
         message,
-        // @ts-expect-error the type leaves `id` out of a soft delete's data; the repository must refuse it too
-        task: () => ctx.items.deleteById({ id: 1, data: { id: 99 } }),
+        task: () => {
+          // @ts-expect-error the type leaves `id` out of a soft delete's data; the repository must refuse it too
+          return ctx.items.deleteById({ id: 1, data: { id: 99 } });
+        },
       });
       await expectRefused({
         ctx,
         message,
-        // @ts-expect-error the type leaves `id` out of a soft delete's data; the repository must refuse it too
-        task: () => ctx.items.deleteBy({ where: MINE, data: { id: 99 } }),
+        task: () => {
+          // @ts-expect-error the type leaves `id` out of a soft delete's data; the repository must refuse it too
+          return ctx.items.deleteBy({ where: MINE, data: { id: 99 } });
+        },
       });
     });
 
@@ -517,22 +584,24 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
       await expectRefused({
         ctx,
         message,
-        task: () =>
-          ctx.items.deleteById({
+        task: () => {
+          return ctx.items.deleteById({
             id: 1,
             data: { status: 'closed' },
             options: { shouldHardDelete: true },
-          }),
+          });
+        },
       });
       await expectRefused({
         ctx,
         message,
-        task: () =>
-          ctx.items.deleteBy({
+        task: () => {
+          return ctx.items.deleteBy({
             where: MINE,
             data: { status: 'closed' },
             options: { shouldHardDelete: true },
-          }),
+          });
+        },
       });
     });
 

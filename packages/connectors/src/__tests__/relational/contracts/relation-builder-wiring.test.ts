@@ -29,7 +29,9 @@ const relationsConfig: Array<TRelationConfig> = [
 
 class RelationWiringParentEntity extends BasePostgresEntity<typeof parentTable> {
   static override schema = parentTable;
-  static override relations = () => relationsConfig;
+  static override relations = () => {
+    return relationsConfig;
+  };
 }
 
 class RelationWiringParentRepository {}

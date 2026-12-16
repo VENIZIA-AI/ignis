@@ -8,7 +8,11 @@ import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
  */
 const narrow = (scopeWhere: Record<string, unknown>) => {
   return ScopeWriteGuard.mutationWhere({
-    settings: { resolve: () => scopeWhere },
+    settings: {
+      resolve: () => {
+        return scopeWhere;
+      },
+    },
     model: 'items',
     operation: ScopeOperations.UPDATE,
     scopeWhere,

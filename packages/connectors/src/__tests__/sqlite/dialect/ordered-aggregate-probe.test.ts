@@ -56,7 +56,9 @@ describe('SqliteQueryExecutor.hasOrderedAggregate', () => {
   });
 
   test('an answer means yes, and the answer is remembered', async () => {
-    const { connector, sent } = connectorWith(() => [{ ordered: '[1]' }]);
+    const { connector, sent } = connectorWith(() => {
+      return [{ ordered: '[1]' }];
+    });
     const first = await askedOf({ connector });
     const second = await askedOf({ connector });
 
@@ -85,7 +87,9 @@ describe('SqliteQueryExecutor.hasOrderedAggregate', () => {
   });
 
   test('each connector is asked once on its own', async () => {
-    const first = connectorWith(() => [{ ordered: '[1]' }]);
+    const first = connectorWith(() => {
+      return [{ ordered: '[1]' }];
+    });
     const second = connectorWith(() => {
       throw SYNTAX;
     });

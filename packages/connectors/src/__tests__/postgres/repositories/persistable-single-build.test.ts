@@ -19,7 +19,12 @@ class SingleBuildFixtureEntity extends BasePostgresEntity {
 const buildSetup = (opts: { result: unknown }) => {
   const dialect = new PostgresQueryDialect();
   const connector = buildFakeConnector({ result: opts.result });
-  const dataSource = new StubDataSource({ connector: () => connector, dialect });
+  const dataSource = new StubDataSource({
+    connector: () => {
+      return connector;
+    },
+    dialect,
+  });
 
   const repository = new PersistableRepository(dataSource, {
     entityClass: SingleBuildFixtureEntity,

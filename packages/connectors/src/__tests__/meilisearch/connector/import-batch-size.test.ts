@@ -39,7 +39,9 @@ describe('MeilisearchConnector.importDocuments - a batch size that is not positi
 
       await connector.document.import({
         collection: 'docs',
-        documents: Array.from({ length: 1001 }, (_, position) => ({ id: String(position) })),
+        documents: Array.from({ length: 1001 }, (_, position) => {
+          return { id: String(position) };
+        }),
         batchSize,
       });
 

@@ -99,7 +99,9 @@ afterAll(async () => {
   await dataSource.endDriver();
 });
 
-const find = (where: object) => repository.find({ filter: { where } });
+const find = (where: object) => {
+  return repository.find({ filter: { where } });
+};
 
 TimestampWhereCases.register({ engine: 'Postgres', columns: ['at', 'atNaive'], find });
 
@@ -107,13 +109,23 @@ describe('Postgres - a date column', () => {
   test('is filtered with a date string', async () => {
     const rows = await find({ onDay: { gt: '2026-11-07' } });
 
-    expect(rows.map((row) => row.id)).toEqual([3]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([3]);
   });
 
   test('is filtered with a date-time string and an in list', async () => {
     const rows = await find({ onDay: { in: ['2026-11-06', '2026-11-08T00:00:00Z'] } });
 
-    expect(rows.map((row) => row.id).sort()).toEqual([1, 3]);
+    expect(
+      rows
+        .map((row) => {
+          return row.id;
+        })
+        .sort(),
+    ).toEqual([1, 3]);
   });
 
   test('refuses a bad value with a 400 that names the column', async () => {
@@ -128,7 +140,11 @@ describe('Postgres - a column that takes a string natively', () => {
   test('keeps accepting a string, unconverted', async () => {
     const rows = await find({ atIso: { gt: '2026-11-07T00:00:00.000Z' } });
 
-    expect(rows.map((row) => row.id)).toEqual([3]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([3]);
   });
 });
 

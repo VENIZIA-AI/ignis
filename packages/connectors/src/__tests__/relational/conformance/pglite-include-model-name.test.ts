@@ -52,19 +52,27 @@ const childRelationsConfig: TRelationConfig[] = [
 @model({ name: OWNER_TABLE, type: 'entity' })
 class ModelNameOwner extends BasePostgresEntity<typeof ownerTable> {
   static override schema = ownerTable;
-  static override relations = (): TRelationConfig[] => ownerRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return ownerRelationsConfig;
+  };
 }
 
 @model({
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
-    access: { resolve: () => ({ tenant: 'tenant-a' }) },
+    access: {
+      resolve: () => {
+        return { tenant: 'tenant-a' };
+      },
+    },
   },
 })
 class ModelNameChild extends BasePostgresEntity<typeof childTable> {
   static override schema = childTable;
-  static override relations = (): TRelationConfig[] => childRelationsConfig;
+  static override relations = (): TRelationConfig[] => {
+    return childRelationsConfig;
+  };
 }
 
 @datasource({ driver: PGliteDriver })

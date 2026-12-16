@@ -102,11 +102,12 @@ const bodyKeysOf = (opts: { requestBody: unknown }): string[] => {
   return Object.keys(body.content['application/json'].schema.properties).sort();
 };
 
-const documentOf = (opts: { router: OpenAPIHono }) =>
-  opts.router.getOpenAPI31Document({
+const documentOf = (opts: { router: OpenAPIHono }) => {
+  return opts.router.getOpenAPI31Document({
     openapi: '3.1.0',
     info: { title: 'write-bodies', version: '1' },
   });
+};
 
 const postgresBodies = async (opts: {
   entity: typeof PostgresRow;

@@ -32,43 +32,107 @@ export interface IWhereGroupingContext {
 }
 
 /** SQL the application wrote, of two terms. */
-const written = ({ text }: { text: string }): any => sql.raw(text);
-const either = () => written({ text: "'mine' or 1 = 1" });
-const listOf = ({ value }: { value: unknown }): unknown[] => (Array.isArray(value) ? value : []);
-const idsOf = ({ rows }: { rows: unknown }) =>
-  listOf({ value: rows })
-    .map((row) => Number(Reflect.get(Object(row), 'id')))
-    .sort((a, b) => a - b);
+const written = ({ text }: { text: string }): any => {
+  return sql.raw(text);
+};
+
+const either = () => {
+  return written({ text: "'mine' or 1 = 1" });
+};
+
+const listOf = ({ value }: { value: unknown }): unknown[] => {
+  return Array.isArray(value) ? value : [];
+};
+
+const idsOf = ({ rows }: { rows: unknown }) => {
+  return listOf({ value: rows })
+    .map((row) => {
+      return Number(Reflect.get(Object(row), 'id'));
+    })
+    .sort((a, b) => {
+      return a - b;
+    });
+};
 
 export const defineWhereGroupingCases = ({ context }: { context: () => IWhereGroupingContext }) => {
   describe('where grouping', () => {
     beforeEach(async () => {
       await context().reset();
     });
-    const read = async ({ where }: { where: object }) =>
-      context()
+
+    const read = async ({ where }: { where: object }) => {
+      return context()
         .items.find({ filter: { where } })
-        .then((rows) => idsOf({ rows }));
+        .then((rows) => {
+          return idsOf({ rows });
+        });
+    };
 
     const reads: Array<[string, () => object, number[]]> = [
-      ['a column value', () => ({ name: either() }), [1, 4, 5]],
-      ['an operator operand', () => ({ id: { gt: written({ text: '0 or 1 = 1' }) } }), [1, 4, 5]],
       [
-        'a range operand',
-        () => ({ id: { between: [0, written({ text: '99 or 1 = 1' })] } }),
+        'a column value',
+        () => {
+          return { name: either() };
+        },
         [1, 4, 5],
       ],
-      ['an and group', () => ({ and: [{ name: either() }] }), [1, 4, 5]],
+      [
+        'an operator operand',
+        () => {
+          return { id: { gt: written({ text: '0 or 1 = 1' }) } };
+        },
+        [1, 4, 5],
+      ],
+      [
+        'a range operand',
+        () => {
+          return { id: { between: [0, written({ text: '99 or 1 = 1' })] } };
+        },
+        [1, 4, 5],
+      ],
+      [
+        'an and group',
+        () => {
+          return { and: [{ name: either() }] };
+        },
+        [1, 4, 5],
+      ],
       // A line comment would otherwise swallow the closing bracket and the conditions after it.
       [
         'a line comment in an operand',
-        () => ({ id: { gt: written({ text: '0 -- a comment' }) }, name: either() }),
+        () => {
+          return { id: { gt: written({ text: '0 -- a comment' }) }, name: either() };
+        },
         [1, 4, 5],
       ],
-      ['a negation', () => ({ name: { not: written({ text: "'zz' or 1 = 1" }) } }), []],
-      ['a JSON path', () => ({ 'data.k': written({ text: "'zz' or 1 = 1" }) }), [1, 4, 5]],
-      ['another key', () => ({ id: 4, name: either() }), [4]],
-      ['a key outside the scope', () => ({ id: 2, name: either() }), []],
+      [
+        'a negation',
+        () => {
+          return { name: { not: written({ text: "'zz' or 1 = 1" }) } };
+        },
+        [],
+      ],
+      [
+        'a JSON path',
+        () => {
+          return { 'data.k': written({ text: "'zz' or 1 = 1" }) };
+        },
+        [1, 4, 5],
+      ],
+      [
+        'another key',
+        () => {
+          return { id: 4, name: either() };
+        },
+        [4],
+      ],
+      [
+        'a key outside the scope',
+        () => {
+          return { id: 2, name: either() };
+        },
+        [],
+      ],
     ];
 
     for (const [title, where, expected] of reads) {
@@ -117,8 +181,14 @@ export const defineWhereGroupingCases = ({ context }: { context: () => IWhereGro
       const before = await context().deletedAt({ id: 3 });
       await context().items.deleteBy({ where: { name: either() } });
       const result4 = await context().stored();
-      const kept = result4.filter(([, , isDeleted]) => !isDeleted);
-      expect(kept.map(([id]) => id)).toEqual([2]);
+      const kept = result4.filter(([, , isDeleted]) => {
+        return !isDeleted;
+      });
+      expect(
+        kept.map(([id]) => {
+          return id;
+        }),
+      ).toEqual([2]);
       const result5 = await context().deletedAt({ id: 3 });
       expect(result5).toEqual(before);
     });
@@ -150,21 +220,33 @@ export const defineWhereGroupingCases = ({ context }: { context: () => IWhereGro
     test('deleteBy beside the scope alone', async () => {
       await context().scoped.deleteBy({ where: { name: either() } });
       const result8 = await context().stored();
-      expect(result8.map(([id]) => id)).toEqual([2]);
+      expect(
+        result8.map(([id]) => {
+          return id;
+        }),
+      ).toEqual([2]);
     });
 
     test('a hard delete', async () => {
       const options = { shouldHardDelete: true };
       await context().items.deleteBy({ where: { name: either() }, options });
       const result9 = await context().stored();
-      expect(result9.map(([id]) => id)).toEqual([2, 3]);
+      expect(
+        result9.map(([id]) => {
+          return id;
+        }),
+      ).toEqual([2, 3]);
     });
 
     test('a hard delete through the default filter', async () => {
       const options = { force: false };
       await context().defaulted.deleteBy({ where: { id: 3, name: either() }, options });
       const result10 = await context().stored();
-      expect(result10.map(([id]) => id)).toEqual([1, 2, 3, 4, 5]);
+      expect(
+        result10.map(([id]) => {
+          return id;
+        }),
+      ).toEqual([1, 2, 3, 4, 5]);
     });
   });
 };

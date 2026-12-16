@@ -201,7 +201,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         filter: { where: { score: { gte: 20 } }, order: ['score DESC'] },
       });
 
-      expect(rows.map((row) => row.name)).toEqual(['gamma', 'beta']);
+      expect(
+        rows.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['gamma', 'beta']);
     });
 
     /**
@@ -261,7 +265,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         },
       });
 
-      expect(rows.map((row) => row.name)).toEqual(['alpha', 'gamma']);
+      expect(
+        rows.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['alpha', 'gamma']);
     });
 
     test('count() honours its where', async () => {
@@ -336,7 +344,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
 
       // `gamma` satisfies the caller's where and fails the
       // scope; a merge that lost the default would return it.
-      expect(rows.map((row) => row.name)).toEqual(['alpha', 'beta']);
+      expect(
+        rows.map((row) => {
+          return row.name;
+        }),
+      ).toEqual(['alpha', 'beta']);
     });
 
     test('the defaultFilter also scopes findById() and count()', async () => {
@@ -419,11 +431,12 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         const transaction = await harness.beginTransaction();
 
         try {
-          const execution = () =>
-            repository.find<IConformanceRow>({
+          const execution = () => {
+            return repository.find<IConformanceRow>({
               filter: { where: { tenant: 'acme' } },
               options: { transaction, lock: { strength: LockStrengths.UPDATE } },
             });
+          };
 
           if (!capabilities.rowLocking) {
             const result = await captureRejection(execution);
@@ -445,8 +458,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         ? 'the regexp operator matches'
         : 'the regexp operator throws NotSupported',
       async () => {
-        const execution = () =>
-          repository.find<IConformanceRow>({ filter: { where: { name: { regexp: '^al' } } } });
+        const execution = () => {
+          return repository.find<IConformanceRow>({
+            filter: { where: { name: { regexp: '^al' } } },
+          });
+        };
 
         if (!capabilities.regexp) {
           const result = await captureRejection(execution);
@@ -456,7 +472,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         }
 
         const result2 = await execution();
-        expect(result2.map((row) => row.name)).toEqual(['alpha']);
+        expect(
+          result2.map((row) => {
+            return row.name;
+          }),
+        ).toEqual(['alpha']);
       },
     );
 
@@ -478,8 +498,16 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
           filter: { where: { name: { nlike: 'alpha' } } },
         });
 
-        const matchedNames = matched.map((row) => row.name).sort();
-        const rejectedNames = rejected.map((row) => row.name).sort();
+        const matchedNames = matched
+          .map((row) => {
+            return row.name;
+          })
+          .sort();
+        const rejectedNames = rejected
+          .map((row) => {
+            return row.name;
+          })
+          .sort();
 
         if (capabilities.caseInsensitiveLike) {
           // `nlike` is the dangerous half: it silently
@@ -497,13 +525,15 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
 
     // Without an id tiebreaker PGlite read 60 rows here but only 52 distinct.
     test('paging over a tied order returns every row exactly once', async () => {
-      const tied = Array.from({ length: 57 }, (_, index) => ({
-        name: `tied-${index}`,
-        tenant: 'acme',
-        score: (index % 5) * 10,
-        secret: 'x',
-        tags: [],
-      }));
+      const tied = Array.from({ length: 57 }, (_, index) => {
+        return {
+          name: `tied-${index}`,
+          tenant: 'acme',
+          score: (index % 5) * 10,
+          secret: 'x',
+          tags: [],
+        };
+      });
       await repository.createAll<IConformanceRow>({ data: tied });
 
       const pageSize = 7;
@@ -514,7 +544,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         const page = await repository.find<IConformanceRow>({
           filter: { order: ['score ASC'], skip, limit: pageSize },
         });
-        seen.push(...page.map((row) => row.id));
+        seen.push(
+          ...page.map((row) => {
+            return row.id;
+          }),
+        );
       }
 
       expect(seen).toHaveLength(total);
@@ -537,8 +571,12 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
           filter: { order: ['score DESC'] },
         });
 
-        const ascendingIndex = ascending.findIndex((row) => row.name === 'nulled');
-        const descendingIndex = descending.findIndex((row) => row.name === 'nulled');
+        const ascendingIndex = ascending.findIndex((row) => {
+          return row.name === 'nulled';
+        });
+        const descendingIndex = descending.findIndex((row) => {
+          return row.name === 'nulled';
+        });
 
         expect(ascending).toHaveLength(4);
         expect(descending).toHaveLength(4);
@@ -560,10 +598,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         ? 'the contains operator matches array membership'
         : 'the contains operator throws NotSupported',
       async () => {
-        const execution = () =>
-          repository.find<IConformanceRow>({
+        const execution = () => {
+          return repository.find<IConformanceRow>({
             filter: { where: { tags: { contains: ['y'] } }, order: ['name ASC'] },
           });
+        };
 
         if (!capabilities.arrayOperators) {
           const result = await captureRejection(execution);
@@ -573,7 +612,11 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         }
 
         const result2 = await execution();
-        expect(result2.map((row) => row.name)).toEqual(['alpha', 'beta']);
+        expect(
+          result2.map((row) => {
+            return row.name;
+          }),
+        ).toEqual(['alpha', 'beta']);
       },
     );
 
@@ -674,7 +717,9 @@ export const runRepositoryConformance = <TTransaction extends ITransaction>(opts
         ? 'a JSON-path update on a scalar root raises'
         : 'a JSON-path update on a scalar root leaves the value unchanged',
       async () => {
-        const execution = () => updateMetadata({ metadata: 5, data: { 'metadata.a': 1 } });
+        const execution = () => {
+          return updateMetadata({ metadata: 5, data: { 'metadata.a': 1 } });
+        };
 
         // The engine's own message rides on `cause`; the driver wraps it in "Failed query: ...".
         if (capabilities.jsonPathRaisesOnScalarRoot) {

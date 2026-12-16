@@ -24,7 +24,9 @@ const TABLE_NAME = 'json_parity_fixture';
 const sqliteDialect = new SQLiteSyncDialect();
 const dialect = new SqliteQueryDialect();
 
-const compile = (expression: SQL) => sqliteDialect.sqlToQuery(expression);
+const compile = (expression: SQL) => {
+  return sqliteDialect.sqlToQuery(expression);
+};
 
 const toWhere = (where: TWhere) => {
   const condition = dialect.toWhere({ tableName: TABLE_NAME, schema: table, where });
@@ -36,28 +38,36 @@ const toWhere = (where: TWhere) => {
   return compile(condition);
 };
 
-const isInValue = (value: unknown): value is InValue =>
-  value === null ||
-  ['string', 'number', 'bigint', 'boolean'].includes(typeof value) ||
-  value instanceof ArrayBuffer ||
-  value instanceof Uint8Array ||
-  value instanceof Date;
+const isInValue = (value: unknown): value is InValue => {
+  return (
+    value === null ||
+    ['string', 'number', 'bigint', 'boolean'].includes(typeof value) ||
+    value instanceof ArrayBuffer ||
+    value instanceof Uint8Array ||
+    value instanceof Date
+  );
+};
 
 /** The bound parameters of a compiled query, as the arguments libsql takes. */
-const toArgs = (params: unknown[]): InValue[] =>
-  params.map((param) => {
+const toArgs = (params: unknown[]): InValue[] => {
+  return params.map((param) => {
     if (!isInValue(param)) {
       throw new Error(`[toArgs] A bound parameter libsql cannot take: ${typeof param}`);
     }
 
     return param;
   });
+};
 
-const toOrderBy = (order: string[]) =>
-  dialect.toOrderBy({ tableName: TABLE_NAME, schema: table, order }).map((entry) => compile(entry));
+const toOrderBy = (order: string[]) => {
+  return dialect.toOrderBy({ tableName: TABLE_NAME, schema: table, order }).map((entry) => {
+    return compile(entry);
+  });
+};
 
-const transform = (data: Record<string, unknown>) =>
-  dialect.transformUpdate({ tableName: TABLE_NAME, schema: table, data });
+const transform = (data: Record<string, unknown>) => {
+  return dialect.transformUpdate({ tableName: TABLE_NAME, schema: table, data });
+};
 
 let client: Client;
 
@@ -79,7 +89,9 @@ const selectMatchingIds = async (where: TWhere): Promise<number[]> => {
     args: toArgs(query.params),
   });
 
-  return result.rows.map((row) => Number(row.id));
+  return result.rows.map((row) => {
+    return Number(row.id);
+  });
 };
 
 const applyUpdate = async (opts: { document: string; data: Record<string, unknown> }) => {
@@ -156,7 +168,9 @@ describe('SqliteFilterBuilder - a numeric JSON path component addresses BOTH rea
   });
 
   test('a path whose numeric components would explode the candidate set is refused', () => {
-    expect(() => toWhere({ 'metadata.a.0.1.2.3.4': 1 })).toThrow('Ambiguous JSON path components');
+    expect(() => {
+      return toWhere({ 'metadata.a.0.1.2.3.4': 1 });
+    }).toThrow('Ambiguous JSON path components');
   });
 });
 
@@ -224,23 +238,31 @@ describe('SQLite refuses a blob-mode json column instead of compiling it', () =>
   });
 
   test('a where on a blob-mode json column is refused', () => {
-    expect(() => toWhere({ 'payload.tier': 'gold' })).toThrow(
+    expect(() => {
+      return toWhere({ 'payload.tier': 'gold' });
+    }).toThrow(
       `[SqliteFilterBuilder][buildJsonWhereCondition] Table: ${TABLE_NAME} | Column 'payload_blob' is a blob-mode JSON column`,
     );
   });
 
   test('an order by on a blob-mode json column is refused', () => {
-    expect(() => toOrderBy(['payload.tier ASC'])).toThrow('is a blob-mode JSON column');
+    expect(() => {
+      return toOrderBy(['payload.tier ASC']);
+    }).toThrow('is a blob-mode JSON column');
   });
 
   test('an update through a blob-mode json column is refused', () => {
-    expect(() => transform({ 'payload.tier': 'gold' })).toThrow(
+    expect(() => {
+      return transform({ 'payload.tier': 'gold' });
+    }).toThrow(
       `[SqliteUpdateBuilder][transform] Table: ${TABLE_NAME} | Column 'payload_blob' is a blob-mode JSON column`,
     );
   });
 
   test('the refusal names the column mode that does work', () => {
-    expect(() => toWhere({ 'payload.tier': 'gold' })).toThrow(`text(name, { mode: 'json' })`);
+    expect(() => {
+      return toWhere({ 'payload.tier': 'gold' });
+    }).toThrow(`text(name, { mode: 'json' })`);
   });
 
   test('a text-mode json column is untouched by the refusal', () => {

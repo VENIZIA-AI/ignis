@@ -15,13 +15,14 @@ class FailingGetIndexClient extends FakeMeilisearchClient {
   }
 }
 
-const engineError = (opts: { status: number; code: string; message: string }) =>
-  new MeilisearchApiError(new Response(null, { status: opts.status }), {
+const engineError = (opts: { status: number; code: string; message: string }) => {
+  return new MeilisearchApiError(new Response(null, { status: opts.status }), {
     message: opts.message,
     code: opts.code,
     type: 'invalid_request',
     link: '',
   });
+};
 
 const createDocumentFailing = (opts: { failure: unknown }) => {
   const connector = new MeilisearchConnector({
@@ -31,9 +32,9 @@ const createDocumentFailing = (opts: { failure: unknown }) => {
     client: new FailingGetIndexClient(opts.failure),
   });
 
-  return captureRejection(() =>
-    connector.document.create({ collection: 'articles', document: { id: '1' } }),
-  ) as Promise<{ statusCode?: number; message: string; normalized?: { code?: string } }>;
+  return captureRejection(() => {
+    return connector.document.create({ collection: 'articles', document: { id: '1' } });
+  }) as Promise<{ statusCode?: number; message: string; normalized?: { code?: string } }>;
 };
 
 describe("MeilisearchConnector: an engine 4xx is the caller's mistake, not an outage", () => {

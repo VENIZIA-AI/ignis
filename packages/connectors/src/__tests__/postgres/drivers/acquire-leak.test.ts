@@ -8,11 +8,19 @@ const buildFakePool = () => {
 
   const pool = {
     totalCount: 0,
-    connect: async () => ({
-      query: async () => ({ rows: [], rowCount: 0 }),
-      release: (error?: unknown) => released.push(error ?? 'clean'),
-    }),
-    end: async () => undefined,
+    connect: async () => {
+      return {
+        query: async () => {
+          return { rows: [], rowCount: 0 };
+        },
+        release: (error?: unknown) => {
+          return released.push(error ?? 'clean');
+        },
+      };
+    },
+    end: async () => {
+      return undefined;
+    },
   };
 
   if (!isPool(pool)) {

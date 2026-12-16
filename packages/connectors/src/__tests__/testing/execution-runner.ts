@@ -2,10 +2,18 @@
 export const useExecutionRunner = (opts: { isInstalled: boolean }) => {
   globalThis.ignisExecutionRunner = opts.isInstalled
     ? {
-        read: () => undefined,
-        capture: () => ({ values: {} }),
-        run: (options) => options.task(),
-        runFrame: (options) => options.task(),
+        read: () => {
+          return undefined;
+        },
+        capture: () => {
+          return { values: {} };
+        },
+        run: (options) => {
+          return options.task();
+        },
+        runFrame: (options) => {
+          return options.task();
+        },
       }
     : undefined;
 };

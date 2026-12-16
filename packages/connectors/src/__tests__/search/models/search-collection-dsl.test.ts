@@ -135,24 +135,28 @@ describe('search-collection DSL', () => {
         fields: [field.string('note', { optional: true, nullable: true })],
       });
 
-      expect(collection.fields.find((item) => item.name === 'note')).toEqual({
+      expect(
+        collection.fields.find((item) => {
+          return item.name === 'note';
+        }),
+      ).toEqual({
         name: 'note',
         type: 'string',
         optional: true,
         nullable: true,
       });
-      expect(() =>
-        SearchCollectionFactory.define({
+      expect(() => {
+        return SearchCollectionFactory.define({
           name: 'products',
           fields: [field.string('note', { nullable: true })],
-        }),
-      ).toThrow(/nullable.*optional/);
-      expect(() =>
-        SearchCollectionFactory.define({
+        });
+      }).toThrow(/nullable.*optional/);
+      expect(() => {
+        return SearchCollectionFactory.define({
           name: 'products',
           fields: [field.string('note', { optional: false, nullable: true })],
-        }),
-      ).toThrow(/note/);
+        });
+      }).toThrow(/note/);
     });
 
     test('keeps an explicit id field as-is', () => {
@@ -166,52 +170,53 @@ describe('search-collection DSL', () => {
     });
 
     test('throws when name is empty', () => {
-      expect(() =>
-        SearchCollectionFactory.define({ name: '', fields: [field.string('title')] }),
-      ).toThrow(/\[defineSearchCollection\]/);
+      expect(() => {
+        return SearchCollectionFactory.define({ name: '', fields: [field.string('title')] });
+      }).toThrow(/\[defineSearchCollection\]/);
     });
 
     test('throws when there are no fields', () => {
-      expect(() => SearchCollectionFactory.define({ name: 'products', fields: [] })).toThrow(
-        /\[defineSearchCollection\]/,
-      );
+      expect(() => {
+        return SearchCollectionFactory.define({ name: 'products', fields: [] });
+      }).toThrow(/\[defineSearchCollection\]/);
     });
 
     test('throws on duplicate field names', () => {
-      expect(() =>
-        SearchCollectionFactory.define({
+      expect(() => {
+        return SearchCollectionFactory.define({
           name: 'products',
           fields: [field.string('title'), field.string('title')],
-        }),
-      ).toThrow(/\[defineSearchCollection\]/);
+        });
+      }).toThrow(/\[defineSearchCollection\]/);
     });
 
     test('throws when id field is not of type string', () => {
-      expect(() =>
-        SearchCollectionFactory.define({
+      expect(() => {
+        return SearchCollectionFactory.define({
           name: 'products',
           fields: [field.number('id'), field.string('title')],
-        }),
-      ).toThrow(/\[defineSearchCollection\]/);
+        });
+      }).toThrow(/\[defineSearchCollection\]/);
     });
 
     test('throws when defaultSort references an unknown field', () => {
-      expect(() =>
-        SearchCollectionFactory.define({
+      expect(() => {
+        return SearchCollectionFactory.define({
           name: 'products',
           fields: [field.string('title')],
           defaultSort: 'unknown',
-        }),
-      ).toThrow(/\[defineSearchCollection\]/);
+        });
+      }).toThrow(/\[defineSearchCollection\]/);
     });
 
     test('throws when defaultQueryBy references an unknown field, naming collection and field', () => {
-      const build = () =>
-        SearchCollectionFactory.define({
+      const build = () => {
+        return SearchCollectionFactory.define({
           name: 'products',
           fields: [field.string('title')],
           defaultQueryBy: ['title', 'headline'],
         });
+      };
 
       expect(build).toThrow(/products/);
       expect(build).toThrow(/headline/);
@@ -225,12 +230,13 @@ describe('search-collection DSL', () => {
      * "default_sorting_field must be numeric" is.
      */
     test('throws when defaultQueryBy names a non-text field', () => {
-      const build = () =>
-        SearchCollectionFactory.define({
+      const build = () => {
+        return SearchCollectionFactory.define({
           name: 'products',
           fields: [field.string('title'), field.number('price')],
           defaultQueryBy: ['title', 'price'],
         });
+      };
 
       expect(build).toThrow(/price/);
       expect(build).toThrow(/number/);
@@ -426,13 +432,13 @@ describe('search-collection DSL', () => {
     });
 
     test('throws for an invalid schema type', () => {
-      expect(() =>
-        SearchCollectionFactory.deriveDocumentSchema({
+      expect(() => {
+        return SearchCollectionFactory.deriveDocumentSchema({
           definition,
           // @ts-expect-error - intentionally invalid to exercise the default branch
           type: 'bogus',
-        }),
-      ).toThrow(/\[deriveSearchDocumentSchema\]/);
+        });
+      }).toThrow(/\[deriveSearchDocumentSchema\]/);
     });
   });
 });

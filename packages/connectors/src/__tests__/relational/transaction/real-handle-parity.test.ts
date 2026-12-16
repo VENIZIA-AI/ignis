@@ -46,12 +46,16 @@ afterAll(async () => {
 
 runTransactionParity({
   subject: 'real handle, postgres (PGlite)',
-  probe: () => buildRealHandleProbe({ dataSource: postgresDataSource }),
+  probe: () => {
+    return buildRealHandleProbe({ dataSource: postgresDataSource });
+  },
 });
 
 runTransactionParity({
   subject: 'real handle, sqlite (libsql :memory:)',
-  probe: () => buildRealHandleProbe({ dataSource: sqliteDataSource }),
+  probe: () => {
+    return buildRealHandleProbe({ dataSource: sqliteDataSource });
+  },
 });
 
 /** Connection-level rules only a real handle has: which statement ran, and how it was released. */
@@ -59,12 +63,16 @@ const ENGINES = [
   {
     engine: 'postgres (PGlite)',
     begin: 'BEGIN TRANSACTION ISOLATION LEVEL READ COMMITTED',
-    dataSource: () => postgresDataSource,
+    dataSource: () => {
+      return postgresDataSource;
+    },
   },
   {
     engine: 'sqlite (libsql :memory:)',
     begin: 'BEGIN IMMEDIATE',
-    dataSource: () => sqliteDataSource,
+    dataSource: () => {
+      return sqliteDataSource;
+    },
   },
 ];
 

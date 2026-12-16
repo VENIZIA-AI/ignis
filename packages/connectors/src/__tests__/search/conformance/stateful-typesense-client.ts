@@ -86,12 +86,16 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
     const rows = [...this.requireCollection(opts.name).documents.values()];
 
     return opts.filter
-      ? rows.filter((document) => matchesFilter({ document, filter: opts.filter! }))
+      ? rows.filter((document) => {
+          return matchesFilter({ document, filter: opts.filter! });
+        })
       : rows;
   }
 
   readonly health = {
-    retrieve: async () => ({ ok: true }),
+    retrieve: async () => {
+      return { ok: true };
+    },
   };
 
   /**
@@ -128,7 +132,9 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
           return {
             found: rows.length,
             ['out_of']: rows.length,
-            hits: window.map((document) => ({ document })),
+            hits: window.map((document) => {
+              return { document };
+            }),
           };
         }),
       };
@@ -139,10 +145,18 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
   aliases(aliasName: string): { retrieve(): Promise<unknown> };
   aliases(aliasName?: string): unknown {
     if (aliasName === undefined) {
-      return { upsert: async () => ({}) };
+      return {
+        upsert: async () => {
+          return {};
+        },
+      };
     }
 
-    return { retrieve: async () => ({ name: aliasName, ['collection_name']: aliasName }) };
+    return {
+      retrieve: async () => {
+        return { name: aliasName, ['collection_name']: aliasName };
+      },
+    };
   }
 
   synonymSets(): { retrieve(): Promise<unknown> };
@@ -153,13 +167,23 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
   };
   synonymSets(synonymSetName?: string): unknown {
     if (synonymSetName === undefined) {
-      return { retrieve: async () => [] };
+      return {
+        retrieve: async () => {
+          return [];
+        },
+      };
     }
 
     return {
-      upsert: async () => ({}),
-      retrieve: async () => ({ name: synonymSetName, items: [] }),
-      delete: async () => ({}),
+      upsert: async () => {
+        return {};
+      },
+      retrieve: async () => {
+        return { name: synonymSetName, items: [] };
+      },
+      delete: async () => {
+        return {};
+      },
     };
   }
 
@@ -177,8 +201,11 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
 
           return toFakeSchema(schema);
         },
-        retrieve: async () =>
-          [...this.store.values()].map((item) => toFakeSchema({ name: item.name, fields: [] })),
+        retrieve: async () => {
+          return [...this.store.values()].map((item) => {
+            return toFakeSchema({ name: item.name, fields: [] });
+          });
+        },
       };
     }
 
@@ -253,7 +280,9 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
           collection.documents.set(String(row['id']), { ...row });
         }
 
-        return documents.map((): TImportResponse => ({ success: true }));
+        return documents.map((): TImportResponse => {
+          return { success: true };
+        });
       },
 
       async search(searchParameters: unknown) {
@@ -265,57 +294,67 @@ export class StatefulFakeTypesenseClient implements ITypesenseClientLike {
         return {
           found: rows.length,
           ['out_of']: rows.length,
-          hits: perPage === 0 ? [] : rows.map((document) => ({ document })),
+          hits:
+            perPage === 0
+              ? []
+              : rows.map((document) => {
+                  return { document };
+                }),
         };
       },
 
       async export() {
         return self
           .select({ name })
-          .map((row) => JSON.stringify(row))
+          .map((row) => {
+            return JSON.stringify(row);
+          })
           .join('\n');
       },
     };
 
-    const documentApi = (documentId: string) => ({
-      async retrieve() {
-        const document = self.requireCollection(name).documents.get(documentId);
+    const documentApi = (documentId: string) => {
+      return {
+        async retrieve() {
+          const document = self.requireCollection(name).documents.get(documentId);
 
-        if (!document) {
-          throw notFoundError(`Document \`${documentId}\` not found.`);
-        }
+          if (!document) {
+            throw notFoundError(`Document \`${documentId}\` not found.`);
+          }
 
-        return document;
-      },
+          return document;
+        },
 
-      async update(partialDocument: unknown) {
-        const collection = self.requireCollection(name);
-        const existing = collection.documents.get(documentId);
+        async update(partialDocument: unknown) {
+          const collection = self.requireCollection(name);
+          const existing = collection.documents.get(documentId);
 
-        if (!existing) {
-          throw notFoundError(`Document \`${documentId}\` not found.`);
-        }
+          if (!existing) {
+            throw notFoundError(`Document \`${documentId}\` not found.`);
+          }
 
-        const merged = { ...existing, ...(partialDocument as Record<string, unknown>) };
-        collection.documents.set(documentId, merged);
+          const merged = { ...existing, ...(partialDocument as Record<string, unknown>) };
+          collection.documents.set(documentId, merged);
 
-        return merged;
-      },
+          return merged;
+        },
 
-      async delete() {
-        const collection = self.requireCollection(name);
+        async delete() {
+          const collection = self.requireCollection(name);
 
-        if (!collection.documents.delete(documentId)) {
-          throw notFoundError(`Document \`${documentId}\` not found.`);
-        }
+          if (!collection.documents.delete(documentId)) {
+            throw notFoundError(`Document \`${documentId}\` not found.`);
+          }
 
-        return {};
-      },
-    });
+          return {};
+        },
+      };
+    };
 
     return {
-      documents: ((documentId?: string) =>
-        documentId === undefined ? documentsApi : documentApi(documentId)) as never,
+      documents: ((documentId?: string) => {
+        return documentId === undefined ? documentsApi : documentApi(documentId);
+      }) as never,
 
       async retrieve() {
         return toFakeSchema({ name: self.requireCollection(name).name, fields: [] });

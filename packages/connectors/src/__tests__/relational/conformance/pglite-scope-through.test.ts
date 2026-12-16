@@ -42,7 +42,9 @@ const variantTable = pgTable(VARIANT_TABLE, {
   id: serial('id').primaryKey(),
   productId: integer('product_id')
     .notNull()
-    .references((): AnyPgColumn => productTable.id),
+    .references((): AnyPgColumn => {
+      return productTable.id;
+    }),
   /** A stale copy of the tenant, deliberately wrong: the scope must never read it. */
   merchantId: text('merchant_id'),
   name: text('name').notNull(),
@@ -52,7 +54,9 @@ const optionTable = pgTable(OPTION_TABLE, {
   id: serial('id').primaryKey(),
   variantId: integer('variant_id')
     .notNull()
-    .references((): AnyPgColumn => variantTable.id),
+    .references((): AnyPgColumn => {
+      return variantTable.id;
+    }),
   name: text('name').notNull(),
 });
 
@@ -62,7 +66,9 @@ let operations: TScopeOperation[] = [];
 
 const ProductBase = ModelFactory.defineEntity({
   table: productTable,
-  relations: () => ({ variants: many(variantTable, { relationName: 'product' }) }),
+  relations: () => {
+    return { variants: many(variantTable, { relationName: 'product' }) };
+  },
 });
 
 @model({
@@ -86,10 +92,12 @@ class Product extends ProductBase {}
 
 const VariantBase = ModelFactory.defineEntity({
   table: variantTable,
-  relations: () => ({
-    product: one(productTable),
-    options: many(optionTable, { relationName: 'variant' }),
-  }),
+  relations: () => {
+    return {
+      product: one(productTable),
+      options: many(optionTable, { relationName: 'variant' }),
+    };
+  },
 });
 
 @model({
@@ -103,7 +111,9 @@ class Variant extends VariantBase {}
 
 const OptionBase = ModelFactory.defineEntity({
   table: optionTable,
-  relations: () => ({ variant: one(variantTable) }),
+  relations: () => {
+    return { variant: one(variantTable) };
+  },
 });
 
 @model({
@@ -221,7 +231,13 @@ const scopeSubquery = (scope: unknown) => {
   return inSql.getSQL();
 };
 
-const names = (rows: Array<{ name: string }>): string[] => rows.map((row) => row.name).sort();
+const names = (rows: Array<{ name: string }>): string[] => {
+  return rows
+    .map((row) => {
+      return row.name;
+    })
+    .sort();
+};
 
 describe('a child is scoped by its parent', () => {
   test('find, findOne, findById and count see only the caller merchant', async () => {
@@ -302,7 +318,11 @@ describe('a child is scoped by its parent', () => {
     });
 
     expect(
-      scoped.map((row) => relatedOf({ row, relation: 'options' }).map((option) => option.name)),
+      scoped.map((row) => {
+        return relatedOf({ row, relation: 'options' }).map((option) => {
+          return option.name;
+        });
+      }),
     ).toEqual([['o1'], ['o2']]);
   });
 });
@@ -357,10 +377,11 @@ describe('what the scope is built from', () => {
       filter: { include: [{ relation: 'variants' }], order: ['id asc'] },
     });
 
-    expect(listed.map((row) => names(relatedOf({ row, relation: 'variants' })))).toEqual([
-      ['v1'],
-      ['v2'],
-    ]);
+    expect(
+      listed.map((row) => {
+        return names(relatedOf({ row, relation: 'variants' }));
+      }),
+    ).toEqual([['v1'], ['v2']]);
   });
 });
 
@@ -380,7 +401,9 @@ const variantNames = async (): Promise<string[]> => {
     'SELECT name FROM through_variant ORDER BY id',
   );
 
-  return rows.map((row) => row.name);
+  return rows.map((row) => {
+    return row.name;
+  });
 };
 
 describe('a write to a through model must name a parent the caller may reach', () => {
@@ -392,8 +415,12 @@ describe('a write to a through model must name a parent the caller may reach', (
   });
 
   test('a foreign parent and a missing parent are refused with the same message', async () => {
-    const foreign = await refusal(() => variants.create({ data: { productId: 3, name: 'x' } }));
-    const missing = await refusal(() => variants.create({ data: { productId: 999, name: 'x' } }));
+    const foreign = await refusal(() => {
+      return variants.create({ data: { productId: 3, name: 'x' } });
+    });
+    const missing = await refusal(() => {
+      return variants.create({ data: { productId: 999, name: 'x' } });
+    });
 
     expect(foreign).toContain('write refused by the access scope');
     expect(missing).toBe(foreign);
@@ -402,14 +429,14 @@ describe('a write to a through model must name a parent the caller may reach', (
   });
 
   test('a batch with one foreign parent writes nothing', async () => {
-    const message = await refusal(() =>
-      variants.createAll({
+    const message = await refusal(() => {
+      return variants.createAll({
         data: [
           { productId: 1, name: 'a' },
           { productId: 3, name: 'b' },
         ],
-      }),
-    );
+      });
+    });
 
     expect(message).toContain('write refused by the access scope');
     const afterBatch = await variantNames();
@@ -417,13 +444,17 @@ describe('a write to a through model must name a parent the caller may reach', (
   });
 
   test('a null or absent foreign key is refused like a foreign parent', async () => {
-    const foreign = await refusal(() => variants.create({ data: { productId: 3, name: 'x' } }));
-    // @ts-expect-error `productId` is required; a caller that leaves it out must be refused
-    const absent = await refusal(() => variants.create({ data: { name: 'x' } }));
-    const empty = await refusal(() =>
+    const foreign = await refusal(() => {
+      return variants.create({ data: { productId: 3, name: 'x' } });
+    });
+    const absent = await refusal(() => {
+      // @ts-expect-error `productId` is required; a caller that leaves it out must be refused
+      return variants.create({ data: { name: 'x' } });
+    });
+    const empty = await refusal(() => {
       // @ts-expect-error `productId` is not nullable; a caller that sends null must be refused
-      variants.create({ data: { productId: null, name: 'x' } }),
-    );
+      return variants.create({ data: { productId: null, name: 'x' } });
+    });
 
     expect(absent).toBe(foreign);
     expect(empty).toBe(foreign);
@@ -441,11 +472,13 @@ describe('a write to a through model must name a parent the caller may reach', (
   });
 
   test('an update that moves a row to a foreign parent is refused; to an in-scope parent it works', async () => {
-    const toForeign = await refusal(() => variants.updateById({ id: 1, data: { productId: 3 } }));
-    const toNull = await refusal(() =>
+    const toForeign = await refusal(() => {
+      return variants.updateById({ id: 1, data: { productId: 3 } });
+    });
+    const toNull = await refusal(() => {
       // @ts-expect-error `productId` is not nullable; a caller that sends null must be refused
-      variants.updateById({ id: 1, data: { productId: null } }),
-    );
+      return variants.updateById({ id: 1, data: { productId: null } });
+    });
 
     expect(toForeign).toContain('write refused by the access scope');
     expect(toNull).toBe(toForeign);
@@ -468,7 +501,9 @@ describe('a write to a through model must name a parent the caller may reach', (
 
   test('two hops: an option is created under a variant of the caller, not of another merchant', async () => {
     await options.create({ data: { variantId: 1, name: 'o-new' } });
-    const foreign = await refusal(() => options.create({ data: { variantId: 3, name: 'x' } }));
+    const foreign = await refusal(() => {
+      return options.create({ data: { variantId: 3, name: 'x' } });
+    });
 
     expect(foreign).toContain('write refused by the access scope');
   });
@@ -486,7 +521,9 @@ describe('a write to a through model must name a parent the caller may reach', (
   test('an UNRESTRICTED parent still refuses a parent that does not exist', async () => {
     merchant = ScopeFilters.UNRESTRICTED;
     await variants.create({ data: { productId: 3, name: 'admin' } });
-    const missing = await refusal(() => variants.create({ data: { productId: 999, name: 'x' } }));
+    const missing = await refusal(() => {
+      return variants.create({ data: { productId: 999, name: 'x' } });
+    });
 
     const afterAdminCreate = await variantNames();
     expect(afterAdminCreate).toContain('admin');
@@ -496,7 +533,9 @@ describe('a write to a through model must name a parent the caller may reach', (
   test('a parent that resolves no scope refuses the write', async () => {
     merchant = null;
 
-    const message = await refusal(() => variants.create({ data: { productId: 1, name: 'x' } }));
+    const message = await refusal(() => {
+      return variants.create({ data: { productId: 1, name: 'x' } });
+    });
 
     expect(message).toContain('write refused by the access scope');
   });
@@ -531,7 +570,11 @@ describe('a write to a through model must name a parent the caller may reach', (
 
     await variants.create({ data: { productId: 1, name: 'locked' } });
 
-    expect(select.mock.calls.some(([opts]) => opts.lock?.strength === 'share')).toBe(true);
+    expect(
+      select.mock.calls.some(([opts]) => {
+        return opts.lock?.strength === 'share';
+      }),
+    ).toBe(true);
     select.mockRestore();
   });
 });
@@ -565,18 +608,22 @@ describe('upsert on a through model', () => {
   };
 
   test("a variant of another merchant's product is not overwritten by upserting on its id", async () => {
-    await expectDenied(() => variants.upsert({ data: { id: 3, productId: 1, name: 'stolen' } }));
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 3, productId: 1, name: 'stolen' } });
+    });
   });
 
   test("a new variant under another merchant's product is refused, and nothing is written", async () => {
     // The update branch writes no parent key, so only the CREATE guard can refuse the new row.
-    await expectDenied(() =>
-      variants.upsert({ data: { id: 99, productId: 3, name: 'new' }, update: ['name'] }),
-    );
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 99, productId: 3, name: 'new' }, update: ['name'] });
+    });
   });
 
   test("my variant cannot be moved under another merchant's product", async () => {
-    await expectDenied(() => variants.upsert({ data: { id: 1, productId: 3, name: 'moved' } }));
+    await expectDenied(() => {
+      return variants.upsert({ data: { id: 1, productId: 3, name: 'moved' } });
+    });
   });
 
   test('a variant of my own product is updated through its id, in one owned transaction', async () => {

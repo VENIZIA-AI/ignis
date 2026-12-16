@@ -26,12 +26,13 @@ const stubFetch = (spec: { body?: unknown; status?: number }) => {
 
 type TRow = { id: string; name: string };
 
-const build = (opts?: { paths?: { search?: string } }) =>
-  new HttpRepository<TRow>({
+const build = (opts?: { paths?: { search?: string } }) => {
+  return new HttpRepository<TRow>({
     dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
     ...opts,
   });
+};
 
 const ANSWER = {
   found: 7,

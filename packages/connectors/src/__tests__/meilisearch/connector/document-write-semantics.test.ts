@@ -46,9 +46,9 @@ describe('MeilisearchConnector - explicit id wins over a pk-carrying patch', () 
     expect(updated.title).toBe('new');
 
     // The patch's id must NOT have spawned a second row.
-    const stray = await captureRejection(() =>
-      connector.document.get({ collection: 'articles', id: '999' }),
-    );
+    const stray = await captureRejection(() => {
+      return connector.document.get({ collection: 'articles', id: '999' });
+    });
     expect(stray).toBeDefined();
   });
 
@@ -75,9 +75,9 @@ describe('MeilisearchConnector - explicit id wins over a pk-carrying patch', () 
 
     expect(result.updatedCount).toBe(2);
 
-    const sentIds = client.updateDocumentsCalls
-      .flat()
-      .map((entry) => (entry as Record<string, unknown>)['id']);
+    const sentIds = client.updateDocumentsCalls.flat().map((entry) => {
+      return (entry as Record<string, unknown>)['id'];
+    });
     expect(sentIds.sort()).toEqual(['2', '3']);
 
     const patchedIds = ['2', '3'];
@@ -90,9 +90,9 @@ describe('MeilisearchConnector - explicit id wins over a pk-carrying patch', () 
       expect(patched.title).toBe('new');
     }
 
-    const collapsed = await captureRejection(() =>
-      connector.document.get({ collection: 'articles', id: '999' }),
-    );
+    const collapsed = await captureRejection(() => {
+      return connector.document.get({ collection: 'articles', id: '999' });
+    });
     expect(collapsed).toBeDefined();
   });
 });
@@ -104,13 +104,13 @@ describe('MeilisearchConnector - updateDocument on a missing id throws 404', () 
       schema: { uid: 'articles', primaryKey: 'id', settings: {} },
     });
 
-    const error = await captureRejection(() =>
-      connector.document.update({
+    const error = await captureRejection(() => {
+      return connector.document.update({
         collection: 'articles',
         id: 'missing',
         document: { title: 'x' },
-      }),
-    );
+      });
+    });
 
     expect((error as { statusCode?: number }).statusCode).toBe(404);
     expect((error as { normalized?: { code?: string } }).normalized?.code).toBe(
@@ -134,9 +134,9 @@ describe('MeilisearchConnector - resolvePrimaryKey failures are sanitized', () =
     const client = new GetIndexFailingClient();
     const { connector } = buildConnector({ client });
 
-    const error = await captureRejection(() =>
-      connector.document.create({ collection: 'articles', document: { id: '1' } }),
-    );
+    const error = await captureRejection(() => {
+      return connector.document.create({ collection: 'articles', document: { id: '1' } });
+    });
 
     expect((error as { statusCode?: number }).statusCode).toBe(503);
     expect((error as { normalized?: { code?: string } }).normalized?.code).toBe(
@@ -162,9 +162,9 @@ describe('MeilisearchConnector - import failure carries partial progress', () =>
       { id: '4', score: 4 },
     ];
 
-    const error = await captureRejection(() =>
-      connector.document.import({ collection: 'articles', documents, batchSize: 2 }),
-    );
+    const error = await captureRejection(() => {
+      return connector.document.import({ collection: 'articles', documents, batchSize: 2 });
+    });
 
     const details = (error as { extra?: { details?: Record<string, unknown> } }).extra?.details;
     expect(details?.['totalCount']).toBe(4);

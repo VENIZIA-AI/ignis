@@ -36,17 +36,18 @@ describe('a name is one model', () => {
       model: B,
     });
 
-    expect(() => registry.datasources.schema({ dataSource: 'GuardSource' })).toThrow(
-      "The model name 'GuardA' is held by two different tables",
-    );
+    expect(() => {
+      return registry.datasources.schema({ dataSource: 'GuardSource' });
+    }).toThrow("The model name 'GuardA' is held by two different tables");
   });
 
   test('an include refuses a datasource schema whose key is another table', () => {
     const connector = {
       _: { schema: {}, fullSchema: { ['guard_first']: second }, tableNamesMap: {} },
     };
-    const prepare = () =>
-      IncludeQuery.prepare({
+
+    const prepare = () => {
+      return IncludeQuery.prepare({
         query: {},
         schema: first,
         hidden: new Set<string>(),
@@ -55,6 +56,7 @@ describe('a name is one model', () => {
         dialect: new PostgresQueryDialect(),
         connector,
       });
+    };
 
     expect(prepare).toThrow(
       "The datasource schema key 'guard_first' is not the table of the model read",
@@ -74,7 +76,9 @@ describe('a name is one model', () => {
 
     expect(GuardA.name).toBe('GuardA');
     expect(GuardB.name).toBe('GuardB');
-    expect(() => ScopeThroughLink.entryOf({ schema: first })).toThrow(/is refused/);
+    expect(() => {
+      return ScopeThroughLink.entryOf({ schema: first });
+    }).toThrow(/is refused/);
   });
 
   test('the table can be assigned in a subclass, as AUTHORIZATION_SUBJECT can', () => {

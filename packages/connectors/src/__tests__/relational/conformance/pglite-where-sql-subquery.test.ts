@@ -73,10 +73,19 @@ let client: PGlite;
 let dataSource: WhereSqlDataSource;
 let orderRepository: TOrderRepository;
 
-const taggedWith = (label: string) =>
-  sql`SELECT ${tagTable.orderId} FROM ${tagTable} WHERE ${tagTable.label} = ${label}`;
+const taggedWith = (label: string) => {
+  return sql`SELECT ${tagTable.orderId} FROM ${tagTable} WHERE ${tagTable.label} = ${label}`;
+};
 
-const ids = (rows: Array<{ id: number }>) => rows.map((row) => row.id).sort((a, b) => a - b);
+const ids = (rows: Array<{ id: number }>) => {
+  return rows
+    .map((row) => {
+      return row.id;
+    })
+    .sort((a, b) => {
+      return a - b;
+    });
+};
 
 beforeAll(async () => {
   client = EmptyPGlite.create();
@@ -165,9 +174,9 @@ describe('Postgres - inSql and ninSql', () => {
   test('a string is refused with a 400, not run as SQL', () => {
     const builder = new PostgresFilterBuilder();
     const where: TWhere = { id: { inSql: 'SELECT 1' } };
-    expect(() =>
-      builder.toWhere({ tableName: 'WhereSqlOrder', schema: orderTable, where }),
-    ).toThrow(/inSql/);
+    expect(() => {
+      return builder.toWhere({ tableName: 'WhereSqlOrder', schema: orderTable, where });
+    }).toThrow(/inSql/);
 
     try {
       builder.toWhere({ tableName: 'WhereSqlOrder', schema: orderTable, where });

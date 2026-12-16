@@ -56,11 +56,19 @@ const normalise = (value: TScalar): string | null => {
 };
 
 const intersect = (opts: { left: TAllowed; right: TAllowed }): TAllowed => {
-  return new Map([...opts.left].filter(([key]) => opts.right.has(key)));
+  return new Map(
+    [...opts.left].filter(([key]) => {
+      return opts.right.has(key);
+    }),
+  );
 };
 
 const allowing = (values: ReadonlyArray<TScalar>): TAllowed => {
-  return new Map(values.map((value) => [normalise(value), value]));
+  return new Map(
+    values.map((value) => {
+      return [normalise(value), value];
+    }),
+  );
 };
 
 /**
@@ -201,7 +209,9 @@ export class ScopeWriteGuard {
         return `column '${key}': ${values}`;
       }
 
-      values.forEach((entry, normalised) => allowed.set(normalised, entry));
+      values.forEach((entry, normalised) => {
+        return allowed.set(normalised, entry);
+      });
     }
 
     if (column === undefined) {
@@ -390,7 +400,9 @@ export class ScopeWriteGuard {
         return { outcome: 'unverifiable' as const, reason: 'a list with a non-scalar entry' };
       }
 
-      const kept = entries.filter((entry) => entry !== null);
+      const kept = entries.filter((entry) => {
+        return entry !== null;
+      });
 
       return kept.length === 0
         ? { outcome: 'none' as const }
@@ -495,10 +507,9 @@ export class ScopeWriteGuard {
 
     if (declared) {
       // A member of a JSON column is declared by its column.
-      const undeclared = [...constraints.keys()].find(
-        (constraint) =>
-          !declared.includes(ScopeJsonKey.split({ constraint })?.column ?? constraint),
-      );
+      const undeclared = [...constraints.keys()].find((constraint) => {
+        return !declared.includes(ScopeJsonKey.split({ constraint })?.column ?? constraint);
+      });
 
       if (undeclared !== undefined) {
         throw ScopeWriteGuard.denied({
@@ -513,9 +524,9 @@ export class ScopeWriteGuard {
       settings.write?.mode === ScopeWriteGuards.ASSIGN && operation === ScopeOperations.CREATE;
     const sharedRows = settings.write?.sharedRows === true;
 
-    return rows.map((row) =>
-      ScopeWriteGuard.holdRow({ row, constraints, model, operation, isAssign, sharedRows }),
-    );
+    return rows.map((row) => {
+      return ScopeWriteGuard.holdRow({ row, constraints, model, operation, isAssign, sharedRows });
+    });
   }
 
   /**

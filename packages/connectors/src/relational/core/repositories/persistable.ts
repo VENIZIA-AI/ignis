@@ -108,8 +108,9 @@ export class PersistableRelationalRepository<
     // A `through` model checks its parents and writes in one transaction, so the lock on the checked parents lasts until the write.
     if (this.getAccessSettings()?.through && !transaction) {
       return this.runInTransaction({
-        execute: (owned) =>
-          this._create<R>({ ...opts, options: Object.assign({}, opts.options, owned) }),
+        execute: (owned) => {
+          return this._create<R>({ ...opts, options: Object.assign({}, opts.options, owned) });
+        },
       });
     }
 
@@ -237,8 +238,9 @@ export class PersistableRelationalRepository<
     // As in `_create`: a `through` model checks its parents and writes in one transaction.
     if (this.getAccessSettings()?.through && !transaction) {
       return this.runInTransaction({
-        execute: (owned) =>
-          this._upsert<R>({ ...opts, options: Object.assign({}, opts.options, owned) }),
+        execute: (owned) => {
+          return this._upsert<R>({ ...opts, options: Object.assign({}, opts.options, owned) });
+        },
       });
     }
 
@@ -268,7 +270,13 @@ export class PersistableRelationalRepository<
     });
 
     await this.guardScopedWrite({
-      rows: [Object.fromEntries(plan.updateKeys.map((property) => [property, row[property]]))],
+      rows: [
+        Object.fromEntries(
+          plan.updateKeys.map((property) => {
+            return [property, row[property]];
+          }),
+        ),
+      ],
       operation: ScopeOperations.UPDATE,
       transaction,
     });
@@ -394,8 +402,9 @@ export class PersistableRelationalRepository<
 
     if (this.getAccessSettings()?.through && !transaction) {
       return this.runInTransaction({
-        execute: (owned) =>
-          this._update<R>({ ...opts, options: Object.assign({}, opts.options, owned) }),
+        execute: (owned) => {
+          return this._update<R>({ ...opts, options: Object.assign({}, opts.options, owned) });
+        },
       });
     }
 
@@ -527,10 +536,12 @@ export class PersistableRelationalRepository<
     const { rows, options } = opts;
     const shouldReturn = options?.shouldReturn !== false;
 
-    const checkedRows = rows.map((row) => ({
-      id: row.id,
-      data: this.checkedUpdateData({ data: row.data }),
-    }));
+    const checkedRows = rows.map((row) => {
+      return {
+        id: row.id,
+        data: this.checkedUpdateData({ data: row.data }),
+      };
+    });
 
     if (checkedRows.length === 0) {
       return { count: 0, data: shouldReturn ? [] : null };

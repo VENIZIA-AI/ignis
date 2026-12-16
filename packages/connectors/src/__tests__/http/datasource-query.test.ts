@@ -2,7 +2,10 @@ import { HttpDataSource } from '@/http/datasource';
 import { describe, expect, test } from 'bun:test';
 
 const dataSource = new HttpDataSource({ baseUrl: 'https://api.example.com/v1' });
-const build = (query: Record<string, unknown>) => dataSource.buildUrl({ paths: ['x'], query });
+
+const build = (query: Record<string, unknown>) => {
+  return dataSource.buildUrl({ paths: ['x'], query });
+};
 
 /** The query rule is the helpers' `toQueryString`: one encoder for the fetchers and for this data source. */
 describe('HttpDataSource.buildUrl query values', () => {

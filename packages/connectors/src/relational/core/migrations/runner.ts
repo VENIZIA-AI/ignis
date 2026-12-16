@@ -167,8 +167,12 @@ export class RelationalMigrationRunner extends BaseHelper {
   static splitStatements(opts: { sql: string }): Array<string> {
     return opts.sql
       .split(STATEMENT_BREAKPOINT)
-      .map((statement) => statement.trim())
-      .filter((statement) => statement.length > 0);
+      .map((statement) => {
+        return statement.trim();
+      })
+      .filter((statement) => {
+        return statement.length > 0;
+      });
   }
 
   async run(opts: { migrations: ReadonlyArray<IMigration> }): Promise<void> {
@@ -187,13 +191,19 @@ export class RelationalMigrationRunner extends BaseHelper {
       await this.transact({
         connection,
         label: 'ledger',
-        work: () => this.createLedger({ connection }),
+        work: () => {
+          return this.createLedger({ connection });
+        },
       });
 
       const applied = await connection.query<{ name: string }>({
         statement: `SELECT "name" FROM ${this.ledgerName}`,
       });
-      const appliedNames = new Set(applied.map((row) => row.name));
+      const appliedNames = new Set(
+        applied.map((row) => {
+          return row.name;
+        }),
+      );
 
       for (const migration of migrations) {
         if (appliedNames.has(migration.name)) {

@@ -12,13 +12,19 @@ const buildRepository = (opts: {
   dataSource.fakeConnector.searchResponse = {
     found: opts.hits.length,
     isFoundExact: true,
-    hits: opts.hits.map((document) => ({ document })),
+    hits: opts.hits.map((document) => {
+      return { document };
+    }),
   };
 
   const repository = new ReadableSearchRepository(dataSource, { entityClass: ProductDocument });
 
   // Stand in for the `@model({ settings: { hidden properties } })` the entity would carry.
-  Object.defineProperty(repository, 'hiddenFields', { get: () => opts.hiddenFields });
+  Object.defineProperty(repository, 'hiddenFields', {
+    get: () => {
+      return opts.hiddenFields;
+    },
+  });
 
   return repository;
 };

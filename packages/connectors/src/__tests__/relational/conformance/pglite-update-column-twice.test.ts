@@ -105,8 +105,12 @@ describe('an update that writes a column twice is refused', () => {
     const repository = buildPostgres();
 
     for (const data of [twice, pathFirst]) {
-      const byId = await captureRejection(() => repository.updateById({ id: 1, data }));
-      const byWhere = await captureRejection(() => repository.updateBy({ where: { id: 1 }, data }));
+      const byId = await captureRejection(() => {
+        return repository.updateById({ id: 1, data });
+      });
+      const byWhere = await captureRejection(() => {
+        return repository.updateBy({ where: { id: 1 }, data });
+      });
 
       expect(byId).toMatchObject({ statusCode: 400 });
       expect(byWhere).toMatchObject({ statusCode: 400 });
@@ -120,8 +124,12 @@ describe('an update that writes a column twice is refused', () => {
     const repository = buildSqlite();
 
     for (const data of [twice, pathFirst]) {
-      const byId = await captureRejection(() => repository.updateById({ id: 1, data }));
-      const byWhere = await captureRejection(() => repository.updateBy({ where: { id: 1 }, data }));
+      const byId = await captureRejection(() => {
+        return repository.updateById({ id: 1, data });
+      });
+      const byWhere = await captureRejection(() => {
+        return repository.updateBy({ where: { id: 1 }, data });
+      });
 
       expect(byId).toMatchObject({ statusCode: 400 });
       expect(byWhere).toMatchObject({ statusCode: 400 });
@@ -132,8 +140,12 @@ describe('an update that writes a column twice is refused', () => {
   });
 
   test('updateEach in its own transaction rolls the first row back, on both engines', async () => {
-    const postgres = await captureRejection(() => buildPostgres().updateEach({ rows: batch }));
-    const sqlite = await captureRejection(() => buildSqlite().updateEach({ rows: batch }));
+    const postgres = await captureRejection(() => {
+      return buildPostgres().updateEach({ rows: batch });
+    });
+    const sqlite = await captureRejection(() => {
+      return buildSqlite().updateEach({ rows: batch });
+    });
 
     expect(postgres).toMatchObject({ statusCode: 400 });
     expect(sqlite).toMatchObject({ statusCode: 400 });
@@ -148,9 +160,9 @@ describe('an update that writes a column twice is refused', () => {
     const transaction = await repository.beginTransaction();
 
     try {
-      const error = await captureRejection(() =>
-        repository.updateEach({ rows: batch, options: { transaction } }),
-      );
+      const error = await captureRejection(() => {
+        return repository.updateEach({ rows: batch, options: { transaction } });
+      });
 
       expect(error).toMatchObject({ statusCode: 400 });
       expect(transaction.isActive).toBe(true);

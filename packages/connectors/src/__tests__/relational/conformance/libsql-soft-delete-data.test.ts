@@ -41,7 +41,9 @@ const itemTable = sqliteTable(
     status: text('status').notNull().default('open'),
     deletedAt: integer('removed_at', { mode: 'timestamp_ms' }),
   },
-  (table) => [uniqueIndex('soft_delete_data_libsql_code').on(table.code)],
+  (table) => {
+    return [uniqueIndex('soft_delete_data_libsql_code').on(table.code)];
+  },
 );
 
 /** The cases type rows and data on `ISoftDeleteDataRecord` and `ISoftDeleteDataInsert`; this fails to compile if the table drifts from them. */
@@ -50,13 +52,19 @@ export const itemShape: [
   TSameShape<typeof itemTable.$inferInsert, ISoftDeleteDataInsert>,
 ] = [true, true];
 
-let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = () => ({});
+let resolver: (context: { operation: TScopeOperation }) => TScopeResolution = () => {
+  return {};
+};
 
 @model({
   name: TABLE_NAME,
   type: 'entity',
   settings: {
-    access: { resolve: (context) => resolver(context) },
+    access: {
+      resolve: (context) => {
+        return resolver(context);
+      },
+    },
     query: { filter: { where: { deletedAt: null } } },
   },
 })
@@ -118,35 +126,39 @@ const plain = new DefaultSqliteRepository<typeof itemTable>(dataSource, {
   entityClass: PlainItem,
 });
 
-defineSoftDeleteDataCases(() => ({
-  items,
-  plain,
-  open,
-  deletedAtColumn: 'removed_at',
-  codeKey: UniqueKeys.of<TSoftDeletableTableSchema>({
-    table: itemTable,
-    index: 'soft_delete_data_libsql_code',
-  }),
-  executor: dataSource.getQueryExecutor(),
-  setResolver: (next) => {
-    resolver = next;
-  },
-  reset: async () => {
-    await client.batch([
-      `DELETE FROM ${TABLE_NAME}`,
-      `DELETE FROM sqlite_sequence WHERE name = '${TABLE_NAME}'`,
-      `INSERT INTO ${TABLE_NAME} (merchant_id, code, status, removed_at) VALUES ('m1', 'A', 'open', NULL), ('m2', 'B', 'open', NULL), ('m1', 'C', 'open', NULL)`,
-    ]);
-  },
-  rawRows: async () => {
-    const { rows } = await client.execute(`SELECT * FROM ${TABLE_NAME} ORDER BY id`);
+defineSoftDeleteDataCases(() => {
+  return {
+    items,
+    plain,
+    open,
+    deletedAtColumn: 'removed_at',
+    codeKey: UniqueKeys.of<TSoftDeletableTableSchema>({
+      table: itemTable,
+      index: 'soft_delete_data_libsql_code',
+    }),
+    executor: dataSource.getQueryExecutor(),
+    setResolver: (next) => {
+      resolver = next;
+    },
+    reset: async () => {
+      await client.batch([
+        `DELETE FROM ${TABLE_NAME}`,
+        `DELETE FROM sqlite_sequence WHERE name = '${TABLE_NAME}'`,
+        `INSERT INTO ${TABLE_NAME} (merchant_id, code, status, removed_at) VALUES ('m1', 'A', 'open', NULL), ('m2', 'B', 'open', NULL), ('m1', 'C', 'open', NULL)`,
+      ]);
+    },
+    rawRows: async () => {
+      const { rows } = await client.execute(`SELECT * FROM ${TABLE_NAME} ORDER BY id`);
 
-    return rows.map((row): ISoftDeleteDataRow => ({
-      id: Number(row.id),
-      merchantId: String(row.merchant_id),
-      code: String(row.code),
-      status: String(row.status),
-      isDeleted: row.removed_at !== null,
-    }));
-  },
-}));
+      return rows.map((row): ISoftDeleteDataRow => {
+        return {
+          id: Number(row.id),
+          merchantId: String(row.merchant_id),
+          code: String(row.code),
+          status: String(row.status),
+          isDeleted: row.removed_at !== null,
+        };
+      });
+    },
+  };
+});

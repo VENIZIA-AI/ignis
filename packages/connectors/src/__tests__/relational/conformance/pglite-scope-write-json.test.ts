@@ -26,7 +26,10 @@ const itemsTable = pgTable(TABLE_NAME, {
 });
 
 let scope: TScopeResolution = {};
-const resolve = () => scope;
+
+const resolve = () => {
+  return scope;
+};
 
 const ItemBase = ModelFactory.defineEntity({ table: itemsTable });
 
@@ -122,30 +125,43 @@ const context: IJsonScopeContext = {
       `SELECT name, meta FROM ${TABLE_NAME} ORDER BY id`,
     );
 
-    return rows.map((row): IJsonRow => ({
-      name: row.name,
-      meta: isMeta(row.meta) ? row.meta : null,
-    }));
+    return rows.map((row): IJsonRow => {
+      return {
+        name: row.name,
+        meta: isMeta(row.meta) ? row.meta : null,
+      };
+    });
   },
   names: async (opts) => {
     const found = await repositoryOf(opts).find({ filter: { order: ['id asc'] } });
 
-    return found.map((row) => row.name);
+    return found.map((row) => {
+      return row.name;
+    });
   },
   count: async (opts) => {
     const { count } = await repositoryOf(opts).count({ where: {} });
 
     return count;
   },
-  create: (opts) => repositoryOf(opts).create({ data: opts.data }),
-  update: (opts) =>
-    repositoryOf(opts).updateBy({
+  create: (opts) => {
+    return repositoryOf(opts).create({ data: opts.data });
+  },
+  update: (opts) => {
+    return repositoryOf(opts).updateBy({
       where: opts.where,
       data: opts.data,
       options: { force: opts.force },
-    }),
-  remove: (opts) =>
-    repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } }),
+    });
+  },
+  remove: (opts) => {
+    return repositoryOf(opts).deleteBy({ where: opts.where, options: { force: opts.force } });
+  },
 };
 
-defineScopeWriteJsonCases({ engine: 'PGlite', context: () => context });
+defineScopeWriteJsonCases({
+  engine: 'PGlite',
+  context: () => {
+    return context;
+  },
+});

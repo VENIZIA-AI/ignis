@@ -5,7 +5,13 @@ describe('DuckTypingUtility.hasMembers', () => {
   const members = { run: 'function', protocol: 'string', size: 'number' } as const;
 
   test('is true when every member has the stated typeof', () => {
-    const value = { run: () => 1, protocol: 'file:', size: 3 };
+    const value = {
+      run: () => {
+        return 1;
+      },
+      protocol: 'file:',
+      size: 3,
+    };
 
     expect(DuckTypingUtility.hasMembers({ value, members })).toBe(true);
   });
@@ -21,7 +27,15 @@ describe('DuckTypingUtility.hasMembers', () => {
 
   test('is false when a member is missing or has another typeof', () => {
     expect(
-      DuckTypingUtility.hasMembers({ value: { run: () => 1, protocol: 'file:' }, members }),
+      DuckTypingUtility.hasMembers({
+        value: {
+          run: () => {
+            return 1;
+          },
+          protocol: 'file:',
+        },
+        members,
+      }),
     ).toBe(false);
     expect(
       DuckTypingUtility.hasMembers({
@@ -38,7 +52,18 @@ describe('DuckTypingUtility.hasMembers', () => {
   });
 
   test('accepts a function value that carries the members', () => {
-    const value = Object.assign(() => 1, { run: () => 1, protocol: 'x', size: 1 });
+    const value = Object.assign(
+      () => {
+        return 1;
+      },
+      {
+        run: () => {
+          return 1;
+        },
+        protocol: 'x',
+        size: 1,
+      },
+    );
 
     expect(DuckTypingUtility.hasMembers({ value, members })).toBe(true);
   });
@@ -59,7 +84,11 @@ describe('DuckTypingUtility.getMethod', () => {
   });
 
   test('passes its arguments through', () => {
-    const owner = { add: (left: number, right: number) => left + right };
+    const owner = {
+      add: (left: number, right: number) => {
+        return left + right;
+      },
+    };
 
     expect(DuckTypingUtility.getMethod({ value: owner, name: 'add' })?.(2, 3)).toBe(5);
   });

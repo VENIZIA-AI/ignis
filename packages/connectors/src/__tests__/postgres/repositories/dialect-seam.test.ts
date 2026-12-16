@@ -23,8 +23,10 @@ const accounts = pgTable('dialect_seam_accounts', {
 });
 
 const pgDialect = new PgDialect();
-const compile = (expression: SQL | undefined): string =>
-  expression ? pgDialect.sqlToQuery(expression).sql : '';
+
+const compile = (expression: SQL | undefined): string => {
+  return expression ? pgDialect.sqlToQuery(expression).sql : '';
+};
 
 /**
  * A second engine's dialect: its own operator table plus SQLite's `json_extract` path syntax in
@@ -33,8 +35,12 @@ const compile = (expression: SQL | undefined): string =>
 class SqliteShapedDialect extends FilterBuilder {
   protected override get operators(): TQueryOperatorHandlers {
     return {
-      eq: (opts) => sql`${opts.column} IS ${opts.value}`,
-      like: (opts) => sql`${opts.column} GLOB ${opts.value}`,
+      eq: (opts) => {
+        return sql`${opts.column} IS ${opts.value}`;
+      },
+      like: (opts) => {
+        return sql`${opts.column} GLOB ${opts.value}`;
+      },
     };
   }
 
@@ -85,13 +91,17 @@ class SqliteShapedDialect extends FilterBuilder {
 const postgresBuilder = new PostgresFilterBuilder();
 const sqliteBuilder = new SqliteShapedDialect();
 
-const toWhere = (builder: FilterBuilder, where: TWhere) =>
-  compile(builder.toWhere({ tableName: 'dialect_seam_accounts', schema: accounts, where }));
+const toWhere = (builder: FilterBuilder, where: TWhere) => {
+  return compile(builder.toWhere({ tableName: 'dialect_seam_accounts', schema: accounts, where }));
+};
 
-const toOrderBy = (builder: FilterBuilder, order: string[]) =>
-  builder
+const toOrderBy = (builder: FilterBuilder, order: string[]) => {
+  return builder
     .toOrderBy({ tableName: 'dialect_seam_accounts', schema: accounts, order })
-    .map((entry) => compile(entry));
+    .map((entry) => {
+      return compile(entry);
+    });
+};
 
 describe('FilterBuilder - the operator table is an override seam', () => {
   test('a subclass supplying its own table changes the emitted operator SQL', () => {
@@ -100,7 +110,9 @@ describe('FilterBuilder - the operator table is an override seam', () => {
   });
 
   test('an operator absent from the subclass table is rejected, not silently translated', () => {
-    expect(() => toWhere(sqliteBuilder, { email: { ilike: '%a%' } })).toThrow(
+    expect(() => {
+      return toWhere(sqliteBuilder, { email: { ilike: '%a%' } });
+    }).toThrow(
       "[FilterBuilder][buildOperatorConditions] Invalid query operator | operator: 'ilike'",
     );
   });

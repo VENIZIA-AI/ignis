@@ -63,11 +63,12 @@ export class FakePool {
 }
 
 /** The same pool accounting `NodePostgresDriver` checks, stated as a guard so a fake can be handed over as a `Pool`. */
-export const isPool = (value: unknown): value is Pool =>
-  DuckTypingUtility.hasMembers({
+export const isPool = (value: unknown): value is Pool => {
+  return DuckTypingUtility.hasMembers({
     value,
     members: { connect: 'function', totalCount: 'number' },
   });
+};
 
 /** A fake pool the driver accepts as a real `Pool`. */
 export const createFakePool = (opts?: { failOn?: string; command?: string }): FakePool & Pool => {

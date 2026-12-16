@@ -22,13 +22,19 @@ import {
 } from './fields-subquery-cases';
 import { EmptyPGlite } from '../fixtures/empty-pglite';
 
-const columnsOf = () => ({
-  id: integer('id').primaryKey(),
-  ref: integer('ref'),
-  level: integer('level'),
-  deletedAt: text('deleted_at'),
-});
-const recordTableOf = () => pgTable('fields_sub_record', columnsOf());
+const columnsOf = () => {
+  return {
+    id: integer('id').primaryKey(),
+    ref: integer('ref'),
+    level: integer('level'),
+    deletedAt: text('deleted_at'),
+  };
+};
+
+const recordTableOf = () => {
+  return pgTable('fields_sub_record', columnsOf());
+};
+
 const softTable = pgTable('fields_sub_soft', columnsOf());
 const links = pgTable('fields_sub_link', {
   id: integer('id').primaryKey(),
@@ -52,12 +58,17 @@ const resolve = () => {
   return subqueryWhere({ tables, form: caller.form, level: caller.level });
 };
 
-const byDefault = (form: TSubqueryForm) => ({
-  query: { filter: { where: subqueryWhere({ tables, form, level: 1 }) } },
-});
-const unmarked = (level: number) => ({
-  id: { ninSql: sql`select ${marks.ref} from ${marks} where ${marks.level} = ${level}` },
-});
+const byDefault = (form: TSubqueryForm) => {
+  return {
+    query: { filter: { where: subqueryWhere({ tables, form, level: 1 }) } },
+  };
+};
+
+const unmarked = (level: number) => {
+  return {
+    id: { ninSql: sql`select ${marks.ref} from ${marks} where ${marks.level} = ${level}` },
+  };
+};
 
 // A schema key equal to the table name, then one that differs from it.
 const sameKey = 'fields_sub_record';
@@ -95,7 +106,14 @@ class OpenRecord extends BasePostgresEntity<typeof openOther> {
 
 @model({
   type: 'entity',
-  settings: { access: { resolve: () => unmarked(1) }, query: { filter: { where: unmarked(5) } } },
+  settings: {
+    access: {
+      resolve: () => {
+        return unmarked(1);
+      },
+    },
+    query: { filter: { where: unmarked(5) } },
+  },
 })
 class CombinedRecord extends BasePostgresEntity<typeof combinedTable> {
   static override schema = combinedTable;
@@ -154,8 +172,10 @@ class SubqueryDataSource extends BasePostgresDataSource<{}, TAnyDataSourceSchema
 }
 const client = EmptyPGlite.create();
 
-const sourceOf = (name: string, schema: TAnyDataSourceSchema) =>
-  new SubqueryDataSource({ client, name, schema });
+const sourceOf = (name: string, schema: TAnyDataSourceSchema) => {
+  return new SubqueryDataSource({ client, name, schema });
+};
+
 const others = sourceOf('SubqueryOthers', {
   ['ScopedRecord_pglite']: scopedOther,
   InRecord: inOther,
@@ -166,14 +186,16 @@ const others = sourceOf('SubqueryOthers', {
   SoftRecord: softTable,
   SpacedRecord: spacedTable,
 });
+
 const repositoryOf = (
   entityClass: ReturnType<typeof sameNamed>,
   schema: typeof scopedSame,
   name: string,
-) =>
-  new PGliteDefaultRepository<typeof scopedSame>(sourceOf(name, { [sameKey]: schema }), {
+) => {
+  return new PGliteDefaultRepository<typeof scopedSame>(sourceOf(name, { [sameKey]: schema }), {
     entityClass,
   });
+};
 
 // A subquery referring to the outer row, and one reading the outer table under another name.
 const ownTableWheres = (table: typeof openOther | typeof spacedTable) => {
@@ -267,4 +289,6 @@ afterAll(async () => {
   await client.close();
 });
 
-defineFieldsSubqueryCases(() => context);
+defineFieldsSubqueryCases(() => {
+  return context;
+});
