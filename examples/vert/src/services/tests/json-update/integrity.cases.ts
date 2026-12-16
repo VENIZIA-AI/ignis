@@ -236,8 +236,10 @@ export class IntegrityCases extends BaseTestCases {
           filter: { where: { group: groupId } },
         });
 
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const allVerified = configs.every((c) => (c.jValue as any)?.verified === true);
+        const allVerified = configs.every((c) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (c.jValue as any)?.verified === true;
+        });
 
         if (allVerified) {
           this.context.logger.info(

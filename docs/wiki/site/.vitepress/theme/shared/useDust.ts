@@ -60,13 +60,17 @@ const hash = (x: number, y: number): number => {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 };
 
-const smooth = (t: number): number => t * t * (3 - 2 * t);
+const smooth = (t: number): number => {
+  return t * t * (3 - 2 * t);
+};
 
 export const useDust = (canvas: Ref<HTMLCanvasElement | null>, options: TDustOptions): void => {
   // read after mount: on the server there is no window, and a component that touches one while it renders breaks the build
   let calm: MediaQueryList | null = null;
 
-  const isCalm = (): boolean => calm?.matches ?? false;
+  const isCalm = (): boolean => {
+    return calm?.matches ?? false;
+  };
 
   let frame = 0;
   let observer: IntersectionObserver | null = null;
@@ -436,6 +440,7 @@ export const useDust = (canvas: Ref<HTMLCanvasElement | null>, options: TDustOpt
     pointerX = event.clientX;
     pointerY = event.clientY;
   };
+
   const onPress = (event: PointerEvent): void => {
     if (event.pointerType === 'touch' || isCalm()) {
       return;
@@ -445,15 +450,18 @@ export const useDust = (canvas: Ref<HTMLCanvasElement | null>, options: TDustOpt
     pressX = event.clientX;
     pressY = event.clientY;
   };
+
   const onLeave = (): void => {
     pointerX = null;
     pointerY = null;
   };
+
   const onVisibility = (): void => {
     if (!document.hidden && visible) {
       run();
     }
   };
+
   const onMotion = (): void => {
     if (isCalm()) {
       cancelAnimationFrame(frame);
@@ -486,7 +494,9 @@ export const useDust = (canvas: Ref<HTMLCanvasElement | null>, options: TDustOpt
     });
     themes.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     observer = new IntersectionObserver((entries) => {
-      visible = entries.some((entry) => entry.isIntersecting);
+      visible = entries.some((entry) => {
+        return entry.isIntersecting;
+      });
 
       if (visible) {
         run();

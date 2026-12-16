@@ -129,16 +129,22 @@ export class PathCases extends BaseTestCases {
       });
 
       if (results.length === 2) {
-        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-        const levels = results.map((r) => (r.jValue as any)?.metadata?.level);
-        const allHigh = levels.every((l) => l === 'high');
+        const levels = results.map((r) => {
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+          return (r.jValue as any)?.metadata?.level;
+        });
+        const allHigh = levels.every((l) => {
+          return l === 'high';
+        });
 
         if (allHigh) {
           this.context.logger.info('[CASE 3] PASSED | Found 2 records with level = "high"');
           this.context.logger.info(
             '[CASE 3] Names: %j',
-            // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-            results.map((r) => (r.jValue as any)?.name),
+            results.map((r) => {
+              // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+              return (r.jValue as any)?.name;
+            }),
           );
         } else {
           this.context.logger.error('[CASE 3] FAILED | Not all results have level = "high"');

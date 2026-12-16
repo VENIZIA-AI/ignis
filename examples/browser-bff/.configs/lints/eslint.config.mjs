@@ -3,7 +3,7 @@ import { builtinModules } from 'node:module';
 
 // Off until the fix PRs land: the three rules are on for every other project.
 const UNTIL_FIXED = {
-  rules: { 'max-depth': 'off', 'arrow-body-style': 'off', '@venizia/no-call-in-loop-head': 'off' },
+  rules: { 'max-depth': 'off', '@venizia/no-call-in-loop-head': 'off' },
 };
 
 /**

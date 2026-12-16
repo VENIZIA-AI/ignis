@@ -26,8 +26,8 @@ describe('rpc-api-server', () => {
   let token = '';
   let configurationId = '';
 
-  const request = (opts: { method: string; path: string; body?: object; token?: string }) =>
-    fetch(`${baseUrl}${opts.path}`, {
+  const request = (opts: { method: string; path: string; body?: object; token?: string }) => {
+    return fetch(`${baseUrl}${opts.path}`, {
       method: opts.method,
       headers: {
         'content-type': 'application/json',
@@ -35,6 +35,7 @@ describe('rpc-api-server', () => {
       },
       body: opts.body ? JSON.stringify(opts.body) : undefined,
     });
+  };
 
   beforeAll(async () => {
     // Unset means an in-memory database, so the test never touches app_data/.

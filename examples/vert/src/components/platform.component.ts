@@ -157,10 +157,13 @@ export class PlatformComponent extends BaseComponent {
         kid: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWKS_KID),
         // This server issues and verifies its own tokens: both claims name it.
         claims: { issuer: 'vert', audience: 'vert' },
-        getTokenExpiresFn: () =>
-          AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-            transform: (raw) => Parser.toInteger({ input: raw }),
-          }),
+        getTokenExpiresFn: () => {
+          return AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => {
+              return Parser.toInteger({ input: raw });
+            },
+          });
+        },
       },
     };
   }

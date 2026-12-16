@@ -84,14 +84,18 @@ export class UpdateCases extends BaseTestCases {
       }
 
       const verified = await repo.find({ filter: { where: { group } } });
-      const allUpdated = verified.every((r) => r.nValue === 999);
+      const allUpdated = verified.every((r) => {
+        return r.nValue === 999;
+      });
 
       if (allUpdated) {
         this.context.logger.info('[case7UpdateBy] PASSED | All records updated to nValue=999');
       } else {
         this.context.logger.error(
           '[case7UpdateBy] FAILED | Not all records updated: %j',
-          verified.map((r) => r.nValue),
+          verified.map((r) => {
+            return r.nValue;
+          }),
         );
       }
 

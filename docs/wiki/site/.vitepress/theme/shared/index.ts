@@ -32,7 +32,9 @@ import { HOME, SITE } from '../home-content';
 
 export default {
   extends: DefaultTheme,
-  Layout: () => h(SiteLayout, { site: SITE, home: HOME }),
+  Layout: () => {
+    return h(SiteLayout, { site: SITE, home: HOME });
+  },
   enhanceApp({ app }) {
     app.component('HomeLanding', HomeLanding);
     app.component('AtAGlance', AtAGlance);

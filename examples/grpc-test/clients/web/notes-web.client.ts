@@ -13,7 +13,13 @@ export class NotesWebClient {
   constructor(opts: { baseUrl: string }) {
     const transport = createGrpcWebTransport({
       baseUrl: opts.baseUrl,
-      interceptors: [BearerToken.interceptor({ read: () => this.token })],
+      interceptors: [
+        BearerToken.interceptor({
+          read: () => {
+            return this.token;
+          },
+        }),
+      ],
     });
 
     this.client = createClient(NotesService, transport);

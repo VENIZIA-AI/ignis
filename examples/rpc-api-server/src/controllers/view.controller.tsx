@@ -17,7 +17,9 @@ export class ViewController extends BaseRestController {
         method: HTTP.Methods.GET,
         responses: OpenApiResponses.htmlResponse({ description: 'Home page' }),
       },
-      handler: (context) => context.html(<HomePage />),
+      handler: (context) => {
+        return context.html(<HomePage />);
+      },
     });
 
     this.defineJSXRoute({
@@ -26,7 +28,9 @@ export class ViewController extends BaseRestController {
         method: HTTP.Methods.GET,
         responses: OpenApiResponses.htmlResponse({ description: 'About page' }),
       },
-      handler: (context) => context.html(<AboutPage />),
+      handler: (context) => {
+        return context.html(<AboutPage />);
+      },
     });
   }
 }

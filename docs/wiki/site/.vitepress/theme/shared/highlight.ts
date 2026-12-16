@@ -9,8 +9,9 @@
 const TOKEN =
   /(\/\/[^\n]*)|('(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)|(@\w+)|\b(import|from|export|default|const|let|class|extends|return|new|await|async|type|satisfies|constructor|private|readonly|override|static|function|as)\b|\b([A-Z]\w*)\b/g;
 
-export const escapeHtml = (text: string): string =>
-  text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+export const escapeHtml = (text: string): string => {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+};
 
 export const highlight = (code: string): string => {
   let out = '';

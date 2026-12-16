@@ -21,4 +21,6 @@ application.init();
 await application.listen();
 
 // Vite hot reload replaces this module without ending the Worker; stopping releases the OPFS lock.
-import.meta.hot?.dispose(() => application.stop());
+import.meta.hot?.dispose(() => {
+  return application.stop();
+});

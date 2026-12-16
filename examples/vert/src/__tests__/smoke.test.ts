@@ -100,20 +100,22 @@ describe('vert', async () => {
     let application: Application;
     let baseUrl = '';
 
-    const repository = <T>(opts: { name: string }) =>
-      application.get<T>({
+    const repository = <T>(opts: { name: string }) => {
+      return application.get<T>({
         key: BindingKeys.build<unknown>({
           namespace: BindingNamespaces.REPOSITORY,
           key: opts.name,
         }),
       });
+    };
 
-    const post = (opts: { path: string; body: object; headers?: Record<string, string> }) =>
-      fetch(`${baseUrl}${opts.path}`, {
+    const post = (opts: { path: string; body: object; headers?: Record<string, string> }) => {
+      return fetch(`${baseUrl}${opts.path}`, {
         method: 'POST',
         headers: { 'content-type': 'application/json', ...opts.headers },
         body: JSON.stringify(opts.body),
       });
+    };
 
     /** Each test signs in for itself, so `bun test -t` can run any single test on its own. */
     const signIn = async (opts: { username: string }) => {

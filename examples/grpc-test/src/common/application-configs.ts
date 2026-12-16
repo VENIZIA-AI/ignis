@@ -13,7 +13,9 @@ export class ApplicationConfigs {
       // The same wait on the application port as on the native one (`GrpcNativeSettings`).
       server: {
         shutdownTimeout: AppEnvs.get(EnvKeys.APP_ENV_GRPC_SHUTDOWN_TIMEOUT_MS, {
-          transform: (raw) => Parser.toNumber({ input: raw }),
+          transform: (raw) => {
+            return Parser.toNumber({ input: raw });
+          },
           defaultValue: 5_000,
         }),
       },

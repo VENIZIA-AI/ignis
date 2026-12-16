@@ -101,7 +101,9 @@ export class NestedCases extends BaseTestCases {
       });
 
       await junctionRepo.createAll({
-        data: products.data!.map((p) => ({ productId: p.id, saleChannelId: channel.data.id })),
+        data: products.data!.map((p) => {
+          return { productId: p.id, saleChannelId: channel.data.id };
+        }),
       });
 
       // Find channel with products filtered by price (only expensive)
@@ -128,10 +130,12 @@ export class NestedCases extends BaseTestCases {
 
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (channelWithExpensive as any)?.saleChannelProducts ?? [];
-      const expensiveProducts = saleChannelProducts.filter((scp: any) => scp.product?.price > 100);
-      const nullProducts = saleChannelProducts.filter(
-        (scp: any) => scp.product === null || scp.product === undefined,
-      );
+      const expensiveProducts = saleChannelProducts.filter((scp: any) => {
+        return scp.product?.price > 100;
+      });
+      const nullProducts = saleChannelProducts.filter((scp: any) => {
+        return scp.product === null || scp.product === undefined;
+      });
 
       // We created 3 products: price 10, 50, 200 - only 1 (price=200) is > 100
       // The nested scope filter should either:

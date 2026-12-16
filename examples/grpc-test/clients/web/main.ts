@@ -7,7 +7,10 @@ const client = new NotesWebClient({ baseUrl: `${location.origin}/api/grpc` });
 let following: AbortController | undefined;
 
 const output = document.querySelector('#output');
-const log = (line: string) => output?.append(`${line}\n`);
+
+const log = (line: string) => {
+  return output?.append(`${line}\n`);
+};
 
 const valueOf = (selector: string) => {
   const element = document.querySelector(selector);
@@ -17,7 +20,9 @@ const valueOf = (selector: string) => {
 
 const onClick = (selector: string, action: () => Promise<void>) => {
   document.querySelector(selector)?.addEventListener('click', () => {
-    action().catch((error: unknown) => log(ConnectError.from(error).message));
+    action().catch((error: unknown) => {
+      return log(ConnectError.from(error).message);
+    });
   });
 };
 
@@ -47,7 +52,9 @@ onClick('#watch', async () => {
   }
 });
 
-onClick('#stop', async () => following?.abort());
+onClick('#stop', async () => {
+  return following?.abort();
+});
 
 // Unary.
 onClick('#get', async () => {

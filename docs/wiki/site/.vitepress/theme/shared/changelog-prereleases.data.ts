@@ -13,6 +13,7 @@ declare const data: IPrereleases;
 export { data };
 
 export default {
-  load: (): IPrereleases =>
-    PrereleaseTags.read({ from: fileURLToPath(new URL('.', import.meta.url)) }),
+  load: (): IPrereleases => {
+    return PrereleaseTags.read({ from: fileURLToPath(new URL('.', import.meta.url)) });
+  },
 };

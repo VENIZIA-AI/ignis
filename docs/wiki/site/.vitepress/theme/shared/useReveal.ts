@@ -16,7 +16,9 @@ export const useReveal = (root: Ref<HTMLElement | null>): void => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     if (reduced || !('IntersectionObserver' in window)) {
-      items.forEach((item) => item.classList.add('is-in'));
+      items.forEach((item) => {
+        return item.classList.add('is-in');
+      });
 
       return;
     }
@@ -33,8 +35,12 @@ export const useReveal = (root: Ref<HTMLElement | null>): void => {
       { rootMargin: '0px 0px -8% 0px', threshold: 0.08 },
     );
 
-    items.forEach((item) => observer?.observe(item));
+    items.forEach((item) => {
+      return observer?.observe(item);
+    });
   });
 
-  onBeforeUnmount(() => observer?.disconnect());
+  onBeforeUnmount(() => {
+    return observer?.disconnect();
+  });
 };

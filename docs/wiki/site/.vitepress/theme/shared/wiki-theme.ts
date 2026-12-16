@@ -65,8 +65,8 @@ export class WikiTheme {
 
   /** The `:root` and `.dark` blocks of the wiki's colours for `theme`. */
   static css(opts: IWikiThemeOptions): string {
-    const declare = (mode: 'light' | 'dark'): string[] =>
-      VARIABLES.map(([name, light, dark]) => {
+    const declare = (mode: 'light' | 'dark'): string[] => {
+      return VARIABLES.map(([name, light, dark]) => {
         const value = opts.theme[mode][mode === 'light' ? light : dark];
 
         if (value === undefined) {
@@ -77,6 +77,8 @@ export class WikiTheme {
 
         return `--${name}:${value}`;
       });
+    };
+
     const onDark = opts.theme.dark.accent;
     const root = [
       ...declare('light'),

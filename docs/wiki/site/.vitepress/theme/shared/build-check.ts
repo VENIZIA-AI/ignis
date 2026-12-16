@@ -89,7 +89,9 @@ export class BuildCheck {
     const problems: string[] = [];
 
     for (const line of opts.log.split('\n')) {
-      const hit = LOG_PATTERNS.find(([pattern]) => pattern.test(line));
+      const hit = LOG_PATTERNS.find(([pattern]) => {
+        return pattern.test(line);
+      });
 
       if (hit) {
         problems.push(`the build printed ${hit[1]}: ${line.trim().slice(0, 200)}`);
@@ -222,7 +224,9 @@ export class BuildCheck {
 
     if (
       existsSync(chunks) &&
-      readdirSync(chunks).some((file) => file.startsWith('@localSearchIndex'))
+      readdirSync(chunks).some((file) => {
+        return file.startsWith('@localSearchIndex');
+      })
     ) {
       problems.push(
         "the build wrote the local search index of VitePress: remove `search: { provider: 'local' }` from the site config",
@@ -238,8 +242,12 @@ export class BuildCheck {
 
     return existsSync(assets)
       ? readdirSync(assets)
-          .filter((file) => file.endsWith('.css'))
-          .map((file) => readFileSync(join(assets, file), 'utf8'))
+          .filter((file) => {
+            return file.endsWith('.css');
+          })
+          .map((file) => {
+            return readFileSync(join(assets, file), 'utf8');
+          })
           .join('\n')
       : '';
   }
@@ -256,9 +264,9 @@ export class BuildCheck {
     }
 
     return readdirSync(opts.changelogs)
-      .filter(
-        (name) => VERSION_FOLDER.test(name) && existsSync(join(opts.changelogs, name, 'log.md')),
-      )
+      .filter((name) => {
+        return VERSION_FOLDER.test(name) && existsSync(join(opts.changelogs, name, 'log.md'));
+      })
       .flatMap((name) => {
         const page = join(opts.dist, 'changelogs', `${name}.html`);
 
@@ -287,9 +295,15 @@ export class BuildCheck {
     }
 
     const files = readdirSync(opts.changelogs)
-      .filter((name) => VERSION_FOLDER.test(name))
-      .map((name) => join(opts.changelogs, name, 'migration.yaml'))
-      .filter((file) => existsSync(file));
+      .filter((name) => {
+        return VERSION_FOLDER.test(name);
+      })
+      .map((name) => {
+        return join(opts.changelogs, name, 'migration.yaml');
+      })
+      .filter((file) => {
+        return existsSync(file);
+      });
 
     return guidesFromFiles({ files }).flatMap(({ version }) => {
       const page = join(opts.dist, 'changelogs', version, 'upgrade.html');
@@ -335,18 +349,24 @@ export class BuildCheck {
     }
 
     const theme = readdirSync(chunks)
-      .filter((file) => /^theme\..*\.js$/.test(file))
-      .map((file) => readFileSync(join(chunks, file), 'utf8'))
+      .filter((file) => {
+        return /^theme\..*\.js$/.test(file);
+      })
+      .map((file) => {
+        return readFileSync(join(chunks, file), 'utf8');
+      })
       .join('\n');
 
     return readdirSync(opts.changelogs)
-      .filter(
-        (name) => VERSION_FOLDER.test(name) && existsSync(join(opts.changelogs, name, 'log.md')),
-      )
+      .filter((name) => {
+        return VERSION_FOLDER.test(name) && existsSync(join(opts.changelogs, name, 'log.md'));
+      })
       .flatMap((name) => {
         const item = parseItems({
           src: readFileSync(join(opts.changelogs, name, 'log.md'), 'utf8'),
-        }).find((entry) => theme.includes(`"${entry.id}"`));
+        }).find((entry) => {
+          return theme.includes(`"${entry.id}"`);
+        });
 
         return item === undefined
           ? []
@@ -378,7 +398,9 @@ export class BuildCheck {
       );
     }
 
-    const inner = INNER_PAGES.find((page) => existsSync(join(opts.dist, page)));
+    const inner = INNER_PAGES.find((page) => {
+      return existsSync(join(opts.dist, page));
+    });
 
     if (inner) {
       problems.push(
