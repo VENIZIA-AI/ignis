@@ -5,21 +5,8 @@ import type { BaseComponent } from '../../components';
 import type { BaseConfiguration } from '../../configurations';
 import type { IDataSource } from '../../datasources';
 import type { IBaseRepository } from '../../repositories';
+import type { TMixinOpts, TOptionsOf } from './options';
 import type { IService } from '../../services';
-
-/** Options of the registration itself, never of the artifact - what the artifact needs goes on its class. */
-export type TMixinOpts<Options extends object = {}> = {
-  binding?: { namespace: string; key: string };
-  /**
-   * Matches `bind()`'s overwrite behavior; false makes a same-key re-registration throw. Unset, it
-   * follows `bootChecks.binding.allowOverride`.
-   *
-   * @default true
-   */
-  allowOverride?: boolean;
-  /** Options passed directly to `instance.configure(options)` during initialization. */
-  options?: Options;
-};
 
 /** Mixin contract for registering configuration classes on the application. */
 export interface IConfigurationMixin {
@@ -32,6 +19,12 @@ export interface IConfigurationMixin {
 
 /** Mixin contract for registering components on the application. */
 export interface IComponentMixin {
+  /** The options are checked against the ones the class declares. */
+  component<Base extends BaseComponent>(
+    target: TClass<Base>,
+    opts?: TMixinOpts<TOptionsOf<Base>>,
+  ): Binding<Base>;
+  /** A generic class or an explicit options type: the options decide the type argument. */
   component<Base extends BaseComponent<Options>, Options extends object = {}>(
     target: TClass<Base>,
     opts?: TMixinOpts<Options>,
@@ -55,9 +48,10 @@ export interface IControllerMixin {
 
 /** Mixin contract for registering datasources and repositories on the application. */
 export interface IRepositoryMixin {
-  dataSource<Base extends IDataSource<Options>, Options extends object = {}>(
+  /** The options are checked against the ones the class declares. */
+  dataSource<Base extends IDataSource>(
     target: TClass<Base>,
-    opts?: TMixinOpts<Options>,
+    opts?: TMixinOpts<TOptionsOf<Base>>,
   ): Binding<Base>;
   repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }

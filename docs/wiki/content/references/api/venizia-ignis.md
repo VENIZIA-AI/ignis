@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1037 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1038 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -1355,7 +1355,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TLogLevel` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TMimeTypes` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TMixinConstructor` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
-- `TMixinOpts` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `TMixinOpts` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `TMixinTarget` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `TModelAccessSettings` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TModelClass` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -1374,6 +1374,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TOnVisit` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TOnVisitAsync` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TOptions` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `TOptionsOf` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `TOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TOrigin` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TParsedFieldNames` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)

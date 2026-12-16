@@ -448,6 +448,9 @@ Mixin contract for registering components on the application.
 
 ```ts
 export interface IComponentMixin {
+    /** The options are checked against the ones the class declares. */
+    component<Base extends BaseComponent>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
+    /** A generic class or an explicit options type: the options decide the type argument. */
     component<Base extends BaseComponent<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
     registerComponents(): TValueOrPromise<void>;
 }

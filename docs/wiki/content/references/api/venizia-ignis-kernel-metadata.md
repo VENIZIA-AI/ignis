@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-28 exports, 28 with TSDoc. 2 more are re-exported from other entries (listed at the end).
+30 exports, 30 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
 ## `ArtifactBindingKeys`
 
@@ -894,6 +894,44 @@ export type TBindingNamespace = TConstValue<typeof BindingNamespaces>;
 ```
 
 Source: `packages/kernel/src/common/bindings.ts`
+
+## `TMixinOpts`
+
+*type*
+
+Options of the registration itself, never of the artifact - what the artifact needs goes on its class.
+
+```ts
+export type TMixinOpts<Options extends object = {}> = {
+    binding?: {
+        namespace: string;
+        key: string;
+    };
+    /**
+     * Matches `bind()`'s overwrite behavior; false makes a same-key re-registration throw. Unset, it
+     * follows `bootChecks.binding.allowOverride`.
+     *
+     * @default true
+     */
+    allowOverride?: boolean;
+    /** Options passed directly to `instance.configure(options)` during initialization. */
+    options?: Options;
+};
+```
+
+Source: `packages/kernel/src/base/mixins/common/options.ts`
+
+## `TOptionsOf`
+
+*type*
+
+The options a class declares, read from its `IConfigurable`; `component()` and `dataSource()` check an inline `options` literal against it.
+
+```ts
+export type TOptionsOf<Base> = Base extends IConfigurable<infer Options> ? Options : never;
+```
+
+Source: `packages/kernel/src/base/mixins/common/options.ts`
 
 ## Re-exported
 

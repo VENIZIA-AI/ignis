@@ -1423,7 +1423,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ignis-kernel` (467)
+### `@venizia/ignis-kernel` (468)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -1833,6 +1833,7 @@ generated:
 - `TModelClass` type
 - `TModelType` type
 - `TOneRelationNameOf` type
+- `TOptionsOf` type
 - `TOrderEntry` type
 - `TOrigin` type
 - `TParsedFieldNames` type
@@ -1893,7 +1894,7 @@ generated:
 - `WhereQuerySchema` const
 - `WhereSchema` const
 
-### `@venizia/ignis-kernel/metadata` (30)
+### `@venizia/ignis-kernel/metadata` (32)
 
 - `ArtifactBindingKeys` class
 - `ArtifactGroup` class
@@ -1925,6 +1926,8 @@ generated:
 - `service` const
 - `TBindingNamespace` type
 - `TBindingScope` type
+- `TMixinOpts` type
+- `TOptionsOf` type
 
 ### `@venizia/ignis-kernel/repository` (43)
 
@@ -2702,7 +2705,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1161)
+### `@venizia/ignis` (1162)
 
 - `AbortSignals` class
 - `AbstractApplication` class
@@ -3688,6 +3691,7 @@ generated:
 - `TOnVisit` type
 - `TOnVisitAsync` type
 - `TOptions` type
+- `TOptionsOf` type
 - `TOrderEntry` type
 - `TOrigin` type
 - `TParsedFieldNames` type

@@ -25,7 +25,7 @@ import { DataSourceCloseDefaults, DataSourceOpenModes } from '../datasources';
 import { OPENING_HANDLES } from '../datasources/opening-handles';
 import { BaseAppErrorMiddleware } from '../middlewares/app-error/app-error.middleware';
 import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-found.middleware';
-import type { TMixinOpts } from '../mixins/common';
+import type { TMixinOpts, TOptionsOf } from '../mixins/common';
 import type { IBaseRepository } from '../repositories';
 import type { IService } from '../services';
 import { AbstractApplication } from './abstract';
@@ -660,6 +660,16 @@ export abstract class RestApplication<
     });
   }
 
+  /** The options are checked against the ones the class declares. */
+  component<Base extends BaseComponent>(
+    target: TClass<Base>,
+    opts?: TMixinOpts<TOptionsOf<Base>>,
+  ): Binding<Base>;
+  /** A generic class or an explicit options type: the options decide the type argument. */
+  component<Base extends BaseComponent<Options>, Options extends object = {}>(
+    target: TClass<Base>,
+    opts?: TMixinOpts<Options>,
+  ): Binding<Base>;
   component<Base extends BaseComponent<Options>, Options extends object = {}>(
     target: TClass<Base>,
     opts?: TMixinOpts<Options>,
@@ -750,9 +760,9 @@ export abstract class RestApplication<
     });
   }
 
-  dataSource<Base extends IDataSource<Options>, Options extends object = {}>(
+  dataSource<Base extends IDataSource>(
     target: TClass<Base>,
-    opts?: TMixinOpts<Options>,
+    opts?: TMixinOpts<TOptionsOf<Base>>,
   ): Binding<Base> {
     return this.registerArtifact({
       target,
