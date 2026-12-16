@@ -22,7 +22,9 @@ const resultOf = (opts: { command: string[]; cwd: string }) => {
   const line = run.stdout
     .toString()
     .split('\n')
-    .find((entry) => entry.startsWith('RESULT '));
+    .find((entry) => {
+      return entry.startsWith('RESULT ');
+    });
 
   expect(run.exitCode, run.stderr.toString()).toBe(0);
   expect(line).toBeDefined();
@@ -48,7 +50,14 @@ describe('an application type, end to end', () => {
       throw: false,
     });
 
-    expect(result.success, result.logs.map((log) => log.message).join('\n')).toBe(true);
+    expect(
+      result.success,
+      result.logs
+        .map((log) => {
+          return log.message;
+        })
+        .join('\n'),
+    ).toBe(true);
     expect(resultOf({ command: ['bun', 'run', join(outdir, 'main.js')], cwd: workspace })).toEqual(
       EXPECTED,
     );

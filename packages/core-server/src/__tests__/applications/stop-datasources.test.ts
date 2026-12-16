@@ -146,7 +146,9 @@ describe('stop() closes the datasources the application configured', () => {
     const client = application.getProbeClient();
 
     Reflect.set(application, 'serverInstance', {
-      stop: () => Promise.reject(getError({ message: 'server was not running' })),
+      stop: () => {
+        return Promise.reject(getError({ message: 'server was not running' }));
+      },
     });
 
     let stopResult: unknown;

@@ -255,7 +255,9 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
     this.workerHelpers = [];
 
     const results = await Promise.allSettled(
-      workerHelpers.map((workerHelper) => workerHelper.close()),
+      workerHelpers.map((workerHelper) => {
+        return workerHelper.close();
+      }),
     );
 
     const failures: Error[] = [];
@@ -302,7 +304,9 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
     if (failures.length > 0) {
       throw getError({
         message: `[close] Incomplete BullMQ mail executor teardown | failures: ${failures
-          .map((failure) => failure.message)
+          .map((failure) => {
+            return failure.message;
+          })
           .join(' | ')}`,
       });
     }

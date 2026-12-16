@@ -20,19 +20,31 @@ const buildRecordingDriver = (opts: {
   const { executed, connector } = opts;
 
   return {
-    createConnector: () => connector,
-    acquire: async () => ({
-      connector,
-      execute: async (executeOpts) => {
-        executed.push(executeOpts.statement);
+    createConnector: () => {
+      return connector;
+    },
+    acquire: async () => {
+      return {
+        connector,
+        execute: async (executeOpts) => {
+          executed.push(executeOpts.statement);
 
-        return { count: 0 };
-      },
-      query: async () => [],
-      release: () => undefined,
-    }),
-    getClient: () => 'raw-client',
-    end: async () => undefined,
+          return { count: 0 };
+        },
+        query: async () => {
+          return [];
+        },
+        release: () => {
+          return undefined;
+        },
+      };
+    },
+    getClient: () => {
+      return 'raw-client';
+    },
+    end: async () => {
+      return undefined;
+    },
   };
 };
 
@@ -68,9 +80,17 @@ const buildDataSource = (failOn?: string) => {
 };
 
 /** Flattened statements/releases across every physical connection the pool ever handed out. */
-const statementsOf = (pool: FakePool): string[] =>
-  pool.clients.flatMap((client) => client.statements);
-const releasesOf = (pool: FakePool) => pool.clients.flatMap((client) => client.releases);
+const statementsOf = (pool: FakePool): string[] => {
+  return pool.clients.flatMap((client) => {
+    return client.statements;
+  });
+};
+
+const releasesOf = (pool: FakePool) => {
+  return pool.clients.flatMap((client) => {
+    return client.releases;
+  });
+};
 
 describe('beginTransaction - happy path', () => {
   test('COMMIT releases the connection back to the pool, undestroyed', async () => {
@@ -326,8 +346,16 @@ describe('beginTransaction - acquisition and concurrency', () => {
 
     // One wins, the other must hit the already-ended guard - never two control
     // statements and never a double release of the same physical connection.
-    expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1);
-    expect(outcomes.filter((outcome) => outcome.status === 'rejected')).toHaveLength(1);
+    expect(
+      outcomes.filter((outcome) => {
+        return outcome.status === 'fulfilled';
+      }),
+    ).toHaveLength(1);
+    expect(
+      outcomes.filter((outcome) => {
+        return outcome.status === 'rejected';
+      }),
+    ).toHaveLength(1);
     // A single beginTransaction() acquires exactly ONE physical connection: the race is on
     // the two finish() calls over that one connection, not on two separate acquisitions.
     expect(pool.clients).toHaveLength(1);
@@ -372,7 +400,9 @@ describe('beginTransaction - driver wiring', () => {
 
     Object.defineProperty(dataSource, 'driver', {
       configurable: true,
-      get: () => current,
+      get: () => {
+        return current;
+      },
       set: (value: unknown) => {
         if (value) {
           assigned.add(value);
@@ -498,7 +528,11 @@ describe('beginTransaction - driver wiring', () => {
     > {
       configure(): void {
         // No connect(), no pool accounting: not a `pg.Pool`.
-        this.client = { end: async () => undefined };
+        this.client = {
+          end: async () => {
+            return undefined;
+          },
+        };
       }
 
       getConnectionString(): string {
@@ -522,12 +556,19 @@ describe('beginTransaction - driver wiring', () => {
   });
 
   test('a bare pg.Client is refused - it has connect() but cannot pool', () => {
-    const bareClient = { connect: async () => ({}), end: async () => undefined };
+    const bareClient = {
+      connect: async () => {
+        return {};
+      },
+      end: async () => {
+        return undefined;
+      },
+    };
 
     // Reflect.construct takes untyped arguments: the constructor's `Pool` type is what this test bypasses on purpose.
-    expect(() => Reflect.construct(NodePostgresDriver, [{ client: bareClient }])).toThrow(
-      /Expected a `pg` Pool/,
-    );
+    expect(() => {
+      return Reflect.construct(NodePostgresDriver, [{ client: bareClient }]);
+    }).toThrow(/Expected a `pg` Pool/);
   });
 
   test('useDriver() wires the driver AND the connector in one step', async () => {

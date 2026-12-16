@@ -44,7 +44,9 @@ class RecordingRepository {
 
 const validation = StaticAssetValidation.define({
   issueSchema: z.object({ row: z.number().int(), message: z.string() }),
-  handler: () => ({ isValid: true, issues: [] }),
+  handler: () => {
+    return { isValid: true, issues: [] };
+  },
 });
 
 /** One entry per combination of the two switches; `commitRoute: false` leaves the commit to the application's own code. */
@@ -64,8 +66,14 @@ const mount = async (opts: { isValidated: boolean; hasCommitRoute: boolean }) =>
       use: true,
       secretKey: 'a-secret-nobody-else-has',
       maxBytes: 1024 * 1024,
-      authorize: () => true,
-      resolvers: { owner: () => 'user-a' },
+      authorize: () => {
+        return true;
+      },
+      resolvers: {
+        owner: () => {
+          return 'user-a';
+        },
+      },
       validation: opts.isValidated ? validation : { use: false },
     },
     metaLink: { use: true, repository: repository as never },
@@ -127,9 +135,13 @@ const issue = async (opts: { router: OpenAPIHono; helper: FakeStorageHelper }) =
 
 const CodeSchema = z.object({ normalized: z.object({ code: z.string() }).loose() }).loose();
 
-const readCode = (body: unknown) => CodeSchema.parse(body).normalized.code;
+const readCode = (body: unknown) => {
+  return CodeSchema.parse(body).normalized.code;
+};
 
-const finalKeyOf = (policy: { objectName: string }) => policy.objectName.slice('pending/'.length);
+const finalKeyOf = (policy: { objectName: string }) => {
+  return policy.objectName.slice('pending/'.length);
+};
 
 describe('case (a): validation off, commit route on', () => {
   test('policy, post, then upload-commit with the policy token', async () => {
@@ -157,7 +169,9 @@ describe('case (a): validation off, commit route on', () => {
       object: { key: finalKeyOf(policy) },
       metaLink: { data: { bucketName: 'uploads', objectName: finalKeyOf(policy) } },
     });
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
     expect(copy?.args.ifMatch).toBeUndefined();
     expect(copy?.args.sourceVersionId).toBeUndefined();
     expect(repository.rows).toHaveLength(1);
@@ -187,7 +201,9 @@ describe('case (b): validation on, commit route on', () => {
     expect(validated.issues).toEqual([]);
     expect(validated.commitToken).not.toBe(policy.commitToken);
     expect(commit.status).toBe(200);
-    const copy = helper.calls.find((call) => call.method === 'copyObject');
+    const copy = helper.calls.find((call) => {
+      return call.method === 'copyObject';
+    });
     expect(copy?.args.ifMatch).toStartWith('"fake-etag-');
   });
 
@@ -203,7 +219,11 @@ describe('case (b): validation on, commit route on', () => {
 
     expect(commit.status).toBe(422);
     expect(readCode(commit.body)).toBe('core.static_asset.upload_not_validated');
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 });
 
@@ -337,6 +357,10 @@ describe('nobody commits', () => {
       helper.hasObject({ bucket: { name: 'uploads' }, object: { key: finalKeyOf(policy) } }),
     ).toBe(false);
     expect(repository.rows).toEqual([]);
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 });

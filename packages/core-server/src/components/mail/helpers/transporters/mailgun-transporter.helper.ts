@@ -92,18 +92,28 @@ export class MailgunTransportHelper extends BaseHelper implements IMailTransport
         });
 
         // Mailgun reads `inline` parts by file name: `cid:<name>` in the HTML, so the cid is the name.
-        const toPart = (attachment: IMailAttachment, filename?: string) => ({
-          filename: filename ?? attachment.filename,
-          data: attachment.content,
-          contentType: attachment.contentType,
-        });
+        const toPart = (attachment: IMailAttachment, filename?: string) => {
+          return {
+            filename: filename ?? attachment.filename,
+            data: attachment.content,
+            contentType: attachment.contentType,
+          };
+        };
 
         mailgunMessage.attachment = attachments
-          .filter((attachment) => !attachment.cid)
-          .map((attachment) => toPart(attachment));
+          .filter((attachment) => {
+            return !attachment.cid;
+          })
+          .map((attachment) => {
+            return toPart(attachment);
+          });
         mailgunMessage.inline = attachments
-          .filter((attachment) => attachment.cid)
-          .map((attachment) => toPart(attachment, attachment.cid));
+          .filter((attachment) => {
+            return attachment.cid;
+          })
+          .map((attachment) => {
+            return toPart(attachment, attachment.cid);
+          });
       }
 
       this.logger.for(this.send.name).debug('Sending email with Mailgun to: %s', mailgunMessage.to);

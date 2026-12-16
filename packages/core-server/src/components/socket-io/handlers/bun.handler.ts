@@ -48,9 +48,12 @@ export class SocketIOBunHandler {
       // This path does not go through the application's middlewares, so it opens its own frame: without one, a
       // request would run in whatever frame started the server.
       return ExecutionFrames.root({
-        task: () =>
-          engine.handleRequest(req, server) ??
-          new Response(null, { status: HTTP.ResultCodes.RS_4.NotFound }),
+        task: () => {
+          return (
+            engine.handleRequest(req, server) ??
+            new Response(null, { status: HTTP.ResultCodes.RS_4.NotFound })
+          );
+        },
       });
     };
   }
@@ -66,13 +69,19 @@ export class SocketIOBunHandler {
     return {
       ...settings,
       open: ExecutionFrames.listener({
-        handler: (...args: Parameters<typeof websocket.open>) => websocket.open(...args),
+        handler: (...args: Parameters<typeof websocket.open>) => {
+          return websocket.open(...args);
+        },
       }),
       message: ExecutionFrames.listener({
-        handler: (...args: Parameters<typeof websocket.message>) => websocket.message(...args),
+        handler: (...args: Parameters<typeof websocket.message>) => {
+          return websocket.message(...args);
+        },
       }),
       close: ExecutionFrames.listener({
-        handler: (...args: Parameters<typeof websocket.close>) => websocket.close(...args),
+        handler: (...args: Parameters<typeof websocket.close>) => {
+          return websocket.close(...args);
+        },
       }),
     };
   }

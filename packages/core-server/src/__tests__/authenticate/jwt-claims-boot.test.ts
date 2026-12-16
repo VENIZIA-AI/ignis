@@ -34,33 +34,39 @@ class ProbeApplication extends BaseApplication {
 
 const CLAIMS = { issuer: 'identity', audience: 'inventory' };
 
-const JWS = (overrides?: Record<string, unknown>) =>
-  ({
+const JWS = (overrides?: Record<string, unknown>) => {
+  return {
     standard: JOSEStandards.JWS,
     options: {
       jwtSecret: 'probe-secret-that-is-long-enough-for-hs256',
-      getTokenExpiresFn: () => 60,
+      getTokenExpiresFn: () => {
+        return 60;
+      },
       claims: CLAIMS,
       ...overrides,
     },
-  }) as unknown as TJWTTokenServiceOptions;
+  } as unknown as TJWTTokenServiceOptions;
+};
 
-const ISSUER = (overrides?: Record<string, unknown>) =>
-  ({
+const ISSUER = (overrides?: Record<string, unknown>) => {
+  return {
     standard: JOSEStandards.JWKS,
     options: {
       mode: JWKSModes.ISSUER,
       algorithm: 'ES256',
       keys: { driver: 'text', format: 'pem', private: 'unused', public: 'unused' },
       kid: 'kid',
-      getTokenExpiresFn: () => 60,
+      getTokenExpiresFn: () => {
+        return 60;
+      },
       claims: CLAIMS,
       ...overrides,
     },
-  }) as unknown as TJWTTokenServiceOptions;
+  } as unknown as TJWTTokenServiceOptions;
+};
 
-const VERIFIER = (overrides?: Record<string, unknown>) =>
-  ({
+const VERIFIER = (overrides?: Record<string, unknown>) => {
+  return {
     standard: JOSEStandards.JWKS,
     options: {
       mode: JWKSModes.VERIFIER,
@@ -69,7 +75,8 @@ const VERIFIER = (overrides?: Record<string, unknown>) =>
       verify: { algorithms: ['ES256'] },
       ...overrides,
     },
-  }) as unknown as TJWTTokenServiceOptions;
+  } as unknown as TJWTTokenServiceOptions;
+};
 
 const boot = async (jwtOptions: TJWTTokenServiceOptions): Promise<string | null> => {
   const application = new ProbeApplication({ scope: ProbeApplication.name, config: CONFIGS });

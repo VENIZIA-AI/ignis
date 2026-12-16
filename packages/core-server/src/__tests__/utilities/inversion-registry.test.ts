@@ -140,9 +140,15 @@ describe('MetadataRegistry.repositories and datasources', () => {
 
     // IRepositoryBinding declares every member as TValueOrResolver - a resolver is the documented way out of a circular import, and it must key the datasource by the RESOLVED class name.
     registry.repositories.bind({
-      repository: () => RegistryTestBetaRepository,
-      model: () => RegistryTestBetaEntity,
-      dataSource: () => RegistryTestBetaDataSource,
+      repository: () => {
+        return RegistryTestBetaRepository;
+      },
+      model: () => {
+        return RegistryTestBetaEntity;
+      },
+      dataSource: () => {
+        return RegistryTestBetaDataSource;
+      },
     });
 
     expect(registry.repositories.binding({ name: 'RegistryTestBetaRepository' })).toBeDefined();
@@ -202,7 +208,9 @@ describe('MetadataRegistry.repositories and datasources', () => {
 
     registry.repositories.bind({
       repository: RegistryTestAlphaRepository,
-      model: () => RegistryTestAlphaEntity,
+      model: () => {
+        return RegistryTestAlphaEntity;
+      },
       dataSource: RegistryTestAlphaDataSource,
     });
 

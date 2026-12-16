@@ -21,7 +21,9 @@ const CLAIMS = { issuer: 'identity', audience: 'inventory' };
 const buildService = (overrides?: Partial<IJWSTokenServiceOptions>): JWSTokenService => {
   const options: IJWSTokenServiceOptions = {
     jwtSecret: SECRET,
-    getTokenExpiresFn: () => 3600,
+    getTokenExpiresFn: () => {
+      return 3600;
+    },
     claims: CLAIMS,
     ...overrides,
   };
@@ -30,8 +32,9 @@ const buildService = (overrides?: Partial<IJWSTokenServiceOptions>): JWSTokenSer
   return new JWSTokenService(options);
 };
 
-const basePayload = (): IJWTTokenPayload =>
-  ({ userId: 1, roles: [] }) as unknown as IJWTTokenPayload;
+const basePayload = (): IJWTTokenPayload => {
+  return { userId: 1, roles: [] } as unknown as IJWTTokenPayload;
+};
 
 const REFUSED = /Invalid or expired token/;
 
@@ -249,12 +252,13 @@ describe('the accepted algorithm is pinned', () => {
 });
 
 describe('a configuration without claims is refused, naming the key', () => {
-  const resolve = (options: Record<string, unknown>) =>
-    AbstractBearerTokenService.resolveClaimsConfig({
+  const resolve = (options: Record<string, unknown>) => {
+    return AbstractBearerTokenService.resolveClaimsConfig({
       scope: 'probe',
       options,
       pinnedAlgorithms: ['HS256'],
     });
+  };
 
   const refusal = (task: () => unknown): string => {
     try {
@@ -267,15 +271,29 @@ describe('a configuration without claims is refused, naming the key', () => {
   };
 
   test('no claims at all', () => {
-    expect(refusal(() => resolve({}))).toContain('claims is required');
-    expect(refusal(() => resolve({ claims: null }))).toContain('claims is required');
-    expect(refusal(() => resolve({ claims: 'identity' }))).toContain('claims is required');
+    expect(
+      refusal(() => {
+        return resolve({});
+      }),
+    ).toContain('claims is required');
+    expect(
+      refusal(() => {
+        return resolve({ claims: null });
+      }),
+    ).toContain('claims is required');
+    expect(
+      refusal(() => {
+        return resolve({ claims: 'identity' });
+      }),
+    ).toContain('claims is required');
   });
 
   test('a missing issuer', () => {
-    expect(refusal(() => resolve({ claims: { audience: 'inventory' } }))).toContain(
-      'claims.issuer',
-    );
+    expect(
+      refusal(() => {
+        return resolve({ claims: { audience: 'inventory' } });
+      }),
+    ).toContain('claims.issuer');
   });
 
   test('a missing audience is allowed: it is optional', () => {
@@ -302,22 +320,26 @@ describe('a configuration without claims is refused, naming the key', () => {
     ['a blank audience', { issuer: 'identity', audience: '   ' }, 'claims.audience'],
     ['a number as audience', { issuer: 'identity', audience: 7 }, 'claims.audience'],
   ])('%s', (_name, claims, key) => {
-    expect(refusal(() => resolve({ claims }))).toContain(key);
+    expect(
+      refusal(() => {
+        return resolve({ claims });
+      }),
+    ).toContain(key);
   });
 
   test('an unknown key in claims (a typo) is refused with the key named', () => {
-    const message = refusal(() =>
-      resolve({ claims: { issuer: 'identity', audience: 'inventory', audiance: 'x' } }),
-    );
+    const message = refusal(() => {
+      return resolve({ claims: { issuer: 'identity', audience: 'inventory', audiance: 'x' } });
+    });
 
     expect(message).toContain('unknown keys');
     expect(message).toContain('audiance');
   });
 
   test('the removed `sign` option is refused with a pointer to claims', () => {
-    const message = refusal(() =>
-      resolve({ claims: CLAIMS, sign: { issuer: 'identity', audience: 'inventory' } }),
-    );
+    const message = refusal(() => {
+      return resolve({ claims: CLAIMS, sign: { issuer: 'identity', audience: 'inventory' } });
+    });
 
     expect(message).toContain('`sign` was removed');
     expect(message).toContain('claims');
@@ -326,7 +348,9 @@ describe('a configuration without claims is refused, naming the key', () => {
   test.each(['issuer', 'audience'])(
     'the removed verify.%s is refused with a pointer to claims',
     (key) => {
-      const message = refusal(() => resolve({ claims: CLAIMS, verify: { [key]: 'x' } }));
+      const message = refusal(() => {
+        return resolve({ claims: CLAIMS, verify: { [key]: 'x' } });
+      });
 
       expect(message).toContain(`verify.${key} was removed`);
       expect(message).toContain(`claims.${key}`);
@@ -334,9 +358,9 @@ describe('a configuration without claims is refused, naming the key', () => {
   );
 
   test('a service refuses the same when it is built', () => {
-    const message = refusal(() =>
-      buildService({ claims: undefined as unknown as IJWSTokenServiceOptions['claims'] }),
-    );
+    const message = refusal(() => {
+      return buildService({ claims: undefined as unknown as IJWSTokenServiceOptions['claims'] });
+    });
 
     expect(message).toContain('claims is required');
   });
@@ -425,7 +449,10 @@ const refusalOf = (task: () => unknown): string => {
 
 describe('hardening: tokens and options that must not pass', () => {
   const unsigned = () => {
-    const part = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+    const part = (value: object) => {
+      return Buffer.from(JSON.stringify(value)).toString('base64url');
+    };
+
     const now = Math.floor(Date.now() / 1000);
 
     return `${part({ alg: 'none', typ: 'JWT' })}.${part({
@@ -444,18 +471,26 @@ describe('hardening: tokens and options that must not pass', () => {
   });
 
   test("the algorithm 'none' refuses the boot, as a header algorithm or in verify.algorithms", () => {
-    expect(refusalOf(() => buildService({ headerAlgorithm: 'none' }))).toContain("'none'");
-    expect(refusalOf(() => buildService({ verify: { algorithms: ['HS256', 'None'] } }))).toContain(
-      "'none'",
-    );
+    expect(
+      refusalOf(() => {
+        return buildService({ headerAlgorithm: 'none' });
+      }),
+    ).toContain("'none'");
+    expect(
+      refusalOf(() => {
+        return buildService({ verify: { algorithms: ['HS256', 'None'] } });
+      }),
+    ).toContain("'none'");
   });
 
   test.each([['maxTokenAge'], [5], [['maxTokenAge']], [null]])(
     'a verify option that is not an object (%p) refuses the boot',
     (verify) => {
-      expect(refusalOf(() => buildService(JSON.parse(JSON.stringify({ verify }))))).toContain(
-        'verify must be an object',
-      );
+      expect(
+        refusalOf(() => {
+          return buildService(JSON.parse(JSON.stringify({ verify })));
+        }),
+      ).toContain('verify must be an object');
     },
   );
 
@@ -483,14 +518,15 @@ describe('hardening: tokens and options that must not pass', () => {
   });
 
   describe('a service assertion is not a user token', () => {
-    const withTyp = (typ: string) =>
-      new SignJWT({ userId: 1, roles: [] })
+    const withTyp = (typ: string) => {
+      return new SignJWT({ userId: 1, roles: [] })
         .setProtectedHeader({ alg: 'HS256', typ })
         .setIssuer('identity')
         .setAudience('inventory')
         .setIssuedAt()
         .setExpirationTime('1h')
         .sign(KEY);
+    };
 
     test.each(['svc+jwt', 'SVC+JWT', 'application/svc+jwt'])(
       'typ %p is refused on the user-token path',
@@ -529,8 +565,9 @@ describe('hardening: tokens and options that must not pass', () => {
 });
 
 describe('claims without an audience: nothing is stamped and no aud is checked', () => {
-  const withoutAudience = (overrides?: Partial<IJWSTokenServiceOptions>) =>
-    buildService({ claims: { issuer: 'identity' }, ...overrides });
+  const withoutAudience = (overrides?: Partial<IJWSTokenServiceOptions>) => {
+    return buildService({ claims: { issuer: 'identity' }, ...overrides });
+  };
 
   test('a token the service makes carries the issuer and no aud', async () => {
     const result = await withoutAudience().generate({ payload: basePayload() });

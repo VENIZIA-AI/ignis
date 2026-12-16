@@ -38,7 +38,9 @@ beforeAll(async () => {
       private: result,
       public: result2,
     },
-    resolvePrincipal: async () => ({ userId: 1 }),
+    resolvePrincipal: async () => {
+      return { userId: 1 };
+    },
   });
 
   jwksServer = Bun.serve({
@@ -53,7 +55,9 @@ beforeAll(async () => {
   const options: IServiceAuthOptions = {
     name: CALLEE,
     callers: { [CALLER]: `http://localhost:${jwksServer.port}/svc-certs` },
-    resolvePrincipal: async () => ({ userId: 1 }),
+    resolvePrincipal: async () => {
+      return { userId: 1 };
+    },
   };
   const verifier = new ServiceAssertionVerifierService(options);
 
@@ -88,11 +92,12 @@ afterAll(async () => {
   await calleeServer?.stop(true);
 });
 
-const fetcherFor = (audience: string) =>
-  new NativeFetcher({
+const fetcherFor = (audience: string) => {
+  return new NativeFetcher({
     name: 'to-pricing',
     hooks: { onRequest: signer.createRequestHook({ audience }) },
   });
+};
 
 const readJti = (token: string): string => {
   const payload: unknown = JSON.parse(atob(token.split('.')[1] ?? ''));
@@ -157,7 +162,9 @@ describe('signer.createRequestHook', () => {
   test('a signer with no keys fails the call, and the request is never sent', async () => {
     const verifyOnly = new ServiceAssertionSignerService({
       name: CALLEE,
-      resolvePrincipal: async () => ({ userId: 1 }),
+      resolvePrincipal: async () => {
+        return { userId: 1 };
+      },
     });
     const before = seenTokens.length;
     const noKeysFetcher = new NativeFetcher({

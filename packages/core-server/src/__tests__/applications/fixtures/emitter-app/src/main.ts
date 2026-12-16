@@ -29,7 +29,9 @@ const service = application.get({ target: OrderService });
 console.log(
   'RESULT ' +
     JSON.stringify({
-      bound: application.findByTag({ tag: 'emitters' }).map((binding) => binding.key),
+      bound: application.findByTag({ tag: 'emitters' }).map((binding) => {
+        return binding.key;
+      }),
       isSingleton: first === second,
       isInjected: service.emitter === first,
     }),

@@ -45,7 +45,11 @@ export class GrpcSignalIterable<Message> implements AsyncIterableIterator<Messag
   }
 
   static follow<Message>(opts: IGrpcSignalIterable<Message>): AsyncIterable<Message> {
-    return { [Symbol.asyncIterator]: () => new GrpcSignalIterable(opts) };
+    return {
+      [Symbol.asyncIterator]: () => {
+        return new GrpcSignalIterable(opts);
+      },
+    };
   }
 
   [Symbol.asyncIterator]() {

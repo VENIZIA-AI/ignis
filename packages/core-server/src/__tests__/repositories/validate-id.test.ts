@@ -27,24 +27,36 @@ describe('PersistableRepository.validateId', () => {
   const repo = new TestRepository();
 
   test('rejects null', () => {
-    expect(() => repo.callValidateId(null)).toThrow(/null or undefined/);
+    expect(() => {
+      return repo.callValidateId(null);
+    }).toThrow(/null or undefined/);
   });
 
   test('rejects undefined', () => {
-    expect(() => repo.callValidateId(undefined)).toThrow(/null or undefined/);
+    expect(() => {
+      return repo.callValidateId(undefined);
+    }).toThrow(/null or undefined/);
   });
 
   test('allows 0 (falsy but valid numeric id)', () => {
-    expect(() => repo.callValidateId(0)).not.toThrow();
+    expect(() => {
+      return repo.callValidateId(0);
+    }).not.toThrow();
   });
 
   test('allows empty string (falsy but valid string id)', () => {
-    expect(() => repo.callValidateId('')).not.toThrow();
+    expect(() => {
+      return repo.callValidateId('');
+    }).not.toThrow();
   });
 
   test('allows normal string and number ids', () => {
-    expect(() => repo.callValidateId('abc')).not.toThrow();
-    expect(() => repo.callValidateId(123)).not.toThrow();
+    expect(() => {
+      return repo.callValidateId('abc');
+    }).not.toThrow();
+    expect(() => {
+      return repo.callValidateId(123);
+    }).not.toThrow();
   });
 });
 

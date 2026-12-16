@@ -30,9 +30,9 @@ describe('MailService - validation errors', () => {
   test('a missing recipient keeps its 400 / INVALID_RECIPIENT identity', async () => {
     const { service, transport } = buildService();
 
-    const error = await catchApplicationError(() =>
-      service.send({ to: '', subject: 'Hi', text: 'body' }),
-    );
+    const error = await catchApplicationError(() => {
+      return service.send({ to: '', subject: 'Hi', text: 'body' });
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.normalized.code).toBe(MailErrors.INVALID_RECIPIENT.message.code);
@@ -42,9 +42,9 @@ describe('MailService - validation errors', () => {
   test('an empty recipient array keeps its 400 identity', async () => {
     const { service } = buildService();
 
-    const error = await catchApplicationError(() =>
-      service.send({ to: [], subject: 'Hi', text: 'body' }),
-    );
+    const error = await catchApplicationError(() => {
+      return service.send({ to: [], subject: 'Hi', text: 'body' });
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.normalized.code).toBe(MailErrors.INVALID_RECIPIENT.message.code);
@@ -53,9 +53,9 @@ describe('MailService - validation errors', () => {
   test('a missing subject keeps its 400 identity', async () => {
     const { service } = buildService();
 
-    const error = await catchApplicationError(() =>
-      service.send({ to: 'a@b.com', subject: '', text: 'body' }),
-    );
+    const error = await catchApplicationError(() => {
+      return service.send({ to: 'a@b.com', subject: '', text: 'body' });
+    });
 
     expect(error.statusCode).toBe(400);
     expect(error.normalized.code).toBe(MailErrors.INVALID_CONFIGURATION.message.code);
@@ -65,9 +65,9 @@ describe('MailService - validation errors', () => {
     const transport = new FakeMailTransport({ sendError: new Error('socket hang up') });
     const { service } = buildService({ transport });
 
-    const error = await catchApplicationError(() =>
-      service.send({ to: 'a@b.com', subject: 'Hi', text: 'body' }),
-    );
+    const error = await catchApplicationError(() => {
+      return service.send({ to: 'a@b.com', subject: 'Hi', text: 'body' });
+    });
 
     expect(error.statusCode).toBe(500);
     expect(error.normalized.code).toBe(MailErrorCodes.SEND_FAILED);
@@ -174,7 +174,11 @@ describe('MailService - sendBatch', () => {
     ]);
 
     expect(results).toHaveLength(3);
-    expect(results.map((result) => result.success)).toEqual([true, false, true]);
+    expect(
+      results.map((result) => {
+        return result.success;
+      }),
+    ).toEqual([true, false, true]);
     expect(transport.sentMessages).toHaveLength(2);
   });
 
@@ -255,9 +259,9 @@ describe('MailService - sendTemplate', () => {
   test('an unknown template surfaces 404 / TEMPLATE_NOT_FOUND', async () => {
     const { service } = buildService({ templateEngine: new TemplateEngineService() });
 
-    const error = await catchApplicationError(() =>
-      service.sendTemplate({ templateName: 'nope', data: {}, recipients: 'a@b.com' }),
-    );
+    const error = await catchApplicationError(() => {
+      return service.sendTemplate({ templateName: 'nope', data: {}, recipients: 'a@b.com' });
+    });
 
     expect(error.statusCode).toBe(404);
     expect(error.normalized.code).toBe(MailErrors.TEMPLATE_NOT_FOUND.message.code);
@@ -266,9 +270,9 @@ describe('MailService - sendTemplate', () => {
   test('a missing template engine surfaces INVALID_CONFIGURATION', async () => {
     const { service } = buildService();
 
-    const error = await catchApplicationError(() =>
-      service.sendTemplate({ templateName: 'welcome', data: {}, recipients: 'a@b.com' }),
-    );
+    const error = await catchApplicationError(() => {
+      return service.sendTemplate({ templateName: 'welcome', data: {}, recipients: 'a@b.com' });
+    });
 
     expect(error.normalized.code).toBe(MailErrors.INVALID_CONFIGURATION.message.code);
   });
@@ -287,7 +291,9 @@ describe('MailService - verify', () => {
     const transport = new FakeMailTransport({ verifyError: new Error('ECONNREFUSED') });
     const { service } = buildService({ transport });
 
-    const error = await catchApplicationError(() => service.verify());
+    const error = await catchApplicationError(() => {
+      return service.verify();
+    });
 
     expect(error.statusCode).toBe(500);
     expect(error.normalized.code).toBe(MailErrorCodes.VERIFICATION_FAILED);

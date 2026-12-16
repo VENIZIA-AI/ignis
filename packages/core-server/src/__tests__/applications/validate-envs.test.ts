@@ -31,7 +31,9 @@ const EMPTY_KEY = 'APP_ENV_VALIDATE_PROBE_EMPTY';
 const validate = () => {
   const application = new EnvApplication({ scope: 'EnvApp', config: TEST_CONFIGS });
 
-  return () => application['validateEnvs']();
+  return () => {
+    return application['validateEnvs']();
+  };
 };
 
 describe('validateEnvs and the ALLOW_EMPTY_ENV_VALUE default', () => {

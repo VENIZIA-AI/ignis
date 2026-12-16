@@ -31,10 +31,18 @@ const captureBanner = (): string[] => {
   const lines: string[] = [];
 
   const record = (message: string, ...args: unknown[]) => {
-    lines.push(args.reduce<string>((text, value) => text.replace('%s', String(value)), message));
+    lines.push(
+      args.reduce<string>((text, value) => {
+        return text.replace('%s', String(value));
+      }, message),
+    );
   };
 
-  Reflect.set(application, 'logger', { for: () => ({ info: record, debug: () => {} }) });
+  Reflect.set(application, 'logger', {
+    for: () => {
+      return { info: record, debug: () => {} };
+    },
+  });
   application['printStartUpInfo']({ scope: 'BannerApp' });
 
   return lines;
@@ -92,7 +100,11 @@ describe('the startup banner reads the env names the framework publishes', () =>
   test('no line claims a datasource the framework never resolves', () => {
     process.env.APP_ENV_APPLICATION_DS_MIGRATION = 'pg_core';
 
-    expect(captureBanner().some((line) => line.startsWith('Datasource |'))).toBe(false);
+    expect(
+      captureBanner().some((line) => {
+        return line.startsWith('Datasource |');
+      }),
+    ).toBe(false);
 
     delete process.env.APP_ENV_APPLICATION_DS_MIGRATION;
   });

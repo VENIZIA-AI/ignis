@@ -73,7 +73,10 @@ const seen: { aborted: number; abortFrames: unknown[]; ip?: string | null; added
   aborted: 0,
   abortFrames: [],
 };
-const textOf = (request: unknown) => String(Reflect.get(Object(request), 'name'));
+
+const textOf = (request: unknown) => {
+  return String(Reflect.get(Object(request), 'name'));
+};
 
 /** Work that never ends, whatever the signal says. */
 const NEVER = new Promise<never>(() => {});
@@ -258,9 +261,15 @@ class DrainController extends BaseGrpcController {
 
   @unary({ configs: { name: 'sayHello' } })
   async sayHello() {
-    await new Promise<void>((resolve) =>
-      this.shutdownSignal.addEventListener('abort', () => resolve(), { once: true }),
-    );
+    await new Promise<void>((resolve) => {
+      return this.shutdownSignal.addEventListener(
+        'abort',
+        () => {
+          return resolve();
+        },
+        { once: true },
+      );
+    });
 
     return { message: 'drained' };
   }
@@ -338,8 +347,12 @@ class NativeApplication extends BaseApplication {
 
       return undefined;
     });
-    this.getRootRouter().get('/echo', (context) => context.json({ ok: true }));
-    this.getRootRouter().get('/stuck', () => NEVER);
+    this.getRootRouter().get('/echo', (context) => {
+      return context.json({ ok: true });
+    });
+    this.getRootRouter().get('/stuck', () => {
+      return NEVER;
+    });
     this.getRootRouter().get('/slow', async (context) => {
       await Execution.sleep({ ms: 300 });
 
@@ -501,13 +514,16 @@ const raw = (opts: {
 };
 
 const SAY_HELLO = '/greeter.v1.GreeterService/SayHello';
-const grpcHeaders = (extra: Record<string, string> = {}) => ({
-  ':method': 'POST',
-  ':path': SAY_HELLO,
-  'content-type': 'application/grpc',
-  te: 'trailers',
-  ...extra,
-});
+
+const grpcHeaders = (extra: Record<string, string> = {}) => {
+  return {
+    ':method': 'POST',
+    ':path': SAY_HELLO,
+    'content-type': 'application/grpc',
+    te: 'trailers',
+    ...extra,
+  };
+};
 
 /** A self-signed certificate for localhost, made in `folder`. */
 const certificate = (folder: string) => {
@@ -787,7 +803,9 @@ describe('native gRPC port - refusals and limits', () => {
   test('one connection holds the configured number of streams at once', async () => {
     const session = connectHttp2(`http://${addressOf(application)}`);
     const settings = new Promise<number | undefined>((resolve) => {
-      session.once('remoteSettings', (remote) => resolve(remote.maxConcurrentStreams));
+      session.once('remoteSettings', (remote) => {
+        return resolve(remote.maxConcurrentStreams);
+      });
     });
 
     const result2 = await settings;
@@ -872,9 +890,15 @@ describe('native gRPC port - the log of a refused call', () => {
       stream.resume();
       // One empty gRPC message: no flag, length 0.
       stream.end(Buffer.alloc(5));
-      await new Promise<void>((resolve) => stream.once('close', () => resolve()));
+      await new Promise<void>((resolve) => {
+        return stream.once('close', () => {
+          return resolve();
+        });
+      });
 
-      return log.mock.calls.filter(([, message]) => String(message).includes('REQUEST ERROR'));
+      return log.mock.calls.filter(([, message]) => {
+        return String(message).includes('REQUEST ERROR');
+      });
     } finally {
       session.close();
       log.mockRestore();
@@ -925,13 +949,26 @@ describe('native gRPC port - lifecycle', () => {
     const secure = await start({ port: 0, tls: certificate(folder), shutdownTimeout: 5_000 });
     const [host, port] = addressOf(secure).split(':');
     const socket = connectTcp({ host, port: Number(port) });
-    const closed = new Promise<boolean>((resolve) => socket.once('close', () => resolve(true)));
+    const closed = new Promise<boolean>((resolve) => {
+      return socket.once('close', () => {
+        return resolve(true);
+      });
+    });
     socket.on('error', () => {});
-    await new Promise<void>((resolve) => socket.once('connect', () => resolve()));
+    await new Promise<void>((resolve) => {
+      return socket.once('connect', () => {
+        return resolve();
+      });
+    });
     const startedAt = performance.now();
     await secure.stop();
     const took = performance.now() - startedAt;
-    const isClosed = await Promise.race([closed, Execution.sleep({ ms: 1_000 }).then(() => false)]);
+    const isClosed = await Promise.race([
+      closed,
+      Execution.sleep({ ms: 1_000 }).then(() => {
+        return false;
+      }),
+    ]);
     socket.destroy();
     rmSync(folder, { recursive: true, force: true });
 
@@ -1014,7 +1051,9 @@ describe('native gRPC port - lifecycle', () => {
       { headers: SIGNED_IN },
     );
 
-    const took = await timed(() => idle.stop());
+    const took = await timed(() => {
+      return idle.stop();
+    });
     expect(took).toBeLessThan(1_000);
   });
 
@@ -1026,7 +1065,9 @@ describe('native gRPC port - lifecycle', () => {
       { headers: SIGNED_IN },
     );
     await Execution.sleep({ ms: 100 });
-    const took = await timed(() => patient.stop());
+    const took = await timed(() => {
+      return patient.stop();
+    });
 
     const answer = await pending;
     expect(answer).toHaveProperty('message', 'hello sleep:300 context=true');
@@ -1043,7 +1084,9 @@ describe('native gRPC port - lifecycle', () => {
     );
     const failure = failureOf(pending);
     await Execution.sleep({ ms: 100 });
-    const took = await timed(() => short.stop());
+    const took = await timed(() => {
+      return short.stop();
+    });
 
     const result = await failure;
     expect(result.code).toBe(Code.Unavailable);
@@ -1075,7 +1118,9 @@ describe('native gRPC port - lifecycle', () => {
     await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'stop',
-      task: () => both.stop(),
+      task: () => {
+        return both.stop();
+      },
     });
     await Promise.all(calls);
 
@@ -1099,7 +1144,9 @@ describe('native gRPC port - lifecycle', () => {
       httpMethod({ application: running, name: 'sayHello' })({ name: 'a' }),
     ];
     await Execution.sleep({ ms: 200 });
-    const took = await timed(() => running.stop());
+    const took = await timed(() => {
+      return running.stop();
+    });
     const results = await Promise.all(answers);
     expect(results).toEqual([
       expect.objectContaining({ message: 'drained' }),
@@ -1113,7 +1160,9 @@ describe('native gRPC port - lifecycle', () => {
       override preConfigure() {
         this.registerPostStopHook({
           identifier: 'probe.slow',
-          hook: () => Execution.sleep({ ms: 2_000 }),
+          hook: () => {
+            return Execution.sleep({ ms: 2_000 });
+          },
         });
         super.preConfigure();
       }
@@ -1153,10 +1202,16 @@ describe('native gRPC port - lifecycle', () => {
       ),
     );
     await Execution.sleep({ ms: 200 });
-    const took = await timed(() => both.stop());
+    const took = await timed(() => {
+      return both.stop();
+    });
 
     const failures = await Promise.all([native, http]);
-    expect(failures.map((failure) => failure.code)).toEqual([Code.Unavailable, Code.Unavailable]);
+    expect(
+      failures.map((failure) => {
+        return failure.code;
+      }),
+    ).toEqual([Code.Unavailable, Code.Unavailable]);
     expect(seen.aborted).toBe(2);
     expect(took).toBeLessThan(1_700);
   }, 10_000);
@@ -1175,8 +1230,9 @@ describe('native gRPC port - lifecycle', () => {
     }
   }
 
-  const isStream = (answer: unknown): answer is AsyncIterable<unknown> =>
-    typeof answer === 'object' && answer !== null && Symbol.asyncIterator in answer;
+  const isStream = (answer: unknown): answer is AsyncIterable<unknown> => {
+    return typeof answer === 'object' && answer !== null && Symbol.asyncIterator in answer;
+  };
 
   /** Reads a call to its end, whether it answers one message or a stream of them. */
   const drain = async (answer: unknown) => {
@@ -1210,11 +1266,20 @@ describe('native gRPC port - lifecycle', () => {
 
     const failure = failureOf(drain(method(opts.input(done.signal), { headers: SIGNED_IN })));
     await Execution.sleep({ ms: 200 });
-    const stopping = timed(() => running.stop());
-    const took = await Promise.race([stopping, Execution.sleep({ ms: 3_000 }).then(() => -1)]);
+    const stopping = timed(() => {
+      return running.stop();
+    });
+    const took = await Promise.race([
+      stopping,
+      Execution.sleep({ ms: 3_000 }).then(() => {
+        return -1;
+      }),
+    ]);
     const result = await Promise.race([
       failure,
-      Execution.sleep({ ms: 1_000 }).then(() => undefined),
+      Execution.sleep({ ms: 1_000 }).then(() => {
+        return undefined;
+      }),
     ]);
     done.abort();
 
@@ -1234,7 +1299,9 @@ describe('native gRPC port - lifecycle', () => {
       test(`stop() ends a ${kind} "${stream.name}" call of the ${stream.port} port at shutdownTimeout`, async () => {
         const { took, result } = await stopDuring({
           ...stream,
-          input: (done) => sending({ isBusy, done }),
+          input: (done) => {
+            return sending({ isBusy, done });
+          },
         });
 
         expect(took).toBeGreaterThanOrEqual(150);
@@ -1250,7 +1317,9 @@ describe('native gRPC port - lifecycle', () => {
       const { took, result } = await stopDuring({
         port,
         name: 'listHellos',
-        input: () => ({ name: '2500' }),
+        input: () => {
+          return { name: '2500' };
+        },
       });
 
       expect(took).toBeGreaterThanOrEqual(150);
@@ -1284,17 +1353,30 @@ describe('native gRPC port - lifecycle', () => {
     // An idle timeout far past the limit: Bun would otherwise cut a quiet request first.
     const running = await start(opts.native, opts.greeter, 60, opts.serverTimeout);
     const unhandled: unknown[] = [];
-    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+
+    const onUnhandled = (reason: unknown) => {
+      return unhandled.push(reason);
+    };
+
     process.on('unhandledRejection', onUnhandled);
 
     try {
       const outcome = Promise.allSettled([opts.request(running)]);
       await Execution.sleep({ ms: 100 });
       const took = await Promise.race([
-        timed(() => running.stop()),
-        Execution.sleep({ ms: 19_000 }).then(() => -1),
+        timed(() => {
+          return running.stop();
+        }),
+        Execution.sleep({ ms: 19_000 }).then(() => {
+          return -1;
+        }),
       ]);
-      const [result] = await Promise.race([outcome, Execution.sleep({ ms: 1_000 }).then(() => [])]);
+      const [result] = await Promise.race([
+        outcome,
+        Execution.sleep({ ms: 1_000 }).then(() => {
+          return [];
+        }),
+      ]);
       // A rejection nothing handles is reported after the microtasks of its turn.
       await Execution.sleep({ ms: 50 });
       expect(unhandled).toEqual([]);
@@ -1305,33 +1387,39 @@ describe('native gRPC port - lifecycle', () => {
     }
   };
 
-  const fetchPath = (opts: { application: NativeApplication; path: string }) =>
-    fetch(`http://127.0.0.1:${opts.application.getServerPort()}/api${opts.path}`);
+  const fetchPath = (opts: { application: NativeApplication; path: string }) => {
+    return fetch(`http://127.0.0.1:${opts.application.getServerPort()}/api${opts.path}`);
+  };
 
   const stuck = [
     {
       name: 'a unary handler that never ends',
-      request: (running: NativeApplication) =>
-        httpMethod({ application: running, name: 'sayHello' })(
+      request: (running: NativeApplication) => {
+        return httpMethod({ application: running, name: 'sayHello' })(
           { name: 'forever' },
           { headers: SIGNED_IN },
-        ),
+        );
+      },
     },
     {
       name: 'a server stream that never returns its iterable',
       greeter: StuckController,
-      request: (running: NativeApplication) =>
-        drain(httpMethod({ application: running, name: 'listHellos' })({ name: 'a' })),
+      request: (running: NativeApplication) => {
+        return drain(httpMethod({ application: running, name: 'listHellos' })({ name: 'a' }));
+      },
     },
     {
       name: 'an authentication strategy that never answers',
       greeter: StuckController,
-      request: (running: NativeApplication) =>
-        httpMethod({ application: running, name: 'sayHello' })({ name: 'a' }),
+      request: (running: NativeApplication) => {
+        return httpMethod({ application: running, name: 'sayHello' })({ name: 'a' });
+      },
     },
     {
       name: 'a REST request that never ends',
-      request: (running: NativeApplication) => fetchPath({ application: running, path: '/stuck' }),
+      request: (running: NativeApplication) => {
+        return fetchPath({ application: running, path: '/stuck' });
+      },
     },
   ];
 
@@ -1374,7 +1462,9 @@ describe('native gRPC port - lifecycle', () => {
     const { took } = await stopStuck({
       native: { port: 0, shutdownTimeout: 200 },
       serverTimeout: 1_500,
-      request: (running) => fetchPath({ application: running, path: '/stuck' }),
+      request: (running) => {
+        return fetchPath({ application: running, path: '/stuck' });
+      },
     });
 
     expect(took).toBeGreaterThanOrEqual(2_300);
@@ -1388,8 +1478,14 @@ describe('native gRPC port - lifecycle', () => {
     try {
       await running.stop();
 
-      const limits = armed.mock.calls.map(([, ms]) => Number(ms));
-      expect(limits.filter((ms) => ms > 15_000 && ms <= 16_000).length).toBe(1);
+      const limits = armed.mock.calls.map(([, ms]) => {
+        return Number(ms);
+      });
+      expect(
+        limits.filter((ms) => {
+          return ms > 15_000 && ms <= 16_000;
+        }).length,
+      ).toBe(1);
     } finally {
       armed.mockRestore();
     }
@@ -1403,13 +1499,17 @@ describe('native gRPC port - lifecycle', () => {
     const cleared = spyOn(globalThis, 'clearTimeout');
 
     try {
-      const took = await timed(() => running.stop());
+      const took = await timed(() => {
+        return running.stop();
+      });
       const response = await pending;
-      const limit = armed.mock.calls.findIndex(
-        ([, ms]) => Number(ms) > 5_000 && Number(ms) <= 6_000,
-      );
+      const limit = armed.mock.calls.findIndex(([, ms]) => {
+        return Number(ms) > 5_000 && Number(ms) <= 6_000;
+      });
       const timer: unknown = armed.mock.results[limit]?.value;
-      const isCleared = cleared.mock.calls.some(([handle]) => Object.is(handle, timer));
+      const isCleared = cleared.mock.calls.some(([handle]) => {
+        return Object.is(handle, timer);
+      });
 
       expect(response.status).toBe(200);
       expect(took).toBeLessThan(2_000);
@@ -1456,16 +1556,17 @@ describe('native gRPC port - lifecycle', () => {
     for (const use of ['"false"', '"true"']) {
       const tls = JSON.parse(`{ "use": ${use}, "key": "k", "cert": "c" }`);
 
-      expect(
-        () =>
-          new GrpcListenerHelper({
-            options: { port: 0, tls },
-            routes: new Map(),
-            fetch: () => new Response(),
-            idleTimeoutMs: 0,
-            shutdown: new AbortController(),
-          }),
-      ).toThrow('option: [GrpcListenerHelper] native.tls |');
+      expect(() => {
+        return new GrpcListenerHelper({
+          options: { port: 0, tls },
+          routes: new Map(),
+          fetch: () => {
+            return new Response();
+          },
+          idleTimeoutMs: 0,
+          shutdown: new AbortController(),
+        });
+      }).toThrow('option: [GrpcListenerHelper] native.tls |');
     }
   });
 

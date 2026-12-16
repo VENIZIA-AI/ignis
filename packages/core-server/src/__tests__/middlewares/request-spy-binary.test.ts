@@ -33,7 +33,9 @@ const buildServer = (opts: {
       debug: () => {},
       emerg: () => {},
       log: () => {},
-      for: () => logger,
+      for: () => {
+        return logger;
+      },
     };
     middleware.logger = logger;
   }

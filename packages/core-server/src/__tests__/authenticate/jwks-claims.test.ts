@@ -19,19 +19,23 @@ let issuerOptions: IJWKSIssuerOptions;
 let server: ReturnType<typeof Bun.serve>;
 let jwksUrl: string;
 
-const buildIssuer = (overrides?: Record<string, unknown>) =>
-  new JWKSIssuerTokenService({ ...issuerOptions, ...overrides });
+const buildIssuer = (overrides?: Record<string, unknown>) => {
+  return new JWKSIssuerTokenService({ ...issuerOptions, ...overrides });
+};
 
-const buildVerifier = (overrides?: Record<string, unknown>) =>
-  new JWKSVerifierTokenService({
+const buildVerifier = (overrides?: Record<string, unknown>) => {
+  return new JWKSVerifierTokenService({
     mode: 'verifier',
     jwksUrl,
     claims: CLAIMS,
     verify: { algorithms: ['ES256'] },
     ...overrides,
   });
+};
 
-const payload = (): IJWTTokenPayload => ({ userId: 1, roles: [] }) as unknown as IJWTTokenPayload;
+const payload = (): IJWTTokenPayload => {
+  return { userId: 1, roles: [] } as unknown as IJWTTokenPayload;
+};
 
 /** A token signed with the issuer's own private key, as a token made for another purpose would be. */
 const signedElsewhere = (opts: { issuer?: string; audience?: string }) => {
@@ -77,12 +81,19 @@ beforeAll(async () => {
       public: result2,
     },
     kid: 'test-kid',
-    getTokenExpiresFn: () => 3600,
+    getTokenExpiresFn: () => {
+      return 3600;
+    },
     claims: CLAIMS,
   };
 
   const jwks = await buildIssuer().getJWKSAsync();
-  server = Bun.serve({ port: 0, fetch: () => Response.json(jwks) });
+  server = Bun.serve({
+    port: 0,
+    fetch: () => {
+      return Response.json(jwks);
+    },
+  });
   jwksUrl = `http://localhost:${server.port}/certs`;
 });
 
@@ -121,17 +132,29 @@ describe('JWKS issuer', () => {
   });
 
   test('is refused at construction without claims, naming the key', () => {
-    expect(refusal(() => buildIssuer({ claims: undefined }))).toContain('claims is required');
-    expect(refusal(() => buildIssuer({ claims: { audience: 'inventory' } }))).toContain(
-      'claims.issuer',
-    );
-    expect(() => buildIssuer({ claims: { issuer: 'identity' } })).not.toThrow();
-    expect(refusal(() => buildIssuer({ claims: { issuer: 'identity', audience: [] } }))).toContain(
-      'claims.audience',
-    );
-    expect(refusal(() => buildIssuer({ sign: { issuer: 'identity' } }))).toContain(
-      '`sign` was removed',
-    );
+    expect(
+      refusal(() => {
+        return buildIssuer({ claims: undefined });
+      }),
+    ).toContain('claims is required');
+    expect(
+      refusal(() => {
+        return buildIssuer({ claims: { audience: 'inventory' } });
+      }),
+    ).toContain('claims.issuer');
+    expect(() => {
+      return buildIssuer({ claims: { issuer: 'identity' } });
+    }).not.toThrow();
+    expect(
+      refusal(() => {
+        return buildIssuer({ claims: { issuer: 'identity', audience: [] } });
+      }),
+    ).toContain('claims.audience');
+    expect(
+      refusal(() => {
+        return buildIssuer({ sign: { issuer: 'identity' } });
+      }),
+    ).toContain('`sign` was removed');
   });
 });
 
@@ -183,12 +206,26 @@ describe('JWKS verifier', () => {
   });
 
   test('is refused at construction without claims or without verify.algorithms, naming the key', () => {
-    expect(refusal(() => buildVerifier({ claims: undefined }))).toContain('claims is required');
-    expect(refusal(() => buildVerifier({ verify: undefined }))).toContain('verify.algorithms');
-    expect(refusal(() => buildVerifier({ verify: {} }))).toContain('verify.algorithms');
-    expect(refusal(() => buildVerifier({ verify: { algorithms: [] } }))).toContain(
-      'verify.algorithms',
-    );
+    expect(
+      refusal(() => {
+        return buildVerifier({ claims: undefined });
+      }),
+    ).toContain('claims is required');
+    expect(
+      refusal(() => {
+        return buildVerifier({ verify: undefined });
+      }),
+    ).toContain('verify.algorithms');
+    expect(
+      refusal(() => {
+        return buildVerifier({ verify: {} });
+      }),
+    ).toContain('verify.algorithms');
+    expect(
+      refusal(() => {
+        return buildVerifier({ verify: { algorithms: [] } });
+      }),
+    ).toContain('verify.algorithms');
   });
 });
 
@@ -254,7 +291,9 @@ describe('a JWKS that redirects is not followed', () => {
   test('a key set behind a redirect to a working key set fails verification, a direct one works', async () => {
     const redirecting = Bun.serve({
       port: 0,
-      fetch: () => Response.redirect(jwksUrl, 302),
+      fetch: () => {
+        return Response.redirect(jwksUrl, 302);
+      },
     });
 
     try {

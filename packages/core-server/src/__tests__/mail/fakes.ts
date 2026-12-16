@@ -52,7 +52,14 @@ export class FakeLogger {
 
   for(_scope: string) {
     const record = (message: unknown, ...args: unknown[]) => {
-      this.lines.push([String(message), ...args.map((arg) => JSON.stringify(arg))].join(' | '));
+      this.lines.push(
+        [
+          String(message),
+          ...args.map((arg) => {
+            return JSON.stringify(arg);
+          }),
+        ].join(' | '),
+      );
     };
 
     return { debug: record, info: record, warn: record, error: record };
@@ -80,7 +87,9 @@ export class ProcessorCallTracker {
         continue;
       }
 
-      this.waiters = this.waiters.filter((candidate) => candidate !== waiter);
+      this.waiters = this.waiters.filter((candidate) => {
+        return candidate !== waiter;
+      });
       waiter.resolve();
     }
   }
@@ -162,4 +171,8 @@ export class MailTestApplication extends BaseApplication {
 }
 
 /** For a test that feeds a wrong shape on purpose: `JSON.parse` answers `any`, and its reviver swaps in `value` as is, so it passes any typed parameter without a cast. */
-export const wrongShape = (value: unknown) => JSON.parse('null', () => value);
+export const wrongShape = (value: unknown) => {
+  return JSON.parse('null', () => {
+    return value;
+  });
+};

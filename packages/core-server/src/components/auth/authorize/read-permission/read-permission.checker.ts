@@ -71,7 +71,9 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
 
     if (
       options?.alwaysAllowRoles?.length &&
-      extractUserRoles({ user }).some((role) => options.alwaysAllowRoles?.includes(role))
+      extractUserRoles({ user }).some((role) => {
+        return options.alwaysAllowRoles?.includes(role);
+      })
     ) {
       return;
     }

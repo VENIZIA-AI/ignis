@@ -79,7 +79,14 @@ class EchoController extends BaseRestController {
       handler: async (context: TRouteContext) => {
         const { files } = await RequestUtility.parseMultipartBody({ context });
 
-        return context.json({ names: files.map((file) => file.originalname) }, 200);
+        return context.json(
+          {
+            names: files.map((file) => {
+              return file.originalname;
+            }),
+          },
+          200,
+        );
       },
     });
   }

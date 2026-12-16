@@ -6,8 +6,10 @@ import { join } from 'node:path';
 // what keeps the registries severable from drizzle-orm.
 const REGISTRIES_PATH = '../../../../kernel/src/helpers/inversion/registries';
 const MODEL_REGISTRY_PATH = join(__dirname, REGISTRIES_PATH, 'model.registry.ts');
-const REGISTRY_PATHS = ['model', 'datasource', 'repository', 'controller', 'artifact'].map((name) =>
-  join(__dirname, REGISTRIES_PATH, `${name}.registry.ts`),
+const REGISTRY_PATHS = ['model', 'datasource', 'repository', 'controller', 'artifact'].map(
+  (name) => {
+    return join(__dirname, REGISTRIES_PATH, `${name}.registry.ts`);
+  },
 );
 
 describe('metadata registries', () => {

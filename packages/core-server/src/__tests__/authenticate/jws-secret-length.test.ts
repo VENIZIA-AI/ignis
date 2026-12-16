@@ -33,16 +33,22 @@ class ProbeApplication extends BaseApplication {
   setupMiddlewares(): void {}
 }
 
-const jwsOptions = (jwtSecret: string): IJWSTokenServiceOptions => ({
-  jwtSecret,
-  getTokenExpiresFn: () => 60,
-  claims: { issuer: 'test-issuer', audience: 'test-audience' },
-});
+const jwsOptions = (jwtSecret: string): IJWSTokenServiceOptions => {
+  return {
+    jwtSecret,
+    getTokenExpiresFn: () => {
+      return 60;
+    },
+    claims: { issuer: 'test-issuer', audience: 'test-audience' },
+  };
+};
 
-const jwtOptions = (jwtSecret: string): TJWTTokenServiceOptions => ({
-  standard: JOSEStandards.JWS,
-  options: jwsOptions(jwtSecret),
-});
+const jwtOptions = (jwtSecret: string): TJWTTokenServiceOptions => {
+  return {
+    standard: JOSEStandards.JWS,
+    options: jwsOptions(jwtSecret),
+  };
+};
 
 const boot = async (jwtSecret: string): Promise<string | null> => {
   const application = new ProbeApplication({ scope: ProbeApplication.name, config: CONFIGS });
@@ -80,17 +86,25 @@ const SECRET_31 = 'a'.repeat(31);
 
 describe('the JWT secret has a minimum length', () => {
   test('32 bytes is accepted, 31 is refused, both by the service and at boot', async () => {
-    expect(() => build(SECRET_32)).not.toThrow();
+    expect(() => {
+      return build(SECRET_32);
+    }).not.toThrow();
     const result = await boot(SECRET_32);
     expect(result).toBeNull();
 
-    expect(refusal(() => build(SECRET_31))).toContain('jwtSecret is too short: 31 bytes');
+    expect(
+      refusal(() => {
+        return build(SECRET_31);
+      }),
+    ).toContain('jwtSecret is too short: 31 bytes');
     const result2 = await boot(SECRET_31);
     expect(result2).toContain('jwtSecret is too short: 31 bytes');
   });
 
   test('the message says how many are required and how to make one', () => {
-    const message = refusal(() => build('short'));
+    const message = refusal(() => {
+      return build('short');
+    });
 
     expect(message).toContain('at least 32 are required');
     expect(message).toContain('openssl rand -base64 48');
@@ -99,15 +113,25 @@ describe('the JWT secret has a minimum length', () => {
   test('the secret is never echoed in the message', async () => {
     const secret = 'do-not-echo-me-short';
 
-    expect(refusal(() => build(secret))).not.toContain(secret);
+    expect(
+      refusal(() => {
+        return build(secret);
+      }),
+    ).not.toContain(secret);
     const result3 = await boot(secret);
     expect(result3).not.toContain(secret);
   });
 
   test('the length is counted in bytes, not characters', () => {
     // 16 two-byte characters are 32 bytes; 31 ASCII characters are 31.
-    expect(() => build('é'.repeat(16))).not.toThrow();
-    expect(refusal(() => build('é'.repeat(15)))).toContain('30 bytes');
+    expect(() => {
+      return build('é'.repeat(16));
+    }).not.toThrow();
+    expect(
+      refusal(() => {
+        return build('é'.repeat(15));
+      }),
+    ).toContain('30 bytes');
   });
 
   test('the placeholder and the empty secret are still refused first', async () => {

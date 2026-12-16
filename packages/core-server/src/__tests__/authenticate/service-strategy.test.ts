@@ -48,7 +48,9 @@ const buildStack = async (opts: { resolvePrincipal: IServiceAuthOptions['resolve
   const signer = new ServiceAssertionSignerService({
     name: CALLER,
     keys,
-    resolvePrincipal: async () => ({ userId: 1 }),
+    resolvePrincipal: async () => {
+      return { userId: 1 };
+    },
   });
 
   const server = Bun.serve({
@@ -83,7 +85,9 @@ describe('the strategy validates what the application hands back', () => {
 
   test('a resolved principal reaches the route, carrying which service called', async () => {
     const { signer, strategy, server } = await buildStack({
-      resolvePrincipal: async () => ({ userId: 42, roles: [] }) as IAuthUser,
+      resolvePrincipal: async () => {
+        return { userId: 42, roles: [] } as IAuthUser;
+      },
     });
 
     const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
@@ -123,7 +127,11 @@ describe('the strategy validates what the application hands back', () => {
    * inventing an error shape of its own.
    */
   test('a null principal is refused, not authenticated', async () => {
-    const { signer, strategy, server } = await buildStack({ resolvePrincipal: async () => null });
+    const { signer, strategy, server } = await buildStack({
+      resolvePrincipal: async () => {
+        return null;
+      },
+    });
 
     const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
 
@@ -141,7 +149,9 @@ describe('the strategy validates what the application hands back', () => {
    */
   test('a principal with no userId is refused', async () => {
     const { signer, strategy, server } = await buildStack({
-      resolvePrincipal: async () => JSON.parse('{"roles":[]}'),
+      resolvePrincipal: async () => {
+        return JSON.parse('{"roles":[]}');
+      },
     });
 
     const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
@@ -156,7 +166,9 @@ describe('the strategy validates what the application hands back', () => {
 
   test('a request with no assertion header is refused before any verification', async () => {
     const { strategy, server } = await buildStack({
-      resolvePrincipal: async () => ({ userId: 1 }),
+      resolvePrincipal: async () => {
+        return { userId: 1 };
+      },
     });
 
     const task = strategy.authenticate(

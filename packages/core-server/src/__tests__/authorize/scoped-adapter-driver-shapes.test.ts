@@ -6,24 +6,31 @@ import type {
   IScopedCasbinEntities,
 } from '@/components/auth/authorize/adapters/common';
 
-const entities = (): IScopedCasbinEntities => ({
-  policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
-  permission: { tableName: 'Permission', schemaName: 'identity' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant', 'Organizer'],
-  softDelete: { use: true, columnName: 'deleted_at' },
-});
+const entities = (): IScopedCasbinEntities => {
+  return {
+    policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
+    permission: { tableName: 'Permission', schemaName: 'identity' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant', 'Organizer'],
+    softDelete: { use: true, columnName: 'deleted_at' },
+  };
+};
 
 /** The two shapes Drizzle resolves `execute()` to, depending on the driver underneath. */
-const asNodePostgresResult = (rows: unknown[]): unknown => ({ rows, rowCount: rows.length });
+const asNodePostgresResult = (rows: unknown[]): unknown => {
+  return { rows, rowCount: rows.length };
+};
 
 /** postgres-js resolves to a `RowList`: the array itself, carrying a `count`. It has no `.rows`. */
-const asPostgresJsResult = (rows: unknown[]): unknown =>
-  Object.assign([...rows], { count: rows.length, command: 'SELECT' });
+const asPostgresJsResult = (rows: unknown[]): unknown => {
+  return Object.assign([...rows], { count: rows.length, command: 'SELECT' });
+};
 
 const buildAdapter = (opts: { shape: (rows: unknown[]) => unknown; rows: unknown[] }) => {
   const connector = {
-    execute: async (_query: SQL) => opts.shape(opts.rows),
+    execute: async (_query: SQL) => {
+      return opts.shape(opts.rows);
+    },
   };
 
   const dataSource = { connector } as ICasbinPolicySource;
@@ -64,7 +71,12 @@ describe('ScopedCasbinAdapter - driver result shapes are equivalent', () => {
   });
 
   test('an unrecognized driver result throws instead of loading zero policies', async () => {
-    const adapter = buildAdapter({ shape: () => ({ command: 'SELECT' }), rows: [] });
+    const adapter = buildAdapter({
+      shape: () => {
+        return { command: 'SELECT' };
+      },
+      rows: [],
+    });
 
     let caught: unknown;
 

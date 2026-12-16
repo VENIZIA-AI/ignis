@@ -21,13 +21,19 @@ import { LoggerFactory, type IRedisHelper } from '@venizia/ignis-helpers';
 import { getError } from '@venizia/ignis-helpers/core';
 import { catchError, ProcessorCallTracker, successProcessorResult } from './fakes';
 
-const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => {
+  return new Promise<void>((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 describe('DirectMailExecutorHelper', () => {
   test('enqueue without setProcessor throws PROCESSOR_NOT_SET', async () => {
     const executor = new DirectMailExecutorHelper();
 
-    const error = await catchError(() => executor.enqueueVerificationEmail('a@b.com'));
+    const error = await catchError(() => {
+      return executor.enqueueVerificationEmail('a@b.com');
+    });
 
     expect(error.message).toBe(MailExecutorErrors.PROCESSOR_NOT_SET);
   });
@@ -61,7 +67,9 @@ describe('DirectMailExecutorHelper', () => {
       return Promise.resolve({ ...successProcessorResult, message: email });
     });
 
-    const syncError = await catchError(() => executor.enqueueVerificationEmail('a@b.com'));
+    const syncError = await catchError(() => {
+      return executor.enqueueVerificationEmail('a@b.com');
+    });
 
     expect(syncError.message).toBe('sync boom');
 
@@ -75,7 +83,9 @@ describe('InternalQueueMailExecutorHelper', () => {
   test('enqueue without setProcessor throws PROCESSOR_NOT_SET', async () => {
     const executor = new InternalQueueMailExecutorHelper({ identifier: 'mail-no-processor' });
 
-    const error = await catchError(() => executor.enqueueVerificationEmail('a@b.com'));
+    const error = await catchError(() => {
+      return executor.enqueueVerificationEmail('a@b.com');
+    });
 
     expect(error.message).toBe(MailExecutorErrors.PROCESSOR_NOT_SET);
     await executor.close();
@@ -218,9 +228,11 @@ describe('InternalQueueMailExecutorHelper - backoff', () => {
       delay: 1000,
     };
 
-    expect([1, 2, 3, 7].map((attempts) => delayAfter({ attempts, backoff }))).toEqual([
-      1000, 2000, 4000, 64_000,
-    ]);
+    expect(
+      [1, 2, 3, 7].map((attempts) => {
+        return delayAfter({ attempts, backoff });
+      }),
+    ).toEqual([1000, 2000, 4000, 64_000]);
   });
 
   test('fixed keeps the delay, and no backoff is the default delay', () => {
@@ -400,7 +412,9 @@ describe('InternalQueueMailExecutorHelper - close', () => {
 
     expect(executor['delayedJobs'].size).toBe(0);
 
-    const error = await catchError(() => executor.enqueueVerificationEmail('c@d.com'));
+    const error = await catchError(() => {
+      return executor.enqueueVerificationEmail('c@d.com');
+    });
 
     expect(error.message).toBe(MailExecutorErrors.CLOSED);
   });
@@ -430,7 +444,9 @@ describe('BullMQMailExecutorHelper - teardown', () => {
       workerHelpers: [failing],
     });
 
-    const error = await catchError(() => executor.removeWorker(0));
+    const error = await catchError(() => {
+      return executor.removeWorker(0);
+    });
 
     expect(error.message).toBe('worker close failed');
     expect(executor.getWorkerCount()).toBe(0);
@@ -458,7 +474,9 @@ describe('BullMQMailExecutorHelper - teardown', () => {
       workerHelpers: [failing, healthy],
     });
 
-    const error = await catchError(() => executor.close());
+    const error = await catchError(() => {
+      return executor.close();
+    });
 
     expect(error.message).toContain('worker close failed');
 
@@ -506,7 +524,9 @@ const buildRedisHelper = (opts: { client: Record<string, unknown> }) => {
   const helper: IRedisHelper = Object.create(Object.prototype);
 
   Object.assign(helper, {
-    getClient: () => opts.client,
+    getClient: () => {
+      return opts.client;
+    },
     duplicateClient: () => {
       const duplicate = new FakeDuplicate();
       state.duplicates.push(duplicate);
@@ -583,7 +603,11 @@ describe("BullMQMailExecutorHelper - the Redis helper is the application's", () 
 
     await executor.close();
 
-    expect(sentinel.state.duplicates.map((duplicate) => duplicate.quits)).toEqual([1]);
+    expect(
+      sentinel.state.duplicates.map((duplicate) => {
+        return duplicate.quits;
+      }),
+    ).toEqual([1]);
     expect(sentinel.state.isDisconnected).toBe(false);
   });
 
@@ -597,18 +621,35 @@ describe("BullMQMailExecutorHelper - the Redis helper is the application's", () 
       mode: BullMQExecutorModes.BOTH,
       module,
     });
-    await executor.setProcessor(async () => successProcessorResult, {
-      numberOfWorkers: 2,
-    });
+    await executor.setProcessor(
+      async () => {
+        return successProcessorResult;
+      },
+      {
+        numberOfWorkers: 2,
+      },
+    );
 
-    expect(queues.map((queue) => queue.name)).toEqual(['{mail}']);
-    expect(workers.map((worker) => worker.name)).toEqual(['{mail}', '{mail}']);
+    expect(
+      queues.map((queue) => {
+        return queue.name;
+      }),
+    ).toEqual(['{mail}']);
+    expect(
+      workers.map((worker) => {
+        return worker.name;
+      }),
+    ).toEqual(['{mail}', '{mail}']);
     // The queue and both workers each get a duplicate, and `close()` quits every one, so none leaks.
     expect(cluster.state.duplicates.length).toBe(3);
 
     await executor.close();
 
-    expect(cluster.state.duplicates.map((duplicate) => duplicate.quits)).toEqual([1, 1, 1]);
+    expect(
+      cluster.state.duplicates.map((duplicate) => {
+        return duplicate.quits;
+      }),
+    ).toEqual([1, 1, 1]);
     expect(cluster.state.isDisconnected).toBe(false);
   });
 
@@ -623,7 +664,11 @@ describe("BullMQMailExecutorHelper - the Redis helper is the application's", () 
       module,
     });
 
-    expect(queues.map((queue) => queue.name)).toEqual(['{tenant-a}mail']);
+    expect(
+      queues.map((queue) => {
+        return queue.name;
+      }),
+    ).toEqual(['{tenant-a}mail']);
   });
 });
 
@@ -631,7 +676,9 @@ describe('BullMQMailExecutorHelper - enqueue', () => {
   test('worker-only mode refuses to enqueue', async () => {
     const { executor } = buildBullMQExecutor({ mode: BullMQExecutorModes.WORKER_ONLY });
 
-    const error = await catchError(() => executor.enqueueVerificationEmail('a@b.com'));
+    const error = await catchError(() => {
+      return executor.enqueueVerificationEmail('a@b.com');
+    });
 
     expect(error.message).toContain('Cannot enqueue jobs in worker-only mode');
   });
@@ -639,7 +686,9 @@ describe('BullMQMailExecutorHelper - enqueue', () => {
   test('both-mode without a processor throws PROCESSOR_NOT_SET', async () => {
     const { executor } = buildBullMQExecutor({ mode: BullMQExecutorModes.BOTH });
 
-    const error = await catchError(() => executor.enqueueVerificationEmail('a@b.com'));
+    const error = await catchError(() => {
+      return executor.enqueueVerificationEmail('a@b.com');
+    });
 
     expect(error.message).toBe(MailExecutorErrors.PROCESSOR_NOT_SET);
   });
@@ -692,15 +741,27 @@ describe('BullMQMailExecutorHelper - the key prefix', () => {
       module,
     });
 
-    await executor.setProcessor(async () => ({
-      success: true,
-      message: 'sent',
-      expiresInMinutes: 5,
-    }));
+    await executor.setProcessor(async () => {
+      return {
+        success: true,
+        message: 'sent',
+        expiresInMinutes: 5,
+      };
+    });
 
-    expect(queues.map((queue) => queue.prefix)).toEqual(['bull:local:ada']);
+    expect(
+      queues.map((queue) => {
+        return queue.prefix;
+      }),
+    ).toEqual(['bull:local:ada']);
     expect(workers.length).toBeGreaterThan(0);
-    expect(new Set(workers.map((worker) => worker.prefix))).toEqual(new Set(['bull:local:ada']));
+    expect(
+      new Set(
+        workers.map((worker) => {
+          return worker.prefix;
+        }),
+      ),
+    ).toEqual(new Set(['bull:local:ada']));
 
     await executor.close();
   });

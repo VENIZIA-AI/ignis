@@ -242,10 +242,9 @@ const escapeQuotedString = (value: string): string => {
 
 /** RFC 2231 percent-encoding for the `filename*=`/`name*=` extended parameter form. */
 const encodeRfc2231 = (value: string): string => {
-  return encodeURIComponent(value).replace(
-    /[!'()*]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
+  return encodeURIComponent(value).replace(/[!'()*]/g, (char) => {
+    return `%${char.charCodeAt(0).toString(16).toUpperCase()}`;
+  });
 };
 
 /**
@@ -339,8 +338,12 @@ export class MailMimeUtility {
     const { message } = opts;
     const headers = buildHeaders(message);
     const attachments = message.attachments ?? [];
-    const inlineAttachments = attachments.filter((attachment) => Boolean(attachment.cid));
-    const fileAttachments = attachments.filter((attachment) => !attachment.cid);
+    const inlineAttachments = attachments.filter((attachment) => {
+      return Boolean(attachment.cid);
+    });
+    const fileAttachments = attachments.filter((attachment) => {
+      return !attachment.cid;
+    });
     const hasBothBodies = Boolean(message.text) && Boolean(message.html);
     const singleContentType = message.html ? ('text/html' as const) : ('text/plain' as const);
     const singleContent = message.html ?? message.text ?? '';

@@ -43,19 +43,21 @@ type TExtraPolicyVariantOf<Opts> = Opts extends {
 const buildCommonPolicyDefinitionColumns = <
   ExtraVariant extends string = never,
   Metadata extends object = TSubsetGrantMetadata,
->() => ({
-  metadata: jsonb('metadata').$type<Metadata>(),
-  variant: text('variant').$type<TAuthorizationPolicyVariant | ExtraVariant>().notNull(),
+>() => {
+  return {
+    metadata: jsonb('metadata').$type<Metadata>(),
+    variant: text('variant').$type<TAuthorizationPolicyVariant | ExtraVariant>().notNull(),
 
-  subjectType: text('subject_type').notNull(),
-  targetType: text('target_type').notNull(),
+    subjectType: text('subject_type').notNull(),
+    targetType: text('target_type').notNull(),
 
-  // `null` IS `ANY_MEMBER`, not "unknown"; the literal is refused by `AuthModelColumns.buildPolicyDefinitionDomainShapeCheck`.
-  domainType: text('domain_type'),
+    // `null` IS `ANY_MEMBER`, not "unknown"; the literal is refused by `AuthModelColumns.buildPolicyDefinitionDomainShapeCheck`.
+    domainType: text('domain_type'),
 
-  action: text('action'),
-  effect: text('effect').$type<TAuthorizationDecision>(),
-});
+    action: text('action'),
+    effect: text('effect').$type<TAuthorizationDecision>(),
+  };
+};
 
 /** Drizzle column set shared by every policy-definition table; `ExtraVariant` widens the allowed `variant` values and `Metadata` types the `metadata` column. */
 export type TPolicyDefinitionCommonColumns<
@@ -85,8 +87,12 @@ type TParentIdColumns = {
 
 /** A builder per call: a column builder belongs to the table that takes it. */
 const PARENT_ID_BUILDERS: { [K in keyof TParentIdColumns]: () => TParentIdColumns[K] } = {
-  string: () => text('parent_id'),
-  number: () => integer('parent_id'),
+  string: () => {
+    return text('parent_id');
+  },
+  number: () => {
+    return integer('parent_id');
+  },
 };
 
 /** The Drizzle column sets of the auth tables, spread into a table the application declares (`...AuthModelColumns.buildRole()`). */

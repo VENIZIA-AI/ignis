@@ -67,7 +67,11 @@ class ExtrasController extends BaseRestController {
               compute: ({ keys }) => {
                 facetCalls.push(keys);
 
-                return Object.fromEntries(keys.map((key) => [key, { [key]: 1 }]));
+                return Object.fromEntries(
+                  keys.map((key) => {
+                    return [key, { [key]: 1 }];
+                  }),
+                );
               },
             },
           },
@@ -104,7 +108,14 @@ class ExtrasController extends BaseRestController {
           context,
           format: 'array',
           payload: { count: ROWS.length, data: ROWS },
-          extra: { counts: { isDefault: true, compute: () => ({ declared: ROWS.length }) } },
+          extra: {
+            counts: {
+              isDefault: true,
+              compute: () => {
+                return { declared: ROWS.length };
+              },
+            },
+          },
         });
 
         return context.json(body, 200);
@@ -114,8 +125,14 @@ class ExtrasController extends BaseRestController {
 }
 
 const logger = Logger.get('http-extras-test');
-logger.error = () => undefined;
-logger.log = () => undefined;
+
+logger.error = () => {
+  return undefined;
+};
+
+logger.log = () => {
+  return undefined;
+};
 
 let server: Bun.Server<undefined>;
 let baseUrl: string;

@@ -40,13 +40,14 @@ const HIERARCHY_LINES = [
   'g3, Merchant_9, Organizer_B',
 ];
 
-const scopedEnforcer = (opts: { lines: string[] }) =>
-  new CasbinAuthorizationEnforcer({
+const scopedEnforcer = (opts: { lines: string[] }) => {
+  return new CasbinAuthorizationEnforcer({
     model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: CASBIN_RBAC_DOMAIN_SCOPED_MODEL },
     cached: { use: false },
     adapter: new FixedScopedAdapter(opts.lines),
     isScoped: true,
   });
+};
 
 const decide = async (opts: {
   enforcer: CasbinAuthorizationEnforcer;

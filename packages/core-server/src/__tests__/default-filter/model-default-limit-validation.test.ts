@@ -6,11 +6,13 @@ import { type IModelSettings } from '@venizia/ignis-kernel';
 describe('@model - query.limit validation', () => {
   let made = 0;
 
-  const decorate = (settings: IModelSettings) => () => {
-    @model({ type: 'entity', settings, name: `LimitProbe${made++}` })
-    class M {}
+  const decorate = (settings: IModelSettings) => {
+    return () => {
+      @model({ type: 'entity', settings, name: `LimitProbe${made++}` })
+      class M {}
 
-    return M;
+      return M;
+    };
   };
 
   test('accepts a positive integer', () => {

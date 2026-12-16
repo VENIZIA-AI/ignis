@@ -310,7 +310,9 @@ export abstract class ServerApplication<
   override registerPostStartHook(opts: { identifier: string; hook: () => TValueOrPromise<void> }) {
     super.registerPostStartHook({
       identifier: opts.identifier,
-      hook: () => (this.stopping.signal.aborted ? undefined : opts.hook()),
+      hook: () => {
+        return this.stopping.signal.aborted ? undefined : opts.hook();
+      },
     });
   }
 
@@ -355,10 +357,14 @@ export abstract class ServerApplication<
   /** A step that has not begun when `stop()` is called does not run: what it would open could outlive that stop. */
   protected override runBootSequence(opts: { steps: IBootSequenceStep[] }): Promise<void> {
     return super.runBootSequence({
-      steps: opts.steps.map((step) => ({
-        name: step.name,
-        run: () => (this.stopping.signal.aborted ? undefined : step.run()),
-      })),
+      steps: opts.steps.map((step) => {
+        return {
+          name: step.name,
+          run: () => {
+            return this.stopping.signal.aborted ? undefined : step.run();
+          },
+        };
+      }),
     });
   }
 
@@ -402,7 +408,9 @@ export abstract class ServerApplication<
     const earlier = await Promise.allSettled([this.stopRun]);
     // Not `stop()`: an override of it has run for this stop already.
     const later = await Promise.allSettled([this.stopOnce()]);
-    const failed = [...earlier, ...later].find((outcome) => outcome.status === 'rejected');
+    const failed = [...earlier, ...later].find((outcome) => {
+      return outcome.status === 'rejected';
+    });
     const error = getError({
       message: `[${this.constructor.name}] stopped before start() completed`,
     });
@@ -484,8 +492,12 @@ export abstract class ServerApplication<
       return this.shutdownSignals.uninstall;
     }
 
-    const { signals = DEFAULT_SHUTDOWN_SIGNALS, exit = (code: number) => process.exit(code) } =
-      opts;
+    const {
+      signals = DEFAULT_SHUTDOWN_SIGNALS,
+      exit = (code: number) => {
+        return process.exit(code);
+      },
+    } = opts;
     const asked = opts.timeoutMs;
 
     if (asked !== undefined && (!Number.isFinite(asked) || asked <= 0)) {
@@ -556,7 +568,10 @@ export abstract class ServerApplication<
     };
 
     const listeners = signals.map((signal) => {
-      const listener = () => onSignal(signal);
+      const listener = () => {
+        return onSignal(signal);
+      };
+
       process.on(signal, listener);
 
       return { signal, listener };
@@ -620,7 +635,11 @@ export abstract class ServerApplication<
 
   /** Aborts the shutdown signal, once, in a root frame: its listeners run inside this call. */
   private abortShutdownSignal() {
-    ExecutionFrames.root({ task: () => this.stopping.abort() });
+    ExecutionFrames.root({
+      task: () => {
+        return this.stopping.abort();
+      },
+    });
   }
 
   /**
@@ -641,7 +660,9 @@ export abstract class ServerApplication<
 
     try {
       await Execution.withTimeout({
-        call: () => closing.done,
+        call: () => {
+          return closing.done;
+        },
         timeoutMs: Math.max(left, 1),
       });
     } catch (error) {
@@ -659,7 +680,11 @@ export abstract class ServerApplication<
           Math.round(performance.now() - closing.startedAt),
         );
       // A root frame: the `abort` listeners of a request run inside this call.
-      await ExecutionFrames.root({ task: () => instance.stop(true) });
+      await ExecutionFrames.root({
+        task: () => {
+          return instance.stop(true);
+        },
+      });
     } finally {
       // A server that failed to stop is asked again by the next call.
       this.closing = undefined;

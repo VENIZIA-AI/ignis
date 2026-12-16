@@ -4,7 +4,11 @@ import { BasicTokenService } from '@/components/auth/authenticate/services/basic
 
 /** The header is attacker-controlled: the parse must be exact (a password containing ':' survives intact) and every rejection IDENTICAL - per-failure-mode messages make the endpoint an oracle. */
 const buildService = () => {
-  return new BasicTokenService({ verifyCredentials: async () => ({ userId: 1 }) });
+  return new BasicTokenService({
+    verifyCredentials: async () => {
+      return { userId: 1 };
+    },
+  });
 };
 
 /** A context whose only job is to serve one Authorization header. */
@@ -18,7 +22,9 @@ const contextWith = (authorization?: string): Context<Env> => {
   return new Context<Env>(new Request('http://localhost/', { headers }));
 };
 
-const basic = (raw: string) => `Basic ${Buffer.from(raw, 'utf-8').toString('base64')}`;
+const basic = (raw: string) => {
+  return `Basic ${Buffer.from(raw, 'utf-8').toString('base64')}`;
+};
 
 describe('BasicTokenService.extractCredentials - parsing', () => {
   test('splits on the FIRST colon, so a password containing colons survives', () => {

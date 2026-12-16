@@ -200,29 +200,34 @@ class StaticAssetUploadHandler {
 export const uploadRoute: IStaticAssetRoute = {
   key: StaticAssetRouteKeys.UPLOAD,
   feature: StaticAssetFeatures.SERVER_UPLOAD,
-  build: (env) => ({
-    config: StaticAssetDefinition.multipart({
-      method: HTTP.Methods.POST,
-      path: '/objects',
-      body: MultipartBodySchema,
-      response: z.array(
-        z.object({
-          bucket: z.object({ name: z.string() }),
-          object: z.object({ key: z.string(), size: z.number(), contentType: z.string() }),
-          link: z.string(),
-          metaLink: MetaLinkOutcomeSchema,
-        }),
-      ),
-    }),
-    handler: (ctx) => StaticAssetUploadHandler.handle({ ctx, env }),
-  }),
+  build: (env) => {
+    return {
+      config: StaticAssetDefinition.multipart({
+        method: HTTP.Methods.POST,
+        path: '/objects',
+        body: MultipartBodySchema,
+        response: z.array(
+          z.object({
+            bucket: z.object({ name: z.string() }),
+            object: z.object({ key: z.string(), size: z.number(), contentType: z.string() }),
+            link: z.string(),
+            metaLink: MetaLinkOutcomeSchema,
+          }),
+        ),
+      }),
+      handler: (ctx) => {
+        return StaticAssetUploadHandler.handle({ ctx, env });
+      },
+    };
+  },
   // The route's body validator reads the whole multipart body, so the body limit has to run before it.
-  middleware: ({ env, own }) =>
-    env.serverUpload?.maxBytes === undefined
+  middleware: ({ env, own }) => {
+    return env.serverUpload?.maxBytes === undefined
       ? own
       : StaticAssetRouteOptionsUtility.appendBodyLimit({
           middleware: own,
           maxBytes: env.serverUpload.maxBytes,
           maxFiles: env.serverUpload.maxFiles,
-        }),
+        });
+  },
 };

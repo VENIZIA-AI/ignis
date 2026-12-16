@@ -113,7 +113,9 @@ export class GrpcListenerHelper extends BaseHelper {
     });
     server.on('connection', (socket: Socket) => {
       this.sockets.add(socket);
-      socket.once('close', () => this.sockets.delete(socket));
+      socket.once('close', () => {
+        return this.sockets.delete(socket);
+      });
     });
 
     await new Promise<void>((resolve, reject) => {
@@ -155,7 +157,9 @@ export class GrpcListenerHelper extends BaseHelper {
 
   private async shutDown(opts: { server: Http2Server }) {
     const closed = new Promise<void>((resolve) => {
-      opts.server.close(() => resolve());
+      opts.server.close(() => {
+        return resolve();
+      });
     });
     const drained = new Promise<void>((resolve) => {
       this.onDrained = resolve;
@@ -177,7 +181,11 @@ export class GrpcListenerHelper extends BaseHelper {
         .for(this.stop.name)
         .warn('Native gRPC calls still running after %s ms | aborting them', timeout);
       // A root frame: the `abort` listeners of a handler run inside this call.
-      ExecutionFrames.root({ task: () => this.listener.shutdown.abort() });
+      ExecutionFrames.root({
+        task: () => {
+          return this.listener.shutdown.abort();
+        },
+      });
       await this.settle({ task: drained, ms: ABORT_GRACE_MS });
     }
 
@@ -196,7 +204,12 @@ export class GrpcListenerHelper extends BaseHelper {
   /** Waits for `task`, at most `ms`; the caller reads whether it finished. */
   private async settle(opts: { task: Promise<void>; ms: number }) {
     try {
-      await Execution.withTimeout({ call: () => opts.task, timeoutMs: opts.ms });
+      await Execution.withTimeout({
+        call: () => {
+          return opts.task;
+        },
+        timeoutMs: opts.ms,
+      });
     } catch (error) {
       this.logger.for(this.settle.name).debug('Not finished in time | %s', error);
     }
@@ -209,7 +222,9 @@ export class GrpcListenerHelper extends BaseHelper {
 
     // The idle timeout of the HTTP server, until a call passes its middlewares (GrpcTimeoutGuard).
     if (idleTimeoutMs > 0) {
-      stream.setTimeout(idleTimeoutMs, () => stream.close());
+      stream.setTimeout(idleTimeoutMs, () => {
+        return stream.close();
+      });
     }
 
     this.serve({ request, response }).catch((error: unknown) => {
@@ -239,7 +254,9 @@ export class GrpcListenerHelper extends BaseHelper {
     }
 
     const left = new AbortController();
-    request.stream.once('aborted', () => left.abort());
+    request.stream.once('aborted', () => {
+      return left.abort();
+    });
 
     const headers = GrpcHeaderUtility.fromNode({ headers: request.headers });
     headers.set('host', request.authority);

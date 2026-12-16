@@ -15,8 +15,12 @@ const run = async (args: string[]) => {
   const code = await child.exited;
   const reports = output
     .split('\n')
-    .filter((line) => line.startsWith('REPORT '))
-    .map((line) => line.slice('REPORT '.length));
+    .filter((line) => {
+      return line.startsWith('REPORT ');
+    })
+    .map((line) => {
+      return line.slice('REPORT '.length);
+    });
 
   return { code, reports };
 };
