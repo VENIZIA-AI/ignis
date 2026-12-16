@@ -36,9 +36,9 @@ export class GroupArtifactsResolver {
     const custom: Record<string, Array<TClass<never>>> = {};
 
     for (const artifact of ArtifactSources.folderArtifacts({ folder, site, ignore })) {
-      const field = ArtifactStereotypes.EMIT_ORDER.find(
-        (entry) => entry.type === artifact.type,
-      )?.field;
+      const field = ArtifactStereotypes.EMIT_ORDER.find((entry) => {
+        return entry.type === artifact.type;
+      })?.field;
       const isCustom = !field && !ArtifactStereotypes.isBuiltIn({ type: artifact.type });
 
       if (!field && !isCustom) {
@@ -66,13 +66,17 @@ export class GroupArtifactsResolver {
     const existing: unknown = Reflect.get(globalThis, GroupArtifactsResolver.REALM_SLOT);
     const holder: { resolve?: unknown } =
       typeof existing === 'object' && existing !== null ? existing : {};
+
     holder.resolve = (resolveOpts: {
       group: {
         folder: string | undefined;
         site: string | undefined;
         ignore?: ReadonlyArray<string>;
       };
-    }) => GroupArtifactsResolver.resolve(resolveOpts);
+    }) => {
+      return GroupArtifactsResolver.resolve(resolveOpts);
+    };
+
     Reflect.set(globalThis, GroupArtifactsResolver.REALM_SLOT, holder);
   }
 }

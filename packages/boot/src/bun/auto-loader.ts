@@ -53,12 +53,15 @@ export class AutoArtifactsLoader {
     artifacts: IScannedArtifact[];
   }): Promise<TGeneratedArtifactIndex> {
     const emitted = opts.artifacts
-      .filter((artifact) => artifact.type !== ArtifactTypes.MODEL)
-      .sort(
-        (left, right) =>
+      .filter((artifact) => {
+        return artifact.type !== ArtifactTypes.MODEL;
+      })
+      .sort((left, right) => {
+        return (
           left.filePath.localeCompare(right.filePath) ||
-          left.className.localeCompare(right.className),
-      );
+          left.className.localeCompare(right.className)
+        );
+      });
 
     const loaded = new Map<IScannedArtifact, TClass<never>>();
 
@@ -71,9 +74,15 @@ export class AutoArtifactsLoader {
 
     for (const { type, field } of ArtifactStereotypes.EMIT_ORDER) {
       const classes = emitted
-        .filter((artifact) => artifact.type === type)
-        .sort((left, right) => left.className.localeCompare(right.className))
-        .flatMap((artifact) => loaded.get(artifact) ?? []);
+        .filter((artifact) => {
+          return artifact.type === type;
+        })
+        .sort((left, right) => {
+          return left.className.localeCompare(right.className);
+        })
+        .flatMap((artifact) => {
+          return loaded.get(artifact) ?? [];
+        });
 
       if (classes.length > 0) {
         index[field] = classes;
@@ -83,7 +92,9 @@ export class AutoArtifactsLoader {
     const custom: Record<string, Array<TClass<never>>> = {};
 
     for (const group of ArtifactStereotypes.groupCustom({ artifacts: emitted })) {
-      custom[group.type] = group.artifacts.flatMap((artifact) => loaded.get(artifact) ?? []);
+      custom[group.type] = group.artifacts.flatMap((artifact) => {
+        return loaded.get(artifact) ?? [];
+      });
     }
 
     if (Object.keys(custom).length > 0) {

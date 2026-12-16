@@ -45,14 +45,14 @@ export class ArtifactScanner extends BaseHelper {
     const skipped: IScanSkipped[] = [];
 
     const artifacts = this.sortArtifacts(
-      kept.flatMap((filePath) =>
-        this.scanFile({ filePath, sourceModules, resolver, reader, skipped }),
-      ),
+      kept.flatMap((filePath) => {
+        return this.scanFile({ filePath, sourceModules, resolver, reader, skipped });
+      }),
     );
     const ignored = this.sortArtifacts(
-      hidden.flatMap((filePath) =>
-        this.scanHiddenFile({ filePath, sourceModules, resolver, reader }),
-      ),
+      hidden.flatMap((filePath) => {
+        return this.scanHiddenFile({ filePath, sourceModules, resolver, reader });
+      }),
     );
 
     for (const artifact of ignored) {
@@ -84,9 +84,9 @@ export class ArtifactScanner extends BaseHelper {
   }
 
   private sortArtifacts(artifacts: IScannedArtifact[]): IScannedArtifact[] {
-    return artifacts.sort(
-      (a, b) => a.type.localeCompare(b.type) || a.className.localeCompare(b.className),
-    );
+    return artifacts.sort((a, b) => {
+      return a.type.localeCompare(b.type) || a.className.localeCompare(b.className);
+    });
   }
 
   /** `kept` feeds the index; `hidden` is what only a user pattern excluded (a default pattern wins, so tests and generated files are never reported). */
@@ -103,12 +103,16 @@ export class ArtifactScanner extends BaseHelper {
     for (const relative of sources) {
       if (
         relative.endsWith('.d.ts') ||
-        opts.defaultGlobs.some((pattern) => matchesGlob(relative, pattern))
+        opts.defaultGlobs.some((pattern) => {
+          return matchesGlob(relative, pattern);
+        })
       ) {
         continue;
       }
 
-      const target = opts.userGlobs.some((pattern) => matchesGlob(relative, pattern))
+      const target = opts.userGlobs.some((pattern) => {
+        return matchesGlob(relative, pattern);
+      })
         ? hidden
         : kept;
       target.push(join(opts.root, relative));
@@ -193,7 +197,13 @@ export class ArtifactScanner extends BaseHelper {
       }
 
       const modifiers = ts.getModifiers(node) ?? [];
-      const has = (kind: ts.SyntaxKind): boolean => modifiers.some((m) => m.kind === kind);
+
+      const has = (kind: ts.SyntaxKind): boolean => {
+        return modifiers.some((m) => {
+          return m.kind === kind;
+        });
+      };
+
       const isNamedExport =
         (has(ts.SyntaxKind.ExportKeyword) && !has(ts.SyntaxKind.DefaultKeyword)) ||
         exportedNames.has(className);
@@ -442,10 +452,11 @@ export class ArtifactScanner extends BaseHelper {
       return undefined;
     }
 
-    const property = argument.properties.find(
-      (entry): entry is ts.PropertyAssignment =>
-        ts.isPropertyAssignment(entry) && ts.isIdentifier(entry.name) && entry.name.text === 'type',
-    );
+    const property = argument.properties.find((entry): entry is ts.PropertyAssignment => {
+      return (
+        ts.isPropertyAssignment(entry) && ts.isIdentifier(entry.name) && entry.name.text === 'type'
+      );
+    });
 
     if (!property) {
       return undefined;
@@ -471,8 +482,12 @@ export class ArtifactScanner extends BaseHelper {
   private asArtifactType(opts: { raw: string }): TArtifactType | undefined {
     const { raw } = opts;
 
-    return ArtifactStereotypes.EMIT_ORDER.map((entry) => entry.type)
+    return ArtifactStereotypes.EMIT_ORDER.map((entry) => {
+      return entry.type;
+    })
       .concat(ArtifactTypes.MODEL)
-      .find((type) => type === raw);
+      .find((type) => {
+        return type === raw;
+      });
   }
 }

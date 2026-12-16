@@ -4,11 +4,14 @@ import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 
 const ROOT = '/repo/app/src';
+
 const artifact = (
   type: IScannedArtifact['type'],
   className: string,
   relative: string,
-): IScannedArtifact => ({ type, className, filePath: join(ROOT, relative) });
+): IScannedArtifact => {
+  return { type, className, filePath: join(ROOT, relative) };
+};
 
 describe('ArtifactIndexEmitter', () => {
   test('renders sorted imports, the fixed field order, empty arrays for missing kinds, and never a model', () => {
@@ -62,19 +65,26 @@ describe('ArtifactIndexEmitter', () => {
   });
 
   test('a field wider than the print width wraps one name per line with trailing commas', () => {
-    const names = Array.from(
-      { length: 6 },
-      (_, index) => `VeryLongRepositoryNameNumber${index}Repository`,
-    );
+    const names = Array.from({ length: 6 }, (_, index) => {
+      return `VeryLongRepositoryNameNumber${index}Repository`;
+    });
     const content = ArtifactIndexEmitter.render({
       outFile: join(ROOT, 'generated', 'artifacts.ts'),
       exportName: 'GeneratedArtifacts',
       command: { root: 'src', out: 'src/generated/artifacts.ts' },
-      artifacts: names.map((name) => artifact('repository', name, `repositories/${name}.ts`)),
+      artifacts: names.map((name) => {
+        return artifact('repository', name, `repositories/${name}.ts`);
+      }),
     });
 
     expect(content).toContain(
-      ['  repositories: [', ...names.map((name) => `    ${name},`), '  ],'].join('\n'),
+      [
+        '  repositories: [',
+        ...names.map((name) => {
+          return `    ${name},`;
+        }),
+        '  ],',
+      ].join('\n'),
     );
     expect(content).toContain('  services: [],');
   });

@@ -12,7 +12,11 @@ const ENV_KEYS = [
   ...BuildInfoEnvironmentKeys.BRANCH,
   ...BuildInfoEnvironmentKeys.BUILT_AT,
 ];
-const inherited = new Map(ENV_KEYS.map((key) => [key, process.env[key]]));
+const inherited = new Map(
+  ENV_KEYS.map((key) => {
+    return [key, process.env[key]];
+  }),
+);
 
 /** Pins the three fields the resolver reads from the environment, so a test never depends on this checkout's git state. */
 const pinEnvironment = (): void => {
@@ -111,7 +115,11 @@ describe('BuildInfoStamp.define', () => {
     expect(stamp.commit).toBe('feedfacecafe');
     expect(stamp.branch).toBe('pinned');
     expect(stamp.builtAt).toBe('2026-02-02T00:00:00.000Z');
-    expect(Object.keys(stamp.frameworks).every((name) => name.startsWith('@venizia/'))).toBe(true);
+    expect(
+      Object.keys(stamp.frameworks).every((name) => {
+        return name.startsWith('@venizia/');
+      }),
+    ).toBe(true);
   });
 });
 
