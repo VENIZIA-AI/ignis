@@ -58,7 +58,7 @@ export declare abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>>
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/base/base.ts`
+Source: `packages/helpers/dist/esm/modules/queue/kafka/base.d.ts`
 
 ## `IKafkaAdminOptions`
 
@@ -98,7 +98,7 @@ export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
 }
 ```
 
-Source: `packages/helpers/src/modules/queue/kafka/base/base.ts`
+Source: `packages/helpers/dist/esm/modules/queue/kafka/base.d.ts`
 
 ## `IKafkaConnectionOptions`
 

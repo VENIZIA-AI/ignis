@@ -9,6 +9,7 @@ import { ConstClassValuesRule } from './const-class-values.rule';
 import { EffectCleanupConsistencyRule } from './effect-cleanup-consistency.rule';
 import { MaxParamsOwnRule } from './max-params-own.rule';
 import { NoAsyncHookCallbackRule } from './no-async-hook-callback.rule';
+import { NoCallInLoopHeadRule } from './no-call-in-loop-head.rule';
 import { NoLeakedRenderRule } from './no-leaked-render.rule';
 import { NoNewErrorRule } from './no-new-error.rule';
 import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
@@ -47,6 +48,9 @@ const houseRuleConfigs: Linter.Config[] = [
     plugins: { [HOUSE_PLUGIN_NAMESPACE]: houseEslintPlugin },
     rules: {
       [MaxParamsOwnRule.NAME]: MaxParamsOwnRule.build(),
+      [NoCallInLoopHeadRule.NAME]: NoCallInLoopHeadRule.build(),
+      'max-depth': ['error', 3],
+      'arrow-body-style': ['error', 'always'],
       [NoNewErrorRule.NAME]: NoNewErrorRule.build(),
       [NoTypedRequestJsonRule.NAME]: NoTypedRequestJsonRule.build(),
       [NoShadowFrameworkTypeRule.NAME]: NoShadowFrameworkTypeRule.build(),

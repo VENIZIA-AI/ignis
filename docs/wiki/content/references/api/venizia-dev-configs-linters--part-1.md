@@ -710,6 +710,27 @@ export declare class NoAwaitPromiseChainRule {
 
 Source: `packages/dev-configs/src/linters/house/no-await-promise-chain.rule.ts`
 
+## `NoCallInLoopHeadRule`
+
+*class*
+
+`@venizia/no-call-in-loop-head`. The head of a `for...of` or `for...in` names what it walks: `for (const item of items)`.
+A call in the head (`for (const entry of Object.entries(map))`) is reported; the iterable goes into a `const` in front
+of the loop. A call inside a function written in the head is not looked at: it runs only if something calls it.
+No fix: a name for the value is the author's.
+
+```ts
+export declare class NoCallInLoopHeadRule {
+    static readonly NAME = "@venizia/no-call-in-loop-head";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+    }): Linter.RuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/no-call-in-loop-head.rule.ts`
+
 ## `NoInlineAwaitRule`
 
 *class*
