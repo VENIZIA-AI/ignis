@@ -3,12 +3,12 @@ import { ControllerTransports } from '@/controllers/common/constants';
 import type { AbstractRestController } from '@/controllers/rest/abstract';
 import { BindingNamespaces } from '@/common/bindings';
 import { Binding, BindingValueTypes, MetadataRegistry } from '@/helpers/inversion';
-import { BaseComponent } from '../../base';
+import { BaseComponent } from '@/components/base';
 import type { Env, Schema } from 'hono';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
-import type { IRestComponentConfig } from './common/types';
-import { RestBindingKeys } from './common/types';
+import type { IRestComponentConfig } from './component-types';
+import { RestBindingKeys } from './component-types';
 
 const DEFAULT_OPTIONS: IRestComponentConfig = {};
 

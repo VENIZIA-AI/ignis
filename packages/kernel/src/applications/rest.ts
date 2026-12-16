@@ -17,7 +17,7 @@ import { methodNotAllowed } from 'hono/method-not-allowed';
 import { requestId } from 'hono/request-id';
 import type { BaseComponent } from '../components';
 import { ArtifactBindingKeys } from '../decorators/artifact-keys';
-import { RestComponent } from '../components/controller/rest/rest.component';
+import { RestComponent } from '../controllers/rest/component';
 import type { BaseConfiguration } from '../configurations';
 import { ControllerTransports } from '../controllers/common/constants';
 import type { IDataSource, IDataSourceOpening } from '../datasources';

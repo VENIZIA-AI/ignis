@@ -21,7 +21,7 @@ authentication, mail, static assets and Socket.IO are all components.
 
 The base class and most components live in different packages. `BaseComponent` is browser-pure and
 ships from `@venizia/ignis-kernel` (`packages/kernel/src/components/base.ts`), and so does
-`RestComponent` (`packages/kernel/src/components/controller/rest/rest.component.ts`) - REST
+`RestComponent` (`packages/kernel/src/controllers/rest/component.ts`) - REST
 controller registration belongs to `RestApplication` by inheritance now, and core re-exports the
 kernel barrel, so `RestComponent` is still reachable from `@venizia/ignis`. Every other concrete
 component - health check, api-reference, request-tracker, auth, mail, socket-io, static-asset,
