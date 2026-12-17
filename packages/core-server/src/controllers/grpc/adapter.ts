@@ -269,15 +269,17 @@ export class GrpcRequestAdapter<
     });
   }
 
-  private async toAnswer(opts: { error: unknown; rpc: HandlerContext }) {
-    const answer = await GrpcErrors.toAnswer({
-      error: opts.error,
-      context: this.readContext({ rpc: opts.rpc }),
-      connect: this.peers.connect,
-      handle: this.handleError,
+  private toAnswer(opts: { error: unknown; rpc: HandlerContext }) {
+    return Promise.try(() => {
+      return GrpcErrors.toAnswer({
+        error: opts.error,
+        context: this.readContext({ rpc: opts.rpc }),
+        connect: this.peers.connect,
+        handle: this.handleError,
+      }).then((answer) => {
+        return answer;
+      });
     });
-
-    return answer;
   }
 
   /**

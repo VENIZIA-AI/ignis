@@ -84,12 +84,5 @@ const browserPurity = {
   },
 };
 
-// Off until the fix PRs land: the three rules are on for every other project.
-const UNTIL_FIXED = {
-  rules: {
-    '@venizia/prefer-promise-tail': 'off',
-  },
-};
-
 // oxlint (.configs/oxlint.config.mts) runs the shared preset; ESLint keeps the naming rule, the house rules and this block.
-export default [...houseConfigs, browserPurity, UNTIL_FIXED];
+export default [...houseConfigs, browserPurity];

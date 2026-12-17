@@ -174,17 +174,19 @@ export class AuthControllerFactory {
             }),
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
-          handler: async (context) => {
-            if (!this.service.refreshToken) {
-              return ApplicationError.throwNotSupported({
-                scope: AuthController.name,
-                feature: 'refreshToken',
+          handler: (context) => {
+            return Promise.try(() => {
+              if (!this.service.refreshToken) {
+                return ApplicationError.throwNotSupported({
+                  scope: AuthController.name,
+                  feature: 'refreshToken',
+                });
+              }
+
+              return this.service.refreshToken(context).then((rs) => {
+                return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
               });
-            }
-
-            const rs = await this.service.refreshToken(context);
-
-            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
+            });
           },
         });
 
@@ -254,17 +256,19 @@ export class AuthControllerFactory {
             }),
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
-          handler: async (context) => {
-            if (!this.service.getUserInformation) {
-              return ApplicationError.throwNotSupported({
-                scope: AuthController.name,
-                feature: 'getUserInformation',
+          handler: (context) => {
+            return Promise.try(() => {
+              if (!this.service.getUserInformation) {
+                return ApplicationError.throwNotSupported({
+                  scope: AuthController.name,
+                  feature: 'getUserInformation',
+                });
+              }
+
+              return this.service.getUserInformation(context, {}).then((rs) => {
+                return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
               });
-            }
-
-            const rs = await this.service.getUserInformation(context, {});
-
-            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
+            });
           },
         });
       }

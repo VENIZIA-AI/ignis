@@ -111,26 +111,36 @@ export class NoteController extends BaseRestController {
   }
 
   @get({ configs: RouteConfigs['/'] })
-  async find(context: TContextOf<(typeof RouteConfigs)['/']>) {
-    const data = await this.noteService.find({ claims: this.getClaims(context) });
-
-    return context.json({ data, count: data.length }, HTTP.ResultCodes.RS_2.Ok);
+  find(context: TContextOf<(typeof RouteConfigs)['/']>) {
+    return Promise.try(() => {
+      return this.noteService.find({ claims: this.getClaims(context) }).then((data) => {
+        return context.json({ data, count: data.length }, HTTP.ResultCodes.RS_2.Ok);
+      });
+    });
   }
 
   @post({ configs: RouteConfigs['/create'] })
-  async create(context: TContextOf<(typeof RouteConfigs)['/create']>) {
-    const body = context.req.valid('json');
-    const data = await this.noteService.create({ claims: this.getClaims(context), data: body });
+  create(context: TContextOf<(typeof RouteConfigs)['/create']>) {
+    return Promise.try(() => {
+      const body = context.req.valid('json');
 
-    return context.json(data, HTTP.ResultCodes.RS_2.Ok);
+      return this.noteService
+        .create({ claims: this.getClaims(context), data: body })
+        .then((data) => {
+          return context.json(data, HTTP.ResultCodes.RS_2.Ok);
+        });
+    });
   }
 
   @del({ configs: RouteConfigs['/delete'] })
-  async deleteById(context: TContextOf<(typeof RouteConfigs)['/delete']>) {
-    const { id } = context.req.valid('param');
-    const rs = await this.noteService.deleteById({ claims: this.getClaims(context), id });
+  deleteById(context: TContextOf<(typeof RouteConfigs)['/delete']>) {
+    return Promise.try(() => {
+      const { id } = context.req.valid('param');
 
-    return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+      return this.noteService.deleteById({ claims: this.getClaims(context), id }).then((rs) => {
+        return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+      });
+    });
   }
 
   /** No authentication, no auth context, no RLS. Deliberately - it is the control group. */

@@ -128,26 +128,31 @@ export class ECDH extends AbstractCryptoAlgorithm<
       });
   }
 
-  async decrypt(opts: {
+  decrypt(opts: {
     message: IECDHEncryptedPayload;
     secret: CryptoKey;
     opts?: IECDHExtraOptions;
   }): Promise<string> {
-    const { message: payload, secret: key, opts: extra } = opts;
-    const decrypted = await crypto.subtle.decrypt(
-      {
-        name: CIPHER,
-        iv: new Uint8Array(ECDH.fromBase64(payload.iv)),
-        tagLength: TAG_BITS,
-        ...(extra?.additionalData && {
-          additionalData: ECDH.encoder.encode(extra.additionalData),
-        }),
-      },
-      key,
-      ECDH.fromBase64(payload.ct),
-    );
+    return Promise.try(() => {
+      const { message: payload, secret: key, opts: extra } = opts;
 
-    return ECDH.decoder.decode(decrypted);
+      return crypto.subtle
+        .decrypt(
+          {
+            name: CIPHER,
+            iv: new Uint8Array(ECDH.fromBase64(payload.iv)),
+            tagLength: TAG_BITS,
+            ...(extra?.additionalData && {
+              additionalData: ECDH.encoder.encode(extra.additionalData),
+            }),
+          },
+          key,
+          ECDH.fromBase64(payload.ct),
+        )
+        .then((decrypted) => {
+          return ECDH.decoder.decode(decrypted);
+        });
+    });
   }
 
   private static toBase64(data: ArrayBuffer | Uint8Array): string {

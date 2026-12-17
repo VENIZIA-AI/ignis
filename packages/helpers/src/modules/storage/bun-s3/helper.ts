@@ -297,35 +297,38 @@ export class BunS3Helper extends BaseStorageHelper {
     this.assertObjectResponse({ response, operation: 'copyObject', bucket, object: source });
   }
 
-  override async presignPost(opts: IPresignPostOptions): Promise<IPostPolicy> {
-    const {
-      bucket,
-      object,
-      maxBytes,
-      contentType,
-      expiresIn = StoragePresignDefaults.POST_EXPIRES_IN,
-    } = opts;
-    const { accessKey, secretKey, region, sessionToken } = this.credentials;
+  override presignPost(opts: IPresignPostOptions): Promise<IPostPolicy> {
+    return Promise.try(() => {
+      const {
+        bucket,
+        object,
+        maxBytes,
+        contentType,
+        expiresIn = StoragePresignDefaults.POST_EXPIRES_IN,
+      } = opts;
+      const { accessKey, secretKey, region, sessionToken } = this.credentials;
 
-    // The browser posts to the BUCKET, not to an object - the key travels as a form field, which the
-    // policy pins to this one value.
-    const { endpoint, pathPrefix } = this.objectEndpoint({
-      bucket: bucket.name,
-      audience: S3Audiences.BROWSER,
-    });
-    const { formData, expiresAt } = await S3SignatureUtility.buildPostPolicy({
-      bucket: bucket.name,
-      key: object.key,
-      maxBytes,
-      expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
-      accessKey,
-      secretKey,
-      region,
-      sessionToken,
-      contentType,
-    });
+      // The browser posts to the BUCKET, not to an object - the key travels as a form field, which the
+      // policy pins to this one value.
+      const { endpoint, pathPrefix } = this.objectEndpoint({
+        bucket: bucket.name,
+        audience: S3Audiences.BROWSER,
+      });
 
-    return { postURL: `${endpoint.replace(/\/$/, '')}${pathPrefix}`, formData, expiresAt };
+      return S3SignatureUtility.buildPostPolicy({
+        bucket: bucket.name,
+        key: object.key,
+        maxBytes,
+        expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
+        accessKey,
+        secretKey,
+        region,
+        sessionToken,
+        contentType,
+      }).then(({ formData, expiresAt }) => {
+        return { postURL: `${endpoint.replace(/\/$/, '')}${pathPrefix}`, formData, expiresAt };
+      });
+    });
   }
 
   override async presignPut(opts: IPresignPutOptions): Promise<string> {

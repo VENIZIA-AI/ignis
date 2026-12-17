@@ -24,19 +24,20 @@ type TWalkRow = { id: string; depth: number; ['is_cycle']?: boolean };
 
 let database: PGlite;
 
-const walk = async (opts: Omit<IRecursiveTreeOptions, 'name' | 'table'>): Promise<TWalkRow[]> => {
-  const cte = RecursiveTreeSql.walk({ name: 'tree', table: merchants, ...opts });
-  const query = new PgDialect().sqlToQuery(cte);
+const walk = (opts: Omit<IRecursiveTreeOptions, 'name' | 'table'>): Promise<TWalkRow[]> => {
+  return Promise.try(() => {
+    const cte = RecursiveTreeSql.walk({ name: 'tree', table: merchants, ...opts });
+    const query = new PgDialect().sqlToQuery(cte);
 
-  // `is_cycle` only exists when `trackPath` emitted it - selecting it otherwise is a Postgres error.
-  const columns = opts.trackPath ? 'id, depth, is_cycle' : 'id, depth';
+    // `is_cycle` only exists when `trackPath` emitted it - selecting it otherwise is a Postgres error.
+    const columns = opts.trackPath ? 'id, depth, is_cycle' : 'id, depth';
 
-  const rs = await database.query(
-    `${query.sql} SELECT ${columns} FROM tree ORDER BY depth`,
-    query.params as unknown[],
-  );
-
-  return rs.rows as TWalkRow[];
+    return database
+      .query(`${query.sql} SELECT ${columns} FROM tree ORDER BY depth`, query.params as unknown[])
+      .then((rs) => {
+        return rs.rows as TWalkRow[];
+      });
+  });
 };
 
 beforeAll(async () => {

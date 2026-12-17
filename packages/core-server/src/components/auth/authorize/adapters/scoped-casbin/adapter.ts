@@ -242,150 +242,152 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
   }
 
   /** One statement for everything scoped to a principal: its own edges, the role_inherits edges reachable from its roles, and the grants of that closure. `UNION` in the recursive term is what terminates a cyclic role graph. */
-  protected async queryPrincipalPolicies(opts: {
+  protected queryPrincipalPolicies(opts: {
     principal: { type: string; id: IdType };
   }): Promise<TPrincipalPolicyRow[]> {
-    const { policyDefinition, permission, principals, domainTypes } = this.entities;
-    const policyDefinitionTable = this.qualifiedTable({ table: policyDefinition });
-    const permissionTable = this.qualifiedTable({ table: permission });
-    const { principal } = opts;
+    return Promise.try(() => {
+      const { policyDefinition, permission, principals, domainTypes } = this.entities;
+      const policyDefinitionTable = this.qualifiedTable({ table: policyDefinition });
+      const permissionTable = this.qualifiedTable({ table: permission });
+      const { principal } = opts;
 
-    const metadataColumnName = policyDefinition.metadata?.columnName;
-    const metadataSelection = metadataColumnName
-      ? sql`, policyDefinition.${sql.identifier(metadataColumnName)} AS "metadata"`
-      : sql.empty();
-    const metadataNull = metadataColumnName ? sql`, NULL::jsonb AS "metadata"` : sql.empty();
+      const metadataColumnName = policyDefinition.metadata?.columnName;
+      const metadataSelection = metadataColumnName
+        ? sql`, policyDefinition.${sql.identifier(metadataColumnName)} AS "metadata"`
+        : sql.empty();
+      const metadataNull = metadataColumnName ? sql`, NULL::jsonb AS "metadata"` : sql.empty();
 
-    const domainTypeList = sql.join(
-      domainTypes.map((domainType) => {
-        return sql`${domainType}`;
-      }),
-      sql`, `,
-    );
+      const domainTypeList = sql.join(
+        domainTypes.map((domainType) => {
+          return sql`${domainType}`;
+        }),
+        sql`, `,
+      );
 
-    const rows = await this.query<TPrincipalPolicyRow>({
-      statement: sql`
-      WITH RECURSIVE role_closure AS (
-        SELECT policyDefinition.target_id AS role_id
+      return this.query<TPrincipalPolicyRow>({
+        statement: sql`
+        WITH RECURSIVE role_closure AS (
+          SELECT policyDefinition.target_id AS role_id
+          FROM ${policyDefinitionTable} policyDefinition
+          WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ASSIGN_ROLE.action}
+            AND policyDefinition.subject_type = ${principal.type}
+            AND policyDefinition.subject_id = ${principal.id}
+            AND policyDefinition.target_type = ${principals.role}${this.softDeleteClause({ alias: 'policyDefinition' })}
+  
+          UNION
+  
+          SELECT policyDefinition.target_id
+          FROM ${policyDefinitionTable} policyDefinition
+            JOIN role_closure ON policyDefinition.subject_id = role_closure.role_id
+          WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ROLE_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
+        ),
+  
+        domain_closure AS (
+          SELECT policyDefinition.target_type AS dom_type, policyDefinition.target_id AS dom_id
+          FROM ${policyDefinitionTable} policyDefinition
+          WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.JOIN_DOMAIN.action}
+            AND policyDefinition.subject_type = ${principal.type}
+            AND policyDefinition.subject_id = ${principal.id}
+            AND policyDefinition.target_type IN (${domainTypeList})${this.softDeleteClause({ alias: 'policyDefinition' })}
+  
+          UNION
+  
+          SELECT policyDefinition.target_type, policyDefinition.target_id
+          FROM ${policyDefinitionTable} policyDefinition
+            JOIN domain_closure ON policyDefinition.subject_type = domain_closure.dom_type
+                               AND policyDefinition.subject_id = domain_closure.dom_id
+          WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.DOMAIN_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
+        )
+  
+        SELECT
+          ${PrincipalPolicyEdges.DIRECT}::text AS "edge",
+          policyDefinition.variant,
+          policyDefinition.subject_id::text AS "subjectId",
+          policyDefinition.target_type AS "targetType",
+          policyDefinition.target_id::text AS "targetId",
+          policyDefinition.action,
+          policyDefinition.effect,
+          ${this.domainTokenSelection({ alias: 'policyDefinition' })},
+          permission.code AS "objectCode",
+          permission.subject AS "objectSubject",
+          permission.method AS "objectMethod"${metadataSelection}
         FROM ${policyDefinitionTable} policyDefinition
-        WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ASSIGN_ROLE.action}
-          AND policyDefinition.subject_type = ${principal.type}
+          LEFT JOIN ${permissionTable} permission
+            ON policyDefinition.target_id = permission.id${this.softDeleteClause({ alias: 'permission' })}
+        WHERE policyDefinition.subject_type = ${principal.type}
           AND policyDefinition.subject_id = ${principal.id}
-          AND policyDefinition.target_type = ${principals.role}${this.softDeleteClause({ alias: 'policyDefinition' })}
-
-        UNION
-
-        SELECT policyDefinition.target_id
+          AND policyDefinition.variant IN (
+            ${AuthorizationPolicyVariants.ASSIGN_ROLE.action},
+            ${AuthorizationPolicyVariants.JOIN_DOMAIN.action},
+            ${AuthorizationPolicyVariants.GRANT.action}
+          )
+          AND (
+            policyDefinition.variant <> ${AuthorizationPolicyVariants.JOIN_DOMAIN.action}
+            OR policyDefinition.target_type IN (${domainTypeList})
+          )${this.softDeleteClause({ alias: 'policyDefinition' })}
+  
+        UNION ALL
+  
+        SELECT
+          ${PrincipalPolicyEdges.ROLE_EDGE}::text AS "edge",
+          policyDefinition.variant,
+          policyDefinition.subject_id::text AS "subjectId",
+          policyDefinition.target_type AS "targetType",
+          policyDefinition.target_id::text AS "targetId",
+          NULL AS "action",
+          NULL AS "effect",
+          NULL AS "domain",
+          NULL AS "objectCode",
+          NULL AS "objectSubject",
+          NULL AS "objectMethod"${metadataNull}
         FROM ${policyDefinitionTable} policyDefinition
           JOIN role_closure ON policyDefinition.subject_id = role_closure.role_id
         WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ROLE_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
-      ),
-
-      domain_closure AS (
-        SELECT policyDefinition.target_type AS dom_type, policyDefinition.target_id AS dom_id
+  
+        UNION ALL
+  
+        SELECT
+          ${PrincipalPolicyEdges.ROLE_GRANT}::text AS "edge",
+          policyDefinition.variant,
+          policyDefinition.subject_id::text AS "subjectId",
+          policyDefinition.target_type AS "targetType",
+          policyDefinition.target_id::text AS "targetId",
+          policyDefinition.action,
+          policyDefinition.effect,
+          ${this.domainTokenSelection({ alias: 'policyDefinition' })},
+          permission.code AS "objectCode",
+          permission.subject AS "objectSubject",
+          permission.method AS "objectMethod"${metadataSelection}
         FROM ${policyDefinitionTable} policyDefinition
-        WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.JOIN_DOMAIN.action}
-          AND policyDefinition.subject_type = ${principal.type}
-          AND policyDefinition.subject_id = ${principal.id}
-          AND policyDefinition.target_type IN (${domainTypeList})${this.softDeleteClause({ alias: 'policyDefinition' })}
-
-        UNION
-
-        SELECT policyDefinition.target_type, policyDefinition.target_id
+          JOIN role_closure ON policyDefinition.subject_id = role_closure.role_id
+          LEFT JOIN ${permissionTable} permission
+            ON policyDefinition.target_id = permission.id${this.softDeleteClause({ alias: 'permission' })}
+        WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.GRANT.action}
+          AND policyDefinition.subject_type = ${principals.role}${this.softDeleteClause({ alias: 'policyDefinition' })}
+  
+        UNION ALL
+  
+        SELECT
+          ${PrincipalPolicyEdges.DOMAIN_EDGE}::text AS "edge",
+          policyDefinition.variant,
+          policyDefinition.subject_type || '_' || policyDefinition.subject_id::text AS "subjectId",
+          NULL AS "targetType",
+          policyDefinition.target_type || '_' || policyDefinition.target_id::text AS "targetId",
+          NULL AS "action",
+          NULL AS "effect",
+          NULL AS "domain",
+          NULL AS "objectCode",
+          NULL AS "objectSubject",
+          NULL AS "objectMethod"${metadataNull}
         FROM ${policyDefinitionTable} policyDefinition
           JOIN domain_closure ON policyDefinition.subject_type = domain_closure.dom_type
                              AND policyDefinition.subject_id = domain_closure.dom_id
         WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.DOMAIN_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
-      )
-
-      SELECT
-        ${PrincipalPolicyEdges.DIRECT}::text AS "edge",
-        policyDefinition.variant,
-        policyDefinition.subject_id::text AS "subjectId",
-        policyDefinition.target_type AS "targetType",
-        policyDefinition.target_id::text AS "targetId",
-        policyDefinition.action,
-        policyDefinition.effect,
-        ${this.domainTokenSelection({ alias: 'policyDefinition' })},
-        permission.code AS "objectCode",
-        permission.subject AS "objectSubject",
-        permission.method AS "objectMethod"${metadataSelection}
-      FROM ${policyDefinitionTable} policyDefinition
-        LEFT JOIN ${permissionTable} permission
-          ON policyDefinition.target_id = permission.id${this.softDeleteClause({ alias: 'permission' })}
-      WHERE policyDefinition.subject_type = ${principal.type}
-        AND policyDefinition.subject_id = ${principal.id}
-        AND policyDefinition.variant IN (
-          ${AuthorizationPolicyVariants.ASSIGN_ROLE.action},
-          ${AuthorizationPolicyVariants.JOIN_DOMAIN.action},
-          ${AuthorizationPolicyVariants.GRANT.action}
-        )
-        AND (
-          policyDefinition.variant <> ${AuthorizationPolicyVariants.JOIN_DOMAIN.action}
-          OR policyDefinition.target_type IN (${domainTypeList})
-        )${this.softDeleteClause({ alias: 'policyDefinition' })}
-
-      UNION ALL
-
-      SELECT
-        ${PrincipalPolicyEdges.ROLE_EDGE}::text AS "edge",
-        policyDefinition.variant,
-        policyDefinition.subject_id::text AS "subjectId",
-        policyDefinition.target_type AS "targetType",
-        policyDefinition.target_id::text AS "targetId",
-        NULL AS "action",
-        NULL AS "effect",
-        NULL AS "domain",
-        NULL AS "objectCode",
-        NULL AS "objectSubject",
-        NULL AS "objectMethod"${metadataNull}
-      FROM ${policyDefinitionTable} policyDefinition
-        JOIN role_closure ON policyDefinition.subject_id = role_closure.role_id
-      WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ROLE_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
-
-      UNION ALL
-
-      SELECT
-        ${PrincipalPolicyEdges.ROLE_GRANT}::text AS "edge",
-        policyDefinition.variant,
-        policyDefinition.subject_id::text AS "subjectId",
-        policyDefinition.target_type AS "targetType",
-        policyDefinition.target_id::text AS "targetId",
-        policyDefinition.action,
-        policyDefinition.effect,
-        ${this.domainTokenSelection({ alias: 'policyDefinition' })},
-        permission.code AS "objectCode",
-        permission.subject AS "objectSubject",
-        permission.method AS "objectMethod"${metadataSelection}
-      FROM ${policyDefinitionTable} policyDefinition
-        JOIN role_closure ON policyDefinition.subject_id = role_closure.role_id
-        LEFT JOIN ${permissionTable} permission
-          ON policyDefinition.target_id = permission.id${this.softDeleteClause({ alias: 'permission' })}
-      WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.GRANT.action}
-        AND policyDefinition.subject_type = ${principals.role}${this.softDeleteClause({ alias: 'policyDefinition' })}
-
-      UNION ALL
-
-      SELECT
-        ${PrincipalPolicyEdges.DOMAIN_EDGE}::text AS "edge",
-        policyDefinition.variant,
-        policyDefinition.subject_type || '_' || policyDefinition.subject_id::text AS "subjectId",
-        NULL AS "targetType",
-        policyDefinition.target_type || '_' || policyDefinition.target_id::text AS "targetId",
-        NULL AS "action",
-        NULL AS "effect",
-        NULL AS "domain",
-        NULL AS "objectCode",
-        NULL AS "objectSubject",
-        NULL AS "objectMethod"${metadataNull}
-      FROM ${policyDefinitionTable} policyDefinition
-        JOIN domain_closure ON policyDefinition.subject_type = domain_closure.dom_type
-                           AND policyDefinition.subject_id = domain_closure.dom_id
-      WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.DOMAIN_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
-    `,
+      `,
+      }).then((rows) => {
+        return rows;
+      });
     });
-
-    return rows;
   }
 
   /** Turn fetched grant rows into casbin lines. Shared by the direct and role-closure branches. */
@@ -487,35 +489,37 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
   }
 
   /** The two code-fixed structural trees only (`g4` resource, `g5` action) - constant regardless of tenant count. Domain edges (`g3`) grow with the domain count, so they are principal-scoped in {@link queryPrincipalPolicies} instead. */
-  protected async queryEdgePolicies(): Promise<string[]> {
-    const { policyDefinition, permission } = this.entities;
-    const policyDefinitionTable = this.qualifiedTable({ table: policyDefinition });
-    const permissionTable = this.qualifiedTable({ table: permission });
+  protected queryEdgePolicies(): Promise<string[]> {
+    return Promise.try(() => {
+      const { policyDefinition, permission } = this.entities;
+      const policyDefinitionTable = this.qualifiedTable({ table: policyDefinition });
+      const permissionTable = this.qualifiedTable({ table: permission });
 
-    const rows = await this.query<{ rel: string; child: string; parent: string }>({
-      statement: sql`
-      SELECT
-        ${AuthorizationPolicyVariants.RESOURCE_INHERITS.rule} AS "rel",
-        child_permission.code AS "child",
-        parent_permission.code AS "parent"
-      FROM ${policyDefinitionTable} policyDefinition
-        INNER JOIN ${permissionTable} child_permission ON policyDefinition.subject_id = child_permission.id
-        INNER JOIN ${permissionTable} parent_permission ON policyDefinition.target_id = parent_permission.id
-      WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.RESOURCE_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
-
-      UNION ALL
-
-      SELECT
-        ${AuthorizationPolicyVariants.ACTION_INHERITS.rule} AS "rel",
-        policyDefinition.subject_id::text AS "child",
-        policyDefinition.target_id::text AS "parent"
-      FROM ${policyDefinitionTable} policyDefinition
-      WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ACTION_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
-    `,
-    });
-
-    return rows.map((row) => {
-      return `${row.rel}, ${row.child}, ${row.parent}`;
+      return this.query<{ rel: string; child: string; parent: string }>({
+        statement: sql`
+        SELECT
+          ${AuthorizationPolicyVariants.RESOURCE_INHERITS.rule} AS "rel",
+          child_permission.code AS "child",
+          parent_permission.code AS "parent"
+        FROM ${policyDefinitionTable} policyDefinition
+          INNER JOIN ${permissionTable} child_permission ON policyDefinition.subject_id = child_permission.id
+          INNER JOIN ${permissionTable} parent_permission ON policyDefinition.target_id = parent_permission.id
+        WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.RESOURCE_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
+  
+        UNION ALL
+  
+        SELECT
+          ${AuthorizationPolicyVariants.ACTION_INHERITS.rule} AS "rel",
+          policyDefinition.subject_id::text AS "child",
+          policyDefinition.target_id::text AS "parent"
+        FROM ${policyDefinitionTable} policyDefinition
+        WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ACTION_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
+      `,
+      }).then((rows) => {
+        return rows.map((row) => {
+          return `${row.rel}, ${row.child}, ${row.parent}`;
+        });
+      });
     });
   }
 }

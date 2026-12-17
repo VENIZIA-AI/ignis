@@ -29,13 +29,16 @@ function makeAdapter(
   const captured: string[] = [];
   let executeCalls = 0;
   const connector = {
-    execute: async (query: SQL) => {
-      executeCalls += 1;
-      const { sql: text, params } = dialect.sqlToQuery(query);
-      captured.push(text);
-      const rows = await rowsFor(text, params);
+    execute: (query: SQL) => {
+      return Promise.try(() => {
+        executeCalls += 1;
+        const { sql: text, params } = dialect.sqlToQuery(query);
+        captured.push(text);
 
-      return { rows };
+        return Promise.resolve(rowsFor(text, params)).then((rows) => {
+          return { rows };
+        });
+      });
     },
   };
   // The adapter only ever calls `.execute`, so the stub implements only that out of drizzle's full generated node-postgres type.

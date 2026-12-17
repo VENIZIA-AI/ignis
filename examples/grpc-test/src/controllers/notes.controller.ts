@@ -56,27 +56,32 @@ export class NotesController extends BaseGrpcController {
 
   /** Public: no `authenticate`. A public call also keeps the server's idle timeout. */
   @unary({ configs: { name: 'signIn' } })
-  async signIn(opts: { request: SignInRequest }) {
-    const credentials = NoteSchemas.parse({ schema: NoteSchemas.SIGN_IN, value: opts.request });
-    const { token } = await this.authService.signIn(credentials);
+  signIn(opts: { request: SignInRequest }) {
+    return Promise.try(() => {
+      const credentials = NoteSchemas.parse({ schema: NoteSchemas.SIGN_IN, value: opts.request });
 
-    return create(SignInResponseSchema, { token });
+      return this.authService.signIn(credentials).then(({ token }) => {
+        return create(SignInResponseSchema, { token });
+      });
+    });
   }
 
   @unary({ configs: { name: 'getNote', ...MAY_READ } })
-  async getNote(opts: { request: GetNoteRequest; rpc: HandlerContext }) {
-    const { request, rpc } = opts;
-    const { id } = NoteSchemas.parse({ schema: NoteSchemas.ID, value: request });
+  getNote(opts: { request: GetNoteRequest; rpc: HandlerContext }) {
+    return Promise.try(() => {
+      const { request, rpc } = opts;
+      const { id } = NoteSchemas.parse({ schema: NoteSchemas.ID, value: request });
 
-    // Request headers (gRPC metadata) are read, response headers are written, before the answer.
-    rpc.responseHeader.set('x-notes-api', 'v1');
-    rpc.responseHeader.set('x-notes-client', rpc.requestHeader.get('x-client-name') ?? 'unknown');
-    // A deadline or a cancel does not stop a handler: check before work worth skipping.
-    rpc.signal.throwIfAborted();
+      // Request headers (gRPC metadata) are read, response headers are written, before the answer.
+      rpc.responseHeader.set('x-notes-api', 'v1');
+      rpc.responseHeader.set('x-notes-client', rpc.requestHeader.get('x-client-name') ?? 'unknown');
+      // A deadline or a cancel does not stop a handler: check before work worth skipping.
+      rpc.signal.throwIfAborted();
 
-    const note = await this.noteService.get({ id });
-
-    return create(GetNoteResponseSchema, { note: this.toMessage({ note }) });
+      return this.noteService.get({ id }).then((note) => {
+        return create(GetNoteResponseSchema, { note: this.toMessage({ note }) });
+      });
+    });
   }
 
   @serverStream({ configs: { name: 'watchNotes', ...MAY_READ } })

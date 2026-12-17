@@ -87,18 +87,20 @@ export class GrpcSignalIterable<Message> implements AsyncIterableIterator<Messag
     }
   }
 
-  async return(value?: unknown): Promise<IteratorResult<Message>> {
-    this.ended.abort();
+  return(value?: unknown): Promise<IteratorResult<Message>> {
+    return Promise.try(() => {
+      this.ended.abort();
 
-    // A source still busy with a read answers `return` only after it: an aborted call does not wait for that.
-    if (this.options.signal.aborted) {
-      this.options.abandon?.({ iterator: this.iterator });
+      // A source still busy with a read answers `return` only after it: an aborted call does not wait for that.
+      if (this.options.signal.aborted) {
+        this.options.abandon?.({ iterator: this.iterator });
 
-      return { done: true, value };
-    }
+        return { done: true, value };
+      }
 
-    const result = await this.iterator.return?.(value);
-
-    return result ?? { done: true, value };
+      return Promise.resolve(this.iterator.return?.(value)).then((result) => {
+        return result ?? { done: true, value };
+      });
+    });
   }
 }

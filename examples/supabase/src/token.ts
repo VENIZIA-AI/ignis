@@ -15,26 +15,28 @@ import { AppEnvs, Parser } from '@venizia/ignis-helpers';
  * the registered `sub` claim (set via `claims.subject`); `SupabaseRls.withAuthContext` reads `role` off the
  * decoded payload directly, which the index signature on `IJWTTokenPayload` allows through untouched.
  */
-export const mintToken = async (opts: { subject: string; role?: string }): Promise<string> => {
-  const { subject, role = 'authenticated' } = opts;
+export const mintToken = (opts: { subject: string; role?: string }): Promise<string> => {
+  return Promise.try(() => {
+    const { subject, role = 'authenticated' } = opts;
 
-  const jwtSecret = AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET);
-  const expiresIn = AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-    transform: (raw) => {
-      return Parser.toNumber({ input: raw });
-    },
-    defaultValue: 3600,
+    const jwtSecret = AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET);
+    const expiresIn = AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+      transform: (raw) => {
+        return Parser.toNumber({ input: raw });
+      },
+      defaultValue: 3600,
+    });
+
+    const service = new JWSTokenService({
+      jwtSecret,
+      getTokenExpiresFn: () => {
+        return expiresIn;
+      },
+      claims: getJwtClaims(),
+    });
+
+    const payload: IJWTTokenPayload = { userId: subject, roles: [], role };
+
+    return service.generate({ payload, claims: { subject } });
   });
-
-  const service = new JWSTokenService({
-    jwtSecret,
-    getTokenExpiresFn: () => {
-      return expiresIn;
-    },
-    claims: getJwtClaims(),
-  });
-
-  const payload: IJWTTokenPayload = { userId: subject, roles: [], role };
-
-  return service.generate({ payload, claims: { subject } });
 };
