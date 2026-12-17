@@ -172,16 +172,18 @@ export class PlatformComponent extends BaseComponent {
   basicOptions(): TBasicTokenServiceOptions {
     return {
       verifyCredentials: (opts) => {
-        const authenticationService = this.application.get({
-          key: BindingKeys.build<AuthenticationService>({
-            namespace: BindingNamespaces.SERVICE,
-            key: AuthenticationService.name,
-          }),
-        });
+        return Promise.try(() => {
+          const authenticationService = this.application.get({
+            key: BindingKeys.build<AuthenticationService>({
+              namespace: BindingNamespaces.SERVICE,
+              key: AuthenticationService.name,
+            }),
+          });
 
-        return authenticationService.signIn(opts.context, {
-          identifier: { scheme: 'username', value: opts.credentials.username },
-          credential: { scheme: 'basic', value: opts.credentials.password },
+          return authenticationService.signIn(opts.context, {
+            identifier: { scheme: 'username', value: opts.credentials.username },
+            credential: { scheme: 'basic', value: opts.credentials.password },
+          });
         });
       },
     };
