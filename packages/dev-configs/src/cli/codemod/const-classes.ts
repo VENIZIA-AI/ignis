@@ -1015,8 +1015,7 @@ export class ConstClassesCommand {
    * Second phase: a value class with a `SCHEME_SET` and a standard `isValid` extends `ConstClass`, and its callers
    * read `isValid` and `values()`. Needs the project's checker, so it reads the program once the first phase is written.
    */
-  // eslint-disable-next-line @venizia/no-useless-async -- a file that cannot be read fails as a rejection, not a throw
-  private static async moveToConstClass(opts: {
+  private static moveToConstClass(opts: {
     typescript: TTypeScript;
     root: string;
     targets: string[];
@@ -1031,108 +1030,110 @@ export class ConstClassesCommand {
     refused: number;
     changedFiles: number;
   }> {
-    const { typescript, root, targets, isWrite, includeTests, dirty, importFrom } = opts;
-    const result = { classes: 0, calls: 0, manual: 0, refused: 0, changedFiles: 0 };
-    const collected = targets.map((target) => {
-      return CodemodFiles.collect({ target });
-    });
-    const all = collected.flat();
-    const mentions = all.filter((file) => {
-      return readFileSync(file, 'utf8').includes('SCHEME_SET');
-    });
+    return Promise.try(() => {
+      const { typescript, root, targets, isWrite, includeTests, dirty, importFrom } = opts;
+      const result = { classes: 0, calls: 0, manual: 0, refused: 0, changedFiles: 0 };
+      const collected = targets.map((target) => {
+        return CodemodFiles.collect({ target });
+      });
+      const all = collected.flat();
+      const mentions = all.filter((file) => {
+        return readFileSync(file, 'utf8').includes('SCHEME_SET');
+      });
 
-    if (mentions.length === 0) {
-      return result;
-    }
-
-    const program = BindingKeysCommand.createProgram({ typescript, root, files: all });
-    const checker = program.getTypeChecker();
-
-    const isTest = (file: string) => {
-      return TEST_FILE_PATTERN.test(relative(root, file).split('\\').join('/'));
-    };
-
-    const converted = new Set<string>();
-
-    for (const file of mentions) {
-      const sourceFile = program.getSourceFile(file);
-
-      if (sourceFile === undefined || (isTest(file) && !includeTests)) {
-        continue;
+      if (mentions.length === 0) {
+        return result;
       }
 
-      const standardClassNodes = ConstClassSets.standardClasses({ typescript, sourceFile });
+      const program = BindingKeysCommand.createProgram({ typescript, root, files: all });
+      const checker = program.getTypeChecker();
 
-      for (const node of standardClassNodes) {
-        if (node.name === undefined) {
+      const isTest = (file: string) => {
+        return TEST_FILE_PATTERN.test(relative(root, file).split('\\').join('/'));
+      };
+
+      const converted = new Set<string>();
+
+      for (const file of mentions) {
+        const sourceFile = program.getSourceFile(file);
+
+        if (sourceFile === undefined || (isTest(file) && !includeTests)) {
           continue;
         }
 
-        // A class in a file with local changes stays, so its callers stay too.
+        const standardClassNodes = ConstClassSets.standardClasses({ typescript, sourceFile });
+
+        for (const node of standardClassNodes) {
+          if (node.name === undefined) {
+            continue;
+          }
+
+          // A class in a file with local changes stays, so its callers stay too.
+          if (dirty.has(resolve(file))) {
+            result.refused += 1;
+            CliOutput.warn(
+              `refused  ${relative(root, file).split('\\').join('/')}  has local changes (commit, stash or "git add" them, then run again)`,
+            );
+            break;
+          }
+
+          converted.add(
+            ConstClassSets.keyOf({ fileName: sourceFile.fileName, name: node.name.text }),
+          );
+        }
+      }
+
+      for (const file of mentions) {
+        const sourceFile = program.getSourceFile(file);
+
+        if (sourceFile === undefined) {
+          continue;
+        }
+
+        const rewrite = ConstClassSets.rewrite({
+          typescript,
+          source: readFileSync(file, 'utf8'),
+          sourceFile,
+          checker,
+          converted,
+          convertHere: !(isTest(file) && !includeTests) && !dirty.has(resolve(file)),
+          importFrom,
+        });
+        const shown = relative(root, file).split('\\').join('/') || file;
+
+        for (const item of rewrite.manual) {
+          result.manual += 1;
+          CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+        }
+
+        if (!rewrite.changed) {
+          continue;
+        }
+
         if (dirty.has(resolve(file))) {
           result.refused += 1;
           CliOutput.warn(
-            `refused  ${relative(root, file).split('\\').join('/')}  has local changes (commit, stash or "git add" them, then run again)`,
+            `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
           );
-          break;
+          continue;
         }
 
-        converted.add(
-          ConstClassSets.keyOf({ fileName: sourceFile.fileName, name: node.name.text }),
-        );
-      }
-    }
+        result.changedFiles += 1;
+        result.classes += rewrite.classes.length;
+        result.calls += rewrite.calls;
 
-    for (const file of mentions) {
-      const sourceFile = program.getSourceFile(file);
+        for (const item of rewrite.classes) {
+          CliOutput.log(
+            `${isWrite ? 'moved' : 'would move'}  ${shown}:${item.line}  class ${item.name} -> extends ConstClass`,
+          );
+        }
 
-      if (sourceFile === undefined) {
-        continue;
-      }
-
-      const rewrite = ConstClassSets.rewrite({
-        typescript,
-        source: readFileSync(file, 'utf8'),
-        sourceFile,
-        checker,
-        converted,
-        convertHere: !(isTest(file) && !includeTests) && !dirty.has(resolve(file)),
-        importFrom,
-      });
-      const shown = relative(root, file).split('\\').join('/') || file;
-
-      for (const item of rewrite.manual) {
-        result.manual += 1;
-        CliOutput.warn(`manual  ${shown}:${item.line}  ${item.reason}`);
+        if (isWrite) {
+          writeFileSync(file, rewrite.output);
+        }
       }
 
-      if (!rewrite.changed) {
-        continue;
-      }
-
-      if (dirty.has(resolve(file))) {
-        result.refused += 1;
-        CliOutput.warn(
-          `refused  ${shown}  has local changes (commit, stash or "git add" them, then run again)`,
-        );
-        continue;
-      }
-
-      result.changedFiles += 1;
-      result.classes += rewrite.classes.length;
-      result.calls += rewrite.calls;
-
-      for (const item of rewrite.classes) {
-        CliOutput.log(
-          `${isWrite ? 'moved' : 'would move'}  ${shown}:${item.line}  class ${item.name} -> extends ConstClass`,
-        );
-      }
-
-      if (isWrite) {
-        writeFileSync(file, rewrite.output);
-      }
-    }
-
-    return result;
+      return result;
+    });
   }
 }

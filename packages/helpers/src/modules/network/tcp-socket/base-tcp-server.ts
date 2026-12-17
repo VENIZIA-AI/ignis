@@ -271,11 +271,10 @@ export class BaseNetworkTcpServer<
             Execution.fireAndForget({
               logger: this.logger,
               scope: 'onClientConnect',
-              // The async wrapper turns a SYNCHRONOUS throw from the handler into a rejection; calling it bare would throw out of this listener as an uncaught exception.
-              // eslint-disable-next-line @venizia/no-useless-async -- see the comment above: the wrapper makes a synchronous throw a rejection
-              execution: (async () => {
+              // `Promise.try` turns a SYNCHRONOUS throw from the handler into a rejection; calling it bare would throw out of this listener as an uncaught exception.
+              execution: Promise.try(() => {
                 return this.extraEvents[extraEvent]({ id, socket, args });
-              })(),
+              }),
             });
           },
         }),

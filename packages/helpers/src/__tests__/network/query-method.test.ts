@@ -146,17 +146,17 @@ describe('QUERY wire integration against a live Bun.serve echo', () => {
   const withServer = async (assertion: (opts: { baseUrl: string }) => Promise<void>) => {
     const server = Bun.serve({
       port: 0,
-      async fetch(request) {
-        const requestBody = await request.text();
-
-        return new Response(
-          JSON.stringify({
-            method: request.method,
-            body: requestBody,
-            contentType: request.headers.get('content-type'),
-          }),
-          { headers: { ['content-type']: 'application/json' } },
-        );
+      fetch(request) {
+        return request.text().then((requestBody) => {
+          return new Response(
+            JSON.stringify({
+              method: request.method,
+              body: requestBody,
+              contentType: request.headers.get('content-type'),
+            }),
+            { headers: { ['content-type']: 'application/json' } },
+          );
+        });
       },
     });
 

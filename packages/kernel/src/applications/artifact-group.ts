@@ -80,10 +80,10 @@ export class ArtifactGroup implements IArtifactGroup {
       folder: group.folder,
       site: group.site,
       content: group.content ? slice(group.content) : undefined,
-      resolve: async () => {
-        const content = await ArtifactGroup.resolveContent({ group });
-
-        return slice(content);
+      resolve: () => {
+        return ArtifactGroup.resolveContent({ group }).then((content) => {
+          return slice(content);
+        });
       },
       categories,
       ignore: group.ignore,
@@ -91,7 +91,6 @@ export class ArtifactGroup implements IArtifactGroup {
   }
 
   /** A group's classes: inlined by a build, else its own `resolve()`, else the resolver `@venizia/ignis-boot/auto` installs. */
-  // eslint-disable-next-line @venizia/no-useless-async -- a group with no content fails as a rejection, not a throw
   static async resolveContent(opts: { group: IArtifactGroup }): Promise<IArtifactIndex> {
     const { group } = opts;
 

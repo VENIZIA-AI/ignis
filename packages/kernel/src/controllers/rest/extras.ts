@@ -174,37 +174,38 @@ export class ResponseExtras {
   }
 
   /** Runs the plan in parallel; each value under its name. */
-  static async compute(opts: {
+  static compute(opts: {
     plan: Map<string, Array<string> | undefined>;
     offered: Record<string, TResponseExtra>;
   }): Promise<Record<string, unknown>> {
     const { plan, offered } = opts;
     const names = [...plan.keys()];
 
-    // Async, so an extra that throws synchronously becomes a rejection Promise.all owns, never an
+    // `Promise.try`, so an extra that throws synchronously becomes a rejection Promise.all owns, never an
     // unhandled one left behind by a sibling already running.
-    const values = await Promise.all(
-      // eslint-disable-next-line @venizia/no-useless-async -- see the comment above: a synchronous throw must become a rejection `Promise.all` owns
-      names.map(async (name) => {
-        const definition = offered[name];
+    return Promise.all(
+      names.map((name) => {
+        return Promise.try(() => {
+          const definition = offered[name];
 
-        if (typeof definition === 'function') {
-          return definition();
-        }
+          if (typeof definition === 'function') {
+            return definition();
+          }
 
-        if (definition.keys !== undefined) {
-          return definition.compute({ keys: plan.get(name) ?? [] });
-        }
+          if (definition.keys !== undefined) {
+            return definition.compute({ keys: plan.get(name) ?? [] });
+          }
 
-        return definition.compute();
+          return definition.compute();
+        });
       }),
-    );
-
-    return Object.fromEntries(
-      names.map((name, index) => {
-        return [name, values[index]];
-      }),
-    );
+    ).then((values) => {
+      return Object.fromEntries(
+        names.map((name, index) => {
+          return [name, values[index]];
+        }),
+      );
+    });
   }
 
   /** Commas inside `( )` belong to the keys, not to the list of extras. */

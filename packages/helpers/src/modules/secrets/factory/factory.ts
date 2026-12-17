@@ -9,7 +9,6 @@ import { SystemEnvsHelper } from '../system-envs';
 // The providers are imported statically on purpose: a dynamic `import('../x')` of our own module makes bun wrap every module it reaches in a lazy initializer, and the root barrel then exports `undefined` for them.
 /** Builds the `ISecretsHelper` for a registration by its `provider`. Throws when the provider is unknown, or when the provider package is neither installed, registered, nor injected through the config. */
 export class SecretsHelperFactory {
-  // eslint-disable-next-line @venizia/no-useless-async -- an unknown provider fails as a rejection, not a throw
   static async create(
     opts: TSecretsRegistration & { identifier?: string },
   ): Promise<ISecretsHelper> {

@@ -27,6 +27,8 @@ export interface IOwnAsync {
   awaits: Rule.Node[];
   hasTry: boolean;
   isAwaitInLoop: boolean;
+  /** A `throw` statement in the function's own body: `async` is what turns it into a rejection. */
+  hasThrow: boolean;
 }
 
 /** The shared parts of the Promise style rules: which functions are async, and what each awaits itself. */
@@ -42,9 +44,9 @@ export class AsyncFunctionSupport {
     );
   }
 
-  /** The awaits, the `try` and the loop of `fn` itself: a nested function is another function's body. */
+  /** The awaits, the `try`, the loop and the `throw` of `fn` itself: a nested function is another function's body. */
   static ownAsync(opts: { fn: Rule.Node; sourceCode: SourceCode }): IOwnAsync {
-    const result: IOwnAsync = { awaits: [], hasTry: false, isAwaitInLoop: false };
+    const result: IOwnAsync = { awaits: [], hasTry: false, isAwaitInLoop: false, hasThrow: false };
 
     AsyncFunctionSupport.collect({ ...opts, node: opts.fn, isInLoop: false, result });
 
@@ -78,6 +80,7 @@ export class AsyncFunctionSupport {
     }
 
     result.hasTry = result.hasTry || type === AstNodeTypes.TRY_STATEMENT;
+    result.hasThrow = result.hasThrow || type === AstNodeTypes.THROW_STATEMENT;
 
     const isLoop = isInLoop || LOOP_TYPES.has(type);
 

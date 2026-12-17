@@ -15,7 +15,6 @@ import { AppEnvs, Parser } from '@venizia/ignis-helpers';
  * the registered `sub` claim (set via `claims.subject`); `SupabaseRls.withAuthContext` reads `role` off the
  * decoded payload directly, which the index signature on `IJWTTokenPayload` allows through untouched.
  */
-// eslint-disable-next-line @venizia/no-useless-async -- a missing secret fails as a rejection, not a throw
 export const mintToken = async (opts: { subject: string; role?: string }): Promise<string> => {
   const { subject, role = 'authenticated' } = opts;
 

@@ -88,7 +88,6 @@ const browserPurity = {
 const UNTIL_FIXED = {
   rules: {
     '@venizia/prefer-promise-tail': 'off',
-    '@venizia/prefer-promise-all': 'off',
   },
 };
 

@@ -56,8 +56,10 @@ export class RSA extends BaseCryptoAlgorithm<
       ['encrypt', 'decrypt'],
     );
 
-    const publicKey = await crypto.subtle.exportKey('spki', keys.publicKey);
-    const privateKey = await crypto.subtle.exportKey('pkcs8', keys.privateKey);
+    const [publicKey, privateKey] = await Promise.all([
+      crypto.subtle.exportKey('spki', keys.publicKey),
+      crypto.subtle.exportKey('pkcs8', keys.privateKey),
+    ]);
 
     return { publicKey: Buffer.from(publicKey), privateKey: Buffer.from(privateKey) };
   }

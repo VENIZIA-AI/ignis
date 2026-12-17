@@ -10,30 +10,31 @@ export class WebSocketBunHandler {
   }): (req: Request, server: TBunServerInstance) => Promise<Response | undefined> {
     const { wsPath, honoServer } = opts;
 
-    // eslint-disable-next-line @venizia/no-useless-async -- a bad request URL fails as a rejection, not a throw out of the server
-    return async (req: Request, server: TBunServerInstance): Promise<Response | undefined> => {
-      const url = new URL(req.url);
-      const isWebSocketUpgrade =
-        url.pathname === wsPath && req.headers.get('upgrade')?.toLowerCase() === 'websocket';
+    return (req: Request, server: TBunServerInstance): Promise<Response | undefined> => {
+      return Promise.try(() => {
+        const url = new URL(req.url);
+        const isWebSocketUpgrade =
+          url.pathname === wsPath && req.headers.get('upgrade')?.toLowerCase() === 'websocket';
 
-      if (!isWebSocketUpgrade) {
-        return honoServer.fetch(req, server);
-      }
+        if (!isWebSocketUpgrade) {
+          return honoServer.fetch(req, server);
+        }
 
-      // Accept connection - authentication happens post-connect via 'authenticate' event
-      const isUpgraded = server.upgrade(req, {
-        data: {
-          clientId: UuidHelper.getInstance().v4(),
-        },
-      });
-
-      if (!isUpgraded) {
-        return new Response('WebSocket upgrade failed', {
-          status: HTTP.ResultCodes.RS_5.InternalServerError,
+        // Accept connection - authentication happens post-connect via 'authenticate' event
+        const isUpgraded = server.upgrade(req, {
+          data: {
+            clientId: UuidHelper.getInstance().v4(),
+          },
         });
-      }
 
-      return undefined;
+        if (!isUpgraded) {
+          return new Response('WebSocket upgrade failed', {
+            status: HTTP.ResultCodes.RS_5.InternalServerError,
+          });
+        }
+
+        return undefined;
+      });
     };
   }
 }

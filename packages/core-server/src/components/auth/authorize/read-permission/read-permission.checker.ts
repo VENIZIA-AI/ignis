@@ -112,6 +112,7 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
     const enforcer = await registry.resolveEnforcer({ name });
     const typed = ContextUtility.asTypedContext({ context });
     const rules = await this.rulesOf({ context, user, name, enforcer, state });
+    // eslint-disable-next-line @venizia/prefer-promise-all -- a failing rules step must not run the domain resolver (it may hit the database); the route middleware resolves them in this order too
     const domain = await this.domainOf({ context, subject, state });
 
     const decision = await enforcer.evaluate({
@@ -127,7 +128,6 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
   }
 
   /** The rules the route middleware already built on this request, else one build shared by every read of it. */
-  // eslint-disable-next-line @venizia/no-useless-async -- a missing principal type fails as a rejection, not a throw
   private async rulesOf(opts: {
     context: Context;
     user: IAuthUser;

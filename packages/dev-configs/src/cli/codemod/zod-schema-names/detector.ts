@@ -15,8 +15,10 @@ export class ZodNameDetector {
     read: (file: string) => string | undefined;
   }): Promise<{ findings: IZodNameFinding[]; listed: IZodListedName[] }> {
     const { typescript: ts, root, files, ignore, read } = opts;
-    const { Linter } = await import('eslint');
-    const { default: tseslint } = await import('typescript-eslint');
+    const [{ Linter }, { default: tseslint }] = await Promise.all([
+      import('eslint'),
+      import('typescript-eslint'),
+    ]);
     const linter = new Linter({ cwd: root });
     const config: ESLinter.Config[] = [
       {

@@ -31,10 +31,10 @@ export class S3SignatureUtility {
       .join('');
   }
 
-  private static async sha256Hex(opts: { data: string }): Promise<string> {
-    const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(opts.data));
-
-    return S3SignatureUtility.toHex({ bytes: new Uint8Array(digest) });
+  private static sha256Hex(opts: { data: string }): Promise<string> {
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(opts.data)).then((digest) => {
+      return S3SignatureUtility.toHex({ bytes: new Uint8Array(digest) });
+    });
   }
 
   /** SigV4 canonical form needs every reserved character `encodeURIComponent` leaves untouched also percent-encoded. */

@@ -362,7 +362,11 @@ export class ApplicationBootAssertion {
         return;
       }
 
-      patches.push(patchProperty({ object: instance, name: 'configure', value: () => {
+      patches.push(
+        patchProperty({
+          object: instance,
+          name: 'configure',
+          value: () => {
             return Promise.resolve();
           },
         }),

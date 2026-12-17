@@ -31,13 +31,15 @@ const buildServer = async (middlewares: IApplicationConfigs['middlewares']) => {
   return server;
 };
 
-const allowedOrigin = async (opts: {
+const allowedOrigin = (opts: {
   server: Awaited<ReturnType<typeof buildServer>>;
   origin: string;
 }) => {
-  const response = await opts.server.request('/ping', { headers: { origin: opts.origin } });
-
-  return response.headers.get('access-control-allow-origin');
+  return Promise.resolve(opts.server.request('/ping', { headers: { origin: opts.origin } })).then(
+    (response) => {
+      return response.headers.get('access-control-allow-origin');
+    },
+  );
 };
 
 const matches = (pattern: string, origin: string) => {

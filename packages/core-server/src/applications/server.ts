@@ -407,6 +407,7 @@ export abstract class ServerApplication<
   private async abandonStart(opts: { failure: unknown }): Promise<never> {
     const earlier = await Promise.allSettled([this.stopRun]);
     // Not `stop()`: an override of it has run for this stop already.
+    // eslint-disable-next-line @venizia/prefer-promise-all -- the second stop must start after the first one settled
     const later = await Promise.allSettled([this.stopOnce()]);
     const failed = [...earlier, ...later].find((outcome) => {
       return outcome.status === 'rejected';
