@@ -32,4 +32,5 @@ IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `Ar
 - **A component's binding logs at debug** `component-binding-debug-log` (`@venizia/ignis-kernel`, `@venizia/ignis`): `START | Binding component` and `DONE | Binding component` are logged at `debug`, not `info`, so a browser app no longer prints two lines per component on every load. Raise the log level to see them.
 
 ## Fixed
+- **executeWithMeasure logs DONE when the task throws synchronously** `measure-sync-throw-done` (`@venizia/ignis-helpers`): `PerformanceUtility.executeWithMeasure` rejected without the `DONE` log when `task` threw before returning a promise, as a user override can. It now logs `DONE` on every outcome.
 - **A when that throws names its class and keeps the cause** `artifact-when-error` (`@venizia/ignis-kernel`, `@venizia/ignis`): when the `when` condition of an artifact class or of a conditional index entry throws or rejects, boot fails with a message that starts `[ArtifactIndexHelper] the when of` and names the class, and the original error as `cause`, where it failed with the bare error.

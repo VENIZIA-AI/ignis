@@ -12,7 +12,7 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (80)
+### `@venizia/dev-configs` (78)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -59,7 +59,6 @@ generated:
 - `NoTypedRequestJsonRule` class
 - `NoUnbracedCaseRule` class
 - `NoUnusedVarsRule` class
-- `NoUselessAsyncRule` class
 - `oxlintConfigs` const
 - `OxlintConfigs` class
 - `paddingConfigs` const
@@ -69,7 +68,6 @@ generated:
 - `PreferHttpMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
-- `PreferPromiseTailRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const
@@ -99,7 +97,7 @@ generated:
 
 - `BunCompiler` class
 
-### `@venizia/dev-configs/linters` (79)
+### `@venizia/dev-configs/linters` (77)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -145,7 +143,6 @@ generated:
 - `NoTypedRequestJsonRule` class
 - `NoUnbracedCaseRule` class
 - `NoUnusedVarsRule` class
-- `NoUselessAsyncRule` class
 - `oxlintConfigs` const
 - `OxlintConfigs` class
 - `paddingConfigs` const
@@ -155,7 +152,6 @@ generated:
 - `PreferHttpMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
-- `PreferPromiseTailRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const

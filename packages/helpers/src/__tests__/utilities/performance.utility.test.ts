@@ -3,7 +3,7 @@ import { getError } from '@/modules/error';
 import type { ILogger } from '@/modules/logger';
 import { PerformanceUtility } from '@/utilities/performance.utility';
 
-/** `executeWithPerformanceMeasure` resolves from `.then(resolve)` and logs DONE from the later `.finally`, so DONE lands one microtask after the caller resumes - draining the loop once makes that ordering deterministic. */
+/** `executeWithMeasure` logs DONE in a `finally`, as the task settles; draining the loop once lets a test read the lines without depending on which microtask logs them. */
 const flushPendingLogs = () => {
   return new Promise((resolve) => {
     return setTimeout(resolve, 0);

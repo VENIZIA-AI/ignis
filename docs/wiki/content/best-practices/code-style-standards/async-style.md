@@ -139,7 +139,7 @@ The fix of the chain rule keeps behaviour, so `.catch(() => null)` becomes `catc
 
 - **Independent work starts together.** `@venizia/prefer-promise-all`: two awaited declarations in a row that do not use each other use `Promise.all`. It reports and never fixes, and it is off in test files, where setup steps keep their order.
 - **No `async` in a hook callback.** See [Hooks](#hooks); `@venizia/no-async-hook-callback` checks it.
-- **Use the Execution helpers.** For a timeout use `Execution.withTimeout`, to run many calls with a cap use `Execution.withLimit`, and for a delay use `Execution.sleep`, not a hand-written race, limiter or `setTimeout` promise (`@venizia/prefer-framework-api` and `@venizia/prefer-execution-sleep` report them).
+- **Use the Execution helpers.** For a timeout use `Execution.withTimeout`, to run many calls with a cap use `Execution.withLimit`, and for a delay use `Execution.sleep`, not a hand-written race, limiter or `setTimeout` promise (`@venizia/prefer-framework-api` reports the race and `@venizia/prefer-execution-sleep` the sleep; a hand-written limiter is caught in review).
 
 ## Hooks
 
