@@ -16,6 +16,12 @@ export {
   service,
 } from '@/decorators/injectable';
 export { datasource, model, repository } from '@/decorators/persistents';
+
+// The stereotype and the transport a browser app needs to declare an IPC controller: neither carries a router or a server.
+export { controller } from '@/decorators/routes/controller';
+export { ControllerTransports } from '@/controllers/common/constants';
+export type { TControllerTransport } from '@/controllers/common/constants';
+export type { IIPCControllerMetadata, TControllerMetadata } from '@/helpers/inversion';
 export { inject } from '@/decorators/injectors';
 export { ArtifactBindingKeys } from '@/decorators/artifact-keys';
 

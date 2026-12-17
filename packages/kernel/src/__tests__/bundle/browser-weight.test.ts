@@ -76,6 +76,27 @@ describe('the metadata entry stays free of the transport surface', () => {
   });
 });
 
+/** A browser app that declares an IPC controller imports the stereotype and the transport from `./metadata`; that must not pull a server in. */
+describe('the metadata entry carries the controller stereotype for a browser app', () => {
+  test('controller and ControllerTransports are exported, with the IPC transport', async () => {
+    const entry = await import('../../metadata.js');
+
+    expect(Object.keys(entry)).toContain('controller');
+    expect(Object.keys(entry)).toContain('ControllerTransports');
+    expect(entry.ControllerTransports.IPC).toBe('ipc');
+  });
+
+  test('no hono, drizzle-orm or zod reaches it', async () => {
+    const { text, inputs } = await bundle(METADATA_ENTRY);
+    const served = inputs.filter((input) => {
+      return /node_modules\/(hono|@hono|drizzle-orm)\//.test(input);
+    });
+
+    expect(served, 'a server dependency reached the metadata entry').toEqual([]);
+    expect(text.includes('ZodObject'), 'zod reached the metadata entry').toBe(false);
+  });
+});
+
 /**
  * A surface test, kept here because it guards the same boundary. `CoreBindings` is one application's
  * dictionary, not the grammar of a key, and a sibling framework ships a class of the same name whose

@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel/metadata, from the built dec
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-28 exports, 28 with TSDoc. 2 more are re-exported from other entries (listed at the end).
+33 exports, 33 with TSDoc. 2 more are re-exported from other entries (listed at the end).
 
 ## `ArtifactBindingKeys`
 
@@ -347,6 +347,33 @@ export declare const configuration: <ApplicationType = unknown>(opts?: IArtifact
 
 Source: `packages/kernel/src/decorators/injectable.ts`
 
+## `controller`
+
+*const*
+
+Class decorator that registers the class as a controller artifact and stores its tags, transport and, for REST and gRPC, its `path`.
+The transport is REST by default, gRPC with a `service`, or IPC with a `contract` (no `path`; a server ignores it).
+
+**Example**
+```typescript
+import { BaseRestController, controller } from '@venizia/ignis';
+
+export @controller({ path: '/orders', tags: ['Order'] })
+class OrderController extends BaseRestController {
+  constructor() {
+    super({ scope: OrderController.name, path: '/orders' });
+  }
+
+  override binding(): void {}
+}
+```
+
+```ts
+export declare const controller: (metadata: TControllerMetadata) => ClassDecorator;
+```
+
+Source: `packages/kernel/src/decorators/routes/controller.ts`
+
 ## `ControllerRegistry`
 
 *class*
@@ -370,6 +397,23 @@ export declare class ControllerRegistry {
 ```
 
 Source: `packages/kernel/src/helpers/inversion/registries/controller.registry.ts`
+
+## `ControllerTransports`
+
+*class*
+
+Transport protocol constants for controllers.
+
+```ts
+export declare class ControllerTransports extends ConstClass {
+    static readonly REST = "rest";
+    static readonly GRPC = "grpc";
+    /** Served by the `IPCComponent` of ARDOR, never by an IGNIS server: a server ignores these controllers. */
+    static readonly IPC = "ipc";
+}
+```
+
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## `datasource`
 
@@ -584,6 +628,29 @@ export interface IArtifactRegistrationOptions<ApplicationType = unknown> {
 ```
 
 Source: `packages/kernel/src/helpers/inversion/common/types/artifact.ts`
+
+## `IIPCControllerMetadata`
+
+*interface*
+
+Metadata of an IPC controller, served by ARDOR's `IPCComponent`; `contract` is the contract it implements. It has no `path`:
+an IPC controller is not mounted on a router, and an IGNIS server ignores it.
+
+DRAFT: the type of `contract` may change when ARDOR's frame design lands.
+
+```ts
+export interface IIPCControllerMetadata<ContractType = unknown> extends IBaseControllerMetadata {
+    transport: typeof ControllerTransports.IPC;
+    contract: ContractType;
+}
+
+interface IBaseControllerMetadata extends IArtifactRegistrationOptions {
+    tags?: string[];
+    description?: string;
+}
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
 
 ## `inject`
 
@@ -894,6 +961,30 @@ export type TBindingNamespace = TConstValue<typeof BindingNamespaces>;
 ```
 
 Source: `packages/kernel/src/common/bindings.ts`
+
+## `TControllerMetadata`
+
+*type*
+
+Metadata accepted by `@controller`, discriminated on `transport`.
+
+```ts
+export type TControllerMetadata = IRestControllerMetadata | IGrpcControllerMetadata | IIPCControllerMetadata;
+```
+
+Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
+
+## `TControllerTransport`
+
+*type*
+
+Union of the `ControllerTransports` values.
+
+```ts
+export type TControllerTransport = TConstValue<typeof ControllerTransports>;
+```
+
+Source: `packages/kernel/src/controllers/common/constants.ts`
 
 ## Re-exported
 

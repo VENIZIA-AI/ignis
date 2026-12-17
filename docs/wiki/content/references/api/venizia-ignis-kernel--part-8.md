@@ -672,30 +672,6 @@ export type TContextOf<RouteConfig extends object, RouteEnv extends Env = Env> =
 
 Source: `packages/kernel/src/controllers/common/types/context.ts`
 
-## `TControllerMetadata`
-
-*type*
-
-Metadata accepted by `@controller`, discriminated on `transport`.
-
-```ts
-export type TControllerMetadata = IRestControllerMetadata | IGrpcControllerMetadata | IIPCControllerMetadata;
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`
-
-## `TControllerTransport`
-
-*type*
-
-Union of the `ControllerTransports` values.
-
-```ts
-export type TControllerTransport = TConstValue<typeof ControllerTransports>;
-```
-
-Source: `packages/kernel/src/controllers/common/constants.ts`
-
 ## `TCountResponse`
 
 *type*
@@ -1657,3 +1633,17 @@ export type TRepositoryOperationScope = TConstValue<typeof RepositoryOperationSc
 ```
 
 Source: `packages/kernel/src/repositories/common/constants.ts`
+
+## `TRepositoryPersistObject`
+
+*type*
+
+Persist object of a repository, from its `$inferPersist` phantom marker; same contract and `object` fallback as {@link TRepositoryDataObject}.
+
+```ts
+export type TRepositoryPersistObject<Repository> = Repository extends {
+    $inferPersist?: infer TPersist;
+} ? TPersist extends object ? TPersist : object : object;
+```
+
+Source: `packages/kernel/src/controllers/common/types/controller.ts`
