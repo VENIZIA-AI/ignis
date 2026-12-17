@@ -18,7 +18,7 @@ export class TreeBuilder extends BaseHelper {
    * {@link IBuildOptions.getKey} for why a repeated key skips silently instead of throwing.
    */
   static build<T>(opts: IBuildOptions<T>): Promise<ITreeNode<T>> {
-    return Promise.try(() => {
+    return new Promise<ITreeNode<T>>((resolve) => {
       const { rootValue, getChildren, getKey } = opts;
       const seen = new Set<unknown>([getKey(rootValue)]);
 
@@ -41,7 +41,7 @@ export class TreeBuilder extends BaseHelper {
         return { value, children };
       };
 
-      return buildNode(rootValue);
+      resolve(buildNode(rootValue));
     });
   }
 

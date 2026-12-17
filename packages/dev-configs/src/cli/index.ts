@@ -25,34 +25,44 @@ Commands:
 Run \`devz clean --help\` or \`devz codemod --help\` for a command's options.`;
 
 const main = (opts: { argv: string[] }): Promise<number> => {
-  return Promise.try(() => {
+  return new Promise<number>((resolve) => {
     const [command, ...args] = opts.argv;
 
     if (command === undefined || command === '--help' || command === '-h') {
       CliOutput.log(USAGE);
 
-      return 0;
+      resolve(0);
+
+      return;
     }
 
     if (command === 'lint') {
-      return LintCommand.run({ root: process.cwd(), args });
+      resolve(LintCommand.run({ root: process.cwd(), args }));
+
+      return;
     }
 
     if (command === 'check') {
-      return CheckCommand.run({ root: process.cwd(), args });
+      resolve(CheckCommand.run({ root: process.cwd(), args }));
+
+      return;
     }
 
     if (command === 'clean') {
-      return CleanCommand.run({ root: process.cwd(), args });
+      resolve(CleanCommand.run({ root: process.cwd(), args }));
+
+      return;
     }
 
     if (command === 'codemod') {
-      return CodemodCommand.run({ root: process.cwd(), args });
+      resolve(CodemodCommand.run({ root: process.cwd(), args }));
+
+      return;
     }
 
     CliOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
 
-    return 1;
+    resolve(1);
   });
 };
 

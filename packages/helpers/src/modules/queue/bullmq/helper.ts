@@ -419,11 +419,15 @@ export class BullMQHelper<
       // Each job starts from nothing: never the rights of whoever built the worker.
       processor: ExecutionFrames.listener({
         handler: (job) => {
-          return Promise.try(() => {
+          return new Promise<TQueueResult>((resolve) => {
             if (this.onWorkerData) {
-              return this.onWorkerData(job, {
-                metadata: BullMQHelper.readMetadata<TMetadata>({ job }),
-              });
+              resolve(
+                this.onWorkerData(job, {
+                  metadata: BullMQHelper.readMetadata<TMetadata>({ job }),
+                }),
+              );
+
+              return;
             }
 
             const { id, name, data } = job;
@@ -439,7 +443,7 @@ export class BullMQHelper<
               );
 
             // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- a worker with no `onWorkerData` answers nothing, whatever result type the queue declares
-            return undefined as TQueueResult;
+            resolve(undefined as TQueueResult);
           });
         },
       }),
