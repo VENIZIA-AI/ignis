@@ -44,12 +44,8 @@ export class RelationPairing {
     const unpaired: Array<IUnpairedRelation> = [];
     const outside: Array<string> = [];
 
-    const tableEntries = Object.entries(tables);
-
-    for (const [entity, table] of tableEntries) {
-      const relationEntries = Object.entries(table.relations);
-
-      for (const [name, relation] of relationEntries) {
+    for (const [entity, table] of Object.entries(tables)) {
+      for (const [name, relation] of Object.entries(table.relations)) {
         const target = tableNamesMap[getTableUniqueName(relation.referencedTable)];
 
         if (!target) {

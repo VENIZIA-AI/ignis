@@ -44,9 +44,7 @@ describe('TransactionStates', () => {
   });
 
   test('isValid() accepts every state and refuses anything else', () => {
-    const states = TransactionStates.values();
-
-    for (const state of states) {
+    for (const state of TransactionStates.values()) {
       expect(TransactionStates.isValid(state)).toBe(true);
     }
 

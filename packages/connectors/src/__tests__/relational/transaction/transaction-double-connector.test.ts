@@ -57,15 +57,13 @@ describe('the connector option', () => {
   });
 
   test('without it the getter throws the same error as before, also for `connector: undefined`', () => {
-    const doubles = [
+    for (const double of [
       new TransactionDouble(),
       new PostgresTransactionDouble(),
       new SqliteTransactionDouble(),
       new TransactionDouble({ connector: undefined }),
       new PostgresTransactionDouble({ commitError: getError({ message: 'x' }) }),
-    ];
-
-    for (const double of doubles) {
+    ]) {
       expect(() => {
         return readConnector({ double });
       }).toThrow(CONNECTOR_UNAVAILABLE);

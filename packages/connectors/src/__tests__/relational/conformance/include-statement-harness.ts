@@ -168,14 +168,10 @@ export const plainOf = ({ context }: { context: IIncludeContext }) => {
     const ids: Array<{ rowId: unknown }> = await read({ fields: { ...fields, rowId: table.id } });
     const result = [];
 
-    const indexedIds = ids.entries();
-
-    for (const [index, { rowId }] of indexedIds) {
+    for (const [index, { rowId }] of ids.entries()) {
       const row = { ...shown?.[index] };
 
-      const nestedConfigs = Object.entries(config.with ?? {});
-
-      for (const [name, nested] of nestedConfigs) {
+      for (const [name, nested] of Object.entries(config.with ?? {})) {
         if (!nested) {
           continue;
         }

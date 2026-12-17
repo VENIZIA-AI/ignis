@@ -78,9 +78,7 @@ describe('PostgresIdEnricher.generateColumnDefs - the id column name', () => {
       ],
     ];
 
-    const indexedPairs = pairs.entries();
-
-    for (const [index, pair] of indexedPairs) {
+    for (const [index, pair] of pairs.entries()) {
       const [kept, plain] = pair.map((columns, side) => {
         const { id } = getTableColumns(
           pgTable(`id_enricher_kept_${index}_${side}`, { ...columns }),

@@ -87,18 +87,14 @@ export class MeilisearchInternal {
     const { distribution, stats } = opts;
     const facets: ISearchFacetCount[] = [];
 
-    const distributionEntries = Object.entries(distribution);
-
-    for (const [fieldName, values] of distributionEntries) {
+    for (const [fieldName, values] of Object.entries(distribution)) {
       if (!Parser.isRecord(values)) {
         continue;
       }
 
       const counts: ISearchFacetCount['counts'] = [];
 
-      const valueEntries = Object.entries(values);
-
-      for (const [value, count] of valueEntries) {
+      for (const [value, count] of Object.entries(values)) {
         if (typeof count === 'number') {
           counts.push({ value, count });
         }

@@ -414,9 +414,7 @@ export class ReadableSearchRepository<
     // A part may carry facet parameters after the name (`secret(sort_by:_alpha:asc)`): the name is what comes before the
     // parenthesis. A wildcard (`*`, `sec*`) names fields the check cannot list, hidden ones included, so it is refused.
     const addFields = (entry: { param: string; value: string }) => {
-      const parts = entry.value.split(',');
-
-      for (const part of parts) {
+      for (const part of entry.value.split(',')) {
         named.push({
           param: entry.param,
           field: (part.split('(')[0] ?? '').trim(),

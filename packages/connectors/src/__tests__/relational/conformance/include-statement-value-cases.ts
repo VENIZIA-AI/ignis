@@ -302,9 +302,7 @@ export const defineIncludeValueCases = (context: IIncludeContext) => {
       ? `set time zone 'Asia/Kolkata'; create type mood as enum ('ok', 'it''s');`
       : '';
 
-    const indexedTypes = types.entries();
-
-    for (const [at, [name, column, ...values]] of indexedTypes) {
+    for (const [at, [name, column, ...values]] of types.entries()) {
       const table = tableOf(`t${at}`, {
         id: c.integer('id').notNull(),
         up: c.integer('up'),

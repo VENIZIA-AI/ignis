@@ -63,18 +63,17 @@ const listBundledBuiltins = async (opts: { entry: string }): Promise<string[]> =
 
     const metafileInputsEntries = Object.entries(metafile.inputs);
 
-    const specifiers = metafileInputsEntries.flatMap(([inputPath, input]) => {
-      return [
-        inputPath,
-        ...input.imports.map((dependency) => {
-          return dependency.original ?? dependency.path;
-        }),
-      ];
-    });
+    for (const [inputPath, input] of metafileInputsEntries) {
+      if (isBuiltinSpecifier({ specifier: inputPath })) {
+        builtins.add(inputPath);
+      }
 
-    for (const specifier of specifiers) {
-      if (isBuiltinSpecifier({ specifier })) {
-        builtins.add(specifier);
+      for (const dependency of input.imports) {
+        const specifier = dependency.original ?? dependency.path;
+
+        if (isBuiltinSpecifier({ specifier })) {
+          builtins.add(specifier);
+        }
       }
     }
 

@@ -93,31 +93,6 @@ export class ScopeWriteGuard {
       : { isVerifiable: false, reason };
   }
 
-  /** Adds the constraints of every member of an 'and' list; returns the reason one cannot be verified, if any. */
-  private static collectParts(opts: {
-    parts: Array<unknown>;
-    constraints: TConstraints;
-  }): string | undefined {
-    const { parts, constraints } = opts;
-
-    for (const part of parts) {
-      if (!Parser.isRecord(part)) {
-        return "an 'and' member is not an object";
-      }
-
-      const reason = ScopeWriteGuard.collect({
-        where: part,
-        constraints,
-      });
-
-      if (reason !== undefined) {
-        return reason;
-      }
-    }
-
-    return undefined;
-  }
-
   /** Adds the where's constraints to `constraints`; returns the reason it cannot be verified, if any. */
   private static collect(opts: {
     where: Record<string, unknown>;
@@ -125,18 +100,25 @@ export class ScopeWriteGuard {
   }): string | undefined {
     const { where, constraints } = opts;
 
-    const entries = Object.entries(where);
-
-    for (const [key, value] of entries) {
+    for (const [key, value] of Object.entries(where)) {
       if (key === 'and') {
         if (!Array.isArray(value)) {
           return "'and' is not a list";
         }
 
-        const reason = ScopeWriteGuard.collectParts({ parts: value, constraints });
+        for (const part of value) {
+          if (!Parser.isRecord(part)) {
+            return "an 'and' member is not an object";
+          }
 
-        if (reason !== undefined) {
-          return reason;
+          const reason = ScopeWriteGuard.collect({
+            where: part,
+            constraints,
+          });
+
+          if (reason !== undefined) {
+            return reason;
+          }
         }
 
         continue;
@@ -332,49 +314,11 @@ export class ScopeWriteGuard {
     return narrowed.outcome === 'none' ? ScopeFilterDenial.where() : narrowed.where;
   }
 
-  /** The branches of an 'and' or an 'or', each narrowed on its own: the ones that stay, or the outcome that settles the whole list. */
-  private static narrowBranches(opts: {
-    key: string;
-    branches: Array<unknown>;
-  }): TNarrowed | { outcome: 'kept'; kept: TWhere[] } {
-    const { key, branches } = opts;
-    const kept: TWhere[] = [];
-
-    for (const part of branches) {
-      const narrowed = ScopeWriteGuard.withoutShared({
-        where: Parser.isPlainRecord(part) ? part : {},
-      });
-
-      if (narrowed.outcome === 'unverifiable') {
-        return narrowed;
-      }
-
-      if (narrowed.outcome === 'none') {
-        // One impossible 'and' part makes the whole 'and' impossible; an impossible 'or' branch just drops out.
-        if (key === 'and') {
-          return narrowed;
-        }
-
-        continue;
-      }
-
-      kept.push(narrowed.where);
-    }
-
-    if (key === 'or' && kept.length === 0) {
-      return { outcome: 'none' };
-    }
-
-    return { outcome: 'kept', kept };
-  }
-
   /** `where` with every `null` the scope allows removed; `none` when nothing but `null` was allowed. */
   private static withoutShared(opts: { where: TWhere }): TNarrowed {
     const result: TWhere = {};
 
-    const entries = Object.entries(opts.where);
-
-    for (const [key, value] of entries) {
+    for (const [key, value] of Object.entries(opts.where)) {
       if (key === 'and' || key === 'or') {
         if (!Array.isArray(value) || (key === 'or' && value.length === 0)) {
           return { outcome: 'unverifiable', reason: `'${key}' is not a list` };
@@ -382,20 +326,42 @@ export class ScopeWriteGuard {
 
         // An 'or' is read only when every branch constrains the same column, as the guard reads it: a branch over another column
         // could match a shared row without a null in sight.
-        const union =
-          key === 'or' ? ScopeWriteGuard.unionOfBranches({ branches: value }) : undefined;
+        if (key === 'or') {
+          const union = ScopeWriteGuard.unionOfBranches({ branches: value });
 
-        if (typeof union === 'string') {
-          return { outcome: 'unverifiable', reason: union };
+          if (typeof union === 'string') {
+            return { outcome: 'unverifiable', reason: union };
+          }
         }
 
-        const narrowedBranches = ScopeWriteGuard.narrowBranches({ key, branches: value });
+        const kept: TWhere[] = [];
 
-        if (narrowedBranches.outcome !== 'kept') {
-          return narrowedBranches;
+        for (const part of value) {
+          const narrowed = ScopeWriteGuard.withoutShared({
+            where: Parser.isPlainRecord(part) ? part : {},
+          });
+
+          if (narrowed.outcome === 'unverifiable') {
+            return narrowed;
+          }
+
+          if (narrowed.outcome === 'none') {
+            // One impossible 'and' part makes the whole 'and' impossible; an impossible 'or' branch just drops out.
+            if (key === 'and') {
+              return narrowed;
+            }
+
+            continue;
+          }
+
+          kept.push(narrowed.where);
         }
 
-        result[key] = narrowedBranches.kept;
+        if (key === 'or' && kept.length === 0) {
+          return { outcome: 'none' };
+        }
+
+        result[key] = kept;
         continue;
       }
 
@@ -580,83 +546,55 @@ export class ScopeWriteGuard {
     let result = row;
 
     for (const [constraint, allowed] of constraints) {
-      result = ScopeWriteGuard.holdConstraint({
-        row,
-        result,
-        constraint,
-        allowed,
-        model,
-        operation,
-        isAssign,
-        sharedRows,
-      });
-    }
+      const json = ScopeJsonKey.split({ constraint });
+      const column = json?.column ?? constraint;
 
-    return result;
-  }
-
-  /** One payload row held to one constraint: `result` is the row so far, and the one returned has the scope stamped in when `assign` did. */
-  private static holdConstraint<Row extends Record<string, unknown>>(opts: {
-    row: Row;
-    result: Row;
-    constraint: string;
-    allowed: TAllowed;
-    model: string;
-    operation: TScopeOperation;
-    isAssign: boolean;
-    sharedRows: boolean;
-  }): Row {
-    const { row, constraint, allowed, model, operation, isAssign, sharedRows } = opts;
-    let { result } = opts;
-    const json = ScopeJsonKey.split({ constraint });
-    const column = json?.column ?? constraint;
-    const reads = ScopeWriteGuard.readConstraint({ row, constraint, operation });
-
-    for (const read of reads) {
-      switch (read.type) {
-        case 'denied': {
-          throw ScopeWriteGuard.denied({ model, operation, column, detail: read.detail });
-        }
-
-        case 'absent': {
-          // `assign` first, on a create: stamping gives the row an owner, which is safer than leaving it shared.
-          const [only] = isAssign && allowed.size === 1 ? [...allowed] : [];
-
-          // The value as the scope wrote it, not its normalised text: a number stays a number.
-          if (only !== undefined && only[0] !== null) {
-            result = ScopeWriteGuard.stamped({ row: result, constraint, value: only[1] });
-            break;
+      for (const read of ScopeWriteGuard.readConstraint({ row, constraint, operation })) {
+        switch (read.type) {
+          case 'denied': {
+            throw ScopeWriteGuard.denied({ model, operation, column, detail: read.detail });
           }
 
-          // Absent means the database default, usually `null`, so it is held to the `null` rule.
-          if (sharedRows) {
-            break;
-          }
+          case 'absent': {
+            // `assign` first, on a create: stamping gives the row an owner, which is safer than leaving it shared.
+            const [only] = isAssign && allowed.size === 1 ? [...allowed] : [];
 
-          throw ScopeWriteGuard.denied({
-            model,
-            operation,
-            column,
-            detail: json ? 'the scope key is missing' : 'the scope column is missing',
-          });
-        }
+            // The value as the scope wrote it, not its normalised text: a number stays a number.
+            if (only !== undefined && only[0] !== null) {
+              result = ScopeWriteGuard.stamped({ row: result, constraint, value: only[1] });
+              break;
+            }
 
-        default: {
-          const normalised = isScalar(read.value) ? normalise(read.value) : undefined;
-          // A `null` branch in the scope lets this caller READ shared rows. Writing one (or moving a
-          // row into the shared set) is a separate permission: only `sharedRows` grants it.
-          const isOutside =
-            normalised === null
-              ? !sharedRows
-              : normalised === undefined || !allowed.has(normalised);
+            // Absent means the database default, usually `null`, so it is held to the `null` rule.
+            if (sharedRows) {
+              break;
+            }
 
-          if (isOutside) {
             throw ScopeWriteGuard.denied({
               model,
               operation,
               column,
-              detail: 'the value is outside the resolved scope',
+              detail: json ? 'the scope key is missing' : 'the scope column is missing',
             });
+          }
+
+          default: {
+            const normalised = isScalar(read.value) ? normalise(read.value) : undefined;
+            // A `null` branch in the scope lets this caller READ shared rows. Writing one (or moving a
+            // row into the shared set) is a separate permission: only `sharedRows` grants it.
+            const isOutside =
+              normalised === null
+                ? !sharedRows
+                : normalised === undefined || !allowed.has(normalised);
+
+            if (isOutside) {
+              throw ScopeWriteGuard.denied({
+                model,
+                operation,
+                column,
+                detail: 'the value is outside the resolved scope',
+              });
+            }
           }
         }
       }

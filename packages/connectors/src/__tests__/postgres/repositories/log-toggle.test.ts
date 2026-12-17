@@ -64,9 +64,7 @@ const writes = (log: TRepositoryLogOptions | undefined) => {
 
 describe('PersistableRepository - the log toggle', () => {
   test('every write refuses a use that is not a boolean', async () => {
-    const refusedWrites = writes(JSON.parse('{"use":"false"}'));
-
-    for (const [verb, write] of refusedWrites) {
+    for (const [verb, write] of writes(JSON.parse('{"use":"false"}'))) {
       const [outcome] = await Promise.allSettled([write()]);
 
       expect({ verb, outcome }).toMatchObject({

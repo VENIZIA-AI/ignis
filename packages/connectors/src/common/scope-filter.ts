@@ -161,26 +161,23 @@ export class ScopeFilterUtility {
         );
       }
 
-      if (columns === undefined) {
-        continue;
-      }
+      if (columns !== undefined) {
+        const schema: unknown = 'schema' in modelClass ? modelClass.schema : undefined;
+        const known = is(schema, Table) ? Object.keys(getTableColumns(schema)) : undefined;
 
-      const schema: unknown = 'schema' in modelClass ? modelClass.schema : undefined;
-      const known = is(schema, Table) ? Object.keys(getTableColumns(schema)) : undefined;
+        if (!Array.isArray(columns) || columns.length === 0) {
+          invalidWriteGuard.push(`${name}: columns must be a non-empty list of property names`);
+        } else {
+          const unknown = columns.filter((column) => {
+            return known !== undefined && !known.includes(column);
+          });
 
-      if (!Array.isArray(columns) || columns.length === 0) {
-        invalidWriteGuard.push(`${name}: columns must be a non-empty list of property names`);
-        continue;
-      }
-
-      const unknown = columns.filter((column) => {
-        return known !== undefined && !known.includes(column);
-      });
-
-      if (unknown.length > 0) {
-        invalidWriteGuard.push(
-          `${name}: columns names ${unknown.join(', ')}, which the model does not have`,
-        );
+          if (unknown.length > 0) {
+            invalidWriteGuard.push(
+              `${name}: columns names ${unknown.join(', ')}, which the model does not have`,
+            );
+          }
+        }
       }
     }
 

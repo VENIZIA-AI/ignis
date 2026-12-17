@@ -160,9 +160,7 @@ export class SearchSettingsUtility {
       throw fail(`the settings must be an object | got: ${typeof settings}`);
     }
 
-    const givenKeys = Object.keys(settings);
-
-    for (const key of givenKeys) {
+    for (const key of Object.keys(settings)) {
       if (!SETTING_KEYS.has(key)) {
         throw fail(`unknown setting '${key}' | settings: ${[...SETTING_KEYS].join(', ')}`);
       }
@@ -211,9 +209,7 @@ export class SearchSettingsUtility {
         throw fail(`${where} must be an object keyed by field name`);
       }
 
-      const fieldNames = Object.keys(record);
-
-      for (const name of fieldNames) {
+      for (const name of Object.keys(record)) {
         if (queryBy === undefined) {
           checkField({ name, where, isText: true });
         } else if (!queryBy.includes(name)) {
@@ -246,17 +242,13 @@ export class SearchSettingsUtility {
         throw fail('tuning.sortBy is blank | give a sort, or leave it out');
       }
 
-      const tokens = SearchSettingsUtility.sortTokens({ value });
-
-      for (const token of tokens) {
+      for (const token of SearchSettingsUtility.sortTokens({ value })) {
         if (RequestFilterGuard.isHiddenByName({ key: token, hidden: catalog.hidden })) {
           throw fail(`tuning.sortBy names a hidden field | field: ${token}`);
         }
       }
 
-      const sortEntries = SearchSettingsUtility.splitSortBy({ value });
-
-      for (const entry of sortEntries) {
+      for (const entry of SearchSettingsUtility.splitSortBy({ value })) {
         const name = SearchSettingsUtility.sortEntryName({ entry });
 
         if (name === '') {
@@ -274,9 +266,9 @@ export class SearchSettingsUtility {
     if (queryByWeights !== undefined) {
       checkKeyed({ record: queryByWeights, where: 'queryByWeights' });
 
-      const weights = Parser.isPlainRecord(queryByWeights) ? Object.entries(queryByWeights) : [];
-
-      for (const [name, weight] of weights) {
+      for (const [name, weight] of Parser.isPlainRecord(queryByWeights)
+        ? Object.entries(queryByWeights)
+        : []) {
         if (typeof weight !== 'number' || !Number.isFinite(weight) || weight < 0) {
           throw fail(`queryByWeights needs a finite weight of 0 or more | field: ${name}`);
         }
@@ -322,9 +314,7 @@ export class SearchSettingsUtility {
         );
       }
 
-      const tuningEntries = Object.entries(tuning);
-
-      for (const [name, value] of tuningEntries) {
+      for (const [name, value] of Object.entries(tuning)) {
         // An undefined value is not given: nothing to check, and nothing it can clash with.
         if (value === undefined) {
           continue;

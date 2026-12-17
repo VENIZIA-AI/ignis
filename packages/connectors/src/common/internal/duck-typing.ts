@@ -44,9 +44,7 @@ export class DuckTypingUtility {
       return false;
     }
 
-    const expectedMembers = Object.entries(members);
-
-    for (const [name, expected] of expectedMembers) {
+    for (const [name, expected] of Object.entries(members)) {
       if (typeof Reflect.get(value, name) !== expected) {
         return false;
       }

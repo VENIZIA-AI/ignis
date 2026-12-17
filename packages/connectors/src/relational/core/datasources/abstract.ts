@@ -356,9 +356,7 @@ export abstract class AbstractRelationalDataSource<
   private restoreSettings(opts: { saved: Settings }): void {
     const { settings } = this;
 
-    const keys = Object.keys(settings);
-
-    for (const key of keys) {
+    for (const key of Object.keys(settings)) {
       if (!(key in opts.saved)) {
         Reflect.deleteProperty(settings, key);
       }

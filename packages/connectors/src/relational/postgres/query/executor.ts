@@ -208,9 +208,7 @@ export class PostgresQueryExecutor implements IRelationalQueryExecutor<TRelation
   }): Record<string, PgColumn | SQL | SQL.Aliased> {
     const fields: Record<string, PgColumn | SQL | SQL.Aliased> = {};
 
-    const columnEntries = Object.entries(opts.columns);
-
-    for (const [key, value] of columnEntries) {
+    for (const [key, value] of Object.entries(opts.columns)) {
       const mark = VirtualColumns.find({ node: value });
 
       // A virtual column is read as its declared type says.

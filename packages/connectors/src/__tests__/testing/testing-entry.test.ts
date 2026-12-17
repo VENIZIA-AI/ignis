@@ -74,9 +74,7 @@ describe('production code never imports the testing entry', () => {
     const importers: string[] = [];
     const glob = new Glob(opts.pattern);
 
-    const scanned = glob.scan({ cwd: path.join(PACKAGE_ROOT, 'src') });
-
-    for await (const file of scanned) {
+    for await (const file of glob.scan({ cwd: path.join(PACKAGE_ROOT, 'src') })) {
       const source = await Bun.file(path.join(PACKAGE_ROOT, 'src', file)).text();
 
       if (TESTING_IMPORT.test(source)) {

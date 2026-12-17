@@ -186,9 +186,7 @@ export abstract class SearchBaseRepository<
     const { target, path } = opts;
     const { names, parents, prefixes } = this.hiddenPaths;
 
-    const targetKeys = Object.keys(target);
-
-    for (const key of targetKeys) {
+    for (const key of Object.keys(target)) {
       const name = path === '' ? key : `${path}.${key}`;
 
       const isUnderHidden =

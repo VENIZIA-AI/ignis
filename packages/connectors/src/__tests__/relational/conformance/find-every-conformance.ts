@@ -127,9 +127,7 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
       const left = await withFinds({
         repository: harness.scoped,
         run: async () => {
-          const everyPage = harness.scoped.findEvery({ pageSize: 2 });
-
-          for await (const page of everyPage) {
+          for await (const page of harness.scoped.findEvery({ pageSize: 2 })) {
             return page;
           }
 
@@ -227,9 +225,7 @@ export const runFindEveryConformance = <TTransaction extends ITransaction>(opts:
 
       const seen: Array<Array<unknown>> = [];
 
-      const everyPage = harness.scoped.findEvery({ pageSize: 2 });
-
-      for await (const page of everyPage) {
+      for await (const page of harness.scoped.findEvery({ pageSize: 2 })) {
         seen.push(
           page.map((row) => {
             return row.id;

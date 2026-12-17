@@ -533,9 +533,7 @@ const nodeOf = (opts: INodeOptions): INode => {
   };
   path.add(config);
 
-  const nestedConfigs = Object.entries(config.with ?? {});
-
-  for (const [property, nested] of nestedConfigs) {
+  for (const [property, nested] of Object.entries(config.with ?? {})) {
     if (!nested) {
       continue;
     }
@@ -806,9 +804,7 @@ const assertNoClash = ({ fullSchema }: { fullSchema: Record<string, unknown> }) 
     return;
   }
 
-  const schemaObjects = Object.values(fullSchema);
-
-  for (const table of schemaObjects) {
+  for (const table of Object.values(fullSchema)) {
     if (!is(table, Table)) {
       continue;
     }
