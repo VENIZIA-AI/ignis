@@ -355,12 +355,11 @@ export class AsyncStyleCommand {
     }
 
     const isTail = flags.includes(AsyncStyleFlags.TAIL);
-    const [config, createdTail, checks] = await Promise.all([
+    const [config, tailConfig, checks] = await Promise.all([
       AsyncStyle.createConfig(),
-      AsyncStyle.createTailConfig(),
+      isTail ? AsyncStyle.createTailConfig() : undefined,
       AsyncStyle.createChecks(),
     ]);
-    const tailConfig = isTail ? createdTail : undefined;
     const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
       return resolve(root, path);
     });

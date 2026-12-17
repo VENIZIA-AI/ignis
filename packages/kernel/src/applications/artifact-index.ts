@@ -87,7 +87,7 @@ export class ArtifactIndexHelper extends BaseHelper {
       classes: rawConfigurations,
     });
 
-    // The `when` of each field runs in a fixed order, so one that throws or logs does so the same way every start.
+    // Fields are chosen one after another: a `when` that throws stops the boot before a later field's `when` runs, and the error names the first field that failed.
     /* eslint-disable @venizia/prefer-promise-all */
     const dataSources = await this.select({
       indexes,
