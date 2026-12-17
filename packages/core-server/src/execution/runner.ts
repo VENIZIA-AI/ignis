@@ -157,7 +157,9 @@ export class ExecutionRunner extends BaseHelper implements IExecutionRunner {
     const copy = { ...values };
     const seen = new Map<object, object>();
 
-    for (const key of Object.keys(copy)) {
+    const copyKeys = Object.keys(copy);
+
+    for (const key of copyKeys) {
       const item: unknown = Reflect.get(copy, key);
       Reflect.set(copy, key, this.copyFrozen({ value: item, seen }));
     }
@@ -183,7 +185,9 @@ export class ExecutionRunner extends BaseHelper implements IExecutionRunner {
     const copy = isArray ? new Array<unknown>(value.length) : {};
     seen.set(value, copy);
 
-    for (const [key, item] of Object.entries(value)) {
+    const valueEntries = Object.entries(value);
+
+    for (const [key, item] of valueEntries) {
       Reflect.set(copy, key, this.copyFrozen({ value: item, seen }));
     }
 

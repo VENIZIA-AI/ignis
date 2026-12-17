@@ -152,7 +152,9 @@ describe('scoped casbin - the softDelete toggle', () => {
     expect(textOf(undefined)).toEqual(['', '']);
     expect(textOf({ use: false })).toEqual(['', '']);
 
-    for (const text of textOf({ use: true, columnName: 'deleted_at' })) {
+    const enabledTexts = textOf({ use: true, columnName: 'deleted_at' });
+
+    for (const text of enabledTexts) {
       expect(text).toContain('"deleted_at" IS NULL');
     }
   });

@@ -326,7 +326,9 @@ export class GrpcRequestAdapter<
     );
     const { constructor, definitions } = this.options.controller;
 
-    for (const [name, definition] of Object.entries(definitions)) {
+    const definitionEntries = Object.entries(definitions);
+
+    for (const [name, definition] of definitionEntries) {
       if (!kinds.has(name)) {
         throw getError({
           message: `[${constructor.name}] ${String(service.typeName)} declares no RPC "${name}" | declared: ${[...kinds.keys()].join(', ')}`,

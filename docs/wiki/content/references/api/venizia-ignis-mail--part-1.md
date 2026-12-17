@@ -754,6 +754,7 @@ export declare class MailAddressUtility {
     static splitList(opts: {
         value: string | string[];
     }): string[];
+    private static pushTrimmed;
 }
 ```
 

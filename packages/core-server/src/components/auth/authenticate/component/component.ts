@@ -299,7 +299,9 @@ export class AuthenticateComponent extends BaseComponent {
       trusted: serviceOptions.jwks?.trusted,
     });
 
-    for (const [caller, entry] of Object.entries(serviceOptions.callers ?? {})) {
+    const callerEntries = Object.entries(serviceOptions.callers ?? {});
+
+    for (const [caller, entry] of callerEntries) {
       JWKSUrlPolicy.assertUrl({
         scope: 'defineServiceAuth',
         label: `callers[${JSON.stringify(caller)}].jwksUrl`,

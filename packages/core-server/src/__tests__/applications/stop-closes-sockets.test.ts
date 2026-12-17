@@ -149,7 +149,9 @@ class SocketApplication extends BaseApplication {
 const restores: Array<() => void> = [];
 
 afterEach(() => {
-  for (const restore of restores.splice(0)) {
+  const pendingRestores = restores.splice(0);
+
+  for (const restore of pendingRestores) {
     restore();
   }
 });

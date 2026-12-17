@@ -22,10 +22,7 @@ export class MailAddressUtility {
         }
 
         if (char === ',' && !inQuotes) {
-          if (current.trim()) {
-            addresses.push(current.trim());
-          }
-
+          MailAddressUtility.pushTrimmed({ addresses, value: current });
           current = '';
           continue;
         }
@@ -33,11 +30,18 @@ export class MailAddressUtility {
         current += char;
       }
 
-      if (current.trim()) {
-        addresses.push(current.trim());
-      }
+      MailAddressUtility.pushTrimmed({ addresses, value: current });
     }
 
     return addresses;
+  }
+
+  private static pushTrimmed(opts: { addresses: string[]; value: string }): void {
+    const { addresses, value } = opts;
+    const trimmed = value.trim();
+
+    if (trimmed) {
+      addresses.push(trimmed);
+    }
   }
 }

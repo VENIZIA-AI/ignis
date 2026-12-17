@@ -141,7 +141,9 @@ const upload = (opts: {
   const form = new FormData();
   form.append('files', new File(['hello'], opts.fileName ?? 'photo.jpg', { type: 'image/jpeg' }));
 
-  for (const [key, value] of Object.entries(opts.labels ?? {})) {
+  const labelEntries = Object.entries(opts.labels ?? {});
+
+  for (const [key, value] of labelEntries) {
     form.append(key, value);
   }
 
