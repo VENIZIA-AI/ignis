@@ -1429,7 +1429,7 @@ export declare class RedisDefaults {
     /** Reconnect attempts before the helper gives up: `0` never reconnects, `RETRY_FOREVER` never stops. */
     static readonly MAX_RETRY = 5;
     static readonly RETRY_FOREVER = -1;
-    /** The wait before reconnect attempt N, computed by `RetryUtility.computeBackoffDelayMs`. */
+    /** The wait before reconnect attempt N, computed by `Retry.delayOf`. */
     static readonly RECONNECT_BACKOFF: {
         strategy: "exponential";
         initialDelayMs: number;

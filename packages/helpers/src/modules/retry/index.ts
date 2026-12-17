@@ -1,2 +1,2 @@
 export * from './common';
-export { RetryUtility } from '@/utilities/retry.utility';
+export { Retry } from './retry';

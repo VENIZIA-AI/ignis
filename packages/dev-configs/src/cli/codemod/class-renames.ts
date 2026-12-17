@@ -65,11 +65,20 @@ const HELPERS = ['@venizia/ignis-helpers', '@venizia/ignis'];
 const TESTING = ['@venizia/dev-configs/testing'];
 const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
 
+/** The members `Retry` has under new names: both old class names carry them. */
+const RETRY_MEMBERS = {
+  executeWithRetry: 'run',
+  executeWithRetryUntil: 'until',
+  computeBackoffDelayMs: 'delayOf',
+  isRetryTimeoutError: 'isTimeout',
+};
+
 /** The renamed classes: add a row for the next rename. */
 export class ClassRenameTable {
   static readonly ROWS: ReadonlyArray<IClassRename> = [
-    { oldName: 'RetryHelper', newName: 'RetryUtility', packages: HELPERS },
     { oldName: 'CredentialHelper', newName: 'CredentialUtility', packages: HELPERS },
+    { oldName: 'RetryHelper', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
+    { oldName: 'RetryUtility', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
     { oldName: 'RejectionHelper', newName: 'RejectionUtility', packages: TESTING },
     { oldName: 'SpawnHelper', newName: 'SpawnUtility', packages: TESTING },
     { oldName: 'trackableHeaders', newName: 'TrackableHeadersSchema', packages: KERNEL },

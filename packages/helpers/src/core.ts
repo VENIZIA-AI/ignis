@@ -40,7 +40,7 @@ export * from './modules/network/utilities/url-builder';
 export { RetryBackoffStrategies, RetryJitterModes } from './modules/retry/common/constants';
 export type { TRetryBackoffStrategy, TRetryJitterMode } from './modules/retry/common/constants';
 export type { IRetryBackoffOptions, IRetryContext } from './modules/retry/common/types';
-export { RetryUtility } from './utilities/retry.utility';
+export { Retry } from './modules/retry/retry';
 export { AbortSignals } from './utilities/abort-signals';
 export type { TToggle } from './common/types/toggle';
 export { Toggle } from './utilities/toggle';

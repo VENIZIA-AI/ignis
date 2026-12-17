@@ -11,7 +11,7 @@ import {
 import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
 import { UrlBuilder } from '@/modules/network/utilities/url-builder';
 import { AbortSignals } from '@/utilities/abort-signals';
-import { RetryUtility } from '@/utilities/retry.utility';
+import { Retry } from '@/modules/retry/retry';
 import type { z } from 'zod';
 import { type TFetcherVariant } from '../common';
 import { BodyLimit } from './common/body-limit';
@@ -732,7 +732,7 @@ export abstract class AbstractNetworkFetchableHelper<
 
       const { maxAttempts, maxTotalMs, backoff, shouldRetry, onRetry } = call.retry;
 
-      const retried = await RetryUtility.executeWithRetry({
+      const retried = await Retry.run({
         operation: `${this.name}.${call.method}`,
         signal: call.signal,
         maxAttempts,

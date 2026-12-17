@@ -145,7 +145,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IBuildInfo`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#ibuildinfo)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ibuildinfo)
 
 ## `IBuildOptions`
 
@@ -419,6 +419,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#requestidgenerator)
 
+## `Retry`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#retry)
+
 ## `RetryBackoffStrategies`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#retrybackoffstrategies)
@@ -426,10 +430,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `RetryJitterModes`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#retryjittermodes)
-
-## `RetryUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#retryutility)
 
 ## `SlugHelper`
 

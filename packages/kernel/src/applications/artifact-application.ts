@@ -15,7 +15,7 @@ import type { IService } from '@/services/common/types';
 import type { Binding, TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
 import { BindingScopes } from '@venizia/ignis-inversion';
 import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { PerformanceUtility, RetryUtility, getError } from '@venizia/ignis-helpers/core';
+import { Execution, PerformanceUtility, getError } from '@venizia/ignis-helpers/core';
 import { ArtifactIndexHelper } from './artifact-index';
 import type { TArtifactIndexInput } from './common/types/artifacts';
 
@@ -553,6 +553,8 @@ export abstract class ArtifactApplication extends Container {
     const logger = this.logger.for(this.closeDataSources.name);
 
     for (const key of keys) {
+      const timeoutMessage = `[closeDataSources] Timed out after ${timeoutMs}ms | key: ${String(key)}`;
+
       try {
         const dataSource = this.get<IDataSource>({ key, isOptional: true });
 
@@ -562,15 +564,19 @@ export abstract class ArtifactApplication extends Container {
         }
 
         const closing = dataSource.close();
-        await RetryUtility.runWithTimeout({
-          operation: key,
-          timeoutMs,
-          execution: () => {
-            return closing;
-          },
-        });
+
+        // No limit when `timeoutMs` is not positive; `Execution.withTimeout` refuses such a value.
+        await (timeoutMs > 0
+          ? Execution.withTimeout({
+              call: () => {
+                return closing;
+              },
+              timeoutMs,
+              message: timeoutMessage,
+            })
+          : closing);
       } catch (error) {
-        if (RetryUtility.isRetryTimeoutError(error)) {
+        if (error instanceof Error && error.message === timeoutMessage) {
           logger.error('Close timed out | key: %s | timeoutMs: %d', key, timeoutMs);
           continue;
         }

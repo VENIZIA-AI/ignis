@@ -1,7 +1,7 @@
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { RetryJitterModes } from '@/modules/retry/common/constants';
-import { RetryUtility } from '@/utilities/retry.utility';
+import { Retry } from '@/modules/retry/retry';
 import type {
   IClock,
   IGetSecretOptions,
@@ -270,7 +270,7 @@ export abstract class AbstractSecretsHelper extends BaseHelper implements ISecre
 
     const attempt = (this.backoffAttempts.get(opts.key) ?? 0) + 1;
     this.backoffAttempts.set(opts.key, attempt);
-    const delayMs = RetryUtility.computeBackoffDelayMs({
+    const delayMs = Retry.delayOf({
       attempt,
       backoff: {
         initialDelayMs: BACKOFF_BASE_MS,

@@ -962,6 +962,22 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     );
   });
 
+  test('only runWithTimeout of RetryUtility is listed, the other members are renamed by class-renames', () => {
+    const source = lines(
+      `import { RetryUtility } from '@venizia/ignis-helpers';`,
+      `export const a = RetryUtility.executeWithRetry({ operation, execution });`,
+      `export const b = RetryUtility.runWithTimeout({ operation, timeoutMs, execution });`,
+    );
+    const result = rewrite(source);
+
+    expect(result.output).toBe(source);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([3]);
+  });
+
   test.each(['@venizia/ignis-kernel', '@venizia/ignis'])(
     'only snakeToCamel of ModelUtility from %s is listed',
     (specifier) => {

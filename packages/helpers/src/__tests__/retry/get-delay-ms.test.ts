@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { RetryBackoffStrategies, RetryUtility, RetryJitterModes } from '@/modules/retry';
+import { RetryBackoffStrategies, Retry, RetryJitterModes } from '@/modules/retry';
 
 const FIXED = {
   strategy: RetryBackoffStrategies.FIXED,
@@ -8,12 +8,12 @@ const FIXED = {
   jitter: RetryJitterModes.NONE,
 } as const;
 
-describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wait', () => {
+describe('Retry.run - getDelayMs is a floor for the next wait', () => {
   test('a longer floor than the backoff is the delay that is slept and reported', async () => {
     const delays: number[] = [];
     let calls = 0;
 
-    const result = await RetryUtility.executeWithRetry({
+    const result = await Retry.run({
       operation: 'floor',
       maxAttempts: 2,
       backoff: FIXED,
@@ -42,7 +42,7 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
     const delays: number[] = [];
     let calls = 0;
 
-    await RetryUtility.executeWithRetry({
+    await Retry.run({
       operation: 'shorter',
       maxAttempts: 3,
       backoff: FIXED,
@@ -70,7 +70,7 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
     let calls = 0;
 
     const failure = await RejectionUtility.rejectionOf({
-      task: RetryUtility.executeWithRetry({
+      task: Retry.run({
         operation: 'budget',
         maxAttempts: 5,
         maxTotalMs: 50,
@@ -94,7 +94,7 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
     const seen: Array<{ attempt: number; message: string }> = [];
     let calls = 0;
 
-    await RetryUtility.executeWithRetry({
+    await Retry.run({
       operation: 'context',
       maxAttempts: 2,
       backoff: FIXED,

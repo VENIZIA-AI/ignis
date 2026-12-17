@@ -3,7 +3,7 @@ import {
   getError,
   RetryBackoffStrategies,
   RetryJitterModes,
-  RetryUtility,
+  Retry,
 } from '@venizia/ignis-helpers/core';
 import { SequentialQueueHelper } from '@venizia/ignis-helpers';
 import type {
@@ -204,7 +204,7 @@ export class InternalQueueMailExecutorHelper extends BaseHelper implements IMail
       return MailDefaults.BACKOFF_DELAY_MS;
     }
 
-    return RetryUtility.computeBackoffDelayMs({
+    return Retry.delayOf({
       attempt: job.attempts,
       backoff: {
         strategy:

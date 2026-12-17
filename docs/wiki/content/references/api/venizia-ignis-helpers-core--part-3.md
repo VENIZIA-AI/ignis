@@ -491,6 +491,69 @@ export declare class RequestIdGenerator extends BaseHelper {
 
 Source: `packages/helpers/src/modules/uid/request-id.ts`
 
+## `Retry`
+
+*class*
+
+Retries a call with backoff (`run`), or until a result satisfies a condition (`until`). The helpers the two share are
+module-private: nothing else reads them.
+
+```ts
+export declare class Retry {
+    /** The pre-jitter delay for `attempt` (1-based, i.e. the delay AFTER attempt N failed), then jittered; it is never `NaN`. */
+    static delayOf(opts: {
+        attempt: number;
+        backoff?: IRetryBackoffOptions;
+    }): number;
+    /** True when `error` is a per-attempt timeout raised by `run`. */
+    static isTimeout(error: unknown): boolean;
+    /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotalMs`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
+    static run<T>(opts: {
+        signal?: AbortSignal;
+        logger?: ILogger;
+        operation: string;
+        /** @default 3 */
+        maxAttempts?: number;
+        /** Total budget across attempts AND sleeps. Unlimited when omitted. */
+        maxTotalMs?: number;
+        /** Per-attempt race. No per-attempt timeout when omitted. */
+        perAttemptTimeoutMs?: number;
+        backoff?: IRetryBackoffOptions;
+        execution: (context: {
+            attempt: number;
+            signal?: AbortSignal;
+        }) => TValueOrPromise<T>;
+        /** Return `false` to stop retrying and rethrow `context.error` immediately. */
+        shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
+        /** The least wait before the next attempt, in milliseconds (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
+        getDelayMs?: (context: IRetryContext) => number | undefined;
+        /** Observability hook, awaited before the backoff sleep. */
+        onRetry?: (context: IRetryContext & {
+            nextDelayMs: number;
+        }) => TValueOrPromise<void>;
+    }): Promise<T>;
+    /** Retries `execution` while `until(result)` returns false - for read-after-write staleness behind a replicated pool. Never worse than a single un-retried call: on exhaustion the LAST result is returned rather than an error, and a thrown error propagates immediately instead of being retried. Only wrap idempotent operations. */
+    static until<T>(opts: {
+        signal?: AbortSignal;
+        logger?: ILogger;
+        operation: string;
+        /** @default 3 */
+        maxAttempts?: number;
+        /** Bounds when a NEW attempt may start; it never interrupts an attempt already in flight, so the first execution always runs to completion - a budget of 0 just means "no retries". */
+        maxTotalMs?: number;
+        backoff?: IRetryBackoffOptions;
+        execution: (context: {
+            attempt: number;
+            signal?: AbortSignal;
+        }) => TValueOrPromise<T>;
+        /** Retry while this returns false. */
+        until: (result: T) => boolean;
+    }): Promise<T>;
+}
+```
+
+Source: `packages/helpers/src/modules/retry/retry.ts`
+
 ## `RetryBackoffStrategies`
 
 *class*
@@ -527,82 +590,6 @@ export declare class RetryJitterModes extends ConstClass {
 ```
 
 Source: `packages/helpers/src/modules/retry/common/constants.ts`
-
-## `RetryUtility`
-
-*class*
-
-Static members call each other through the class name (`RetryUtility.xxx`), never `this` - a
-detached static method loses its `this` binding.
-
-```ts
-export declare class RetryUtility {
-    private static readonly RETRY_TIMEOUT_MARKER;
-    /** True when `error` is a per-attempt timeout raised by `runWithTimeout`/`executeWithRetry`. */
-    static isRetryTimeoutError(error: unknown): boolean;
-    private static buildTimeoutError;
-    private static throwIfAborted;
-    /** `sleep` that wakes up early (and rejects) when `signal` aborts mid-wait. */
-    private static sleepWithSignal;
-    /** Races `execution` against `timeoutMs` (`<= 0`/omitted = no timeout). The losing execution keeps running - JS promises cannot be cancelled - so pass `signal` through for cooperative cancellation. */
-    static runWithTimeout<T>(opts: {
-        operation: string;
-        timeoutMs?: number;
-        execution: () => TValueOrPromise<T>;
-    }): Promise<T>;
-    /** The pre-jitter delay for `attempt` (1-based, i.e. the delay AFTER attempt N failed). */
-    static computeBackoffDelayMs(opts: {
-        attempt: number;
-        backoff?: IRetryBackoffOptions;
-    }): number;
-    /** One `executeWithRetry` attempt and everything that follows a failure: `shouldRetry` refusing rethrows, otherwise the bounds are checked and - when another attempt is allowed - the retry is logged, `onRetry` awaited and the backoff slept, all before returning. */
-    private static runRetryAttempt;
-    /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotalMs`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
-    static executeWithRetry<T>(opts: {
-        signal?: AbortSignal;
-        logger?: ILogger;
-        operation: string;
-        /** @default 3 */
-        maxAttempts?: number;
-        /** Total budget across attempts AND sleeps. Unlimited when omitted. */
-        maxTotalMs?: number;
-        /** Per-attempt race. No per-attempt timeout when omitted. */
-        perAttemptTimeoutMs?: number;
-        backoff?: IRetryBackoffOptions;
-        execution: (context: {
-            attempt: number;
-            signal?: AbortSignal;
-        }) => TValueOrPromise<T>;
-        /** Return `false` to stop retrying and rethrow `context.error` immediately. */
-        shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
-        /** The least wait before the next attempt, in milliseconds (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
-        getDelayMs?: (context: IRetryContext) => number | undefined;
-        /** Observability hook, awaited before the backoff sleep. */
-        onRetry?: (context: IRetryContext & {
-            nextDelayMs: number;
-        }) => TValueOrPromise<void>;
-    }): Promise<T>;
-    /** Retries `execution` while `until(result)` returns false - for read-after-write staleness behind a replicated pool. Never worse than a single un-retried call: on exhaustion the LAST result is returned rather than an error, and a thrown error propagates immediately instead of being retried. Only wrap idempotent operations. */
-    static executeWithRetryUntil<T>(opts: {
-        signal?: AbortSignal;
-        logger?: ILogger;
-        operation: string;
-        /** @default 3 */
-        maxAttempts?: number;
-        /** Bounds when a NEW attempt may start; it never interrupts an attempt already in flight, so the first execution always runs to completion - a budget of 0 just means "no retries". */
-        maxTotalMs?: number;
-        backoff?: IRetryBackoffOptions;
-        execution: (context: {
-            attempt: number;
-            signal?: AbortSignal;
-        }) => TValueOrPromise<T>;
-        /** Retry while this returns false. */
-        until: (result: T) => boolean;
-    }): Promise<T>;
-}
-```
-
-Source: `packages/helpers/src/utilities/retry.utility.ts`
 
 ## `SlugHelper`
 

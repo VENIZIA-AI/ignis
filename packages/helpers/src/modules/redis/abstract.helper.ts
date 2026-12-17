@@ -3,7 +3,7 @@ import { ObjectUtility } from '@venizia/ignis-inversion';
 import { Execution } from '@/modules/execution';
 import { getError } from '@/modules/error';
 import { LoggerFactory } from '@/modules/logger';
-import { RetryUtility } from '@/modules/retry';
+import { Retry } from '@/modules/retry';
 import { BaseHelper } from '@/modules/base';
 import zlib from 'node:zlib';
 import { RedisConcurrency, RedisDefaults } from './common/constants';
@@ -125,7 +125,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
         return undefined;
       }
 
-      return RetryUtility.computeBackoffDelayMs({
+      return Retry.delayOf({
         attempt,
         backoff: RedisDefaults.RECONNECT_BACKOFF,
       });

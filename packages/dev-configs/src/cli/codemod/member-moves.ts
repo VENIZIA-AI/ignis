@@ -45,6 +45,8 @@ export class MemberMoveTable {
       target: 'PerformanceUtility',
       members: ['getSeconds'],
     },
+    // `Retry.run` and `Retry.until` keep one private timeout: a caller of the removed `runWithTimeout` moves to `Execution.withTimeout`.
+    { className: 'RetryUtility', modules: MODULES, members: ['runWithTimeout'] },
     {
       className: 'ModelUtility',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],
