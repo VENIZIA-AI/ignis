@@ -133,7 +133,9 @@ export class LoggerFactory {
     Reflect.set(globalThis, PROVIDER_SLOT, provider);
     this.bumpGeneration();
 
-    for (const wrapper of this.cache.values()) {
+    const cachedWrappers = this.cache.values();
+
+    for (const wrapper of cachedWrappers) {
       wrapper.repoint(provider);
     }
   }
@@ -187,7 +189,9 @@ export class LoggerFactory {
     LoggerDebugGate.force({ isOpen: undefined });
     this.bumpGeneration();
 
-    for (const wrapper of this.cache.values()) {
+    const activeWrappers = this.cache.values();
+
+    for (const wrapper of activeWrappers) {
       wrapper.repoint(ConsoleLogger);
     }
   }

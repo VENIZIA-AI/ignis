@@ -120,10 +120,14 @@ export abstract class AbstractTemporalHelper extends BaseHelper implements ITemp
   protected static ensureNames(opts: {
     names: Record<string, ITemporalLocaleNames>;
   }): Record<string, ITemporalLocaleNames> {
-    for (const [locale, names] of Object.entries(opts.names)) {
+    const sourceEntries = Object.entries(opts.names);
+
+    for (const [locale, names] of sourceEntries) {
       AbstractTemporalHelper.ensureLocale({ locale });
 
-      for (const [key, length] of Object.entries(NAME_LENGTHS)) {
+      const fieldEntries = Object.entries(NAME_LENGTHS);
+
+      for (const [key, length] of fieldEntries) {
         const list: unknown = Reflect.get(names, key);
 
         if (list === undefined) {

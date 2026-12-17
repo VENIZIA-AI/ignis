@@ -107,7 +107,9 @@ export class UidRandom {
     for (;;) {
       let value = 0;
 
-      for (const byte of UidRandom.bytes({ count: UidRandom.DRAW_BYTES })) {
+      const drawnBytes = UidRandom.bytes({ count: UidRandom.DRAW_BYTES });
+
+      for (const byte of drawnBytes) {
         value = value * UidRandom.BYTE_RANGE + byte;
       }
 

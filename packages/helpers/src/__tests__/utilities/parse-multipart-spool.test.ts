@@ -14,7 +14,9 @@ const spoolDir = () => {
 };
 
 afterEach(() => {
-  for (const directory of directories.splice(0)) {
+  const drainedDirectories = directories.splice(0);
+
+  for (const directory of drainedDirectories) {
     rmSync(directory, { recursive: true, force: true });
   }
 });

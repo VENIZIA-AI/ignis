@@ -130,7 +130,9 @@ export class S3SignatureUtility {
     /** SigV4 compares header values after trimming, so signing an untrimmed one answers 403. */
     trim?: boolean;
   }): void {
-    for (const [key, value] of Object.entries(opts.headers ?? {})) {
+    const fieldEntries = Object.entries(opts.headers ?? {});
+
+    for (const [key, value] of fieldEntries) {
       if (value !== undefined) {
         opts.target[key.toLowerCase()] = opts.trim ? value.trim() : value;
       }
