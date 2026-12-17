@@ -679,7 +679,7 @@ Source: `packages/kernel/src/controllers/common/types/context.ts`
 Metadata accepted by `@controller`, discriminated on `transport`.
 
 ```ts
-export type TControllerMetadata = IRestControllerMetadata | IGrpcControllerMetadata;
+export type TControllerMetadata = IRestControllerMetadata | IGrpcControllerMetadata | IIPCControllerMetadata;
 ```
 
 Source: `packages/kernel/src/helpers/inversion/common/types/controller.ts`

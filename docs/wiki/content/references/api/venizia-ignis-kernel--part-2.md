@@ -798,9 +798,11 @@ Source: `packages/kernel/src/decorators/routes/controller.ts`
 Transport protocol constants for controllers.
 
 ```ts
-export declare class ControllerTransports {
+export declare class ControllerTransports extends ConstClass {
     static readonly REST = "rest";
     static readonly GRPC = "grpc";
+    /** Served by the `IPCComponent` of ARDOR, never by an IGNIS server: a server ignores these controllers. */
+    static readonly IPC = "ipc";
 }
 ```
 

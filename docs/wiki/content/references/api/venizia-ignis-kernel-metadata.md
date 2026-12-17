@@ -835,7 +835,7 @@ export declare class RestControllerRegistry {
     constructor(opts: {
         controllers: ControllerRegistry;
     });
-    /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC controller. */
+    /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC or an IPC controller. */
     metadata(opts: {
         target: object;
     }): IRestControllerMetadata | undefined;

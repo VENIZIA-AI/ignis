@@ -1,7 +1,7 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { BaseRestController, type TRouteContext } from '@/base/controllers';
-import { controller } from '@/base/metadata';
+import { BaseApplication } from '@/applications';
+import { BaseRestController, type TRouteContext } from '@/controllers';
+import { controller } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import {
   ControllerTransports,
@@ -33,7 +33,11 @@ class StatusController extends BaseRestController {
           description: 'Status',
         }),
       },
-    }).to({ handler: (context: TRouteContext) => context.json({ status: 'running' }, 200) });
+    }).to({
+      handler: (context: TRouteContext) => {
+        return context.json({ status: 'running' }, 200);
+      },
+    });
   }
 }
 
@@ -71,12 +75,14 @@ const TRANSPORT_CASES: Array<{
   },
 ];
 
-const configsOf = (opts: { transports?: TControllerTransport[] }): IApplicationConfigs => ({
-  host: '0.0.0.0',
-  port: 0,
-  path: { base: '/', isStrict: false },
-  ...opts,
-});
+const configsOf = (opts: { transports?: TControllerTransport[] }): IApplicationConfigs => {
+  return {
+    host: '0.0.0.0',
+    port: 0,
+    path: { base: '/', isStrict: false },
+    ...opts,
+  };
+};
 
 describe('a REST controller class that carries IPC metadata', () => {
   test('takes its path from its constructor, as IPC metadata has none', () => {

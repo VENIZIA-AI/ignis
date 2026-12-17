@@ -22,7 +22,12 @@ export interface IGrpcControllerMetadata<ServiceType = unknown> extends IBaseCon
   service: ServiceType;
 }
 
-/** Metadata of an IPC controller, served by ARDOR's `IPCComponent`; `contract` is the contract it implements. It has no `path`: an IPC controller is not mounted on a router. */
+/**
+ * Metadata of an IPC controller, served by ARDOR's `IPCComponent`; `contract` is the contract it implements. It has no `path`:
+ * an IPC controller is not mounted on a router, and an IGNIS server ignores it.
+ *
+ * DRAFT: the type of `contract` may change when ARDOR's frame design lands.
+ */
 export interface IIPCControllerMetadata<ContractType = unknown> extends IBaseControllerMetadata {
   transport: typeof ControllerTransports.IPC;
   contract: ContractType;
