@@ -82,7 +82,9 @@ export class ZodNameExports {
 
     const packages = [...owners];
 
-    for (const file of [...this.opts.files, ...this.otherFiles()]) {
+    const candidateFiles = [...this.opts.files, ...this.otherFiles()];
+
+    for (const file of candidateFiles) {
       const reason = TEMPLATE_PATTERN.test(file)
         ? this.templateRefusal({ unit, file, packages })
         : this.usesOf(file)

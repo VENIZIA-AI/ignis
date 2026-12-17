@@ -530,7 +530,9 @@ describe('devz codemod any-aliases: the rewrite', () => {
       '',
     ].join('\n');
 
-    for (const result of [rewrite(source), rewriteStrict(source)]) {
+    const results = [rewrite(source), rewriteStrict(source)];
+
+    for (const result of results) {
       expect(result.output).toContain(`import type { AnyType } from '@venizia/ignis-helpers';`);
       expect(result.output).toContain(`export interface ILoose extends AnyType {}`);
       expect(result.output).toContain(`export class Impl implements AnyType {}`);
@@ -672,7 +674,9 @@ describe('devz codemod any-aliases: the command', () => {
   });
 
   const commit = (files: Record<string, string>) => {
-    for (const [path, content] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, content] of fileEntries) {
       writeFileSync(join(root, path), content);
     }
 

@@ -116,7 +116,9 @@ export class PreferFrameworkApiRule {
     for (const key of type === undefined ? [] : (context.sourceCode.visitorKeys[type] ?? [])) {
       const child = AstNode.readField({ node, key });
 
-      for (const entry of Array.isArray(child) ? child : [child]) {
+      const childNodes = Array.isArray(child) ? child : [child];
+
+      for (const entry of childNodes) {
         found = found || PreferFrameworkApiRule.containsJsx({ context, node: entry });
       }
     }
@@ -202,7 +204,9 @@ export class PreferFrameworkApiRule {
   }): boolean {
     const { context, node, subscribes } = opts;
 
-    for (const ancestor of [...context.sourceCode.getAncestors(node)].reverse()) {
+    const ancestorsInnermostFirst = [...context.sourceCode.getAncestors(node)].reverse();
+
+    for (const ancestor of ancestorsInnermostFirst) {
       const type = AstNode.getType({ node: ancestor });
 
       if (

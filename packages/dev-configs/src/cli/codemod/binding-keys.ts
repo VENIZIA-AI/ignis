@@ -826,6 +826,77 @@ export class BindingKeysCodemod {
         .join(' | ');
     };
 
+    /** `@inject({ key }) service: Mailer` and `container.get({ key })`: the key is rewritten with the type the code already claims. */
+    const rewriteClaimedKey = (args: {
+      node: import('typescript').CallExpression;
+      first: import('typescript').ObjectLiteralExpression;
+      methodName: string | undefined;
+    }): void => {
+      const { node, first, methodName } = args;
+
+      // `@inject({ key }) service: Mailer`: the type the parameter or property already claims is the key's type.
+      const decorated =
+        methodName === undefined &&
+        ts.isDecorator(node.parent) &&
+        (ts.isParameter(node.parent.parent) || ts.isPropertyDeclaration(node.parent.parent))
+          ? node.parent.parent.type
+          : undefined;
+      const callArgument =
+        methodName !== undefined && node.typeArguments?.length === 1
+          ? node.typeArguments[0]
+          : undefined;
+      const claimed = callArgument ?? decorated;
+
+      // A type that names a type parameter of the enclosing code cannot go into `build<T>`: the check on the type
+      // argument is made while it is still unresolved.
+      if (claimed !== undefined && mentionsScopedTypeParameter(claimed, node)) {
+        manual.push({
+          line: lineOf(node),
+          reason:
+            'a key whose type names a type parameter of the enclosing code: a generic key factory builds BindingKeys.build<unknown> and returns it typed as TBindingKey<T>',
+        });
+      } else {
+        const isKeyBuilt = (() => {
+          const value = propertyOf(first, 'key')?.initializer;
+
+          return value !== undefined && isBuilderCall(value) && value.typeArguments !== undefined;
+        })();
+
+        if (!isKeyBuilt) {
+          const typeText =
+            callArgument !== undefined
+              ? callArgument.getText(file)
+              : decorated === undefined
+                ? undefined
+                : liftedTypeText(decorated);
+          const done = rewriteKey(first, typeText, callArgument ?? decorated);
+
+          // The type argument moved into `build<T>`; the call no longer needs it. Comments inside it stay.
+          if (done && callArgument !== undefined) {
+            const open = node.expression.getEnd();
+            const close = source.indexOf('(', callArgument.getEnd());
+            const comments = source.slice(open, close).match(/\/\*[\s\S]*?\*\/|\/\/[^\n]*\n?/g);
+
+            edits.push({ start: open, end: close, text: comments ? comments.join(' ') : '' });
+          }
+        }
+      }
+    };
+
+    const rewriteListedKeys = (first: import('typescript').ObjectLiteralExpression): void => {
+      const list = propertyOf(first, 'bindings')?.initializer;
+
+      if (list === undefined || !ts.isArrayLiteralExpression(list)) {
+        return;
+      }
+
+      for (const element of list.elements) {
+        if (isKeyOptions(element)) {
+          rewriteKey(element, undefined);
+        }
+      }
+    };
+
     const visit = (node: import('typescript').Node): void => {
       if (ts.isCallExpression(node)) {
         const callee = node.expression;
@@ -875,67 +946,9 @@ export class BindingKeysCodemod {
           }
 
           if (isContainer && isGets && ts.isObjectLiteralExpression(first)) {
-            const list = propertyOf(first, 'bindings')?.initializer;
-
-            if (list !== undefined && ts.isArrayLiteralExpression(list)) {
-              for (const element of list.elements) {
-                if (isKeyOptions(element)) {
-                  rewriteKey(element, undefined);
-                }
-              }
-            }
+            rewriteListedKeys(first);
           } else if (isContainer && isKeyOptions(first)) {
-            // `@inject({ key }) service: Mailer`: the type the parameter or property already claims is the key's type.
-            const decorated =
-              methodName === undefined &&
-              ts.isDecorator(node.parent) &&
-              (ts.isParameter(node.parent.parent) || ts.isPropertyDeclaration(node.parent.parent))
-                ? node.parent.parent.type
-                : undefined;
-            const callArgument =
-              methodName !== undefined && node.typeArguments?.length === 1
-                ? node.typeArguments[0]
-                : undefined;
-            const claimed = callArgument ?? decorated;
-
-            // A type that names a type parameter of the enclosing code cannot go into `build<T>`: the check on the type
-            // argument is made while it is still unresolved.
-            if (claimed !== undefined && mentionsScopedTypeParameter(claimed, node)) {
-              manual.push({
-                line: lineOf(node),
-                reason:
-                  'a key whose type names a type parameter of the enclosing code: a generic key factory builds BindingKeys.build<unknown> and returns it typed as TBindingKey<T>',
-              });
-            } else {
-              const isKeyBuilt = (() => {
-                const value = propertyOf(first, 'key')?.initializer;
-
-                return (
-                  value !== undefined && isBuilderCall(value) && value.typeArguments !== undefined
-                );
-              })();
-
-              if (!isKeyBuilt) {
-                const typeText =
-                  callArgument !== undefined
-                    ? callArgument.getText(file)
-                    : decorated === undefined
-                      ? undefined
-                      : liftedTypeText(decorated);
-                const done = rewriteKey(first, typeText, callArgument ?? decorated);
-
-                // The type argument moved into `build<T>`; the call no longer needs it. Comments inside it stay.
-                if (done && callArgument !== undefined) {
-                  const open = node.expression.getEnd();
-                  const close = source.indexOf('(', callArgument.getEnd());
-                  const comments = source
-                    .slice(open, close)
-                    .match(/\/\*[\s\S]*?\*\/|\/\/[^\n]*\n?/g);
-
-                  edits.push({ start: open, end: close, text: comments ? comments.join(' ') : '' });
-                }
-              }
-            }
+            rewriteClaimedKey({ node, first, methodName });
           }
         }
       }
@@ -1027,9 +1040,11 @@ export class BindingKeysCodemod {
 
     let output = source;
 
-    for (const edit of [...edits].sort((left, right) => {
+    const sortedEdits = [...edits].sort((left, right) => {
       return right.start - left.start || right.end - left.end;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = `${output.slice(0, edit.start)}${edit.text}${output.slice(edit.end)}`;
     }
 
@@ -1230,7 +1245,9 @@ export class BindingKeysCommand {
     // another file. The answer is one type per declaration, so the second pass edits each declaration once.
     const claims = new Map<string, IKeyClaims>();
 
-    for (const file of collected.flat()) {
+    const flattenedFiles = collected.flat();
+
+    for (const file of flattenedFiles) {
       const source = readFileSync(file, 'utf8');
       const sourceFile = program.getSourceFile(file);
 
@@ -1255,7 +1272,9 @@ export class BindingKeysCommand {
       declareFiles.add(entry.declaration.getSourceFile().fileName);
     }
 
-    for (const [index, target] of targets.entries()) {
+    const indexedTargets = targets.entries();
+
+    for (const [index, target] of indexedTargets) {
       const files = collected[index];
       const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
 

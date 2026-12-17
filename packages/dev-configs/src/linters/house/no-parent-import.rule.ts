@@ -42,6 +42,26 @@ export class NoParentImportRule {
     }
   }
 
+  /** The extensions the `#src/*<ext>` keys of an `imports` field name. */
+  private static extensionsOf(opts: { imports: unknown }): Set<string> {
+    const extensions = new Set<string>();
+    const keys = Object.keys(
+      typeof opts.imports === 'object' && opts.imports !== null ? opts.imports : {},
+    );
+
+    for (const key of keys) {
+      const extension = new RegExp(`^${NoParentImportRule.ALIAS}/\\*(\\.[a-z0-9]+)$`).exec(
+        key,
+      )?.[1];
+
+      if (extension !== undefined) {
+        extensions.add(extension);
+      }
+    }
+
+    return extensions;
+  }
+
   /** The import map of the package that owns `directory`, or `undefined` when it has none for `#src/*`. */
   private static mapOf(opts: { directory: string }): IImportMap | undefined {
     const { directory } = opts;
@@ -65,19 +85,7 @@ export class NoParentImportRule {
       const shape = typeof value === 'string' ? /^(.*)\/\*((?:\.[a-z]+)?)$/.exec(value) : null;
 
       if (shape?.[1] !== undefined) {
-        const extensions = new Set<string>();
-
-        for (const key of Object.keys(
-          typeof imports === 'object' && imports !== null ? imports : {},
-        )) {
-          const extension = new RegExp(`^${NoParentImportRule.ALIAS}/\\*(\\.[a-z0-9]+)$`).exec(
-            key,
-          )?.[1];
-
-          if (extension !== undefined) {
-            extensions.add(extension);
-          }
-        }
+        const extensions = NoParentImportRule.extensionsOf({ imports });
 
         found = {
           root: directory,

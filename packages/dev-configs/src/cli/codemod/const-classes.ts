@@ -302,9 +302,11 @@ export class ConstClasses {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start || b.end - a.end;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -378,20 +380,23 @@ export class ConstClasses {
           names.add(namedBindings.name.text);
         }
 
-        if (namedBindings && typescript.isNamedImports(namedBindings)) {
-          for (const element of namedBindings.elements) {
-            names.add(element.name.text);
-          }
+        const namedElements =
+          namedBindings && typescript.isNamedImports(namedBindings) ? namedBindings.elements : [];
+
+        for (const element of namedElements) {
+          names.add(element.name.text);
         }
 
         continue;
       }
 
       if (typescript.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          if (typescript.isIdentifier(declaration.name)) {
-            names.add(declaration.name.text);
-          }
+        const variableNames = statement.declarationList.declarations.flatMap((declaration) => {
+          return typescript.isIdentifier(declaration.name) ? [declaration.name.text] : [];
+        });
+
+        for (const variableName of variableNames) {
+          names.add(variableName);
         }
 
         continue;
@@ -884,7 +889,9 @@ export class ConstClassesCommand {
 
     if (isWrite) {
       for (const target of targets) {
-        for (const file of CodemodFiles.dirty({ target }) ?? []) {
+        const dirtyFiles = CodemodFiles.dirty({ target }) ?? [];
+
+        for (const file of dirtyFiles) {
           dirty.add(resolve(file));
         }
       }
@@ -952,10 +959,10 @@ export class ConstClassesCommand {
 
         if (result.changed) {
           changedFiles += 1;
+        }
 
-          if (isWrite) {
-            writeFileSync(file, result.output);
-          }
+        if (result.changed && isWrite) {
+          writeFileSync(file, result.output);
         }
       }
     }
@@ -1053,7 +1060,9 @@ export class ConstClassesCommand {
         continue;
       }
 
-      for (const node of ConstClassSets.standardClasses({ typescript, sourceFile })) {
+      const standardClassNodes = ConstClassSets.standardClasses({ typescript, sourceFile });
+
+      for (const node of standardClassNodes) {
         if (node.name === undefined) {
           continue;
         }

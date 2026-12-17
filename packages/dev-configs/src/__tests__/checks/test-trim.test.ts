@@ -25,7 +25,9 @@ const makeFolder = (files: Record<string, string>): string => {
   const root = mkdtempSync(join(SCRATCH, 'test-trim-'));
   folders.push(root);
 
-  for (const [file, content] of Object.entries(files)) {
+  const fileEntries = Object.entries(files);
+
+  for (const [file, content] of fileEntries) {
     mkdirSync(join(root, file, '..'), { recursive: true });
     writeFileSync(join(root, file), content);
   }

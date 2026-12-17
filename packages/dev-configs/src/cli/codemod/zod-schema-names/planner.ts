@@ -167,18 +167,20 @@ export class ZodNamePlanner {
       }
 
       if (failed.size === 0) {
-        for (const unit of accepted) {
+        const dirtyUnits = [...accepted].flatMap((unit) => {
           const dirty = unit.locations.find(({ file }) => {
             return blocked.has(file);
           });
 
-          if (dirty) {
-            isBlocked = true;
-            failed.set(unit, {
-              reason: `refused: ${shown(dirty.file)} has local changes (commit, stash or "git add" them, then run again)`,
-              isRespellable: false,
-            });
-          }
+          return dirty ? [{ unit, dirty }] : [];
+        });
+
+        for (const { unit, dirty } of dirtyUnits) {
+          isBlocked = true;
+          failed.set(unit, {
+            reason: `refused: ${shown(dirty.file)} has local changes (commit, stash or "git add" them, then run again)`,
+            isRespellable: false,
+          });
         }
       }
 
@@ -249,7 +251,9 @@ export class ZodNamePlanner {
 
     const errors = verifier.added();
 
-    for (const file of changes.keys()) {
+    const changedFiles = changes.keys();
+
+    for (const file of changedFiles) {
       project.write({ file, text: undefined });
     }
 

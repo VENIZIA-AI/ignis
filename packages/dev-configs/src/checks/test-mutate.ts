@@ -280,21 +280,13 @@ export class TestMutateCheck {
           result.ok = false;
           result.problem = 'the candidate went red under the mutant: it is not vacuous';
         } else {
-          const greenUnderSecond = !withMutants({
+          TestMutateCheck.replaySecondMutant({
             root,
-            mutant: line.secondMutant,
             scratch,
-            id: `${line.id}-second`,
-            action: () => {
-              return runIsRed({ root, file: line.candidate, name: line.candidateName });
-            },
+            line,
+            secondMutant: line.secondMutant,
+            result,
           });
-          result.candidateGreenUnderSecond = greenUnderSecond;
-
-          if (!greenUnderSecond) {
-            result.ok = false;
-            result.problem = 'the candidate went red under the second mutant: it is not vacuous';
-          }
         }
       }
 
@@ -302,6 +294,31 @@ export class TestMutateCheck {
     }
 
     return results;
+  }
+
+  private static replaySecondMutant(opts: {
+    root: string;
+    scratch: string;
+    line: ILedgerLine;
+    secondMutant: IMutant | IMutant[];
+    result: ILedgerResult;
+  }): void {
+    const { root, scratch, line, secondMutant, result } = opts;
+    const greenUnderSecond = !withMutants({
+      root,
+      mutant: secondMutant,
+      scratch,
+      id: `${line.id}-second`,
+      action: () => {
+        return runIsRed({ root, file: line.candidate, name: line.candidateName });
+      },
+    });
+    result.candidateGreenUnderSecond = greenUnderSecond;
+
+    if (!greenUnderSecond) {
+      result.ok = false;
+      result.problem = 'the candidate went red under the second mutant: it is not vacuous';
+    }
   }
 
   /** The report lines of a replay, one per ledger line and a closing tally. */

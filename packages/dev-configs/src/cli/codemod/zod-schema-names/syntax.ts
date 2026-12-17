@@ -29,7 +29,9 @@ export class ZodNameSyntax {
         found = node;
       }
 
-      for (const child of node.getChildren(source)) {
+      const children = node.getChildren(source);
+
+      for (const child of children) {
         visit(child);
       }
     };

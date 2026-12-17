@@ -32,7 +32,9 @@ let root = '';
 let output: string[] = [];
 
 const put = (files: Record<string, string>) => {
-  for (const [path, text] of Object.entries(files)) {
+  const fileEntries = Object.entries(files);
+
+  for (const [path, text] of fileEntries) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
@@ -580,7 +582,9 @@ describe('devz codemod zod-schema-names: listed, never changed', () => {
       expect(printed()).toContain(note);
     }
 
-    for (const [path, text] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, text] of fileEntries) {
       expect(read(path)).toBe(text);
     }
   };
