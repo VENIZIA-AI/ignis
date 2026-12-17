@@ -29,7 +29,7 @@ import {
   RedisSingleHelper,
 } from '@venizia/ignis-helpers';
 import { cors } from 'hono/cors';
-import packageJson from './../package.json';
+import packageJson from '../package.json';
 import { EnvironmentKeys } from './common';
 import { PostgresDataSource } from './datasources/postgres.datasource';
 import { GeneratedArtifacts } from './generated/artifacts';

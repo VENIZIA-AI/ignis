@@ -143,7 +143,7 @@ and - through the wholesale kernel re-export, not from `src/components/` - `Rest
 `GrpcComponent`, `MailComponent`, `SocketIOComponent`, `StaticAssetComponent`, and
 `WebSocketComponent` are excluded from the barrel and must be imported from their sub-path
 (`@venizia/ignis/grpc`, `/mail`, `/socket-io`, `/static-asset`, `/websocket`).
-The mail template engine is a SELF-WRITTEN renderer (`MailTemplateRenderer`, `components/mail/utilities/template-renderer.ts`), not Mustache: Mustache resolves keys with `in` (it reaches the prototype), and its partials, lambdas and delimiter changes are attack surface. It reads own properties only, refuses a function value, an object or a list in a text slot (`core.mail.template_invalid`, never `[object Object]`), a malformed template and any partial/comment/delimiter/`&` tag; it has the sections `{{#list}}`, `{{#flag}}`, `{{^flag}}` (item keys resolve against the item, then the outer data) and `missing: 'empty' | 'keep' | 'throw'` (default `'empty'`). `requireValidate` checks the keys outside the sections and names them all; a section key is reported by `validateTemplateData` but never missing. `/mail` needs `bullmq` only when its BullMQ queue executor is used: `BullMQHelper` loads the peer
+The mail template engine is a SELF-WRITTEN renderer (`MailTemplateRenderer`, `components/mail/template/renderer.ts`), not Mustache: Mustache resolves keys with `in` (it reaches the prototype), and its partials, lambdas and delimiter changes are attack surface. It reads own properties only, refuses a function value, an object or a list in a text slot (`core.mail.template_invalid`, never `[object Object]`), a malformed template and any partial/comment/delimiter/`&` tag; it has the sections `{{#list}}`, `{{#flag}}`, `{{^flag}}` (item keys resolve against the item, then the outer data) and `missing: 'empty' | 'keep' | 'throw'` (default `'empty'`). `requireValidate` checks the keys outside the sections and names them all; a section key is reported by `validateTemplateData` but never missing. `/mail` needs `bullmq` only when its BullMQ queue executor is used: `BullMQHelper` loads the peer
 when it builds a queue or worker, not at import. A compiled binary using that executor passes both
 peers - `module` (bullmq) in `IBullMQMailExecutorOpts` and `module` (ioredis) in the Redis helper's own
 options - or registers them with `ModuleUtility.register({ modules: { ioredis, bullmq } })`. The
@@ -151,8 +151,8 @@ executor's `redis` is a READY `IRedisHelper` (single, sentinel or cluster, never
 duplicates its client per queue and worker and wraps a cluster queue name in a `{hash tag}`, and the
 executor never constructs, disconnects or closes the helper - the application owns it. The in-process
 executor caps both `options.delay` and its retry delay at the timer maximum (2147483647 ms).
-Mail attachments are resolved in ONE place, `MailService.send()` via `MailAttachmentUtility.resolve`
-(`mail/utilities/attachment.utility.ts`, internal - not in the `/mail` barrel): every attachment
+Mail attachments are resolved in ONE place, `MailService.send()` via `MailAttachment.resolve`
+(`mail/message/attachment.ts`, internal - not in the `/mail` barrel): every attachment
 becomes `content` bytes and loses `path`/`href`/`raw`/`encoding` before any transport sees it.
 Nodemailer would otherwise read a `path`, an `href` URL or `raw.path` itself; the old Mailgun
 mapping forwarded the `path` string as `data`.
@@ -172,12 +172,12 @@ mapping forwarded the `path` string as `data`.
   fstat is still capped. Streams (Node `Readable` or web `ReadableStream`) are counted per chunk;
   the `for await` exit destroys/cancels them - never call `.destroy()` directly, a web stream has none.
   `Uint8Array` is bytes; any other `content` is `400 core.mail.invalid_configuration`.
-- A refused send releases EVERY attachment stream (`MailAttachmentUtility.release`, in the
+- A refused send releases EVERY attachment stream (`MailAttachment.release`, in the
   `MailService.send()` catch and in each transport's catch) - otherwise an unread stream keeps its fd.
 - `attachmentRoot` (absolute, existing directory) and `maxAttachmentBytes` (positive safe integer)
   are validated in `MailComponent.createAndBindInstances()`; a bad value fails the boot (500).
-- `text`/`html` must be a string, or `null`/`undefined` (absent): `MailBodyUtility.assertIsText`
-  (`mail/utilities/body.utility.ts`) runs in `MailService.validateMessage()` and in the nodemailer
+- `text`/`html` must be a string, or `null`/`undefined` (absent): `MailMessage.assertText`
+  (`mail/message/message.ts`) runs in `MailService.validateMessage()` and in the nodemailer
   transport; `400 core.mail.body_source_refused`. The nodemailer transport also sets nodemailer's
   `disableFileAccess`/`disableUrlAccess` on every send.
 - The nodemailer and mailgun transports resolve again with no root and no limit, and the SES MIME
@@ -194,7 +194,7 @@ REQUIRED (a missing one is a type error); `routes`, `auth.publicRead` and `exten
 place `use` is read is `Toggle.isUsed`, which throws on anything but a plain object with its own
 boolean `use` (a route entry is read whenever it is not `undefined`). `TToggle` and `Toggle` live in helpers
 (`/core`, shared by components and controllers); static-asset re-exports the type only.
-`StaticAssetEntryUtility.resolve({ key, entry })` (`utilities/entry.utility.ts`) is the one place that reads
+`StaticAssetEntry.resolve({ key, entry })` (`component/entry.ts`) is the one place that reads
 the toggles, applies the defaults and makes the cross-checks the types cannot (plain JavaScript, a cast, a
 custom helper); every boot error is thrown with the entry's name; a refused toggle names the entry and the field
 (`[<name>] <field>`, passed to `isUsed`/`pick`). `name` is optional and derived from the
@@ -213,7 +213,7 @@ The route table is `controller/routes/table.ts`: each route names a feature (`ob
 `routes.<key>` toggle is not `{ use: false }`. Paths: `POST|GET /objects`, `GET|DELETE /objects/{objectName}`,
 `GET /download/{objectName}` (both reads honour `Range`), `PUT /meta-links/{objectName}`,
 `POST /upload-policy|/upload-validate|/upload-commit`. A `routes.<key>` override is `{ use: true, ...config }`;
-`StaticAssetRouteOptionsUtility.readRoute` resolves the auth and hands the rest to `createRoute`.
+`StaticAssetRouteOptions.readRoute` resolves the auth and hands the rest to `createRoute`.
 `extend.before` registers before every built-in route (a literal path then wins over the `rawObjectPath`
 catch-all; Hono matches in registration order), `extend.after` after every one; they replace
 `defineRoutesBefore` and `defineExtraRoutes`.
@@ -223,7 +223,7 @@ defaultKey })`, which replaces `resolveObjectName` and `extra.normalizeNameFn`; 
 file is written, so spooling to disk saved nothing. `maxBytes` answers `413` with
 `core.static_asset.upload_too_large` - one code for both upload paths. The route's body limit (`maxFiles` x
 `maxBytes` plus framing, `BodyLimits.route`) is route middleware
-(`StaticAssetRouteOptionsUtility.appendBodyLimit`), appended AFTER the application's own
+(`StaticAssetRouteOptions.appendBodyLimit`), appended AFTER the application's own
 `routes.upload` middleware: `@hono/zod-openapi`'s form validator reads the whole body before any handler runs,
 so a check in the handler saved no memory. The per-file `buffer.length` check - the authoritative one - stays
 in the handler. The handler does not check folders: `BaseStorageHelper.upload` does, and throws
@@ -273,7 +273,7 @@ is refused (`400 core.static_asset.object_key_out_of_scope`), never rewritten - 
 recorded that key elsewhere; the entry's own `maxFolderDepth` (not a `serverUpload` option: it bounds every route) counts folders below the prefix. With `keyPrefix` set and no
 `objectKey`, the component's own default naming keeps the original file name to one segment - a `/` in it is
 still `400 [upload] Invalid original file name`; an `objectKey` hook relaxes it.
-`recreateMetaLink`'s refresh, in `utilities/meta-link.utility.ts`: with `metaLink.createMetaLink` configured,
+`recreateMetaLink`'s refresh, in `objects/meta-link.ts`: with `metaLink.createMetaLink` configured,
 one `updateBy` writes only `mimetype`/`size`/`etag`/`isSynced` and leaves `link`/`metadata` to the hook;
 without one, that same statement also writes `link`, and one `updateById` per returned row then
 merges `metadata: { ...row.metadata, ...fileStat.metadata }` (skipped when the stat carries none) -
@@ -292,12 +292,12 @@ the checks a commit starts with (signature, expiry, owner, `keyPrefix` scope) an
 bucket, object }` with no storage call; `commit` calls it, so the checks live in one place.
 `StaticAssetBindingKeys.policyService({ name })` / `.commitService({ name })` (`name` = the entry's key in the
 options object, not the controller name) bind one of each per entry with `directUpload` on, built by
-`StaticAssetEntryUtility.buildDirectUploadServices({ resolved })`; the factory receives the same instances.
+`StaticAssetEntry.buildDirectUploadServices({ resolved })`; the factory receives the same instances.
 That is the ONLY construction path: the factory throws when `directUpload` is on without them.
 
 The pending prefix: a policy signs `pendingPrefix + keyPrefix + <uuid>/<name>` and the commit strips
 `pendingPrefix`, so the final key is `keyPrefix + <uuid>/<name>`. Both prefixes come from one place,
-`StaticAssetKeyScopeUtility.resolveDirectUploadPrefixes`. `pendingPrefix` (default `pending/`) must be
+`StaticAssetKeyScope.resolveDirectUploadPrefixes`. `pendingPrefix` (default `pending/`) must be
 non-empty, end with `/`, be valid key segments, and be DISJOINT from `keyPrefix` (neither starts with the
 other), else boot throws with the entry's name. Why: with `keyPrefix: 'products/'` and `pendingPrefix:
 'products/pending/'` the routes would serve pending objects; because `keyPrefix` is required with
@@ -327,7 +327,7 @@ the PENDING object. The commit service's `validate({ token, owner })` is `verify
 (valid when none is configured) and answers the `VALIDATED` token; `commit` never runs the handler. The route
 `uploadValidate` (`POST /upload-validate`) exists only when `validation` is on: its response is documented with
 `issueSchema`, plus `commitToken` when valid; the handler is `authorize`, `resolvers.owner`, `validate`.
-Link building lives in `object-link.utility.ts` so the services and the factory share it without importing
+Link building lives in `objects/object-link.ts` so the services and the factory share it without importing
 each other.
 See [object storage](/architecture/object-storage.md) for the signing model behind the second path.
 See [component model](/architecture/component-model.md) and the

@@ -3,7 +3,7 @@ import { BaseApplication } from '@/applications';
 import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import { StaticAssetMetaLinkCodes, StaticAssetTokenStages } from '@/components/static-asset/common';
-import { StaticAssetCommitTokenUtility } from '@/components/static-asset/utilities';
+import { StaticAssetCommitToken } from '@/components/static-asset/commit/commit-token';
 import type {
   TStaticAssetRoutes,
   TMetaLinkConfig,
@@ -246,7 +246,7 @@ describe('the upload-commit route', () => {
   test('a forged token is refused without a single storage call', async () => {
     const helper = new FakeStorageHelper();
     const router = await mount({ helper, directUpload: ALLOW });
-    const forged = StaticAssetCommitTokenUtility.build({
+    const forged = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/files/x/a.png' },

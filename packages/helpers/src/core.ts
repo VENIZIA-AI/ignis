@@ -23,20 +23,17 @@ export * from './modules/temporal';
 export * from './modules/uid';
 // The url guard, pure half only: `UrlPolicy` decides a url and a literal address with string and
 // number work. Its sibling `UrlGuard` reaches `node:dns` and stays out of this subpath.
-export * from './modules/network/utilities/url-safety/common/constants';
+export * from './modules/network/url/safety/common/constants';
 export type {
   IUrlSafetyPolicy,
   IUrlTrustedHosts,
   TTrustedOrigin,
-} from './modules/network/utilities/url-safety/common/types';
-export {
-  UrlFetchError,
-  UrlSafetyErrors,
-} from './modules/network/utilities/url-safety/common/errors';
-export * from './modules/network/utilities/url-safety/policy';
-export * from './modules/network/utilities/query-string';
-export * from './modules/network/utilities/query-string.constant';
-export * from './modules/network/utilities/url-builder';
+} from './modules/network/url/safety/common/types';
+export { UrlFetchError, UrlSafetyErrors } from './modules/network/url/safety/common/errors';
+export * from './modules/network/url/safety/policy';
+export * from './modules/network/url/query-string';
+export * from './modules/network/url/query-string.constant';
+export * from './modules/network/url/url-builder';
 export { RetryBackoffStrategies, RetryJitterModes } from './modules/retry/common/constants';
 export type { TRetryBackoffStrategy, TRetryJitterMode } from './modules/retry/common/constants';
 export type { IRetryBackoffOptions, IRetryContext } from './modules/retry/common/types';

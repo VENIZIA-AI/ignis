@@ -4,7 +4,7 @@ import { RuntimeModules, type TRuntimeModule } from '@/common/constants';
 import { type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
-import { RedisUtility, type TRedisClient } from '@/modules/redis';
+import { RedisConnection, type TRedisClient } from '@/modules/redis';
 import { Execution, ExecutionFrames } from '@/modules/execution';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { Emitter } from '@socket.io/redis-emitter';
@@ -196,16 +196,16 @@ export class SocketIOServerHelper extends BaseHelper {
       logger.error('Redis emitter error | error: %s', error);
     });
 
-    RedisUtility.ensureConnecting({
+    RedisConnection.ensureConnecting({
       clients: [this.redisPub, this.redisSub, this.redisEmitter],
       logger: this.logger,
       scope: this.configure.name,
     });
 
     await Promise.all([
-      RedisUtility.waitForReady({ client: this.redisPub }),
-      RedisUtility.waitForReady({ client: this.redisSub }),
-      RedisUtility.waitForReady({ client: this.redisEmitter }),
+      RedisConnection.waitForReady({ client: this.redisPub }),
+      RedisConnection.waitForReady({ client: this.redisSub }),
+      RedisConnection.waitForReady({ client: this.redisEmitter }),
     ]);
     logger.info('All Redis connections ready');
 

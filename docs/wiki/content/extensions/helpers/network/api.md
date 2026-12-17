@@ -38,9 +38,9 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 - [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-server.ts) - `NetworkTlsTcpServer`
 - [`packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/tcp-socket/network-tls-tcp-client.ts) - `NetworkTlsTcpClient`
 - [`packages/helpers/src/modules/network/udp-socket/network-udp-client.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/udp-socket/network-udp-client.ts) - `NetworkUdpClient`, `INetworkUdpClientProps`
-- [`packages/helpers/src/modules/network/utilities/url-safety/policy.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/policy.ts) - `UrlPolicy`
-- [`packages/helpers/src/modules/network/utilities/url-safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/guard.ts) - `UrlGuard`
-- [`packages/helpers/src/modules/network/utilities/url-safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/common) - `IUrlSafetyPolicy`, `UrlSafetyDefaults`, `UrlSchemes`, `UrlSafetyErrors`
+- [`packages/helpers/src/modules/network/url/safety/policy.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/policy.ts) - `UrlPolicy`
+- [`packages/helpers/src/modules/network/url/safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/guard.ts) - `UrlGuard`
+- [`packages/helpers/src/modules/network/url/safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/common) - `IUrlSafetyPolicy`, `UrlSafetyDefaults`, `UrlSchemes`, `UrlSafetyErrors`
 - [`packages/helpers/src/utilities/abort-signals.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/abort-signals.ts) - `AbortSignals`
 - [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `RedactUtility.redactSecrets`, `RedactUtility.redactUrlCredentials`
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THttpMethod`
@@ -453,7 +453,7 @@ constructor(opts: {
 })
 ```
 
-`fetch` is what sends a request, in place of the global `fetch` (read at call time): `(url: string, init: RequestInit) => Promise<Response>`, for a test double, a proxy or an instrumented client. `defaultConfigs` carries the `RequestInit` settings the pipeline does not own (`credentials`, `mode`, `cache`, ...); `headers` and `signal` are not part of it, they belong to `defaults` and to the call. `queryString` decides how `params` are written into the url (see [`QueryStringUtility.toQueryString`](#querystringutility-toquerystring)). `TFetcherLogger` is `Pick<ILogger, 'debug' | 'info'>`. `getWorker()` returns the global `fetch`.
+`fetch` is what sends a request, in place of the global `fetch` (read at call time): `(url: string, init: RequestInit) => Promise<Response>`, for a test double, a proxy or an instrumented client. `defaultConfigs` carries the `RequestInit` settings the pipeline does not own (`credentials`, `mode`, `cache`, ...); `headers` and `signal` are not part of it, they belong to `defaults` and to the call. `queryString` decides how `params` are written into the url (see [`QueryString.toQueryString`](#querystring-toquerystring)). `TFetcherLogger` is `Pick<ILogger, 'debug' | 'info'>`. `getWorker()` returns the global `fetch`.
 
 #### INativeFetchRequestOptions
 
@@ -498,10 +498,10 @@ A caller's `Content-Type`, in any case, replaces the default. Set `timeout` in `
 
 ---
 
-### `QueryStringUtility.toQueryString`
+### `QueryString.toQueryString`
 
 ```typescript
-QueryStringUtility.toQueryString(opts: { params: Record<string, unknown>; nullish?: 'empty' | 'skip'; nested?: 'drop' | 'json' }): string
+QueryString.toQueryString(opts: { params: Record<string, unknown>; nullish?: 'empty' | 'skip'; nested?: 'drop' | 'json' }): string
 ```
 
 Writes `params` as a query string without `node:querystring`, so it works in a browser. It matches `node:querystring` except for the empty values: an array repeats its key (`a=1&a=2`), `null`, `undefined` and an empty array leave the pair out (`nullish: 'empty'` writes `a=` for a `null` or `undefined` instead), an object gives an empty value, a space is `%20`.

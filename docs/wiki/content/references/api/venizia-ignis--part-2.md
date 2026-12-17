@@ -104,22 +104,22 @@ export declare class DomainHierarchyRoleManager extends BaseRoleManager implemen
 
 Source: `packages/core-server/src/components/auth/authorize/role-managers/domain-hierarchy.ts`
 
-## `DrizzleResultUtility`
+## `DrizzleResult`
 
 *class*
 
 Normalizes the result of a raw Drizzle `execute()` call across the postgres-js and node-postgres drivers.
 
 ```ts
-export declare class DrizzleResultUtility {
+export declare class DrizzleResult {
     /** Rows returned by `connector.execute(...)`. */
-    static readResultRows<TRow>(opts: {
+    static rows<TRow>(opts: {
         result: unknown;
     }): TRow[];
 }
 ```
 
-Source: `packages/core-server/src/utilities/drizzle-result.utility.ts`
+Source: `packages/core-server/src/components/auth/authorize/adapters/drizzle-result.ts`
 
 ## `EnvironmentKeys`
 

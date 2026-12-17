@@ -65,6 +65,8 @@ export interface IClassRename {
 const HELPERS = ['@venizia/ignis-helpers', '@venizia/ignis'];
 const TESTING = ['@venizia/dev-configs/testing'];
 const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
+/** `@venizia/ignis` is core-server; its components also sit on sub-paths such as `/mail` and `/static-asset`. */
+const CORE_SERVER = ['@venizia/ignis'];
 
 /** The members `Retry` has under new names: both old class names carry them. */
 const RETRY_MEMBERS = {
@@ -78,6 +80,28 @@ const RETRY_MEMBERS = {
 export class ClassRenameTable {
   static readonly ROWS: ReadonlyArray<IClassRename> = [
     { oldName: 'CredentialHelper', newName: 'CredentialUtility', packages: HELPERS },
+    // The core-server classes of the `utilities` folders, renamed by role. `@venizia/ignis` re-exports them.
+    { oldName: 'MailMimeUtility', newName: 'MailMime', packages: CORE_SERVER },
+    { oldName: 'MailTypeUtility', newName: 'MailGuard', packages: CORE_SERVER },
+    {
+      oldName: 'DrizzleResultUtility',
+      newName: 'DrizzleResult',
+      packages: CORE_SERVER,
+      members: { readResultRows: 'rows' },
+    },
+    {
+      oldName: 'StaticAssetCommitTokenUtility',
+      newName: 'StaticAssetCommitToken',
+      packages: CORE_SERVER,
+    },
+    { oldName: 'StaticAssetIngestUtility', newName: 'StaticAssetIngest', packages: CORE_SERVER },
+    {
+      oldName: 'StaticAssetObjectLinkUtility',
+      newName: 'StaticAssetObjectLink',
+      packages: CORE_SERVER,
+    },
+    { oldName: 'QueryStringUtility', newName: 'QueryString', packages: HELPERS },
+    { oldName: 'RedisUtility', newName: 'RedisConnection', packages: HELPERS },
     // RetryUtility first: `--reverse` takes the first row for `Retry`, and 0.5.0 exports RetryUtility, not RetryHelper.
     { oldName: 'RetryUtility', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
     { oldName: 'RetryHelper', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },

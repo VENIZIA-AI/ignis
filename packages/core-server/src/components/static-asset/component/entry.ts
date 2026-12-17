@@ -17,8 +17,8 @@ import type {
 } from '../common';
 import type { TMetaLinkCompatibleSchema } from '../models';
 import { StaticAssetUploadCommitService, StaticAssetUploadPolicyService } from '../services';
-import { StaticAssetKeyScopeUtility } from './key-scope.utility';
-import { StaticAssetObjectLinkUtility } from './object-link.utility';
+import { StaticAssetKeyScope } from '../objects/key-scope';
+import { StaticAssetObjectLink } from '../objects/object-link';
 import type { z } from '@hono/zod-openapi';
 
 /** One route after its toggle is read: whether it is registered, and what the application overrides. */
@@ -54,7 +54,7 @@ export interface IStaticAssetResolvedEntry<Schema extends TMetaLinkCompatibleSch
   extend?: { before?: TStaticAssetDefineExtraRoutes; after?: TStaticAssetDefineExtraRoutes };
 }
 
-export class StaticAssetEntryUtility {
+export class StaticAssetEntry {
   /** `staticAsset` and `static-asset` both become `StaticAssetController`; a name already ending in `Controller` keeps it. */
   private static deriveName(opts: { key: string }): string {
     const words = opts.key.split(/[^A-Za-z0-9]+/).filter((word) => {
@@ -88,7 +88,7 @@ export class StaticAssetEntryUtility {
   }): IStaticAssetResolvedEntry<Schema> {
     const { key, entry } = opts;
     const { helper, bucket, auth } = entry;
-    const name = entry.name ?? StaticAssetEntryUtility.deriveName({ key });
+    const name = entry.name ?? StaticAssetEntry.deriveName({ key });
     const { storageType } = helper;
 
     if (storageType !== StorageTypes.BUN_S3 && storageType !== StorageTypes.DISK) {
@@ -124,7 +124,7 @@ export class StaticAssetEntryUtility {
     }
 
     if (directUpload && directUpload.authorize === undefined) {
-      if (!StaticAssetEntryUtility.isGuarded({ auth })) {
+      if (!StaticAssetEntry.isGuarded({ auth })) {
         throw getError({
           message: `[${name}] directUpload needs authorize or auth | a route that hands out a write credential has no safe default for who may call it`,
         });
@@ -134,7 +134,7 @@ export class StaticAssetEntryUtility {
     const scope =
       entry.keyPrefix === undefined
         ? undefined
-        : StaticAssetKeyScopeUtility.normalizePrefix({
+        : StaticAssetKeyScope.normalizePrefix({
             keyPrefix: entry.keyPrefix,
             helper,
             scope: name,
@@ -145,7 +145,7 @@ export class StaticAssetEntryUtility {
       ? entry.serverUpload
       : undefined;
     const maxFolderDepth = entry.maxFolderDepth ?? BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH;
-    const basePath = StaticAssetObjectLinkUtility.normalizeBasePath({ basePath: entry.basePath });
+    const basePath = StaticAssetObjectLink.normalizeBasePath({ basePath: entry.basePath });
     const rawObjectPath = entry.rawObjectPath ?? false;
 
     const routes: IStaticAssetResolvedEntry<Schema>['routes'] = {};
@@ -196,7 +196,7 @@ export class StaticAssetEntryUtility {
       link:
         entry.link ??
         ((location) => {
-          return StaticAssetObjectLinkUtility.build({
+          return StaticAssetObjectLink.build({
             basePath,
             bucket: location.bucket,
             object: location.object,

@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * path for their old names (`mappings/core-server.ts`): every entry names a class method that exists, and the
  * old name is no longer exported from any entry the table lists.
  */
-const ROOT = join(__dirname, '../../../../..');
+const ROOT = join(__dirname, '../../../../../');
 const MAPPING_SOURCE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/core-server.ts',

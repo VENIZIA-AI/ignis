@@ -1,6 +1,6 @@
 import type { TValueOrPromise } from '@/common';
 import type { IRetryBackoffOptions, IRetryContext } from '@/modules/retry/common/types';
-import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
+import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import type { AxiosInstance, AxiosResponse } from 'axios';
 import type { TFetcherVariant } from '../../common';
 import type { TNullable } from '@/common/types';

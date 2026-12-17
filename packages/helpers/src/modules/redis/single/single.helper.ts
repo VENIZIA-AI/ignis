@@ -1,7 +1,7 @@
 import { ModuleUtility } from '@/utilities/module.utility';
 import type { Redis } from 'ioredis';
 import { AbstractRedisHelper } from '../abstract.helper';
-import { RedisDefaults } from './../common';
+import { RedisDefaults } from '../common';
 import type { IRedisSingleHelperOptions } from './types';
 
 /** Redis helper over one ioredis `Redis` client connected to a single node. */

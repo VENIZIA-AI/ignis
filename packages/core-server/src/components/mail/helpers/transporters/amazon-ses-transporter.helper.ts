@@ -11,8 +11,9 @@ import {
   type TAmazonSesConfig,
   type TAmazonSesModule,
 } from '../../common';
-import { MailAddressUtility, MailMimeUtility } from '../../utilities';
-import { MailAttachment } from '../../utilities/attachment';
+import { MailMessage } from '../../message/message';
+import { MailMime } from '../../message/mime';
+import { MailAttachment } from '../../message/attachment';
 
 /** Amazon SES transport over the HTTPS API (`@aws-sdk/client-sesv2`), sending each message as a raw MIME body. */
 export class AmazonSesTransportHelper extends BaseHelper implements IMailTransport {
@@ -35,23 +36,23 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
     try {
       logger.debug('Sending email with Amazon SES to: %s', message.to);
 
-      const rawMessage = await MailMimeUtility.buildRawMessage({ message });
+      const rawMessage = await MailMime.buildRawMessage({ message });
       const command = new this.sendEmailCommandConstructor({
         // `FromEmailAddress` carries the same RFC 5321/5322 mailbox syntax as the raw `From:`
         // header and is subject to the same 7-bit-ASCII requirement - encoding it separately
         // here (instead of passing `message.from` through untouched) is what keeps a non-ASCII
         // display name from reaching the SES API as raw UTF-8 bytes.
         FromEmailAddress: message.from
-          ? MailMimeUtility.formatAddressHeader({ value: message.from })
+          ? MailMime.formatAddressHeader({ value: message.from })
           : message.from,
         Destination: {
-          ToAddresses: MailAddressUtility.splitList({ value: message.to }),
-          CcAddresses: message.cc ? MailAddressUtility.splitList({ value: message.cc }) : undefined,
+          ToAddresses: MailMessage.splitAddresses({ value: message.to }),
+          CcAddresses: message.cc ? MailMessage.splitAddresses({ value: message.cc }) : undefined,
           BccAddresses: message.bcc
-            ? MailAddressUtility.splitList({ value: message.bcc })
+            ? MailMessage.splitAddresses({ value: message.bcc })
             : undefined,
         },
-        // No `ReplyToAddresses` here: `MailMimeUtility.buildRawMessage` already writes a single, RFC
+        // No `ReplyToAddresses` here: `MailMime.buildRawMessage` already writes a single, RFC
         // 2047-encoded `Reply-To` header into the raw content. Setting both sends the same
         // address through two channels SES treats independently - a client can end up showing a
         // reply-to derived from whichever one SES prioritizes, and the other becomes a silent,

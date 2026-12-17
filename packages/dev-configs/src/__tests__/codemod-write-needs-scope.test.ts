@@ -194,7 +194,7 @@ describe('devz codemod --write without a path', () => {
       const code = await run(['namespace-functions', '--write']);
 
       expect(code).toBe(0);
-      expect(read('src/a.ts')).toContain('MailTypeUtility.isTransport');
+      expect(read('src/a.ts')).toContain('MailGuard.isTransport');
     });
   });
 });

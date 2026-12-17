@@ -4,8 +4,8 @@ import {
   StaticAssetRouteKeys,
   type TStaticAssetRouteConfig,
   type TStaticAssetRouteKey,
-} from '../common';
-import type { IStaticAssetResolvedEntry, IStaticAssetResolvedRoute } from './entry.utility';
+} from '../../common';
+import type { IStaticAssetResolvedEntry, IStaticAssetResolvedRoute } from '../../component/entry';
 
 /** What a route is registered with: the application's overrides, and the auth it ends up with. */
 export type TStaticAssetRouteOverride = Omit<
@@ -14,7 +14,7 @@ export type TStaticAssetRouteOverride = Omit<
 > &
   Pick<IAuthRouteConfig, 'authenticate' | 'authorize'>;
 
-export class StaticAssetRouteOptionsUtility {
+export class StaticAssetRouteOptions {
   /** Multipart framing of one file (boundary, `Content-Disposition` with a file name, `Content-Type`), allowed on top of its `maxBytes` in the route's body limit. */
   static readonly ENVELOPE_BYTES_PER_FILE = 4 * 1024;
 
@@ -45,7 +45,7 @@ export class StaticAssetRouteOptionsUtility {
 
     const isPublicRead =
       auth?.isPublicRead === true &&
-      StaticAssetRouteOptionsUtility.PUBLIC_READ_ROUTES.has(key) &&
+      StaticAssetRouteOptions.PUBLIC_READ_ROUTES.has(key) &&
       authenticate == null &&
       authorize == null;
     const endpoint: TRouteAuthConfig = isPublicRead
@@ -93,8 +93,8 @@ export class StaticAssetRouteOptionsUtility {
 
     const limit = BodyLimits.route({
       maxSize:
-        maxFiles * (maxBytes + StaticAssetRouteOptionsUtility.ENVELOPE_BYTES_PER_FILE) +
-        StaticAssetRouteOptionsUtility.ENVELOPE_BYTES_BASE,
+        maxFiles * (maxBytes + StaticAssetRouteOptions.ENVELOPE_BYTES_PER_FILE) +
+        StaticAssetRouteOptions.ENVELOPE_BYTES_BASE,
     });
 
     if (!middleware) {

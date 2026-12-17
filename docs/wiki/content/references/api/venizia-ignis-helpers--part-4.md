@@ -9,6 +9,48 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `RedisDefaults`
+
+*class*
+
+Reconnect defaults of a Redis helper.
+
+```ts
+export declare class RedisDefaults {
+    /** The port of a data node when none is given. */
+    static readonly PORT = 6379;
+    /** Reconnect attempts before the helper gives up: `0` never reconnects, `RETRY_FOREVER` never stops. */
+    static readonly MAX_RETRY = 5;
+    static readonly RETRY_FOREVER = -1;
+    /** The wait before reconnect attempt N, computed by `Retry.delayOf`. */
+    static readonly RECONNECT_BACKOFF: {
+        strategy: "exponential";
+        initialDelayMs: number;
+        multiplier: number;
+        maxDelayMs: number;
+        jitter: "equal";
+    };
+}
+```
+
+Source: `packages/helpers/src/modules/redis/common/constants.ts`
+
+## `RedisHelperFactory`
+
+*class*
+
+Creates the Redis helper of one topology: `single`, `cluster` or `sentinel`. Each returns its concrete helper type.
+
+```ts
+export declare class RedisHelperFactory {
+    static single(opts: IRedisSingleHelperOptions): RedisSingleHelper;
+    static cluster(opts: IRedisClusterHelperOptions): RedisClusterHelper;
+    static sentinel(opts: IRedisSentinelHelperOptions): RedisSentinelHelper;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/factory/factory.ts`
+
 ## `RedisSentinelDefaults`
 
 *class*
@@ -66,30 +108,6 @@ export declare class RedisSingleHelper extends AbstractRedisHelper<Redis> {
 ```
 
 Source: `packages/helpers/src/modules/redis/single/single.helper.ts`
-
-## `RedisUtility`
-
-*class*
-
-Static helpers for working with ioredis clients.
-
-```ts
-export declare class RedisUtility {
-    /** Resolves once the client reaches `ready`; rejects on the first client error or when `timeoutMs` elapses. */
-    static waitForReady(opts: {
-        client: TRedisClient;
-        timeoutMs?: number;
-    }): Promise<void>;
-    /** Kicks off connection for clients still parked in `wait` - duplicated clients inherit `lazyConnect` from their parent and never dial on their own. */
-    static ensureConnecting(opts: {
-        clients: TRedisClient[];
-        logger?: ILogger;
-        scope: string;
-    }): void;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/utility/utility.ts`
 
 ## `RequestUtility`
 
@@ -1097,7 +1115,7 @@ export declare class UrlGuard {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/guard.ts`
+Source: `packages/helpers/src/modules/network/url/safety/guard.ts`
 
 ## `UrlSafetyRefusals`
 
@@ -1118,7 +1136,7 @@ export declare class UrlSafetyRefusals {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/errors.ts`
 
 ## `VaultAuthMethods`
 

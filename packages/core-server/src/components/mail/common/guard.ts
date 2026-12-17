@@ -1,11 +1,11 @@
-import type { IMailTransport, TMailOptions } from '../common';
+import type { IMailTransport, TMailOptions } from './types';
 
 /**
  * Type guards for the mail component. Each takes its value as a positional parameter, not an options
  * object (V-C-02): a type predicate narrows its own parameter, so `{ value }` could not narrow the
  * caller's variable.
  */
-export class MailTypeUtility {
+export class MailGuard {
   /** Whether `value` is a transport: `send` and `verify` are functions, and `close` is a function or absent. */
   static isTransport(value: unknown): value is IMailTransport {
     if (!value || typeof value !== 'object') {

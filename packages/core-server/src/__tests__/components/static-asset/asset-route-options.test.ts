@@ -1,4 +1,4 @@
-import { StaticAssetRouteOptionsUtility } from '@/components/static-asset/utilities/route-options.utility';
+import { StaticAssetRouteOptions } from '@/components/static-asset/controller/routes/options';
 import { BodyLimits } from '@venizia/ignis-kernel';
 import { Hono } from 'hono';
 import type { MiddlewareHandler } from 'hono';
@@ -12,12 +12,12 @@ import { describe, expect, test } from 'bun:test';
 const MAX_BYTES = 100;
 const MAX_FILES = 2;
 const CEILING =
-  MAX_FILES * (MAX_BYTES + StaticAssetRouteOptionsUtility.ENVELOPE_BYTES_PER_FILE) +
-  StaticAssetRouteOptionsUtility.ENVELOPE_BYTES_BASE;
+  MAX_FILES * (MAX_BYTES + StaticAssetRouteOptions.ENVELOPE_BYTES_PER_FILE) +
+  StaticAssetRouteOptions.ENVELOPE_BYTES_BASE;
 
 const buildApp = () => {
   const app = new Hono();
-  const middleware = StaticAssetRouteOptionsUtility.appendBodyLimit({
+  const middleware = StaticAssetRouteOptions.appendBodyLimit({
     middleware: undefined,
     maxBytes: MAX_BYTES,
     maxFiles: MAX_FILES,
@@ -54,9 +54,9 @@ const postChunked = (app: Hono, length: number) => {
   } satisfies RequestInit & { duplex: 'half' });
 };
 
-describe('StaticAssetRouteOptionsUtility.appendBodyLimit', () => {
+describe('StaticAssetRouteOptions.appendBodyLimit', () => {
   test('adds the route limit alone', () => {
-    const middleware = StaticAssetRouteOptionsUtility.appendBodyLimit({
+    const middleware = StaticAssetRouteOptions.appendBodyLimit({
       middleware: undefined,
       maxBytes: MAX_BYTES,
       maxFiles: MAX_FILES,
@@ -70,7 +70,7 @@ describe('StaticAssetRouteOptionsUtility.appendBodyLimit', () => {
       return next();
     };
 
-    const list = StaticAssetRouteOptionsUtility.appendBodyLimit({
+    const list = StaticAssetRouteOptions.appendBodyLimit({
       middleware: [own],
       maxBytes: MAX_BYTES,
       maxFiles: MAX_FILES,
@@ -95,7 +95,7 @@ describe('StaticAssetRouteOptionsUtility.appendBodyLimit', () => {
   });
 
   test('the ceiling is above the default limit when maxBytes is large', () => {
-    const large = StaticAssetRouteOptionsUtility.appendBodyLimit({
+    const large = StaticAssetRouteOptions.appendBodyLimit({
       middleware: undefined,
       maxBytes: 20 * 1024 * 1024,
       maxFiles: 10,

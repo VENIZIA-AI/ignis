@@ -2,7 +2,7 @@ import { HTTP } from '@/common/constants/http';
 import type { TJsonValue } from '@/common/types';
 import { getError } from '@/modules/error';
 import type { ApplicationError, TResponsedError } from '@/modules/error';
-import type { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
+import type { UrlFetchError } from '@/modules/network/url/safety/common/errors';
 import { Parser } from '@/modules/parser';
 import { BodyLimit } from './body-limit';
 import type { TNullable } from '@/common/types';

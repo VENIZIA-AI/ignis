@@ -99,9 +99,9 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis--part-2#domainhierarchyrolemanager)
 
-## `DrizzleResultUtility`
+## `DrizzleResult`
 
-*class* - [Declaration](/references/api/venizia-ignis--part-2#drizzleresultutility)
+*class* - [Declaration](/references/api/venizia-ignis--part-2#drizzleresult)
 
 ## `EnvironmentKeys`
 
@@ -1094,10 +1094,10 @@ The declarations are on 4 pages; each export below links to its own.
 - `provide` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `put` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `QueryOperators` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `QueryString` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNestedModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNullishModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringSeparators` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `QueryStringUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueueStatuses` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ReadableCrudController` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ReadableRepository` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
@@ -1109,13 +1109,13 @@ The declarations are on 4 pages; each export below links to its own.
 - `REDIS_HELPER_BRAND` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisClusterHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisConcurrency` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
+- `RedisConnection` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisDefaults` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisHelperFactory` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisSentinelDefaults` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisSentinelHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisSentinelRoles` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RedisSingleHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
-- `RedisUtility` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `RelationalEntityUtility` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `RelationBuilderRegistry` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `RelationDeclarations` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)

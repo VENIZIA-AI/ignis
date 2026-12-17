@@ -8,7 +8,7 @@ const PROCESS_PATTERN = GLOBAL_PATTERNS.find((g) => {
 })!;
 
 const FIXTURES = join(__dirname, 'fixtures');
-const REPOSITORY_ROOT = join(__dirname, '../../../../../..');
+const REPOSITORY_ROOT = join(__dirname, '../../../../../../');
 
 describe('PurityProbe.probeEntry', () => {
   test('passes an entry with no node builtin and no node global', async () => {

@@ -16,7 +16,7 @@ import {
   MailgunTransportHelper,
   NodemailerTransportHelper,
 } from '../helpers';
-import { MailTypeUtility } from '../utilities';
+import { MailGuard } from '../common/guard';
 
 /** Builds the transport for the given mail options; throws on an unsupported provider. */
 export type TGetMailTransportFn = (options: TMailOptions) => IMailTransport;
@@ -114,7 +114,7 @@ export class MailTransportProvider extends BaseProvider<TGetMailTransportFn> {
       });
     }
 
-    if (!MailTypeUtility.isTransport(options.config)) {
+    if (!MailGuard.isTransport(options.config)) {
       const config: unknown = options.config;
       const missingMethods = ['send', 'verify'].filter((method) => {
         return !Parser.isRecord(config) || typeof config[method] !== 'function';

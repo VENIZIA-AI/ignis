@@ -65,7 +65,7 @@ export declare class UrlBuilder {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`
+Source: `packages/helpers/src/modules/network/url/url-builder.ts`
 
 ## `UrlFetchError`
 
@@ -103,7 +103,7 @@ export declare class UrlFetchError<R = Response> extends ApplicationError {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/errors.ts`
 
 ## `UrlPolicy`
 
@@ -217,7 +217,7 @@ export declare class UrlPolicy {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/policy.ts`
+Source: `packages/helpers/src/modules/network/url/safety/policy.ts`
 
 ## `UrlSafetyDefaults`
 
@@ -235,7 +235,7 @@ export declare class UrlSafetyDefaults {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/constants.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/constants.ts`
 
 ## `UrlSafetyErrors`
 
@@ -267,7 +267,7 @@ export declare const UrlSafetyErrors: {
 };
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/errors.ts`
 
 ## `UrlSchemes`
 
@@ -282,7 +282,7 @@ export declare class UrlSchemes {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/constants.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/constants.ts`
 
 ## `UUID_PATTERN`
 

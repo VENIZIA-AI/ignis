@@ -9,7 +9,7 @@ import { ResolverUtility } from '@venizia/ignis-helpers/common';
 import type { TMetaLink, TMetaLinkCompatibleSchema } from '../models';
 import type { TMetaLinkConfig, TStaticAssetStorageType, TStaticAssetUploadLabels } from '../common';
 
-export class StaticAssetMetaLinkUtility {
+export class StaticAssetMetaLink {
   /** What a stat says about one stored object: the columns a refresh rewrites and a new row starts from. */
   private static buildStoredObjectFacts(opts: {
     helper: IStorageHelper;
@@ -74,7 +74,7 @@ export class StaticAssetMetaLinkUtility {
       data: {
         bucketName: uploadResult.bucket.name,
         objectName: uploadResult.object.key,
-        ...StaticAssetMetaLinkUtility.buildStoredObjectFacts({
+        ...StaticAssetMetaLink.buildStoredObjectFacts({
           helper,
           object: uploadResult.object,
           link: uploadResult.link,
@@ -109,7 +109,7 @@ export class StaticAssetMetaLinkUtility {
     const { metaLink, helper, bucket, object, link, fileStat } = opts;
 
     const repository = await ResolverUtility.resolveValueAsync({ value: metaLink.repository });
-    const { mimetype, size, etag, isSynced } = StaticAssetMetaLinkUtility.buildStoredObjectFacts({
+    const { mimetype, size, etag, isSynced } = StaticAssetMetaLink.buildStoredObjectFacts({
       helper,
       object,
       link,

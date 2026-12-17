@@ -607,13 +607,17 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisconcurrency)
 
+## `RedisConnection`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisconnection)
+
 ## `RedisDefaults`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisdefaults)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisdefaults)
 
 ## `RedisHelperFactory`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redishelperfactory)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redishelperfactory)
 
 ## `RedisSentinelDefaults`
 
@@ -630,10 +634,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `RedisSingleHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redissinglehelper)
-
-## `RedisUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisutility)
 
 ## `RequestUtility`
 
@@ -1049,10 +1049,10 @@ The declarations are on 4 pages; each export below links to its own.
 - `OpaqueUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `Parser` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `PerformanceUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `QueryString` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNestedModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNullishModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringSeparators` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `QueryStringUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `REDACTED` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `RedactUtility` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `RequestIdGenerator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

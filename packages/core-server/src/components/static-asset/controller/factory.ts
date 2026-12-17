@@ -5,7 +5,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import type { TStaticAssetEntry } from '../common';
 import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
 import type { StaticAssetUploadCommitService, StaticAssetUploadPolicyService } from '../services';
-import { StaticAssetEntryUtility } from '../utilities/entry.utility';
+import { StaticAssetEntry } from '../component/entry';
 import { StaticAssetRouteTable } from './routes/table';
 
 /** Input of `StaticAssetControllerFactory.build`: one entry of `TStaticAssetComponentOptions` and its key. */
@@ -28,7 +28,7 @@ export class StaticAssetControllerFactory {
     opts: IStaticAssetControllerOptions<Schema>,
   ) {
     const { policyService, commitService } = opts;
-    const { directUpload, ...resolved } = StaticAssetEntryUtility.resolve({
+    const { directUpload, ...resolved } = StaticAssetEntry.resolve({
       key: opts.key,
       entry: opts.entry,
     });

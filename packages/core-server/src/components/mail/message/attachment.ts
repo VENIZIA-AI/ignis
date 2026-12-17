@@ -5,7 +5,6 @@ import { ContentTypeTable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { MailErrors, type IMailAttachment } from '../common';
-import { StreamUtility } from '@/utilities/stream.utility';
 
 const logger = LoggerFactory.getLogger(['MailAttachments']);
 
@@ -16,6 +15,11 @@ const OPEN_FLAGS = constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants
 // One reason for missing, directory, unreadable and escaping paths: no existence oracle.
 const PATH_OUTSIDE_REASON =
   'attachment.path must name a readable file inside attachmentRoot | pass the bytes as content instead';
+
+/** A non-null object with `Symbol.asyncIterator`. A type guard, so it keeps its positional `value`. */
+const isAsyncIterable = (value: unknown): value is AsyncIterable<unknown> => {
+  return typeof value === 'object' && value !== null && Symbol.asyncIterator in value;
+};
 
 type TAttachmentStream = AsyncIterable<Uint8Array | string>;
 
@@ -196,7 +200,7 @@ export class MailAttachment {
         return toBuffer(content);
       }
 
-      if (!StreamUtility.isAsyncIterable(content)) {
+      if (!isAsyncIterable(content)) {
         throw getError({
           error: MailErrors.INVALID_CONFIGURATION,
           message:

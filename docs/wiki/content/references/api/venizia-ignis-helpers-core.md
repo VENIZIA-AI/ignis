@@ -395,6 +395,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#projectrootregistry)
 
+## `QueryString`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#querystring)
+
 ## `QueryStringNestedModes`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#querystringnestedmodes)
@@ -406,10 +410,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `QueryStringSeparators`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#querystringseparators)
-
-## `QueryStringUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#querystringutility)
 
 ## `RequestBodyErrors`
 

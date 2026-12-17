@@ -298,7 +298,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'waitForRedisReady',
-    className: 'RedisUtility',
+    className: 'RedisConnection',
     method: 'waitForReady',
     params: [],
     keepsOptions: true,
@@ -306,13 +306,13 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'ensureRedisClientsConnecting',
-    className: 'RedisUtility',
+    className: 'RedisConnection',
     method: 'ensureConnecting',
     params: [],
     keepsOptions: true,
   },
 
-  // modules/network/utilities
+  // modules/network/url
   {
     modules: [ROOT, CORE],
     oldName: 'isUrlRefusedError',
@@ -324,7 +324,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT, CORE],
     oldName: 'toQueryString',
-    className: 'QueryStringUtility',
+    className: 'QueryString',
     method: 'toQueryString',
     params: [],
     keepsOptions: true,

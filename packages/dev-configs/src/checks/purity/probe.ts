@@ -192,7 +192,7 @@ const findBuiltinSpecifiers = (metafile: IMetafile): string[] => {
  * literally there reports a leak the bundle does not have.
  */
 const isRelativeSpecifier = (specifier: string): boolean => {
-  return specifier.startsWith('./') || specifier.startsWith('../');
+  return specifier.startsWith('./') || specifier.startsWith('..');
 };
 
 const findUnresolvedExternalSpecifiers = (opts: {

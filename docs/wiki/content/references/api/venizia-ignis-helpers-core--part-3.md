@@ -354,63 +354,14 @@ export declare class ProjectRootRegistry {
 
 Source: `packages/helpers/src/registries/project-root.registry.ts`
 
-## `QueryStringNestedModes`
-
-*class*
-
-What `IQueryStringOptions.nested` does with an object or an array value.
-
-```ts
-export declare class QueryStringNestedModes {
-    static readonly DROP = "drop";
-    static readonly JSON = "json";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
-
-## `QueryStringNullishModes`
-
-*class*
-
-What `IQueryStringOptions.nullish` does with a nullish value.
-
-```ts
-export declare class QueryStringNullishModes {
-    static readonly EMPTY = "empty";
-    static readonly SKIP = "skip";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
-
-## `QueryStringSeparators`
-
-*class*
-
-The punctuation of a query string, named so a reader sees the role rather than the character.
-
-```ts
-export declare class QueryStringSeparators {
-    /** Between the path and the first pair. */
-    static readonly START = "?";
-    /** Between two pairs. */
-    static readonly PAIR = "&";
-    /** Between a name and its value. */
-    static readonly ASSIGN = "=";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
-
-## `QueryStringUtility`
+## `QueryString`
 
 *class*
 
 Builds a query string without a node builtin, so the network layer stays browser-safe.
 
 ```ts
-export declare class QueryStringUtility {
+export declare class QueryString {
     /**
      * `node:querystring`'s `stringify`, written out so nothing on the HTTP path carries a node builtin -
      * that one import is what kept the whole network layer out of a browser bundle.
@@ -432,7 +383,56 @@ export declare class QueryStringUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.ts`
+
+## `QueryStringNestedModes`
+
+*class*
+
+What `IQueryStringOptions.nested` does with an object or an array value.
+
+```ts
+export declare class QueryStringNestedModes {
+    static readonly DROP = "drop";
+    static readonly JSON = "json";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
+
+## `QueryStringNullishModes`
+
+*class*
+
+What `IQueryStringOptions.nullish` does with a nullish value.
+
+```ts
+export declare class QueryStringNullishModes {
+    static readonly EMPTY = "empty";
+    static readonly SKIP = "skip";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
+
+## `QueryStringSeparators`
+
+*class*
+
+The punctuation of a query string, named so a reader sees the role rather than the character.
+
+```ts
+export declare class QueryStringSeparators {
+    /** Between the path and the first pair. */
+    static readonly START = "?";
+    /** Between two pairs. */
+    static readonly PAIR = "&";
+    /** Between a name and its value. */
+    static readonly ASSIGN = "=";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.ts`
 
 ## `RequestBodyErrors`
 
@@ -950,7 +950,7 @@ One of `QueryStringNestedModes`.
 export type TQueryStringNestedMode = TConstValue<typeof QueryStringNestedModes>;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
 
 ## `TQueryStringNullishMode`
 
@@ -962,7 +962,7 @@ One of `QueryStringNullishModes`.
 export type TQueryStringNullishMode = TConstValue<typeof QueryStringNullishModes>;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
 
 ## `TreeBuilder`
 
@@ -1065,7 +1065,7 @@ An origin written the way `new URL(origin).origin` writes it: scheme, host and a
 export type TTrustedOrigin = `${TConstValue<typeof UrlSchemes>}//${string}`;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/types.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/types.ts`
 
 ## `TUidCaseForm`
 

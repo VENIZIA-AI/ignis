@@ -8,7 +8,6 @@ import { Hono } from 'hono';
 import { cloneRawRequest } from 'hono/request';
 import { BodyLimits, type TRouteContext } from '@venizia/ignis-kernel';
 import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
-import { StreamUtility } from '@/utilities/stream.utility';
 import type { AbstractGrpcController } from './abstract';
 import { GrpcErrors } from './errors';
 import { GrpcTimeoutGuard } from './timeout.guard';
@@ -24,6 +23,11 @@ import type {
   IRpcRegistration,
   TRpcMiddleware,
 } from './common/types';
+
+/** A non-null object with `Symbol.asyncIterator`. A type guard, so it keeps its positional `value`. */
+const isAsyncIterable = (value: unknown): value is AsyncIterable<unknown> => {
+  return typeof value === 'object' && value !== null && Symbol.asyncIterator in value;
+};
 
 const CONNECT_RPC_MODULES = ['@connectrpc/connect'];
 const CONNECT_RPC_PROTOCOL_MODULE = '@connectrpc/connect/protocol';
@@ -169,7 +173,7 @@ export class GrpcRequestAdapter<
         rpc,
       });
 
-      if (!StreamUtility.isAsyncIterable(messages)) {
+      if (!isAsyncIterable(messages)) {
         throw getError({
           message: `[GrpcRequestAdapter] RPC "${name}" streams its answer: the handler must return an async iterable, such as an async generator`,
         });
@@ -200,7 +204,7 @@ export class GrpcRequestAdapter<
     const isStreamed =
       method === GRPC.Methods.CLIENT_STREAMING || method === GRPC.Methods.BIDI_STREAMING;
 
-    if (!isStreamed || !StreamUtility.isAsyncIterable(request)) {
+    if (!isStreamed || !isAsyncIterable(request)) {
       return request;
     }
 

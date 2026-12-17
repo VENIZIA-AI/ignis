@@ -8,8 +8,8 @@ import type {
   TNodemailerConfig,
   TNodemailerModule,
 } from '../../common';
-import { MailAttachment } from '../../utilities/attachment';
-import { MailBodyUtility } from '../../utilities/body.utility';
+import { MailAttachment } from '../../message/attachment';
+import { MailMessage } from '../../message/message';
 
 /** SMTP transport on `nodemailer`, with its file and URL access switched off. */
 export class NodemailerTransportHelper extends BaseHelper implements IMailTransport {
@@ -37,7 +37,7 @@ export class NodemailerTransportHelper extends BaseHelper implements IMailTransp
 
   async send(message: IMailMessage): Promise<IMailSendResult> {
     try {
-      MailBodyUtility.assertIsText({ message });
+      MailMessage.assertText({ message });
 
       // No root: MailService resolved paths already; one that reaches here is refused, not read.
       let attachments: Awaited<ReturnType<typeof MailAttachment.resolve>> | undefined;

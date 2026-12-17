@@ -22,6 +22,9 @@ const VALUE_MODULES = ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core'];
 /** `@venizia/ignis` re-exports the helpers as types only. */
 const MODULES = [...VALUE_MODULES, '@venizia/ignis'];
 
+/** Core-server's mail component, whole package or its sub-path. */
+const MAIL_MODULES = ['@venizia/ignis', '@venizia/ignis/mail'];
+
 export class MemberMoveTable {
   static readonly VALUE_MODULES: ReadonlyArray<string> = VALUE_MODULES;
 
@@ -50,6 +53,10 @@ export class MemberMoveTable {
     { className: 'RetryHelper', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'RetryUtility', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'Retry', modules: MODULES, members: ['runWithTimeout'] },
+    // `MailMessage` holds what these three classes had; their members have new names, so every use is listed.
+    { className: 'MailAddressUtility', modules: MAIL_MODULES, members: ['splitList'] },
+    { className: 'MailHeaderUtility', modules: MAIL_MODULES, members: ['assert', 'assertValue'] },
+    { className: 'MailBodyUtility', modules: MAIL_MODULES, members: ['assertIsText'] },
     {
       className: 'ModelUtility',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],

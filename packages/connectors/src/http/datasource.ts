@@ -6,7 +6,7 @@ import {
   HttpHeaders,
   HttpResponseReader,
   NativeFetcher,
-  QueryStringUtility,
+  QueryString,
   UrlBuilder,
   UrlFetchError,
   Parser,
@@ -136,7 +136,7 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
         }));
 
     try {
-      return QueryStringUtility.toQueryString({
+      return QueryString.toQueryString({
         params: { [key]: value },
         nullish: 'skip',
         nested: isJson ? 'json' : 'drop',

@@ -393,7 +393,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
       );
     this.logger
       .for(scope)
-      .info('LogPath: %s', read(EnvironmentKeys.APP_ENV_LOGGER_FOLDER_PATH, './'));
+      .info('LogPath: %s', read(EnvironmentKeys.APP_ENV_LOGGER_FOLDER_PATH, '.'));
     this.logger.for(scope).info(divider);
   }
 
