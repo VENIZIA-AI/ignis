@@ -20,6 +20,7 @@ dist/
 /release/
 build/
 !/scripts/build/
+!/.agents/rules/build/
 app_data/
 *.tsbuildinfo
 .lock-wscript
