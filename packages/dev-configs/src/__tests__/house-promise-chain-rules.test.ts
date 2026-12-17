@@ -1,11 +1,15 @@
 import { describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { Linter } from 'eslint';
 import ts from 'typescript';
+import tseslint from 'typescript-eslint';
 import {
   NoAwaitPromiseChainRule,
   NoInlineAwaitRule,
   NoReturnAwaitRule,
   NoSilentCatchRule,
+  NoUselessAsyncRule,
+  PreferPromiseAllRule,
+  PreferPromiseTailRule,
   houseConfigs,
   houseEslintPlugin,
   reactHouseConfigs,
@@ -496,5 +500,232 @@ describe('@venizia/no-silent-catch', () => {
 
     expect(findings({ code, ruleId: SILENT, configs: houseConfigs })).toHaveLength(1);
     expect(findings({ code, ruleId: SILENT, configs: reactHouseConfigs })).toHaveLength(1);
+  });
+});
+
+const TS_PARSER: Linter.Config = {
+  files: ['**/*.ts'],
+  languageOptions: { parser: tseslint.parser },
+};
+
+/** One rule of the Promise style set, at error with nothing else on: what its own fixer does. */
+const alone = (opts: { name: string; options?: unknown }): Linter.Config[] => {
+  return [
+    TS_PARSER,
+    {
+      files: ['**/*.ts'],
+      plugins: { '@venizia': houseEslintPlugin },
+      rules: { [opts.name]: opts.options === undefined ? 'error' : ['error', opts.options] },
+    },
+  ];
+};
+
+const styleFindings = (opts: {
+  code: string;
+  name: string;
+  options?: unknown;
+  filename?: string;
+}) => {
+  const { code, name, options, filename = 'src/subject.ts' } = opts;
+
+  return new Linter().verify(code, alone({ name, options }), { filename });
+};
+
+const styleFix = (opts: { code: string; name: string }) => {
+  return new Linter().verifyAndFix(opts.code, alone({ name: opts.name }), {
+    filename: 'src/subject.ts',
+  }).output;
+};
+
+describe('@venizia/no-useless-async', () => {
+  const NAME = NoUselessAsyncRule.NAME;
+
+  const count = (code: string, options?: unknown) => {
+    return styleFindings({ code, name: NAME, options }).length;
+  };
+
+  test('reports an async function, arrow and method with no await', () => {
+    expect(count('async function f() { return 1; }')).toBe(1);
+    expect(count('const f = async () => 1;')).toBe(1);
+    expect(count('class A { async run() { return 1; } }')).toBe(1);
+    expect(count('const o = { async run() { return 1; } };')).toBe(1);
+  });
+
+  test('leaves a function that awaits, a for await and an async generator alone', () => {
+    expect(count('async function f() { await g(); }')).toBe(0);
+    expect(count('async function f() { for await (const x of g()) { use(x); } }')).toBe(0);
+    expect(count('async function* f() { yield 1; }')).toBe(0);
+  });
+
+  test('an await in a nested function is not the outer function awaiting', () => {
+    expect(count('async function f() { const g = async () => { await h(); }; return g; }')).toBe(1);
+  });
+
+  test('allows a member of a class that extends or implements, and flags it when the option is off', () => {
+    const code = 'class B extends A { async run() { return 1; } }';
+    const implementing = 'class C implements I { async run(): Promise<number> { return 1; } }';
+
+    expect(count(code)).toBe(0);
+    expect(count(implementing)).toBe(0);
+    expect(count(code, { allowOverridingPromise: false })).toBe(1);
+    expect(count(implementing, { allowOverridingPromise: false })).toBe(1);
+  });
+
+  test('has no fixer: the text stays as written', () => {
+    const code = 'async function f() { return 1; }';
+
+    expect(styleFix({ code, name: NAME })).toBe(code);
+  });
+
+  test('prefer-promise-all is off in a test file too: setup steps keep their order', () => {
+    const code = 'async function f() { const a = await g(); const b = await h(); return [a, b]; }';
+    const messages = new Linter().verify(code, [...houseConfigs, TS_PARSER], {
+      filename: 'src/__tests__/subject.test.ts',
+    });
+
+    expect(
+      messages.filter((message) => {
+        return message.ruleId === PreferPromiseAllRule.NAME;
+      }),
+    ).toHaveLength(0);
+  });
+
+  test('is off in a test file, where a stub mirrors the signature of what it replaces', () => {
+    const messages = new Linter()
+      .verify('const f = async () => 1;', [...houseConfigs, TS_PARSER], {
+        filename: 'src/__tests__/subject.test.ts',
+      })
+      .filter((message) => {
+        return message.ruleId === NAME;
+      });
+
+    expect(messages).toHaveLength(0);
+  });
+
+  test('is on in both house arrays, in a source file', () => {
+    const code = 'const f = async () => 1;';
+
+    const on = (configs: Linter.Config[]) => {
+      return new Linter()
+        .verify(code, [TS_PARSER, ...configs], { filename: 'src/subject.ts' })
+        .filter((message) => {
+          return message.ruleId === NAME;
+        });
+    };
+
+    expect(on(houseConfigs)).toHaveLength(1);
+    expect(on(reactHouseConfigs)).toHaveLength(1);
+  });
+});
+
+describe('@venizia/prefer-promise-tail', () => {
+  const NAME = PreferPromiseTailRule.NAME;
+
+  const count = (code: string) => {
+    return styleFindings({ code, name: NAME }).length;
+  };
+
+  test('reports a function whose only await is its tail', () => {
+    expect(count('async function f() { const r = await g(); return h(r); }')).toBe(1);
+    expect(count('const f = async () => { const { a } = await g(); return a; };')).toBe(1);
+    expect(count('class A { async run() { log(); const r = await g(); return h(r); } }')).toBe(1);
+  });
+
+  test('leaves two awaits, a try, a loop, a missing return and a later step alone', () => {
+    expect(
+      count('async function f() { const a = await g(); const b = await h(); return a + b; }'),
+    ).toBe(0);
+    expect(
+      count('async function f() { try { const r = await g(); return r; } catch { return 0; } }'),
+    ).toBe(0);
+    expect(
+      count(
+        'async function f() { for (const x of xs) { const r = await g(x); use(r); } return 1; }',
+      ),
+    ).toBe(0);
+    expect(count('async function f() { const r = await g(); use(r); }')).toBe(0);
+    expect(count('async function f() { const r = await g(); use(r); return r; }')).toBe(0);
+  });
+
+  test('fixes a function that starts with the await: the promise is returned and async goes', () => {
+    expect(
+      styleFix({
+        name: NAME,
+        code: 'async function f() {\n  const r = await g();\n  return h(r);\n}',
+      }),
+    ).toBe('function f() {\n  return g().then((r) => {\n    return h(r);\n  });\n}');
+    expect(
+      styleFix({
+        name: NAME,
+        code: 'class A {\n  async run() {\n    const r = await g();\n    return h(r);\n  }\n}',
+      }),
+    ).toBe(
+      'class A {\n  run() {\n    return g().then((r) => {\n      return h(r);\n    });\n  }\n}',
+    );
+  });
+
+  test('returns the call itself when the result goes straight out', () => {
+    expect(
+      styleFix({
+        name: NAME,
+        code: 'const f = async () => {\n  const r = await g();\n  return r;\n};',
+      }),
+    ).toBe('const f = () => {\n  return g();\n};');
+  });
+
+  test('reports but does not fix when a step comes first, a comment sits between or the operand is not a call', () => {
+    const before = 'async function f() {\n  log();\n  const r = await g();\n  return h(r);\n}';
+    const comment = 'async function f() {\n  const r = await g(); // why\n  return h(r);\n}';
+    const operand = 'async function f() {\n  const r = await (a || b);\n  return h(r);\n}';
+
+    for (const code of [before, comment, operand]) {
+      expect(count(code)).toBe(1);
+      expect(styleFix({ name: NAME, code })).toBe(code);
+    }
+  });
+});
+
+describe('@venizia/prefer-promise-all', () => {
+  const NAME = PreferPromiseAllRule.NAME;
+
+  const count = (code: string) => {
+    return styleFindings({ code, name: NAME }).length;
+  };
+
+  test('reports two awaited declarations in a row that do not use each other', () => {
+    expect(
+      count('async function f() { const a = await g(); const b = await h(); return [a, b]; }'),
+    ).toBe(1);
+    expect(
+      count(
+        'async function f() { const { a } = await g(); const [b] = await h(); return [a, b]; }',
+      ),
+    ).toBe(1);
+  });
+
+  test('leaves a dependency, a gap between the two and a plain statement alone', () => {
+    expect(
+      count('async function f() { const a = await g(); const b = await h(a); return b; }'),
+    ).toBe(0);
+    expect(
+      count('async function f() { const { a } = await g(); const b = await h(a.id); return b; }'),
+    ).toBe(0);
+    expect(
+      count(
+        'async function f() { const a = await g(); log(); const b = await h(); return [a, b]; }',
+      ),
+    ).toBe(0);
+    expect(count('async function f() { const a = await g(); const b = h(); return [a, b]; }')).toBe(
+      0,
+    );
+    expect(
+      count('async function f() { const [a, b] = await Promise.all([g(), h()]); return [a, b]; }'),
+    ).toBe(0);
+  });
+
+  test('has no fixer: the order of two calls with effects is not ours to change', () => {
+    const code = 'async function f() { const a = await g(); const b = await h(); return [a, b]; }';
+
+    expect(styleFix({ name: NAME, code })).toBe(code);
   });
 });

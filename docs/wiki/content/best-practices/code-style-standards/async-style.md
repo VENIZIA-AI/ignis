@@ -133,9 +133,19 @@ ESLint `no-empty` is different: it reports only an empty block, lets a block wit
 
 The fix of the chain rule keeps behaviour, so `.catch(() => null)` becomes `catch { x = null; }`, and this rule then reports it. That is on purpose: you decide what to log.
 
+## Promise style
+
+Plain Promise style is the default. Use `async` and `await` only when the function has two or more dependent steps, a `try`, `catch` or `finally` around an `await`, or a loop that must run in order. Three rules back this:
+
+- `@venizia/no-useless-async`: an async function with no `await` drops `async`. It reports and never fixes, because dropping `async` is only safe when the function already returns a promise and cannot throw before it. A class member that extends or implements another member is left alone (the option `allowOverridingPromise`, default `true`): it keeps the rejection semantics of the signature it fills in. Test files are exempt, since a stub mirrors the signature of what it replaces.
+- `@venizia/prefer-promise-tail`: a function whose only `await` is its last step, `const user = await load(); return format(user);`, returns `load().then((user) => { return format(user); })`. It is fixed only when the `await` is the first statement.
+- `@venizia/prefer-promise-all`: two awaited declarations in a row that do not use each other start together with `Promise.all`. It reports and never fixes, and it is off in test files, where setup steps keep their order.
+
+For a timeout use `Execution.withTimeout`, and to run many calls with a cap use `Execution.withLimit`, not a hand-written race or limiter.
+
 ## Hooks
 
-- Never pass an async function to a `use...` call. Pass a sync callback and handle the promise inside it with `.then`, `.catch` and `.finally`.
+- Never use `async` or `await` inside a `use...` call: not as the callback, and not in an `async function` declared inside it and called there. Use a sync callback and handle the promise inside it with `.then`, `.catch` and `.finally`.
 - An effect callback (`useEffect`, `useLayoutEffect`, `useInsertionEffect`) returns nothing on every path, or a cleanup function on every path. An early exit returns a no-op cleanup when another path returns a real one.
 - A hook method returns its promise only when a caller waits on it. Otherwise it just calls. No lint rule checks this one.
 
@@ -165,7 +175,7 @@ import { houseConfigs } from '@venizia/dev-configs/linters';
 export default houseConfigs;
 ```
 
-A project that adds its own entries spreads the array: `[...houseConfigs, { ... }]`. A React project uses `reactHouseConfigs` the same way: it carries the five async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
+A project that adds its own entries spreads the array: `[...houseConfigs, { ... }]`. A React project uses `reactHouseConfigs` the same way: it carries the eight async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
 
 To fix an existing codebase, run the codemod. It applies the safe fixes of `no-inline-await`, `no-return-await`, `no-await-new-chain` and `no-await-promise-chain`, and lists the rest with file, line and rule, including every silent catch, which it never fixes:
 
@@ -173,5 +183,7 @@ To fix an existing codebase, run the codemod. It applies the safe fixes of `no-i
 bun run devz codemod async-style packages/my-package          # dry run
 bun run devz codemod async-style packages/my-package --write  # commit your work first; --write needs a path, or --all for the whole tree
 ```
+
+Add `--tail` to also apply `@venizia/prefer-promise-tail`. It is off by default because it rewrites the function and drops its `async`.
 
 The ESLint setup these rules extend is in [Tooling](./tooling).

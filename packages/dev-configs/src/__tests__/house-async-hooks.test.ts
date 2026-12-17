@@ -70,9 +70,21 @@ describe('@venizia/no-async-hook-callback', () => {
     expect(flagged(`run({ fn: async () => {} });`).length).toBe(0);
   });
 
-  test('does not look inside a sync callback: what it builds is not an argument', () => {
-    expect(flagged(`useFoo(() => ({ fn: async () => {} }));`).length).toBe(0);
-    expect(flagged(`useFoo(() => { const load = async () => {}; return load; });`).length).toBe(0);
+  test('looks inside a sync callback: an async function it builds is reported, called or not', () => {
+    expect(flagged(`useFoo(() => ({ fn: async () => {} }));`).length).toBe(1);
+    expect(flagged(`useFoo(() => { const load = async () => {}; return load; });`).length).toBe(1);
+    expect(
+      flagged(`useEffect(() => { async function load() { await get(); } load(); }, []);`).length,
+    ).toBe(1);
+  });
+
+  test('leaves an async function declared outside every hook call alone', () => {
+    expect(
+      flagged(`const load = async () => {}; useEffect(() => { void load(); }, []);`).length,
+    ).toBe(0);
+    expect(flagged(`function A() { const onClick = async () => {}; return onClick; }`).length).toBe(
+      0,
+    );
   });
 
   test('is checked in a .tsx file too', () => {

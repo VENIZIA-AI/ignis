@@ -24,6 +24,8 @@ fixes: what to log is your decision.
 
   --write    write the changed files (without it, nothing is written)
   --check    dry run that exits 1 when anything would change or is left unfixed (for CI)
+  --tail     also apply @venizia/prefer-promise-tail: \`const r = await f(); return g(r)\` becomes \`return f().then(...)\` and
+             \`async\` goes (only when the await is the first statement, so no step before it can throw)
   --all      with --write and no path: rewrite every source file under the working directory (--write needs a path or --all)
   --help     print this text and exit
 
@@ -41,6 +43,7 @@ class AsyncStyleFlags {
   static readonly WRITE = '--write';
   static readonly CHECK = '--check';
   static readonly ALL = '--all';
+  static readonly TAIL = '--tail';
   static readonly HELP = '--help';
   static readonly HELP_SHORT = '-h';
 
@@ -48,6 +51,7 @@ class AsyncStyleFlags {
     this.WRITE,
     this.CHECK,
     this.ALL,
+    this.TAIL,
     this.HELP,
     this.HELP_SHORT,
   ]);
@@ -77,9 +81,13 @@ export interface IAsyncStyleResult {
 /** Runs the async-style rules, and only those, over source text with ESLint's own fixer loop. */
 export class AsyncStyle {
   /** The `Linter` config: the TypeScript parser and the rules of `asyncRuleConfigs`, at error. */
-  static async createConfig(): Promise<Linter.Config[]> {
+  static async createConfig(opts: { isTail?: boolean } = {}): Promise<Linter.Config[]> {
     const { default: tseslint } = await import('typescript-eslint');
     const { asyncRuleConfigs } = await import('../../linters/house/async-rules.js');
+    const { NoUselessAsyncRule } = await import('../../linters/house/no-useless-async.rule.js');
+    const { PreferPromiseAllRule } = await import('../../linters/house/prefer-promise-all.rule.js');
+    const { PreferPromiseTailRule } =
+      await import('../../linters/house/prefer-promise-tail.rule.js');
 
     return [
       {
@@ -90,6 +98,16 @@ export class AsyncStyle {
         linterOptions: { reportUnusedDisableDirectives: 'off' },
       },
       ...asyncRuleConfigs,
+      // These two report and never fix, so the codemod has nothing to do with them. `prefer-promise-tail` rewrites
+      // a function and drops its `async`: it runs only when `--tail` asks for it.
+      {
+        files: ['**/*.{ts,tsx,mts,cts}'],
+        rules: {
+          [NoUselessAsyncRule.NAME]: 'off',
+          [PreferPromiseAllRule.NAME]: 'off',
+          [PreferPromiseTailRule.NAME]: opts.isTail ? 'error' : 'off',
+        },
+      },
     ];
   }
 
@@ -304,7 +322,7 @@ export class AsyncStyleCommand {
       return 1;
     }
 
-    const config = await AsyncStyle.createConfig();
+    const config = await AsyncStyle.createConfig({ isTail: flags.includes(AsyncStyleFlags.TAIL) });
     const checks = await AsyncStyle.createChecks();
     const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
       return resolve(root, path);

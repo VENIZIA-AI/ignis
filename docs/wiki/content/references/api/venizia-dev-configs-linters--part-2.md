@@ -126,6 +126,56 @@ export declare class PreferHttpMethodRule {
 
 Source: `packages/dev-configs/src/linters/house/prefer-http-method.rule.ts`
 
+## `PreferPromiseAllRule`
+
+*class*
+
+`@venizia/prefer-promise-all`. Two awaited declarations in a row where the second does not use what the first
+declares start together: `const [a, b] = await Promise.all([f(), g()])`. It reports and never fixes: it cannot see
+whether the second call depends on an effect of the first, only on its result.
+
+```ts
+export declare class PreferPromiseAllRule {
+    static readonly NAME = "@venizia/prefer-promise-all";
+    static readonly RULE: Rule.RuleModule;
+    /** `const x = await ...` with one declarator. */
+    private static isAwaitedDeclaration;
+    /** Whether a name `declaration` declares is read anywhere in `statement`. */
+    private static isUsedIn;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+    }): TRuleSeverity;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`
+
+## `PreferPromiseTailRule`
+
+*class*
+
+`@venizia/prefer-promise-tail`. A function whose only `await` is its last step returns the promise:
+`const result = await load(); return format(result);` is `return load().then((result) => format(result))`.
+Not reported: two or more awaits, an await inside `try` or a loop, and any shape other than the await being the
+statement right before the final `return`. The fixer runs only when the await is the first statement (a step
+before it may throw, and dropping `async` would turn that rejection into a throw), the operand is a call, a
+name or a member, no comment sits inside and the body does not read `arguments`. It drops `async` with the fix.
+
+```ts
+export declare class PreferPromiseTailRule {
+    static readonly NAME = "@venizia/prefer-promise-tail";
+    static readonly RULE: Rule.RuleModule;
+    /** The one declarator of `const x = await ...`, or `undefined` for any other statement. */
+    private static awaitedDeclarator;
+    private static rewrite;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+    }): TRuleSeverity;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/prefer-promise-tail.rule.ts`
+
 ## `PreferTNullableRule`
 
 *class*
