@@ -1,6 +1,5 @@
-import { EchoUtility } from '@/common/internal';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
 
 /** Longest part of a refused value an error message quotes. */
 const ECHO_MAX_LENGTH = 64;
@@ -80,14 +79,14 @@ export class DateOperandUtility {
       const quoted =
         value.length > ECHO_MAX_LENGTH ? `${value.slice(0, ECHO_MAX_LENGTH)}...` : value;
 
-      return `'${EchoUtility.toSafeEcho({ value: quoted })}'`;
+      return `'${Echo.text({ value: quoted })}'`;
     }
 
     if (typeof value === 'number' || typeof value === 'boolean') {
-      return EchoUtility.toSafeEcho({ value: String(value) });
+      return Echo.text({ value: String(value) });
     }
 
-    return EchoUtility.toSafeEcho({
+    return Echo.text({
       value: value instanceof Date ? 'an invalid Date' : `a value of type ${typeof value}`,
     });
   }

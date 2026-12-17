@@ -41,9 +41,9 @@ export { RetryBackoffStrategies, RetryJitterModes } from './modules/retry/common
 export type { TRetryBackoffStrategy, TRetryJitterMode } from './modules/retry/common/constants';
 export type { IRetryBackoffOptions, IRetryContext } from './modules/retry/common/types';
 export { Retry } from './modules/retry/retry';
-export { AbortSignals } from './utilities/abort-signals';
+export { Cancellation } from './modules/execution/cancellation';
 export type { TToggle } from './common/types/toggle';
-export { Toggle } from './utilities/toggle';
+export { Toggle } from './modules/parser/toggle';
 export { SlugHelper } from './modules/slug/helper';
 export { TreeBuilder } from './modules/tree/builder';
 export type {
@@ -61,14 +61,12 @@ export type {
 } from './modules/tree/common/types';
 export { TreeWalker } from './modules/tree/walk';
 
-// Pure value/type utilities that already live under the root barrel's `./utilities` re-export -
-// that barrel also carries node-only siblings (module.utility.ts, request.utility.ts), so it
-// cannot itself become a subpath. Named one at a time here instead of widening the barrel: every
-// symbol below is verified free of node builtins/globals.
+// Named one at a time, never as a barrel: the barrels of `modular` and `request` carry node-only siblings. Every symbol
+// below is verified free of node builtins/globals.
 export { BuildInfoRegistry } from './registries/build-info.registry';
 export type { IBuildInfo, TBuildInfoRecord } from './registries/build-info.registry';
-export { EchoUtility } from './utilities/echo.utility';
-export { PerformanceUtility } from './utilities/performance.utility';
+export { Echo } from './modules/parser/echo';
+export { Timing } from './modules/timing';
 export { Execution, ExecutionFrames, ExecutionModes } from './modules/execution';
 export type {
   IExecutionFrame,
@@ -77,7 +75,7 @@ export type {
   TExecutionMode,
   TExecutionRunOptions,
 } from './modules/execution';
-export { FormBodyUtility, RequestBodyErrors } from './utilities/form-body.utility';
+export { RequestReader, RequestBodyErrors } from './modules/request/request-reader';
 export { ProjectRootRegistry } from './registries/project-root.registry';
 
 // `ECDH` is the one crypto algorithm that is browser-pure: it runs over `crypto.subtle`, `btoa` and `atob`. It and its

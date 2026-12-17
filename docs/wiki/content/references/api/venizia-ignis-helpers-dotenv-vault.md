@@ -16,7 +16,7 @@ description: "Every export of @venizia/ignis-helpers/dotenv-vault, from the buil
 Secrets provider that decrypts a dotenv vault file with `@dotenvx/dotenvx` and serves its entries. Dynamic leases are not supported: `lease()` throws.
 
 ```ts
-export declare class DotenvVaultHelper extends AbstractSecretsHelper {
+export declare class DotenvVaultHelper extends AbstractSecretHelper {
     private readonly path;
     private readonly dotenvKey?;
     private readonly decode?;
@@ -33,7 +33,7 @@ export declare class DotenvVaultHelper extends AbstractSecretsHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/dotenv/dotenv.helper.ts`
+Source: `packages/helpers/src/modules/secret/dotenv/dotenv.helper.ts`
 
 ## `IDotenvVaultHelperOptions`
 
@@ -63,4 +63,4 @@ export interface IDotenvVaultHelperOptions {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/dotenv/dotenv.helper.ts`
+Source: `packages/helpers/src/modules/secret/dotenv/dotenv.helper.ts`

@@ -2,11 +2,7 @@ import { BaseApplication } from '@/applications/base';
 import { BaseComponent, BindingKeys } from '@venizia/ignis-kernel';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { BindingScopes } from '@venizia/ignis-kernel';
-import {
-  SecretProviders,
-  type ISecretRotatable,
-  type ISecretsHelper,
-} from '@venizia/ignis-helpers';
+import { SecretProviders, type ISecretRotatable, type ISecretHelper } from '@venizia/ignis-helpers';
 import { describe, expect, test } from 'bun:test';
 
 const COMPONENT_DATASOURCE_KEY = BindingKeys.build<unknown>({
@@ -70,7 +66,7 @@ class ComponentDataSourceApp extends BaseApplication {
   }
 
   override async hydrateSecrets() {
-    this.secretsProvider = this.provider as unknown as ISecretsHelper;
+    this.secretsProvider = this.provider as unknown as ISecretHelper;
     this.secretsRegistration = {
       provider: SecretProviders.SYSTEM_ENVS,
       lease: [{ key: COMPONENT_DATASOURCE_KEY, path: 'db/creds/app' }],

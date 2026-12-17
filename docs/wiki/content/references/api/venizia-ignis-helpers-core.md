@@ -11,10 +11,6 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 The declarations are on 4 pages; each export below links to its own.
 
-## `AbortSignals`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#abortsignals)
-
 ## `AbstractCryptoAlgorithm`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#abstractcryptoalgorithm)
@@ -55,6 +51,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#buildinforegistry)
 
+## `Cancellation`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#cancellation)
+
 ## `ConsoleLogger`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#consolelogger)
@@ -87,9 +87,9 @@ The declarations are on 4 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#ecdhalgorithmtype)
 
-## `EchoUtility`
+## `Echo`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#echoutility)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#echo)
 
 ## `EnvironmentNames`
 
@@ -110,10 +110,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `FetchSchemaError`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#fetchschemaerror)
-
-## `FormBodyUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#formbodyutility)
 
 ## `HfQueueHelper`
 
@@ -145,11 +141,11 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IBuildInfo`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ibuildinfo)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#ibuildinfo)
 
 ## `IBuildOptions`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ibuildoptions)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#ibuildoptions)
 
 ## `IECDHEncryptedPayload`
 
@@ -381,15 +377,11 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `OpaqueUidHelper`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#opaqueuidhelper)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#opaqueuidhelper)
 
 ## `Parser`
 
 *namespace* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#parser)
-
-## `PerformanceUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#performanceutility)
 
 ## `ProjectRootRegistry`
 
@@ -418,6 +410,10 @@ The declarations are on 4 pages; each export below links to its own.
 ## `RequestIdGenerator`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#requestidgenerator)
+
+## `RequestReader`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#requestreader)
 
 ## `Retry`
 
@@ -470,6 +466,10 @@ The declarations are on 4 pages; each export below links to its own.
 ## `THttpHeaders`
 
 *type* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#thttpheaders)
+
+## `Timing`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#timing)
 
 ## `TLogLevel`
 
@@ -553,7 +553,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `UrlBuilder`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlbuilder)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlbuilder)
 
 ## `UrlFetchError`
 

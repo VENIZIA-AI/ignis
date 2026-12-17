@@ -44,7 +44,7 @@ export abstract class WorkerApplication<
   /**
    * `configs.projectRoot` wins, else the host's own working directory - read as
    * `globalThis.process?.cwd?.()`, never a bare `process.cwd()`, because a real browser Worker has no
-   * such global and this class ships there. Bound AND shared with `ModuleUtility` (through the
+   * such global and this class ships there. Bound AND shared with `Modular` (through the
    * purity-safe `ProjectRootRegistry`), the same seam `ServerApplication` gives a socket host. No
    * `node_modules` check here, unlike that host: a browser has no filesystem to check, and `node:fs`
    * would bundle a Node builtin straight into a Worker.

@@ -327,7 +327,7 @@ interface on purpose - `@venizia/ignis`'s `IServerApplicationConfigs` is the one
 ```ts
 export interface IWorkerApplicationConfigs extends IApplicationConfigs {
     /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` when `getProjectRoot()` resolves it, and shared with `ModuleUtility`.
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` when `getProjectRoot()` resolves it, and shared with `Modular`.
      *
      * @default the host's working directory (`process.cwd()`) when one exists, else `''`
      */
@@ -494,7 +494,7 @@ export declare abstract class WorkerApplication<AppEnv extends Env = Env, AppSch
     /**
      * `configs.projectRoot` wins, else the host's own working directory - read as
      * `globalThis.process?.cwd?.()`, never a bare `process.cwd()`, because a real browser Worker has no
-     * such global and this class ships there. Bound AND shared with `ModuleUtility` (through the
+     * such global and this class ships there. Bound AND shared with `Modular` (through the
      * purity-safe `ProjectRootRegistry`), the same seam `ServerApplication` gives a socket host. No
      * `node_modules` check here, unlike that host: a browser has no filesystem to check, and `node:fs`
      * would bundle a Node builtin straight into a Worker.

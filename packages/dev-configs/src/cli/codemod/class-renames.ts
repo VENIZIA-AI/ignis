@@ -74,6 +74,15 @@ const RETRY_MEMBERS = {
   isRetryTimeoutError: 'isTimeout',
 };
 
+/** The members each class lost its `Utility` name with: a member keeps its meaning, only the word changes. */
+const ECHO_MEMBERS = { toSafeEcho: 'safe', toSafeText: 'text' };
+const MULTIPART_MEMBERS = {
+  parseMultipartBody: 'read',
+  buildContentDispositionHeader: 'contentDisposition',
+};
+const MODULAR_MEMBERS = { setProjectRoot: 'setRoot', getProjectRoot: 'root' };
+const TIMING_MEMBERS = { executeWithMeasure: 'measure', getSeconds: 'seconds' };
+
 /** The renamed classes: add a row for the next rename. */
 export class ClassRenameTable {
   static readonly ROWS: ReadonlyArray<IClassRename> = [
@@ -92,7 +101,50 @@ export class ClassRenameTable {
       newName: 'VaultAuthSchema',
       packages: ['@venizia/ignis-helpers'],
     },
-    { oldName: 'ISecretsRegistration', newName: 'TSecretsRegistration', packages: HELPERS },
+    // TSecretsRegistration first: `--reverse` takes the first row for `TSecretRegistration`, and 0.5.0 exports TSecretsRegistration.
+    { oldName: 'TSecretsRegistration', newName: 'TSecretRegistration', packages: HELPERS },
+    { oldName: 'ISecretsRegistration', newName: 'TSecretRegistration', packages: HELPERS },
+    { oldName: 'AbortSignals', newName: 'Cancellation', packages: HELPERS },
+    { oldName: 'EchoUtility', newName: 'Echo', packages: HELPERS, members: ECHO_MEMBERS },
+    {
+      oldName: 'FormBodyUtility',
+      newName: 'RequestReader',
+      packages: HELPERS,
+      members: { readFormBody: 'readForm' },
+    },
+    {
+      oldName: 'RequestUtility',
+      newName: 'Multipart',
+      packages: HELPERS,
+      members: MULTIPART_MEMBERS,
+    },
+    { oldName: 'ModuleUtility', newName: 'Modular', packages: HELPERS, members: MODULAR_MEMBERS },
+    {
+      oldName: 'PerformanceUtility',
+      newName: 'Timing',
+      packages: HELPERS,
+      members: TIMING_MEMBERS,
+    },
+    { oldName: 'SecretsHelperFactory', newName: 'SecretHelperFactory', packages: HELPERS },
+    { oldName: 'AbstractSecretsHelper', newName: 'AbstractSecretHelper', packages: HELPERS },
+    { oldName: 'ISecretsHelper', newName: 'ISecretHelper', packages: HELPERS },
+    { oldName: 'ISecretsHelperOptions', newName: 'ISecretHelperOptions', packages: HELPERS },
+    {
+      oldName: 'IDotenvSecretsRegistration',
+      newName: 'IDotenvSecretRegistration',
+      packages: HELPERS,
+    },
+    {
+      oldName: 'IHashiCorpSecretsRegistration',
+      newName: 'IHashiCorpSecretRegistration',
+      packages: HELPERS,
+    },
+    {
+      oldName: 'ISystemEnvsSecretsRegistration',
+      newName: 'ISystemEnvSecretRegistration',
+      packages: HELPERS,
+    },
+    { oldName: 'SystemEnvsHelper', newName: 'SystemEnvHelper', packages: HELPERS },
     { oldName: 'IWebSocketServerOptions', newName: 'TWebSocketServerOptions', packages: HELPERS },
     {
       oldName: 'IRelationalDataSourceOpening',

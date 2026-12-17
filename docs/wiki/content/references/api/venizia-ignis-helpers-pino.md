@@ -90,7 +90,7 @@ export declare class PinoDestination {
     }): number;
     /** Pure: which destination pino should write to, derived from `APP_ENV_LOGGER_*` at CALL time. `DATE_PATTERN` is deliberately not read - pino-roll has no equivalent. */
     static resolvePlan(): TDestinationPlan;
-    /** `pino.transport()` is SYNCHRONOUS - it returns a `ThreadStream` that BUFFERS writes until its worker thread loads, so no async gating is needed; `ModuleUtility.assertInstalled` runs first so a missing optional peer fails loudly here, not as an opaque worker-thread crash. */
+    /** `pino.transport()` is SYNCHRONOUS - it returns a `ThreadStream` that BUFFERS writes until its worker thread loads, so no async gating is needed; `Modular.assertInstalled` runs first so a missing optional peer fails loudly here, not as an opaque worker-thread crash. */
     static build(opts: {
         plan: TDestinationPlan;
     }): ReturnType<typeof pino.transport> | undefined;

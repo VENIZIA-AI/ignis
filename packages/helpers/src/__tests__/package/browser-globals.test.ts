@@ -186,7 +186,7 @@ describe('the core entry stays free of zod', () => {
 });
 
 describe('AbortSignal.any is called in one place', () => {
-  test('the core browser bundle holds one direct call, the one in AbortSignals', async () => {
+  test('the core browser bundle holds one direct call, the one in Cancellation', async () => {
     const text = await buildBrowserText({ entry: join(process.cwd(), 'src/core.ts') });
 
     expect(text.match(/AbortSignal\.any\(/g)).toHaveLength(1);

@@ -101,7 +101,7 @@ An RPC route reads its own body: the application body limit does not apply, and 
 
 ## Pass the peers to a compiled binary
 
-A `bun build --compile` binary has no `node_modules`. Import the peers statically and pass them, or register them with `ModuleUtility.register`.
+A `bun build --compile` binary has no `node_modules`. Import the peers statically and pass them, or register them with `Modular.register`.
 
 ```typescript
 import * as connect from '@connectrpc/connect';

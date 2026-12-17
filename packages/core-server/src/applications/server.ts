@@ -5,7 +5,7 @@ import {
   type IBootSequenceStep,
   RestApplication,
 } from '@venizia/ignis-kernel';
-import { ModuleUtility } from '@venizia/ignis-helpers';
+import { Modular } from '@venizia/ignis-helpers';
 import {
   Execution,
   ExecutionFrames,
@@ -216,7 +216,7 @@ export abstract class ServerApplication<
     return this.rootRouter;
   }
 
-  /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `ModuleUtility`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
+  /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `Modular`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
   override getProjectRoot(): string {
     const projectRoot = this.configs.projectRoot ?? process.cwd();
 
@@ -230,7 +230,7 @@ export abstract class ServerApplication<
     }
 
     this.bind<string>({ key: CoreBindings.APPLICATION_PROJECT_ROOT }).toValue(projectRoot);
-    ModuleUtility.setProjectRoot({ projectRoot });
+    Modular.setRoot({ projectRoot });
 
     return projectRoot;
   }
