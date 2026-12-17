@@ -45,15 +45,14 @@ const insertWithResult = (result: unknown) => {
 };
 
 /** Empty when the insert resolved, which reads as a failed assertion rather than a passing one. */
-const captureFailureMessage = (result: unknown): Promise<string> => {
-  return insertWithResult(result).then(
-    () => {
-      return '';
-    },
-    (error: Error) => {
-      return error.message;
-    },
-  );
+const captureFailureMessage = async (result: unknown): Promise<string> => {
+  try {
+    await insertWithResult(result);
+
+    return '';
+  } catch (error) {
+    return error instanceof Error ? error.message : String(error);
+  }
 };
 
 describe('SqliteQueryExecutor - affected-row count reads libsql and nothing else', () => {

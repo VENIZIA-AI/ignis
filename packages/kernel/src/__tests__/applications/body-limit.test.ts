@@ -227,15 +227,14 @@ const bootApplication = async (opts: {
   return server;
 };
 
-const toRefusal = (promise: Promise<unknown>): Promise<unknown> => {
-  return promise.then(
-    () => {
-      return undefined;
-    },
-    (error: unknown) => {
-      return error;
-    },
-  );
+const toRefusal = async (promise: Promise<unknown>): Promise<unknown> => {
+  try {
+    await promise;
+
+    return undefined;
+  } catch (error) {
+    return error;
+  }
 };
 
 describe('configs.middlewares.bodyLimit is read once, before staticConfigure()', () => {

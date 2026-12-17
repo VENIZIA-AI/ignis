@@ -30,7 +30,7 @@ const buildRepository = (opts: {
 };
 
 describe('a hidden field never leaves the read path', () => {
-  test('find() strips it from every document, even if the engine returned it', () => {
+  test('find() strips it from every document, even if the engine returned it', async () => {
     const repository = buildRepository({
       hiddenFields: ['password'],
       hits: [
@@ -39,10 +39,10 @@ describe('a hidden field never leaves the read path', () => {
       ],
     });
 
-    return repository.find({ filter: {} }).then((rows) => {
-      expect(JSON.stringify(rows)).not.toContain('LEAKED');
-      expect(rows[0].name).toBe('a');
-    });
+    const rows = await repository.find({ filter: {} });
+
+    expect(JSON.stringify(rows)).not.toContain('LEAKED');
+    expect(rows[0].name).toBe('a');
   });
 
   test('findOne() strips it', async () => {
