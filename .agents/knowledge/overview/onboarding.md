@@ -64,8 +64,8 @@ resolves its sibling packages through `dist`, not `src`.
 
 ## 5. Know where knowledge lives
 
-An agent reads two homes, and neither restates the other. `.agents/rules.md` holds the behaviour
-rules - W write boundaries, S security, P process, B build and quality, C code and writing (the
+An agent reads two homes, and neither restates the other. `.agents/rules/` holds the behaviour
+rules, one file per rule - W write boundaries, S security, P process, B build and quality, C code and writing (the
 VULCAN base `V-C-*` plus IGNIS's C-03, C-04, C-05, C-18) -
 numbered so they are cited by ID in reviews and reports. The two that cost the most when skipped are
 P-09, every status message opens with the minimap, and B-05, a downstream test suite runs `dist`,
