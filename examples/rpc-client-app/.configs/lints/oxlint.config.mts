@@ -1,4 +1,9 @@
 import { defineConfig } from 'oxlint';
 import { ReactOxlintConfigs } from '@venizia/dev-configs/linters/oxlint';
 
-export default defineConfig(ReactOxlintConfigs.create());
+const reactConfigs = ReactOxlintConfigs.create();
+
+export default defineConfig({
+  ...reactConfigs,
+  rules: { ...reactConfigs.rules, 'typescript/no-deprecated': 'error' },
+});

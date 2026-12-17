@@ -17,7 +17,7 @@ const dialect = new SQLiteSyncDialect();
 describe('RecursiveTreeSql.walk - a line comment in an app fragment', () => {
   const idsOf = ({ fragment }: { fragment: 'filter' | 'anchorFilter' | 'recursiveFilter' }) => {
     const db = new Database(':memory:');
-    db.exec(
+    db.run(
       "create table comment_nodes (id text primary key, parent_id text, weight integer); insert into comment_nodes values ('a', null, 1), ('b', 'a', 2), ('c', 'b', 3)",
     );
     const walked = RecursiveTreeSql.walk({

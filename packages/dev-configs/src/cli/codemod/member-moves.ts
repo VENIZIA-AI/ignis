@@ -364,7 +364,7 @@ export class MemberMoves {
 
     for (const [target, moved] of moves) {
       const value = moved.find(({ specifier }) => {
-        return ImportNames.isValue({ specifier, modules: VALUE_MODULES });
+        return ImportNames.isValue({ typescript, specifier, modules: VALUE_MODULES });
       });
       const { local, isImported } = ImportNames.resolve({
         typescript,

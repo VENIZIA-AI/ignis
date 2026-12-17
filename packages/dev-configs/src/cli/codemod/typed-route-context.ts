@@ -965,7 +965,7 @@ class RouteContextFile {
 
         if (isReplaced) {
           needsImport = false;
-          kept.push(clause.isTypeOnly ? TYPED : `type ${TYPED}`);
+          kept.push(clause.phaseModifier === ts.SyntaxKind.TypeKeyword ? TYPED : `type ${TYPED}`);
         }
 
         isChanged ||= isGone || isReplaced;

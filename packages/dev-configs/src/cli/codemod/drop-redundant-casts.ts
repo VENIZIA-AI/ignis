@@ -861,7 +861,8 @@ export class RedundantCasts {
           continue;
         }
 
-        const typeKeyword = clause.isTypeOnly ? 'type ' : '';
+        const typeKeyword =
+          clause.phaseModifier === typescript.SyntaxKind.TypeKeyword ? 'type ' : '';
         const names = remaining.map((element) => {
           return after.slice(element.getStart(sourceFile), element.end);
         });

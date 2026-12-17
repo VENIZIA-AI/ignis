@@ -442,7 +442,7 @@ export class EnvGet {
       const module = NamespaceFunctions.moduleOf({ declaration });
       const isExported = MemberMoveTable.VALUE_MODULES.includes(module);
 
-      if (declaration.importClause?.isTypeOnly || !isExported) {
+      if (declaration.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword || !isExported) {
         const quote = declaration.moduleSpecifier.getText(file).charAt(0);
 
         edits.push({

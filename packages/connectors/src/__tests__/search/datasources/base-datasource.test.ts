@@ -56,6 +56,7 @@ class FakeSearchDataSource extends BaseSearchDataSource<{}> {
       build: () => {
         return { query: '*' };
       },
+      // eslint-disable-next-line @typescript-eslint/no-deprecated -- the interface still requires the deprecated `toWhere`, so the stub must define it
       toWhere: () => {
         return '';
       },
@@ -330,6 +331,7 @@ describe('BaseSearchDataSource - multiSearch injects @model hidden fields into e
         build: () => {
           return { query: '*' };
         },
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- the interface still requires the deprecated `toWhere`, so the stub must define it
         toWhere: () => {
           return '';
         },

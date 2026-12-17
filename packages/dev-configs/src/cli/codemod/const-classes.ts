@@ -653,7 +653,7 @@ export class ConstClasses {
     }
 
     const bindings = sameModule?.importClause?.namedBindings;
-    const typeOnly = sameModule?.importClause?.isTypeOnly === true;
+    const typeOnly = sameModule?.importClause?.phaseModifier === typescript.SyntaxKind.TypeKeyword;
 
     // A type-only import cannot carry a value: that one gets an import line of its own.
     if (

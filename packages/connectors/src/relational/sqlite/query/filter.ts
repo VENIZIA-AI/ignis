@@ -69,7 +69,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
       methodName: 'buildJsonWhereCondition',
     });
 
-    const extraction = sql.fromList(
+    const extraction = sql.join(
       SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path }),
     );
 
@@ -106,7 +106,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
     const chunks = SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path });
     chunks.push(SORT_DIRECTIONS[direction]);
 
-    return sql.fromList(chunks);
+    return sql.join(chunks);
   }
 
   protected override buildJsonOrderValue(opts: {
@@ -118,9 +118,7 @@ export class SqliteFilterBuilder extends FilterBuilder {
 
     return {
       column,
-      expression: sql.fromList(
-        SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path }),
-      ),
+      expression: sql.join(SqliteJsonPathUtility.toSqliteJsonExtractionChunks({ column, path })),
     };
   }
 }

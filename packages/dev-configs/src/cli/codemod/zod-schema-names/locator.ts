@@ -239,7 +239,11 @@ export class ZodNameLocator {
       isString: false,
       isScoped: ZodNameSyntax.isScoped({ typescript: ts, node }),
       isAliased: specifier?.propertyName !== undefined,
-      isTypeOnlyClause: declaration?.isTypeOnly ?? false,
+      isTypeOnlyClause:
+        declaration !== undefined &&
+        (ts.isImportClause(declaration)
+          ? declaration.phaseModifier === ts.SyntaxKind.TypeKeyword
+          : declaration.isTypeOnly),
       isTypeOnlySpecifier: specifier?.isTypeOnly ?? false,
       isLocalExport:
         declaration !== undefined &&

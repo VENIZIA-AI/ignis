@@ -122,7 +122,7 @@
     "eslint": "^9.0.0 || ^10.0.0",
     "oxlint": ">=1.89.0",
     "oxlint-tsgolint": ">=7.0.2004",
-    "typescript": "^5.0.0 || ^6.0.0"
+    "typescript": "^6.0.0"
   },
   "peerDependenciesMeta": {
     "eslint": {
