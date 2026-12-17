@@ -28,7 +28,7 @@ make vulcan-sync      # = bun node_modules/.bin/vulcan project sync
 
 | Read before you touch anything | What lives there |
 |---|---|
-| **[`.agents/rules.md`](.agents/rules.md)** | **THE rules** - write boundaries (W), security (S), process (P), build (B), docs (D), cited by ID. They extend the shared VULCAN base (`node_modules/@venizia/vulcan/base/rules.md`, IDs `V-*`), which also holds the code and writing rules `V-C-01` … `V-C-20`. |
+| **[`.agents/rules/`](.agents/rules/)** | **THE rules** - write boundaries (W), security (S), process (P), build (B), docs (D), cited by ID. They extend the shared VULCAN base (`node_modules/@venizia/vulcan/base/rules/`, IDs `V-*`), which also holds the code and writing rules `V-C-01` … `V-C-20`. |
 | **[`.agents/knowledge/index.md`](.agents/knowledge/index.md)** | **THE facts** - what IGNIS is and why, the monorepo layout, design decisions, the gotchas, per-package concepts, conventions, playbooks. |
 
 Both are mandatory, for every agent, on every task. The two rules that cost the most when skipped:
@@ -63,7 +63,7 @@ Load the matching skill before you answer, even when the user does not name it.
 
 Before you write or change code, look the rules up: `bun node_modules/.bin/vulcan rules search "<2-5 words>"`, then `rules get <id>` (skill `vulz-rules`).
 
-Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one file per rule) and `.agents/rules.md`.
+Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one file per rule) and `.agents/rules/`.
 
 **Before you work: run `bun node_modules/.bin/vulcan project sync` (`bun install` runs it when the `package.json` has the `prepare` script; add `--agents <list>` if you do not use Claude Code). Until it has run, no guard is active.**
 
