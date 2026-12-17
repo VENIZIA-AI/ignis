@@ -239,9 +239,11 @@ export class RedundantCasts {
       }),
     );
 
-    for (const file of files.map((name) => {
+    const resolvedFiles = files.map((name) => {
       return resolve(name);
-    })) {
+    });
+
+    for (const file of resolvedFiles) {
       if (!members.has(file)) {
         results.set(file, {
           file,
@@ -781,9 +783,11 @@ export class RedundantCasts {
     for (const [file, edits] of byFile) {
       let text = output.get(file) ?? '';
 
-      for (const edit of [...edits].sort((a, b) => {
+      const sortedEdits = [...edits].sort((a, b) => {
         return b.start - a.start;
-      })) {
+      });
+
+      for (const edit of sortedEdits) {
         text = text.slice(0, edit.start) + edit.replacement + text.slice(edit.end);
       }
 
@@ -877,9 +881,11 @@ export class RedundantCasts {
 
       let text = after;
 
-      for (const edit of edits.sort((a, b) => {
+      const sortedEdits = edits.sort((a, b) => {
         return b.start - a.start;
-      })) {
+      });
+
+      for (const edit of sortedEdits) {
         text = text.slice(0, edit.start) + edit.text + text.slice(edit.end);
       }
 
@@ -1190,10 +1196,10 @@ export class DropRedundantCastsCommand {
 
         if (file.changed) {
           changedFiles += 1;
+        }
 
-          if (isWrite) {
-            writeFileSync(file.file, file.output);
-          }
+        if (file.changed && isWrite) {
+          writeFileSync(file.file, file.output);
         }
       }
     }

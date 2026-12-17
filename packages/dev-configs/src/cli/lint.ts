@@ -153,7 +153,9 @@ export class LintCommand {
 
   /** Runs the plan in order and stops at the first tool that fails; returns the exit code. */
   static async run(opts: { root: string; args: string[] }): Promise<number> {
-    for (const step of LintCommand.plan(opts)) {
+    const plannedSteps = LintCommand.plan(opts);
+
+    for (const step of plannedSteps) {
       const child = Bun.spawn({
         cmd: [LintCommand.resolveTool({ root: opts.root, tool: step.tool }), ...step.args],
         cwd: opts.root,

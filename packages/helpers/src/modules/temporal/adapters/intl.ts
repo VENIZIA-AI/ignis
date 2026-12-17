@@ -78,7 +78,9 @@ export class IntlTemporalAdapter implements ITemporalAdapter {
     let isBeforeCommonEra = false;
     const { formatter, commonEra } = IntlTemporalAdapter.formatterOf({ tz });
 
-    for (const part of formatter.formatToParts(value)) {
+    const parts = formatter.formatToParts(value);
+
+    for (const part of parts) {
       if (part.type === 'era') {
         isBeforeCommonEra = commonEra !== undefined && part.value !== commonEra;
         continue;

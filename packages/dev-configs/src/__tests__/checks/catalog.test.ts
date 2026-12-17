@@ -20,7 +20,9 @@ const workspace = (opts: { root: object; files: Record<string, object> }): strin
   roots.push(root);
   writeFileSync(join(root, 'package.json'), JSON.stringify(opts.root));
 
-  for (const [file, manifest] of Object.entries(opts.files)) {
+  const manifestEntries = Object.entries(opts.files);
+
+  for (const [file, manifest] of manifestEntries) {
     mkdirSync(join(root, file, '..'), { recursive: true });
     writeFileSync(join(root, file), JSON.stringify(manifest));
   }

@@ -64,7 +64,9 @@ beforeEach(() => {
 afterEach(async () => {
   mock.restore();
 
-  for (const server of servers.splice(0)) {
+  const drainedServers = servers.splice(0);
+
+  for (const server of drainedServers) {
     await server.stop(true);
   }
 });

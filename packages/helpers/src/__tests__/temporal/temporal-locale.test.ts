@@ -198,13 +198,23 @@ describe('diff', () => {
       '2024-02-29T12:00:00Z',
     ];
 
+    const expectRoundTrips = (opts: {
+      helper: TemporalHelper;
+      value: string;
+      unit: TTemporalUnit;
+    }) => {
+      const { helper, value, unit } = opts;
+
+      for (const amount of [-25, -13, -1, 0, 1, 2, 13, 25]) {
+        const moved = helper.add({ value, amount, unit });
+        expect(helper.diff({ value: moved, other: value, unit })).toBe(amount);
+      }
+    };
+
     for (const helper of [newYork, saigon]) {
       for (const value of starts) {
         for (const unit of units) {
-          for (const amount of [-25, -13, -1, 0, 1, 2, 13, 25]) {
-            const moved = helper.add({ value, amount, unit });
-            expect(helper.diff({ value: moved, other: value, unit })).toBe(amount);
-          }
+          expectRoundTrips({ helper, value, unit });
         }
       }
     }

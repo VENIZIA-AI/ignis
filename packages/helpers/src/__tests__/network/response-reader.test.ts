@@ -99,7 +99,9 @@ describe('one refusal test', () => {
     expect(UrlSafetyRefusals.is({ error: refusal })).toBe(true);
     expect(UrlPolicy.isRefusedError({ error: refusal })).toBe(true);
 
-    for (const other of [new Error('x'), getError({ message: 'other' }), undefined, 'text']) {
+    const otherErrors = [new Error('x'), getError({ message: 'other' }), undefined, 'text'];
+
+    for (const other of otherErrors) {
       expect(UrlSafetyRefusals.is({ error: other })).toBe(false);
       expect(UrlPolicy.isRefusedError({ error: other })).toBe(false);
     }
@@ -120,11 +122,13 @@ describe('one refusal for a body over the cap', () => {
       task: BodyLimit.readBytes({ response: new Response('x'.repeat(50)), maxBytes: 10 }),
     });
 
-    for (const error of [
+    const bodyLimitRefusals = [
       streamError,
       readError,
       BodyLimit.refuse({ detail: 'declared: 50 | max: 10' }),
-    ]) {
+    ];
+
+    for (const error of bodyLimitRefusals) {
       expect((error as Error).message).toContain('[fetch] Body exceeds the cap |');
       expect(UrlSafetyRefusals.is({ error })).toBe(true);
     }

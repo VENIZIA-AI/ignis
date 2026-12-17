@@ -103,7 +103,9 @@ describe('namespace-functions --reverse: the round trip', () => {
     ),
   };
 
-  for (const [name, original] of Object.entries(fixtures)) {
+  const fixtureEntries = Object.entries(fixtures);
+
+  for (const [name, original] of fixtureEntries) {
     test(`${name}: forward then reverse gives the original file`, () => {
       const moved = forward(original);
 

@@ -181,7 +181,9 @@ export class ExecutionSupport {
     const { object, name } = opts;
     let option: IExecutionOption = { isUnknown: false };
 
-    for (const property of ExecutionSupport.list({ node: object, key: 'properties' })) {
+    const objectProperties = ExecutionSupport.list({ node: object, key: 'properties' });
+
+    for (const property of objectProperties) {
       const key =
         property.type === AstNodeTypes.PROPERTY
           ? ExecutionSupport.keyOf({ node: property, key: 'key' })

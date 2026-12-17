@@ -149,9 +149,11 @@ describe('the mapping table of this package', () => {
 
   test('a core-server module of an entry mirrors a connectors module of the same entry', () => {
     for (const mapping of CONNECTORS_MAPPINGS) {
-      for (const specifier of mapping.modules.filter((item) => {
+      const coreServerModules = mapping.modules.filter((item) => {
         return !isConnectorsModule(item);
-      })) {
+      });
+
+      for (const specifier of coreServerModules) {
         // The root of `@venizia/ignis` re-exports `@venizia/ignis-connectors/postgres`.
         const mirrored =
           specifier === CORE_SERVER_SPECIFIER
@@ -167,7 +169,9 @@ describe('the mapping table of this package', () => {
 describe('the old name and the class, per mapping entry', () => {
   for (const mapping of CONNECTORS_MAPPINGS) {
     describe(`${mapping.oldName} -> ${mapping.className}.${mapping.method}`, () => {
-      for (const specifier of mapping.modules.filter(isConnectorsModule)) {
+      const connectorsModules = mapping.modules.filter(isConnectorsModule);
+
+      for (const specifier of connectorsModules) {
         test(`from ${specifier}: the old name is gone`, async () => {
           const loaded = await loadModule(specifier);
 

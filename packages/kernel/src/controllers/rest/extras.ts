@@ -44,7 +44,9 @@ export class ResponseExtras {
 
     const entries: Array<IRequestedExtra> = [];
 
-    for (const raw of ResponseExtras.splitTopLevel({ header })) {
+    const rawEntries = ResponseExtras.splitTopLevel({ header });
+
+    for (const raw of rawEntries) {
       const match = raw.trim().match(ENTRY);
       const name = match?.[2];
 
@@ -150,7 +152,9 @@ export class ResponseExtras {
       plan.set(entry.name, [...new Set([...(plan.get(entry.name) ?? []), ...entry.keys])]);
     }
 
-    for (const [name, definition] of Object.entries(offered)) {
+    const offeredEntries = Object.entries(offered);
+
+    for (const [name, definition] of offeredEntries) {
       // A group needs keys, so it never runs unasked, whatever its declaration claims.
       const isDefault =
         typeof definition !== 'function' &&

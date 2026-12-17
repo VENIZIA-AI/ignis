@@ -111,9 +111,11 @@ export class TextEdits {
   static apply(opts: { source: string; edits: ITextEdit[] }): string {
     let output = opts.source;
 
-    for (const edit of [...opts.edits].sort((a, b) => {
+    const descendingEdits = [...opts.edits].sort((a, b) => {
       return b.start - a.start || b.end - a.end;
-    })) {
+    });
+
+    for (const edit of descendingEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -123,9 +125,11 @@ export class TextEdits {
   static toSource(opts: { edits: ITextEdit[]; position: number }): number {
     let moved = 0;
 
-    for (const edit of [...opts.edits].sort((a, b) => {
+    const ascendingEdits = [...opts.edits].sort((a, b) => {
       return a.start - b.start || a.end - b.end;
-    })) {
+    });
+
+    for (const edit of ascendingEdits) {
       const start = edit.start + moved;
 
       if (opts.position < start) {
@@ -786,7 +790,9 @@ class SatisfiesProof {
       const { noImplicitAny, strict } = program.getCompilerOptions();
       const isImplicitAnyRefused = noImplicitAny ?? strict ?? false;
 
-      for (const file of this.ownFiles(program)) {
+      const ownedFiles = this.ownFiles(program);
+
+      for (const file of ownedFiles) {
         this.forEachReference({
           program,
           node: file,
@@ -841,22 +847,8 @@ class SatisfiesProof {
 
       if (ts.isElementAccessExpression(next) && next.expression === current) {
         if (keys && this.unwrappedUse(current) === base) {
-          const type = program.getTypeChecker().getTypeAtLocation(next.argumentExpression);
-          const parts = type.isUnion() ? type.types : [type];
-          const literals = parts.flatMap((part) => {
-            return part.isStringLiteral() || part.isNumberLiteral() ? [String(part.value)] : [];
-          });
-
-          if (literals.length !== parts.length) {
-            openIndex = LeftReasons.OPEN_KEY;
-          } else if (
-            !isImplicitAnyRefused &&
-            !literals.every((key) => {
-              return keys.has(key);
-            })
-          ) {
-            openIndex = LeftReasons.ABSENT_KEY;
-          }
+          openIndex =
+            this.openKeyReason({ program, access: next, keys, isImplicitAnyRefused }) ?? openIndex;
         }
 
         current = next;
@@ -877,6 +869,33 @@ class SatisfiesProof {
 
       return { isWritten: this.isWriteTarget(current), openIndex };
     }
+  }
+
+  /** Why an element access on a keyed object is left open (a key not literal, or absent), or `undefined` when it is closed. */
+  private openKeyReason(opts: {
+    program: TypeScript.Program;
+    access: TypeScript.ElementAccessExpression;
+    keys: ReadonlySet<string>;
+    isImplicitAnyRefused: boolean;
+  }): string | undefined {
+    const { program, access, keys, isImplicitAnyRefused } = opts;
+    const type = program.getTypeChecker().getTypeAtLocation(access.argumentExpression);
+    const parts = type.isUnion() ? type.types : [type];
+    const literals = parts.flatMap((part) => {
+      return part.isStringLiteral() || part.isNumberLiteral() ? [String(part.value)] : [];
+    });
+
+    if (literals.length !== parts.length) {
+      return LeftReasons.OPEN_KEY;
+    }
+
+    const isAbsent =
+      !isImplicitAnyRefused &&
+      !literals.every((key) => {
+        return keys.has(key);
+      });
+
+    return isAbsent ? LeftReasons.ABSENT_KEY : undefined;
   }
 
   private unwrappedUse(expression: TypeScript.Expression): TypeScript.Expression {
@@ -1069,7 +1088,9 @@ class SatisfiesProof {
         return;
       }
 
-      for (const declaration of this.symbolOf({ checker, name: current })?.declarations ?? []) {
+      const symbolDeclarations = this.symbolOf({ checker, name: current })?.declarations ?? [];
+
+      for (const declaration of symbolDeclarations) {
         if (!own.has(declaration.getSourceFile())) {
           continue;
         }
@@ -1124,7 +1145,6 @@ class SatisfiesProof {
     programs: TypeScript.Program[];
     errors: IFoundError[];
   }): Set<string> {
-    const { typescript: ts } = this.options;
     const { programs, errors } = opts;
     const found = new Set<string>();
 
@@ -1143,22 +1163,42 @@ class SatisfiesProof {
       found.add(file);
 
       for (const current of queue) {
-        for (const statement of current.statements) {
-          const isRead =
-            ts.isExportDeclaration(statement) ||
-            (current === source && ts.isImportDeclaration(statement));
-          const specifier = isRead ? statement.moduleSpecifier : undefined;
-          const target = specifier && checker.getSymbolAtLocation(specifier)?.valueDeclaration;
+        const targets = this.unvisitedImports({ current, source, checker, found });
 
-          if (target && ts.isSourceFile(target) && !found.has(target.fileName)) {
-            found.add(target.fileName);
-            queue.push(target);
-          }
+        for (const target of targets) {
+          found.add(target.fileName);
+          queue.push(target);
         }
       }
     }
 
     return found;
+  }
+
+  /** The files `current` re-exports (and, for the first file, imports) that `found` does not hold yet, each once. */
+  private unvisitedImports(opts: {
+    current: TypeScript.SourceFile;
+    source: TypeScript.SourceFile;
+    checker: TypeScript.TypeChecker;
+    found: ReadonlySet<string>;
+  }): TypeScript.SourceFile[] {
+    const { typescript: ts } = this.options;
+    const { current, source, checker, found } = opts;
+    const targets = new Map<string, TypeScript.SourceFile>();
+
+    for (const statement of current.statements) {
+      const isRead =
+        ts.isExportDeclaration(statement) ||
+        (current === source && ts.isImportDeclaration(statement));
+      const specifier = isRead ? statement.moduleSpecifier : undefined;
+      const target = specifier && checker.getSymbolAtLocation(specifier)?.valueDeclaration;
+
+      if (target && ts.isSourceFile(target) && !found.has(target.fileName)) {
+        targets.set(target.fileName, target);
+      }
+    }
+
+    return [...targets.values()];
   }
 
   /** Typechecks the projects with `candidates` written, and answers the errors that adds. */
@@ -1241,11 +1281,15 @@ class SatisfiesProof {
       if (unsettled.length === 0 && certain.length > 0) {
         alone = [];
 
-        for (const { error, candidates } of certain) {
-          for (const candidate of candidates) {
-            this.rejectBroken({ candidate, error });
-            alone.push({ place: error.place, candidate });
-          }
+        const blamedCandidates = certain.flatMap(({ error, candidates }) => {
+          return candidates.map((candidate) => {
+            return { error, candidate };
+          });
+        });
+
+        for (const { error, candidate } of blamedCandidates) {
+          this.rejectBroken({ candidate, error });
+          alone.push({ place: error.place, candidate });
         }
 
         continue;

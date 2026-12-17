@@ -84,7 +84,9 @@ export class TestWeightCheck {
     for (const { label, xml } of opts.reports) {
       const start = files.length;
 
-      for (const match of xml.matchAll(FILE_SUITE)) {
+      const fileSuiteMatches = xml.matchAll(FILE_SUITE);
+
+      for (const match of fileSuiteMatches) {
         files.push({
           label,
           file: match[1],
@@ -103,7 +105,9 @@ export class TestWeightCheck {
         }),
       );
 
-      for (const match of xml.matchAll(CASE)) {
+      const caseMatches = xml.matchAll(CASE);
+
+      for (const match of caseMatches) {
         const caseName = decodeEntities(match[1]);
         const suiteName = decodeEntities(match[2]);
         const entry = byFile.get(match[4]);
@@ -231,7 +235,9 @@ export class TestWeightCheck {
 
     lines.push('', `heaviest ${top} files:`);
 
-    for (const entry of report.heaviest.slice(0, top)) {
+    const heaviestEntries = report.heaviest.slice(0, top);
+
+    for (const entry of heaviestEntries) {
       lines.push(
         `${entry.milliseconds.toFixed(0).padStart(8)} ms ${String(entry.cases).padStart(5)} cases  slowest ${entry.slowestMilliseconds.toFixed(0).padStart(7)} ms  ${entry.label}/${entry.file}`,
       );
@@ -244,7 +250,9 @@ export class TestWeightCheck {
       `same suite and case name in more than one file: ${report.sameNameAcrossFiles.length}`,
     );
 
-    for (const duplicate of report.sameNameAcrossFiles.slice(0, 10)) {
+    const leadingDuplicates = report.sameNameAcrossFiles.slice(0, 10);
+
+    for (const duplicate of leadingDuplicates) {
       lines.push(`  ${duplicate.name.slice(0, 90)} -> ${duplicate.files.join(', ')}`);
     }
 

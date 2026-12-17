@@ -91,7 +91,9 @@ export class CatalogCheck {
     const files = new Set<string>();
 
     for (const pattern of [DEFAULT_GLOB, ...globs]) {
-      for await (const file of new Glob(pattern).scan(root)) {
+      const scanned = new Glob(pattern).scan(root);
+
+      for await (const file of scanned) {
         files.add(file);
       }
     }
@@ -115,33 +117,15 @@ export class CatalogCheck {
       for (const block of CATALOGUED_BLOCKS) {
         const entriesList = Object.entries(json[block] ?? {});
 
-        for (const [dep, range] of entriesList) {
-          if (!(dep in catalog)) {
-            continue;
-          }
-
-          referenced.add(dep);
-
-          if (isPinned) {
-            if (range !== catalog[dep]) {
-              problems.push({
-                file,
-                message: `${block}.${dep} is "${range}" but the catalog pins "${catalog[dep]}" - this project is outside the workspace, so pin exactly that`,
-              });
-            }
-
-            continue;
-          }
-
-          if (range === 'catalog:') {
-            continue;
-          }
-
-          problems.push({
-            file,
-            message: `${block}.${dep} is "${range}" but the catalog owns it - use "catalog:" (catalog pins ${catalog[dep]})`,
-          });
-        }
+        CatalogCheck.checkBlock({
+          block,
+          entries: entriesList,
+          file,
+          catalog,
+          isPinned,
+          referenced,
+          problems,
+        });
       }
 
       // A preset is not a published manifest: its markers are resolved by the release, and the library kind gives a
@@ -178,5 +162,45 @@ export class CatalogCheck {
     }
 
     return { problems, entries: catalogKeys.length, referenced: referenced.size, noCatalog: false };
+  }
+
+  private static checkBlock(opts: {
+    block: string;
+    entries: [string, string][];
+    file: string;
+    catalog: Record<string, string>;
+    isPinned: boolean;
+    referenced: Set<string>;
+    problems: ICatalogProblem[];
+  }): void {
+    const { block, entries, file, catalog, isPinned, referenced, problems } = opts;
+
+    for (const [dep, range] of entries) {
+      if (!(dep in catalog)) {
+        continue;
+      }
+
+      referenced.add(dep);
+
+      if (isPinned) {
+        if (range !== catalog[dep]) {
+          problems.push({
+            file,
+            message: `${block}.${dep} is "${range}" but the catalog pins "${catalog[dep]}" - this project is outside the workspace, so pin exactly that`,
+          });
+        }
+
+        continue;
+      }
+
+      if (range === 'catalog:') {
+        continue;
+      }
+
+      problems.push({
+        file,
+        message: `${block}.${dep} is "${range}" but the catalog owns it - use "catalog:" (catalog pins ${catalog[dep]})`,
+      });
+    }
   }
 }

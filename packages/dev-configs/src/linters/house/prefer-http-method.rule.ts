@@ -282,7 +282,9 @@ export class PreferHttpMethodRule {
       const isOwner = source.startsWith(`${manifest?.name}/`);
 
       const check = (value: unknown, opts: { isFrameworkRead: boolean }) => {
-        for (const node of HttpMethodSites.literalsOf(value)) {
+        const literalNodes = HttpMethodSites.literalsOf(value);
+
+        for (const node of literalNodes) {
           const written = HttpMethodSites.field(node, 'value');
 
           if (

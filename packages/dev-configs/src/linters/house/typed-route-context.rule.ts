@@ -282,7 +282,9 @@ export class TypedRouteContextRule {
             frame.declared.add(own);
           }
 
-          for (const property of RouteNodes.list(param, 'properties')) {
+          const parameterProperties = RouteNodes.list(param, 'properties');
+
+          for (const property of parameterProperties) {
             const bound = RouteNodes.nameOf(RouteNodes.field(property, 'value'));
 
             if (bound !== undefined) {
@@ -389,7 +391,9 @@ export class TypedRouteContextRule {
 
           classes.at(-1)?.typed.set(method, actual);
 
-          for (const decorator of RouteNodes.list(node, 'decorators')) {
+          const decorators = RouteNodes.list(node, 'decorators');
+
+          for (const decorator of decorators) {
             const call = RouteNodes.field(decorator, 'expression');
             const name = RouteNodes.nameOf(RouteNodes.field(call, 'callee'));
             const [options] = RouteNodes.list(call, 'arguments');
@@ -424,7 +428,9 @@ export class TypedRouteContextRule {
 
           const source = RouteNodes.chain(value);
 
-          for (const property of RouteNodes.list(pattern, 'properties')) {
+          const patternProperties = RouteNodes.list(pattern, 'properties');
+
+          for (const property of patternProperties) {
             const key = RouteNodes.nameOf(RouteNodes.field(property, 'key'));
             const bound = RouteNodes.nameOf(RouteNodes.field(property, 'value'));
 
