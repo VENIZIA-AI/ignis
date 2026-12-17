@@ -201,7 +201,9 @@ export class FunctionToArrow {
       seen.add(parent);
       const symbol = checker.getSymbolAtLocation(parent.name);
 
-      for (const use of (symbol && references.get(symbol)) ?? []) {
+      const symbolReferences = (symbol && references.get(symbol)) ?? [];
+
+      for (const use of symbolReferences) {
         earliest = Math.min(earliest, FunctionToArrow.runsFrom({ ...opts, node: use, seen }));
       }
     }
@@ -388,9 +390,11 @@ export class FunctionToArrow {
     let output = source;
 
     // From the end; where a header starts at the point a semicolon goes in, the header is replaced first.
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start || b.end - a.end;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

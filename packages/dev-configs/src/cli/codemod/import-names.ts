@@ -34,7 +34,9 @@ export class ImportNames {
     const { typescript, sourceFile, name, modules, typeModules = [] } = opts;
     const identifiers = NamespaceFunctions.collectIdentifiers({ typescript, sourceFile });
 
-    for (const { parent } of identifiers.get(name) ?? []) {
+    const nameIdentifiers = identifiers.get(name) ?? [];
+
+    for (const { parent } of nameIdentifiers) {
       if (
         !typescript.isImportSpecifier(parent) ||
         (parent.propertyName ?? parent.name).text !== name

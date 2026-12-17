@@ -62,7 +62,9 @@ export class ArtifactScanCache {
     const root = resolve(opts.root);
     const entries: string[] = [];
 
-    for (const relativePath of globSync(ArtifactStereotypes.SOURCE_GLOB, { cwd: root })) {
+    const relativePaths = globSync(ArtifactStereotypes.SOURCE_GLOB, { cwd: root });
+
+    for (const relativePath of relativePaths) {
       const stats = statSync(join(root, relativePath));
       entries.push(`${relativePath}:${stats.size}:${stats.mtimeMs}`);
     }
@@ -93,7 +95,9 @@ export class ArtifactScanCache {
       directory = parent;
     }
 
-    for (const file of extras.filter(existsSync)) {
+    const existingExtras = extras.filter(existsSync);
+
+    for (const file of existingExtras) {
       const stats = statSync(file);
       entries.push(`${file}:${stats.size}:${stats.mtimeMs}`);
     }

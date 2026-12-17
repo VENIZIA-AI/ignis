@@ -40,7 +40,9 @@ describe('devz codemod --write without a path', () => {
   });
 
   const commit = (files: Record<string, string>) => {
-    for (const [path, content] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, content] of fileEntries) {
       writeFileSync(join(root, path), content);
     }
 

@@ -93,7 +93,9 @@ describe('computeBackoffDelayMs', () => {
     ];
 
     for (const { attempt, backoff } of cases) {
-      for (const jitter of RetryJitterModes.values()) {
+      const jitterModes = RetryJitterModes.values();
+
+      for (const jitter of jitterModes) {
         expect(
           RetryUtility.computeBackoffDelayMs({ attempt, backoff: { ...backoff, jitter } }),
         ).toBe(0);

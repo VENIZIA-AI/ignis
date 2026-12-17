@@ -166,9 +166,11 @@ class RouteContextFile {
     this.fixDeclarations();
     let output = source;
 
-    for (const edit of [...this.edits.values()].sort((a, b) => {
+    const sortedEdits = [...this.edits.values()].sort((a, b) => {
       return b.start - a.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -207,27 +209,13 @@ class RouteContextFile {
 
     for (const statement of this.file.statements) {
       if (ts.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          const name = declaration.name.getText(this.file);
-          this.topLevel.add(name);
-
-          if (this.isWideDeclaration(declaration)) {
-            this.wide.add(name);
-          }
-
-          this.readWideMembers({ owner: name, value: declaration.initializer });
-        }
+        this.readVariables(statement);
       }
 
       if (ts.isClassDeclaration(statement) && statement.name) {
         const owner = statement.name.text;
         this.topLevel.add(owner);
-
-        for (const member of statement.members) {
-          if (ts.isPropertyDeclaration(member) && this.isWideDeclaration(member)) {
-            this.wide.add(`${owner}.${member.name.getText(this.file)}`);
-          }
-        }
+        this.readClassMembers({ owner, members: statement.members });
       }
 
       if (!ts.isImportDeclaration(statement)) {
@@ -262,6 +250,33 @@ class RouteContextFile {
         if (isFramework && [CONTEXT, HANDLER, TYPED, RESPONSE].includes(imported)) {
           this.locals.set(element.name.text, imported);
         }
+      }
+    }
+  }
+
+  /** The names a variable statement declares at the top level, and which of them are wide. */
+  private readVariables(statement: TypeScript.VariableStatement) {
+    for (const declaration of statement.declarationList.declarations) {
+      const name = declaration.name.getText(this.file);
+      this.topLevel.add(name);
+
+      if (this.isWideDeclaration(declaration)) {
+        this.wide.add(name);
+      }
+
+      this.readWideMembers({ owner: name, value: declaration.initializer });
+    }
+  }
+
+  private readClassMembers(opts: {
+    owner: string;
+    members: TypeScript.NodeArray<TypeScript.ClassElement>;
+  }) {
+    const { typescript: ts } = this.options;
+
+    for (const member of opts.members) {
+      if (ts.isPropertyDeclaration(member) && this.isWideDeclaration(member)) {
+        this.wide.add(`${opts.owner}.${member.name.getText(this.file)}`);
       }
     }
   }
@@ -1016,12 +1031,14 @@ export class TypedRouteContext {
     });
     const kept = new Map<string, Set<number>>();
 
-    for (const { file, program } of TypedRouteContext.check({
+    const checkedResults = TypedRouteContext.check({
       ...opts,
       files: asked.map(([path]) => {
         return path;
       }),
-    })) {
+    });
+
+    for (const { file, program } of checkedResults) {
       const found = TypedRouteContext.keptIn({
         typescript: opts.typescript,
         program,
@@ -1045,10 +1062,12 @@ export class TypedRouteContext {
   }): Map<string, string[]> {
     const remaining = new Map<string, string[]>();
 
-    for (const { file, program } of TypedRouteContext.check({
+    const checkedResults = TypedRouteContext.check({
       ...opts,
       files: [...opts.results.keys()],
-    })) {
+    });
+
+    for (const { file, program } of checkedResults) {
       const sourceFile = program.getSourceFile(file);
       const found = sourceFile
         ? program.getSemanticDiagnostics(sourceFile).map((error) => {
@@ -1454,7 +1473,9 @@ export class TypedRouteContextCommand {
         );
       }
 
-      for (const error of remaining.get(file) ?? []) {
+      const pendingErrors = remaining.get(file) ?? [];
+
+      for (const error of pendingErrors) {
         const [line, code] = error.split(' ');
         CliOutput.warn(`check by hand  ${shown}:${line}  ${code}`);
       }

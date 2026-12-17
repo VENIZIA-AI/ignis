@@ -66,7 +66,9 @@ describe('BaseHelper.logger', () => {
   afterEach(() => {
     LoggerFactory.reset();
 
-    for (const spy of spies.splice(0)) {
+    const drainedSpies = spies.splice(0);
+
+    for (const spy of drainedSpies) {
       spy.mockRestore();
     }
   });

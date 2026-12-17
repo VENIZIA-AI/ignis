@@ -105,7 +105,9 @@ export class ExecutionScopeMapReader {
 
     const values: Record<string, string> = {};
 
-    for (const [key, option] of Object.entries(value)) {
+    const optionEntries = Object.entries(value);
+
+    for (const [key, option] of optionEntries) {
       if (typeof option !== 'string' || option === '') {
         return undefined;
       }
@@ -163,7 +165,9 @@ export class ExecutionScopeMapReader {
 
     const map: Record<string, TExecutionScopeEntry> = {};
 
-    for (const [name, value] of Object.entries(data)) {
+    const dataEntries = Object.entries(data);
+
+    for (const [name, value] of dataEntries) {
       const entry = ExecutionScopeMapReader.readEntry(value);
 
       if (!KEY_PATTERN.test(name) || !entry) {
@@ -256,10 +260,11 @@ export class ExecutionScopeRewrite {
 
         check(statement, name.text);
 
-        if (initializer && ts.isObjectLiteralExpression(initializer)) {
-          for (const property of initializer.properties) {
-            check(property, `${name.text}.${property.name?.getText(file)}`);
-          }
+        const literalProperties =
+          initializer && ts.isObjectLiteralExpression(initializer) ? initializer.properties : [];
+
+        for (const property of literalProperties) {
+          check(property, `${name.text}.${property.name?.getText(file)}`);
         }
       }
     }
@@ -370,9 +375,11 @@ export class ExecutionScopeRewrite {
     let text = '';
     let at = span.start;
 
-    for (const part of [...kept].sort((a, b) => {
+    const sortedParts = [...kept].sort((a, b) => {
       return a.start - b.start;
-    })) {
+    });
+
+    for (const part of sortedParts) {
       text += `${source.slice(at, part.start)} 0 `;
       at = part.end;
     }
@@ -989,9 +996,11 @@ export class ExecutionScopeRewrite {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start || b.end - a.end;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

@@ -163,9 +163,11 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     mounted.set(signature, owners);
   };
 
-  for (const binding of application.findByTag<AbstractRestController>({
+  const controllerBindings = application.findByTag<AbstractRestController>({
     tag: BindingNamespaces.CONTROLLER,
-  })) {
+  });
+
+  for (const binding of controllerBindings) {
     const target = binding.getBindingMeta({ type: BindingValueTypes.CLASS });
     const metadata = target
       ? MetadataRegistry.getInstance().controllers.metadata({ target })
@@ -187,7 +189,9 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
 
     // Hono's `routes` has one entry PER HANDLER (a validator, an authenticate and the handler of one route are three
     // entries with the same method and path), so an entry is not a declaration: a controller counts once per signature.
-    for (const route of instance?.getRouter().routes ?? []) {
+    const routerRoutes = instance?.getRouter().routes ?? [];
+
+    for (const route of routerRoutes) {
       if (route.method === NON_ROUTE_METHOD) {
         continue;
       }
@@ -199,9 +203,12 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     // metadata entry per declaration, so those are counted there.
     const declared = new Map<string, number>();
 
-    for (const route of MetadataRegistry.getInstance()
-      .controllers.rest.routes({ target: target.prototype })
-      ?.values() ?? []) {
+    const decoratedRoutes =
+      MetadataRegistry.getInstance()
+        .controllers.rest.routes({ target: target.prototype })
+        ?.values() ?? [];
+
+    for (const route of decoratedRoutes) {
       const signature = `${String(route.method).toUpperCase()} ${normalizePath(`${metadata.path}/${route.path}`)}`;
       declared.set(signature, (declared.get(signature) ?? 0) + 1);
     }
@@ -487,7 +494,9 @@ export class ApplicationBootAssertion {
 
       throw error;
     } finally {
-      for (const patch of patches.reverse()) {
+      const reversedPatches = patches.reverse();
+
+      for (const patch of reversedPatches) {
         patch.restore();
       }
 

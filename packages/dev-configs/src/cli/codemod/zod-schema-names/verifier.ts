@@ -89,9 +89,12 @@ export class ZodNameVerifier {
       });
       const candidates = [here.filter(isNamed), here, units.filter(isNamed), [...units]];
 
-      for (const unit of candidates.find((found) => {
-        return found.length > 0;
-      }) ?? []) {
+      const matchingUnits =
+        candidates.find((found) => {
+          return found.length > 0;
+        }) ?? [];
+
+      for (const unit of matchingUnits) {
         blamed.set(unit, error);
       }
     }

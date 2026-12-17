@@ -170,7 +170,9 @@ beforeAll(() => {
       if (isPost) {
         const formData = await request.formData();
 
-        for (const [name, value] of formData.entries()) {
+        const formEntries = formData.entries();
+
+        for (const [name, value] of formEntries) {
           if (typeof value === 'string') {
             form[name] = value;
           }

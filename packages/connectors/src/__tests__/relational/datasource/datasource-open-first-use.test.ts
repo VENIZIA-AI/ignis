@@ -280,7 +280,9 @@ describe('the first repository call opens the datasource', () => {
     const { dataSource, repository } = build();
     const pages: Array<Array<{ title: string }>> = [];
 
-    for await (const page of repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 })) {
+    const everyPage = repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 });
+
+    for await (const page of everyPage) {
       pages.push(page);
     }
 
@@ -290,7 +292,9 @@ describe('the first repository call opens the datasource', () => {
 
     await repository.createAll({ data: [{ title: 'a' }, { title: 'b' }, { title: 'c' }] });
 
-    for await (const page of repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 })) {
+    const everyTitlePage = repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 });
+
+    for await (const page of everyTitlePage) {
       expect(
         page.map((row) => {
           // @ts-expect-error `fields: ['title']` leaves `rank` out of the row type

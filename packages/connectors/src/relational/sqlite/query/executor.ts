@@ -284,7 +284,9 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   }): Record<string, SQLiteColumn | SQL | SQL.Aliased> {
     const fields: Record<string, SQLiteColumn | SQL | SQL.Aliased> = {};
 
-    for (const [key, value] of Object.entries(opts.columns)) {
+    const columnEntries = Object.entries(opts.columns);
+
+    for (const [key, value] of columnEntries) {
       const mark = VirtualColumns.find({ node: value });
 
       // A virtual column is read as its declared type says.

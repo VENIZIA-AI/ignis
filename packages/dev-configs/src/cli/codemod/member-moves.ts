@@ -193,7 +193,9 @@ export class MemberMoves {
     };
 
     const readNamespace = (readOpts: { name: ts.Identifier; owned: IMemberMove[] }) => {
-      for (const use of usesOf({ name: readOpts.name })) {
+      const memberUses = usesOf({ name: readOpts.name });
+
+      for (const use of memberUses) {
         const taken = MemberMoves.destructuredFrom({ typescript, node: use });
         const moved = readOpts.owned.find((row) => {
           return row.target && taken.includes(row.className);
@@ -349,9 +351,11 @@ export class MemberMoves {
         typeModules: value ? [] : MODULES,
       });
 
-      for (const node of moved.flatMap(({ nodes }) => {
+      const movedNodes = moved.flatMap(({ nodes }) => {
         return nodes;
-      })) {
+      });
+
+      for (const node of movedNodes) {
         replace({ node, text: local });
       }
 
@@ -382,9 +386,11 @@ export class MemberMoves {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

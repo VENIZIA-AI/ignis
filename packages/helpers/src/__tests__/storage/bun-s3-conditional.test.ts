@@ -19,11 +19,15 @@ const servers: Array<{ stop: () => void }> = [];
 const directories: string[] = [];
 
 afterEach(() => {
-  for (const server of servers.splice(0)) {
+  const drainedServers = servers.splice(0);
+
+  for (const server of drainedServers) {
     server.stop();
   }
 
-  for (const directory of directories.splice(0)) {
+  const drainedDirectories = directories.splice(0);
+
+  for (const directory of drainedDirectories) {
     rmSync(directory, { recursive: true, force: true });
   }
 });

@@ -104,7 +104,9 @@ export interface IArtifactApplicationConfigs {
      * For a development setup that re-evaluates modules (hot reload). A class declared again with the
      * same name and the same source, on the same key, registers again even with `allowOverride: false`;
      * and two different classes that end on one key throw when at least one of them pinned it - a
-     * subclass pinning its parent's key is the override pattern and passes. Off, behaviour is unchanged.
+     * subclass pinning its parent's key is the override pattern and passes (and so does its parent registering
+     * again). A class edited between two evaluations has new source text, so on a pinned key it is refused as a
+     * different class. Off, behaviour is unchanged.
      *
      * @default false
      */
@@ -171,33 +173,64 @@ export abstract class ArtifactApplication extends Container {
    * `bootChecks.allowHotReload`: answers whether this registration re-declares what already holds the
    * key (same name and same source text, the shape a re-evaluated module has), and throws when two
    * different classes end on one key and at least one pinned it. A subclass of the owner is the override
-   * pattern and passes.
+   * pattern and passes, and so does the parent registering again after its child took the key. An edited class (same
+   * name, new source text) on a pinned key is refused: the source text is how a reload is told from a collision.
    */
   private trackHotReload(opts: {
     key: TBindingKey;
     target: Function;
     isPinned: boolean;
     caller: string;
-  }): boolean {
+  }): { isSameDeclaration: boolean; isKept: boolean } {
     const { key, target, isPinned, caller } = opts;
     const owner = this.hotReloadOwners.get(key);
-    this.hotReloadOwners.set(key, { target, isPinned });
 
     if (!owner || owner.target === target) {
-      return owner !== undefined;
+      this.hotReloadOwners.set(key, { target, isPinned });
+
+      return { isSameDeclaration: owner !== undefined, isKept: false };
     }
 
-    if (owner.target.name === target.name && String(owner.target) === String(target)) {
-      return true;
+    const isSameDeclaration = (pair: { left: Function; right: Function }) => {
+      return pair.left.name === pair.right.name && String(pair.left) === String(pair.right);
+    };
+
+    const extendsDeclaration = (pair: { subclass: Function; base: Function }) => {
+      let ancestor: unknown = Object.getPrototypeOf(pair.subclass);
+
+      while (typeof ancestor === 'function' && ancestor !== Function.prototype) {
+        if (ancestor === pair.base || isSameDeclaration({ left: ancestor, right: pair.base })) {
+          return true;
+        }
+
+        ancestor = Object.getPrototypeOf(ancestor);
+      }
+
+      return false;
+    };
+
+    if (isSameDeclaration({ left: owner.target, right: target })) {
+      this.hotReloadOwners.set(key, { target, isPinned });
+
+      return { isSameDeclaration: true, isKept: false };
     }
 
-    if ((isPinned || owner.isPinned) && !(target.prototype instanceof owner.target)) {
+    // The parent arriving after its child took the key: the child stays the owner and stays bound.
+    if (extendsDeclaration({ subclass: owner.target, base: target })) {
+      return { isSameDeclaration: false, isKept: true };
+    }
+
+    const isOverride = extendsDeclaration({ subclass: target, base: owner.target });
+
+    if ((isPinned || owner.isPinned) && !isOverride) {
       throw getError({
         message: `[${caller}] '${target.name}' and '${owner.target.name}' both end on '${key}', and at least one of them pins it | Two different classes must not share a pinned binding key; a subclass may pin its parent's key to override it`,
       });
     }
 
-    return false;
+    this.hotReloadOwners.set(key, { target, isPinned });
+
+    return { isSameDeclaration: false, isKept: false };
   }
 
   /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
@@ -254,6 +287,15 @@ export abstract class ArtifactApplication extends Container {
 
     const { key } = ArtifactBindingKeys.resolve({ target, namespace, binding: pinned });
 
+    const hotReload = this.configs.bootChecks?.allowHotReload
+      ? this.trackHotReload({ key, target, isPinned: pinned !== undefined, caller })
+      : { isSameDeclaration: false, isKept: false };
+    const kept = hotReload.isKept ? this.getBinding<Base>({ key }) : undefined;
+
+    if (kept) {
+      return kept;
+    }
+
     // What `@inject({ target })` reads back. Only here knows the call site's `binding`, and a
     // class registered by hand has no stereotype metadata to derive one from.
     MetadataRegistry.getInstance().setBindingKey({ target, key });
@@ -262,13 +304,9 @@ export abstract class ArtifactApplication extends Container {
       this.artifactOptions.set(key, opts.opts.options);
     }
 
-    const isSameDeclaration = this.configs.bootChecks?.allowHotReload
-      ? this.trackHotReload({ key, target, isPinned: pinned !== undefined, caller })
-      : false;
-
     this.assertNoBindingCollision({
       key,
-      allowOverride: isSameDeclaration
+      allowOverride: hotReload.isSameDeclaration
         ? true
         : (opts.opts?.allowOverride ?? declared?.allowOverride),
       caller,

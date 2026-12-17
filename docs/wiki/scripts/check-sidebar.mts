@@ -44,7 +44,9 @@ const linked = new Set(
 
 const pages: Array<string> = [];
 
-for await (const file of new Glob('**/*.md').scan(CONTENT)) {
+const markdownFiles = new Glob('**/*.md').scan(CONTENT);
+
+for await (const file of markdownFiles) {
   pages.push(file.replace(/\.md$/, ''));
 }
 

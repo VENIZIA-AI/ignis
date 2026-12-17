@@ -256,7 +256,7 @@ describe('devz codemod execution-scope: what it cannot read', () => {
   }
 
   test('a file that defines a mapped helper is not touched', () => {
-    for (const source of [
+    const sources = [
       lines(
         'export function runElevated(task: () => void) { task(); }',
         'export const a = () => runElevated(() => 1);',
@@ -266,7 +266,9 @@ describe('devz codemod execution-scope: what it cannot read', () => {
         'export const runPinned = (ids: string[], task: () => void) => runElevated(task);',
       ),
       lines('export class Scope {', '  static elevate(task: () => void) { task(); }', '}'),
-    ]) {
+    ];
+
+    for (const source of sources) {
       const result = rewrite(source);
 
       expect(result.output).toBe(source);

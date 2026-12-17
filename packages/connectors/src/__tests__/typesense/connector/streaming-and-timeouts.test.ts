@@ -123,7 +123,9 @@ describe('TypesenseConnector.streamDocuments', () => {
 
     let lines = 0;
 
-    for await (const read of helper.streamDocuments({ collection: 'products' })) {
+    const documents = helper.streamDocuments({ collection: 'products' });
+
+    for await (const read of documents) {
       lines += 1;
       consumedBytes += read.length + 1;
       maxAheadBytes = Math.max(maxAheadBytes, producedBytes - consumedBytes);
@@ -199,7 +201,9 @@ describe('TypesenseConnector.streamDocuments', () => {
 
     const error = await rejection({
       promise: (async () => {
-        for await (const line of helper.streamDocuments({ collection: 'products' })) {
+        const documents = helper.streamDocuments({ collection: 'products' });
+
+        for await (const line of documents) {
           seen.push(line);
         }
       })(),

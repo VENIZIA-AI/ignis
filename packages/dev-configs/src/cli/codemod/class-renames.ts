@@ -332,6 +332,104 @@ export class ClassRenames {
     /** Every local name of a renamed class, aliases included: its members are renamed through it. */
     const owners = new Map<string, IClassRename>();
 
+    const renameImport = (args: {
+      statement: import('typescript').ImportDeclaration;
+      owned: ReadonlyArray<IClassRename>;
+    }): void => {
+      const { statement, owned } = args;
+
+      const bindings = statement.importClause?.namedBindings;
+
+      if (bindings && ts.isNamespaceImport(bindings)) {
+        namespaces.set(bindings.name.text, owned);
+
+        return;
+      }
+
+      if (!bindings || !ts.isNamedImports(bindings)) {
+        return;
+      }
+
+      /** The specifiers dropped because the new name is imported already. */
+      const removed = new Set<import('typescript').ImportSpecifier>();
+
+      for (const element of bindings.elements) {
+        const imported = element.propertyName ?? element.name;
+        const row = owned.find((entry) => {
+          return entry.oldName === imported.text;
+        });
+
+        if (!row) {
+          continue;
+        }
+
+        owners.set(element.name.text, row);
+
+        if (element.propertyName) {
+          rename(imported, row);
+          continue;
+        }
+
+        const shadow = ClassRenames.findDeclaration({
+          typescript: ts,
+          file,
+          name: row.oldName,
+          except: element.name,
+          isTypeOnly: true,
+        });
+
+        if (shadow) {
+          const { line } = file.getLineAndCharacterOfPosition(shadow.getStart(file));
+          manual.push({
+            line: line + 1,
+            note: `\`${row.oldName}\` is declared again here, so its uses cannot be told apart from the import: rename the import and its uses to ${row.newName} by hand`,
+          });
+          continue;
+        }
+
+        if (ClassRenames.importsNewName({ typescript: ts, file, row })) {
+          removed.add(element);
+          locals.set(element.name.text, row);
+          continue;
+        }
+
+        const isTaken =
+          ClassRenames.findDeclaration({ typescript: ts, file, name: row.newName }) !== undefined;
+        const local = isTaken ? `${ALIAS_PREFIX}${row.newName}` : row.newName;
+        rename(imported, row, isTaken ? `${row.newName} as ${local}` : row.newName);
+        locals.set(element.name.text, { ...row, newName: local });
+      }
+
+      for (const element of removed) {
+        const edit = ClassRenames.planRemoval({
+          file,
+          declaration: statement,
+          elements: bindings.elements,
+          element,
+          removed,
+        });
+        edits.set(edit.start, edit);
+      }
+    };
+
+    const renameExport = (args: {
+      clause: import('typescript').NamedExports;
+      owned: ReadonlyArray<IClassRename>;
+    }): void => {
+      const { clause, owned } = args;
+
+      for (const element of clause.elements) {
+        const exported = element.propertyName ?? element.name;
+        const row = owned.find((entry) => {
+          return entry.oldName === exported.text;
+        });
+
+        if (row) {
+          rename(exported, row);
+        }
+      }
+    };
+
     for (const statement of file.statements) {
       if (
         (ts.isImportDeclaration(statement) || ts.isExportDeclaration(statement)) &&
@@ -345,89 +443,9 @@ export class ClassRenames {
         }
 
         if (ts.isImportDeclaration(statement)) {
-          const bindings = statement.importClause?.namedBindings;
-
-          if (bindings && ts.isNamespaceImport(bindings)) {
-            namespaces.set(bindings.name.text, owned);
-            continue;
-          }
-
-          if (!bindings || !ts.isNamedImports(bindings)) {
-            continue;
-          }
-
-          /** The specifiers dropped because the new name is imported already. */
-          const removed = new Set<import('typescript').ImportSpecifier>();
-
-          for (const element of bindings.elements) {
-            const imported = element.propertyName ?? element.name;
-            const row = owned.find((entry) => {
-              return entry.oldName === imported.text;
-            });
-
-            if (!row) {
-              continue;
-            }
-
-            owners.set(element.name.text, row);
-
-            if (element.propertyName) {
-              rename(imported, row);
-              continue;
-            }
-
-            const shadow = ClassRenames.findDeclaration({
-              typescript: ts,
-              file,
-              name: row.oldName,
-              except: element.name,
-              isTypeOnly: true,
-            });
-
-            if (shadow) {
-              const { line } = file.getLineAndCharacterOfPosition(shadow.getStart(file));
-              manual.push({
-                line: line + 1,
-                note: `\`${row.oldName}\` is declared again here, so its uses cannot be told apart from the import: rename the import and its uses to ${row.newName} by hand`,
-              });
-              continue;
-            }
-
-            if (ClassRenames.importsNewName({ typescript: ts, file, row })) {
-              removed.add(element);
-              locals.set(element.name.text, row);
-              continue;
-            }
-
-            const isTaken =
-              ClassRenames.findDeclaration({ typescript: ts, file, name: row.newName }) !==
-              undefined;
-            const local = isTaken ? `${ALIAS_PREFIX}${row.newName}` : row.newName;
-            rename(imported, row, isTaken ? `${row.newName} as ${local}` : row.newName);
-            locals.set(element.name.text, { ...row, newName: local });
-          }
-
-          for (const element of removed) {
-            const edit = ClassRenames.planRemoval({
-              file,
-              declaration: statement,
-              elements: bindings.elements,
-              element,
-              removed,
-            });
-            edits.set(edit.start, edit);
-          }
+          renameImport({ statement, owned });
         } else if (statement.exportClause && ts.isNamedExports(statement.exportClause)) {
-          for (const element of statement.exportClause.elements) {
-            const exported = element.propertyName ?? element.name;
-            const row = owned.find((entry) => {
-              return entry.oldName === exported.text;
-            });
-
-            if (row) {
-              rename(exported, row);
-            }
-          }
+          renameExport({ clause: statement.exportClause, owned });
         }
       }
     }
@@ -536,9 +554,11 @@ export class ClassRenames {
 
     let output = source;
 
-    for (const edit of [...edits.values()].sort((a, b) => {
+    const sortedEdits = [...edits.values()].sort((a, b) => {
       return b.start - a.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

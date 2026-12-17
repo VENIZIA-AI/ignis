@@ -429,12 +429,12 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
   });
 
   describe('upsert - refused before any guard or SQL', () => {
+    type TRefusedOptions = Parameters<TUpsertRepository<TTransaction>['upsert']>[0];
+
     /** One refusal: the call that must be turned away and what the refusal says. */
     interface IRefusalCase {
       label: string;
-      opts: (
-        ctx: IUpsertContext<TTransaction>,
-      ) => Parameters<TUpsertRepository<TTransaction>['upsert']>[0];
+      opts: (ctx: IUpsertContext<TTransaction>) => TRefusedOptions;
       message: RegExp;
       status: number;
     }
@@ -498,11 +498,11 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
       }),
       refusalCase({
         label: 'an update column that is a creation audit column',
-        // @ts-expect-error the type forbids a creation audit column here; the repository must refuse it too
-        opts: (ctx) => {
+        opts: (ctx): TRefusedOptions => {
           return {
             data: { merchantId: ME, code: 'A', createdAt: 'x' },
             on: ctx.codeKey,
+            // @ts-expect-error the type forbids a creation audit column here; the repository must refuse it too
             update: ['createdAt'],
           };
         },
@@ -523,11 +523,11 @@ export const defineUpsertCases = <TTransaction extends ITransaction>(
       }),
       refusalCase({
         label: 'an update column that is no column, echoed safely',
-        // @ts-expect-error the type allows only column names; the repository must refuse any other string
-        opts: (ctx) => {
+        opts: (ctx): TRefusedOptions => {
           return {
             data: { merchantId: ME, code: 'A' },
             on: ctx.codeKey,
+            // @ts-expect-error the type allows only column names; the repository must refuse any other string
             update: ['nope"; DROP TABLE x;--\n'],
           };
         },

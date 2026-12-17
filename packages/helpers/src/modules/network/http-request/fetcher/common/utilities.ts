@@ -49,7 +49,9 @@ export class HttpHeaders {
         continue;
       }
 
-      for (const [name, value] of Array.isArray(layer) ? layer : Object.entries(layer)) {
+      const pairs = Array.isArray(layer) ? layer : Object.entries(layer);
+
+      for (const [name, value] of pairs) {
         if (value === null || value === undefined) {
           merged.delete(name);
         } else {

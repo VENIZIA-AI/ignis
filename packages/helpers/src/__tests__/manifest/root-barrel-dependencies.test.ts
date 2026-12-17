@@ -48,24 +48,24 @@ const collectLoadTimePackages = (opts: { entry: string }): Set<string> => {
     );
 
     for (const specifier of specifiers) {
-      if (specifier.startsWith('.') || specifier.startsWith('@/')) {
-        const target = specifier.startsWith('@/')
-          ? resolve(PACKAGE_DIRECTORY, 'src', specifier.slice(2))
-          : specifier;
-        const next = resolveRelative({ from: file, specifier: target });
+      const isRelative = specifier.startsWith('.') || specifier.startsWith('@/');
 
-        if (next) {
-          queue.push(next);
-        }
+      if (!isRelative && !specifier.startsWith('node:') && !builtinModules.includes(specifier)) {
+        packages.add(packageNameOf(specifier));
+      }
 
+      if (!isRelative) {
         continue;
       }
 
-      if (specifier.startsWith('node:') || builtinModules.includes(specifier)) {
-        continue;
-      }
+      const target = specifier.startsWith('@/')
+        ? resolve(PACKAGE_DIRECTORY, 'src', specifier.slice(2))
+        : specifier;
+      const next = resolveRelative({ from: file, specifier: target });
 
-      packages.add(packageNameOf(specifier));
+      if (next) {
+        queue.push(next);
+      }
     }
   }
 

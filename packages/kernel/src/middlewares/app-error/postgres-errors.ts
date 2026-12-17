@@ -56,7 +56,9 @@ export class PostgresErrors {
     const result: IPostgresError = { code };
 
     // Only the fields the driver set: an absent field stays absent rather than becoming `undefined`.
-    for (const [name, spellings] of Object.entries(FIELD_SPELLINGS)) {
+    const spellingEntries = Object.entries(FIELD_SPELLINGS);
+
+    for (const [name, spellings] of spellingEntries) {
       const value = PostgresErrors.readString({ target, spellings });
 
       if (value !== undefined) {

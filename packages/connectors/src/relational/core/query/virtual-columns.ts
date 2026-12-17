@@ -85,7 +85,9 @@ export class VirtualColumns {
 
     const columns = getTableColumns(table);
 
-    for (const [name, declared] of Object.entries(virtual)) {
+    const declarations = Object.entries(virtual);
+
+    for (const [name, declared] of declarations) {
       const at = `[${model}] Virtual column '${name}'`;
       const clash = [
         Object.hasOwn(columns, name) && 'a column of the table',

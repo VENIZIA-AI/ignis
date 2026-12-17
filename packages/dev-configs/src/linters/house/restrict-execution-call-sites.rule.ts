@@ -161,7 +161,9 @@ export class RestrictExecutionCallSitesRule {
           });
           const pattern = ExecutionSupport.child({ node, key: 'id' });
 
-          for (const property of ExecutionSupport.list({ node: pattern, key: 'properties' })) {
+          const patternProperties = ExecutionSupport.list({ node: pattern, key: 'properties' });
+
+          for (const property of patternProperties) {
             const name = ExecutionSupport.keyOf({ node: property, key: 'key' });
 
             // A rest element takes the others, and has no key.

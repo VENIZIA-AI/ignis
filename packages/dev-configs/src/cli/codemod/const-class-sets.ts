@@ -181,7 +181,9 @@ export class ConstClassSets {
     };
 
     if (opts.convertHere) {
-      for (const node of ConstClassSets.standardClasses({ typescript, sourceFile })) {
+      const standardClassNodes = ConstClassSets.standardClasses({ typescript, sourceFile });
+
+      for (const node of standardClassNodes) {
         if (node.name === undefined) {
           continue;
         }
@@ -189,13 +191,15 @@ export class ConstClassSets {
         classes.push({ name: node.name.text, line: lineOf(node) });
         edits.push({ start: node.name.end, end: node.name.end, text: ' extends ConstClass' });
 
-        for (const member of node.members) {
+        const removedMembers = node.members.filter((member) => {
           const name = member.name?.getText();
 
-          if (name === 'SCHEME_SET' || name === 'isValid') {
-            // From the end of the previous member, so the member's comment and the blank line above it go with it.
-            edits.push({ start: member.getFullStart(), end: member.end, text: '' });
-          }
+          return name === 'SCHEME_SET' || name === 'isValid';
+        });
+
+        for (const member of removedMembers) {
+          // From the end of the previous member, so the member's comment and the blank line above it go with it.
+          edits.push({ start: member.getFullStart(), end: member.end, text: '' });
         }
       }
     }
@@ -327,9 +331,11 @@ export class ConstClassSets {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start || b.end - a.end;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

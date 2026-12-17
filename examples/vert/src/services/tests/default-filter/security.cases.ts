@@ -9,7 +9,6 @@ export class SecurityCases extends BaseTestCases {
   // CASE 14: SQL injection in filter (security test)
   // ----------------------------------------------------------------
   async case14SqlInjectionInFilter(): Promise<void> {
-    const repo = this.context.productRepository;
     this.context.logCase('[CASE 14] SQL injection attempts should be safely handled');
 
     const sqlInjectionPayloads = [
@@ -23,24 +22,10 @@ export class SecurityCases extends BaseTestCases {
       let passedAll = true;
 
       for (const payload of sqlInjectionPayloads) {
-        try {
-          // Attempt to inject via name field
-          const results = await repo.find({
-            filter: { where: { name: payload } },
-          });
+        const isSafe = await this.isSqlInjectionPayloadSafe({ payload });
 
-          // Should return empty (no matching record), not cause SQL error
-          if (results.length === 0) {
-            this.context.logger.info('[CASE 14] Safe handling of: %s', payload.substring(0, 30));
-          }
-        } catch (error) {
-          // If error occurs, it should NOT be a SQL syntax error
-          const errMsg = Parser.toError({ error }).message;
-
-          if (errMsg.includes('syntax') || errMsg.includes('SQL')) {
-            this.context.logger.error('[CASE 14] FAILED | SQL error with payload: %s', payload);
-            passedAll = false;
-          }
+        if (!isSafe) {
+          passedAll = false;
         }
       }
 
@@ -50,6 +35,34 @@ export class SecurityCases extends BaseTestCases {
     } catch (error) {
       this.context.logger.error('[CASE 14] FAILED | Error: %s', Parser.toError({ error }).message);
     }
+  }
+
+  private async isSqlInjectionPayloadSafe(opts: { payload: string }): Promise<boolean> {
+    const { payload } = opts;
+    const repo = this.context.productRepository;
+
+    try {
+      // Attempt to inject via name field
+      const results = await repo.find({
+        filter: { where: { name: payload } },
+      });
+
+      // Should return empty (no matching record), not cause SQL error
+      if (results.length === 0) {
+        this.context.logger.info('[CASE 14] Safe handling of: %s', payload.substring(0, 30));
+      }
+    } catch (error) {
+      // If error occurs, it should NOT be a SQL syntax error
+      const errMsg = Parser.toError({ error }).message;
+
+      if (errMsg.includes('syntax') || errMsg.includes('SQL')) {
+        this.context.logger.error('[CASE 14] FAILED | SQL error with payload: %s', payload);
+
+        return false;
+      }
+    }
+
+    return true;
   }
 
   // ----------------------------------------------------------------
@@ -295,25 +308,7 @@ export class SecurityCases extends BaseTestCases {
       ];
 
       for (const maliciousField of maliciousFields) {
-        try {
-          const results = await repo.find({
-            filter: {
-              where: { code: testCode },
-              // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- hostile input on purpose, which the types refuse
-              fields: [maliciousField] as any,
-            },
-            options: { shouldSkipDefaultFilter: true },
-          });
-
-          // If query succeeds, verify only safe columns returned
-          if (results.length > 0) {
-            const keys = Object.keys(results[0]);
-            this.context.logger.info('[CASE 30] INFO | Fields returned: %j', keys);
-          }
-        } catch {
-          // Error is expected - safe behavior
-          this.context.logger.info('[CASE 30] INFO | Fields injection rejected');
-        }
+        await this.probeMaliciousField({ testCode, maliciousField });
       }
 
       // Verify data integrity
@@ -337,6 +332,34 @@ export class SecurityCases extends BaseTestCases {
       });
     } catch (error) {
       this.context.logger.error('[CASE 30] ERROR | %s', Parser.toError({ error }).message);
+    }
+  }
+
+  private async probeMaliciousField(opts: {
+    testCode: string;
+    maliciousField: string;
+  }): Promise<void> {
+    const { testCode, maliciousField } = opts;
+    const repo = this.context.productRepository;
+
+    try {
+      const results = await repo.find({
+        filter: {
+          where: { code: testCode },
+          // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- hostile input on purpose, which the types refuse
+          fields: [maliciousField] as any,
+        },
+        options: { shouldSkipDefaultFilter: true },
+      });
+
+      // If query succeeds, verify only safe columns returned
+      if (results.length > 0) {
+        const keys = Object.keys(results[0]);
+        this.context.logger.info('[CASE 30] INFO | Fields returned: %j', keys);
+      }
+    } catch {
+      // Error is expected - safe behavior
+      this.context.logger.info('[CASE 30] INFO | Fields injection rejected');
     }
   }
 

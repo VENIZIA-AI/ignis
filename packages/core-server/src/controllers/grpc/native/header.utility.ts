@@ -6,12 +6,16 @@ export class GrpcHeaderUtility {
   static fromNode(opts: { headers: IncomingHttpHeaders }): Headers {
     const headers = new Headers();
 
-    for (const [name, value] of Object.entries(opts.headers)) {
+    const headerEntries = Object.entries(opts.headers);
+
+    for (const [name, value] of headerEntries) {
       if (name.startsWith(':') || value === undefined) {
         continue;
       }
 
-      for (const entry of Array.isArray(value) ? value : [value]) {
+      const valueEntries = Array.isArray(value) ? value : [value];
+
+      for (const entry of valueEntries) {
         headers.append(name, entry);
       }
     }

@@ -91,7 +91,9 @@ export class AutoArtifactsLoader {
 
     const custom: Record<string, Array<TClass<never>>> = {};
 
-    for (const group of ArtifactStereotypes.groupCustom({ artifacts: emitted })) {
+    const customGroups = ArtifactStereotypes.groupCustom({ artifacts: emitted });
+
+    for (const group of customGroups) {
       custom[group.type] = group.artifacts.flatMap((artifact) => {
         return loaded.get(artifact) ?? [];
       });

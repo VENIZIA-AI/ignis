@@ -34,6 +34,7 @@ Checks that `catalog:` references and version ranges in package manifests agree 
 export declare class CatalogCheck {
     /** Reads the root catalog and every manifest the options name, and reports everything wrong with their ranges. */
     static find(opts?: ICatalogOptions): Promise<ICatalogReport>;
+    private static checkBlock;
 }
 ```
 
@@ -935,6 +936,7 @@ export declare class TestMutateCheck {
         ledger: ILedger;
         scratch?: string;
     }): ILedgerResult[];
+    private static replaySecondMutant;
     /** The report lines of a replay, one per ledger line and a closing tally. */
     static formatLedgerResults(opts: {
         results: ILedgerResult[];

@@ -58,7 +58,9 @@ export class ServerInfoReporter {
 
     const parts: Record<string, string> = {};
 
-    for (const part of ServerInfoReporter.getFormatter({ timeZone: tz }).formatToParts(now)) {
+    const formattedParts = ServerInfoReporter.getFormatter({ timeZone: tz }).formatToParts(now);
+
+    for (const part of formattedParts) {
       parts[part.type] = part.value;
     }
 

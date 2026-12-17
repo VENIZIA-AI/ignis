@@ -614,7 +614,9 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
 
     const dialect = isPg ? new PostgresQueryDialect() : new SqliteQueryDialect();
 
-    for (const [tableKey, table] of Object.entries({ node, loose })) {
+    const namedTables = Object.entries({ node, loose });
+
+    for (const [tableKey, table] of namedTables) {
       for (const paging of [{}, { limit: 40, offset: 5 }]) {
         const page: [number, number] = 'limit' in paging ? [5, 45] : [0, 1000];
         const order = ['rank DESC', 'id ASC'];
@@ -1160,13 +1162,15 @@ export const defineIncludeRowCases = (context: IIncludeContext) => {
       ]).toEqual(['1', true, true]);
     });
 
-    for (const [bad, message] of [
+    const refusedPaging = [
       [{ limit: -1 }, "'limit' must be a non-negative integer"],
       [{ limit: 1.5 }, "'limit' must be a non-negative integer"],
       [{ offset: -1 }, "'offset' must be a non-negative integer"],
       [{ offset: 1.5 }, "'offset' must be a non-negative integer"],
       [{ extras: { one: sql`1`.as('one') } }, 'Query keys that are not supported: extras'],
-    ] as const) {
+    ] as const;
+
+    for (const [bad, message] of refusedPaging) {
       for (const level of [0, 1]) {
         test(`refuses ${Object.keys(bad)[0]} ${Object.values(bad)[0]} at level ${level}`, () => {
           expect(() => {

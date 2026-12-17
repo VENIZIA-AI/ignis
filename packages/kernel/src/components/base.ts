@@ -45,7 +45,9 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
       });
     }
 
-    for (const binding of Object.values(this.bindings)) {
+    const declaredBindings = Object.values(this.bindings);
+
+    for (const binding of declaredBindings) {
       if (container.isBound({ key: binding.key })) {
         continue;
       }
@@ -63,7 +65,7 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
 
     this.options = opts;
 
-    this.logger.for(this.binding.name).info('START | Binding component | Options: %j', opts ?? {});
+    this.logger.for(this.binding.name).debug('START | Binding component | Options: %j', opts ?? {});
 
     if (this.initDefault?.enable) {
       this.initDefaultBindings({ container: this.initDefault.container });
@@ -74,6 +76,6 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
     this.isConfigured = true;
     this.logger
       .for(this.binding.name)
-      .info('DONE | Binding component | Took: %s (ms)', performance.now() - t);
+      .debug('DONE | Binding component | Took: %s (ms)', performance.now() - t);
   }
 }
