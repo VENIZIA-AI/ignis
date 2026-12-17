@@ -93,18 +93,20 @@ export abstract class ReadableCrudController<
     const rs = await this.measure({
       scope: 'find',
       args: scopedFilter,
-      task: async () => {
-        const { data, range } = await this.repository.find({
-          filter: scopedFilter,
-          options: { shouldQueryRange: true },
-        });
-
-        return this.respond<Array<TDataObject>>({
-          context,
-          format: ResponseFormats.ARRAY,
-          payload: { count: data.length, data },
-          range,
-        });
+      task: () => {
+        return this.repository
+          .find({
+            filter: scopedFilter,
+            options: { shouldQueryRange: true },
+          })
+          .then(({ data, range }) => {
+            return this.respond<Array<TDataObject>>({
+              context,
+              format: ResponseFormats.ARRAY,
+              payload: { count: data.length, data },
+              range,
+            });
+          });
       },
     });
 
@@ -131,16 +133,17 @@ export abstract class ReadableCrudController<
     const rs = await this.measure({
       scope: 'findById',
       args: filter,
-      task: async () => {
+      task: () => {
         const lookup = scopedWhere
           ? this.repository.findOne({ filter: { ...filter, where: scopedWhere } })
           : this.repository.findById({ id, filter });
-        const record = await lookup;
 
-        return this.respond<TDataObject>({
-          context,
-          format: ResponseFormats.OBJECT,
-          payload: { count: record ? 1 : 0, data: record },
+        return lookup.then((record) => {
+          return this.respond<TDataObject>({
+            context,
+            format: ResponseFormats.OBJECT,
+            payload: { count: record ? 1 : 0, data: record },
+          });
         });
       },
     });
@@ -163,13 +166,13 @@ export abstract class ReadableCrudController<
     const rs = await this.measure({
       scope: 'findOne',
       args: scopedFilter,
-      task: async () => {
-        const record = await this.repository.findOne({ filter: scopedFilter });
-
-        return this.respond<TDataObject>({
-          context,
-          format: ResponseFormats.OBJECT,
-          payload: { count: record ? 1 : 0, data: record },
+      task: () => {
+        return this.repository.findOne({ filter: scopedFilter }).then((record) => {
+          return this.respond<TDataObject>({
+            context,
+            format: ResponseFormats.OBJECT,
+            payload: { count: record ? 1 : 0, data: record },
+          });
         });
       },
     });

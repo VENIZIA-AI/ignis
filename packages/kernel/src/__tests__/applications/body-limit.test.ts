@@ -28,15 +28,15 @@ const buildServer = async (opts: { middlewares?: IApplicationConfigs['middleware
   await application['registerDefaultMiddlewares']();
 
   const server = application.getServer();
-  server.post('/echo', async (context) => {
-    const text = await context.req.text();
-
-    return context.json({ length: text.length });
+  server.post('/echo', (context) => {
+    return context.req.text().then((text) => {
+      return context.json({ length: text.length });
+    });
   });
-  server.post('/upload/file', async (context) => {
-    const text = await context.req.text();
-
-    return context.json({ length: text.length });
+  server.post('/upload/file', (context) => {
+    return context.req.text().then((text) => {
+      return context.json({ length: text.length });
+    });
   });
 
   return server;
@@ -218,10 +218,10 @@ const bootApplication = async (opts: {
   await application.initialize();
 
   const server = application.getServer();
-  server.post('/echo', async (context) => {
-    const text = await context.req.text();
-
-    return context.json({ length: text.length });
+  server.post('/echo', (context) => {
+    return context.req.text().then((text) => {
+      return context.json({ length: text.length });
+    });
   });
 
   return server;
@@ -340,10 +340,10 @@ const buildRouteServer = async (opts: { middlewares?: IApplicationConfigs['middl
 
   const server = application.getServer();
 
-  const read = async (context: import('hono').Context) => {
-    const text = await context.req.text();
-
-    return context.json({ length: text.length });
+  const read = (context: import('hono').Context) => {
+    return context.req.text().then((text) => {
+      return context.json({ length: text.length });
+    });
   };
 
   server.post('/plain', read);

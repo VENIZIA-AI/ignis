@@ -27,10 +27,10 @@ const buildServer = async (opts: { middlewares?: IApplicationConfigs['middleware
   await application['registerDefaultMiddlewares']();
 
   const server = application.getServer();
-  server.post('/echo', async (context) => {
-    const text = await context.req.text();
-
-    return context.json({ length: text.length });
+  server.post('/echo', (context) => {
+    return context.req.text().then((text) => {
+      return context.json({ length: text.length });
+    });
   });
   server.get('/boom', () => {
     throw new Error('route failure');
