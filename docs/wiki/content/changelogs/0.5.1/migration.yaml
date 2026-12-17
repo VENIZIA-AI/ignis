@@ -26,7 +26,7 @@ typescript-6-required:
   upgrade:
     before: |-
       "devDependencies": {
-        "typescript": "^5.9.0"
+        "typescript": "^5.0.0"
       }
     after: |-
       "devDependencies": {
@@ -36,5 +36,5 @@ typescript-6-required:
       - "Upgrade typescript to ^6.0.0 in every package that depends on @venizia/ignis-boot or @venizia/dev-configs, then run your typecheck."
   downgrade:
     steps:
-      - "Pin @venizia/ignis-boot and @venizia/dev-configs to 0.5.0, which accept TypeScript 5."
+      - "Pin @venizia/ignis-boot and @venizia/dev-configs to 0.5.0, which accept TypeScript 5 and 6."
   data: Nothing stored changes.

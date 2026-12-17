@@ -73,7 +73,7 @@ export class SqliteJsonPathUtility {
 
   /**
    * The `json_extract` expression for one JSON-path key, as the chunks of one flat fragment (every
-   * nested `SQL` level costs a render pass); a caller may append a chunk before `sql.fromList`. The
+   * nested `SQL` level costs a render pass); a caller may append a chunk before `sql.join`. The
    * Drizzle column chunk is qualified or aliased like a plain key. The path literal is raw text, safe
    * only because every component has passed `JsonPathUtility.validateJsonPathComponents`, which admits
    * no quote.
