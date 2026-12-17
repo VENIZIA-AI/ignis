@@ -174,7 +174,7 @@ export class AuthControllerFactory {
             }),
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
-          handler: (context) => {
+          handler: async (context) => {
             if (!this.service.refreshToken) {
               return ApplicationError.throwNotSupported({
                 scope: AuthController.name,
@@ -182,9 +182,9 @@ export class AuthControllerFactory {
               });
             }
 
-            return this.service.refreshToken(context).then((rs) => {
-              return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
-            });
+            const rs = await this.service.refreshToken(context);
+
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -254,7 +254,7 @@ export class AuthControllerFactory {
             }),
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
-          handler: (context) => {
+          handler: async (context) => {
             if (!this.service.getUserInformation) {
               return ApplicationError.throwNotSupported({
                 scope: AuthController.name,
@@ -262,9 +262,9 @@ export class AuthControllerFactory {
               });
             }
 
-            return this.service.getUserInformation(context, {}).then((rs) => {
-              return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
-            });
+            const rs = await this.service.getUserInformation(context, {});
+
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
       }
