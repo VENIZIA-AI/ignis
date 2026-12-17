@@ -26,10 +26,12 @@ export class WhereDepthGuard {
       for (const key of ['and', 'or'] as const) {
         const branches: unknown = Reflect.get(node, key);
 
-        if (Array.isArray(branches)) {
-          for (const branch of branches) {
-            stack.push({ node: branch, depth: depth + 1 });
-          }
+        if (!Array.isArray(branches)) {
+          continue;
+        }
+
+        for (const branch of branches) {
+          stack.push({ node: branch, depth: depth + 1 });
         }
       }
     }

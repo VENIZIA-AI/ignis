@@ -54,9 +54,11 @@ describe('the filter entries of the namespace-functions table', () => {
 
   for (const entry of FILTER_MAPPINGS) {
     describe(`${entry.oldName} -> ${entry.className}.${entry.method}`, () => {
-      for (const specifier of entry.modules.filter((module) => {
+      const loadedModules = entry.modules.filter((module) => {
         return module in ENTRIES;
-      })) {
+      });
+
+      for (const specifier of loadedModules) {
         test(`from ${specifier}: the old name is gone`, async () => {
           const loaded = await ENTRIES[specifier]!();
 
