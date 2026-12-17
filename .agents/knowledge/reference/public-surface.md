@@ -1910,7 +1910,7 @@ generated:
 
 - `BaseComponent` class
 
-### `@venizia/ignis-kernel/metadata` (30)
+### `@venizia/ignis-kernel/metadata` (35)
 
 - `ArtifactBindingKeys` class
 - `ArtifactGroup` class
@@ -1921,7 +1921,9 @@ generated:
 - `BindingNamespaces` class
 - `component` const
 - `configuration` const
+- `controller` const
 - `ControllerRegistry` class
+- `ControllerTransports` class
 - `datasource` const
 - `DatasourceRegistry` class
 - `GrpcControllerRegistry` class
@@ -1929,6 +1931,7 @@ generated:
 - `IArtifactIndex` interface
 - `IArtifactMetadata` interface
 - `IArtifactRegistrationOptions` interface
+- `IIPCControllerMetadata` interface
 - `inject` const
 - `injectable` const
 - `InjectableUtility` class
@@ -1942,6 +1945,8 @@ generated:
 - `service` const
 - `TBindingNamespace` type
 - `TBindingScope` type
+- `TControllerMetadata` type
+- `TControllerTransport` type
 
 ### `@venizia/ignis-kernel/provider` (1)
 

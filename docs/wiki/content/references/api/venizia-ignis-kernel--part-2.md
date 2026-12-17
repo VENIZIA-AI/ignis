@@ -765,49 +765,6 @@ export declare class ContextUtility {
 
 Source: `packages/kernel/src/controllers/context/context.ts`
 
-## `controller`
-
-*const*
-
-Class decorator that registers the class as a controller artifact and stores its `path`, tags and transport (REST by default, or gRPC with a `service`).
-
-**Example**
-```typescript
-import { BaseRestController, controller } from '@venizia/ignis';
-
-export @controller({ path: '/orders', tags: ['Order'] })
-class OrderController extends BaseRestController {
-  constructor() {
-    super({ scope: OrderController.name, path: '/orders' });
-  }
-
-  override binding(): void {}
-}
-```
-
-```ts
-export declare const controller: (metadata: TControllerMetadata) => ClassDecorator;
-```
-
-Source: `packages/kernel/src/decorators/routes/controller.ts`
-
-## `ControllerTransports`
-
-*class*
-
-Transport protocol constants for controllers.
-
-```ts
-export declare class ControllerTransports extends ConstClass {
-    static readonly REST = "rest";
-    static readonly GRPC = "grpc";
-    /** Served by the `IPCComponent` of ARDOR, never by an IGNIS server: a server ignores these controllers. */
-    static readonly IPC = "ipc";
-}
-```
-
-Source: `packages/kernel/src/controllers/common/constants.ts`
-
 ## `CoreBindings`
 
 *class*

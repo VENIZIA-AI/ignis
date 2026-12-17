@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-370 exports, 370 with TSDoc. 100 more are re-exported from other entries (listed at the end).
+365 exports, 365 with TSDoc. 105 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -218,14 +218,6 @@ The declarations are on 9 pages; each export below links to its own.
 ## `ContextUtility`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#contextutility)
-
-## `controller`
-
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-2#controller)
-
-## `ControllerTransports`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#controllertransports)
 
 ## `CoreBindings`
 
@@ -535,10 +527,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#igrpccontrollermetadata)
 
-## `IIPCControllerMetadata`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iipccontrollermetadata)
-
 ## `IJWKSIssuerOptions`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#ijwksissueroptions)
@@ -585,11 +573,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessWriteSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccesswritesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccesswritesettings)
 
 ## `IModelAuthorizeSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelauthorizesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelauthorizesettings)
 
 ## `IModelMetadata`
 
@@ -829,11 +817,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PersistableCrudController`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#persistablecrudcontroller)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#persistablecrudcontroller)
 
 ## `post`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#post)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#post)
 
 ## `PostgresErrorCodes`
 
@@ -1103,14 +1091,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcontextof)
 
-## `TControllerMetadata`
-
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcontrollermetadata)
-
-## `TControllerTransport`
-
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcontrollertransport)
-
 ## `TCountResponse`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tcountresponse)
@@ -1369,7 +1349,7 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `TRepositoryPersistObject`
 
-*type* - [Declaration](/references/api/venizia-ignis-kernel--part-9#trepositorypersistobject)
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#trepositorypersistobject)
 
 ## `TRequestContextResolver`
 
@@ -1513,7 +1493,9 @@ The declarations are on 9 pages; each export below links to its own.
 - `CommonStatuses` from [`@venizia/ignis-kernel/statuses`](/references/api/venizia-ignis-kernel-statuses)
 - `component` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `configuration` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `controller` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `ControllerTransports` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DataRangeUtility` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `datasource` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `DatasourceRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1533,6 +1515,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `ICrudRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IDataSource` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IDeletableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `IIPCControllerMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `inject` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `injectable` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `InjectableUtility` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1567,6 +1550,8 @@ The declarations are on 9 pages; each export below links to its own.
 - `TBindingScope` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TBindingValueType` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `TByIdFilter` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
+- `TControllerMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `TControllerTransport` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `TCount` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TDataRange` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `TDataWithRange` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
