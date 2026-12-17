@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { CodemodFiles } from './files';
 import { CliOutput } from '../../common/cli-output';
+import { ImportClauses } from './import-clauses';
 
 const USAGE = `Usage: devz codemod binding-keys [paths...] [--write [--all] | --check] [--import-from <module>]
 
@@ -151,7 +152,7 @@ export class BindingKeysCodemod {
 
       const module = statement.moduleSpecifier.text;
       const bindings = statement.importClause?.namedBindings;
-      const isTypeOnly = statement.importClause?.isTypeOnly === true;
+      const isTypeOnly = ImportClauses.isTypeOnly(statement.importClause);
 
       if (bindings === undefined || !ts.isNamedImports(bindings)) {
         continue;

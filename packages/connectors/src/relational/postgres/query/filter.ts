@@ -52,13 +52,13 @@ export class PostgresFilterBuilder extends FilterBuilder {
         operators: this.toBareJsonOperators({ value }),
       })
         ? this.toSafeNumericCast({ column, pathSuffix })
-        : sql.fromList([column, pathSuffix]);
+        : sql.join([column, pathSuffix]);
 
       return [this.buildValueCondition({ column: jsonExtraction, value })];
     }
 
     return this.buildJsonOperatorConditions({
-      jsonPath: sql.fromList([column, pathSuffix]),
+      jsonPath: sql.join([column, pathSuffix]),
       safeNumericCast: this.toSafeNumericCast({ column, pathSuffix }),
       operators,
     });
@@ -68,15 +68,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
   private toSafeNumericCast(opts: { column: TTableColumns[string]; pathSuffix: StringChunk }): SQL {
     const { column, pathSuffix } = opts;
 
-    return sql.fromList([
-      CAST_OPEN,
-      column,
-      pathSuffix,
-      CAST_GUARD,
-      column,
-      pathSuffix,
-      CAST_CLOSE,
-    ]);
+    return sql.join([CAST_OPEN, column, pathSuffix, CAST_GUARD, column, pathSuffix, CAST_CLOSE]);
   }
 
   protected override buildJsonOrderBy(opts: {
@@ -94,7 +86,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
       methodName: 'buildJsonOrderBy',
     });
 
-    return sql.fromList([
+    return sql.join([
       column,
       new StringChunk(
         ` #> '{${PostgresJsonPathUtility.toPostgresJsonPathElements({ path })}}' ${SORT_KEYWORDS[direction]}`,
@@ -111,7 +103,7 @@ export class PostgresFilterBuilder extends FilterBuilder {
 
     return {
       column,
-      expression: sql.fromList([
+      expression: sql.join([
         column,
         new StringChunk(` #> '{${PostgresJsonPathUtility.toPostgresJsonPathElements({ path })}}'`),
       ]),

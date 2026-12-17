@@ -5,6 +5,7 @@ import { BindingKeysCommand } from './binding-keys';
 import { ConstClassSets } from './const-class-sets';
 import { CodemodFiles } from './files';
 import { CliOutput } from '../../common/cli-output';
+import { ImportClauses } from './import-clauses';
 
 type TTypeScript = typeof ts;
 
@@ -653,7 +654,7 @@ export class ConstClasses {
     }
 
     const bindings = sameModule?.importClause?.namedBindings;
-    const typeOnly = sameModule?.importClause?.isTypeOnly === true;
+    const typeOnly = ImportClauses.isTypeOnly(sameModule?.importClause);
 
     // A type-only import cannot carry a value: that one gets an import line of its own.
     if (

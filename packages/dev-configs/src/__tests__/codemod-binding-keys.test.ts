@@ -66,18 +66,28 @@ const programOf = (source: string, fileName: string) => {
       : ts.createSourceFile(name, text, languageVersion, true);
   };
 
-  host.resolveModuleNames = (names) => {
-    return names.map((name) => {
+  host.resolveModuleNameLiterals = (literals) => {
+    return literals.map(({ text: name }) => {
       if (name.startsWith('@venizia/') || name === './container') {
         return {
-          resolvedFileName: '/virtual/node_modules/@venizia/ignis/index.d.ts',
-          extension: ts.Extension.Dts,
+          resolvedModule: {
+            resolvedFileName: '/virtual/node_modules/@venizia/ignis/index.d.ts',
+            extension: ts.Extension.Dts,
+            isExternalLibraryImport: false,
+          },
         };
       }
 
-      return name === './thing'
-        ? { resolvedFileName: '/virtual/src/thing.d.ts', extension: ts.Extension.Dts }
-        : undefined;
+      return {
+        resolvedModule:
+          name === './thing'
+            ? {
+                resolvedFileName: '/virtual/src/thing.d.ts',
+                extension: ts.Extension.Dts,
+                isExternalLibraryImport: false,
+              }
+            : undefined,
+      };
     });
   };
 

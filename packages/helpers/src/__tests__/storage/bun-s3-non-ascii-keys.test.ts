@@ -168,6 +168,7 @@ beforeAll(() => {
       const form: Record<string, string> = {};
 
       if (isPost) {
+        // eslint-disable-next-line @typescript-eslint/no-deprecated -- a test server parsing the one multipart body this test sent itself, so the untrusted-body warning does not apply
         const formData = await request.formData();
 
         const formEntries = formData.entries();

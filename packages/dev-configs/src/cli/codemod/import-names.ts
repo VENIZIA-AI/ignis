@@ -1,6 +1,7 @@
 import type ts from 'typescript';
 import { ALIAS_PREFIX } from './class-renames';
 import { NamespaceFunctions } from './namespace-functions/rewriter';
+import { ImportClauses } from './import-clauses';
 
 type TTypeScript = typeof ts;
 
@@ -13,7 +14,7 @@ export class ImportNames {
 
     return (
       !specifier.isTypeOnly &&
-      !clause.isTypeOnly &&
+      !ImportClauses.isTypeOnly(clause) &&
       modules.includes(NamespaceFunctions.moduleOf({ declaration: clause.parent }))
     );
   }

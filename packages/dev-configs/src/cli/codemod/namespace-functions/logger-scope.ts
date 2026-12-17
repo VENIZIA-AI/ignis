@@ -1,5 +1,6 @@
 import type ts from 'typescript';
 import type { INamespaceFunctionsReport, INamespaceFunctionsResult } from './rewriter';
+import { ImportClauses } from '../import-clauses';
 
 type TTypeScript = typeof ts;
 
@@ -164,7 +165,7 @@ export class LoggerScopeRewriter {
 
       const bindings = statement.importClause?.namedBindings;
 
-      if (!bindings || statement.importClause?.isTypeOnly) {
+      if (!bindings || ImportClauses.isTypeOnly(statement.importClause)) {
         continue;
       }
 
@@ -405,7 +406,7 @@ export class LoggerScopeRewriter {
       ) {
         const bindings = statement.importClause?.namedBindings;
         const isNamed = bindings && typescript.isNamedImports(bindings);
-        const isTypeImport = statement.importClause?.isTypeOnly === true;
+        const isTypeImport = ImportClauses.isTypeOnly(statement.importClause);
         const typed =
           isNamed &&
           bindings.elements.some((element) => {

@@ -10,6 +10,7 @@ import {
   type ISatisfiesCandidate,
 } from './typed-route-context-satisfies';
 import { CliOutput } from '../../common/cli-output';
+import { ImportClauses } from './import-clauses';
 
 const USAGE = `Usage: devz codemod typed-route-context [paths...] [--write [--all] | --check]
 
@@ -965,7 +966,7 @@ class RouteContextFile {
 
         if (isReplaced) {
           needsImport = false;
-          kept.push(clause.isTypeOnly ? TYPED : `type ${TYPED}`);
+          kept.push(ImportClauses.isTypeOnly(clause) ? TYPED : `type ${TYPED}`);
         }
 
         isChanged ||= isGone || isReplaced;
