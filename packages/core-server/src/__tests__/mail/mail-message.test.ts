@@ -43,11 +43,14 @@ describe('MailMessage', () => {
   });
 
   test('assertText refuses a { path } body', () => {
+    const base = { from: 'a@x.com', to: 'b@y.com', subject: 's' };
+    const fromRequest = JSON.parse('{"path":"/etc/passwd"}');
+
     expect(() => {
-      return MailMessage.assertText({ message: { text: 'hi' } });
+      return MailMessage.assertText({ message: { ...base, text: 'hi' } });
     }).not.toThrow();
     expect(() => {
-      return MailMessage.assertText({ message: { text: { path: '/etc/passwd' } } });
+      return MailMessage.assertText({ message: { ...base, text: fromRequest } });
     }).toThrow('Mail body refused');
   });
 });
