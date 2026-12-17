@@ -422,20 +422,20 @@ describe('ECDH base64 input is strict', () => {
     });
   }
 
-  test('decrypt refuses an iv that is not base64', async () => {
-    const { server, serverSide } = await exchange();
-
-    return expect(
-      server.decrypt({ message: { iv: '!!!!', ct: 'AAAA' }, secret: serverSide.key }),
-    ).rejects.toThrow(INVALID_BASE64);
+  test('decrypt refuses an iv that is not base64', () => {
+    return exchange().then(({ server, serverSide }) => {
+      return expect(
+        server.decrypt({ message: { iv: '!!!!', ct: 'AAAA' }, secret: serverSide.key }),
+      ).rejects.toThrow(INVALID_BASE64);
+    });
   });
 
-  test('decrypt refuses a ciphertext that is not base64', async () => {
-    const { server, serverSide } = await exchange();
-
-    return expect(
-      server.decrypt({ message: { iv: 'AAAAAAAAAAAAAAAA', ct: 'A' }, secret: serverSide.key }),
-    ).rejects.toThrow(INVALID_BASE64);
+  test('decrypt refuses a ciphertext that is not base64', () => {
+    return exchange().then(({ server, serverSide }) => {
+      return expect(
+        server.decrypt({ message: { iv: 'AAAAAAAAAAAAAAAA', ct: 'A' }, secret: serverSide.key }),
+      ).rejects.toThrow(INVALID_BASE64);
+    });
   });
 
   test('deriveAESKey refuses a salt that is not base64', async () => {
