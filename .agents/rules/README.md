@@ -40,7 +40,7 @@ another agent, use the plain format that agent asked for. Placeholders below sta
 - A step is an outcome with a verification, never an activity: "kernel suite green after the
   change", not "run tests".
 - Exactly one row carries the `<current mark>`. A step takes the `<done mark>` only after its
-  verification ran (B-03).
+  verification ran (V-B-07).
 - When the plan changes, the map changes and the message says why. A blocker is named on the
   `<blocked label>` line, never buried in prose.
 - For a framework change the rows are at least the ladder of P-04.
@@ -50,10 +50,10 @@ reads its paths from the manifest and applies these rules.
 The code and writing rules are the shared VULCAN base, `V-C-01` … `V-C-20`, in
 `node_modules/@venizia/vulcan/base/rules.md` - IGNIS's own C rules, moved upstream so every project
 codes the same way. Cite them as `V-C-xx`.
-Six rules stay IGNIS's own. Three bind the framework and its stack, not every project, so the base
+Five rules stay IGNIS's own. Three bind the framework and its stack, not every project, so the base
 retired `V-C-03` and `V-C-05` and kept only the last clause of `V-C-18`; the other two are the
 exceptions `V-C-04` and `V-C-13` leave to each project. They keep the IDs they had before the move, so an old citation still
-means the same rule. The sixth, C-22, is new and fixes how this framework names its factories.
+means the same rule.
 ---
 Most of these rules hold because agents read this file. Only these have tooling behind them.
 | Rule | Enforced by | Actually blocks? |
