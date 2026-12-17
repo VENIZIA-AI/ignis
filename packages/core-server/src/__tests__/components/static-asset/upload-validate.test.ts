@@ -567,13 +567,13 @@ describe('StaticAssetValidation.define', () => {
   test('a handler that answers another shape of issue fails type-checking', () => {
     StaticAssetValidation.define({
       issueSchema: CellIssueSchema,
-      // @ts-expect-error `row` is a number in the schema, so a string is not an issue
-      handler: () => {
+      handler: (): { isValid: boolean; issues: Array<z.infer<typeof CellIssueSchema>> } => {
         return {
           isValid: false,
           issues: [
             {
               sheet: 'Orders',
+              // @ts-expect-error `row` is a number in the schema, so a string is not an issue
               row: 'twelve',
               column: 'D',
               code: 'X',
