@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { getError } from '@/modules/error';
 import { RetryJitterModes } from '@/modules/retry/common/constants';
-import { RetryUtility } from '@/utilities/retry.utility';
+import { Retry } from '@/modules/retry/retry';
 import { ModuleUtility } from '@/utilities/module.utility';
 import { AbstractSecretsHelper } from '../abstract.helper';
 import { VaultAuthMethods, type IClock, type ITimerAdapter, type TTimerHandle } from '../common';
@@ -208,7 +208,7 @@ export class HashiCorpVaultHelper extends AbstractSecretsHelper {
     }
 
     this.tokenRenewalRetryCount += 1;
-    const delayMs = RetryUtility.computeBackoffDelayMs({
+    const delayMs = Retry.delayOf({
       attempt: this.tokenRenewalRetryCount,
       backoff: {
         initialDelayMs: HashiCorpVaultHelper.TOKEN_RENEWAL_RETRY_BASE_MS,

@@ -12,7 +12,7 @@ Everything beyond basic CRUD - transactions, row-level locking, hidden-property 
 
 - [`packages/kernel/src/repositories/core/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/repositories/core/abstract.ts) - engine-neutral `AbstractRepository`
 - [`packages/kernel/src/repositories/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/repositories/common/types/index.ts) - `IExtraOptions`, `TLockOptions`, `TCount`, `TDataRange`, `IReadRetryOptions`, `IWithReadRetry`, `TFindOptions`, `TFindOneOptions`, `TFindRangeOptions`, `TDataWithRange`
-- [`packages/helpers/src/utilities/retry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/retry.utility.ts) - `RetryUtility.executeWithRetryUntil`, the engine behind `options.retry`
+- [`packages/helpers/src/modules/retry/retry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/retry.ts) - `Retry.until`, the engine behind `options.retry`
 - [`packages/connectors/src/relational/core/repositories/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/base.ts) - `RelationalBaseRepository` - hidden-column exclusion, `buildQuery`, `resolveConnector`, lock validation
 - [`packages/connectors/src/relational/core/repositories/readable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/readable.ts) - `ReadableRelationalRepository` - Core API vs. Query API selection, `shouldQueryRange`
 - [`packages/connectors/src/relational/core/repositories/persistable.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/connectors/src/relational/core/repositories/persistable.ts) - `PersistableRelationalRepository` - create/update/delete, empty-where guard
@@ -238,7 +238,7 @@ Works the same on PostgreSQL and search (Typesense, Meilisearch) repositories.
 | `maxAttempts` | `number` | `3` | Total reads, including the first. Below `1` throws. |
 | `until` | `(result) => boolean` | per verb (below) | Return `true` to stop: "fresh enough". |
 | `maxTotalMs` | `number` | unlimited | Stop starting new attempts after this much time. Never cuts a running read short. |
-| `backoff` | `IRetryBackoffOptions` | 50ms up to 500ms, jittered | Wait between attempts. Details: [Retry Utility](/references/utilities/retry). |
+| `backoff` | `IRetryBackoffOptions` | 50ms up to 500ms, jittered | Wait between attempts. Details: [Retry](/references/utilities/retry). |
 | `signal` | `AbortSignal` | - | Cancel the loop. An abort rejects the call. |
 
 `until` is typed per verb - the predicate sees exactly what the verb returns:
@@ -253,7 +253,7 @@ Works the same on PostgreSQL and search (Typesense, Meilisearch) repositories.
 > `find`'s default predicate is "array is non-empty". A `find` that legitimately matches nothing will burn all attempts before returning `[]`. Where "no results" is normal, pass your own `until` - or do not use `retry` there.
 
 > [!TIP]
-> `retry` runs on `executeWithRetryUntil` from `@venizia/ignis-helpers` - use it directly for any non-repository polling. See [Retry Utility](/references/utilities/retry).
+> `retry` runs on `Retry.until` from `@venizia/ignis-helpers` - use it directly for any non-repository polling. See [Retry](/references/utilities/retry).
 
 ## Hidden Properties
 
@@ -662,5 +662,5 @@ Write operations additionally support:
 - [Default Filter](/references/base/filter-system/default-filter) - automatic filter configuration
 - [DataSources - Full Reference](/references/base/datasources-reference) - transaction internals, isolation levels, driver seam
 - [Transactions guide](/guides/core-concepts/persistent/transactions) - multi-operation database transactions
-- [Retry Utility](/references/utilities/retry) - `executeWithRetry`/`executeWithRetryUntil`, backoff strategies, jitter modes
+- [Retry](/references/utilities/retry) - `Retry.run`/`Retry.until`, backoff strategies, jitter modes
 - [Search & Typesense - Repository Tiers](/guides/core-concepts/persistent/search-typesense#repository-tiers) - `retry` on the search chain

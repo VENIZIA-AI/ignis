@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Package: [helpers](/packages/helpers.md).
 
-**46 helper classes across 21 modules, 6 utilities.**
+**46 helper classes across 21 modules, 5 utilities.**
 
 ## Modules
 
@@ -40,4 +40,4 @@ generated:
 
 ## Utilities
 
-`echo` · `form-body` · `module` · `performance` · `request` · `retry`
+`echo` · `form-body` · `module` · `performance` · `request`

@@ -5,11 +5,7 @@ import { MetadataRegistry } from '@/helpers/inversion';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { ResolverUtility } from '@venizia/ignis-helpers/common';
-import {
-  RetryBackoffStrategies,
-  RetryUtility,
-  RetryJitterModes,
-} from '@venizia/ignis-helpers/core';
+import { RetryBackoffStrategies, Retry, RetryJitterModes } from '@venizia/ignis-helpers/core';
 import type {
   IExtraOptions,
   IPersistableRepository,
@@ -342,7 +338,7 @@ export abstract class AbstractRepository<
 
     const { maxAttempts, maxTotalMs, signal, backoff, until } = options.retry;
 
-    return RetryUtility.executeWithRetryUntil<TResult>({
+    return Retry.until<TResult>({
       operation: [this.constructor.name, operation].join('.'),
       execution,
       until: until ?? defaultUntil,

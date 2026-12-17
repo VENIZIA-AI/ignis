@@ -1,28 +1,28 @@
 ---
-title: Retry Utility
-description: Backoff-driven retry helpers on RetryUtility - executeWithRetry retries on errors, executeWithRetryUntil retries until a result looks right
+title: Retry
+description: Backoff-driven retry helpers on Retry - Retry.run retries on errors, Retry.until retries until a result looks right
 difficulty: intermediate
-lastUpdated: 2026-08-30
+lastUpdated: 2026-12-17
 ---
 
-# Retry Utility
+# Retry
 
-Two retry helpers on `RetryUtility`. One retries when a call **throws**. The other retries when a call **succeeds but the result is not what you want yet**.
+Two retry helpers on `Retry`. One retries when a call **throws**. The other retries when a call **succeeds but the result is not what you want yet**.
 
 ## In one example
 
 ```typescript
-import { RetryUtility } from '@venizia/ignis-helpers';
+import { Retry } from '@venizia/ignis-helpers';
 
 // Retries because the call THREW
-const data = await RetryUtility.executeWithRetry({
+const data = await Retry.run({
   operation: 'fetch-remote-config',
   execution: () => fetchConfig(),
   maxAttempts: 5,
 });
 
 // Retries because the result is not YET what we want
-const order = await RetryUtility.executeWithRetryUntil({
+const order = await Retry.until({
   operation: 'wait-for-paid-order',
   execution: () => orderRepository.findById({ id: orderId }),
   until: result => result?.status === 'PAID',
@@ -34,24 +34,24 @@ const order = await RetryUtility.executeWithRetryUntil({
 > Import from `@venizia/ignis-helpers/core` instead, and every method above is available - the whole class is part of the browser-pure surface, verified by the repo's purity gate rather than by inspection.
 >
 > ```typescript
-> import { RetryUtility } from '@venizia/ignis-helpers/core';
+> import { Retry } from '@venizia/ignis-helpers/core';
 > ```
 
 ## Which one do I need?
 
 | Method | Retries when | Typical use |
 |---|---|---|
-| `RetryUtility.executeWithRetry` | `execution` throws | Flaky network calls, connection setup |
-| `RetryUtility.executeWithRetryUntil` | `until(result)` returns `false` | Polling until data is fresh or a job is done |
+| `Retry.run` | `execution` throws | Flaky network calls, connection setup |
+| `Retry.until` | `until(result)` returns `false` | Polling until data is fresh or a job is done |
 
-`executeWithRetryUntil` powers the repository [`retry` option](/references/base/repositories/advanced#read-retry-replica-lag).
+`Retry.until` powers the repository [`retry` option](/references/base/repositories/advanced#read-retry-replica-lag).
 
 Both share the same backoff engine and the same habit: on exhaustion, log one `logger.warn` and hand back the LAST outcome.
 
-## `RetryUtility.executeWithRetry`
+## `Retry.run`
 
 ```typescript
-static executeWithRetry: <T>(opts: {
+static run: <T>(opts: {
   operation: string;
   execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
   maxAttempts?: number; // default 3
@@ -71,10 +71,10 @@ The rules:
 - Out of attempts or budget? The LAST error is thrown.
 - `signal` aborts between attempts and during sleeps. It is also passed to `execution` - a running promise cannot be cancelled from outside, so honor it inside if you can.
 
-## `RetryUtility.executeWithRetryUntil`
+## `Retry.until`
 
 ```typescript
-static executeWithRetryUntil: <T>(opts: {
+static until: <T>(opts: {
   operation: string;
   execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
   until: (result: T) => boolean; // return true to stop: "the result is good"
@@ -133,18 +133,17 @@ Prefer named constants? `RetryBackoffStrategies.EXPONENTIAL`, `RetryJitterModes.
 
 | Export | What it does |
 |---|---|
-| `RetryUtility.runWithTimeout({ operation, timeoutMs, execution })` | Races `execution` against a timeout. Omitted or `<= 0` means no timeout. |
-| `RetryUtility.isRetryTimeoutError(error)` | `true` when the error is a timeout from `runWithTimeout`/`executeWithRetry`. |
-| `RetryUtility.computeBackoffDelayMs({ attempt, backoff })` | The delay both helpers use, exposed for your own loops. It is never `NaN`: input that is not a number answers `0`. |
+| `Retry.isTimeout(error)` | `true` when the error is the per-attempt timeout of `Retry.run` (`perAttemptTimeoutMs`), not an error of your own call. |
+| `Retry.delayOf({ attempt, backoff })` | The delay both helpers use, exposed for your own loops. It is never `NaN`: input that is not a number answers `0`. |
 
 ## See also
 
-- [Read Retry](/references/base/repositories/advanced#read-retry-replica-lag) - the repository `retry` option built on `executeWithRetryUntil`
+- [Read Retry](/references/base/repositories/advanced#read-retry-replica-lag) - the repository `retry` option built on `Retry.until`
 - [Repository Read Retry changelog](/changelogs/2026-07-18-repository-read-retry) - what shipped and why
 - [Utilities Overview](/references/utilities/)
 
 **Files:**
 
-- [`packages/helpers/src/utilities/retry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/retry.utility.ts)
+- [`packages/helpers/src/modules/retry/retry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/retry.ts)
 - [`packages/helpers/src/modules/retry/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/common/constants.ts)
 - [`packages/helpers/src/modules/retry/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/retry/common/types.ts)

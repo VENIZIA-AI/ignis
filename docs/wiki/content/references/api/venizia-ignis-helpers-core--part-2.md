@@ -437,7 +437,7 @@ Source: `packages/helpers/src/modules/queue/internal/hf/common/types.ts`
 
 *interface*
 
-Retry settings of a call; the presence of the object turns retrying on. They are `RetryUtility.executeWithRetry`'s.
+Retry settings of a call; the presence of the object turns retrying on. They are `Retry.run`'s.
 
 ```ts
 export interface IHttpRetryOptions {

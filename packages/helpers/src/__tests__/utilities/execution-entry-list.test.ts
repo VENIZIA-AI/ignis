@@ -410,11 +410,11 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'forwards the abort of any input, a timer included, as the built-in does',
   },
-  'helpers/utilities/retry.utility.ts | addEventListener(abort)': {
+  'helpers/modules/retry/retry.ts | addEventListener(abort)': {
     count: 1,
     reason: 'abort of work the caller awaits',
   },
-  'helpers/utilities/retry.utility.ts | setTimeout()': {
+  'helpers/modules/retry/retry.ts | setTimeout()': {
     count: 2,
     reason: 'backoff and timeout of work the caller awaits',
   },

@@ -51,13 +51,37 @@ describe('devz codemod class-renames: the rewrite', () => {
     }
   });
 
-  test('an aliased import keeps its alias and changes only the imported name', () => {
+  test('RetryUtility becomes Retry and its four renamed members follow', () => {
     const result = rewrite(
-      `import { RetryHelper as Retry } from '@venizia/ignis-helpers';\nRetry.executeWithRetry();\n`,
+      [
+        `import { RetryUtility } from '@venizia/ignis-helpers';`,
+        `await RetryUtility.executeWithRetry({ operation: 'a', execution });`,
+        `await RetryUtility.executeWithRetryUntil({ operation: 'b', execution, until });`,
+        `RetryUtility.computeBackoffDelayMs({ attempt: 1 });`,
+        `RetryUtility.isRetryTimeoutError(error);`,
+        '',
+      ].join('\n'),
     );
 
     expect(result.output).toBe(
-      `import { RetryUtility as Retry } from '@venizia/ignis-helpers';\nRetry.executeWithRetry();\n`,
+      [
+        `import { Retry } from '@venizia/ignis-helpers';`,
+        `await Retry.run({ operation: 'a', execution });`,
+        `await Retry.until({ operation: 'b', execution, until });`,
+        `Retry.delayOf({ attempt: 1 });`,
+        `Retry.isTimeout(error);`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('an aliased import keeps its alias and changes only the imported name', () => {
+    const result = rewrite(
+      `import { RetryHelper as Backoff } from '@venizia/ignis-helpers';\nBackoff.executeWithRetry();\n`,
+    );
+
+    expect(result.output).toBe(
+      `import { Retry as Backoff } from '@venizia/ignis-helpers';\nBackoff.run();\n`,
     );
   });
 
@@ -75,9 +99,9 @@ describe('devz codemod class-renames: the rewrite', () => {
     expect(result.output).toBe(
       [
         `import * as helpers from '@venizia/ignis-helpers';`,
-        `export { RetryUtility } from '@venizia/ignis-helpers';`,
-        `helpers.RetryUtility.executeWithRetry();`,
-        `type S = helpers.RetryUtility;`,
+        `export { Retry } from '@venizia/ignis-helpers';`,
+        `helpers.Retry.run();`,
+        `type S = helpers.Retry;`,
         '',
       ].join('\n'),
     );
@@ -96,7 +120,7 @@ describe('devz codemod class-renames: the rewrite', () => {
     expect(result.output).toBe(
       [
         `import { CredentialHelper } from 'somewhere-else';`,
-        `import { RetryUtility } from '@venizia/ignis-helpers';`,
+        `import { Retry } from '@venizia/ignis-helpers';`,
         `const config = { RetryHelper: 1 };`,
         `config.RetryHelper;`,
         '',
@@ -110,7 +134,7 @@ describe('devz codemod class-renames: the rewrite', () => {
     );
 
     expect(result.output).toBe(
-      `import { RetryUtility } from '@venizia/ignis-helpers';\nexport { RetryUtility };\n`,
+      `import { Retry } from '@venizia/ignis-helpers';\nexport { Retry };\n`,
     );
   });
 
@@ -129,8 +153,8 @@ describe('devz codemod class-renames: the rewrite', () => {
 
     expect(result.output).toBe(
       [
-        `import { RetryUtility } from '@venizia/ignis-helpers';`,
-        `const registry = { RetryHelper: RetryUtility };`,
+        `import { Retry } from '@venizia/ignis-helpers';`,
+        `const registry = { RetryHelper: Retry };`,
         `const { RetryHelper: retry } = registry;`,
         `class K { get RetryHelper() { return 1; } set RetryHelper(value: number) {} }`,
         `enum E { RetryHelper }`,
@@ -146,7 +170,7 @@ describe('devz codemod class-renames: the rewrite', () => {
     );
 
     expect(result.output).toBe(
-      `import { RetryUtility } from '@venizia/ignis-helpers';\nconst { RetryHelper: RetryUtility } = registry;\nRetryUtility.x();\n`,
+      `import { Retry } from '@venizia/ignis-helpers';\nconst { RetryHelper: Retry } = registry;\nRetry.x();\n`,
     );
   });
 
@@ -156,7 +180,7 @@ describe('devz codemod class-renames: the rewrite', () => {
     );
 
     expect(result.output).toBe(
-      `import type { RetryUtility } from '@venizia/ignis-helpers';\nconst name = 'RetryHelper';\ntype T = RetryUtility;\n`,
+      `import type { Retry } from '@venizia/ignis-helpers';\nconst name = 'RetryHelper';\ntype T = Retry;\n`,
     );
   });
 
@@ -204,8 +228,8 @@ describe('devz codemod class-renames: SlugHelper keeps its name', () => {
 
   test('--reverse renames the classes beside it and leaves it', () => {
     expect(
-      rewrite(`import { RetryUtility, SlugHelper } from '@venizia/ignis-helpers';\n`, true).output,
-    ).toBe(`import { RetryHelper, SlugHelper } from '@venizia/ignis-helpers';\n`);
+      rewrite(`import { Retry, SlugHelper } from '@venizia/ignis-helpers';\n`, true).output,
+    ).toBe(`import { RetryUtility, SlugHelper } from '@venizia/ignis-helpers';\n`);
   });
 });
 
@@ -267,7 +291,7 @@ describe('devz codemod class-renames: the command', () => {
       args: ['class-renames', 'src', '--write'],
     });
     expect(result3).toBe(0);
-    expect(readFileSync(file, 'utf8')).toContain('RetryUtility.executeWithRetry');
+    expect(readFileSync(file, 'utf8')).toContain('Retry.run');
   });
 
   test('after --write a second run changes nothing: --check exits 0 and an unchanged file is not rewritten', async () => {

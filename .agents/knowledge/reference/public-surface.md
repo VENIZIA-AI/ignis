@@ -697,9 +697,9 @@ generated:
 - `RequestIdGenerator` class
 - `RequestUtility` class
 - `ResolverUtility` class
+- `Retry` class
 - `RetryBackoffStrategies` class
 - `RetryJitterModes` class
-- `RetryUtility` class
 - `RSA` class
 - `RSAAlgorithmType` type
 - `RuntimeModules` class
@@ -1078,9 +1078,9 @@ generated:
 - `QueryStringUtility` class
 - `RequestBodyErrors` const
 - `RequestIdGenerator` class
+- `Retry` class
 - `RetryBackoffStrategies` class
 - `RetryJitterModes` class
-- `RetryUtility` class
 - `SlugHelper` class
 - `SnowflakeConfig` class
 - `SnowflakeUidHelper` class
@@ -3463,9 +3463,9 @@ generated:
 - `RestComponent` class
 - `RestControllerRegistry` class
 - `RestPaths` class
+- `Retry` class
 - `RetryBackoffStrategies` class
 - `RetryJitterModes` class
-- `RetryUtility` class
 - `RoleStatuses` class
 - `RouteConfigResolver` class
 - `RoutePathScopes` class

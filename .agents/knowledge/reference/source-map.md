@@ -79,9 +79,9 @@ generated:
 
 | Subsystem | Files |
 |---|---|
-| `modules/` | 323 |
+| `modules/` | 324 |
 | `common/` | 23 |
-| `utilities/` | 9 |
+| `utilities/` | 8 |
 | `registries/` | 3 |
 
 ## inversion  (36 source files)

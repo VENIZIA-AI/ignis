@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { getError } from '@/modules/error';
 import type { ILogger, TLogLevel } from '@/modules/logger';
-import { RetryBackoffStrategies, RetryUtility, RetryJitterModes } from '@/modules/retry';
+import { RetryBackoffStrategies, Retry, RetryJitterModes } from '@/modules/retry';
 import type { IRetryBackoffOptions } from '@/modules/retry';
 
 const NO_JITTER = { jitter: RetryJitterModes.NONE } as const;
@@ -39,13 +39,13 @@ class RecordingLogger implements ILogger {
   }
 }
 
-describe('computeBackoffDelayMs', () => {
+describe('Retry.delayOf', () => {
   test('FIXED returns initialDelayMs for every attempt', () => {
     const attempts = [1, 2, 5];
 
     for (const attempt of attempts) {
       expect(
-        RetryUtility.computeBackoffDelayMs({
+        Retry.delayOf({
           attempt,
           backoff: { strategy: RetryBackoffStrategies.FIXED, initialDelayMs: 100, ...NO_JITTER },
         }),
@@ -60,20 +60,20 @@ describe('computeBackoffDelayMs', () => {
       ...NO_JITTER,
     } as const;
 
-    expect(RetryUtility.computeBackoffDelayMs({ attempt: 1, backoff })).toBe(100);
-    expect(RetryUtility.computeBackoffDelayMs({ attempt: 3, backoff })).toBe(300);
+    expect(Retry.delayOf({ attempt: 1, backoff })).toBe(100);
+    expect(Retry.delayOf({ attempt: 3, backoff })).toBe(300);
   });
 
   test('EXPONENTIAL multiplies from initialDelayMs and is the default strategy', () => {
     const backoff = { initialDelayMs: 100, multiplier: 3, ...NO_JITTER } as const;
 
-    expect(RetryUtility.computeBackoffDelayMs({ attempt: 1, backoff })).toBe(100);
-    expect(RetryUtility.computeBackoffDelayMs({ attempt: 3, backoff })).toBe(900);
+    expect(Retry.delayOf({ attempt: 1, backoff })).toBe(100);
+    expect(Retry.delayOf({ attempt: 3, backoff })).toBe(900);
   });
 
   test('maxDelayMs caps the pre-jitter delay', () => {
     expect(
-      RetryUtility.computeBackoffDelayMs({
+      Retry.delayOf({
         attempt: 10,
         backoff: { initialDelayMs: 100, maxDelayMs: 500, ...NO_JITTER },
       }),
@@ -96,9 +96,7 @@ describe('computeBackoffDelayMs', () => {
       const jitterModes = RetryJitterModes.values();
 
       for (const jitter of jitterModes) {
-        expect(
-          RetryUtility.computeBackoffDelayMs({ attempt, backoff: { ...backoff, jitter } }),
-        ).toBe(0);
+        expect(Retry.delayOf({ attempt, backoff: { ...backoff, jitter } })).toBe(0);
       }
     }
   });
@@ -110,14 +108,14 @@ describe('computeBackoffDelayMs', () => {
       ...NO_JITTER,
     } as const;
 
-    expect(RetryUtility.computeBackoffDelayMs({ attempt: 1, backoff })).toBe(250);
-    expect(RetryUtility.computeBackoffDelayMs({ attempt: 3, backoff })).toBe(4000);
-    expect(RetryUtility.computeBackoffDelayMs({ attempt: 9, backoff })).toBe(4000);
+    expect(Retry.delayOf({ attempt: 1, backoff })).toBe(250);
+    expect(Retry.delayOf({ attempt: 3, backoff })).toBe(4000);
+    expect(Retry.delayOf({ attempt: 9, backoff })).toBe(4000);
   });
 
   test('SCHEDULE without scheduleMs throws a named error', () => {
     expect(() => {
-      return RetryUtility.computeBackoffDelayMs({
+      return Retry.delayOf({
         attempt: 1,
         backoff: { strategy: RetryBackoffStrategies.SCHEDULE, ...NO_JITTER },
       });
@@ -126,14 +124,14 @@ describe('computeBackoffDelayMs', () => {
 
   test('FULL jitter stays in [0, delay); EQUAL jitter stays in [delay/2, delay)', () => {
     for (let i = 0; i < 200; i++) {
-      const full = RetryUtility.computeBackoffDelayMs({
+      const full = Retry.delayOf({
         attempt: 1,
         backoff: { initialDelayMs: 1000, jitter: RetryJitterModes.FULL },
       });
       expect(full).toBeGreaterThanOrEqual(0);
       expect(full).toBeLessThan(1000);
 
-      const equal = RetryUtility.computeBackoffDelayMs({
+      const equal = Retry.delayOf({
         attempt: 1,
         backoff: { initialDelayMs: 1000, jitter: RetryJitterModes.EQUAL },
       });
@@ -143,11 +141,12 @@ describe('computeBackoffDelayMs', () => {
   });
 });
 
-describe('runWithTimeout', () => {
+describe('Retry.run - the per-attempt timeout', () => {
   test('resolves the execution result when it beats the timeout', async () => {
-    const result = await RetryUtility.runWithTimeout({
+    const result = await Retry.run({
       operation: 'fast',
-      timeoutMs: 1000,
+      maxAttempts: 1,
+      perAttemptTimeoutMs: 1000,
       execution: () => {
         return 'ok';
       },
@@ -160,9 +159,10 @@ describe('runWithTimeout', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.runWithTimeout({
+      await Retry.run({
         operation: 'slow',
-        timeoutMs: 20,
+        maxAttempts: 1,
+        perAttemptTimeoutMs: 20,
         execution: () => {
           return new Promise((resolve) => {
             return setTimeout(resolve, 5000);
@@ -173,13 +173,14 @@ describe('runWithTimeout', () => {
       caught = error;
     }
 
-    expect(RetryUtility.isRetryTimeoutError(caught)).toBe(true);
+    expect(Retry.isTimeout(caught)).toBe(true);
     expect((caught as Error).message).toContain('slow');
   });
 
-  test('timeoutMs omitted or <= 0 means no timeout race', async () => {
-    const result = await RetryUtility.runWithTimeout({
+  test('no perAttemptTimeoutMs means no timeout race', async () => {
+    const result = await Retry.run({
       operation: 'untimed',
+      maxAttempts: 1,
       execution: () => {
         return 42;
       },
@@ -191,9 +192,10 @@ describe('runWithTimeout', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.runWithTimeout({
+      await Retry.run({
         operation: 'sync-throw',
-        timeoutMs: 1000,
+        maxAttempts: 1,
+        perAttemptTimeoutMs: 1000,
         execution: () => {
           throw new Error('sync boom');
         },
@@ -203,11 +205,11 @@ describe('runWithTimeout', () => {
     }
 
     expect((caught as Error).message).toBe('sync boom');
-    expect(RetryUtility.isRetryTimeoutError(caught)).toBe(false);
+    expect(Retry.isTimeout(caught)).toBe(false);
   });
 });
 
-describe('executeWithRetry', () => {
+describe('Retry.run', () => {
   const instantBackoff = {
     strategy: RetryBackoffStrategies.FIXED,
     initialDelayMs: 1,
@@ -217,7 +219,7 @@ describe('executeWithRetry', () => {
   test('returns the first successful result without retrying', async () => {
     let calls = 0;
 
-    const result = await RetryUtility.executeWithRetry({
+    const result = await Retry.run({
       operation: 'first-try',
       execution: () => {
         calls += 1;
@@ -233,7 +235,7 @@ describe('executeWithRetry', () => {
   test('retries failures and succeeds; execution receives the 1-based attempt', async () => {
     const attempts: number[] = [];
 
-    const result = await RetryUtility.executeWithRetry({
+    const result = await Retry.run({
       operation: 'third-time-lucky',
       maxAttempts: 5,
       backoff: instantBackoff,
@@ -256,7 +258,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'always-fails',
         maxAttempts: 3,
         backoff: instantBackoff,
@@ -278,7 +280,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'permanent',
         maxAttempts: 5,
         backoff: instantBackoff,
@@ -305,7 +307,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'budgeted',
         maxAttempts: 100,
         maxTotalMs: 120,
@@ -330,7 +332,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'overshoot',
         maxAttempts: 5,
         maxTotalMs: 100,
@@ -354,7 +356,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'hang',
         maxAttempts: 1,
         maxTotalMs: 60,
@@ -369,14 +371,14 @@ describe('executeWithRetry', () => {
       caught = error;
     }
 
-    expect(RetryUtility.isRetryTimeoutError(caught)).toBe(true);
+    expect(Retry.isTimeout(caught)).toBe(true);
     expect(Date.now() - startedAt).toBeLessThan(2000);
   });
 
   test('onRetry observes attempt, error, and the next delay before sleeping', async () => {
     const observed: Array<{ attempt: number; nextDelayMs: number }> = [];
 
-    await RetryUtility.executeWithRetry({
+    await Retry.run({
       operation: 'observed',
       maxAttempts: 3,
       backoff: { strategy: RetryBackoffStrategies.FIXED, initialDelayMs: 2, ...NO_JITTER },
@@ -406,7 +408,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'aborted',
         signal: controller.signal,
         execution: () => {
@@ -427,7 +429,7 @@ describe('executeWithRetry', () => {
     const controller = new AbortController();
     const startedAt = Date.now();
 
-    const pending = RetryUtility.executeWithRetry({
+    const pending = Retry.run({
       operation: 'abort-mid-backoff',
       maxAttempts: 2,
       backoff: { strategy: RetryBackoffStrategies.FIXED, initialDelayMs: 10_000, ...NO_JITTER },
@@ -458,7 +460,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetryUntil({
+      await Retry.until({
         operation: 'bad',
         maxAttempts: Number.NaN,
         execution: () => {
@@ -479,7 +481,7 @@ describe('executeWithRetry', () => {
   test('a fractional maxAttempts runs its whole number of attempts', async () => {
     let calls = 0;
 
-    await RetryUtility.executeWithRetryUntil({
+    await Retry.until({
       operation: 'fraction',
       maxAttempts: 2.5,
       execution: () => {
@@ -497,7 +499,7 @@ describe('executeWithRetry', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'bad',
         maxAttempts: 0,
         execution: () => {
@@ -515,7 +517,7 @@ describe('executeWithRetry', () => {
     const fakeLogger = new RecordingLogger();
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'logged',
         maxAttempts: 3,
         backoff: { strategy: RetryBackoffStrategies.FIXED, initialDelayMs: 1, ...NO_JITTER },
@@ -537,14 +539,14 @@ describe('executeWithRetry', () => {
   });
 });
 
-describe('executeWithRetry - an exhausted or zero time budget', () => {
+describe('Retry.run - an exhausted or zero time budget', () => {
   test('maxTotalMs: 0 is NO budget, not an unlimited one - nothing is attempted twice', async () => {
     let attempts = 0;
 
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'zero-budget',
         maxAttempts: 4,
         maxTotalMs: 0,
@@ -569,7 +571,7 @@ describe('executeWithRetry - an exhausted or zero time budget', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'expired-budget',
         maxAttempts: 4,
         // A caller computing `deadline - Date.now()` under load lands here routinely.
@@ -597,7 +599,7 @@ describe('executeWithRetry - an exhausted or zero time budget', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetry({
+      await Retry.run({
         operation: 'live-budget',
         maxAttempts: 3,
         maxTotalMs: 5_000,
@@ -616,7 +618,7 @@ describe('executeWithRetry - an exhausted or zero time budget', () => {
   });
 });
 
-describe('executeWithRetryUntil', () => {
+describe('Retry.until', () => {
   const FAST_BACKOFF = {
     strategy: RetryBackoffStrategies.FIXED,
     initialDelayMs: 1,
@@ -626,7 +628,7 @@ describe('executeWithRetryUntil', () => {
   test('returns on the first attempt when until is satisfied', async () => {
     let calls = 0;
 
-    const result = await RetryUtility.executeWithRetryUntil({
+    const result = await Retry.until({
       operation: 'first-attempt',
       backoff: FAST_BACKOFF,
       execution: () => {
@@ -647,7 +649,7 @@ describe('executeWithRetryUntil', () => {
     const responses: Array<string | null> = [null, null, 'visible'];
     let calls = 0;
 
-    const result = await RetryUtility.executeWithRetryUntil<string | null>({
+    const result = await Retry.until<string | null>({
       operation: 'retry-until-visible',
       maxAttempts: 5,
       backoff: FAST_BACKOFF,
@@ -669,7 +671,7 @@ describe('executeWithRetryUntil', () => {
   test('exhaustion returns the LAST result instead of throwing', async () => {
     let calls = 0;
 
-    const result = await RetryUtility.executeWithRetryUntil<string>({
+    const result = await Retry.until<string>({
       operation: 'exhausted',
       maxAttempts: 3,
       backoff: FAST_BACKOFF,
@@ -690,7 +692,7 @@ describe('executeWithRetryUntil', () => {
   test('maxAttempts defaults to 3', async () => {
     let calls = 0;
 
-    await RetryUtility.executeWithRetryUntil<null>({
+    await Retry.until<null>({
       operation: 'default-attempts',
       backoff: FAST_BACKOFF,
       execution: () => {
@@ -711,7 +713,7 @@ describe('executeWithRetryUntil', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetryUntil({
+      await Retry.until({
         operation: 'real-error',
         maxAttempts: 5,
         backoff: FAST_BACKOFF,
@@ -737,7 +739,7 @@ describe('executeWithRetryUntil', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetryUntil<string>({
+      await Retry.until<string>({
         operation: 'error-after-miss',
         maxAttempts: 5,
         backoff: FAST_BACKOFF,
@@ -766,7 +768,7 @@ describe('executeWithRetryUntil', () => {
   test('exhaustion warns exactly once; real errors never warn', async () => {
     const fakeLogger = new RecordingLogger();
 
-    await RetryUtility.executeWithRetryUntil<null>({
+    await Retry.until<null>({
       operation: 'warn-once',
       maxAttempts: 2,
       backoff: FAST_BACKOFF,
@@ -789,7 +791,7 @@ describe('executeWithRetryUntil', () => {
   test('a slow read is never aborted by maxTotalMs - the budget only gates new attempts', async () => {
     let executions = 0;
 
-    const result = await RetryUtility.executeWithRetryUntil<string>({
+    const result = await Retry.until<string>({
       operation: 'slow-read',
       maxAttempts: 3,
       maxTotalMs: 10,
@@ -814,7 +816,7 @@ describe('executeWithRetryUntil', () => {
   test('a non-positive maxTotalMs still runs exactly one execution', async () => {
     let executions = 0;
 
-    const result = await RetryUtility.executeWithRetryUntil<string>({
+    const result = await Retry.until<string>({
       operation: 'zero-budget',
       maxAttempts: 5,
       maxTotalMs: 0,
@@ -834,7 +836,7 @@ describe('executeWithRetryUntil', () => {
 
     let negativeExecutions = 0;
 
-    const negativeResult = await RetryUtility.executeWithRetryUntil<string>({
+    const negativeResult = await Retry.until<string>({
       operation: 'negative-budget',
       maxAttempts: 5,
       maxTotalMs: -50,
@@ -856,7 +858,7 @@ describe('executeWithRetryUntil', () => {
   test('an exhausted budget stops further attempts and returns the last result', async () => {
     let executions = 0;
 
-    const result = await RetryUtility.executeWithRetryUntil<string>({
+    const result = await Retry.until<string>({
       operation: 'budget-exhausted',
       maxAttempts: 10,
       maxTotalMs: 30,
@@ -884,7 +886,7 @@ describe('executeWithRetryUntil', () => {
     let caught: unknown;
 
     try {
-      await RetryUtility.executeWithRetryUntil<string>({
+      await Retry.until<string>({
         operation: 'bad-backoff',
         maxAttempts: 3,
         backoff: { strategy: RetryBackoffStrategies.SCHEDULE },

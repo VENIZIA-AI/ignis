@@ -7,7 +7,8 @@ const USAGE = `Usage: devz codemod class-renames [paths...] [--write [--all] | -
 
 Renames the exports IGNIS renamed, at the import and at every use in the file: the zod schemas and types renamed
 with the naming rules (such as trackableHeaders to TrackableHeadersSchema), and the classes RetryHelper
-and CredentialHelper (@venizia/ignis-helpers) become RetryUtility and CredentialUtility,
+and RetryUtility (@venizia/ignis-helpers) become Retry (with its members executeWithRetry, executeWithRetryUntil,
+computeBackoffDelayMs and isRetryTimeoutError renamed run, until, delayOf and isTimeout), CredentialHelper becomes CredentialUtility,
 RejectionHelper and SpawnHelper (@venizia/dev-configs/testing) become RejectionUtility and SpawnUtility. One
 table, in this file; a later rename adds a row.
 
@@ -65,11 +66,21 @@ const HELPERS = ['@venizia/ignis-helpers', '@venizia/ignis'];
 const TESTING = ['@venizia/dev-configs/testing'];
 const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
 
+/** The members `Retry` has under new names: both old class names carry them. */
+const RETRY_MEMBERS = {
+  executeWithRetry: 'run',
+  executeWithRetryUntil: 'until',
+  computeBackoffDelayMs: 'delayOf',
+  isRetryTimeoutError: 'isTimeout',
+};
+
 /** The renamed classes: add a row for the next rename. */
 export class ClassRenameTable {
   static readonly ROWS: ReadonlyArray<IClassRename> = [
-    { oldName: 'RetryHelper', newName: 'RetryUtility', packages: HELPERS },
     { oldName: 'CredentialHelper', newName: 'CredentialUtility', packages: HELPERS },
+    // RetryUtility first: `--reverse` takes the first row for `Retry`, and 0.5.0 exports RetryUtility, not RetryHelper.
+    { oldName: 'RetryUtility', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
+    { oldName: 'RetryHelper', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
     { oldName: 'RejectionHelper', newName: 'RejectionUtility', packages: TESTING },
     { oldName: 'SpawnHelper', newName: 'SpawnUtility', packages: TESTING },
     { oldName: 'trackableHeaders', newName: 'TrackableHeadersSchema', packages: KERNEL },

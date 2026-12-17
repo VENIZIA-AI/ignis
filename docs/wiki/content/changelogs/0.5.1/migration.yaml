@@ -1,1 +1,22 @@
-{}
+retry-class-renamed:
+  symbols: [RetryUtility, Retry, RetryUtility.executeWithRetry, RetryUtility.executeWithRetryUntil, RetryUtility.computeBackoffDelayMs, RetryUtility.isRetryTimeoutError, RetryUtility.runWithTimeout]
+  upgrade:
+    before: |-
+      import { RetryUtility } from '@venizia/ignis-helpers';
+
+      const data = await RetryUtility.executeWithRetry({ operation: 'load', execution });
+      const delayMs = RetryUtility.computeBackoffDelayMs({ attempt: 2 });
+    after: |-
+      import { Retry } from '@venizia/ignis-helpers';
+
+      const data = await Retry.run({ operation: 'load', execution });
+      const delayMs = Retry.delayOf({ attempt: 2 });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames RetryUtility (and the older RetryHelper) to Retry at the import and every use, executeWithRetry to run, executeWithRetryUntil to until, computeBackoffDelayMs to delayOf and isRetryTimeoutError to isTimeout."
+      - "RetryUtility.runWithTimeout is removed. Run bun node_modules/.bin/devz codemod public-names (before or after class-renames) to list its uses; it rewrites none. Call Execution.withTimeout({ call, timeoutMs, message }) instead. It throws for a timeoutMs that is not positive, where runWithTimeout ran the call with no limit, and its timeout error carries status 504 and no marker: Retry.isTimeout is true only for the per-attempt timeout of Retry.run."
+      - "A destructured read such as const { executeWithRetry } = RetryUtility is renamed at the class only: write const { run } = Retry by hand."
+      - "A test or log filter that matches an error message starting with [executeWithRetry], [executeWithRetryUntil], [computeBackoffDelayMs] or [runWithTimeout] now reads [Retry.run], [Retry.until] or [Retry.delayOf]."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives RetryUtility back, with the old member names; put runWithTimeout calls back by hand)."
+  data: Nothing stored changes.
