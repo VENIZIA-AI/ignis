@@ -557,7 +557,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `UrlFetchError`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-3#urlfetcherror)
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-4#urlfetcherror)
 
 ## `UrlPolicy`
 

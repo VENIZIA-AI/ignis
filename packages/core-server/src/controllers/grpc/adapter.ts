@@ -24,11 +24,6 @@ import type {
   TRpcMiddleware,
 } from './common/types';
 
-/** A non-null object with `Symbol.asyncIterator`. A type guard, so it keeps its positional `value`. */
-const isAsyncIterable = (value: unknown): value is AsyncIterable<unknown> => {
-  return typeof value === 'object' && value !== null && Symbol.asyncIterator in value;
-};
-
 const CONNECT_RPC_MODULES = ['@connectrpc/connect'];
 const CONNECT_RPC_PROTOCOL_MODULE = '@connectrpc/connect/protocol';
 const CONNECT_RPC_NODE_MODULE = '@connectrpc/connect-node';
@@ -173,7 +168,7 @@ export class GrpcRequestAdapter<
         rpc,
       });
 
-      if (!isAsyncIterable(messages)) {
+      if (!Parser.isAsyncIterable(messages)) {
         throw getError({
           message: `[GrpcRequestAdapter] RPC "${name}" streams its answer: the handler must return an async iterable, such as an async generator`,
         });
@@ -204,7 +199,7 @@ export class GrpcRequestAdapter<
     const isStreamed =
       method === GRPC.Methods.CLIENT_STREAMING || method === GRPC.Methods.BIDI_STREAMING;
 
-    if (!isStreamed || !isAsyncIterable(request)) {
+    if (!isStreamed || !Parser.isAsyncIterable(request)) {
       return request;
     }
 
