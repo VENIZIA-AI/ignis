@@ -127,6 +127,7 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
   }
 
   /** The rules the route middleware already built on this request, else one build shared by every read of it. */
+  // eslint-disable-next-line @venizia/no-useless-async -- a missing principal type fails as a rejection, not a throw
   private async rulesOf(opts: {
     context: Context;
     user: IAuthUser;

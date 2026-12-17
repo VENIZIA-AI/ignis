@@ -133,7 +133,7 @@ export class ApiReferenceComponent extends BaseComponent {
     const docUrl = joinRestPath([configs.path.base, docPath]);
     const uiProvider = uiProviderFactory.getProvider({ type: uiType });
 
-    rootRouter.get(uiPath, async (context: Context, next: Next) => {
+    rootRouter.get(uiPath, (context: Context, next: Next) => {
       return uiProvider.render(
         context,
         {

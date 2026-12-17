@@ -10,6 +10,7 @@ export class WebSocketBunHandler {
   }): (req: Request, server: TBunServerInstance) => Promise<Response | undefined> {
     const { wsPath, honoServer } = opts;
 
+    // eslint-disable-next-line @venizia/no-useless-async -- a bad request URL fails as a rejection, not a throw out of the server
     return async (req: Request, server: TBunServerInstance): Promise<Response | undefined> => {
       const url = new URL(req.url);
       const isWebSocketUpgrade =

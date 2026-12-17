@@ -91,6 +91,7 @@ export class ArtifactGroup implements IArtifactGroup {
   }
 
   /** A group's classes: inlined by a build, else its own `resolve()`, else the resolver `@venizia/ignis-boot/auto` installs. */
+  // eslint-disable-next-line @venizia/no-useless-async -- a group with no content fails as a rejection, not a throw
   static async resolveContent(opts: { group: IArtifactGroup }): Promise<IArtifactIndex> {
     const { group } = opts;
 

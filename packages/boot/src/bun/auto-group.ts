@@ -17,6 +17,7 @@ export class AutoArtifactGroup<
     this.resolver = opts.resolve;
   }
 
+  // eslint-disable-next-line @venizia/no-useless-async -- an auto group with no content fails as a rejection, not a throw
   async resolve(): Promise<TIndex> {
     if (this.content) {
       return this.content;

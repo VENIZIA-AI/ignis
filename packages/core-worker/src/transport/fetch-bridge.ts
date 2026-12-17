@@ -124,6 +124,7 @@ export class BffFetchBridge {
 
     const networkFetch = previousFetch.bind(carrier);
 
+    // eslint-disable-next-line @venizia/no-useless-async -- a bad URL rejects like `fetch`, it does not throw
     const bridged = async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       const url = new URL(BffFetchBridge.resolveRequestUrl(input));
       const { pathname } = url;

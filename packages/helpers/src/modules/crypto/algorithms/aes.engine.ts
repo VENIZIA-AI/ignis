@@ -88,6 +88,7 @@ export class AesEngine {
   }
 
   /** The key must be exactly the size the algorithm names: Web Crypto would otherwise run a 16 or 24 byte key as AES-128 or AES-192. */
+  // eslint-disable-next-line @venizia/no-useless-async -- a key of the wrong length fails as a rejection, not a throw
   private static async importKey(opts: {
     algorithm: AESAlgorithmType;
     key: Uint8Array;

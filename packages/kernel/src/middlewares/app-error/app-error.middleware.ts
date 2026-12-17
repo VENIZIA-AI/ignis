@@ -610,7 +610,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
   }
 
   value(): ErrorHandler {
-    return async (error, context) => {
+    return (error, context) => {
       const requestId = context.get(REQUEST_ID_KEY);
       const isProduction = this.isProduction({ context, error, requestId });
 

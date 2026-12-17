@@ -239,6 +239,7 @@ export class NetworkUdpClient extends BaseHelper {
             logger: this.logger,
             scope: 'bind',
             // The async wrapper turns a SYNCHRONOUS throw from onBind into a rejection; calling it bare would throw out of the dgram listening listener as an uncaught exception.
+            // eslint-disable-next-line @venizia/no-useless-async -- see the comment above: the wrapper makes a synchronous throw a rejection
             execution: (async () => {
               return this.onBind?.({
                 identifier: this.identifier,

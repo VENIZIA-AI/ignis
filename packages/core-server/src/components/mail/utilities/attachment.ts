@@ -169,6 +169,7 @@ export class MailAttachment {
    * `attachmentRoot` and refused without one. `maxBytes` caps the whole message; `usedBytes` is what
    * earlier attachments already took.
    */
+  // eslint-disable-next-line @venizia/no-useless-async -- a refused attachment fails as a rejection, not a throw
   static async readContent(opts: {
     attachment: IMailAttachment;
     attachmentRoot?: string;

@@ -339,10 +339,7 @@ export class ApplicationBootAssertion {
     // The components whose `configure()` is running, innermost last: when the boot rejects, the last one is where it failed.
     const configuringComponents: string[] = [];
 
-    const neutralise = async (entry: {
-      namespace: string;
-      binding: Binding<IConfigurable>;
-    }): Promise<void> => {
+    const neutralise = (entry: { namespace: string; binding: Binding<IConfigurable> }): void => {
       const { namespace, binding } = entry;
       const isDataSource = namespace === BindingNamespaces.DATASOURCE;
       const isComponent = namespace === BindingNamespaces.COMPONENT;
@@ -365,14 +362,18 @@ export class ApplicationBootAssertion {
         return;
       }
 
-      patches.push(patchProperty({ object: instance, name: 'configure', value: async () => {} }));
+      patches.push(patchProperty({ object: instance, name: 'configure', value: () => {
+            return Promise.resolve();
+          },
+        }),
+      );
     };
 
     const originalRegisterDynamicBindings: (opts: IDynamicBindingsOptions) => Promise<void> =
       target['registerDynamicBindings'];
     const originalGetBootSequence: () => Array<{ name: string }> = target['getBootSequence'];
 
-    const wrappedRegister = async (sweepOptions: IDynamicBindingsOptions): Promise<void> => {
+    const wrappedRegister = (sweepOptions: IDynamicBindingsOptions): Promise<void> => {
       sweepsSeen += 1;
       const userBefore = sweepOptions.onBeforeConfigure;
       const userAfter = sweepOptions.onAfterConfigure;
@@ -380,7 +381,7 @@ export class ApplicationBootAssertion {
       return originalRegisterDynamicBindings.call(target, {
         ...sweepOptions,
         onBeforeConfigure: async ({ binding }) => {
-          await neutralise({ namespace: sweepOptions.namespace, binding });
+          neutralise({ namespace: sweepOptions.namespace, binding });
 
           if (sweepOptions.namespace === BindingNamespaces.COMPONENT) {
             const instance = target.get<IConfigurable>({ key: binding.key, isOptional: true });

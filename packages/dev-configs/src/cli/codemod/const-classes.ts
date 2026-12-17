@@ -1015,6 +1015,7 @@ export class ConstClassesCommand {
    * Second phase: a value class with a `SCHEME_SET` and a standard `isValid` extends `ConstClass`, and its callers
    * read `isValid` and `values()`. Needs the project's checker, so it reads the program once the first phase is written.
    */
+  // eslint-disable-next-line @venizia/no-useless-async -- a file that cannot be read fails as a rejection, not a throw
   private static async moveToConstClass(opts: {
     typescript: TTypeScript;
     root: string;

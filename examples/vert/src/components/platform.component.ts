@@ -171,7 +171,7 @@ export class PlatformComponent extends BaseComponent {
   @provide({ key: AuthenticateBindingKeys.BASIC_OPTIONS })
   basicOptions(): TBasicTokenServiceOptions {
     return {
-      verifyCredentials: async (opts) => {
+      verifyCredentials: (opts) => {
         const authenticationService = this.application.get({
           key: BindingKeys.build<AuthenticationService>({
             namespace: BindingNamespaces.SERVICE,

@@ -17,6 +17,7 @@ export class TreeBuilder extends BaseHelper {
    * repository. De-duplicates by `getKey` rather than tracking depth - see
    * {@link IBuildOptions.getKey} for why a repeated key skips silently instead of throwing.
    */
+  // eslint-disable-next-line @venizia/no-useless-async -- `getKey` is the caller's: when it throws, `build` rejects
   static async build<T>(opts: IBuildOptions<T>): Promise<ITreeNode<T>> {
     const { rootValue, getChildren, getKey } = opts;
     const seen = new Set<unknown>([getKey(rootValue)]);

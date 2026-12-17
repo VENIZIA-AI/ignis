@@ -143,6 +143,7 @@ export class ServiceAssertionSignerService extends BaseService {
     return this.privateKey;
   }
 
+  // eslint-disable-next-line @venizia/no-useless-async -- an unsupported key format fails as a rejection, not a throw
   private async readKey(opts: { source: string }): Promise<string> {
     const { format, driver } = this.options.keys!;
 

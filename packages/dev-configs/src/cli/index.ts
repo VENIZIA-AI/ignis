@@ -24,13 +24,13 @@ Commands:
 
 Run \`devz clean --help\` or \`devz codemod --help\` for a command's options.`;
 
-const main = async (opts: { argv: string[] }): Promise<number> => {
+const main = (opts: { argv: string[] }): Promise<number> => {
   const [command, ...args] = opts.argv;
 
   if (command === undefined || command === '--help' || command === '-h') {
     CliOutput.log(USAGE);
 
-    return 0;
+    return Promise.resolve(0);
   }
 
   if (command === 'lint') {
@@ -42,7 +42,7 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
   }
 
   if (command === 'clean') {
-    return CleanCommand.run({ root: process.cwd(), args });
+    return Promise.resolve(CleanCommand.run({ root: process.cwd(), args }));
   }
 
   if (command === 'codemod') {
@@ -51,7 +51,7 @@ const main = async (opts: { argv: string[] }): Promise<number> => {
 
   CliOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
 
-  return 1;
+  return Promise.resolve(1);
 };
 
 main({ argv: process.argv.slice(2) }).then(

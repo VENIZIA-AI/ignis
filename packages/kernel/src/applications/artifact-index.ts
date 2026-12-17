@@ -411,7 +411,7 @@ export class ArtifactIndexHelper extends BaseHelper {
       });
   }
 
-  private async isSelected(opts: {
+  private isSelected(opts: {
     target: TClass<unknown>;
     application: unknown;
   }): Promise<boolean> {
@@ -419,7 +419,7 @@ export class ArtifactIndexHelper extends BaseHelper {
     const when = MetadataRegistry.getInstance().artifacts.get({ target })?.when;
 
     if (!when) {
-      return true;
+      return Promise.resolve(true);
     }
 
     return this.decide({ when, subject: `${target.name}`, application });

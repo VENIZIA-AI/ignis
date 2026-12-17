@@ -87,7 +87,6 @@ const browserPurity = {
 // Off until the fix PRs land: the three rules are on for every other project.
 const UNTIL_FIXED = {
   rules: {
-    '@venizia/no-useless-async': 'off',
     '@venizia/prefer-promise-tail': 'off',
     '@venizia/prefer-promise-all': 'off',
   },

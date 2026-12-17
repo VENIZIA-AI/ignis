@@ -184,6 +184,7 @@ export class ResponseExtras {
     // Async, so an extra that throws synchronously becomes a rejection Promise.all owns, never an
     // unhandled one left behind by a sibling already running.
     const values = await Promise.all(
+      // eslint-disable-next-line @venizia/no-useless-async -- see the comment above: a synchronous throw must become a rejection `Promise.all` owns
       names.map(async (name) => {
         const definition = offered[name];
 

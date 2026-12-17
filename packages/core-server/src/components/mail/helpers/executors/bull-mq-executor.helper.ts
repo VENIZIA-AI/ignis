@@ -180,7 +180,7 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
 
         return result;
       },
-      onWorkerDataCompleted: async (job: Job<IQueueJobPayload, IMailProcessorResult>) => {
+      onWorkerDataCompleted: (job: Job<IQueueJobPayload, IMailProcessorResult>) => {
         this.logger
           .for('onWorkerDataCompleted')
           .info(
@@ -189,8 +189,10 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
             job.data.id,
             job.data.email,
           );
+
+        return Promise.resolve();
       },
-      onWorkerDataFail: async (
+      onWorkerDataFail: (
         job: Job<IQueueJobPayload, IMailProcessorResult> | undefined,
         error: Error,
       ) => {
@@ -216,6 +218,8 @@ export class BullMQMailExecutorHelper extends BaseHelper implements IMailQueueEx
               error.message,
             );
         }
+
+        return Promise.resolve();
       },
     });
 

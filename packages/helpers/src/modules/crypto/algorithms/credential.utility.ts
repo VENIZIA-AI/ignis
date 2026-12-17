@@ -41,6 +41,7 @@ export class CredentialUtility {
    * For bcrypt, `cost` (4 to 31) is the work factor, `2 ** cost` rounds. `cost` with argon2id
    * is refused rather than ignored: a caller who tuned a cost is told the default changed.
    */
+  // eslint-disable-next-line @venizia/no-useless-async -- a refused option fails as a rejection, not a throw
   static async hash(opts: {
     password: string;
     /**

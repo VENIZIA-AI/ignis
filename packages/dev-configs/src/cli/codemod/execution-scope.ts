@@ -1018,6 +1018,7 @@ export class ExecutionScopeCommand {
     return USAGE_ERROR_CODE;
   }
 
+  // eslint-disable-next-line @venizia/no-useless-async -- a map that cannot be read fails as a rejection, not a throw
   static async run(opts: { root: string; args: string[] }): Promise<number> {
     const { root, args } = opts;
     const isNestedRewritten = args.includes(NESTED_FLAG);

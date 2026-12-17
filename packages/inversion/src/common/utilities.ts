@@ -110,6 +110,7 @@ export class ResolverUtility {
   }
 
   /** `resolveValue` for a resolver that may answer a promise. */
+  // eslint-disable-next-line @venizia/no-useless-async -- a resolver that throws makes the result reject, not throw
   static async resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T> {
     const { value } = opts;
 
