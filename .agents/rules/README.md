@@ -40,7 +40,7 @@ another agent, use the plain format that agent asked for. Placeholders below sta
 - A step is an outcome with a verification, never an activity: "kernel suite green after the
   change", not "run tests".
 - Exactly one row carries the `<current mark>`. A step takes the `<done mark>` only after its
-  verification ran (B-03).
+  verification ran (V-B-07).
 - When the plan changes, the map changes and the message says why. A blocker is named on the
   `<blocked label>` line, never buried in prose.
 - For a framework change the rows are at least the ladder of P-04.

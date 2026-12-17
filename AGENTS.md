@@ -86,8 +86,7 @@ Full text, cited by ID: `node_modules/@venizia/vulcan/base/rules/` (V-*, one fil
 - V-B-07: Say what you skipped. Report plainly what was not done, not checked or left as a shortcut; never let a check that did not run read as one that did.
 - V-B-09: Agent scripting uses bun by default. A script you write to do a task is `bun -e '…'` or `bun file.ts`, with `Bun.file()` for files.
 - P-09: Carry the minimap in every status message.
-- P-10: Report like a colleague who was away, not like a log.
-- B-03: Extends V-B-03. A step that failed or was skipped is reported as such, never folded into a pass.
+- V-P-11: Reports: answer first, in the reader's form.
 - B-05: A downstream suite tests `dist`, not `src`.
 - P-05: Crosscheck the downstream project before calling a framework change finished.
 - P-15: Empty is not evidence of absence, and plausible is not evidence of correct.
