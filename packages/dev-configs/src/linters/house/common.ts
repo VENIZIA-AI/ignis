@@ -60,6 +60,7 @@ export class AstNodeTypes {
   static readonly TEMPLATE_LITERAL = 'TemplateLiteral';
   static readonly THIS_EXPRESSION = 'ThisExpression';
   static readonly TRY_STATEMENT = 'TryStatement';
+  static readonly THROW_STATEMENT = 'ThrowStatement';
   static readonly TYPE_ALIAS_DECLARATION = 'TSTypeAliasDeclaration';
   static readonly TYPE_ASSERTION = 'TSTypeAssertion';
   static readonly TYPE_PARAMETER_INSTANTIATION = 'TSTypeParameterInstantiation';

@@ -25,7 +25,7 @@ fixes: what to log is your decision.
   --write    write the changed files (without it, nothing is written)
   --check    dry run that exits 1 when anything would change or is left unfixed (for CI)
   --tail     also apply @venizia/prefer-promise-tail: \`const r = await f(); return g(r)\` becomes \`return f().then(...)\` and
-             \`async\` goes. Only when the await is the first statement, the operand is a call and the body has no `throw` of its own. It lists every site it
+             \`async\` goes. Only when the await is the first statement, the operand is a call and the body has no \`throw\` of its own. It lists every site it
              rewrites (the line is in the file after the other fixes): read them, because a call that throws before it returns a promise now throws instead of rejecting. The operand must be a promise: a call that returns a plain value has no \`.then\`, and the type check (bun check) catches it
   --all      with --write and no path: rewrite every source file under the working directory (--write needs a path or --all)
   --help     print this text and exit

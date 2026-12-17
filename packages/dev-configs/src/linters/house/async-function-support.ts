@@ -80,7 +80,7 @@ export class AsyncFunctionSupport {
     }
 
     result.hasTry = result.hasTry || type === AstNodeTypes.TRY_STATEMENT;
-    result.hasThrow = result.hasThrow || type === 'ThrowStatement';
+    result.hasThrow = result.hasThrow || type === AstNodeTypes.THROW_STATEMENT;
 
     const isLoop = isInLoop || LOOP_TYPES.has(type);
 
