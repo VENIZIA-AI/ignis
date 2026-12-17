@@ -181,22 +181,48 @@ export abstract class ArtifactApplication extends Container {
     target: Function;
     isPinned: boolean;
     caller: string;
-  }): boolean {
+  }): { isSameDeclaration: boolean; isKept: boolean } {
     const { key, target, isPinned, caller } = opts;
     const owner = this.hotReloadOwners.get(key);
 
     if (!owner || owner.target === target) {
       this.hotReloadOwners.set(key, { target, isPinned });
 
-      return owner !== undefined;
+      return { isSameDeclaration: owner !== undefined, isKept: false };
     }
 
-    const isSameDeclaration =
-      owner.target.name === target.name && String(owner.target) === String(target);
-    const isRelated =
-      target.prototype instanceof owner.target || owner.target.prototype instanceof target;
+    const isSameDeclaration = (pair: { left: Function; right: Function }) => {
+      return pair.left.name === pair.right.name && String(pair.left) === String(pair.right);
+    };
 
-    if (!isSameDeclaration && (isPinned || owner.isPinned) && !isRelated) {
+    const extendsDeclaration = (pair: { subclass: Function; base: Function }) => {
+      let ancestor: unknown = Object.getPrototypeOf(pair.subclass);
+
+      while (typeof ancestor === 'function' && ancestor !== Function.prototype) {
+        if (ancestor === pair.base || isSameDeclaration({ left: ancestor, right: pair.base })) {
+          return true;
+        }
+
+        ancestor = Object.getPrototypeOf(ancestor);
+      }
+
+      return false;
+    };
+
+    if (isSameDeclaration({ left: owner.target, right: target })) {
+      this.hotReloadOwners.set(key, { target, isPinned });
+
+      return { isSameDeclaration: true, isKept: false };
+    }
+
+    // The parent arriving after its child took the key: the child stays the owner and stays bound.
+    if (extendsDeclaration({ subclass: owner.target, base: target })) {
+      return { isSameDeclaration: false, isKept: true };
+    }
+
+    const isOverride = extendsDeclaration({ subclass: target, base: owner.target });
+
+    if ((isPinned || owner.isPinned) && !isOverride) {
       throw getError({
         message: `[${caller}] '${target.name}' and '${owner.target.name}' both end on '${key}', and at least one of them pins it | Two different classes must not share a pinned binding key; a subclass may pin its parent's key to override it`,
       });
@@ -204,7 +230,7 @@ export abstract class ArtifactApplication extends Container {
 
     this.hotReloadOwners.set(key, { target, isPinned });
 
-    return isSameDeclaration;
+    return { isSameDeclaration: false, isKept: false };
   }
 
   /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
@@ -261,6 +287,15 @@ export abstract class ArtifactApplication extends Container {
 
     const { key } = ArtifactBindingKeys.resolve({ target, namespace, binding: pinned });
 
+    const hotReload = this.configs.bootChecks?.allowHotReload
+      ? this.trackHotReload({ key, target, isPinned: pinned !== undefined, caller })
+      : { isSameDeclaration: false, isKept: false };
+    const kept = hotReload.isKept ? this.getBinding<Base>({ key }) : undefined;
+
+    if (kept) {
+      return kept;
+    }
+
     // What `@inject({ target })` reads back. Only here knows the call site's `binding`, and a
     // class registered by hand has no stereotype metadata to derive one from.
     MetadataRegistry.getInstance().setBindingKey({ target, key });
@@ -269,13 +304,9 @@ export abstract class ArtifactApplication extends Container {
       this.artifactOptions.set(key, opts.opts.options);
     }
 
-    const isSameDeclaration = this.configs.bootChecks?.allowHotReload
-      ? this.trackHotReload({ key, target, isPinned: pinned !== undefined, caller })
-      : false;
-
     this.assertNoBindingCollision({
       key,
-      allowOverride: isSameDeclaration
+      allowOverride: hotReload.isSameDeclaration
         ? true
         : (opts.opts?.allowOverride ?? declared?.allowOverride),
       caller,

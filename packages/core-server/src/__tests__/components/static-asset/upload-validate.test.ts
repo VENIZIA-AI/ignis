@@ -563,11 +563,15 @@ describe('commit takes the validated token', () => {
   });
 });
 
+type TCellHandler = Parameters<
+  typeof StaticAssetValidation.define<typeof CellIssueSchema>
+>[0]['handler'];
+
 describe('StaticAssetValidation.define', () => {
   test('a handler that answers another shape of issue fails type-checking', () => {
     StaticAssetValidation.define({
       issueSchema: CellIssueSchema,
-      handler: (): { isValid: boolean; issues: Array<z.infer<typeof CellIssueSchema>> } => {
+      handler: (): ReturnType<TCellHandler> => {
         return {
           isValid: false,
           issues: [

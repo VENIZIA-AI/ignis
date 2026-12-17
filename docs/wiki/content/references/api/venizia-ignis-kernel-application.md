@@ -45,7 +45,8 @@ export declare abstract class ArtifactApplication extends Container {
      * `bootChecks.allowHotReload`: answers whether this registration re-declares what already holds the
      * key (same name and same source text, the shape a re-evaluated module has), and throws when two
      * different classes end on one key and at least one pinned it. A subclass of the owner is the override
-     * pattern and passes.
+     * pattern and passes, and so does the parent registering again after its child took the key. An edited class (same
+     * name, new source text) on a pinned key is refused: the source text is how a reload is told from a collision.
      */
     private trackHotReload;
     /** The same-key guard behind every artifact registration (`component`/`controller`/`service`/`repository`/`dataSource`). `allowOverride` defaults true to match `bind()`'s overwrite behavior; `allowOverride: false` on one registration, or `bootChecks.binding.allowOverride: false` for the whole application, opts into strict mode. */
@@ -171,7 +172,9 @@ export interface IArtifactApplicationConfigs {
          * For a development setup that re-evaluates modules (hot reload). A class declared again with the
          * same name and the same source, on the same key, registers again even with `allowOverride: false`;
          * and two different classes that end on one key throw when at least one of them pinned it - a
-         * subclass pinning its parent's key is the override pattern and passes. Off, behaviour is unchanged.
+         * subclass pinning its parent's key is the override pattern and passes (and so does its parent registering
+         * again). A class edited between two evaluations has new source text, so on a pinned key it is refused as a
+         * different class. Off, behaviour is unchanged.
          *
          * @default false
          */

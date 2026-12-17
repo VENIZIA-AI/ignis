@@ -482,6 +482,17 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
     }).not.toThrow();
   });
 
+  test('on: the parent arriving after its child pinned the key is a no-op: the child stays the owner and stays bound', () => {
+    class Parent {}
+    class Child extends Parent {}
+    const application = hotReload();
+    const sharedKey = BindingKeys.build<unknown>({ key: `${BindingNamespaces.SERVICE}.Shared` });
+    application.service(Child, pin('Shared'));
+    application.service(Parent, pin('Shared'));
+
+    expect(application.getBinding({ key: sharedKey })?.boundClass()).toBe(Child);
+  });
+
   test('on: a refused class is not recorded as the owner, so the holder registering again still passes', () => {
     class Holder {}
     class Intruder {}
