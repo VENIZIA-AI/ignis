@@ -35,7 +35,9 @@ export class GroupArtifactsResolver {
     const index: TGeneratedArtifactIndex = {};
     const custom: Record<string, Array<TClass<never>>> = {};
 
-    for (const artifact of ArtifactSources.folderArtifacts({ folder, site, ignore })) {
+    const folderArtifacts = ArtifactSources.folderArtifacts({ folder, site, ignore });
+
+    for (const artifact of folderArtifacts) {
       const field = ArtifactStereotypes.EMIT_ORDER.find((entry) => {
         return entry.type === artifact.type;
       })?.field;

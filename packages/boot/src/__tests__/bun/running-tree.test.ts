@@ -20,7 +20,9 @@ const buildPackage = (opts: { fixture: string; into: string }): string => {
     },
   });
 
-  for (const relativePath of new Bun.Glob('**/*.ts').scanSync({ cwd: join(root, 'src') })) {
+  const sourcePaths = new Bun.Glob('**/*.ts').scanSync({ cwd: join(root, 'src') });
+
+  for (const relativePath of sourcePaths) {
     const output = ts.transpileModule(
       require('node:fs').readFileSync(join(root, 'src', relativePath), 'utf8'),
       {
