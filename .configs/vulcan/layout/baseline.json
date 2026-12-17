@@ -49,10 +49,6 @@
   },
   {
     "rule": "long-file",
-    "path": "packages/core-server/src/base/applications/server.ts"
-  },
-  {
-    "rule": "long-file",
     "path": "packages/dev-configs/src/cli/codemod/any-aliases.ts"
   },
   {
@@ -142,17 +138,5 @@
   {
     "rule": "mixed-folder",
     "path": "packages/kernel/src"
-  },
-  {
-    "rule": "long-file",
-    "path": "packages/kernel/src/base/applications/rest.ts"
-  },
-  {
-    "rule": "long-file",
-    "path": "packages/kernel/src/base/controllers/factory/definition.ts"
-  },
-  {
-    "rule": "long-file",
-    "path": "packages/kernel/src/base/middlewares/app-error/app-error.middleware.ts"
   }
 ]
