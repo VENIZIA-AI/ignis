@@ -231,6 +231,8 @@ export declare abstract class AbstractPoolHelper<T> extends BaseHelper implement
     private safeDispatch;
     /** Pair servable resources with waiting acquirers until the queue drains or the pool is exhausted. Re-entrancy-guarded so only one loop runs at a time. */
     private dispatch;
+    /** Hand a popped idle resource to a waiter; false when no waiter took it. A bad idle resource is discarded and counts as true, so the loop tries the next one. */
+    private handIdleResource;
     /** Validate and reset a resource just popped from the idle list; on ANY failure destroy it and return null (caller retries). */
     private takeIdleResource;
     /** Create a fresh resource and hand it to the next waiter; on create failure, reject that waiter. */
