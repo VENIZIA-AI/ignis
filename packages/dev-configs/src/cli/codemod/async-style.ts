@@ -25,7 +25,8 @@ fixes: what to log is your decision.
   --write    write the changed files (without it, nothing is written)
   --check    dry run that exits 1 when anything would change or is left unfixed (for CI)
   --tail     also apply @venizia/prefer-promise-tail: \`const r = await f(); return g(r)\` becomes \`return f().then(...)\` and
-             \`async\` goes (only when the await is the first statement, so no step before it can throw)
+             \`async\` goes. Only when the await is the first statement and the operand is a call. It lists every site it
+             rewrites: read them, because a call that throws before it returns a promise now throws instead of rejecting
   --all      with --write and no path: rewrite every source file under the working directory (--write needs a path or --all)
   --help     print this text and exit
 
@@ -105,7 +106,9 @@ export class AsyncStyle {
         rules: {
           [NoUselessAsyncRule.NAME]: 'off',
           [PreferPromiseAllRule.NAME]: 'off',
-          [PreferPromiseTailRule.NAME]: opts.isTail ? 'error' : 'off',
+          [PreferPromiseTailRule.NAME]: opts.isTail
+            ? PreferPromiseTailRule.build({ isFixing: true })
+            : 'off',
         },
       },
     ];
@@ -322,7 +325,10 @@ export class AsyncStyleCommand {
       return 1;
     }
 
-    const config = await AsyncStyle.createConfig({ isTail: flags.includes(AsyncStyleFlags.TAIL) });
+    const isTail = flags.includes(AsyncStyleFlags.TAIL);
+    const config = await AsyncStyle.createConfig({ isTail });
+    const { PreferPromiseTailRule } =
+      await import('../../linters/house/prefer-promise-tail.rule.js');
     const checks = await AsyncStyle.createChecks();
     const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
       return resolve(root, path);
@@ -351,6 +357,17 @@ export class AsyncStyleCommand {
 
         const shown = relative(root, file).split('\\').join('/');
         const result = AsyncStyle.fix({ linter, config, checks, source, filename: shown });
+        const sites = isTail
+          ? linter.verify(source, config, { filename: shown }).filter((message) => {
+              return message.ruleId === PreferPromiseTailRule.NAME && message.fix !== undefined;
+            })
+          : [];
+
+        for (const site of sites) {
+          CliOutput.log(
+            `${isWrite ? 'rewrite' : 'would rewrite'}  ${shown}:${site.line}  prefer-promise-tail`,
+          );
+        }
 
         for (const report of result.reports) {
           reportCount += 1;

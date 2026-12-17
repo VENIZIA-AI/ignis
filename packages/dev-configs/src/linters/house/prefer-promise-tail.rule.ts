@@ -1,22 +1,24 @@
-import type { Rule } from 'eslint';
+import type { Linter, Rule } from 'eslint';
 import type { TRuleSeverity } from '../rules/common';
 import { AsyncFunctionSupport } from './async-function-support';
 import { AwaitSupport } from './await-support';
 import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
 
-const FIXABLE_OPERANDS = new Set<string>([
-  AstNodeTypes.CALL_EXPRESSION,
-  AstNodeTypes.IDENTIFIER,
-  AstNodeTypes.MEMBER_EXPRESSION,
-]);
-
 /**
  * `@venizia/prefer-promise-tail`. A function whose only `await` is its last step returns the promise:
- * `const result = await load(); return format(result);` is `return load().then((result) => format(result))`.
- * Not reported: two or more awaits, an await inside `try` or a loop, and any shape other than the await being the
- * statement right before the final `return`. The fixer runs only when the await is the first statement (a step
- * before it may throw, and dropping `async` would turn that rejection into a throw), the operand is a call, a
- * name or a member, no comment sits inside and the body does not read `arguments`. It drops `async` with the fix.
+ * `const user = await load(); return format(user);` is
+ * `return load().then((user) => { return format(user); })`. Not reported: two or more awaits, an await inside
+ * `try` or a loop, a `using` declaration (the rewrite would drop its disposal), and any shape other than the await
+ * being the statement right before the final `return`.
+ *
+ * It reports, and fixes nothing by default: `houseConfigs`, `devz lint --fix` and fix-on-save never touch a file.
+ * The rewrite has a gap a lint rule cannot close. If the awaited call throws synchronously (a bad argument it
+ * validates before it returns a promise), the original function rejects and the rewrite throws, past any `.catch`
+ * of the caller; and a value that is not a promise (typed `any`) has no `.then`. `devz codemod async-style --tail`
+ * turns the fix on (option `isFixing`) and lists every site it rewrites, so the diff gets read. It rewrites only
+ * when the await is the first statement, its operand is a call, no comment sits inside and the body does not read
+ * `arguments`, and it drops `async`. A `return result` collapses to `return load()` only where the return type is
+ * written down: otherwise the inferred type would change.
  */
 export class PreferPromiseTailRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/prefer-promise-tail`;
@@ -25,13 +27,20 @@ export class PreferPromiseTailRule {
     meta: {
       type: 'suggestion',
       fixable: 'code',
-      schema: [],
+      schema: [
+        {
+          type: 'object',
+          properties: { isFixing: { type: 'boolean' } },
+          additionalProperties: false,
+        },
+      ],
       messages: {
         tail: 'The only await is the last step: return the promise with `return x.then(...)`, no `async` needed.',
       },
     },
     create: (context) => {
       const { sourceCode } = context;
+      const isFixing = AstNode.readField({ node: context.options[0], key: 'isFixing' }) === true;
 
       const check = (node: Rule.Node) => {
         const body = AstNode.readField({ node, key: 'body' });
@@ -72,9 +81,10 @@ export class PreferPromiseTailRule {
           key: 'argument',
         });
         const isFixable =
+          isFixing &&
           isFirst &&
           AwaitSupport.isNode(operand) &&
-          FIXABLE_OPERANDS.has(AstNode.getType({ node: operand }) ?? '') &&
+          AstNode.getType({ node: operand }) === AstNodeTypes.CALL_EXPRESSION &&
           sourceCode.getCommentsInside(body).length === 0 &&
           !/\barguments\b/.test(sourceCode.getText(returned));
 
@@ -106,13 +116,14 @@ export class PreferPromiseTailRule {
     },
   };
 
-  /** The one declarator of `const x = await ...`, or `undefined` for any other statement. */
+  /** The one declarator of `const x = await ...` (also `let` and `var`, never `using`), or `undefined`. */
   private static awaitedDeclarator(opts: { declaration: unknown }): unknown {
     const { declaration } = opts;
     const declarators = AstNode.readField({ node: declaration, key: 'declarations' });
 
     if (
       AstNode.getType({ node: declaration }) !== AstNodeTypes.VARIABLE_DECLARATION ||
+      String(AstNode.readField({ node: declaration, key: 'kind' })).includes('using') ||
       !Array.isArray(declarators) ||
       declarators.length !== 1
     ) {
@@ -157,10 +168,16 @@ export class PreferPromiseTailRule {
     const operandText = sourceCode.getText(operand);
     const returnedText = sourceCode.getText(returned);
     const indent = AwaitSupport.indentOf({ node: declaration, sourceCode });
-    const text =
-      AstNode.getType({ node: name }) === AstNodeTypes.IDENTIFIER && returnedText === nameText
-        ? `return ${operandText};`
-        : `return ${operandText}.then((${nameText}) => {\n${indent}  return ${returnedText};\n${indent}});`;
+    const isIdentity =
+      AstNode.getType({ node: name }) === AstNodeTypes.IDENTIFIER && returnedText === nameText;
+
+    if (isIdentity && !AstNode.readField({ node, key: 'returnType' })) {
+      return null;
+    }
+
+    const text = isIdentity
+      ? `return ${operandText};`
+      : `return ${operandText}.then((${nameText}) => {\n${indent}  return ${returnedText};\n${indent}});`;
 
     return [
       fixer.removeRange([asyncToken.range[0], after.range[0]]),
@@ -168,7 +185,10 @@ export class PreferPromiseTailRule {
     ];
   }
 
-  static build(opts: { severity?: TRuleSeverity } = {}): TRuleSeverity {
-    return opts.severity ?? 'error';
+  /** At error, report only; `isFixing` turns the fix on (the codemod does). */
+  static build(opts: { severity?: TRuleSeverity; isFixing?: boolean } = {}): Linter.RuleEntry {
+    const { severity = 'error', isFixing } = opts;
+
+    return isFixing === undefined ? [severity] : [severity, { isFixing }];
   }
 }

@@ -9,11 +9,18 @@ const LOOP_TYPES = new Set<string>([
   'WhileStatement',
   'DoWhileStatement',
 ]);
-const MEMBER_TYPES = new Set<string>([
-  AstNodeTypes.METHOD_DEFINITION,
-  AstNodeTypes.PROPERTY,
-  'PropertyDefinition',
-]);
+
+/** The part of a TypeScript program `overridesPromise` calls: a checker that gives a type, its property and call signatures. */
+interface ITypeLike {
+  getProperty: (name: string) => unknown;
+  getCallSignatures: () => ReadonlyArray<{ getReturnType: () => ITypeLike }>;
+}
+interface IProgram {
+  getTypeChecker: () => {
+    getTypeAtLocation: (node: unknown) => ITypeLike;
+    getTypeOfSymbolAtLocation: (symbol: unknown, node: unknown) => ITypeLike;
+  };
+}
 
 /** What an async function does with `await` in its own body, nested functions left out. */
 export interface IOwnAsync {
@@ -61,7 +68,11 @@ export class AsyncFunctionSupport {
     const isForAwait =
       type === 'ForOfStatement' && AstNode.readField({ node, key: 'await' }) === true;
 
-    if (type === AstNodeTypes.AWAIT_EXPRESSION || isForAwait) {
+    const isAwaitUsing =
+      type === AstNodeTypes.VARIABLE_DECLARATION &&
+      AstNode.readField({ node, key: 'kind' }) === 'await using';
+
+    if (type === AstNodeTypes.AWAIT_EXPRESSION || isForAwait || isAwaitUsing) {
       result.awaits.push(node);
       result.isAwaitInLoop = result.isAwaitInLoop || isInLoop || isForAwait;
     }
@@ -83,32 +94,113 @@ export class AsyncFunctionSupport {
     }
   }
 
-  /** The `async` keyword of a function, also when it is written on a method: `async run() {}`. */
+  /**
+   * The `async` keyword of a function. A method has it between its decorators and its key; any other function,
+   * a property value or a class field included, starts with it, so a key named `async` is never taken for it.
+   */
   static asyncToken(opts: { node: Rule.Node; sourceCode: SourceCode }) {
     const { node, sourceCode } = opts;
     const parent = AwaitSupport.parentOf({ node });
-    const isMember =
-      MEMBER_TYPES.has(AstNode.getType({ node: parent }) ?? '') &&
-      AstNode.readField({ node: parent, key: 'value' }) === node;
-    const owner = isMember && AwaitSupport.isNode(parent) ? parent : node;
+    const isMethod =
+      AstNode.readField({ node: parent, key: 'value' }) === node &&
+      (AstNode.getType({ node: parent }) === AstNodeTypes.METHOD_DEFINITION ||
+        AstNode.readField({ node: parent, key: 'method' }) === true);
 
-    const [start] = AwaitSupport.rangeOf({ node }) ?? [0];
+    if (!isMethod || !AwaitSupport.isNode(parent)) {
+      const first = sourceCode.getFirstToken(node);
 
-    return sourceCode.getTokens(owner).find((token) => {
-      return token.value === 'async' && (owner === node || token.range[1] <= start);
+      return first?.value === 'async' ? first : undefined;
+    }
+
+    const decorators = AstNode.readField({ node: parent, key: 'decorators' });
+    const [, afterDecorators] = AwaitSupport.rangeOf({
+      node: Array.isArray(decorators) ? decorators.at(-1) : undefined,
+    }) ?? [0, 0];
+    const [keyStart] = AwaitSupport.rangeOf({
+      node: AstNode.readField({ node: parent, key: 'key' }),
+    }) ?? [0];
+
+    return sourceCode.getTokens(parent).find((token) => {
+      return (
+        token.value === 'async' && token.range[0] >= afterDecorators && token.range[1] <= keyStart
+      );
     });
   }
 
-  /** Whether `node` is a member of a class that extends another class or implements an interface. */
+  /**
+   * Whether `node` can fill in a member of a base class or an interface, judged from the class heading alone: it is a
+   * public instance member of a class that extends another class or implements an interface. A static or private
+   * member never can. This is the fallback of `overridesPromise`, which reads the types.
+   */
   static isInheritingMember(opts: { node: Rule.Node }): boolean {
     const member = AwaitSupport.parentOf({ node: opts.node });
     const klass = AwaitSupport.parentOf({ node: AwaitSupport.parentOf({ node: member }) });
     const superClass = AstNode.readField({ node: klass, key: 'superClass' });
     const implemented = AstNode.readField({ node: klass, key: 'implements' });
+    const isPrivate =
+      AstNode.readField({ node: member, key: 'static' }) === true ||
+      AstNode.readField({ node: member, key: 'accessibility' }) === 'private' ||
+      AstNode.getType({ node: AstNode.readField({ node: member, key: 'key' }) }) ===
+        AstNodeTypes.PRIVATE_IDENTIFIER;
 
     return (
-      (superClass !== null && superClass !== undefined) ||
-      (Array.isArray(implemented) && implemented.length > 0)
+      !isPrivate &&
+      ((superClass !== null && superClass !== undefined) ||
+        (Array.isArray(implemented) && implemented.length > 0))
     );
+  }
+
+  /**
+   * With type information, whether the member really overrides or implements a member whose return type is a
+   * promise: `true` or `false`. `undefined` when the parser has no program, and the caller falls back to
+   * `isInheritingMember`.
+   */
+  static overridesPromise(opts: { node: Rule.Node; sourceCode: SourceCode }): boolean | undefined {
+    const { node, sourceCode } = opts;
+    const services: unknown = sourceCode.parserServices;
+    const program = AstNode.readField({ node: services, key: 'program' });
+    const nodeMap = AstNode.readField({ node: services, key: 'esTreeNodeToTSNodeMap' });
+
+    if (!AsyncFunctionSupport.isProgram(program) || !AsyncFunctionSupport.isNodeMap(nodeMap)) {
+      return undefined;
+    }
+
+    const member = AwaitSupport.parentOf({ node });
+    const klass = AwaitSupport.parentOf({ node: AwaitSupport.parentOf({ node: member }) });
+    const name = AstNode.readField({
+      node: AstNode.readField({ node: member, key: 'key' }),
+      key: 'name',
+    });
+    const clauses = AstNode.readField({ node: nodeMap.get(klass), key: 'heritageClauses' });
+
+    if (typeof name !== 'string' || !Array.isArray(clauses)) {
+      return false;
+    }
+
+    const checker = program.getTypeChecker();
+    const bases = clauses.flatMap((clause: unknown) => {
+      const types = AstNode.readField({ node: clause, key: 'types' });
+
+      return Array.isArray(types) ? types : [];
+    });
+
+    return bases.some((base: unknown) => {
+      const symbol = checker.getTypeAtLocation(base).getProperty(name);
+      const signatures = symbol
+        ? checker.getTypeOfSymbolAtLocation(symbol, base).getCallSignatures()
+        : [];
+
+      return signatures.some((signature) => {
+        return signature.getReturnType().getProperty('then') !== undefined;
+      });
+    });
+  }
+
+  private static isProgram(value: unknown): value is IProgram {
+    return typeof AstNode.readField({ node: value, key: 'getTypeChecker' }) === 'function';
+  }
+
+  private static isNodeMap(value: unknown): value is { get: (node: unknown) => unknown } {
+    return typeof AstNode.readField({ node: value, key: 'get' }) === 'function';
   }
 }

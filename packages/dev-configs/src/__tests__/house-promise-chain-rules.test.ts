@@ -531,8 +531,8 @@ const styleFindings = (opts: {
   return new Linter().verify(code, alone({ name, options }), { filename });
 };
 
-const styleFix = (opts: { code: string; name: string }) => {
-  return new Linter().verifyAndFix(opts.code, alone({ name: opts.name }), {
+const styleFix = (opts: { code: string; name: string; options?: unknown }) => {
+  return new Linter().verifyAndFix(opts.code, alone({ name: opts.name, options: opts.options }), {
     filename: 'src/subject.ts',
   }).output;
 };
@@ -569,6 +569,73 @@ describe('@venizia/no-useless-async', () => {
     expect(count(implementing)).toBe(0);
     expect(count(code, { allowOverridingPromise: false })).toBe(1);
     expect(count(implementing, { allowOverridingPromise: false })).toBe(1);
+  });
+
+  test('counts an await using as an await: dropping async there does not parse', () => {
+    expect(count('async function f() { await using r = open(); return r.x; }')).toBe(0);
+  });
+
+  test('always reports a static or private member: it can never fill in a base or interface signature', () => {
+    expect(count('class B extends A { static async run() { return 1; } }')).toBe(1);
+    expect(count('class B extends A { private async run() { return 1; } }')).toBe(1);
+    expect(count('class B extends A { async #run() { return 1; } }')).toBe(1);
+    expect(count('class B extends A { public async run() { return 1; } }')).toBe(0);
+  });
+
+  test('with types, exempts only a member that overrides or implements a promise-returning member', () => {
+    const file = `${process.cwd()}/subject.ts`;
+    const code = [
+      'interface I { run(): Promise<number>; }',
+      'class A { go(): Promise<number> { return Promise.resolve(1); } name(): string { return "a"; } }',
+      'class B extends A { async go() { return 1; } async name() { return "b"; } async fresh() { return 1; } }',
+      'class C implements I { async run() { return 1; } }',
+    ].join('\n');
+    const host = ts.createCompilerHost({});
+    const original = host.getSourceFile.bind(host);
+
+    host.getSourceFile = (name, language) => {
+      return name === file
+        ? ts.createSourceFile(name, code, language, true)
+        : original(name, language);
+    };
+
+    host.fileExists = (name) => {
+      return name === file || ts.sys.fileExists(name);
+    };
+
+    host.readFile = (name) => {
+      return name === file ? code : ts.sys.readFile(name);
+    };
+
+    const program = ts.createProgram(
+      [file],
+      { strict: true, target: ts.ScriptTarget.ES2022 },
+      host,
+    );
+    const messages = new Linter().verify(
+      code,
+      [
+        {
+          files: ['**/*.ts'],
+          languageOptions: { parser: tseslint.parser, parserOptions: { programs: [program] } },
+          plugins: { '@venizia': houseEslintPlugin },
+          rules: { [NAME]: 'error' },
+        },
+      ],
+      { filename: 'subject.ts' },
+    );
+
+    // `name` overrides a string-returning member and `fresh` overrides nothing: both drop async.
+    expect(
+      messages.map((message) => {
+        return message.line;
+      }),
+    ).toEqual([3, 3]);
+    expect(
+      messages.map((message) => {
+        return message.column;
+      }),
+    ).toEqual([56, 86]);
   });
 
   test('has no fixer: the text stays as written', () => {
@@ -620,9 +687,14 @@ describe('@venizia/no-useless-async', () => {
 
 describe('@venizia/prefer-promise-tail', () => {
   const NAME = PreferPromiseTailRule.NAME;
+  const FIXING = { isFixing: true };
 
   const count = (code: string) => {
     return styleFindings({ code, name: NAME }).length;
+  };
+
+  const fixed = (code: string) => {
+    return styleFix({ name: NAME, code, options: FIXING });
   };
 
   test('reports a function whose only await is its tail', () => {
@@ -647,40 +719,83 @@ describe('@venizia/prefer-promise-tail', () => {
     expect(count('async function f() { const r = await g(); use(r); return r; }')).toBe(0);
   });
 
-  test('fixes a function that starts with the await: the promise is returned and async goes', () => {
+  test('leaves a using declaration alone: the rewrite would drop the disposal', () => {
+    expect(count('async function f() { using r = await open(); return r.read(); }')).toBe(0);
+    expect(count('async function f() { await using r = open(); return r.read(); }')).toBe(0);
+  });
+
+  test('never fixes without the isFixing option: houseConfigs and --fix leave the code as written', () => {
+    const code = 'async function f() {\n  const r = await g();\n  return h(r);\n}';
+    const output = new Linter().verifyAndFix(code, [TS_PARSER, ...houseConfigs], {
+      filename: 'src/subject.ts',
+    }).output;
+
+    expect(styleFix({ name: NAME, code })).toBe(code);
+    expect(output).toContain('async function f()');
+    expect(output).not.toContain('.then(');
+  });
+
+  test('fixes a call that starts the function: the promise is returned and async goes', () => {
+    expect(fixed('async function f() {\n  const r = await g();\n  return h(r);\n}')).toBe(
+      'function f() {\n  return g().then((r) => {\n    return h(r);\n  });\n}',
+    );
     expect(
-      styleFix({
-        name: NAME,
-        code: 'async function f() {\n  const r = await g();\n  return h(r);\n}',
-      }),
-    ).toBe('function f() {\n  return g().then((r) => {\n    return h(r);\n  });\n}');
-    expect(
-      styleFix({
-        name: NAME,
-        code: 'class A {\n  async run() {\n    const r = await g();\n    return h(r);\n  }\n}',
-      }),
+      fixed('class A {\n  async run() {\n    const r = await g();\n    return h(r);\n  }\n}'),
     ).toBe(
       'class A {\n  run() {\n    return g().then((r) => {\n      return h(r);\n    });\n  }\n}',
     );
   });
 
-  test('returns the call itself when the result goes straight out', () => {
-    expect(
-      styleFix({
-        name: NAME,
-        code: 'const f = async () => {\n  const r = await g();\n  return r;\n};',
-      }),
-    ).toBe('const f = () => {\n  return g();\n};');
+  test('drops the async of the member, not the one in a decorator argument', () => {
+    const code =
+      'class A {\n  @dec(async () => 1)\n  async run() {\n    const r = await this.g();\n    return this.h(r);\n  }\n}';
+
+    expect(fixed(code)).toBe(
+      'class A {\n  @dec(async () => 1)\n  run() {\n    return this.g().then((r) => {\n      return this.h(r);\n    });\n  }\n}',
+    );
   });
 
-  test('reports but does not fix when a step comes first, a comment sits between or the operand is not a call', () => {
-    const before = 'async function f() {\n  log();\n  const r = await g();\n  return h(r);\n}';
-    const comment = 'async function f() {\n  const r = await g(); // why\n  return h(r);\n}';
-    const operand = 'async function f() {\n  const r = await (a || b);\n  return h(r);\n}';
+  test('keeps a property or a field that is named async', () => {
+    expect(
+      fixed(
+        'const o = {\n  async: async () => {\n    const r = await g();\n    return h(r);\n  },\n};',
+      ),
+    ).toBe(
+      'const o = {\n  async: () => {\n    return g().then((r) => {\n      return h(r);\n    });\n  },\n};',
+    );
+    expect(
+      fixed(
+        'class A {\n  async = async () => {\n    const r = await g();\n    return h(r);\n  };\n}',
+      ),
+    ).toBe(
+      'class A {\n  async = () => {\n    return g().then((r) => {\n      return h(r);\n    });\n  };\n}',
+    );
+  });
 
-    for (const code of [before, comment, operand]) {
+  test('returns the call itself only where the return type is written down', () => {
+    expect(
+      fixed('async function f(): Promise<number> {\n  const r = await g();\n  return r;\n}'),
+    ).toBe('function f(): Promise<number> {\n  return g();\n}');
+
+    const unwritten = 'async function f() {\n  const r = await g();\n  return r;\n}';
+
+    expect(count(unwritten)).toBe(1);
+    expect(fixed(unwritten)).toBe(unwritten);
+  });
+
+  test('reports but does not fix a step first, a comment, an operand that is not a call or arguments', () => {
+    const cases = [
+      'async function f() {\n  log();\n  const r = await g();\n  return h(r);\n}',
+      'async function f() {\n  const r = await g(); // why\n  return h(r);\n}',
+      'async function f() {\n  const r = await (a || b);\n  return h(r);\n}',
+      'async function f() {\n  const r = await pending;\n  return h(r);\n}',
+      'async function f() {\n  const r = await this.pending;\n  return h(r);\n}',
+      'async function f() {\n  const r = await g();\n  return h(r, arguments);\n}',
+    ];
+
+    for (const code of cases) {
       expect(count(code)).toBe(1);
-      expect(styleFix({ name: NAME, code })).toBe(code);
+      expect(fixed(code)).toBe(code);
     }
   });
 });
@@ -721,6 +836,30 @@ describe('@venizia/prefer-promise-all', () => {
     expect(
       count('async function f() { const [a, b] = await Promise.all([g(), h()]); return [a, b]; }'),
     ).toBe(0);
+  });
+
+  test('leaves a using declaration alone: Promise.all would change the order of acquire and dispose', () => {
+    expect(
+      count('async function f() { using a = await g(); using b = await h(); return [a, b]; }'),
+    ).toBe(0);
+  });
+
+  test('leaves two calls on one transaction or connection alone: they must run one after the other', () => {
+    expect(
+      count(
+        'async function f(tx) { const a = await tx.insert(x); const b = await tx.insert(y); return [a, b]; }',
+      ),
+    ).toBe(0);
+    expect(
+      count(
+        'async function f() { const a = await this.trx.run(x); const b = await this.trx.run(y); return [a, b]; }',
+      ),
+    ).toBe(0);
+    expect(
+      count(
+        'async function f() { const a = await repo.find(x); const b = await repo.find(y); return [a, b]; }',
+      ),
+    ).toBe(1);
   });
 
   test('has no fixer: the order of two calls with effects is not ours to change', () => {

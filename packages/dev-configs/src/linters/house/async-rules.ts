@@ -17,7 +17,7 @@ import { PreferPromiseTailRule } from './prefer-promise-tail.rule';
  * The Promise style rules: an async function that never awaits drops `async` (`no-useless-async`, not in test files), a
  * function whose only await is its tail returns `x.then(...)` (`prefer-promise-tail`) and two independent awaited
  * declarations in a row start together (`prefer-promise-all`).
- * They apply to test files too. Not exported from the package: `houseConfigs` and `reactHouseConfigs` carry them, and
+ * They apply to test files too, except the two noted above. Not exported from the package: `houseConfigs` and `reactHouseConfigs` carry them, and
  * `devz codemod async-style` runs them alone.
  */
 export const asyncRuleConfigs: Linter.Config[] = [

@@ -132,13 +132,19 @@ Source: `packages/dev-configs/src/linters/house/prefer-http-method.rule.ts`
 
 `@venizia/prefer-promise-all`. Two awaited declarations in a row where the second does not use what the first
 declares start together: `const [a, b] = await Promise.all([f(), g()])`. It reports and never fixes: it cannot see
-whether the second call depends on an effect of the first, only on its result.
+whether the second call depends on an effect of the first, only on its result. A `using` declaration is skipped
+(the order of acquire and dispose matters), and so are two calls on one transaction or connection (an identifier
+such as `tx`, `trx`, `transaction`, `conn` or `connection`, also as `this.tx`): they run one after the other.
 
 ```ts
 export declare class PreferPromiseAllRule {
     static readonly NAME = "@venizia/prefer-promise-all";
     static readonly RULE: Rule.RuleModule;
-    /** `const x = await ...` with one declarator. */
+    /** The receiver of the awaited call: `tx` in `tx.insert(x)`, `trx` in `this.trx.run(x)`. */
+    private static receiverOf;
+    /** Two declarations whose calls go through the same transaction or connection. */
+    private static isShared;
+    /** `const x = await ...` with one declarator, not a `using` one. */
     private static isAwaitedDeclaration;
     /** Whether a name `declaration` declares is read anywhere in `statement`. */
     private static isUsedIn;
@@ -155,22 +161,32 @@ Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`
 *class*
 
 `@venizia/prefer-promise-tail`. A function whose only `await` is its last step returns the promise:
-`const result = await load(); return format(result);` is `return load().then((result) => format(result))`.
-Not reported: two or more awaits, an await inside `try` or a loop, and any shape other than the await being the
-statement right before the final `return`. The fixer runs only when the await is the first statement (a step
-before it may throw, and dropping `async` would turn that rejection into a throw), the operand is a call, a
-name or a member, no comment sits inside and the body does not read `arguments`. It drops `async` with the fix.
+`const user = await load(); return format(user);` is
+`return load().then((user) => { return format(user); })`. Not reported: two or more awaits, an await inside
+`try` or a loop, a `using` declaration (the rewrite would drop its disposal), and any shape other than the await
+being the statement right before the final `return`.
+
+It reports, and fixes nothing by default: `houseConfigs`, `devz lint --fix` and fix-on-save never touch a file.
+The rewrite has a gap a lint rule cannot close. If the awaited call throws synchronously (a bad argument it
+validates before it returns a promise), the original function rejects and the rewrite throws, past any `.catch`
+of the caller; and a value that is not a promise (typed `any`) has no `.then`. `devz codemod async-style --tail`
+turns the fix on (option `isFixing`) and lists every site it rewrites, so the diff gets read. It rewrites only
+when the await is the first statement, its operand is a call, no comment sits inside and the body does not read
+`arguments`, and it drops `async`. A `return result` collapses to `return load()` only where the return type is
+written down: otherwise the inferred type would change.
 
 ```ts
 export declare class PreferPromiseTailRule {
     static readonly NAME = "@venizia/prefer-promise-tail";
     static readonly RULE: Rule.RuleModule;
-    /** The one declarator of `const x = await ...`, or `undefined` for any other statement. */
+    /** The one declarator of `const x = await ...` (also `let` and `var`, never `using`), or `undefined`. */
     private static awaitedDeclarator;
     private static rewrite;
+    /** At error, report only; `isFixing` turns the fix on (the codemod does). */
     static build(opts?: {
         severity?: TRuleSeverity;
-    }): TRuleSeverity;
+        isFixing?: boolean;
+    }): Linter.RuleEntry;
 }
 ```
 

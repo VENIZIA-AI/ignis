@@ -10,7 +10,7 @@ import { HookSupport } from './hook-support';
  * anywhere inside a `use[A-Z]...` call (`React.useX` too). `useEffect(async () => {})` makes the callback return a
  * promise where React expects a cleanup function or nothing, and an `async function load()` declared inside a sync
  * callback and called there has the same shape one step down. Handle the promise with `.then`, `.catch` and
- * `.finally`. An async function declared outside every hook call (a handler passed to a component) is left alone.
+ * `.finally`. An async function declared outside every hook call (a handler passed to a component) is left alone, and an async generator is not reported.
  */
 export class NoAsyncHookCallbackRule {
   static readonly NAME = `${HOUSE_PLUGIN_NAMESPACE}/no-async-hook-callback`;

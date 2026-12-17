@@ -48,10 +48,4 @@ export class HookSupport {
   static isCallback(opts: { node: unknown }): boolean {
     return CALLBACK_TYPES.has(AstNode.getType({ node: opts.node }) ?? '');
   }
-
-  static isAsync(opts: { node: unknown }): boolean {
-    return (
-      HookSupport.isCallback(opts) && AstNode.readField({ node: opts.node, key: 'async' }) === true
-    );
-  }
 }
