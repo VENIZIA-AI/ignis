@@ -1,10 +1,22 @@
 import { describe, expect, test } from 'bun:test';
 import path from 'node:path';
 import { LoggerDebugGate } from '@/modules/logger/common/debug-gate';
+import { EnvironmentNames } from '@/modules/env/names';
 import { PACKAGE_ROOT } from '../package/package-root';
 import { SpawnUtility } from '@venizia/dev-configs/testing';
 
 type TEnvironment = Record<string, string | undefined>;
+
+describe('LoggerDebugGate - the allowed environments are EnvironmentNames.COMMON_ENVS', () => {
+  // The gate writes the list out, so a browser bundle does not carry the names class: this keeps the two equal.
+  test.each(Array.from(EnvironmentNames.COMMON_ENVS))('NODE_ENV %s opens debug', (name) => {
+    expect(LoggerDebugGate.evaluate({ env: { DEBUG: 'true', NODE_ENV: name } })).toBe(true);
+  });
+
+  test('an environment outside the list stays closed', () => {
+    expect(LoggerDebugGate.evaluate({ env: { DEBUG: 'true', NODE_ENV: 'other' } })).toBe(false);
+  });
+});
 
 describe('LoggerDebugGate.evaluate - the rule, a pure function of env', () => {
   const cases: Array<{ name: string; env: TEnvironment; isOpen: boolean }> = [

@@ -9,6 +9,25 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 2 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
+## `IBuildInfo`
+
+*interface*
+
+What a build stamps about itself. Every field optional: a host that never ran the generator still
+answers, with the fields it does know.
+
+```ts
+export interface IBuildInfo {
+    service?: string;
+    version?: string;
+    commit?: string;
+    branch?: string;
+    builtAt?: string;
+}
+```
+
+Source: `packages/helpers/src/registries/build-info.registry.ts`
+
 ## `IBuildOptions`
 
 *interface*

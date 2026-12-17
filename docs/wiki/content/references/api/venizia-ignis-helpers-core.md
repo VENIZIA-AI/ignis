@@ -145,7 +145,7 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `IBuildInfo`
 
-*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#ibuildinfo)
+*interface* - [Declaration](/references/api/venizia-ignis-helpers-core--part-2#ibuildinfo)
 
 ## `IBuildOptions`
 

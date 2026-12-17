@@ -1,5 +1,4 @@
 import { type TValueOrPromise } from '@/common';
-import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import type { ILogger } from '@/modules/logger';
 import { LoggerFactory } from '@/modules/logger/factory';
@@ -13,6 +12,8 @@ export type TTask<T> = (...args: never[]) => Promise<T>;
 export class Execution {
   /** The longest delay a timer takes (a signed 32-bit integer of milliseconds); a larger one fires after 1 ms. */
   private static readonly MAX_TIMER_MS = 2_147_483_647;
+  /** `HTTP.ResultCodes.RS_5.GatewayTimeout`, written out: reading it would pull the whole status-code tree into a browser bundle. */
+  private static readonly GATEWAY_TIMEOUT = 504;
 
   /** True for a value with a callable `then`: a promise, or anything that is awaited like one. A type guard, so it keeps its positional `value`. */
   static isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
@@ -83,7 +84,7 @@ export class Execution {
       timer = setTimeout(() => {
         reject(
           getError({
-            statusCode: HTTP.ResultCodes.RS_5.GatewayTimeout,
+            statusCode: Execution.GATEWAY_TIMEOUT,
             message: message ?? `[withTimeout] Timed out after ${timeoutMs}ms`,
           }),
         );
