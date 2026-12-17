@@ -10,8 +10,8 @@ import {
 
 const NAME = TypedRouteContextRule.NAME;
 
-const lint = (code: string) =>
-  new Linter({ configType: 'flat' })
+const lint = (code: string) => {
+  return new Linter({ configType: 'flat' })
     .verify(
       code,
       [
@@ -24,7 +24,10 @@ const lint = (code: string) =>
       ],
       'controller.ts',
     )
-    .map((message) => message.messageId ?? message.message);
+    .map((message) => {
+      return message.messageId ?? message.message;
+    });
+};
 
 describe('typed-route-context: a config declared wide', () => {
   test('a variable, an Omit, a Record and a class property are reported', () => {
@@ -49,7 +52,11 @@ describe('typed-route-context: a config declared wide', () => {
         const g: Readonly<Record<string, IAuthRouteConfig>> = { h: { path: '/' } };
         const i: IAuthRouteConfig = { path: '/' } as IAuthRouteConfig;
       `),
-    ).toEqual(Array.from({ length: 6 }, () => 'wideConfig'));
+    ).toEqual(
+      Array.from({ length: 6 }, () => {
+        return 'wideConfig';
+      }),
+    );
   });
 
   test('an empty object filled later is left alone', () => {
@@ -169,7 +176,11 @@ describe('typed-route-context: another route', () => {
 describe('typed-route-context: the presets', () => {
   test('both presets turn it on as an error', () => {
     for (const preset of [houseConfigs, reactHouseConfigs]) {
-      const levels = preset.map((config) => config.rules?.[NAME]).filter(Boolean);
+      const levels = preset
+        .map((config) => {
+          return config.rules?.[NAME];
+        })
+        .filter(Boolean);
 
       expect(levels).toEqual([['error']]);
     }

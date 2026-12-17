@@ -15,9 +15,9 @@ import {
 } from '@venizia/ignis-kernel';
 import type { IApplicationInfo, IAuthenticationStrategy, TContext } from '@venizia/ignis-kernel';
 import type { HandlerContext } from '@connectrpc/connect';
-import { BaseApplication } from '@/base/applications';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { controller, useRequestContext } from '@/base/metadata';
+import { BaseApplication } from '@/applications';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import { controller, useRequestContext } from '@/metadata';
 
 /** `greeter.v1.GreeterService`: unary `SayHello`, `ListHellos` (server), `Collect` (client), `Chat` (bidi). */
 const GreeterService = serviceDesc(
@@ -55,7 +55,9 @@ const seen: { received: string[]; started: number; released: string[] } = {
   released: [],
 };
 
-const nameOf = (request: unknown) => String(Reflect.get(Object(request), 'name'));
+const nameOf = (request: unknown) => {
+  return String(Reflect.get(Object(request), 'name'));
+};
 
 @controller({ path: '/grpc', transport: ControllerTransports.GRPC, service: GreeterService })
 class GreeterController extends BaseGrpcController {
@@ -81,7 +83,9 @@ class GreeterController extends BaseGrpcController {
     seen.started += 1;
 
     if (nameOf(opts.request) === 'forever') {
-      opts.rpc.signal.addEventListener('abort', () => seen.released.push('signal'));
+      opts.rpc.signal.addEventListener('abort', () => {
+        return seen.released.push('signal');
+      });
 
       try {
         for (;;) {
@@ -232,7 +236,10 @@ const send = (opts: {
   return fetch(`http://${application.getServerAddress()}/api${opts.path}`, init);
 };
 
-const method = (name: string) => `/grpc/greeter.v1.GreeterService/${name}`;
+const method = (name: string) => {
+  return `/grpc/greeter.v1.GreeterService/${name}`;
+};
+
 const SIGNED_IN = { [KEY]: 'ok' };
 
 const listHellos = async (opts: {
@@ -306,7 +313,12 @@ describe('gRPC streaming on the application port', () => {
     const response = await send({
       path: method('Collect'),
       headers: SIGNED_IN,
-      body: paced({ pauseMs: 300, onPause: () => (atPause = [...seen.received]) }),
+      body: paced({
+        pauseMs: 300,
+        onPause: () => {
+          return (atPause = [...seen.received]);
+        },
+      }),
     });
     const result = await readStream(response);
 
@@ -414,7 +426,11 @@ describe('gRPC streaming on the application port', () => {
       socket.on('data', (chunk) => {
         answer += chunk.toString();
       });
-      const closed = new Promise<boolean>((resolve) => socket.once('close', () => resolve(true)));
+      const closed = new Promise<boolean>((resolve) => {
+        return socket.once('close', () => {
+          return resolve(true);
+        });
+      });
       socket.write(head);
       socket.write(payload);
       // The answer is in, then the start of a second request that never finishes.
@@ -422,7 +438,9 @@ describe('gRPC streaming on the application port', () => {
       socket.write('POST /api HTTP/1.1\r\nhost: localhost\r\n');
       const isClosed = await Promise.race([
         closed,
-        Execution.sleep({ ms: QUIET_MS }).then(() => false),
+        Execution.sleep({ ms: QUIET_MS }).then(() => {
+          return false;
+        }),
       ]);
       socket.destroy();
 

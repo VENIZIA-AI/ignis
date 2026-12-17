@@ -11,14 +11,17 @@ const RETURN = '@venizia/no-return-await';
 const findings = (opts: { code: string; ruleId: string; filename?: string }) => {
   const { code, ruleId, filename = 'src/subject.ts' } = opts;
 
-  return new Linter()
-    .verify(code, CONFIGS, { filename })
-    .filter((message) => message.ruleId === ruleId);
+  return new Linter().verify(code, CONFIGS, { filename }).filter((message) => {
+    return message.ruleId === ruleId;
+  });
 };
 
 /** The code after ESLint applied every fix of the two rules (up to ten passes, as `eslint --fix` does). */
-const fixed = (opts: { code: string; filename?: string }) =>
-  new Linter().verifyAndFix(opts.code, CONFIGS, { filename: opts.filename ?? 'src/subject.ts' });
+const fixed = (opts: { code: string; filename?: string }) => {
+  return new Linter().verifyAndFix(opts.code, CONFIGS, {
+    filename: opts.filename ?? 'src/subject.ts',
+  });
+};
 
 describe('@venizia/no-inline-await: where an await is allowed', () => {
   test('a whole statement and a whole declaration initializer are silent', () => {
@@ -86,18 +89,28 @@ describe('@venizia/no-inline-await: where an await is allowed', () => {
       filename: 'src/subject.ts',
     });
 
-    expect(messages.filter((message) => message.ruleId === INLINE)).toHaveLength(1);
+    expect(
+      messages.filter((message) => {
+        return message.ruleId === INLINE;
+      }),
+    ).toHaveLength(1);
   });
 });
 
 describe('@venizia/no-inline-await: the fix', () => {
-  const wrap = (body: string) => `async function run() {\n  ${body}\n}`;
+  const wrap = (body: string) => {
+    return `async function run() {\n  ${body}\n}`;
+  };
 
   test('an expect(await f()) becomes a declaration and a plain expect', () => {
     const out = fixed({ code: wrap('expect(await f()).toBe(1);') });
 
     expect(out.output).toBe(wrap('const result = await f();\n  expect(result).toBe(1);'));
-    expect(out.messages.filter((message) => message.ruleId === INLINE)).toEqual([]);
+    expect(
+      out.messages.filter((message) => {
+        return message.ruleId === INLINE;
+      }),
+    ).toEqual([]);
   });
 
   test('parentheses that only grouped the await go with it', () => {
@@ -128,7 +141,11 @@ describe('@venizia/no-inline-await: the fix', () => {
 
     expect(out.output).toContain('const result2 = await a();');
     expect(out.output).toContain('const result3 = await b();');
-    expect(out.messages.filter((message) => message.ruleId === INLINE)).toEqual([]);
+    expect(
+      out.messages.filter((message) => {
+        return message.ruleId === INLINE;
+      }),
+    ).toEqual([]);
   });
 
   test('two awaits in one statement are both hoisted, in source order', () => {
@@ -174,7 +191,9 @@ describe('@venizia/no-inline-await: the fix', () => {
 });
 
 describe('@venizia/no-return-await', () => {
-  const wrap = (body: string) => `async function run() {\n  ${body}\n}`;
+  const wrap = (body: string) => {
+    return `async function run() {\n  ${body}\n}`;
+  };
 
   test('return await outside a try is reported and becomes return f()', () => {
     const code = wrap('return await f();');
@@ -194,7 +213,9 @@ describe('@venizia/no-return-await', () => {
       expect(out.output, body).toContain('const result = await f();');
       expect(out.output, body).toContain('return result;');
       expect(
-        out.messages.filter((message) => message.ruleId === RETURN),
+        out.messages.filter((message) => {
+          return message.ruleId === RETURN;
+        }),
         body,
       ).toEqual([]);
     }
@@ -228,6 +249,10 @@ describe('@venizia/no-return-await', () => {
       { filename: 'src/subject.ts' },
     );
 
-    expect(messages.filter((message) => message.ruleId === RETURN)).toHaveLength(1);
+    expect(
+      messages.filter((message) => {
+        return message.ruleId === RETURN;
+      }),
+    ).toHaveLength(1);
   });
 });

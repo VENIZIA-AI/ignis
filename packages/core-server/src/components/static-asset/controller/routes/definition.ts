@@ -1,4 +1,4 @@
-import type { IAuthRouteConfig } from '@/base';
+import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -91,8 +91,8 @@ export class StaticAssetDefinition {
   }
 }
 
-const objectNameParam = () =>
-  z.string().openapi({
+const objectNameParam = () => {
+  return z.string().openapi({
     param: {
       name: 'objectName',
       in: 'path',
@@ -100,6 +100,7 @@ const objectNameParam = () =>
     },
     example: 'photos/2024/photo.jpg',
   });
+};
 
 /** Where a route sits in the URL and which path params it carries. */
 export class StaticAssetPaths {

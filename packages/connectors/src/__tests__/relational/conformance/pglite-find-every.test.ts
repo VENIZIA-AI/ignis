@@ -25,7 +25,9 @@ const itemsTable = pgTable(ITEMS, {
 const compositeTable = pgTable(
   COMPOSITE,
   { id: integer('id').notNull(), tenant: text('tenant').notNull() },
-  (table) => [primaryKey({ columns: [table.id, table.tenant] })],
+  (table) => {
+    return [primaryKey({ columns: [table.id, table.tenant] })];
+  },
 );
 
 let currentTenant = 'a';
@@ -35,7 +37,11 @@ let currentTenant = 'a';
   type: 'entity',
   settings: {
     properties: { hidden: ['secret'] },
-    access: { resolve: () => ({ tenant: currentTenant }) },
+    access: {
+      resolve: () => {
+        return { tenant: currentTenant };
+      },
+    },
     query: { filter: { where: { deletedAt: null } } },
   },
 })
@@ -116,7 +122,14 @@ const harness: IFindEveryHarness<IDatabaseTransaction> = {
   reset: async () => {
     await client.exec(`TRUNCATE TABLE ${ITEMS}, ${COMPOSITE};`);
   },
-  beginTransaction: () => dataSource.beginTransaction(),
+  beginTransaction: () => {
+    return dataSource.beginTransaction();
+  },
 };
 
-runFindEveryConformance({ engine: 'postgres (PGlite)', build: () => harness });
+runFindEveryConformance({
+  engine: 'postgres (PGlite)',
+  build: () => {
+    return harness;
+  },
+});

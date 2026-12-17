@@ -5,7 +5,9 @@ import { pgTable } from 'drizzle-orm/pg-core';
 type TEquals<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
-const assertType = <Check extends true>(): Check | undefined => undefined;
+const assertType = <Check extends true>(): Check | undefined => {
+  return undefined;
+};
 
 describe('the Postgres principal enricher discriminator column', () => {
   test('is nullable with the default value unless isNullableDiscriminator is false', () => {
@@ -101,11 +103,13 @@ describe('the Postgres principal enricher discriminator column', () => {
   });
 
   test('a widened boolean flag takes the NOT NULL branch as one type, not a union', () => {
-    const widened = (flag: boolean) =>
-      PostgresPrincipalEnricher.generateColumnDefs({
+    const widened = (flag: boolean) => {
+      return PostgresPrincipalEnricher.generateColumnDefs({
         polymorphicIdType: 'string',
         isNullableDiscriminator: flag,
       });
+    };
+
     const strict = PostgresPrincipalEnricher.generateColumnDefs({
       polymorphicIdType: 'string',
       isNullableDiscriminator: false,
@@ -117,11 +121,13 @@ describe('the Postgres principal enricher discriminator column', () => {
   });
 
   test('a widened boolean isNullableId takes the NOT NULL branch as one type, not a union', () => {
-    const widened = (flag: boolean) =>
-      PostgresPrincipalEnricher.generateColumnDefs({
+    const widened = (flag: boolean) => {
+      return PostgresPrincipalEnricher.generateColumnDefs({
         polymorphicIdType: 'string',
         isNullableId: flag,
       });
+    };
+
     const strict = PostgresPrincipalEnricher.generateColumnDefs({ polymorphicIdType: 'string' });
 
     assertType<TEquals<ReturnType<typeof widened>['principalId'], typeof strict.principalId>>();

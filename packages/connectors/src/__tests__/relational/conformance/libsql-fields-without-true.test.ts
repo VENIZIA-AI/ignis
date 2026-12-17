@@ -23,17 +23,23 @@ const bookTable = sqliteTable(BOOK_TABLE, {
   id: integer('id').primaryKey(),
   authorId: integer('author_id')
     .notNull()
-    .references(() => authorTable.id),
+    .references(() => {
+      return authorTable.id;
+    }),
 });
 
 const AuthorBase = ModelFactory.defineEntity({
   table: authorTable,
-  relations: () => ({ books: many(bookTable, { relationName: 'author' }) }),
+  relations: () => {
+    return { books: many(bookTable, { relationName: 'author' }) };
+  },
 });
 
 const BookBase = ModelFactory.defineEntity({
   table: bookTable,
-  relations: () => ({ author: one(authorTable) }),
+  relations: () => {
+    return { author: one(authorTable) };
+  },
 });
 
 @model({ name: AUTHOR_TABLE, type: 'entity', settings: { properties: { hidden: ['secret'] } } })

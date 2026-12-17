@@ -4,8 +4,13 @@ import type { IMailTransport, TMailOptions } from '@/components/mail/common';
 
 describe('MailTypeUtility', () => {
   describe('isTransport', () => {
-    const send = async () => ({ messageId: 'id' });
-    const verify = async () => true;
+    const send = async () => {
+      return { messageId: 'id' };
+    };
+
+    const verify = async () => {
+      return true;
+    };
 
     test('accepts send and verify, with close absent', () => {
       expect(MailTypeUtility.isTransport({ send, verify })).toBe(true);

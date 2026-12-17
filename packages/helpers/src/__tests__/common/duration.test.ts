@@ -3,7 +3,9 @@ import { DurationAliases, DurationMultipliers, DurationUnits } from '@/common/co
 
 describe('DurationUnits - the unit vocabulary', () => {
   test('every declared unit is in SCHEME_SET, so isValid cannot drift from the constants', () => {
-    const declared = Object.values(DurationUnits).filter((value) => typeof value === 'string');
+    const declared = Object.values(DurationUnits).filter((value) => {
+      return typeof value === 'string';
+    });
 
     expect(declared.length).toBe(8);
 
@@ -35,7 +37,9 @@ describe('DurationMultipliers - converting a window to milliseconds', () => {
   });
 
   test('BY_UNIT covers every unit in the vocabulary', () => {
-    for (const unit of DurationUnits.values()) {
+    const unitNames = DurationUnits.values();
+
+    for (const unit of unitNames) {
       expect(typeof DurationMultipliers.BY_UNIT[unit]).toBe('number');
     }
   });
@@ -86,7 +90,9 @@ describe('DurationAliases.resolve - written units', () => {
   });
 
   test('every canonical unit name parses back to itself, so no alias table entry can go missing', () => {
-    for (const unit of DurationUnits.values()) {
+    const unitNames = DurationUnits.values();
+
+    for (const unit of unitNames) {
       expect<string | null>(DurationAliases.resolve(unit)).toBe(unit);
     }
   });

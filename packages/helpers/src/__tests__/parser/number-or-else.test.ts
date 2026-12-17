@@ -8,8 +8,9 @@ const CALLS = [
   { name: 'toInteger', call: Parser.toInteger },
   {
     name: 'toFloat',
-    call: <TFallback>(opts: { input: unknown; orElse: Parser.TNumberOrElse<TFallback> }) =>
-      Parser.toFloat({ ...opts, digits: 2 }),
+    call: <TFallback>(opts: { input: unknown; orElse: Parser.TNumberOrElse<TFallback> }) => {
+      return Parser.toFloat({ ...opts, digits: 2 });
+    },
   },
 ];
 
@@ -62,16 +63,18 @@ for (const { name, call } of CALLS) {
     test('the error it gets is the one that is thrown without it, and rethrowing keeps it', () => {
       for (const input of [...MISSING, ...BAD]) {
         let given: unknown;
-        const thrown = thrownBy(() =>
-          call({
+        const thrown = thrownBy(() => {
+          return call({
             input,
             orElse: ({ result }) => {
               given = result.error;
               throw result.error;
             },
-          }),
-        );
-        const plain = thrownBy(() => Parser.toNumber({ input }));
+          });
+        });
+        const plain = thrownBy(() => {
+          return Parser.toNumber({ input });
+        });
 
         expect(thrown).toBe(given);
         expect(ApplicationError.isApplicationError(plain)).toBe(true);
@@ -80,8 +83,12 @@ for (const { name, call } of CALLS) {
     });
 
     test('a good value never runs it', () => {
-      const orElse = mock(() => 'fallback');
-      const answers = [0, 12, -3, '7', ' 8 '].map((input) => call({ input, orElse }));
+      const orElse = mock(() => {
+        return 'fallback';
+      });
+      const answers = [0, 12, -3, '7', ' 8 '].map((input) => {
+        return call({ input, orElse });
+      });
 
       expect(answers).toEqual([0, 12, -3, 7, 8]);
       expect(orElse).toHaveBeenCalledTimes(0);
@@ -91,7 +98,17 @@ for (const { name, call } of CALLS) {
       const promise = Promise.resolve(1.23456);
 
       for (const value of [undefined, null, Number.NaN, 1.23456, 'text', promise]) {
-        expect(Object.is(call({ input: 'abc', orElse: () => value }), value)).toBe(true);
+        expect(
+          Object.is(
+            call({
+              input: 'abc',
+              orElse: () => {
+                return value;
+              },
+            }),
+            value,
+          ),
+        ).toBe(true);
       }
     });
 
@@ -99,14 +116,14 @@ for (const { name, call } of CALLS) {
       const own = new TypeError('own');
 
       expect(
-        thrownBy(() =>
-          call({
+        thrownBy(() => {
+          return call({
             input: '',
             orElse: () => {
               throw own;
             },
-          }),
-        ),
+          });
+        }),
       ).toBe(own);
     });
   });
@@ -117,10 +134,18 @@ describe('Parser numbers without orElse', () => {
     for (const parser of [Parser, RootParser, CoreParser]) {
       for (const input of [...MISSING, ...BAD]) {
         for (const task of [
-          () => parser.toNumber({ input }),
-          () => parser.toInteger({ input }),
-          () => parser.toFloat({ input, digits: 2 }),
-          () => parser.toNumber({ input, orElse: undefined }),
+          () => {
+            return parser.toNumber({ input });
+          },
+          () => {
+            return parser.toInteger({ input });
+          },
+          () => {
+            return parser.toFloat({ input, digits: 2 });
+          },
+          () => {
+            return parser.toNumber({ input, orElse: undefined });
+          },
         ]) {
           expect(ApplicationError.isApplicationError(thrownBy(task))).toBe(true);
         }
@@ -134,12 +159,18 @@ describe('Parser numbers without orElse', () => {
   });
 
   test('bad digits throw before anything else, and never reach orElse', () => {
-    const orElse = mock(() => 'fallback');
+    const orElse = mock(() => {
+      return 'fallback';
+    });
 
     for (const input of [1, undefined, '', 'abc']) {
       for (const digits of [-1, 1.5, Number.NaN]) {
-        expect(() => Parser.toFloat({ input, digits, orElse })).toThrow('[toFloat] digits');
-        expect(() => Parser.toFloat({ input, digits })).toThrow('[toFloat] digits');
+        expect(() => {
+          return Parser.toFloat({ input, digits, orElse });
+        }).toThrow('[toFloat] digits');
+        expect(() => {
+          return Parser.toFloat({ input, digits });
+        }).toThrow('[toFloat] digits');
       }
     }
 

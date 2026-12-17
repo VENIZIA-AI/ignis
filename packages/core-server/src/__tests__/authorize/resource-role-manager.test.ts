@@ -162,7 +162,9 @@ describe('ResourceRoleManager', () => {
       error: noop,
       emerg: noop,
       log: noop,
-      for: () => debuggingLogger,
+      for: () => {
+        return debuggingLogger;
+      },
     };
     manager.logger = debuggingLogger;
 

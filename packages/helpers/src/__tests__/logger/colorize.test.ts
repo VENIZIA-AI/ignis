@@ -35,7 +35,9 @@ const clearEnv = () => {
 
 /** Renders one info object exactly as winston would through the console transport. */
 const renderConsoleLine = (logger: winston.Logger): string => {
-  const transport = logger.transports.find((el) => el instanceof winston.transports.Console);
+  const transport = logger.transports.find((el) => {
+    return el instanceof winston.transports.Console;
+  });
   expect(transport).toBeDefined();
 
   const seed = {
@@ -161,12 +163,13 @@ describe('resolveLoggerColorize - environment policy', () => {
 describe('defineCustomLogger - color follows the environment', () => {
   afterEach(restoreEnv);
 
-  const buildConsoleOnlyLogger = (extra?: { colorize?: boolean }) =>
-    WinstonLoggerFactory.defineCustomLogger({
+  const buildConsoleOnlyLogger = (extra?: { colorize?: boolean }) => {
+    return WinstonLoggerFactory.defineCustomLogger({
       format: 'text',
       ...extra,
       transports: { info: {}, error: {} },
     });
+  };
 
   test('production: the console line carries no ANSI codes', () => {
     clearEnv();

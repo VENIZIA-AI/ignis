@@ -168,7 +168,9 @@ export class SocketIOServerHelper extends BaseHelper {
   off<Args extends unknown[]>(opts: { topic: string; handler: (...args: Args) => unknown }) {
     const { topic, handler } = opts;
     const bound = this.boundListeners.get(handler) ?? [];
-    const index = bound.findLastIndex((entry) => entry.topic === topic);
+    const index = bound.findLastIndex((entry) => {
+      return entry.topic === topic;
+    });
 
     if (index < 0) {
       return;
@@ -218,7 +220,9 @@ export class SocketIOServerHelper extends BaseHelper {
     this.io.on(
       SocketIOConstants.EVENT_CONNECT,
       ExecutionFrames.listener({
-        handler: (socket: IOSocket) => this.onClientConnect({ socket }),
+        handler: (socket: IOSocket) => {
+          return this.onClientConnect({ socket });
+        },
       }),
     );
 
@@ -295,7 +299,11 @@ export class SocketIOServerHelper extends BaseHelper {
 
     socket.on(
       SocketIOConstants.EVENT_DISCONNECT,
-      ExecutionFrames.listener({ handler: () => this.disconnect({ socket }) }),
+      ExecutionFrames.listener({
+        handler: () => {
+          return this.disconnect({ socket });
+        },
+      }),
     );
 
     this.registerAuthHandler({ socket, handshake, clientId: id });
@@ -327,7 +335,9 @@ export class SocketIOServerHelper extends BaseHelper {
       currentClient.state = SocketIOClientStates.AUTHENTICATING;
 
       Promise.resolve()
-        .then(() => this.authenticateFn(handshake))
+        .then(() => {
+          return this.authenticateFn(handshake);
+        })
         .then((rs: boolean) => {
           if (!this.clients.has(id)) {
             authLogger.info('Client disconnected during authentication | id: %s', id);
@@ -428,7 +438,11 @@ export class SocketIOServerHelper extends BaseHelper {
     // authenticated socket even when the application replaced the defaults.
     const rooms = [...new Set([SocketIOConstants.ROOM_AUTHENTICATED, ...this.defaultRooms])];
 
-    Promise.all(rooms.map((room: string) => Promise.resolve(socket.join(room))))
+    Promise.all(
+      rooms.map((room: string) => {
+        return Promise.resolve(socket.join(room));
+      }),
+    )
       .then(() => {
         logger.info('Joined default rooms | id: %s | rooms: %s', id, rooms);
       })
@@ -444,7 +458,11 @@ export class SocketIOServerHelper extends BaseHelper {
     this.registerRoomHandlers({ socket, clientId: id });
 
     client.interval = setInterval(
-      ExecutionFrames.listener({ handler: () => this.ping({ socket, doIgnoreAuth: true }) }),
+      ExecutionFrames.listener({
+        handler: () => {
+          return this.ping({ socket, doIgnoreAuth: true });
+        },
+      }),
       this.pingInterval,
     );
 
@@ -461,7 +479,9 @@ export class SocketIOServerHelper extends BaseHelper {
 
     this.invokeHook({
       scope: 'clientConnectedFn',
-      execution: () => this.onClientConnected?.({ socket }),
+      execution: () => {
+        return this.onClientConnected?.({ socket });
+      },
     });
   }
 
@@ -490,7 +510,9 @@ export class SocketIOServerHelper extends BaseHelper {
       }
 
       Promise.resolve()
-        .then(() => validateRoomFn({ socket, rooms }))
+        .then(() => {
+          return validateRoomFn({ socket, rooms });
+        })
         .then((allowedRooms: string[]) => {
           if (!allowedRooms?.length) {
             joinLogger.warn(
@@ -540,7 +562,11 @@ export class SocketIOServerHelper extends BaseHelper {
       // `Promise.resolve` per room: socket.io declares `leave(room): Promise<void> | void` - the
       // default adapter is synchronous, a clustered one is not - and `Promise.all` over a mixed
       // iterable is what the previous `any`-typed payload was hiding.
-      Promise.all(rooms.map((room) => Promise.resolve(socket.leave(room))))
+      Promise.all(
+        rooms.map((room) => {
+          return Promise.resolve(socket.leave(room));
+        }),
+      )
         .then(() => {
           leaveLogger.info('Left rooms | id: %s | rooms: %s', id, rooms);
         })

@@ -52,7 +52,9 @@ const bundle = async (entrypoint: string) => {
   const bytes = new Uint8Array(buffer);
   const packages = new Set<string>();
 
-  for (const input of Object.keys(built.metafile?.inputs ?? {})) {
+  const inputPaths = Object.keys(built.metafile?.inputs ?? {});
+
+  for (const input of inputPaths) {
     const match = NODE_MODULES_PACKAGE.exec(input);
 
     if (match?.[1]) {
@@ -68,7 +70,11 @@ const bundle = async (entrypoint: string) => {
 };
 
 const openApiPackagesOf = (packages: Set<string>): string[] => {
-  return [...packages].filter((name) => OPENAPI_PACKAGES.has(name)).sort();
+  return [...packages]
+    .filter((name) => {
+      return OPENAPI_PACKAGES.has(name);
+    })
+    .sort();
 };
 
 describe('a worker that uses no validation and no OpenAPI', () => {

@@ -51,9 +51,15 @@ export class RedisUtility {
       }, timeoutMs);
 
       cleanups.push(
-        () => clearTimeout(timer),
-        () => emitter.removeListener('ready', onReady),
-        () => emitter.removeListener('error', onError),
+        () => {
+          return clearTimeout(timer);
+        },
+        () => {
+          return emitter.removeListener('ready', onReady);
+        },
+        () => {
+          return emitter.removeListener('error', onError);
+        },
       );
 
       emitter.once('ready', onReady);

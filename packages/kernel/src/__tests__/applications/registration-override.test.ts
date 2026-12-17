@@ -1,8 +1,8 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { BaseComponent } from '@/base/components';
-import { service } from '@/base/metadata';
-import type { TMixinOpts } from '@/base/mixins/common';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { BaseComponent } from '@/components';
+import { service } from '@/decorators';
+import type { TMixinOpts } from '@/mixins/common';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes, BindingValueTypes } from '@/helpers/inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -35,11 +35,13 @@ class Probe {}
 
 class OtherProbe {}
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 const buildApplication = (): ConcreteRestApplication => {
   return new ConcreteRestApplication({
@@ -59,27 +61,37 @@ const REGISTRATION_METHODS: IRegistrationMethodCase[] = [
   {
     caller: 'component',
     key: `${BindingNamespaces.COMPONENT}.${ProbeComponent.name}`,
-    register: ({ application, options }) => application.component(ProbeComponent, options),
+    register: ({ application, options }) => {
+      return application.component(ProbeComponent, options);
+    },
   },
   {
     caller: 'controller',
     key: `${BindingNamespaces.CONTROLLER}.${Probe.name}`,
-    register: ({ application, options }) => application.controller(Probe, options),
+    register: ({ application, options }) => {
+      return application.controller(Probe, options);
+    },
   },
   {
     caller: 'service',
     key: `${BindingNamespaces.SERVICE}.${Probe.name}`,
-    register: ({ application, options }) => application.service(Probe, options),
+    register: ({ application, options }) => {
+      return application.service(Probe, options);
+    },
   },
   {
     caller: 'repository',
     key: `${BindingNamespaces.REPOSITORY}.${ProbeRepository.name}`,
-    register: ({ application, options }) => application.repository(ProbeRepository, options),
+    register: ({ application, options }) => {
+      return application.repository(ProbeRepository, options);
+    },
   },
   {
     caller: 'dataSource',
     key: `${BindingNamespaces.DATASOURCE}.${ProbeDataSource.name}`,
-    register: ({ application, options }) => application.dataSource(ProbeDataSource, options),
+    register: ({ application, options }) => {
+      return application.dataSource(ProbeDataSource, options);
+    },
   },
 ];
 
@@ -89,23 +101,29 @@ describe('registration collision guard - allowOverride, on every registration me
       test('registering the same class twice does not throw by default (matches bind() overwrite behavior)', () => {
         const application = buildApplication();
 
-        expect(() => register({ application })).not.toThrow();
-        expect(() => register({ application })).not.toThrow();
+        expect(() => {
+          return register({ application });
+        }).not.toThrow();
+        expect(() => {
+          return register({ application });
+        }).not.toThrow();
       });
 
       test('a genuine collision under allowOverride: false throws, and the message names the method', () => {
         const application = buildApplication();
         register({ application });
 
-        expect(() => register({ application, options: { allowOverride: false } })).toThrow(
-          `[${caller}] Binding key already registered: '${key}'`,
-        );
+        expect(() => {
+          return register({ application, options: { allowOverride: false } });
+        }).toThrow(`[${caller}] Binding key already registered: '${key}'`);
       });
 
       test('allowOverride: false does not throw when the key is not yet bound', () => {
         const application = buildApplication();
 
-        expect(() => register({ application, options: { allowOverride: false } })).not.toThrow();
+        expect(() => {
+          return register({ application, options: { allowOverride: false } });
+        }).not.toThrow();
       });
     });
   }
@@ -114,12 +132,12 @@ describe('registration collision guard - allowOverride, on every registration me
     const application = buildApplication();
     application.component(ProbeComponent);
 
-    expect(() =>
-      application.component(ProbeComponent, {
+    expect(() => {
+      return application.component(ProbeComponent, {
         binding: { namespace: BindingNamespaces.COMPONENT, key: 'ProbeComponentAlias' },
         allowOverride: false,
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 });
 
@@ -222,14 +240,22 @@ describe('registration reads the class decorator as its defaults', () => {
 
     application.service(Strict);
 
-    expect(() => application.service(Strict)).toThrow(
+    expect(() => {
+      return application.service(Strict);
+    }).toThrow(
       `[service] Binding key already registered: '${BindingNamespaces.SERVICE}.${Strict.name}'`,
     );
-    expect(() => application.service(Strict, { allowOverride: true })).not.toThrow();
+    expect(() => {
+      return application.service(Strict, { allowOverride: true });
+    }).not.toThrow();
   });
 
   test('a direct call ignores when - only registerArtifacts consults it', () => {
-    @service({ when: () => false })
+    @service({
+      when: () => {
+        return false;
+      },
+    })
     class Conditional {}
     const application = buildApplication();
 

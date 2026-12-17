@@ -237,16 +237,20 @@ export const runConnectorConformance = (opts: {
 
     test('export() returns every document, not just the first page', async () => {
       // Larger than any engine's internal fetch page size, so a single-fetch export truncates.
-      const documents = Array.from({ length: 1200 }, (_, index) => ({
-        id: String(index),
-        title: `t-${index}`,
-        score: 1,
-      }));
+      const documents = Array.from({ length: 1200 }, (_, index) => {
+        return {
+          id: String(index),
+          title: `t-${index}`,
+          score: 1,
+        };
+      });
 
       await connector.document.import<IConformanceDocument>({ collection, documents });
 
       const exported = await connector.document.export({ collection });
-      const lines = exported.split('\n').filter((line) => line.length > 0);
+      const lines = exported.split('\n').filter((line) => {
+        return line.length > 0;
+      });
 
       expect(lines).toHaveLength(1200);
     });

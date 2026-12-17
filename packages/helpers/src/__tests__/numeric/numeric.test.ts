@@ -33,63 +33,100 @@ describe('every refusal is an ApplicationError with a stable code and a 4xx', ()
   const cases: Array<[string, () => unknown, string]> = [
     [
       'digit in define',
-      () => Numeric.define({ digit: 129, rounding: NumericRounding.DOWN }),
+      () => {
+        return Numeric.define({ digit: 129, rounding: NumericRounding.DOWN });
+      },
       'numeric.digit_invalid',
     ],
     [
       'digit in a call',
-      () => Money.parse({ input: '1' }).add({ other: Money.parse({ input: '1' }), digit: -1 }),
+      () => {
+        return Money.parse({ input: '1' }).add({ other: Money.parse({ input: '1' }), digit: -1 });
+      },
       'numeric.digit_invalid',
     ],
     [
       'rounding in define',
-      () => Numeric.define({ digit: 2, rounding: 'x' as never }),
+      () => {
+        return Numeric.define({ digit: 2, rounding: 'x' as never });
+      },
       'numeric.rounding_invalid',
     ],
     [
       'rounding in parse',
-      () => Money.parse({ input: '1.00001', rounding: 'x' as never }),
+      () => {
+        return Money.parse({ input: '1.00001', rounding: 'x' as never });
+      },
       'numeric.rounding_invalid',
     ],
-    ['input that is not text', () => Money.parse({ input: 1.5 as never }), 'numeric.input_invalid'],
-    ['input that is not a decimal', () => Money.parse({ input: '1e3' }), 'numeric.input_invalid'],
+    [
+      'input that is not text',
+      () => {
+        return Money.parse({ input: 1.5 as never });
+      },
+      'numeric.input_invalid',
+    ],
+    [
+      'input that is not a decimal',
+      () => {
+        return Money.parse({ input: '1e3' });
+      },
+      'numeric.input_invalid',
+    ],
     [
       'more decimals than the digit',
-      () => Money.parse({ input: '1.00001' }),
+      () => {
+        return Money.parse({ input: '1.00001' });
+      },
       'numeric.too_many_decimals',
     ],
     [
       'units that are not a bigint',
-      () => Money.fromUnits({ units: 1 as never }),
+      () => {
+        return Money.fromUnits({ units: 1 as never });
+      },
       'numeric.units_invalid',
     ],
     [
       'a division by zero',
-      () => NumericMath.divide({ numerator: 1n, denominator: 0n, rounding: NumericRounding.DOWN }),
+      () => {
+        return NumericMath.divide({
+          numerator: 1n,
+          denominator: 0n,
+          rounding: NumericRounding.DOWN,
+        });
+      },
       'numeric.division_by_zero',
     ],
     [
       'a ratio over zero',
-      () =>
-        Money.parse({ input: '1' }).ratio({
+      () => {
+        return Money.parse({ input: '1' }).ratio({
           num: Whole.parse({ input: '1' }),
           den: Whole.parse({ input: '0' }),
-        }),
+        });
+      },
       'numeric.division_by_zero',
     ],
     [
       'a NaN to fromNumber',
-      () => Money.fromNumber({ input: Number.NaN }),
+      () => {
+        return Money.fromNumber({ input: Number.NaN });
+      },
       'numeric.number_invalid',
     ],
     [
       'a step of zero',
-      () => Money.parse({ input: '1' }).roundToStep({ step: Money.parse({ input: '0' }) }),
+      () => {
+        return Money.parse({ input: '1' }).roundToStep({ step: Money.parse({ input: '0' }) });
+      },
       'numeric.step_invalid',
     ],
     [
       'a digit in round',
-      () => Money.parse({ input: '1' }).round({ digit: 129 }),
+      () => {
+        return Money.parse({ input: '1' }).round({ digit: 129 });
+      },
       'numeric.digit_invalid',
     ],
   ];
@@ -111,14 +148,18 @@ describe('Numeric.define', () => {
     expect(Numeric.define({ digit: 0, rounding: NumericRounding.DOWN }).digit).toBe(0);
 
     for (const digit of [-1, 1.5, 129, Number.NaN, 2 ** 53]) {
-      expect(refusal(() => Numeric.define({ digit, rounding: NumericRounding.DOWN }))).toContain(
-        'digit',
-      );
+      expect(
+        refusal(() => {
+          return Numeric.define({ digit, rounding: NumericRounding.DOWN });
+        }),
+      ).toContain('digit');
     }
 
-    expect(refusal(() => Numeric.define({ digit: 2, rounding: 'nearest' as never }))).toContain(
-      'rounding',
-    );
+    expect(
+      refusal(() => {
+        return Numeric.define({ digit: 2, rounding: 'nearest' as never });
+      }),
+    ).toContain('rounding');
     expect(Numeric.define({ digit: 0, rounding: NumericRounding.UP }).digit).toBe(0);
   });
 });
@@ -142,17 +183,27 @@ describe('parse and toString', () => {
 
   test('a number, an exponent, spaces, separators and a bare dot are refused', () => {
     for (const input of ['1e3', ' 1', '1 ', '1,5', '.5', '5.', '', '-', '--1', '0x10', 'NaN']) {
-      expect(refusal(() => Money.parse({ input }))).toContain('not a decimal');
+      expect(
+        refusal(() => {
+          return Money.parse({ input });
+        }),
+      ).toContain('not a decimal');
     }
 
-    expect(refusal(() => Money.parse({ input: 1.5 as never }))).toContain('not a decimal');
+    expect(
+      refusal(() => {
+        return Money.parse({ input: 1.5 as never });
+      }),
+    ).toContain('not a decimal');
   });
 
   test('more decimals than digit are refused unless they are zeros or a rounding is passed', () => {
     expect(
-      refusal(() =>
-        Numeric.define({ digit: 2, rounding: NumericRounding.DOWN }).parse({ input: '1.005' }),
-      ),
+      refusal(() => {
+        return Numeric.define({ digit: 2, rounding: NumericRounding.DOWN }).parse({
+          input: '1.005',
+        });
+      }),
     ).toContain('more than 2 decimals');
 
     const Cents = Numeric.define({ digit: 2, rounding: NumericRounding.DOWN });
@@ -182,10 +233,12 @@ describe('parse and toString', () => {
 
 describe('rounding modes on a tie and around it (digit 0 from digit 1)', () => {
   const One = Numeric.define({ digit: 1, rounding: NumericRounding.DOWN });
-  const rounded = (input: string, rounding: string) =>
-    Whole.parse({ input: '0' })
+
+  const rounded = (input: string, rounding: string) => {
+    return Whole.parse({ input: '0' })
       .add({ other: One.parse({ input }), rounding: rounding as never })
       .toString();
+  };
 
   const table: Array<[string, Record<string, string>]> = [
     ['2.5', { 'half-up': '3', 'half-away-from-zero': '3', 'half-even': '2', down: '2', up: '3' }],
@@ -218,7 +271,9 @@ describe('rounding modes on a tie and around it (digit 0 from digit 1)', () => {
 
   for (const [input, expected] of table) {
     test(`${input}`, () => {
-      for (const [mode, answer] of Object.entries(expected)) {
+      const fieldEntries = Object.entries(expected);
+
+      for (const [mode, answer] of fieldEntries) {
         expect(rounded(input, mode)).toBe(answer);
       }
     });
@@ -267,28 +322,44 @@ describe('add, sub, neg, abs, sign', () => {
   test('a bad digit or rounding override is refused', () => {
     const value = Money.parse({ input: '1' });
 
-    expect(refusal(() => value.add({ other: value, digit: -1 }))).toContain('digit');
-    expect(refusal(() => value.add({ other: value, digit: 129 }))).toContain('digit');
+    expect(
+      refusal(() => {
+        return value.add({ other: value, digit: -1 });
+      }),
+    ).toContain('digit');
+    expect(
+      refusal(() => {
+        return value.add({ other: value, digit: 129 });
+      }),
+    ).toContain('digit');
     expect(value.add({ other: value, digit: 128 }).digit).toBe(128);
-    expect(refusal(() => Money.sum({ values: [value], digit: 129 }))).toContain('digit');
-    expect(refusal(() => value.add({ other: value, rounding: 'x' as never }))).toContain(
-      'rounding',
-    );
+    expect(
+      refusal(() => {
+        return Money.sum({ values: [value], digit: 129 });
+      }),
+    ).toContain('digit');
+    expect(
+      refusal(() => {
+        return value.add({ other: value, rounding: 'x' as never });
+      }),
+    ).toContain('rounding');
   });
 });
 
 describe('sum', () => {
   test('is the exact total, rounded once', () => {
-    const values = ['0.1', '0.2', '0.3'].map((input) => Money.parse({ input }));
+    const values = ['0.1', '0.2', '0.3'].map((input) => {
+      return Money.parse({ input });
+    });
 
     expect(Money.sum({ values }).toString()).toBe('0.6000');
   });
 
   test('rounds once at the end, not once per term', () => {
     const Cents = Numeric.define({ digit: 2, rounding: NumericRounding.HALF_UP });
-    const values = ['0.004', '0.004', '0.004'].map((input) =>
-      Numeric.define({ digit: 3, rounding: NumericRounding.HALF_UP }).parse({ input }),
-    );
+    const values = ['0.004', '0.004', '0.004'].map((input) => {
+      return Numeric.define({ digit: 3, rounding: NumericRounding.HALF_UP }).parse({ input });
+    });
 
     expect(Cents.sum({ values }).toString()).toBe('0.01');
   });
@@ -299,7 +370,9 @@ describe('sum', () => {
   });
 
   test('the order of the values does not change the total', () => {
-    const values = ['3.3333', '-1.1111', '7', '0.0001'].map((input) => Money.parse({ input }));
+    const values = ['3.3333', '-1.1111', '7', '0.0001'].map((input) => {
+      return Money.parse({ input });
+    });
     const reversed = [...values].reverse();
 
     expect(Money.sum({ values }).units).toBe(Money.sum({ values: reversed }).units);
@@ -382,12 +455,12 @@ describe('ratio', () => {
         .toString(),
     ).toBe('-2.50');
     expect(
-      refusal(() =>
-        Cents.parse({ input: '0' }).ratio({
+      refusal(() => {
+        return Cents.parse({ input: '0' }).ratio({
           num: Whole.parse({ input: '0' }),
           den: Cents.parse({ input: '0' }),
-        }),
-      ),
+        });
+      }),
     ).toContain('division by zero');
   });
 
@@ -447,7 +520,11 @@ describe('round', () => {
     expect(Money.parse({ input: '-1.2350' }).round({ digit: 2 }).toString()).toBe('-1.24');
     expect(Money.parse({ input: '1.2345' }).round({ digit: 6 }).toString()).toBe('1.234500');
     expect(Money.parse({ input: '1.2345' }).round({ digit: 2 }).digit).toBe(2);
-    expect(refusal(() => Money.parse({ input: '1' }).round({ digit: -1 }))).toContain('digit');
+    expect(
+      refusal(() => {
+        return Money.parse({ input: '1' }).round({ digit: -1 });
+      }),
+    ).toContain('digit');
   });
 });
 
@@ -495,10 +572,14 @@ describe('roundToStep', () => {
       input: '0.005',
     });
 
-    for (const step of [Cents.parse({ input: '0' }), Cents.parse({ input: '-0.05' }), fine]) {
-      expect(failureOf(() => value.roundToStep({ step })).normalized.code).toBe(
-        'numeric.step_invalid',
-      );
+    const invalidSteps = [Cents.parse({ input: '0' }), Cents.parse({ input: '-0.05' }), fine];
+
+    for (const step of invalidSteps) {
+      expect(
+        failureOf(() => {
+          return value.roundToStep({ step });
+        }).normalized.code,
+      ).toBe('numeric.step_invalid');
     }
   });
 });
@@ -537,9 +618,11 @@ describe('fromNumber', () => {
       '1' as never,
       1n as never,
     ]) {
-      expect(failureOf(() => Money.fromNumber({ input })).normalized.code).toBe(
-        'numeric.number_invalid',
-      );
+      expect(
+        failureOf(() => {
+          return Money.fromNumber({ input });
+        }).normalized.code,
+      ).toBe('numeric.number_invalid');
     }
   });
 });

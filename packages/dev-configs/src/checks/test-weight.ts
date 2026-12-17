@@ -52,8 +52,8 @@ const ENTITIES: Record<string, string> = {
   apos: "'",
 };
 
-const decodeEntities = (text: string): string =>
-  text.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-z]+);/g, (whole, body: string) => {
+const decodeEntities = (text: string): string => {
+  return text.replace(/&(#x[0-9a-fA-F]+|#\d+|[a-z]+);/g, (whole, body: string) => {
     if (body.startsWith('#x')) {
       return String.fromCodePoint(Number.parseInt(body.slice(2), 16));
     }
@@ -64,6 +64,7 @@ const decodeEntities = (text: string): string =>
 
     return ENTITIES[body] ?? whole;
   });
+};
 
 /** Bun writes a file as a top-level suite whose `name` equals its `file`. */
 const FILE_SUITE =
@@ -83,7 +84,9 @@ export class TestWeightCheck {
     for (const { label, xml } of opts.reports) {
       const start = files.length;
 
-      for (const match of xml.matchAll(FILE_SUITE)) {
+      const fileSuiteMatches = xml.matchAll(FILE_SUITE);
+
+      for (const match of fileSuiteMatches) {
         files.push({
           label,
           file: match[1],
@@ -96,9 +99,15 @@ export class TestWeightCheck {
         });
       }
 
-      const byFile = new Map(files.slice(start).map((entry) => [entry.file, entry]));
+      const byFile = new Map(
+        files.slice(start).map((entry) => {
+          return [entry.file, entry];
+        }),
+      );
 
-      for (const match of xml.matchAll(CASE)) {
+      const caseMatches = xml.matchAll(CASE);
+
+      for (const match of caseMatches) {
         const caseName = decodeEntities(match[1]);
         const suiteName = decodeEntities(match[2]);
         const entry = byFile.get(match[4]);
@@ -116,8 +125,12 @@ export class TestWeightCheck {
       }
     }
 
-    const heaviest = [...files].sort((left, right) => right.milliseconds - left.milliseconds);
-    const totalMilliseconds = files.reduce((sum, entry) => sum + entry.milliseconds, 0);
+    const heaviest = [...files].sort((left, right) => {
+      return right.milliseconds - left.milliseconds;
+    });
+    const totalMilliseconds = files.reduce((sum, entry) => {
+      return sum + entry.milliseconds;
+    }, 0);
 
     let accumulated = 0;
     let filesFor80Percent = 0;
@@ -131,47 +144,85 @@ export class TestWeightCheck {
       }
     }
 
-    const light = files.filter((entry) => entry.milliseconds < LIGHT_FILE_MILLISECONDS);
-    const labels = [...new Set(files.map((entry) => entry.label))];
+    const light = files.filter((entry) => {
+      return entry.milliseconds < LIGHT_FILE_MILLISECONDS;
+    });
+    const labels = [
+      ...new Set(
+        files.map((entry) => {
+          return entry.label;
+        }),
+      ),
+    ];
 
     return {
       files,
       totalMilliseconds,
-      totalCases: files.reduce((sum, entry) => sum + entry.cases, 0),
-      totalAssertions: files.reduce((sum, entry) => sum + entry.assertions, 0),
-      totalSkipped: files.reduce((sum, entry) => sum + entry.skipped, 0),
+      totalCases: files.reduce((sum, entry) => {
+        return sum + entry.cases;
+      }, 0),
+      totalAssertions: files.reduce((sum, entry) => {
+        return sum + entry.assertions;
+      }, 0),
+      totalSkipped: files.reduce((sum, entry) => {
+        return sum + entry.skipped;
+      }, 0),
       perLabel: labels.map((label) => {
-        const own = files.filter((entry) => entry.label === label);
+        const own = files.filter((entry) => {
+          return entry.label === label;
+        });
 
         return {
           label,
           files: own.length,
-          cases: own.reduce((sum, entry) => sum + entry.cases, 0),
-          milliseconds: own.reduce((sum, entry) => sum + entry.milliseconds, 0),
+          cases: own.reduce((sum, entry) => {
+            return sum + entry.cases;
+          }, 0),
+          milliseconds: own.reduce((sum, entry) => {
+            return sum + entry.milliseconds;
+          }, 0),
         };
       }),
       heaviest,
       filesFor80Percent,
       lightFiles: {
         count: light.length,
-        milliseconds: light.reduce((sum, entry) => sum + entry.milliseconds, 0),
+        milliseconds: light.reduce((sum, entry) => {
+          return sum + entry.milliseconds;
+        }, 0),
       },
       sameNameAcrossFiles: [...names.entries()]
-        .filter(([, where]) => where.size > 1)
-        .map(([name, where]) => ({ name, files: [...where].sort() })),
+        .filter(([, where]) => {
+          return where.size > 1;
+        })
+        .map(([name, where]) => {
+          return { name, files: [...where].sort() };
+        }),
       zeroAssertionFiles: files
-        .filter((entry) => entry.assertions === 0)
-        .map((entry) => entry.file),
+        .filter((entry) => {
+          return entry.assertions === 0;
+        })
+        .map((entry) => {
+          return entry.file;
+        }),
       skippedFiles: files
-        .filter((entry) => entry.skipped > 0)
-        .map((entry) => ({ file: `${entry.label}/${entry.file}`, skipped: entry.skipped })),
+        .filter((entry) => {
+          return entry.skipped > 0;
+        })
+        .map((entry) => {
+          return { file: `${entry.label}/${entry.file}`, skipped: entry.skipped };
+        }),
     };
   }
 
   /** The report as the lines `devz check test-weight` prints. */
   static formatReport(opts: { report: ITestWeightReport; top?: number }): string[] {
     const { report, top = 25 } = opts;
-    const seconds = (milliseconds: number): string => (milliseconds / 1000).toFixed(1);
+
+    const seconds = (milliseconds: number): string => {
+      return (milliseconds / 1000).toFixed(1);
+    };
+
     const lines: string[] = [
       `files ${report.files.length} | cases ${report.totalCases} | assertions ${report.totalAssertions} | skipped ${report.totalSkipped} | sum of file times ${seconds(report.totalMilliseconds)} s`,
     ];
@@ -184,7 +235,9 @@ export class TestWeightCheck {
 
     lines.push('', `heaviest ${top} files:`);
 
-    for (const entry of report.heaviest.slice(0, top)) {
+    const heaviestEntries = report.heaviest.slice(0, top);
+
+    for (const entry of heaviestEntries) {
       lines.push(
         `${entry.milliseconds.toFixed(0).padStart(8)} ms ${String(entry.cases).padStart(5)} cases  slowest ${entry.slowestMilliseconds.toFixed(0).padStart(7)} ms  ${entry.label}/${entry.file}`,
       );
@@ -197,13 +250,20 @@ export class TestWeightCheck {
       `same suite and case name in more than one file: ${report.sameNameAcrossFiles.length}`,
     );
 
-    for (const duplicate of report.sameNameAcrossFiles.slice(0, 10)) {
+    const leadingDuplicates = report.sameNameAcrossFiles.slice(0, 10);
+
+    for (const duplicate of leadingDuplicates) {
       lines.push(`  ${duplicate.name.slice(0, 90)} -> ${duplicate.files.join(', ')}`);
     }
 
     lines.push(
       `files with 0 assertions: ${report.zeroAssertionFiles.length}${report.zeroAssertionFiles.length ? ` (${report.zeroAssertionFiles.slice(0, 3).join(', ')})` : ''}`,
-      `files with skipped cases: ${report.skippedFiles.length} (${report.skippedFiles.reduce((sum, entry) => sum + entry.skipped, 0)} cases)`,
+      `files with skipped cases: ${report.skippedFiles.length} (${report.skippedFiles.reduce(
+        (sum, entry) => {
+          return sum + entry.skipped;
+        },
+        0,
+      )} cases)`,
     );
 
     return lines;

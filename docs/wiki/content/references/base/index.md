@@ -3,7 +3,7 @@
 Core classes that power every IGNIS application - from the Application entry point to Repositories for data access.
 
 > [!IMPORTANT] Base vs. Connectors
-> The persistence layer (`BaseDataSource`/`BaseEntity`/CRUD repositories) is split three ways: an engine-neutral root in `packages/kernel/src/base`, two paradigm tiers in `packages/connectors/src/{relational,search}/core`, and one branch per engine (postgres, sqlite, typesense, meilisearch). `BaseDataSource` and `BaseEntity` below refer to the **PostgreSQL** `BasePostgresDataSource`/`BasePostgresEntity` - see [Connectors](./connectors) for the full picture, and [Search & Typesense](/guides/core-concepts/persistent/search-typesense) for a search engine.
+> The persistence layer (`BaseDataSource`/`BaseEntity`/CRUD repositories) is split three ways: an engine-neutral root in `packages/kernel/src`, two paradigm tiers in `packages/connectors/src/{relational,search}/core`, and one branch per engine (postgres, sqlite, typesense, meilisearch). `BaseDataSource` and `BaseEntity` below refer to the **PostgreSQL** `BasePostgresDataSource`/`BasePostgresEntity` - see [Connectors](./connectors) for the full picture, and [Search & Typesense](/guides/core-concepts/persistent/search-typesense) for a search engine.
 
 ## Quick Reference
 

@@ -42,7 +42,9 @@ const typesense = (): { repository: TRepository; engineCalls: () => number } => 
     repository: new ReadableSearchRepository(dataSource, {
       entityClass: FirstRefusalDocument,
     }),
-    engineCalls: () => dataSource.fakeConnector.searchCalls.length,
+    engineCalls: () => {
+      return dataSource.fakeConnector.searchCalls.length;
+    },
   };
 };
 
@@ -70,12 +72,19 @@ const meilisearch = async (): Promise<{ repository: TRepository; engineCalls: ()
 
   return {
     repository: new ReadableSearchRepository(dataSource, { entityClass: FirstRefusalDocument }),
-    engineCalls: () => client.searchCalls.length,
+    engineCalls: () => {
+      return client.searchCalls.length;
+    },
   };
 };
 
 const ENGINES = [
-  ['Typesense', async () => typesense()],
+  [
+    'Typesense',
+    async () => {
+      return typesense();
+    },
+  ],
   ['Meilisearch', meilisearch],
 ] as const;
 
@@ -112,8 +121,9 @@ const queryRefusal = async (repository: TRepository, filter: TFilter) => {
   throw new Error('expected the query to refuse the filter');
 };
 
-const renamed = (filter: object, from: string, to: string): TFilter =>
-  JSON.parse(JSON.stringify(filter).replaceAll(from, to));
+const renamed = (filter: object, from: string, to: string): TFilter => {
+  return JSON.parse(JSON.stringify(filter).replaceAll(from, to));
+};
 
 describe.each(ENGINES)('%s', (_engine, make) => {
   test('an order on a field the collection does not declare is refused before the engine, worded as a hidden one is', async () => {
@@ -173,16 +183,18 @@ describe.each(ENGINES)('%s', (_engine, make) => {
   test('a filter with a missing name and no hidden one is left to the query, which refuses it itself', async () => {
     const { repository } = await make();
 
-    expect(() =>
-      repository.assertRequestFilter({ filter: { where: { nope: 1 }, order: ['zzz ASC'] } }),
-    ).not.toThrow();
+    expect(() => {
+      return repository.assertRequestFilter({ filter: { where: { nope: 1 }, order: ['zzz ASC'] } });
+    }).not.toThrow();
   });
 
   test('a filter on visible fields passes and reaches the engine', async () => {
     const { repository, engineCalls } = await make();
     const filter = { where: { status: 'a', or: [{ title: 'b' }] }, order: ['title ASC'] };
 
-    expect(() => repository.assertRequestFilter({ filter })).not.toThrow();
+    expect(() => {
+      return repository.assertRequestFilter({ filter });
+    }).not.toThrow();
 
     await repository.search({
       mode: SearchModes.KEYWORD,

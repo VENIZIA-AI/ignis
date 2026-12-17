@@ -59,7 +59,9 @@ export class UrlBuilder {
       const isEscaping =
         UNSAFE_PATH_PATTERN.test(path) ||
         // A trailing space is stripped from the whole URL by the parser, so `.. ` ends as `..`.
-        segments.some((segment) => DOT_SEGMENT_PATTERN.test(segment.trimEnd()));
+        segments.some((segment) => {
+          return DOT_SEGMENT_PATTERN.test(segment.trimEnd());
+        });
 
       if (isEscaping) {
         const cut =
@@ -78,11 +80,17 @@ export class UrlBuilder {
     const { baseUrl, paths } = opts;
     const base = baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl;
 
-    const text = paths.map((path) => (path.startsWith('/') ? path : `/${path}`)).join('');
+    const text = paths
+      .map((path) => {
+        return path.startsWith('/') ? path : `/${path}`;
+      })
+      .join('');
 
     // A `%` that is not an escape (`100%`) would corrupt the url: it becomes `%25`, in the path part only (before the first
     // `?` or `#`, which start the query and the fragment as they always did).
-    return `${base}${text.replace(/^[^?#]*/, (head) => head.replace(/%(?![0-9a-f]{2})/gi, '%25'))}`;
+    return `${base}${text.replace(/^[^?#]*/, (head) => {
+      return head.replace(/%(?![0-9a-f]{2})/gi, '%25');
+    })}`;
   }
 
   /**

@@ -1,5 +1,5 @@
-import { type BaseApplication } from '@/base/applications';
-import { inject } from '@/base/metadata';
+import { type BaseApplication } from '@/applications';
+import { inject } from '@/metadata';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BaseComponent, Binding, CoreBindings } from '@venizia/ignis-kernel';
 import type { Context, Next } from 'hono';
@@ -29,7 +29,9 @@ const DEFAULT_API_REFERENCE_OPTIONS: IApiReferenceOptions = {
 /** Joins rest path segments into a single absolute path (no empty or duplicated separators). */
 const joinRestPath = (segments: Array<string | undefined>): string => {
   const joined = segments
-    .filter((segment): segment is string => Boolean(segment))
+    .filter((segment): segment is string => {
+      return Boolean(segment);
+    })
     .join('/')
     .replace(/\/+/g, '/')
     .replace(/\/$/, '');

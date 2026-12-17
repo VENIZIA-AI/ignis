@@ -40,7 +40,9 @@ export class ZodNamesProject {
         return known;
       }
 
-      const read = ts.readConfigFile(path, (file) => ts.sys.readFile(file));
+      const read = ts.readConfigFile(path, (file) => {
+        return ts.sys.readFile(file);
+      });
       const parsed = ts.parseJsonConfigFileContent(
         read.config ?? {},
         ts.sys,
@@ -48,9 +50,9 @@ export class ZodNamesProject {
         undefined,
         path,
       );
-      const broken = [read.error, ...parsed.errors].filter(
-        (error) => error !== undefined && !ZodNamesProject.EMPTY_CONFIG_CODES.has(error.code),
-      );
+      const broken = [read.error, ...parsed.errors].filter((error) => {
+        return error !== undefined && !ZodNamesProject.EMPTY_CONFIG_CODES.has(error.code);
+      });
 
       for (const error of broken) {
         const message = ts.flattenDiagnosticMessageText(error?.messageText, ' ');
@@ -63,16 +65,21 @@ export class ZodNamesProject {
     };
 
     for (const file of files) {
-      let config = ts.findConfigFile(dirname(file), (path) => ts.sys.fileExists(path));
+      let config = ts.findConfigFile(dirname(file), (path) => {
+        return ts.sys.fileExists(path);
+      });
       const nearest = config === undefined ? undefined : parse(config);
 
       if (nearest && nearest.fileNames.length === 0 && nearest.projectReferences?.length) {
-        const referenced = nearest.projectReferences.map(({ path }) =>
-          ts.sys.directoryExists(path) ? join(path, 'tsconfig.json') : path,
-        );
+        const referenced = nearest.projectReferences.map(({ path }) => {
+          return ts.sys.directoryExists(path) ? join(path, 'tsconfig.json') : path;
+        });
         config =
-          referenced.find((path) => parse(path).fileNames.some((name) => resolve(name) === file)) ??
-          referenced[0];
+          referenced.find((path) => {
+            return parse(path).fileNames.some((name) => {
+              return resolve(name) === file;
+            });
+          }) ?? referenced[0];
       }
 
       const key = config ?? '';
@@ -101,21 +108,39 @@ export class ZodNamesProject {
       const directory = config === '' ? dirname(group.files[0] ?? '.') : dirname(config);
       const service = ts.createLanguageService(
         {
-          getScriptFileNames: () => group.files,
-          getScriptVersion: (file) => String(this.versions.get(file) ?? 0),
+          getScriptFileNames: () => {
+            return group.files;
+          },
+          getScriptVersion: (file) => {
+            return String(this.versions.get(file) ?? 0);
+          },
           getScriptSnapshot: (file) => {
             const text = this.read(file);
 
             return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
           },
-          getCompilationSettings: () => options,
-          getCurrentDirectory: () => directory,
-          getDefaultLibFileName: (settings) => ts.getDefaultLibFilePath(settings),
-          fileExists: (file) => ts.sys.fileExists(file),
-          readFile: (file) => this.read(file),
+          getCompilationSettings: () => {
+            return options;
+          },
+          getCurrentDirectory: () => {
+            return directory;
+          },
+          getDefaultLibFileName: (settings) => {
+            return ts.getDefaultLibFilePath(settings);
+          },
+          fileExists: (file) => {
+            return ts.sys.fileExists(file);
+          },
+          readFile: (file) => {
+            return this.read(file);
+          },
           readDirectory: ts.sys.readDirectory,
-          directoryExists: (path) => ts.sys.directoryExists(path),
-          getDirectories: (path) => ts.sys.getDirectories(path),
+          directoryExists: (path) => {
+            return ts.sys.directoryExists(path);
+          },
+          getDirectories: (path) => {
+            return ts.sys.getDirectories(path);
+          },
           realpath: ts.sys.realpath,
         },
         registry,

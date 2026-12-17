@@ -46,21 +46,20 @@ describe('TypesenseConnector lifecycle', () => {
     const fake = createFakeClient();
     const boom = new Error('init boom');
     let received: unknown;
-    expect(
-      () =>
-        new TypesenseConnector({
-          name: 'err-test',
-          nodes: [{ host: 'localhost', port: 8108 }],
-          apiKey: 'k',
-          client: fake.client,
-          onInitialized: () => {
-            throw boom;
-          },
-          onError: ({ error }) => {
-            received = error;
-          },
-        }),
-    ).toThrow('init boom');
+    expect(() => {
+      return new TypesenseConnector({
+        name: 'err-test',
+        nodes: [{ host: 'localhost', port: 8108 }],
+        apiKey: 'k',
+        client: fake.client,
+        onInitialized: () => {
+          throw boom;
+        },
+        onError: ({ error }) => {
+          received = error;
+        },
+      });
+    }).toThrow('init boom');
     expect(received).toBe(boom);
   });
 });

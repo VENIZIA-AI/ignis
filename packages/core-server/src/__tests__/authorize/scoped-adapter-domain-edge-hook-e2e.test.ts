@@ -17,13 +17,15 @@ import type {
 
 const dialect = new PgDialect();
 
-const entities = (): IScopedCasbinEntities => ({
-  policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
-  permission: { tableName: 'Permission', schemaName: 'identity' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant', 'Organizer'],
-  softDelete: { use: true, columnName: 'deleted_at' },
-});
+const entities = (): IScopedCasbinEntities => {
+  return {
+    policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
+    permission: { tableName: 'Permission', schemaName: 'identity' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant', 'Organizer'],
+    softDelete: { use: true, columnName: 'deleted_at' },
+  };
+};
 
 // A role assigned at the parent Organizer_A, plus the SAME role's grant, also carrying domain Organizer_A.
 // Neither row ever mentions Merchant_new - the only way it becomes reachable is a g3 edge to Organizer_A.
@@ -120,8 +122,8 @@ const decide = async (opts: {
 const buildEnforcer = (opts: {
   resolveDomainEdges?: ConstructorParameters<typeof ScopedCasbinAdapter>[0]['resolveDomainEdges'];
   includeTableDomainEdge?: boolean;
-}): CasbinAuthorizationEnforcer =>
-  new CasbinAuthorizationEnforcer({
+}): CasbinAuthorizationEnforcer => {
+  return new CasbinAuthorizationEnforcer({
     model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: CASBIN_RBAC_DOMAIN_SCOPED_MODEL },
     cached: { use: false },
     adapter: buildScopedAdapter({
@@ -130,6 +132,7 @@ const buildEnforcer = (opts: {
     }),
     isScoped: true,
   });
+};
 
 describe('resolveDomainEdges e2e - grant axis (g3)', () => {
   test('a grant carrying domain Organizer_A applies at Merchant_new purely via a hook-supplied g3 edge', async () => {
@@ -139,7 +142,9 @@ describe('resolveDomainEdges e2e - grant axis (g3)', () => {
     expect(result).toBe('deny');
 
     const withHook = buildEnforcer({
-      resolveDomainEdges: async () => [{ child: 'Merchant_new', parent: 'Organizer_A' }],
+      resolveDomainEdges: async () => {
+        return [{ child: 'Merchant_new', parent: 'Organizer_A' }];
+      },
     });
     await withHook.configure();
     const result2 = await decide({ enforcer: withHook, domain: 'Merchant_new' });
@@ -201,7 +206,9 @@ describe('resolveDomainEdges e2e - role axis (g), via the overlay shared across 
       cached: { use: false },
       adapter: buildScopedAdapter({
         rows,
-        resolveDomainEdges: async () => [{ child: 'Merchant_new', parent: 'Organizer_A' }],
+        resolveDomainEdges: async () => {
+          return [{ child: 'Merchant_new', parent: 'Organizer_A' }];
+        },
       }),
       isScoped: true,
     });
@@ -215,7 +222,9 @@ describe('resolveDomainEdges e2e - duplicate edges', () => {
   test('the same child->parent edge from both the hook and a real domain_inherits row still decides correctly', async () => {
     const enforcer = buildEnforcer({
       includeTableDomainEdge: true,
-      resolveDomainEdges: async () => [{ child: 'Merchant_new', parent: 'Organizer_A' }],
+      resolveDomainEdges: async () => {
+        return [{ child: 'Merchant_new', parent: 'Organizer_A' }];
+      },
     });
     await enforcer.configure();
 

@@ -180,11 +180,17 @@ export abstract class RelationalBaseRepository<
     const dialect = this.queryDialect;
 
     return {
-      isHidden: ({ key }) => hidden.has(FilterKeys.columnOf({ key })),
-      refuse: (refusal) => dialect.columnNotFoundError(refusal),
-      readOrder: () => BUILD_READ_ORDER,
-      queryRefusal: ({ part, value, tableName }) =>
-        RelationalBaseRepository.refusalOf({
+      isHidden: ({ key }) => {
+        return hidden.has(FilterKeys.columnOf({ key }));
+      },
+      refuse: (refusal) => {
+        return dialect.columnNotFoundError(refusal);
+      },
+      readOrder: () => {
+        return BUILD_READ_ORDER;
+      },
+      queryRefusal: ({ part, value, tableName }) => {
+        return RelationalBaseRepository.refusalOf({
           task: () => {
             switch (part) {
               case RequestFilterParts.WHERE: {
@@ -208,7 +214,8 @@ export abstract class RelationalBaseRepository<
               }
             }
           },
-        }),
+        });
+      },
       relation: ({ relation }) => {
         const relations = dialect.resolveRelations({ schema, modelEntry });
         const config: TRelationConfig | undefined = Object.hasOwn(relations, relation)
@@ -366,7 +373,11 @@ export abstract class RelationalBaseRepository<
 
     const property = link.childProperty;
     const named =
-      operation === ScopeOperations.CREATE ? opts.rows : opts.rows.filter((row) => property in row);
+      operation === ScopeOperations.CREATE
+        ? opts.rows
+        : opts.rows.filter((row) => {
+            return property in row;
+          });
 
     if (named.length === 0) {
       return;
@@ -377,10 +388,20 @@ export abstract class RelationalBaseRepository<
       operation,
       column: property,
     });
-    const keys = [...new Set(named.map((row) => row[property]))];
+    const keys = [
+      ...new Set(
+        named.map((row) => {
+          return row[property];
+        }),
+      ),
+    ];
     const isUnresolved = scope === null || scope === undefined;
 
-    if (keys.some((key) => key === null || key === undefined)) {
+    if (
+      keys.some((key) => {
+        return key === null || key === undefined;
+      })
+    ) {
       throw denied;
     }
 
@@ -405,9 +426,17 @@ export abstract class RelationalBaseRepository<
 
     // Every key sent must be among the keys found, compared as text: a count would let two rows for one key stand in for a
     // missing one, and a key the database coerced (`'1'` for `1`) must still match.
-    const foundKeys = new Set(found.map((row) => String(row.key)));
+    const foundKeys = new Set(
+      found.map((row) => {
+        return String(row.key);
+      }),
+    );
 
-    if (!keys.every((key) => foundKeys.has(String(key)))) {
+    if (
+      !keys.every((key) => {
+        return foundKeys.has(String(key));
+      })
+    ) {
       throw denied;
     }
   }

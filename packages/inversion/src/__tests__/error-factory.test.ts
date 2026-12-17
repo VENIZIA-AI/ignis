@@ -27,14 +27,15 @@ const expectApplicationError = (fn: () => unknown, pattern: RegExp): void => {
 
 describe('MessageCode.build throws ApplicationError, unbundled', () => {
   test('too few segments', () => {
-    expectApplicationError(() => MessageCode.build({ parts: ['x'] }), /at least 2 segments/);
+    expectApplicationError(() => {
+      return MessageCode.build({ parts: ['x'] });
+    }, /at least 2 segments/);
   });
 
   test('invalid segment format', () => {
-    expectApplicationError(
-      () => MessageCode.build({ parts: ['Bad-Segment', 'x'] }),
-      /Invalid segment/,
-    );
+    expectApplicationError(() => {
+      return MessageCode.build({ parts: ['Bad-Segment', 'x'] });
+    }, /Invalid segment/);
   });
 });
 

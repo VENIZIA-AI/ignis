@@ -1,5 +1,5 @@
-import { AbstractLogger } from '../base/abstract';
-import { ConsoleLogger } from '../base/console';
+import { AbstractLogger } from '../abstract';
+import { ConsoleLogger } from '../console';
 import { LoggerDebugGate } from '../common/debug-gate';
 import { type ILogger, type ILoggerProvider, LogLevels, type TLogLevel } from '../common/types';
 
@@ -133,7 +133,9 @@ export class LoggerFactory {
     Reflect.set(globalThis, PROVIDER_SLOT, provider);
     this.bumpGeneration();
 
-    for (const wrapper of this.cache.values()) {
+    const cachedWrappers = this.cache.values();
+
+    for (const wrapper of cachedWrappers) {
       wrapper.repoint(provider);
     }
   }
@@ -187,13 +189,19 @@ export class LoggerFactory {
     LoggerDebugGate.force({ isOpen: undefined });
     this.bumpGeneration();
 
-    for (const wrapper of this.cache.values()) {
+    const activeWrappers = this.cache.values();
+
+    for (const wrapper of activeWrappers) {
       wrapper.repoint(ConsoleLogger);
     }
   }
 
   static getLogger(scopes: string[]): ILogger {
-    const scope = scopes.filter((part) => part.length > 0).join('-');
+    const scope = scopes
+      .filter((part) => {
+        return part.length > 0;
+      })
+      .join('-');
     let cached = this.cache.get(scope);
 
     if (!cached) {

@@ -1,4 +1,4 @@
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 // Interfaces are `import type`: with emitDecoratorMetadata on, a value import of a type-only name survives transpilation and the ESM named-import check fails at load.
 import type {

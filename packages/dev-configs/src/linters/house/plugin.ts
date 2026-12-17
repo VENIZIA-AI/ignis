@@ -4,6 +4,7 @@ import { ConstClassValuesRule } from './const-class-values.rule';
 import { EffectCleanupConsistencyRule } from './effect-cleanup-consistency.rule';
 import { MaxParamsOwnRule } from './max-params-own.rule';
 import { NoAsyncHookCallbackRule } from './no-async-hook-callback.rule';
+import { NoCallInLoopHeadRule } from './no-call-in-loop-head.rule';
 import { NoAwaitNewChainRule } from './no-await-new-chain.rule';
 import { NoAwaitPromiseChainRule } from './no-await-promise-chain.rule';
 import { NoInlineAwaitRule } from './no-inline-await.rule';
@@ -17,6 +18,7 @@ import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
 import { NoUnbracedCaseRule } from './no-unbraced-case.rule';
 import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
 import { PreferHttpMethodRule } from './prefer-http-method.rule';
+import { PreferPromiseAllRule } from './prefer-promise-all.rule';
 import { PreferExecutionSleepRule } from './prefer-execution-sleep.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
 import { RestrictExecutionCallSitesRule } from './restrict-execution-call-sites.rule';
@@ -31,6 +33,7 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'const-class-values': ConstClassValuesRule.RULE,
     'effect-cleanup-consistency': EffectCleanupConsistencyRule.RULE,
     'max-params-own': MaxParamsOwnRule.RULE,
+    'no-call-in-loop-head': NoCallInLoopHeadRule.RULE,
     'no-async-hook-callback': NoAsyncHookCallbackRule.RULE,
     'no-await-new-chain': NoAwaitNewChainRule.RULE,
     'no-await-promise-chain': NoAwaitPromiseChainRule.RULE,
@@ -45,6 +48,7 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'no-unbraced-case': NoUnbracedCaseRule.RULE,
     'prefer-framework-api': PreferFrameworkApiRule.RULE,
     'prefer-http-method': PreferHttpMethodRule.RULE,
+    'prefer-promise-all': PreferPromiseAllRule.RULE,
     'prefer-execution-sleep': PreferExecutionSleepRule.RULE,
     'prefer-tnullable': PreferTNullableRule.RULE,
     'restrict-execution-call-sites': RestrictExecutionCallSitesRule.RULE,

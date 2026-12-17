@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
 import { z } from '@hono/zod-openapi';
 import {
   BaseStorageHelper,
@@ -143,6 +143,7 @@ class StaticAssetUploadHandler {
     });
     const { bucket } = await StaticAssetRouteUtility.resolveTarget({ ctx, env });
 
+    // eslint-disable-next-line @venizia/prefer-promise-all -- the target is validated before the request body is read: an upload for a rejected target is never buffered
     const { files, fields } = await RequestUtility.parseMultipartBody({
       context: ctx,
       maxFiles: serverUpload.maxFiles,
@@ -200,29 +201,34 @@ class StaticAssetUploadHandler {
 export const uploadRoute: IStaticAssetRoute = {
   key: StaticAssetRouteKeys.UPLOAD,
   feature: StaticAssetFeatures.SERVER_UPLOAD,
-  build: (env) => ({
-    config: StaticAssetDefinition.multipart({
-      method: HTTP.Methods.POST,
-      path: '/objects',
-      body: MultipartBodySchema,
-      response: z.array(
-        z.object({
-          bucket: z.object({ name: z.string() }),
-          object: z.object({ key: z.string(), size: z.number(), contentType: z.string() }),
-          link: z.string(),
-          metaLink: MetaLinkOutcomeSchema,
-        }),
-      ),
-    }),
-    handler: (ctx) => StaticAssetUploadHandler.handle({ ctx, env }),
-  }),
+  build: (env) => {
+    return {
+      config: StaticAssetDefinition.multipart({
+        method: HTTP.Methods.POST,
+        path: '/objects',
+        body: MultipartBodySchema,
+        response: z.array(
+          z.object({
+            bucket: z.object({ name: z.string() }),
+            object: z.object({ key: z.string(), size: z.number(), contentType: z.string() }),
+            link: z.string(),
+            metaLink: MetaLinkOutcomeSchema,
+          }),
+        ),
+      }),
+      handler: (ctx) => {
+        return StaticAssetUploadHandler.handle({ ctx, env });
+      },
+    };
+  },
   // The route's body validator reads the whole multipart body, so the body limit has to run before it.
-  middleware: ({ env, own }) =>
-    env.serverUpload?.maxBytes === undefined
+  middleware: ({ env, own }) => {
+    return env.serverUpload?.maxBytes === undefined
       ? own
       : StaticAssetRouteOptionsUtility.appendBodyLimit({
           middleware: own,
           maxBytes: env.serverUpload.maxBytes,
           maxFiles: env.serverUpload.maxFiles,
-        }),
+        });
+  },
 };

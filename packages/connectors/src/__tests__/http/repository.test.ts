@@ -23,12 +23,13 @@ const stubFetch = (spec: { body?: unknown; contentRange?: string; status?: numbe
   return urls;
 };
 
-const build = (paths?: { count?: string; findOne?: string }) =>
-  new HttpRepository<{ id: string }>({
+const build = (paths?: { count?: string; findOne?: string }) => {
+  return new HttpRepository<{ id: string }>({
     dataSource: new HttpDataSource({ baseUrl: 'https://api.example.com' }),
     resource: 'tickets',
     paths,
   });
+};
 
 describe('the total comes from the header, not from the page', () => {
   test('count reads Content-Range while the payload holds one row', async () => {

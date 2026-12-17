@@ -90,7 +90,14 @@ describe('an axios field the pipeline drops is refused at run time too', () => {
     ];
 
     for (const [field, instead] of refused) {
-      const extra: Record<string, unknown> = { [field]: field === 'data' ? { a: 1 } : () => true };
+      const extra: Record<string, unknown> = {
+        [field]:
+          field === 'data'
+            ? { a: 1 }
+            : () => {
+                return true;
+              },
+      };
 
       await RejectionUtility.expectRejection({
         task: fetcher.post({ url: `${origin}/echo`, ...extra }),
@@ -208,14 +215,16 @@ type TUploadCall = {
 
 /** One poster per fetcher, each sending `call` to the echo route through a client built with a baseUrl (so with the JSON default content type). */
 const posters: Array<(call: TUploadCall) => Promise<{ data: z.infer<typeof Echo> }>> = [
-  (call) =>
-    new AxiosNetworkRequest({ name: 'a', networkOptions: { baseUrl: origin } })
+  (call) => {
+    return new AxiosNetworkRequest({ name: 'a', networkOptions: { baseUrl: origin } })
       .getNetworkService()
-      .post({ url: '/echo', ...call, schema: Echo }),
-  (call) =>
-    new NativeFetchNetworkRequest({ name: 'n', networkOptions: { baseUrl: origin } })
+      .post({ url: '/echo', ...call, schema: Echo });
+  },
+  (call) => {
+    return new NativeFetchNetworkRequest({ name: 'n', networkOptions: { baseUrl: origin } })
       .getNetworkService()
-      .post({ url: '/echo', ...call, schema: Echo }),
+      .post({ url: '/echo', ...call, schema: Echo });
+  },
 ];
 
 describe('a FormData, URLSearchParams or Blob body under the JSON default content type', () => {

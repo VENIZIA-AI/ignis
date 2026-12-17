@@ -1,18 +1,20 @@
-import { AbstractRepository } from '@/base/repositories';
-import type { TCount } from '@/base/repositories';
+import { AbstractRepository } from '@/repositories';
+import type { TCount } from '@/repositories';
 import type { TNullable } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { untyped } from '../support/untyped';
 
-const denied = (opts: { method: string }): Promise<never> =>
-  Promise.reject(getError({ message: `[StubRepository][${opts.method}] is not stubbed` }));
+const denied = (opts: { method: string }): Promise<never> => {
+  return Promise.reject(getError({ message: `[StubRepository][${opts.method}] is not stubbed` }));
+};
 
 /**
  * Answers a stubbed verb with `value`. The abstract verbs are generic in their result, so no fixed
  * value fits them: a `Promise<never>` does, and `untyped` hands the value over.
  */
-export const answer = <Result = never>(value: unknown): Promise<Result> =>
-  Promise.resolve(untyped<Result>(value));
+export const answer = <Result = never>(value: unknown): Promise<Result> => {
+  return Promise.resolve(untyped<Result>(value));
+};
 
 /** A repository with nothing behind it: `count` answers the length of its tag and every other verb rejects. */
 export class StubRepository<Row extends object = object> extends AbstractRepository<Row> {

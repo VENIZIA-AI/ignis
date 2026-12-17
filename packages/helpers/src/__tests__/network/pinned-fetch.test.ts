@@ -6,9 +6,13 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 
-const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => []);
+const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
+  return [];
+});
 
-await mock.module('node:dns/promises', () => ({ lookup: lookupMock }));
+await mock.module('node:dns/promises', () => {
+  return { lookup: lookupMock };
+});
 
 const { UrlGuard } = await import('@/modules/network/utilities/url-safety/guard');
 const { createFetchGuarded } = await import('./fixtures/guarded');
@@ -55,13 +59,16 @@ const startServer = (routes: Record<string, (request: Request) => Response>) => 
 const treatLoopbackAsPublic = () => {
   const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);
 
-  return spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) =>
-    opts.address === '127.0.0.1' ? false : original(opts),
-  );
+  return spyOn(UrlPolicy, 'isNonPublicAddress').mockImplementation((opts) => {
+    return opts.address === '127.0.0.1' ? false : original(opts);
+  });
 };
 
-const answer = (...addresses: string[]) =>
-  addresses.map((address) => ({ address, family: address.includes(':') ? 6 : 4 }));
+const answer = (...addresses: string[]) => {
+  return addresses.map((address) => {
+    return { address, family: address.includes(':') ? 6 : 4 };
+  });
+};
 
 const rejectionOf = async (task: Promise<unknown>): Promise<Error> => {
   try {
@@ -173,7 +180,11 @@ describe('NativeFetcher with a guard - the connect goes to the vetted address', 
 
     expect(seen[0].get('host')).toBe('hook.example.test');
     expect(seen[0].get('x-signature')).toBe('abc');
-    expect([...seen[0].keys()].filter((name) => name === 'host')).toEqual(['host']);
+    expect(
+      [...seen[0].keys()].filter((name) => {
+        return name === 'host';
+      }),
+    ).toEqual(['host']);
   });
 
   test('a connect error moves to the next vetted address, the deadline does not', async () => {
@@ -231,7 +242,11 @@ describe('NativeFetcher with a guard - the connect goes to the vetted address', 
 
 describe('NativeFetcher with a guard - a POST with headers and a body, over a real socket', () => {
   test('is delivered to the vetted address with its method, headers, body and the original Host', async () => {
-    const { server, seen, port } = startServer({ '/in': () => new Response('accepted') });
+    const { server, seen, port } = startServer({
+      '/in': () => {
+        return new Response('accepted');
+      },
+    });
 
     try {
       treatLoopbackAsPublic();
@@ -259,7 +274,11 @@ describe('NativeFetcher with a guard - a POST with headers and a body, over a re
   });
 
   test('bytes are accepted as a body', async () => {
-    const { server, seen, port } = startServer({ '/in': () => new Response('ok') });
+    const { server, seen, port } = startServer({
+      '/in': () => {
+        return new Response('ok');
+      },
+    });
 
     try {
       treatLoopbackAsPublic();
@@ -292,8 +311,12 @@ describe('NativeFetcher with a guard - a POST with headers and a body, over a re
 describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do not leak the request', () => {
   test('a redirect to an internal address is refused', async () => {
     const { server, port } = startServer({
-      '/start': () =>
-        new Response(null, { status: 302, headers: { location: 'http://169.254.169.254/latest' } }),
+      '/start': () => {
+        return new Response(null, {
+          status: 302,
+          headers: { location: 'http://169.254.169.254/latest' },
+        });
+      },
     });
 
     try {
@@ -313,18 +336,19 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
 
   test('a redirect to a host that resolves to an internal address is refused on the second lookup', async () => {
     const { server, port } = startServer({
-      '/start': () =>
-        new Response(null, {
+      '/start': () => {
+        return new Response(null, {
           status: 302,
           headers: { location: `http://rebound.example.test:${port}/final` },
-        }),
+        });
+      },
     });
 
     try {
       treatLoopbackAsPublic();
-      lookupMock.mockImplementation(async (hostname: string) =>
-        hostname === 'rebound.example.test' ? answer('10.0.0.5') : answer('127.0.0.1'),
-      );
+      lookupMock.mockImplementation(async (hostname: string) => {
+        return hostname === 'rebound.example.test' ? answer('10.0.0.5') : answer('127.0.0.1');
+      });
 
       const error = await rejectionOf(
         fetchGuarded({ url: `http://hook.example.test:${port}/start`, policy }),
@@ -339,8 +363,12 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
 
   test('a 302 on a POST becomes a GET without the body or its headers', async () => {
     const { server, seen, port } = startServer({
-      '/start': () => new Response(null, { status: 302, headers: { location: '/final' } }),
-      '/final': () => new Response('landed'),
+      '/start': () => {
+        return new Response(null, { status: 302, headers: { location: '/final' } });
+      },
+      '/final': () => {
+        return new Response('landed');
+      },
     });
 
     try {
@@ -368,8 +396,12 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
 
   test('a 307 on the same origin repeats the POST with its body', async () => {
     const { server, seen, port } = startServer({
-      '/start': () => new Response(null, { status: 307, headers: { location: '/final' } }),
-      '/final': () => new Response('landed'),
+      '/start': () => {
+        return new Response(null, { status: 307, headers: { location: '/final' } });
+      },
+      '/final': () => {
+        return new Response('landed');
+      },
     });
 
     try {
@@ -392,12 +424,15 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
 
   test('a 307 with a body to ANOTHER origin is refused, and the other origin is never contacted', async () => {
     const { server, seen, port } = startServer({
-      '/start': () =>
-        new Response(null, {
+      '/start': () => {
+        return new Response(null, {
           status: 307,
           headers: { location: `http://other.example.test:${port}/final` },
-        }),
-      '/final': () => new Response('landed'),
+        });
+      },
+      '/final': () => {
+        return new Response('landed');
+      },
     });
 
     try {
@@ -415,7 +450,11 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
 
       expect(UrlPolicy.isRefusedError({ error })).toBe(true);
       expect(error.message).toContain('another origin');
-      expect(seen.map((entry) => new URL(entry.url).pathname)).toEqual(['/start']);
+      expect(
+        seen.map((entry) => {
+          return new URL(entry.url).pathname;
+        }),
+      ).toEqual(['/start']);
     } finally {
       await server.stop(true);
     }
@@ -423,13 +462,18 @@ describe('NativeFetcher with a guard - redirects are re-vetted, re-pinned and do
 
   test('every caller header but accept, accept-language and user-agent is dropped when a hop changes origin', async () => {
     const { server, seen, port } = startServer({
-      '/same': () => new Response(null, { status: 302, headers: { location: '/landed' } }),
-      '/cross': () =>
-        new Response(null, {
+      '/same': () => {
+        return new Response(null, { status: 302, headers: { location: '/landed' } });
+      },
+      '/cross': () => {
+        return new Response(null, {
           status: 302,
           headers: { location: `http://other.example.test:${port}/landed` },
-        }),
-      '/landed': () => new Response('landed'),
+        });
+      },
+      '/landed': () => {
+        return new Response('landed');
+      },
     });
 
     try {
@@ -537,9 +581,13 @@ describe('NativeFetcher with a guard - replay, deadline and non-redirect 3xx', (
   });
 
   test('the deadline covers the lookup: a resolver slower than the timeout does not outlive it', async () => {
-    lookupMock.mockImplementation(
-      () => new Promise((resolve) => setTimeout(() => resolve(answer('203.0.113.10')), 600)),
-    );
+    lookupMock.mockImplementation(() => {
+      return new Promise((resolve) => {
+        return setTimeout(() => {
+          return resolve(answer('203.0.113.10'));
+        }, 600);
+      });
+    });
     let fetched = false;
 
     globalThis.fetch = (async () => {
@@ -567,7 +615,9 @@ describe('NativeFetcher with a guard - replay, deadline and non-redirect 3xx', (
 
     globalThis.fetch = (async (_input: URL | string, init: RequestInit) => {
       calls += 1;
-      await new Promise((resolve) => setTimeout(resolve, 70));
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 70);
+      });
       init.signal?.throwIfAborted();
 
       return new Response(null, { status: 302, headers: { location: '/again' } });
@@ -588,7 +638,9 @@ describe('NativeFetcher with a guard - replay, deadline and non-redirect 3xx', (
 
   test('a 304 or a 300 is an answer, not a redirect', async () => {
     lookupMock.mockResolvedValue(answer('203.0.113.10'));
-    globalThis.fetch = (async () => new Response(null, { status: 304 })) as unknown as typeof fetch;
+    globalThis.fetch = (async () => {
+      return new Response(null, { status: 304 });
+    }) as unknown as typeof fetch;
 
     const error = await rejectionOf(fetchGuarded({ url: 'https://hook.example.test/', policy }));
 
@@ -656,7 +708,9 @@ describe('NativeFetcher with a guard - a trusted host name is pinned, and never 
   );
 
   test('a trusted metadata literal is reached, because the caller named that exact address', async () => {
-    lookupMock.mockImplementation(async (hostname: string) => answer(hostname));
+    lookupMock.mockImplementation(async (hostname: string) => {
+      return answer(hostname);
+    });
     const calls = stubFetch();
 
     await fetchGuarded({
@@ -730,10 +784,11 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
 
     expect(response.status).toBe(200);
     expect(lookupMock).toHaveBeenCalledTimes(2);
-    expect(calls.map((call) => call.url)).toEqual([
-      'https://203.0.113.10/in',
-      'https://203.0.113.11/in',
-    ]);
+    expect(
+      calls.map((call) => {
+        return call.url;
+      }),
+    ).toEqual(['https://203.0.113.10/in', 'https://203.0.113.11/in']);
   });
 
   test('a host that turns private between attempts is refused on the second, and a refusal is not retried', async () => {
@@ -782,7 +837,11 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
     const fetcher = new NativeFetcher({
       name: 'hook-guard',
       guardEngine: UrlGuard,
-      hooks: { onRequest: ({ headers }) => headers.set('x-signed', 'yes') },
+      hooks: {
+        onRequest: ({ headers }) => {
+          return headers.set('x-signed', 'yes');
+        },
+      },
     });
     await fetcher.get({ url: 'https://hook.example.test/in', guard: policy });
 

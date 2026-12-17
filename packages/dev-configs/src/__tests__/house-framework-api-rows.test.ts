@@ -19,7 +19,11 @@ afterAll(() => {
 /** A package folder whose manifest has this name and these dependencies. */
 const project = (opts: { name?: string; dependencies?: string[] }) => {
   const root = mkdtempSync(join(tmpdir(), 'framework-rows-'));
-  const dependencies = Object.fromEntries((opts.dependencies ?? []).map((entry) => [entry, '1']));
+  const dependencies = Object.fromEntries(
+    (opts.dependencies ?? []).map((entry) => {
+      return [entry, '1'];
+    }),
+  );
 
   roots.push(root);
   mkdirSync(join(root, 'src'));
@@ -61,7 +65,9 @@ const lint = (
       ],
       { filename: join(root, file) },
     )
-    .map((message) => message.message);
+    .map((message) => {
+      return message.message;
+    });
 };
 
 describe('@venizia/prefer-framework-api, rows outside React', () => {
@@ -231,7 +237,9 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
     for (const match of [{ type: 'literal' }, { type: 'member' }, { type: 'selector' }]) {
       const row = { id: 'broken', message: 'Broken.', match };
 
-      expect(() => lint("const a = 'text';", { entry: ['error', { extra: [row] }] })).toThrow();
+      expect(() => {
+        return lint("const a = 'text';", { entry: ['error', { extra: [row] }] });
+      }).toThrow();
     }
   });
 
@@ -305,6 +313,98 @@ describe('@venizia/prefer-framework-api, rows outside React', () => {
       return entry === undefined ? [] : [[config.files, Array.isArray(entry) ? entry[0] : entry]];
     });
 
-    expect(levels.map(([, level]) => level)).toEqual(['error', 'off']);
+    expect(
+      levels.map(([, level]) => {
+        return level;
+      }),
+    ).toEqual(['error', 'off']);
+  });
+});
+
+describe('@venizia/prefer-framework-api, the reuse rows', () => {
+  const HELPERS = project({
+    name: '@venizia/ignis-helpers',
+    dependencies: ['@venizia/ignis-inversion'],
+  });
+  const ROWS = [
+    {
+      name: 'a Promise.race against a timer',
+      hit: 'await Promise.race([work(), new Promise((_, reject) => setTimeout(reject, 5))]);',
+      pass: 'await Promise.race([work(), aborted.promise]);',
+      message: 'Use `Execution.withTimeout({ call, timeoutMs })`',
+    },
+    {
+      name: 'a Promise.race against a timer built with a block body',
+      hit: 'await Promise.race([work(), new Promise((_, reject) => { setTimeout(reject, 5); })]);',
+      pass: 'await Promise.race([work(), aborted.promise]);',
+      message: 'Use `Execution.withTimeout({ call, timeoutMs })`',
+    },
+    {
+      name: 'parseInt without a radix',
+      hit: 'const a = parseInt(text);',
+      pass: 'const a = parseInt(hex, 16);',
+      message: 'Use `Parser.toInteger({ input })`',
+    },
+    {
+      name: 'Number.parseFloat',
+      hit: 'const a = Number.parseFloat(text);',
+      pass: 'const a = Parser.toFloat({ input: text });',
+      message: 'Use `Parser.toInteger({ input })`',
+    },
+    {
+      name: 'parseInt with radix 10',
+      hit: 'const a = Number.parseInt(text, 10);',
+      pass: 'const a = Number.parseInt(octal, 8);',
+      message: 'Use `Parser.toInteger({ input })`',
+    },
+    {
+      name: 'fetch',
+      hit: "const response = await fetch('https://example.com');",
+      pass: "const response = await client.fetch('https://example.com');",
+      message: 'Use `NativeFetcher`',
+    },
+    {
+      name: 'AbortSignal.any',
+      hit: 'const signal = AbortSignal.any([a, b]);',
+      pass: 'const signal = AbortSignals.any({ signals: [a, b] });',
+      message: 'Use `AbortSignals.any({ signals })`',
+    },
+    {
+      name: 'a status property',
+      hit: 'const a = { status: 404 };',
+      pass: 'const a = { status: HTTP.ResultCodes.RS_4.NotFound, size: 404 };',
+      message: 'Write a status code with `HTTP.ResultCodes`',
+    },
+    {
+      name: 'a statusCode compare',
+      hit: 'if (response.statusCode !== 200) { fail(); }',
+      pass: "if (response.statusCode !== '200') { fail(); }",
+      message: 'Write a status code with `HTTP.ResultCodes`',
+    },
+    {
+      name: 'a .status() call',
+      hit: 'context.status(500);',
+      pass: 'context.status(HTTP.ResultCodes.RS_5.InternalServerError);',
+      message: 'Write a status code with `HTTP.ResultCodes`',
+    },
+  ];
+
+  test.each(ROWS)('$name is reported, and its allowed form is not', ({ hit, pass, message }) => {
+    const messages = lint(hit);
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toStartWith(message);
+    expect(lint(pass)).toEqual([]);
+  });
+
+  test.each(ROWS)('$name is not reported in the package that writes the API', ({ hit }) => {
+    expect(lint(hit, { root: HELPERS })).toEqual([]);
+  });
+
+  test('a parse of an env read is reported once, by env-read-conversion', () => {
+    const messages = lint("const a = Number.parseInt(AppEnvs.get('APP_ENV_A'), 10);");
+
+    expect(messages).toHaveLength(1);
+    expect(messages[0]).toStartWith('Convert and default inside the read');
   });
 });

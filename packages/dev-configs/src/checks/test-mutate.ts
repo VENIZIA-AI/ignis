@@ -86,8 +86,10 @@ const CANDIDATE_EXPECTATIONS: ReadonlySet<string> = new Set([
 const TEST_TIMEOUT_MILLISECONDS = 300_000;
 
 /** The one place this tool builds an `Error`: `getError` would make dev-configs depend on inversion, which depends on dev-configs. */
-// eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
-const replayError = (message: string): Error => new Error(message);
+const replayError = (message: string): Error => {
+  // eslint-disable-next-line @venizia/no-new-error -- getError would be a dev-configs -> inversion cycle
+  return new Error(message);
+};
 
 /** The nearest folder at or above the test file that holds a `package.json`: where `bun test` runs. */
 const packageDirectoryOf = (opts: { root: string; file: string }): string => {
@@ -175,7 +177,9 @@ const withMutant = <T>(opts: {
   try {
     writeFileSync(
       path,
-      text.replace(opts.mutant.find, () => opts.mutant.replace),
+      text.replace(opts.mutant.find, () => {
+        return opts.mutant.replace;
+      }),
     );
     outcome = { value: opts.action() };
   } catch (error) {
@@ -210,16 +214,19 @@ const withMutants = <T>(opts: {
 }): T => {
   const edits = Array.isArray(opts.mutant) ? opts.mutant : [opts.mutant];
 
-  const apply = (index: number): T =>
-    index === edits.length
+  const apply = (index: number): T => {
+    return index === edits.length
       ? opts.action()
       : withMutant({
           root: opts.root,
           mutant: edits[index],
           scratch: opts.scratch,
           id: `${opts.id}-${index}`,
-          action: () => apply(index + 1),
+          action: () => {
+            return apply(index + 1);
+          },
         });
+  };
 
   return apply(0);
 };
@@ -247,10 +254,12 @@ export class TestMutateCheck {
         mutant: line.mutant,
         scratch,
         id: line.id,
-        action: () => ({
-          survivorRed: runIsRed({ root, file: line.survivor, name: line.survivorName }),
-          candidateRed: runIsRed({ root, file: line.candidate, name: line.candidateName }),
-        }),
+        action: () => {
+          return {
+            survivorRed: runIsRed({ root, file: line.survivor, name: line.survivorName }),
+            candidateRed: runIsRed({ root, file: line.candidate, name: line.candidateName }),
+          };
+        },
       });
       const result: ILedgerResult = { id: line.id, survivorRed, candidateRed, ok: true };
       const expectation = line.expectCandidate ?? CandidateExpectations.RED;
@@ -271,19 +280,13 @@ export class TestMutateCheck {
           result.ok = false;
           result.problem = 'the candidate went red under the mutant: it is not vacuous';
         } else {
-          const greenUnderSecond = !withMutants({
+          TestMutateCheck.replaySecondMutant({
             root,
-            mutant: line.secondMutant,
             scratch,
-            id: `${line.id}-second`,
-            action: () => runIsRed({ root, file: line.candidate, name: line.candidateName }),
+            line,
+            secondMutant: line.secondMutant,
+            result,
           });
-          result.candidateGreenUnderSecond = greenUnderSecond;
-
-          if (!greenUnderSecond) {
-            result.ok = false;
-            result.problem = 'the candidate went red under the second mutant: it is not vacuous';
-          }
         }
       }
 
@@ -293,14 +296,40 @@ export class TestMutateCheck {
     return results;
   }
 
+  private static replaySecondMutant(opts: {
+    root: string;
+    scratch: string;
+    line: ILedgerLine;
+    secondMutant: IMutant | IMutant[];
+    result: ILedgerResult;
+  }): void {
+    const { root, scratch, line, secondMutant, result } = opts;
+    const greenUnderSecond = !withMutants({
+      root,
+      mutant: secondMutant,
+      scratch,
+      id: `${line.id}-second`,
+      action: () => {
+        return runIsRed({ root, file: line.candidate, name: line.candidateName });
+      },
+    });
+    result.candidateGreenUnderSecond = greenUnderSecond;
+
+    if (!greenUnderSecond) {
+      result.ok = false;
+      result.problem = 'the candidate went red under the second mutant: it is not vacuous';
+    }
+  }
+
   /** The report lines of a replay, one per ledger line and a closing tally. */
   static formatLedgerResults(opts: { results: ILedgerResult[] }): string[] {
     const { results } = opts;
-    const lines = results.map(
-      (result) =>
-        `${result.ok ? 'ok  ' : 'FAIL'} ${result.id}: survivor ${result.survivorRed ? 'red' : 'GREEN'}, candidate ${result.candidateRed ? 'red' : 'green'}${result.problem ? ` | ${result.problem}` : ''}`,
-    );
-    const failed = results.filter((result) => !result.ok).length;
+    const lines = results.map((result) => {
+      return `${result.ok ? 'ok  ' : 'FAIL'} ${result.id}: survivor ${result.survivorRed ? 'red' : 'GREEN'}, candidate ${result.candidateRed ? 'red' : 'green'}${result.problem ? ` | ${result.problem}` : ''}`;
+    });
+    const failed = results.filter((result) => {
+      return !result.ok;
+    }).length;
     lines.push(
       `\n[test-mutate] ${results.length - failed}/${results.length} ledger lines hold${failed ? `, ${failed} do not` : ''}.`,
     );

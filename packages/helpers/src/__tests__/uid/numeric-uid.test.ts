@@ -24,7 +24,11 @@ const scriptDraws = (draws: ReadonlyArray<ReadonlyArray<number>>): { calls: () =
     writable: true,
   });
 
-  return { calls: () => call };
+  return {
+    calls: () => {
+      return call;
+    },
+  };
 };
 
 afterEach(() => {
@@ -81,19 +85,25 @@ describe('NumericUidHelper', () => {
     }
 
     const expected = draws / 10;
-    const chiSquare = counts.reduce((sum, count) => sum + (count - expected) ** 2 / expected, 0);
+    const chiSquare = counts.reduce((sum, count) => {
+      return sum + (count - expected) ** 2 / expected;
+    }, 0);
 
     // 60 is far past the 0.001 critical value (27.9): a uniform source fails this about never, a biased one always.
     expect(chiSquare).toBeLessThan(60);
   });
 
   test('a length whose range does not fit in 48 bits is refused when the helper is built', () => {
-    expect(() => new NumericUidHelper({ length: 15 })).toThrow(/Invalid length/);
+    expect(() => {
+      return new NumericUidHelper({ length: 15 });
+    }).toThrow(/Invalid length/);
   });
 
   test('a length that is not a positive integer is refused', () => {
     for (const length of [-1, Number.NaN, 1.5, Number.POSITIVE_INFINITY]) {
-      expect(() => new NumericUidHelper({ length })).toThrow(/Invalid length/);
+      expect(() => {
+        return new NumericUidHelper({ length });
+      }).toThrow(/Invalid length/);
     }
   });
 });

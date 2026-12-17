@@ -1,4 +1,4 @@
-import type { BaseApplication } from '@/base/applications/base';
+import type { BaseApplication } from '@/applications/base';
 import { BaseComponent } from '@venizia/ignis-kernel';
 import { inject } from '@venizia/ignis-kernel';
 import { CoreBindings } from '@venizia/ignis-kernel';

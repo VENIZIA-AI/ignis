@@ -6,7 +6,9 @@ describe('DotenvVaultHelper', () => {
     const provider = new DotenvVaultHelper({
       path: '.env.vault',
       dotenvKey: 'dotenv://:key_test@dotenvx.com/vault/.env.vault?environment=development',
-      decode: () => ({ APP_ENV_DB_PASSWORD: 'decrypted' }),
+      decode: () => {
+        return { APP_ENV_DB_PASSWORD: 'decrypted' };
+      },
     });
     await provider.configure();
     const result = await provider.getBundle({ path: 'ignored' });
@@ -16,7 +18,11 @@ describe('DotenvVaultHelper', () => {
   });
 
   test('lease throws NotSupported', async () => {
-    const provider = new DotenvVaultHelper({ decode: () => ({}) });
+    const provider = new DotenvVaultHelper({
+      decode: () => {
+        return {};
+      },
+    });
 
     return expect(provider.lease({ path: 'db', key: 'k' })).rejects.toThrow(/not supported/i);
   });

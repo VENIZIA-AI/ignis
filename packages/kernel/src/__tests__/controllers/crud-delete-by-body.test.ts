@@ -1,7 +1,7 @@
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import { BaseAppErrorMiddleware } from '@/base/middlewares';
-import { controller, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
+import { BaseAppErrorMiddleware } from '@/middlewares';
+import { controller, repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container } from '@/helpers/inversion';
 import { z } from '@hono/zod-openapi';

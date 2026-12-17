@@ -28,8 +28,12 @@ const { FILTER_MAPPINGS } = mappingModule as { FILTER_MAPPINGS: ReadonlyArray<IM
 
 /** The src module behind each specifier of this package. The kernel and the core server re-export `.` with `export *`. */
 const ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  '@venizia/ignis-filter': () => import('../index'),
-  '@venizia/ignis-filter/schemas': () => import('../schemas'),
+  '@venizia/ignis-filter': () => {
+    return import('../index');
+  },
+  '@venizia/ignis-filter/schemas': () => {
+    return import('../schemas');
+  },
 };
 const RE_EXPORTERS = ['@venizia/ignis-kernel', '@venizia/ignis'];
 
@@ -40,9 +44,9 @@ describe('the filter entries of the namespace-functions table', () => {
 
   test('every specifier is this package or a package that re-exports it whole', () => {
     for (const entry of FILTER_MAPPINGS) {
-      const unknown = entry.modules.filter(
-        (specifier) => !(specifier in ENTRIES) && !RE_EXPORTERS.includes(specifier),
-      );
+      const unknown = entry.modules.filter((specifier) => {
+        return !(specifier in ENTRIES) && !RE_EXPORTERS.includes(specifier);
+      });
 
       expect(unknown).toEqual([]);
     }
@@ -50,7 +54,11 @@ describe('the filter entries of the namespace-functions table', () => {
 
   for (const entry of FILTER_MAPPINGS) {
     describe(`${entry.oldName} -> ${entry.className}.${entry.method}`, () => {
-      for (const specifier of entry.modules.filter((module) => module in ENTRIES)) {
+      const loadedModules = entry.modules.filter((module) => {
+        return module in ENTRIES;
+      });
+
+      for (const specifier of loadedModules) {
         test(`from ${specifier}: the old name is gone`, async () => {
           const loaded = await ENTRIES[specifier]!();
 
@@ -59,7 +67,9 @@ describe('the filter entries of the namespace-functions table', () => {
       }
 
       test('the class has the static method', async () => {
-        const own = entry.modules.find((module) => module in ENTRIES);
+        const own = entry.modules.find((module) => {
+          return module in ENTRIES;
+        });
         const loaded = await ENTRIES[own!]!();
         const klass = loaded[entry.className] as Record<string, unknown> | undefined;
 

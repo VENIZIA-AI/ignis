@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Layout: [monorepo layout](/overview/monorepo-layout.md).
 
-**1313 source files across 9 packages.**
+**1307 source files across 9 packages.**
 
 ## boot  (29 source files)
 
@@ -33,16 +33,20 @@ generated:
 | `http/` | 6 |
 | `testing/` | 3 |
 
-## core-server  (246 source files)
+## core-server  (245 source files)
 
 | Subsystem | Files |
 |---|---|
 | `components/` | 195 |
-| `base/` | 38 |
+| `controllers/` | 19 |
+| `applications/` | 8 |
+| `middlewares/` | 5 |
 | `utilities/` | 4 |
+| `execution/` | 3 |
 | `testing/` | 3 |
 | `common/` | 2 |
 | `helpers/` | 2 |
+| `metadata/` | 2 |
 | `connectors/` | 1 |
 
 ## core-worker  (21 source files)
@@ -53,11 +57,11 @@ generated:
 | `envelope/` | 5 |
 | `applications/` | 4 |
 
-## dev-configs  (128 source files)
+## dev-configs  (131 source files)
 
 | Subsystem | Files |
 |---|---|
-| `linters/` | 57 |
+| `linters/` | 60 |
 | `cli/` | 51 |
 | `checks/` | 11 |
 | `testing/` | 5 |
@@ -71,11 +75,11 @@ generated:
 | `schemas/` | 5 |
 | `common/` | 4 |
 
-## helpers  (369 source files)
+## helpers  (363 source files)
 
 | Subsystem | Files |
 |---|---|
-| `modules/` | 329 |
+| `modules/` | 323 |
 | `common/` | 23 |
 | `utilities/` | 9 |
 | `registries/` | 3 |
@@ -87,10 +91,24 @@ generated:
 | `modules/` | 30 |
 | `common/` | 5 |
 
-## kernel  (226 source files)
+## kernel  (224 source files)
 
 | Subsystem | Files |
 |---|---|
-| `base/` | 192 |
+| `auth/` | 56 |
+| `controllers/` | 28 |
 | `helpers/` | 22 |
+| `decorators/` | 17 |
+| `middlewares/` | 17 |
+| `repositories/` | 17 |
+| `applications/` | 16 |
 | `common/` | 8 |
+| `models/` | 8 |
+| `datasources/` | 6 |
+| `events/` | 5 |
+| `configurations/` | 4 |
+| `mixins/` | 4 |
+| `request-context/` | 4 |
+| `services/` | 4 |
+| `components/` | 2 |
+| `providers/` | 2 |

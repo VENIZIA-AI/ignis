@@ -10,7 +10,13 @@ const folder = mkdtempSync(path.join(tmpdir(), 'grpc-test-tls-'));
 
 /** A port nothing listens on: the client has to be told which one the server takes. */
 const freePort = async () => {
-  const probe = Bun.serve({ port: 0, hostname: '127.0.0.1', fetch: () => new Response() });
+  const probe = Bun.serve({
+    port: 0,
+    hostname: '127.0.0.1',
+    fetch: () => {
+      return new Response();
+    },
+  });
   const { port } = probe;
   await probe.stop(true);
 
@@ -32,7 +38,9 @@ const isListening = () => {
 
       return true;
     },
-    () => false,
+    () => {
+      return false;
+    },
   );
 };
 

@@ -44,10 +44,14 @@ const refusal = async (task: Promise<unknown>): Promise<string> => {
   }
 };
 
-const bytes = (data: string) => new Blob([data]).stream() as ReadableStream<Uint8Array>;
+const bytes = (data: string) => {
+  return new Blob([data]).stream() as ReadableStream<Uint8Array>;
+};
 
 afterEach(() => {
-  for (const base of roots.splice(0)) {
+  const drainedBases = roots.splice(0);
+
+  for (const base of drainedBases) {
     rmSync(base, { recursive: true, force: true });
   }
 });

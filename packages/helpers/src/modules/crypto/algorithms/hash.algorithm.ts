@@ -69,7 +69,9 @@ export class Hash extends BaseHelper {
     const { outputEncoding = DEFAULT_HASH_OUTPUT_ENCODING } = opts.opts ?? {};
     const hash = new Bun.CryptoHasher(this.algorithm);
 
-    for (const part of Array.isArray(message) ? message : [message]) {
+    const parts = Array.isArray(message) ? message : [message];
+
+    for (const part of parts) {
       hash.update(part);
     }
 

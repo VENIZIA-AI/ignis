@@ -13,9 +13,9 @@ describe('a logical group member that is no object', () => {
           // As an untyped caller would hand it: the type refuses such a member.
           const where = { [group]: [{ id: 'a' }, member] };
 
-          expect(() => Reflect.apply(dialect.compileWhere, dialect, [{ where }])).toThrow(
-            /logical group member to be an object/,
-          );
+          expect(() => {
+            return Reflect.apply(dialect.compileWhere, dialect, [{ where }]);
+          }).toThrow(/logical group member to be an object/);
         }
       });
     }

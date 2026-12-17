@@ -6,9 +6,9 @@ import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
-import { AppErrorMiddleware } from '@/base/middlewares/app-error/app-error.middleware';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { GrpcRequestAdapter } from '@/base/controllers/grpc/adapter';
+import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import { GrpcRequestAdapter } from '@/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -24,7 +24,9 @@ const call = async (opts: { env: string }) => {
     override binding() {
       this.defineRoute({
         configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-        handler: () => ({}),
+        handler: () => {
+          return {};
+        },
       });
     }
   }

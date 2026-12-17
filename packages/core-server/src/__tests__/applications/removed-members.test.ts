@@ -1,4 +1,4 @@
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { describe, expect, test } from 'bun:test';
 
 describe('BaseApplication - removed boot members', () => {

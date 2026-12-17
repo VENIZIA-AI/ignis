@@ -118,9 +118,9 @@ describe('the kernel entries of the namespace-functions table', () => {
       }
 
       test('the class has the static method, in every module listed', async () => {
-        const specifiers = (entry.newModules ?? entry.modules).filter(
-          (specifier) => specifier !== CORE_SERVER_SPECIFIER,
-        );
+        const specifiers = (entry.newModules ?? entry.modules).filter((specifier) => {
+          return specifier !== CORE_SERVER_SPECIFIER;
+        });
 
         for (const specifier of specifiers) {
           const classModule = await loadModule(specifier);

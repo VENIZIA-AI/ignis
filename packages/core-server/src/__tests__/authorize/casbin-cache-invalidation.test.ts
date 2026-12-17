@@ -100,7 +100,9 @@ class DelayedPerUserAdapter implements FilteredAdapter {
     filter: { principal: { type: string; id: string | number } },
   ): Promise<void> {
     const { Helper } = await import('casbin');
-    await new Promise((resolve) => setTimeout(resolve, this.delayMs));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, this.delayMs);
+    });
     Helper.loadPolicyLine(
       `p, ${filter.principal.type}_${filter.principal.id}, secret_${filter.principal.id}, read, allow`,
       model,
@@ -123,26 +125,37 @@ class DelayedPerUserAdapter implements FilteredAdapter {
 const redisOptions = (opts: {
   client: FakeRedisClient;
   adapter?: FilteredAdapter;
-}): ICasbinEnforcerOptions => ({
-  model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: MODEL },
-  adapter: opts.adapter,
-  cached: {
-    use: true,
-    driver: 'redis',
-    options: {
-      // Fake implements only the 4 methods the redis cache path touches (getClient/get/set/del); the rest of IRedisHelper is out of scope.
-      connection: {
-        getClient: () => opts.client,
-        get: ({ key }: { key: string }) => opts.client.get(key),
-        set: ({ key, value }: { key: string; value: unknown }) =>
-          opts.client.set(key, JSON.stringify(value)),
-        del: ({ keys }: { keys: string[] }) => opts.client.del(...keys),
-      } as any,
-      expiresIn: 60_000,
-      keyFn: ({ user }) => `casbin:User:${user.userId}`,
+}): ICasbinEnforcerOptions => {
+  return {
+    model: { driver: CasbinEnforcerModelDrivers.TEXT, definition: MODEL },
+    adapter: opts.adapter,
+    cached: {
+      use: true,
+      driver: 'redis',
+      options: {
+        // Fake implements only the 4 methods the redis cache path touches (getClient/get/set/del); the rest of IRedisHelper is out of scope.
+        connection: {
+          getClient: () => {
+            return opts.client;
+          },
+          get: ({ key }: { key: string }) => {
+            return opts.client.get(key);
+          },
+          set: ({ key, value }: { key: string; value: unknown }) => {
+            return opts.client.set(key, JSON.stringify(value));
+          },
+          del: ({ keys }: { keys: string[] }) => {
+            return opts.client.del(...keys);
+          },
+        } as any,
+        expiresIn: 60_000,
+        keyFn: ({ user }) => {
+          return `casbin:User:${user.userId}`;
+        },
+      },
     },
-  },
-});
+  };
+};
 
 describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
   describe('invalidateUserCache', () => {
@@ -198,14 +211,23 @@ describe('CasbinAuthorizationEnforcer — cache invalidation', () => {
           options: {
             // Fake implements only the 4 methods the redis cache path touches (getClient/get/set/del); the rest of IRedisHelper is out of scope.
             connection: {
-              getClient: () => client,
-              get: ({ key }: { key: string }) => client.get(key),
-              set: ({ key, value }: { key: string; value: unknown }) =>
-                client.set(key, JSON.stringify(value)),
-              del: ({ keys }: { keys: string[] }) => client.del(...keys),
+              getClient: () => {
+                return client;
+              },
+              get: ({ key }: { key: string }) => {
+                return client.get(key);
+              },
+              set: ({ key, value }: { key: string; value: unknown }) => {
+                return client.set(key, JSON.stringify(value));
+              },
+              del: ({ keys }: { keys: string[] }) => {
+                return client.del(...keys);
+              },
             } as any,
             expiresIn: 60_000,
-            keyFn: () => '',
+            keyFn: () => {
+              return '';
+            },
           },
         },
       });

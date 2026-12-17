@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1037 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1040 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -530,6 +530,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `applicationEnvironment` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ApplicationEnvironment` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ApplicationError` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
+- `ArtifactApplication` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `ArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactIndexFields` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `ArtifactNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -564,7 +565,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `AuthorizeBindingKeys` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `AuthorizeModelFormats` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `BaseAppErrorMiddleware` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `BaseComponent` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `BaseComponent` from [`@venizia/ignis-kernel/component`](/references/api/venizia-ignis-kernel-component)
 - `BaseConfiguration` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `BaseCryptoAlgorithm` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `BaseDataSource` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
@@ -577,10 +578,10 @@ The declarations are on 4 pages; each export below links to its own.
 - `BasePoolHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `BasePostgresDataSource` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
 - `BasePostgresEntity` from [`@venizia/ignis-connectors/postgres`](/references/api/venizia-ignis-connectors-postgres)
-- `BaseProvider` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `BaseProvider` from [`@venizia/ignis-kernel/provider`](/references/api/venizia-ignis-kernel-provider)
 - `BaseRelationalEntity` from [`@venizia/ignis-connectors/relational`](/references/api/venizia-ignis-connectors-relational)
 - `BaseRestController` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `BaseService` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `BaseService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `BaseStorageHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `BaseWorkerBusHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `BaseWorkerHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
@@ -726,6 +727,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IApplicationEnvironmentDefaultedTransformOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `IApplicationEnvironmentTransformOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `IApplicationInfo` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `IArtifactApplicationConfigs` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `IArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactIndex` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -958,7 +960,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `ISecretsHelper` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `ISecretsHelperOptions` from [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers)
 - `IServerConfigMixin` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
-- `IService` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
+- `IService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `IServiceAssertionClaims` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IServiceAuthOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IServiceMixin` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
@@ -1374,6 +1376,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `TOnVisit` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TOnVisitAsync` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `TOptions` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
+- `TOptionsOf` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TOrderEntry` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `TOrigin` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `TParsedFieldNames` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)

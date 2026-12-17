@@ -140,7 +140,9 @@ export abstract class BaseRelationalDataSource<
       );
 
     // A model reached only through an include is not checked by the repository of another model.
-    for (const modelClass of registry.datasources.modelClasses({ dataSource })) {
+    const modelClasses = registry.datasources.modelClasses({ dataSource });
+
+    for (const modelClass of modelClasses) {
       const entry = registry.models.get({ name: registry.models.keyOf({ modelClass }) });
 
       if (is(entry?.schema, Table)) {
@@ -161,9 +163,9 @@ export abstract class BaseRelationalDataSource<
       dataSource: this.constructor.name,
       schema: discovered,
     });
-    const fatal = unpaired.find((item) =>
-      RelationPairing.isInverseOne({ relation: item.relation }),
-    );
+    const fatal = unpaired.find((item) => {
+      return RelationPairing.isInverseOne({ relation: item.relation });
+    });
 
     if (fatal) {
       throw getError({ message: fatal.message });
@@ -206,7 +208,9 @@ export abstract class BaseRelationalDataSource<
   protected override createOpening(): TRelationalDataSourceOpening<TConnector, Client> {
     return {
       ...super.createOpening(),
-      beginTransaction: (opts) => this.openTransaction(opts),
+      beginTransaction: (opts) => {
+        return this.openTransaction(opts);
+      },
     };
   }
 

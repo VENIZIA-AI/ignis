@@ -134,7 +134,9 @@ export class FrameworkExports {
       found = {
         directory,
         name: typeof name === 'string' ? name : undefined,
-        dependencies: names.filter((entry) => entry.startsWith(FrameworkExports.SCOPE)),
+        dependencies: names.filter((entry) => {
+          return entry.startsWith(FrameworkExports.SCOPE);
+        }),
       };
     } else {
       const parent = dirname(directory);
@@ -173,14 +175,18 @@ export class FrameworkExports {
       }
 
       return typeof value === 'object' && value !== null
-        ? Object.values(value).flatMap((entry) => declarations(entry))
+        ? Object.values(value).flatMap((entry) => {
+            return declarations(entry);
+          })
         : [];
     };
 
     if (typeof exported === 'object' && exported !== null) {
-      return Object.entries(exported).flatMap(([key, value]) =>
-        declarations(value).map((file) => ({ subpath: key === '.' ? '' : key.slice(1), file })),
-      );
+      return Object.entries(exported).flatMap(([key, value]) => {
+        return declarations(value).map((file) => {
+          return { subpath: key === '.' ? '' : key.slice(1), file };
+        });
+      });
     }
 
     const legacy = AstNode.readField({ node: manifest, key: 'types' });
@@ -192,9 +198,9 @@ export class FrameworkExports {
   private static resolveRelative(opts: { from: string; specifier: string }): string | undefined {
     const base = resolve(dirname(opts.from), opts.specifier.replace(/\.(?:[cm]?js|[cm]?ts)$/, ''));
 
-    return [`${base}.d.ts`, `${base}.d.mts`, join(base, 'index.d.ts')].find((file) =>
-      existsSync(file),
-    );
+    return [`${base}.d.ts`, `${base}.d.mts`, join(base, 'index.d.ts')].find((file) => {
+      return existsSync(file);
+    });
   }
 
   /**
@@ -218,26 +224,28 @@ export class FrameworkExports {
     seen.add(file);
 
     const source = typescript.createSourceFile(file, text, typescript.ScriptTarget.Latest, false);
-    const typeOf = (node: ts.Statement): TDeclarationType =>
-      typescript.isInterfaceDeclaration(node) || typescript.isTypeAliasDeclaration(node)
+
+    const typeOf = (node: ts.Statement): TDeclarationType => {
+      return typescript.isInterfaceDeclaration(node) || typescript.isTypeAliasDeclaration(node)
         ? 'type'
         : 'value';
-    const isExported = (node: ts.Node) =>
-      typescript.canHaveModifiers(node) &&
-      (typescript.getModifiers(node) ?? []).some(
-        (modifier) => modifier.kind === typescript.SyntaxKind.ExportKeyword,
+    };
+
+    const isExported = (node: ts.Node) => {
+      return (
+        typescript.canHaveModifiers(node) &&
+        (typescript.getModifiers(node) ?? []).some((modifier) => {
+          return modifier.kind === typescript.SyntaxKind.ExportKeyword;
+        })
       );
+    };
 
     // What the file declares, exported or not: `declare class X {}` then `export { X }` is a value.
     const locals = new Map<string, TDeclarationType>();
 
     for (const statement of source.statements) {
       if (typescript.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          if (typescript.isIdentifier(declaration.name)) {
-            locals.set(declaration.name.text, 'value');
-          }
-        }
+        FrameworkExports.addVariableNames({ typescript, statement, names: locals });
       } else if (
         (typescript.isInterfaceDeclaration(statement) ||
           typescript.isTypeAliasDeclaration(statement) ||
@@ -258,55 +266,7 @@ export class FrameworkExports {
 
     for (const statement of source.statements) {
       if (typescript.isExportDeclaration(statement)) {
-        const clause = statement.exportClause;
-        const specifier =
-          statement.moduleSpecifier && typescript.isStringLiteral(statement.moduleSpecifier)
-            ? statement.moduleSpecifier.text
-            : undefined;
-
-        if (clause && typescript.isNamedExports(clause)) {
-          const remote =
-            specifier?.startsWith('.') === true
-              ? FrameworkExports.resolveRelative({ from: file, specifier })
-              : undefined;
-          const there = remote
-            ? FrameworkExports.namesOf({ typescript, file: remote, seen: new Set(seen) })
-            : undefined;
-
-          for (const element of clause.elements) {
-            const original = (element.propertyName ?? element.name).text;
-            const declared: TDeclarationType | undefined =
-              statement.isTypeOnly || element.isTypeOnly
-                ? 'type'
-                : specifier === undefined
-                  ? locals.get(original)
-                  : there?.get(original);
-
-            if (declared !== undefined) {
-              names.set(element.name.text, declared);
-            }
-          }
-        } else if (!clause && specifier?.startsWith('.') === true) {
-          const target = FrameworkExports.resolveRelative({ from: file, specifier });
-
-          if (target) {
-            for (const [name, declared] of FrameworkExports.namesOf({
-              typescript,
-              file: target,
-              seen,
-            })) {
-              names.set(name, declared);
-            }
-          }
-        } else if (!clause && specifier?.startsWith(FrameworkExports.SCOPE) === true) {
-          const sibling = FrameworkExports.locate({ name: specifier, directory: dirname(file) });
-
-          if (sibling) {
-            for (const name of FrameworkExports.readPackage({ directory: sibling }).keys()) {
-              names.set(name, 'type');
-            }
-          }
-        }
+        FrameworkExports.addExportNames({ typescript, file, statement, locals, names, seen });
 
         continue;
       }
@@ -316,11 +276,7 @@ export class FrameworkExports {
       }
 
       if (typescript.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          if (typescript.isIdentifier(declaration.name)) {
-            names.set(declaration.name.text, 'value');
-          }
-        }
+        FrameworkExports.addVariableNames({ typescript, statement, names });
       } else if (
         (typescript.isInterfaceDeclaration(statement) ||
           typescript.isTypeAliasDeclaration(statement) ||
@@ -336,6 +292,80 @@ export class FrameworkExports {
     }
 
     return names;
+  }
+
+  private static addVariableNames(opts: {
+    typescript: typeof ts;
+    statement: ts.VariableStatement;
+    names: Map<string, TDeclarationType>;
+  }): void {
+    const { typescript, statement, names } = opts;
+
+    for (const declaration of statement.declarationList.declarations) {
+      if (typescript.isIdentifier(declaration.name)) {
+        names.set(declaration.name.text, 'value');
+      }
+    }
+  }
+
+  private static addExportNames(opts: {
+    typescript: typeof ts;
+    file: string;
+    statement: ts.ExportDeclaration;
+    locals: Map<string, TDeclarationType>;
+    names: Map<string, TDeclarationType>;
+    seen: Set<string>;
+  }): void {
+    const { typescript, file, statement, locals, names, seen } = opts;
+    const clause = statement.exportClause;
+    const specifier =
+      statement.moduleSpecifier && typescript.isStringLiteral(statement.moduleSpecifier)
+        ? statement.moduleSpecifier.text
+        : undefined;
+
+    if (clause && typescript.isNamedExports(clause)) {
+      const remote =
+        specifier?.startsWith('.') === true
+          ? FrameworkExports.resolveRelative({ from: file, specifier })
+          : undefined;
+      const there = remote
+        ? FrameworkExports.namesOf({ typescript, file: remote, seen: new Set(seen) })
+        : undefined;
+
+      for (const element of clause.elements) {
+        const original = (element.propertyName ?? element.name).text;
+        const declared: TDeclarationType | undefined =
+          statement.isTypeOnly || element.isTypeOnly
+            ? 'type'
+            : specifier === undefined
+              ? locals.get(original)
+              : there?.get(original);
+
+        if (declared !== undefined) {
+          names.set(element.name.text, declared);
+        }
+      }
+    } else if (!clause && specifier?.startsWith('.') === true) {
+      const target = FrameworkExports.resolveRelative({ from: file, specifier });
+
+      if (target) {
+        const targetNames = FrameworkExports.namesOf({ typescript, file: target, seen });
+
+        for (const [name, declared] of targetNames) {
+          names.set(name, declared);
+        }
+      }
+    } else if (!clause && specifier?.startsWith(FrameworkExports.SCOPE) === true) {
+      const sibling = FrameworkExports.locate({ name: specifier, directory: dirname(file) });
+
+      if (sibling) {
+        const siblingNames = FrameworkExports.readPackage({ directory: sibling }).keys();
+
+        for (const name of siblingNames) {
+          names.set(name, 'type');
+        }
+      }
+    }
   }
 
   /** Type name to the specifier that exports it (`@venizia/ignis-helpers/common`), for one installed package. */
@@ -361,7 +391,9 @@ export class FrameworkExports {
     // A name reachable from several entries is imported from the narrowest one: `/common` over the root that re-exports it.
     const sizes = new Map<string, number>();
 
-    for (const { subpath, file } of FrameworkExports.entriesOf({ manifest })) {
+    const entryPoints = FrameworkExports.entriesOf({ manifest });
+
+    for (const { subpath, file } of entryPoints) {
       const path = resolve(directory, file);
 
       if (!existsSync(path)) {
@@ -369,7 +401,13 @@ export class FrameworkExports {
       }
 
       const declared = FrameworkExports.namesOf({ typescript, file: path, seen: new Set() });
-      const types = [...declared].filter(([, type]) => type === 'type').map(([entry]) => entry);
+      const types = [...declared]
+        .filter(([, type]) => {
+          return type === 'type';
+        })
+        .map(([entry]) => {
+          return entry;
+        });
 
       for (const entry of types) {
         if (types.length < (sizes.get(entry) ?? Number.POSITIVE_INFINITY)) {
@@ -404,7 +442,9 @@ export class FrameworkExports {
         continue;
       }
 
-      for (const [name, specifier] of FrameworkExports.readPackage({ directory: installed })) {
+      const installedTypes = FrameworkExports.readPackage({ directory: installed });
+
+      for (const [name, specifier] of installedTypes) {
         if (!all.has(name)) {
           all.set(name, specifier);
         }

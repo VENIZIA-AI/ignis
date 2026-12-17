@@ -51,18 +51,27 @@ const IS_EMPTY: INamespaceMapping = {
 
 const MAPPINGS = [FLOAT, JOIN_SEGMENTS, TO_INT, IS_EMPTY];
 
-const lines = (...rows: string[]) => `${rows.join('\n')}\n`;
+const lines = (...rows: string[]) => {
+  return `${rows.join('\n')}\n`;
+};
 
-const forward = (source: string) =>
-  NamespaceFunctions.rewrite({ typescript: ts, fileName: 'a.ts', source, mappings: MAPPINGS });
-
-const reverse = (source: string) =>
-  NamespaceFunctionsReverse.rewrite({
+const forward = (source: string) => {
+  return NamespaceFunctions.rewrite({
     typescript: ts,
     fileName: 'a.ts',
     source,
     mappings: MAPPINGS,
   });
+};
+
+const reverse = (source: string) => {
+  return NamespaceFunctionsReverse.rewrite({
+    typescript: ts,
+    fileName: 'a.ts',
+    source,
+    mappings: MAPPINGS,
+  });
+};
 
 describe('namespace-functions --reverse: the round trip', () => {
   const fixtures: Record<string, string> = {
@@ -94,7 +103,9 @@ describe('namespace-functions --reverse: the round trip', () => {
     ),
   };
 
-  for (const [name, original] of Object.entries(fixtures)) {
+  const fixtureEntries = Object.entries(fixtures);
+
+  for (const [name, original] of fixtureEntries) {
     test(`${name}: forward then reverse gives the original file`, () => {
       const moved = forward(original);
 
@@ -112,7 +123,11 @@ describe('namespace-functions --reverse: the round trip', () => {
       const module = mapping.modules[0] ?? '';
       const params = mapping.keepsOptions
         ? ['{ value }']
-        : [...mapping.params.map((parameter) => parameter.key)];
+        : [
+            ...mapping.params.map((parameter) => {
+              return parameter.key;
+            }),
+          ];
       const rest = mapping.restKey ? ["'x'"] : [];
       const original = lines(
         `import { ${mapping.oldName} } from '${module}';`,
@@ -211,7 +226,11 @@ describe('namespace-functions --reverse: what it reads and what it leaves', () =
       ),
     );
 
-    expect(result.reports.some((report) => report.reason.includes('already declared'))).toBe(true);
+    expect(
+      result.reports.some((report) => {
+        return report.reason.includes('already declared');
+      }),
+    ).toBe(true);
   });
 
   test('a file with no import of the class gets a new import of the old name', () => {

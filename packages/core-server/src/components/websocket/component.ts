@@ -1,6 +1,6 @@
-import { type BaseApplication } from '@/base/applications';
+import { type BaseApplication } from '@/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { Binding } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
@@ -224,7 +224,9 @@ export class WebSocketComponent extends BaseComponent {
         // Registered with no await since the check above: a stop either took that path or runs this hook, never both.
         this.application.registerPostStopHook({
           identifier: 'websocket-shutdown',
-          hook: () => wsHelper.shutdown(),
+          hook: () => {
+            return wsHelper.shutdown();
+          },
         });
         this.application.bind({ key: WebSocketBindingKeys.WEBSOCKET_INSTANCE }).toValue(wsHelper);
 

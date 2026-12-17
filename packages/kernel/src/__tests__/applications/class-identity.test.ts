@@ -1,10 +1,10 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { AbstractDataSource } from '@/base/datasources';
-import { datasource, inject, repository, service } from '@/base/metadata';
-import { ArtifactBindingKeys } from '@/base/metadata/artifact-keys';
-import { AbstractEntity } from '@/base/models';
-import { RepositoryTypes } from '@/base/repositories';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { AbstractDataSource } from '@/datasources';
+import { datasource, inject, repository, service } from '@/decorators';
+import { ArtifactBindingKeys } from '@/decorators/artifact-keys';
+import { AbstractEntity } from '@/models';
+import { RepositoryTypes } from '@/repositories';
 import { BindingNamespaces } from '@/common/bindings';
 import { MetadataRegistry } from '@/helpers/inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -115,7 +115,10 @@ describe('two classes that derive one binding key fail registration, naming the 
 
   test('the same class twice is not a collision, two classes are', () => {
     const { first, second } = twoClassesNamedZz();
-    const entry = (target: Function) => ({ target, namespace: BindingNamespaces.SERVICE });
+
+    const entry = (target: Function) => {
+      return { target, namespace: BindingNamespaces.SERVICE };
+    };
 
     expect(
       ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(first), entry(first)] }),
@@ -154,9 +157,16 @@ describe('two classes that derive one binding key fail registration, naming the 
   });
 
   test('a parent registered after its subclass would replace it, and fails', () => {
-    const parent = (() => class PolicyService {})();
-    const child = (() => class PolicyService extends parent {})();
-    const entry = (target: Function) => ({ target, namespace: BindingNamespaces.SERVICE });
+    const parent = (() => {
+      return class PolicyService {};
+    })();
+    const child = (() => {
+      return class PolicyService extends parent {};
+    })();
+
+    const entry = (target: Function) => {
+      return { target, namespace: BindingNamespaces.SERVICE };
+    };
 
     expect(
       ArtifactBindingKeys.findDerivedCollisions({ entries: [entry(child), entry(parent)] }),
@@ -364,10 +374,18 @@ describe('the registry keeps repositories and datasources apart by class, not by
 
   test('two same-named repositories each read their own model', () => {
     const { first: dataSource } = twoDataSourcesNamedXx();
-    const modelA = (() => class ModelA extends IdentityModel {})();
-    const modelB = (() => class ModelB extends IdentityModel {})();
-    const repositoryA = (() => class oo {})();
-    const repositoryB = (() => class oo {})();
+    const modelA = (() => {
+      return class ModelA extends IdentityModel {};
+    })();
+    const modelB = (() => {
+      return class ModelB extends IdentityModel {};
+    })();
+    const repositoryA = (() => {
+      return class oo {};
+    })();
+    const repositoryB = (() => {
+      return class oo {};
+    })();
 
     registry.repositories.bind({ repository: repositoryA, model: modelA, dataSource });
     registry.repositories.bind({ repository: repositoryB, model: modelB, dataSource });
@@ -378,9 +396,15 @@ describe('the registry keeps repositories and datasources apart by class, not by
 
   test('a subclass with no binding of its own reads its parent', () => {
     const { first: dataSource } = twoDataSourcesNamedXx();
-    const model = (() => class ModelC extends IdentityModel {})();
-    const parent = (() => class pp {})();
-    const child = (() => class extends parent {})();
+    const model = (() => {
+      return class ModelC extends IdentityModel {};
+    })();
+    const parent = (() => {
+      return class pp {};
+    })();
+    const child = (() => {
+      return class extends parent {};
+    })();
 
     registry.repositories.bind({ repository: parent, model, dataSource });
 
@@ -389,16 +413,24 @@ describe('the registry keeps repositories and datasources apart by class, not by
 
   test('two same-named datasources each own only their models', () => {
     const { first, second } = twoDataSourcesNamedXx();
-    const modelA = (() => class ModelD extends IdentityModel {})();
-    const modelB = (() => class ModelE extends IdentityModel {})();
+    const modelA = (() => {
+      return class ModelD extends IdentityModel {};
+    })();
+    const modelB = (() => {
+      return class ModelE extends IdentityModel {};
+    })();
 
     registry.repositories.bind({
-      repository: (() => class r1 {})(),
+      repository: (() => {
+        return class r1 {};
+      })(),
       model: modelA,
       dataSource: first,
     });
     registry.repositories.bind({
-      repository: (() => class r2 {})(),
+      repository: (() => {
+        return class r2 {};
+      })(),
       model: modelB,
       dataSource: second,
     });

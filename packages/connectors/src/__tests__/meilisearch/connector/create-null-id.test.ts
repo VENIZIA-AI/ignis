@@ -15,9 +15,9 @@ describe('MeilisearchConnector create - a null primary key', () => {
       schema: { uid: 'documents', primaryKey: 'id', settings: {} },
     });
 
-    const error = await captureRejection(() =>
-      connector.document.create({ collection: 'documents', document: { id: null } }),
-    );
+    const error = await captureRejection(() => {
+      return connector.document.create({ collection: 'documents', document: { id: null } });
+    });
 
     expect(error).toMatchObject({ statusCode: 400 });
     const result = await connector.document.count({ collection: 'documents' });

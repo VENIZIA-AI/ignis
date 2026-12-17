@@ -155,8 +155,12 @@ describe('before the first use', () => {
   test('getConnector() and getClient() say it is not open, instead of "no driver and no client"', () => {
     const { dataSource } = build();
 
-    expect(() => dataSource.getConnector()).toThrow(/opens on first use and is not open/);
-    expect(() => dataSource.getClient()).toThrow(/opens on first use and is not open/);
+    expect(() => {
+      return dataSource.getConnector();
+    }).toThrow(/opens on first use and is not open/);
+    expect(() => {
+      return dataSource.getClient();
+    }).toThrow(/opens on first use and is not open/);
   });
 
   test('close() of a datasource that was never opened opens and builds nothing', async () => {
@@ -193,18 +197,54 @@ describe('the first repository call opens the datasource', () => {
   });
 
   test.each([
-    ['find', (repository: TNoteRepository) => repository.find({ filter: {} })],
-    ['findOne', (repository: TNoteRepository) => repository.findOne({ filter: {} })],
-    ['count', (repository: TNoteRepository) => repository.count({ where: {} })],
-    ['create', (repository: TNoteRepository) => repository.create({ data: { title: 'x' } })],
+    [
+      'find',
+      (repository: TNoteRepository) => {
+        return repository.find({ filter: {} });
+      },
+    ],
+    [
+      'findOne',
+      (repository: TNoteRepository) => {
+        return repository.findOne({ filter: {} });
+      },
+    ],
+    [
+      'count',
+      (repository: TNoteRepository) => {
+        return repository.count({ where: {} });
+      },
+    ],
+    [
+      'create',
+      (repository: TNoteRepository) => {
+        return repository.create({ data: { title: 'x' } });
+      },
+    ],
     [
       'updateBy',
-      (repository: TNoteRepository) =>
-        repository.updateBy({ data: { rank: 1 }, where: { title: 'x' } }),
+      (repository: TNoteRepository) => {
+        return repository.updateBy({ data: { rank: 1 }, where: { title: 'x' } });
+      },
     ],
-    ['deleteBy', (repository: TNoteRepository) => repository.deleteBy({ where: { title: 'x' } })],
-    ['findById', (repository: TNoteRepository) => repository.findById({ id: 1 })],
-    ['upsert', (repository: TNoteRepository) => repository.upsert({ data: { id: 1, title: 'x' } })],
+    [
+      'deleteBy',
+      (repository: TNoteRepository) => {
+        return repository.deleteBy({ where: { title: 'x' } });
+      },
+    ],
+    [
+      'findById',
+      (repository: TNoteRepository) => {
+        return repository.findById({ id: 1 });
+      },
+    ],
+    [
+      'upsert',
+      (repository: TNoteRepository) => {
+        return repository.upsert({ data: { id: 1, title: 'x' } });
+      },
+    ],
   ])('%s as the very first call opens it, once', async (_name, firstCall) => {
     const { dataSource, repository } = build();
 
@@ -218,15 +258,19 @@ describe('the first repository call opens the datasource', () => {
     const { repository } = build();
     const gate = Probe.gate();
 
-    const calls = Array.from({ length: 8 }, (_unused, index) =>
-      repository.upsert({ data: { id: 1, title: `row ${index}` } }),
-    );
+    const calls = Array.from({ length: 8 }, (_unused, index) => {
+      return repository.upsert({ data: { id: 1, title: `row ${index}` } });
+    });
 
     gate.release();
     const results = await Promise.all(calls);
 
     expect(Probe.opens).toBe(1);
-    expect(results.every((rs) => rs.count === 1)).toBe(true);
+    expect(
+      results.every((rs) => {
+        return rs.count === 1;
+      }),
+    ).toBe(true);
     const total = await repository.count({ where: {} });
 
     expect(total).toEqual({ count: 1 });
@@ -236,7 +280,9 @@ describe('the first repository call opens the datasource', () => {
     const { dataSource, repository } = build();
     const pages: Array<Array<{ title: string }>> = [];
 
-    for await (const page of repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 })) {
+    const everyPage = repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 });
+
+    for await (const page of everyPage) {
       pages.push(page);
     }
 
@@ -246,9 +292,19 @@ describe('the first repository call opens the datasource', () => {
 
     await repository.createAll({ data: [{ title: 'a' }, { title: 'b' }, { title: 'c' }] });
 
-    for await (const page of repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 })) {
-      // @ts-expect-error `fields: ['title']` leaves `rank` out of the row type
-      expect(page.map((row) => row.rank)).toEqual(page.map(() => undefined));
+    const everyTitlePage = repository.findEvery({ filter: { fields: ['title'] }, pageSize: 2 });
+
+    for await (const page of everyTitlePage) {
+      expect(
+        page.map((row) => {
+          // @ts-expect-error `fields: ['title']` leaves `rank` out of the row type
+          return row.rank;
+        }),
+      ).toEqual(
+        page.map(() => {
+          return undefined;
+        }),
+      );
       pages.push(page);
     }
 
@@ -273,11 +329,13 @@ describe('the first repository call opens the datasource', () => {
     const { dataSource, repository } = build();
     const gate = Probe.gate();
 
-    const calls = Array.from({ length: 8 }, (_unused, index) =>
-      repository.create({ data: { title: `row ${index}` } }),
-    );
+    const calls = Array.from({ length: 8 }, (_unused, index) => {
+      return repository.create({ data: { title: `row ${index}` } });
+    });
 
-    await new Promise((resolve) => setTimeout(resolve, 20));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 20);
+    });
     expect(Probe.opens).toBe(1);
     expect(dataSource.isOpen()).toBe(false);
 
@@ -298,12 +356,15 @@ describe('a failed open', () => {
     Probe.failAfterClient = 1;
     const gate = Probe.gate();
 
-    const outcomes = Array.from({ length: 4 }, () =>
-      repository.find({ filter: {} }).then(
-        () => 'opened',
-        (error: Error) => error.message,
-      ),
-    );
+    const outcomes = Array.from({ length: 4 }, async () => {
+      try {
+        await repository.find({ filter: {} });
+
+        return 'opened';
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
+    });
 
     gate.release();
 
@@ -313,7 +374,9 @@ describe('a failed open', () => {
     expect(Probe.opens).toBe(1);
     expect(Probe.clients[0]?.closed).toBe(true);
     expect(dataSource.isOpen()).toBe(false);
-    expect(() => dataSource.getClient()).toThrow(/opens on first use and is not open/);
+    expect(() => {
+      return dataSource.getClient();
+    }).toThrow(/opens on first use and is not open/);
   });
 
   test('the next call opens afresh on a new PGlite, and the datasource works', async () => {
@@ -365,10 +428,16 @@ describe('stopping', () => {
     const gate = Probe.gate();
 
     const raced = repository.count({ where: {} }).then(
-      () => 'served',
-      (error: Error) => error.message,
+      () => {
+        return 'served';
+      },
+      (error: Error) => {
+        return error.message;
+      },
     );
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 10);
+    });
     const stopping = dataSource.close();
 
     gate.release();

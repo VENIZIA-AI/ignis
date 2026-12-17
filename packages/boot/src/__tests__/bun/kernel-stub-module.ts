@@ -1,5 +1,9 @@
 // Test-only stand-in for '@venizia/ignis-kernel' inside a compiled binary: pass-through decorators and a group that keeps its content.
-const passThrough = () => (target: unknown) => target;
+const passThrough = () => {
+  return (target: unknown) => {
+    return target;
+  };
+};
 
 export const service = passThrough;
 export const repository = passThrough;

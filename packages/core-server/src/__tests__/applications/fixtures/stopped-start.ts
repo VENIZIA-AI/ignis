@@ -1,12 +1,15 @@
 // A process of its own: whether it ends, and with what, cannot be seen from inside the test runner.
 // bun stopped-start.ts <boot|post-start> <uncaught|catch|catch-exit>
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 
 const [moment, caller] = process.argv.slice(2);
-const report = (line: string) => process.stdout.write(`\nREPORT ${line}\n`);
+
+const report = (line: string) => {
+  return process.stdout.write(`\nREPORT ${line}\n`);
+};
 
 class FixtureApplication extends BaseApplication {
   constructor() {
@@ -25,9 +28,16 @@ class FixtureApplication extends BaseApplication {
   override async preConfigure() {
     this.registerPostStartHook({
       identifier: 'signal',
-      hook: () => this.signalAt({ moment: 'post-start' }),
+      hook: () => {
+        return this.signalAt({ moment: 'post-start' });
+      },
     });
-    this.registerPostStartHook({ identifier: 'late', hook: () => this.open() });
+    this.registerPostStartHook({
+      identifier: 'late',
+      hook: () => {
+        return this.open();
+      },
+    });
 
     if (moment === 'boot') {
       await this.signalAt({ moment: 'boot' });
@@ -46,7 +56,12 @@ class FixtureApplication extends BaseApplication {
     }
 
     const closed = Promise.withResolvers<void>();
-    this.registerPostStopHook({ identifier: 'probe', hook: () => closed.resolve() });
+    this.registerPostStopHook({
+      identifier: 'probe',
+      hook: () => {
+        return closed.resolve();
+      },
+    });
     process.kill(process.pid, 'SIGTERM');
     await closed.promise;
     // What a boot opens after that stop: only the interrupted start() can close it.
@@ -70,7 +85,9 @@ class FixtureApplication extends BaseApplication {
 const application = new FixtureApplication();
 application.init();
 application.installShutdownSignals();
-process.on('exit', (code) => report(`exit ${code}`));
+process.on('exit', (code) => {
+  return report(`exit ${code}`);
+});
 
 if (caller === 'uncaught') {
   await application.start();

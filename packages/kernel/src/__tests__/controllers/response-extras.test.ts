@@ -1,15 +1,28 @@
-import { ResponseExtras } from '@/base/controllers/rest/extras';
-import type { TResponseExtra } from '@/base/controllers/rest/extras';
+import { ResponseExtras } from '@/controllers/rest/extras';
+import type { TResponseExtra } from '@/controllers/rest/extras';
 import { describe, expect, test } from 'bun:test';
 
 const offered: Record<string, TResponseExtra> = {
-  summary: () => 'summary',
-  counts: { isDefault: true, compute: () => 'counts' },
-  facets: { keys: ['status', 'category', 'tag'], compute: ({ keys }) => keys },
+  summary: () => {
+    return 'summary';
+  },
+  counts: {
+    isDefault: true,
+    compute: () => {
+      return 'counts';
+    },
+  },
+  facets: {
+    keys: ['status', 'category', 'tag'],
+    compute: ({ keys }) => {
+      return keys;
+    },
+  },
 };
 
-const resolve = (header: string) =>
-  ResponseExtras.resolve({ requested: ResponseExtras.parse({ header }), offered });
+const resolve = (header: string) => {
+  return ResponseExtras.resolve({ requested: ResponseExtras.parse({ header }), offered });
+};
 
 describe('parsing x-request-extra', () => {
   test('plain, switched-off and grouped entries, whitespace and empty entries ignored', () => {
@@ -29,7 +42,9 @@ describe('parsing x-request-extra', () => {
 
   for (const malformed of ['facets(status', 'a b', 'facets((x))', '1abc', 'facets(st atus)', '*']) {
     test(`'${malformed}' is a 400, never evaluated`, () => {
-      expect(() => ResponseExtras.parse({ header: malformed })).toThrow(/x-request-extra/);
+      expect(() => {
+        return ResponseExtras.parse({ header: malformed });
+      }).toThrow(/x-request-extra/);
     });
   }
 });
@@ -59,7 +74,9 @@ describe('resolving against what a route offers', () => {
 
   for (const [header, message] of rejected) {
     test(`'${header}' is a 400`, () => {
-      expect(() => resolve(header)).toThrow(message);
+      expect(() => {
+        return resolve(header);
+      }).toThrow(message);
     });
   }
 });
@@ -87,7 +104,11 @@ describe('computing the plan', () => {
       },
     };
     const unhandled: Array<unknown> = [];
-    const onUnhandled = (reason: unknown) => unhandled.push(reason);
+
+    const onUnhandled = (reason: unknown) => {
+      return unhandled.push(reason);
+    };
+
     process.on('unhandledRejection', onUnhandled);
 
     try {
@@ -115,12 +136,20 @@ describe('computing the plan', () => {
 describe('review cases', () => {
   test('a group never runs unasked, even declared as a default at runtime', () => {
     const mislabelled: Record<string, TResponseExtra> = {};
-    Reflect.set(mislabelled, 'group', { keys: ['a'], isDefault: true, compute: () => 'ran' });
+    Reflect.set(mislabelled, 'group', {
+      keys: ['a'],
+      isDefault: true,
+      compute: () => {
+        return 'ran';
+      },
+    });
 
     expect([...ResponseExtras.resolve({ requested: [], offered: mislabelled }).keys()]).toEqual([]);
   });
 
   test('switching a default off with keys is a 400', () => {
-    expect(() => resolve('-counts(status)')).toThrow(/Switching 'counts' off takes no keys/);
+    expect(() => {
+      return resolve('-counts(status)');
+    }).toThrow(/Switching 'counts' off takes no keys/);
   });
 });

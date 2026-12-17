@@ -95,7 +95,9 @@ export class RequestUtility {
 
       let fileParts = 0;
 
-      for (const [, value] of formData.entries()) {
+      const formEntries = formData.entries();
+
+      for (const [, value] of formEntries) {
         if (typeof value !== 'string') {
           fileParts += 1;
         }
@@ -219,7 +221,9 @@ export class RequestUtility {
 
   static encodeRfc5987(opts: { filename: string }): string {
     return encodeURIComponent(opts.filename)
-      .replace(/['()]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase())
+      .replace(/['()]/g, (c) => {
+        return '%' + c.charCodeAt(0).toString(16).toUpperCase();
+      })
       .replace(/\*/g, '%2A');
   }
 

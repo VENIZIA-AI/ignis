@@ -9,7 +9,9 @@ const EXAMPLE = {
   now: new Date('2013-05-24T00:00:00Z'),
 };
 
-const parse = (url: string) => new URL(url);
+const parse = (url: string) => {
+  return new URL(url);
+};
 
 describe('a presigned URL carries its credential in the query', () => {
   /**
@@ -95,8 +97,8 @@ describe('extra headers go INSIDE the signature', () => {
   });
 
   test('changing a header value changes the signature', async () => {
-    const sign = (tagging: string) =>
-      S3SignatureUtility.buildPresignedUrl({
+    const sign = (tagging: string) => {
+      return S3SignatureUtility.buildPresignedUrl({
         method: 'PUT',
         endpoint: 'http://minio:9000',
         path: '/uploads/a.png',
@@ -104,6 +106,7 @@ describe('extra headers go INSIDE the signature', () => {
         headers: { 'x-amz-tagging': tagging },
         ...EXAMPLE,
       });
+    };
 
     const [temporary, permanent] = await Promise.all([sign('temp=true'), sign('temp=false')]);
 
@@ -114,8 +117,8 @@ describe('extra headers go INSIDE the signature', () => {
 
   /** SigV4 compares trimmed values, so signing an untrimmed one answers 403 on a header that looks right. */
   test('a padded value signs the same as its trimmed form', async () => {
-    const sign = (tagging: string) =>
-      S3SignatureUtility.buildPresignedUrl({
+    const sign = (tagging: string) => {
+      return S3SignatureUtility.buildPresignedUrl({
         method: 'PUT',
         endpoint: 'http://minio:9000',
         path: '/uploads/a.png',
@@ -123,6 +126,7 @@ describe('extra headers go INSIDE the signature', () => {
         headers: { 'x-amz-tagging': tagging },
         ...EXAMPLE,
       });
+    };
 
     const [padded, trimmed] = await Promise.all([sign('  temp=true  '), sign('temp=true')]);
 

@@ -28,7 +28,9 @@ export class DuckTypingUtility {
       return undefined;
     }
 
-    return (...args) => Reflect.apply(member, value, args);
+    return (...args) => {
+      return Reflect.apply(member, value, args);
+    };
   }
 
   /** True when `value` is an object (or function) whose every listed member has the stated `typeof`; `null`, `undefined` and primitives are false. */
@@ -42,7 +44,9 @@ export class DuckTypingUtility {
       return false;
     }
 
-    for (const [name, expected] of Object.entries(members)) {
+    const expectedMembers = Object.entries(members);
+
+    for (const [name, expected] of expectedMembers) {
       if (typeof Reflect.get(value, name) !== expected) {
         return false;
       }

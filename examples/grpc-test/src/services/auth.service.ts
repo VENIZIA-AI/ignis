@@ -22,12 +22,13 @@ export class AuthService extends BaseService {
   }
 
   async signIn(opts: { username: string; password: string }): Promise<{ token: string }> {
-    const user = await this.userRepository.findOne({
-      filter: { where: { username: opts.username } },
-    });
-
     // An unknown user costs the same hash check as a wrong password, so timing does not name the users.
-    const absentHash = await AuthService.readAbsentHash();
+    const [user, absentHash] = await Promise.all([
+      this.userRepository.findOne({
+        filter: { where: { username: opts.username } },
+      }),
+      AuthService.readAbsentHash(),
+    ]);
     const isValid = await Bun.password.verify(opts.password, user?.passwordHash ?? absentHash);
 
     if (!user || !isValid) {

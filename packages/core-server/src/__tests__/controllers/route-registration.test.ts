@@ -1,13 +1,13 @@
 // Must precede the controllers import below: avoids a circular-import TDZ error (BaseRestController not yet defined when health-check's controller extends it).
-import '@/base/applications';
+import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
 import { CrudControllerFactory, CrudRoutes } from '@venizia/ignis-kernel';
-import { api, controller, del, get, model, patch, post, put, repository } from '@/base/metadata';
+import { api, controller, del, get, model, patch, post, put, repository } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
@@ -146,13 +146,16 @@ class DuplicateRouteController extends BaseRestController {
   override binding(): TValueOrPromise<void> {
     this.defineRoute({
       configs: { method: HTTP.Methods.GET, path: '/dup', responses: okResponse },
-      handler: (context: TRouteContext) => context.json({ hit: 'first' }, HTTP.ResultCodes.RS_2.Ok),
+      handler: (context: TRouteContext) => {
+        return context.json({ hit: 'first' }, HTTP.ResultCodes.RS_2.Ok);
+      },
     });
 
     this.defineRoute({
       configs: { method: HTTP.Methods.GET, path: '/dup', responses: okResponse },
-      handler: (context: TRouteContext) =>
-        context.json({ hit: 'second' }, HTTP.ResultCodes.RS_2.Ok),
+      handler: (context: TRouteContext) => {
+        return context.json({ hit: 'second' }, HTTP.ResultCodes.RS_2.Ok);
+      },
     });
   }
 }
@@ -228,7 +231,9 @@ describe('Route registration - decorator, imperative, fluent', () => {
     await restController.configure();
 
     const mounted = new Set(
-      restController.getRouter().routes.map((route) => `${route.method} ${route.path}`),
+      restController.getRouter().routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
 
     expect(mounted).toContain('GET /get-route');
@@ -263,7 +268,9 @@ describe('Route registration - decorator, imperative, fluent', () => {
     await restController.configure();
 
     const mounted = new Set(
-      restController.getRouter().routes.map((route) => `${route.method} ${route.path}`),
+      restController.getRouter().routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
     expect(mounted).toContain('GET /imperative');
     expect(mounted).toContain('POST /fluent');
@@ -299,9 +306,9 @@ describe('Route registration - decorator, imperative, fluent', () => {
     const restController = new DuplicateRouteController({ scope: 'DuplicateRouteController' });
     await restController.configure();
 
-    const duplicates = restController
-      .getRouter()
-      .routes.filter((route) => route.method === 'GET' && route.path === '/dup');
+    const duplicates = restController.getRouter().routes.filter((route) => {
+      return route.method === 'GET' && route.path === '/dup';
+    });
     expect(duplicates.length).toBeGreaterThan(1);
 
     const response = await restController.getRouter().request('/dup');

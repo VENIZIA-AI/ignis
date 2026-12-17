@@ -1,5 +1,5 @@
-import { AbstractApplication, RestApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
+import { AbstractApplication, ArtifactApplication, RestApplication } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { CoreBindings } from '@/common/bindings';
 import { Container } from '@/helpers/inversion/container';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -18,20 +18,39 @@ const ABSTRACT_APPLICATION_MEMBERS = [
   'registerPostStopHook',
 ];
 
-/** What moved DOWN onto `RestApplication` when the kernel was carved out - the router surface, every artifact registration, and the default middleware stack every host shares. */
-const REST_APPLICATION_MEMBERS = [
-  'assertBodyLimitUnchanged',
+/** What `ArtifactApplication` owns: the registration flow of the six kinds, with no router and no Hono. */
+const ARTIFACT_APPLICATION_MEMBERS = [
   'assertNoBindingCollision',
   'bindProvidedKeys',
-  'buildErrorMiddleware',
   'closeDataSources',
   'component',
   'configuration',
   'constructor',
   'controller',
-  'createRouter',
   'dataSource',
   'drainByTag',
+  'getDefaultScope',
+  'registerArtifact',
+  'registerArtifacts',
+  'registerComponents',
+  'registerConfigurations',
+  'registerConfiguredArtifacts',
+  'registerContributedDataSources',
+  'registerDataSources',
+  'registerDiscoveredArtifacts',
+  'registerDynamicBindings',
+  'repository',
+  'runApplicationHook',
+  'service',
+  'trackHotReload',
+];
+
+/** What moved DOWN onto `RestApplication` when the kernel was carved out - the router surface, every artifact registration, and the default middleware stack every host shares. */
+const REST_APPLICATION_MEMBERS = [
+  'assertBodyLimitUnchanged',
+  'buildErrorMiddleware',
+  'constructor',
+  'createRouter',
   'generateRequestId',
   'getBootSequence',
   'getRootRouter',
@@ -40,23 +59,11 @@ const REST_APPLICATION_MEMBERS = [
   'initialize',
   'inspectRoutes',
   'isSameBodyLimit',
-  'registerArtifact',
-  'registerArtifacts',
-  'registerComponents',
-  'registerConfigurations',
-  'registerConfiguredArtifacts',
-  'registerContributedDataSources',
   'registerControllers',
   'registerCoreBindings',
-  'registerDataSources',
   'registerDefaultMiddlewares',
-  'registerDiscoveredArtifacts',
-  'registerDynamicBindings',
-  'repository',
   'resolveBodyLimit',
-  'runApplicationHook',
   'runBootSequence',
-  'service',
   'toInstalledBodyLimit',
   'verifyBindings',
 ];
@@ -86,9 +93,14 @@ const buildConfigs = (opts?: Partial<IApplicationConfigs>): IApplicationConfigs 
 
 /** A member-PRESENT assertion cannot tell inherited from redeclared; only the exact own-member list catches the router surface being copied back onto `AbstractApplication`. */
 describe('the kernel application layering - what left, not only what arrived', () => {
-  test('RestApplication -> AbstractApplication -> Container, in that order', () => {
+  test('RestApplication -> AbstractApplication -> ArtifactApplication -> Container, in that order', () => {
     expect(Object.getPrototypeOf(RestApplication)).toBe(AbstractApplication);
-    expect(Object.getPrototypeOf(AbstractApplication)).toBe(Container);
+    expect(Object.getPrototypeOf(AbstractApplication)).toBe(ArtifactApplication);
+    expect(Object.getPrototypeOf(ArtifactApplication)).toBe(Container);
+  });
+
+  test('ArtifactApplication owns exactly the registration flow', () => {
+    expect(ownMembersOf(ArtifactApplication.prototype)).toEqual(ARTIFACT_APPLICATION_MEMBERS);
   });
 
   test('AbstractApplication owns exactly the container, config and hook plumbing', () => {
@@ -100,9 +112,9 @@ describe('the kernel application layering - what left, not only what arrived', (
   });
 
   test('the two sets overlap only where an override is the point', () => {
-    const shared = ABSTRACT_APPLICATION_MEMBERS.filter((member) =>
-      REST_APPLICATION_MEMBERS.includes(member),
-    );
+    const shared = ABSTRACT_APPLICATION_MEMBERS.filter((member) => {
+      return REST_APPLICATION_MEMBERS.includes(member);
+    });
 
     // `registerCoreBindings` is redeclared deliberately - RestApplication calls `super` and adds the
     // server and root-router bindings on top. Any other name appearing here is a member that was
@@ -128,7 +140,9 @@ describe('the kernel application layering - what left, not only what arrived', (
       config: buildConfigs(),
     });
 
-    const members = ABSTRACT_APPLICATION_MEMBERS.filter((name) => name !== 'constructor');
+    const members = ABSTRACT_APPLICATION_MEMBERS.filter((name) => {
+      return name !== 'constructor';
+    });
 
     for (const member of members) {
       expect(typeof (application as unknown as Record<string, unknown>)[member]).toBe('function');

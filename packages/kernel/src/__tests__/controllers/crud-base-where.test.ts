@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { Env } from 'hono';
 import type { TFilter, TWhere } from '@venizia/ignis-filter';
-import type { AbstractEntity } from '@/base/models';
-import type { AbstractRepository } from '@/base/repositories';
-import type { TRouteContext } from '@/base/controllers/common';
-import { ReadableCrudController } from '@/base/controllers/factory/crud';
-import { controller as controllerDecorator } from '@/base/metadata';
-import type { TAnyObjectSchema } from '@/base/controllers/common/schema-builders';
+import type { AbstractEntity } from '@/models';
+import type { AbstractRepository } from '@/repositories';
+import type { TRouteContext } from '@/controllers/common';
+import { ReadableCrudController } from '@/controllers/factory/crud';
+import { controller as controllerDecorator } from '@/decorators';
+import type { TAnyObjectSchema } from '@/controllers/common/schema-builders';
 
 type TRow = { id: string; tenantId: string; status?: string };
 
@@ -19,7 +19,9 @@ const matches = (opts: { row: TRow; where?: TWhere<TRow> }): boolean => {
   }
 
   const clauses = where.and ?? [];
-  const isNestedMatched = clauses.every((clause) => matches({ row, where: clause }));
+  const isNestedMatched = clauses.every((clause) => {
+    return matches({ row, where: clause });
+  });
   const isIdMatched = where.id === undefined || where.id === row.id;
   const isTenantMatched = where.tenantId === undefined || where.tenantId === row.tenantId;
   const isStatusMatched = where.status === undefined || where.status === row.status;
@@ -35,12 +37,18 @@ class RecordingRepository {
   async count(opts: { where?: TWhere<TRow> }) {
     this.calls.push({ method: 'count', args: { ...opts } });
 
-    return { count: this.rows.filter((row) => matches({ row, where: opts.where })).length };
+    return {
+      count: this.rows.filter((row) => {
+        return matches({ row, where: opts.where });
+      }).length,
+    };
   }
 
   async find(opts: { filter?: TFilter<TRow> }) {
     this.calls.push({ method: 'find', args: { ...opts } });
-    const data = this.rows.filter((row) => matches({ row, where: opts.filter?.where }));
+    const data = this.rows.filter((row) => {
+      return matches({ row, where: opts.filter?.where });
+    });
 
     return { data, range: { start: 0, end: Math.max(data.length - 1, 0), total: data.length } };
   }
@@ -48,13 +56,21 @@ class RecordingRepository {
   async findOne(opts: { filter?: TFilter<TRow> }) {
     this.calls.push({ method: 'findOne', args: { ...opts } });
 
-    return this.rows.find((row) => matches({ row, where: opts.filter?.where })) ?? null;
+    return (
+      this.rows.find((row) => {
+        return matches({ row, where: opts.filter?.where });
+      }) ?? null
+    );
   }
 
   async findById(opts: { id: string }) {
     this.calls.push({ method: 'findById', args: { ...opts } });
 
-    return this.rows.find((row) => row.id === opts.id) ?? null;
+    return (
+      this.rows.find((row) => {
+        return row.id === opts.id;
+      }) ?? null
+    );
   }
 }
 
@@ -94,10 +110,16 @@ const fakeContext = (opts: { query?: unknown; param?: unknown } = {}) => {
   const bodies: Array<unknown> = [];
   const fake = {
     req: {
-      header: () => undefined,
-      valid: (target: string) => (target === 'param' ? (opts.param ?? {}) : (opts.query ?? {})),
+      header: () => {
+        return undefined;
+      },
+      valid: (target: string) => {
+        return target === 'param' ? (opts.param ?? {}) : (opts.query ?? {});
+      },
     },
-    header: () => undefined,
+    header: () => {
+      return undefined;
+    },
     json: (body: unknown) => {
       bodies.push(body);
 
@@ -110,7 +132,9 @@ const fakeContext = (opts: { query?: unknown; param?: unknown } = {}) => {
 };
 
 const callOf = (opts: { repository: RecordingRepository; method: string }) => {
-  return opts.repository.calls.find((call) => call.method === opts.method);
+  return opts.repository.calls.find((call) => {
+    return call.method === opts.method;
+  });
 };
 
 describe('ReadableCrudController base where - default', () => {
@@ -156,7 +180,11 @@ describe('ReadableCrudController base where - default', () => {
 
     await controller.findById({ context });
 
-    expect(repository.calls.map((call) => call.method)).toEqual(['findById']);
+    expect(
+      repository.calls.map((call) => {
+        return call.method;
+      }),
+    ).toEqual(['findById']);
     expect(bodies[0]).toEqual({ count: 1, data: { id: 'r1', tenantId: 'acme' } });
   });
 });
@@ -293,7 +321,11 @@ describe('ReadableCrudController - a request filter naming a hidden field', () =
 
       expect(String(failure)).toContain('Column NOT FOUND');
 
-      expect(repository.calls.map((call) => call.method)).toEqual(['assertRequestFilter']);
+      expect(
+        repository.calls.map((call) => {
+          return call.method;
+        }),
+      ).toEqual(['assertRequestFilter']);
     },
   );
 
@@ -320,10 +352,11 @@ describe('ReadableCrudController - a request filter naming a hidden field', () =
     expect(repository.calls[0]?.args).toEqual({
       filter: { where: undefined, order: ['name ASC'] },
     });
-    expect(repository.calls.map((call) => call.method)).toEqual([
-      'assertRequestFilter',
-      'findById',
-    ]);
+    expect(
+      repository.calls.map((call) => {
+        return call.method;
+      }),
+    ).toEqual(['assertRequestFilter', 'findById']);
   });
 
   test('the check sees what the client sent, not the base where joined to it', async () => {
@@ -334,7 +367,9 @@ describe('ReadableCrudController - a request filter naming a hidden field', () =
       context: fakeContext({ query: { filter: { where: { status: 'open' } } } }).context,
     });
 
-    const checked = repository.calls.find((call) => call.method === 'assertRequestFilter');
+    const checked = repository.calls.find((call) => {
+      return call.method === 'assertRequestFilter';
+    });
 
     expect(checked?.args).toEqual({ filter: { where: { status: 'open' } } });
   });
@@ -347,6 +382,10 @@ describe('ReadableCrudController - a request filter naming a hidden field', () =
       context: fakeContext({ query: { filter: { where: { secret: 'x' } } } }).context,
     });
 
-    expect(repository.calls.map((call) => call.method)).toEqual(['find']);
+    expect(
+      repository.calls.map((call) => {
+        return call.method;
+      }),
+    ).toEqual(['find']);
   });
 });

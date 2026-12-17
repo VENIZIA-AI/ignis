@@ -9,7 +9,7 @@ import type {
   TMailOptions,
 } from '../common';
 import { MailDefaults, MailErrorCodes, MailErrors, MailKeys, MailTemplateFormats } from '../common';
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Execution, Parser } from '@venizia/ignis-helpers';
 import { MailAttachment } from '../utilities/attachment';
@@ -93,17 +93,19 @@ export class MailService extends BaseService implements IMailService {
         .for(this.sendBatch.name)
         .info('Sending batch of %d emails with concurrency: %d', messages.length, concurrency);
 
-      const tasks = messages.map((message) => async () => {
-        try {
-          const result = await this.send(message);
+      const tasks = messages.map((message) => {
+        return async () => {
+          try {
+            const result = await this.send(message);
 
-          return result;
-        } catch (error) {
-          return {
-            success: false,
-            error: Parser.toError({ error }).message,
-          };
-        }
+            return result;
+          } catch (error) {
+            return {
+              success: false,
+              error: Parser.toError({ error }).message,
+            };
+          }
+        };
       });
 
       const results = await Execution.withLimit<IMailSendResult>({
@@ -111,7 +113,9 @@ export class MailService extends BaseService implements IMailService {
         limit: concurrency,
       });
 
-      const successCount = results.filter((r) => r.success).length;
+      const successCount = results.filter((r) => {
+        return r.success;
+      }).length;
       this.logger
         .for(this.sendBatch.name)
         .info(

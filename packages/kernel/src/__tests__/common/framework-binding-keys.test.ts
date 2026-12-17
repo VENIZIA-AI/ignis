@@ -4,24 +4,24 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { AuthenticateBindingKeys } from '@/base/auth/authenticate/common/keys';
+import { AuthenticateBindingKeys } from '@/auth/authenticate/common/keys';
 import {
   JOSEStandards,
   JWKSAlgorithms,
   JWKSKeyDrivers,
   JWKSKeyFormats,
   JWKSModes,
-} from '@/base/auth/authenticate/common/constants';
-import { AuthorizeBindingKeys } from '@/base/auth/authorize/common/constants/binding-keys';
-import { RestBindingKeys } from '@/base/components/controller/rest/common/types';
+} from '@/auth/authenticate/common/constants';
+import { AuthorizeBindingKeys } from '@/auth/authorize/common/constants/binding-keys';
+import { RestBindingKeys } from '@/controllers/rest/component-types';
 import { Container } from '@/helpers/inversion';
 import type {
   IJWKSIssuerOptions,
   IJWKSVerifierOptions,
   IJWSTokenServiceOptions,
   TJWTTokenServiceOptions,
-} from '@/base/auth/authenticate/common/types/jwt';
-import type { IAuthorizeOptions } from '@/base/auth/authorize/common/types/enforcer';
+} from '@/auth/authenticate/common/types/jwt';
+import type { IAuthorizeOptions } from '@/auth/authorize/common/types/enforcer';
 
 describe('the kernel binding keys keep their strings', () => {
   test.each([
@@ -42,7 +42,9 @@ describe('the kernel binding keys keep their strings', () => {
 const claims = { issuer: 'identity', audience: 'inventory' };
 const jwsOptions: IJWSTokenServiceOptions = {
   jwtSecret: 'a-secret-of-at-least-thirty-two-bytes',
-  getTokenExpiresFn: () => 60,
+  getTokenExpiresFn: () => {
+    return 60;
+  },
   claims,
 };
 const issuerOptions: IJWKSIssuerOptions = {
@@ -55,7 +57,9 @@ const issuerOptions: IJWKSIssuerOptions = {
     public: 'public',
   },
   kid: 'key-1',
-  getTokenExpiresFn: () => 60,
+  getTokenExpiresFn: () => {
+    return 60;
+  },
   claims,
 };
 const verifierOptions: IJWKSVerifierOptions = {

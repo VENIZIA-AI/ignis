@@ -14,7 +14,9 @@ export default defineConfig({
         input: AppEnvs.get('APP_ENV_POSTGRES_HOST'),
       }) ?? '127.0.0.1',
     port: AppEnvs.get('APP_ENV_POSTGRES_PORT', {
-      transform: (raw) => Parser.toNumber({ input: raw }),
+      transform: (raw) => {
+        return Parser.toNumber({ input: raw });
+      },
       defaultValue: 5432,
     }),
     database:

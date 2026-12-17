@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import {
   StaticAssetValidation,
@@ -54,8 +54,8 @@ interface IValidationSpy {
 }
 
 /** A file whose name contains `bad` has one broken cell; every other file is clean. Only the file name counts: the key carries a random UUID, and `bad` is valid hex. */
-const buildValidation = (spy: IValidationSpy) =>
-  StaticAssetValidation.define({
+const buildValidation = (spy: IValidationSpy) => {
+  return StaticAssetValidation.define({
     issueSchema: CellIssueSchema,
     handler: async ({ file, owner }) => {
       const stream = await file.stream();
@@ -86,10 +86,17 @@ const buildValidation = (spy: IValidationSpy) =>
       };
     },
   });
+};
 
 const ALLOW: TDirectUploadOptions = {
-  authorize: () => true,
-  resolvers: { owner: () => 'user-a' },
+  authorize: () => {
+    return true;
+  },
+  resolvers: {
+    owner: () => {
+      return 'user-a';
+    },
+  },
   secretKey: SECRET,
   maxBytes: 1024,
 };
@@ -131,12 +138,13 @@ const mount = async (opts: {
   return server;
 };
 
-const postJson = (router: OpenAPIHono, path: string, body: unknown, headers = {}) =>
-  router.request(path, {
+const postJson = (router: OpenAPIHono, path: string, body: unknown, headers = {}) => {
+  return router.request(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json', ...headers },
     body: JSON.stringify(body),
   });
+};
 
 /** Asks for one policy and seeds the object a browser would have posted. */
 const upload = async (opts: {
@@ -194,7 +202,11 @@ describe('the upload-validate route', () => {
       helper,
       directUpload: {
         ...ALLOW,
-        resolvers: { owner: ({ context }) => context.req.header('x-user') ?? '' },
+        resolvers: {
+          owner: ({ context }) => {
+            return context.req.header('x-user') ?? '';
+          },
+        },
         validation: buildValidation(spy),
       },
     });
@@ -244,7 +256,13 @@ describe('the upload-validate route', () => {
     let isOpen = true;
     const router = await mount({
       helper,
-      directUpload: { ...ALLOW, authorize: () => isOpen, validation: buildValidation(spy) },
+      directUpload: {
+        ...ALLOW,
+        authorize: () => {
+          return isOpen;
+        },
+        validation: buildValidation(spy),
+      },
     });
     const policy = await upload({ router, helper, fileName: 'orders.xlsx' });
     isOpen = false;
@@ -264,7 +282,11 @@ describe('the upload-validate route', () => {
       helper,
       directUpload: {
         ...ALLOW,
-        resolvers: { owner: ({ context }) => context.req.header('x-user') ?? '' },
+        resolvers: {
+          owner: ({ context }) => {
+            return context.req.header('x-user') ?? '';
+          },
+        },
         validation: buildValidation(spy),
       },
     });
@@ -303,8 +325,9 @@ describe('the upload-validate route', () => {
   });
 });
 
-const commitWith = (router: OpenAPIHono, commitToken: string | undefined, headers = {}) =>
-  postJson(router, '/assets/upload-commit', { commitToken }, headers);
+const commitWith = (router: OpenAPIHono, commitToken: string | undefined, headers = {}) => {
+  return postJson(router, '/assets/upload-commit', { commitToken }, headers);
+};
 
 const validateAs = async (opts: {
   router: OpenAPIHono;
@@ -340,8 +363,16 @@ describe('commit takes the validated token', () => {
     expect(response.status).toBe(422);
     expect(JSON.stringify(answer)).toContain('core.static_asset.upload_not_validated');
     expect(spy.calls).toHaveLength(0);
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
-    expect(helper.calls.find((call) => call.method === 'removeObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'removeObject';
+      }),
+    ).toBeUndefined();
   });
 
   test('the token validate returned commits, and the handler is not run again', async () => {
@@ -360,7 +391,11 @@ describe('commit takes the validated token', () => {
     expect(validated.commitToken).not.toBe(policy.commitToken);
     expect(response.status).toBe(200);
     expect(spy.calls).toHaveLength(1);
-    expect(helper.calls.find((call) => call.method === 'copyObject')?.args).toMatchObject({
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      })?.args,
+    ).toMatchObject({
       ifMatch: expect.stringContaining('fake-etag'),
     });
   });
@@ -382,7 +417,11 @@ describe('commit takes the validated token', () => {
 
     expect(response.status).toBe(409);
     expect(JSON.stringify(answer)).toContain('core.static_asset.upload_changed');
-    expect(helper.calls.find((call) => call.method === 'removeObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'removeObject';
+      }),
+    ).toBeUndefined();
     expect(
       helper.hasObject({
         bucket: { name: 'uploads' },
@@ -437,7 +476,11 @@ describe('commit takes the validated token', () => {
 
     expect(validated.answer).not.toHaveProperty('commitToken');
     expect(response.status).toBe(422);
-    expect(helper.calls.find((call) => call.method === 'copyObject')).toBeUndefined();
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'copyObject';
+      }),
+    ).toBeUndefined();
   });
 
   test('validating again pins again: the second token commits the new content', async () => {
@@ -456,7 +499,11 @@ describe('commit takes the validated token', () => {
     const fresh = await commitWith(router, second.commitToken);
 
     expect(second.commitToken).not.toBe(first.commitToken);
-    expect(spy.calls.map((call) => call.content)).toEqual(['seeded', 'second']);
+    expect(
+      spy.calls.map((call) => {
+        return call.content;
+      }),
+    ).toEqual(['seeded', 'second']);
     expect(stale.status).toBe(409);
     expect(fresh.status).toBe(200);
   });
@@ -468,7 +515,11 @@ describe('commit takes the validated token', () => {
       helper,
       directUpload: {
         ...ALLOW,
-        resolvers: { owner: ({ context }) => context.req.header('x-user') ?? '' },
+        resolvers: {
+          owner: ({ context }) => {
+            return context.req.header('x-user') ?? '';
+          },
+        },
         validation: buildValidation(spy),
       },
     });
@@ -512,23 +563,29 @@ describe('commit takes the validated token', () => {
   });
 });
 
+type TCellHandler = Parameters<
+  typeof StaticAssetValidation.define<typeof CellIssueSchema>
+>[0]['handler'];
+
 describe('StaticAssetValidation.define', () => {
   test('a handler that answers another shape of issue fails type-checking', () => {
     StaticAssetValidation.define({
       issueSchema: CellIssueSchema,
-      handler: () => ({
-        isValid: false,
-        issues: [
-          {
-            sheet: 'Orders',
-            // @ts-expect-error `row` is a number in the schema, so a string is not an issue
-            row: 'twelve',
-            column: 'D',
-            code: 'X',
-            message: 'm',
-          },
-        ],
-      }),
+      handler: (): ReturnType<TCellHandler> => {
+        return {
+          isValid: false,
+          issues: [
+            {
+              sheet: 'Orders',
+              // @ts-expect-error `row` is a number in the schema, so a string is not an issue
+              row: 'twelve',
+              column: 'D',
+              code: 'X',
+              message: 'm',
+            },
+          ],
+        };
+      },
     });
 
     expect(true).toBe(true);

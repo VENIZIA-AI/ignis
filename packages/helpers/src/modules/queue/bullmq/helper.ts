@@ -450,7 +450,9 @@ export class BullMQHelper<
           HookUtility.invoke({
             logger: this.logger,
             scope: 'worker-completed',
-            execution: () => this.onWorkerDataCompleted?.(job, result),
+            execution: () => {
+              return this.onWorkerDataCompleted?.(job, result);
+            },
           });
         },
       }),
@@ -463,7 +465,9 @@ export class BullMQHelper<
           HookUtility.invoke({
             logger: this.logger,
             scope: 'worker-failed',
-            execution: () => this.onWorkerDataFail?.(job, reason),
+            execution: () => {
+              return this.onWorkerDataFail?.(job, reason);
+            },
           });
         },
       }),
@@ -548,7 +552,9 @@ export class BullMQHelper<
       failures.push(Parser.toError({ error }).message);
     }
 
-    for (const connection of this.duplicates.splice(0)) {
+    const duplicateConnections = this.duplicates.splice(0);
+
+    for (const connection of duplicateConnections) {
       try {
         await BullMQHelper.release({ connection });
       } catch (error) {

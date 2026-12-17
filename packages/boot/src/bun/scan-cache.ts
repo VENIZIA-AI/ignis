@@ -43,7 +43,11 @@ export class ArtifactScanCache {
     h3 ^= h1;
     h4 ^= h1;
 
-    return [h1, h2, h3, h4].map((lane) => (lane >>> 0).toString(16).padStart(8, '0')).join('');
+    return [h1, h2, h3, h4]
+      .map((lane) => {
+        return (lane >>> 0).toString(16).padStart(8, '0');
+      })
+      .join('');
   }
 
   static location(opts: { root: string }): string {
@@ -58,7 +62,9 @@ export class ArtifactScanCache {
     const root = resolve(opts.root);
     const entries: string[] = [];
 
-    for (const relativePath of globSync(ArtifactStereotypes.SOURCE_GLOB, { cwd: root })) {
+    const relativePaths = globSync(ArtifactStereotypes.SOURCE_GLOB, { cwd: root });
+
+    for (const relativePath of relativePaths) {
       const stats = statSync(join(root, relativePath));
       entries.push(`${relativePath}:${stats.size}:${stats.mtimeMs}`);
     }
@@ -70,7 +76,9 @@ export class ArtifactScanCache {
 
     while (true) {
       const lockfile = ['bun.lock', 'bun.lockb', 'package-lock.json']
-        .map((name) => join(directory, name))
+        .map((name) => {
+          return join(directory, name);
+        })
         .find(existsSync);
 
       if (lockfile) {
@@ -87,7 +95,9 @@ export class ArtifactScanCache {
       directory = parent;
     }
 
-    for (const file of extras.filter(existsSync)) {
+    const existingExtras = extras.filter(existsSync);
+
+    for (const file of existingExtras) {
       const stats = statSync(file);
       entries.push(`${file}:${stats.size}:${stats.mtimeMs}`);
     }

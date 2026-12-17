@@ -93,7 +93,11 @@ export class SearchControllerOptionsUtility {
         ?.hidden ?? [];
 
     return {
-      fields: new Map(fields.map((field: ISearchFieldDefinition) => [field.name, field.type])),
+      fields: new Map(
+        fields.map((field: ISearchFieldDefinition) => {
+          return [field.name, field.type];
+        }),
+      ),
       hidden: new Set(hidden),
       defaultQueryBy: defaultQueryBy ?? [],
     };
@@ -128,7 +132,9 @@ export class SearchControllerOptionsUtility {
 
     const isMap = typeof inject === 'object' && inject !== null && !Array.isArray(inject);
 
-    for (const [name, dependency] of isMap ? Object.entries(inject) : [['inject', inject]]) {
+    const dependencies = isMap ? Object.entries(inject) : [['inject', inject]];
+
+    for (const [name, dependency] of dependencies) {
       if (!ResolverUtility.isClass(dependency)) {
         throw SearchControllerOptionsUtility.fail({
           scope,

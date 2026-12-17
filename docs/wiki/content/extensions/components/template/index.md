@@ -85,7 +85,7 @@ Two component families do not follow that shape. Check them before you assume a 
 
 Authentication and Authorization are split like this:
 
-- The contract is in `packages/kernel/src/base/auth/{authenticate,authorize}/`: constants, binding keys, option types, providers and the registries.
+- The contract is in `packages/kernel/src/auth/{authenticate,authorize}/`: constants, binding keys, option types, providers and the registries.
 - The component, services, strategies, controllers, adapters and entity column helpers are in `packages/core-server/src/components/auth/`.
 - Each package re-exports the other's half.
 

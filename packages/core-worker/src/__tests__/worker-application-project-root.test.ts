@@ -35,10 +35,12 @@ class OverridingWorkerApplication extends ProjectRootWorkerApplication {
   }
 }
 
-const buildConfigs = (opts?: Partial<IWorkerApplicationConfigs>): IWorkerApplicationConfigs => ({
-  path: { base: '/', isStrict: false },
-  ...opts,
-});
+const buildConfigs = (opts?: Partial<IWorkerApplicationConfigs>): IWorkerApplicationConfigs => {
+  return {
+    path: { base: '/', isStrict: false },
+    ...opts,
+  };
+};
 
 describe('WorkerApplication - configs.projectRoot', () => {
   afterEach(() => {

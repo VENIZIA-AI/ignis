@@ -79,7 +79,7 @@ export interface IConnectRpcModule {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IGrpcComponentConfig`
 
@@ -115,7 +115,7 @@ export interface IGrpcLimits {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IGrpcNativeOptions`
 
@@ -141,4 +141,4 @@ export interface IGrpcNativeOptions {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`

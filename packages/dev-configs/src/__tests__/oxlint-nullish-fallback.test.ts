@@ -8,8 +8,9 @@ import {
 import { eslintConfigs } from '../linters/eslint';
 import { PreferNullishCoalescingRule } from '../linters/rules';
 
-const rule = (config: { rules?: Record<string, unknown> }) =>
-  config.rules?.[PreferNullishCoalescingRule.NAME];
+const rule = (config: { rules?: Record<string, unknown> }) => {
+  return config.rules?.[PreferNullishCoalescingRule.NAME];
+};
 
 /**
  * `value?.trim() || fallback` is an intentional empty-string fallback: `??` keeps `''` and changes

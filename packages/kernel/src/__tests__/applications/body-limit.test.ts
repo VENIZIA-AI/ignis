@@ -1,6 +1,6 @@
-import { BodyLimits } from '@/base/applications/body-limit';
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
+import { BodyLimits } from '@/applications/body-limit';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
@@ -46,12 +46,13 @@ const post = (opts: {
   server: Awaited<ReturnType<typeof buildServer>>;
   path: string;
   body: string;
-}) =>
-  opts.server.request(opts.path, {
+}) => {
+  return opts.server.request(opts.path, {
     method: 'POST',
     headers: { 'content-type': 'text/plain', 'content-length': String(opts.body.length) },
     body: opts.body,
   });
+};
 
 /** A ReadableStream body carries no Content-Length, so only the counted stream can refuse it. */
 const postChunked = (opts: {
@@ -153,8 +154,9 @@ describe('configs.middlewares.bodyLimit', () => {
         bodyLimit: {
           enable: true,
           maxSize: 1024,
-          onError: (context) =>
-            context.json({ custom: true }, HTTP.ResultCodes.RS_4.ContentTooLarge),
+          onError: (context) => {
+            return context.json({ custom: true }, HTTP.ResultCodes.RS_4.ContentTooLarge);
+          },
         },
       },
     });
@@ -225,11 +227,15 @@ const bootApplication = async (opts: {
   return server;
 };
 
-const toRefusal = (promise: Promise<unknown>): Promise<unknown> =>
-  promise.then(
-    () => undefined,
-    (error: unknown) => error,
-  );
+const toRefusal = async (promise: Promise<unknown>): Promise<unknown> => {
+  try {
+    await promise;
+
+    return undefined;
+  } catch (error) {
+    return error;
+  }
+};
 
 describe('configs.middlewares.bodyLimit is read once, before staticConfigure()', () => {
   test('passed through the constructor config, it still answers 413 after the whole boot', async () => {
@@ -450,7 +456,9 @@ describe('BodyLimits.route: a route sets its own limit', () => {
 
   test('a maxSize that is not a non-negative number is refused when the route is declared', () => {
     for (const maxSize of [-1, Number.NaN, Number.POSITIVE_INFINITY, '5', undefined]) {
-      expect(() => BodyLimits.route({ maxSize: maxSize as never })).toThrow(/maxSize/);
+      expect(() => {
+        return BodyLimits.route({ maxSize: maxSize as never });
+      }).toThrow(/maxSize/);
     }
   });
 });

@@ -1,4 +1,4 @@
-import { AbstractEntity } from '@/base/models';
+import { AbstractEntity } from '@/models';
 import { AuthorizeModelFormats, MetadataRegistry } from '@/helpers/inversion';
 import { RelationBuilderRegistry } from '@/helpers/inversion/common/relation-builder.registry';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -88,9 +88,9 @@ describe('MetadataRegistry.models', () => {
 
     models.register({ target: Account, metadata: { name: 'nsKept', type: 'entity' } });
 
-    expect(() =>
-      models.register({ target: Other, metadata: { name: 'nsKept', type: 'entity' } }),
-    ).toThrow("The name 'nsKept' is held by");
+    expect(() => {
+      return models.register({ target: Other, metadata: { name: 'nsKept', type: 'entity' } });
+    }).toThrow("The name 'nsKept' is held by");
     expect(models.get({ name: 'nsKept' })?.target).toBe(Account);
   });
 
@@ -132,7 +132,12 @@ describe('MetadataRegistry.models', () => {
     });
 
     try {
-      const entry = { schema: { table: 'rel' }, relationsResolver: () => ['one'] };
+      const entry = {
+        schema: { table: 'rel' },
+        relationsResolver: () => {
+          return ['one'];
+        },
+      };
 
       expect(models.relations({ entry })).toEqual({ source: entry.schema, relations: ['one'] });
       expect(models.relations({ entry })).toBe(models.relations({ entry }));
@@ -154,9 +159,16 @@ describe('MetadataRegistry.models', () => {
     Reflect.set(slot, 'builder', undefined);
 
     try {
-      expect(() =>
-        models.relations({ entry: { schema: {}, relationsResolver: () => ['one'] } }),
-      ).toThrow('no relation builder is registered');
+      expect(() => {
+        return models.relations({
+          entry: {
+            schema: {},
+            relationsResolver: () => {
+              return ['one'];
+            },
+          },
+        });
+      }).toThrow('no relation builder is registered');
     } finally {
       Reflect.set(slot, 'builder', previous);
     }
@@ -165,12 +177,12 @@ describe('MetadataRegistry.models', () => {
   test('an invalid authorize format is refused', () => {
     const invalid = { format: 'arr' };
 
-    expect(() => Reflect.apply(models.authorize.principals, models.authorize, [invalid])).toThrow(
-      'Invalid format',
-    );
-    expect(() => Reflect.apply(models.authorize.settings, models.authorize, [invalid])).toThrow(
-      'Invalid format',
-    );
+    expect(() => {
+      return Reflect.apply(models.authorize.principals, models.authorize, [invalid]);
+    }).toThrow('Invalid format');
+    expect(() => {
+      return Reflect.apply(models.authorize.settings, models.authorize, [invalid]);
+    }).toThrow('Invalid format');
   });
 
   test('the authorize settings of one model are read from its entry', () => {
@@ -186,11 +198,16 @@ describe('MetadataRegistry.models', () => {
   });
 
   test('a target that is not a class is refused', () => {
-    const notAClass = () => undefined;
+    const notAClass = () => {
+      return undefined;
+    };
 
-    expect(() =>
-      models.register({ target: notAClass, metadata: { name: 'nsNotClass', type: 'entity' } }),
-    ).toThrow('is not a class');
+    expect(() => {
+      return models.register({
+        target: notAClass,
+        metadata: { name: 'nsNotClass', type: 'entity' },
+      });
+    }).toThrow('is not a class');
     expect(models.get({ name: 'nsNotClass' })).toBeUndefined();
   });
 
@@ -217,7 +234,9 @@ describe('MetadataRegistry.models', () => {
       nsAccount: 'acct',
     });
     expect(
-      models.authorize.settings({ format: AuthorizeModelFormats.ARRAY }).map((item) => item.name),
+      models.authorize.settings({ format: AuthorizeModelFormats.ARRAY }).map((item) => {
+        return item.name;
+      }),
     ).toEqual(['nsAccount']);
     expect(
       Object.keys(models.authorize.settings({ format: AuthorizeModelFormats.RECORD })),

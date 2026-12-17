@@ -15,7 +15,9 @@ const makeRepository = (opts: {
   mkdirSync(SCRATCH, { recursive: true });
   const root = mkdtempSync(join(SCRATCH, 'purity-engine-'));
 
-  for (const [name, definition] of Object.entries(opts.packages)) {
+  const packageEntries = Object.entries(opts.packages);
+
+  for (const [name, definition] of packageEntries) {
     const directory = join(root, 'packages', name);
     mkdirSync(directory, { recursive: true });
     writeFileSync(
@@ -23,7 +25,9 @@ const makeRepository = (opts: {
       JSON.stringify({ name: `@scope/${name}`, exports: definition.exports }),
     );
 
-    for (const [file, content] of Object.entries(definition.files ?? {})) {
+    const fileEntries = Object.entries(definition.files ?? {});
+
+    for (const [file, content] of fileEntries) {
       mkdirSync(join(directory, file, '..'), { recursive: true });
       writeFileSync(join(directory, file), content);
     }
@@ -63,8 +67,12 @@ const run = async (opts: {
     claims: opts.claims,
     filter: opts.filter,
     claimsFile: 'claims.ts',
-    print: (line) => out.push(line),
-    printError: (line) => err.push(line),
+    print: (line) => {
+      return out.push(line);
+    },
+    printError: (line) => {
+      return err.push(line);
+    },
   });
 
   return { report, out, err };
@@ -81,15 +89,15 @@ describe('PurityManifest.assertNoWorkspaceExternal', () => {
       },
     ];
 
-    expect(() => PurityManifest.assertNoWorkspaceExternal({ manifest: poisoned })).toThrow(
-      /workspace package/,
-    );
-    expect(() => PurityManifest.assertNoWorkspaceExternal({ manifest: poisoned })).toThrow(
-      /poisoned/,
-    );
-    expect(() => PurityManifest.assertNoWorkspaceExternal({ manifest: poisoned })).toThrow(
-      /@venizia\/ignis-helpers/,
-    );
+    expect(() => {
+      return PurityManifest.assertNoWorkspaceExternal({ manifest: poisoned });
+    }).toThrow(/workspace package/);
+    expect(() => {
+      return PurityManifest.assertNoWorkspaceExternal({ manifest: poisoned });
+    }).toThrow(/poisoned/);
+    expect(() => {
+      return PurityManifest.assertNoWorkspaceExternal({ manifest: poisoned });
+    }).toThrow(/@venizia\/ignis-helpers/);
   });
 
   test('does not reject a third-party external', () => {
@@ -97,7 +105,9 @@ describe('PurityManifest.assertNoWorkspaceExternal', () => {
       { label: 'clean', package: 'connectors', entry: 'x.js', external: ['@electric-sql/pglite'] },
     ];
 
-    expect(() => PurityManifest.assertNoWorkspaceExternal({ manifest: clean })).not.toThrow();
+    expect(() => {
+      return PurityManifest.assertNoWorkspaceExternal({ manifest: clean });
+    }).not.toThrow();
   });
 
   test('rejects a workspace package buried behind an earlier third-party entry', () => {
@@ -110,9 +120,9 @@ describe('PurityManifest.assertNoWorkspaceExternal', () => {
       },
     ];
 
-    expect(() => PurityManifest.assertNoWorkspaceExternal({ manifest: mixed })).toThrow(
-      /@venizia\/ignis-kernel/,
-    );
+    expect(() => {
+      return PurityManifest.assertNoWorkspaceExternal({ manifest: mixed });
+    }).toThrow(/@venizia\/ignis-kernel/);
   });
 
   test('the scope is a parameter: another repository names its own', () => {
@@ -120,10 +130,15 @@ describe('PurityManifest.assertNoWorkspaceExternal', () => {
       { label: 'e', package: 'p', entry: 'x.js', external: ['@acme/core'] },
     ];
 
-    expect(() => PurityManifest.assertNoWorkspaceExternal({ manifest: entries })).not.toThrow();
-    expect(() =>
-      PurityManifest.assertNoWorkspaceExternal({ manifest: entries, workspaceScope: '@acme/' }),
-    ).toThrow(/@acme\/core/);
+    expect(() => {
+      return PurityManifest.assertNoWorkspaceExternal({ manifest: entries });
+    }).not.toThrow();
+    expect(() => {
+      return PurityManifest.assertNoWorkspaceExternal({
+        manifest: entries,
+        workspaceScope: '@acme/',
+      });
+    }).toThrow(/@acme\/core/);
   });
 });
 
@@ -144,47 +159,47 @@ describe('PurityManifest.deriveEntries', () => {
   });
 
   test('one row per runtime condition, labelled by condition only when there are several', () => {
-    const labels = PurityManifest.deriveEntries({ claim: { package: 'lib' }, root }).map(
-      (row) => row.label,
-    );
+    const labels = PurityManifest.deriveEntries({ claim: { package: 'lib' }, root }).map((row) => {
+      return row.label;
+    });
 
     expect(labels).toEqual(['lib [import]', 'lib [require]', 'lib/sub']);
   });
 
   test('a claimed sub-path that the exports map no longer publishes fails the derivation', () => {
-    expect(() =>
-      PurityManifest.deriveEntries({
+    expect(() => {
+      return PurityManifest.deriveEntries({
         claim: { package: 'lib', subpaths: ['.', './renamed-away'] },
         root,
-      }),
-    ).toThrow(/no longer\s+publishes/);
+      });
+    }).toThrow(/no longer\s+publishes/);
   });
 
   test('an external declared for a sub-path that is gone fails the derivation', () => {
-    expect(() =>
-      PurityManifest.deriveEntries({
+    expect(() => {
+      return PurityManifest.deriveEntries({
         claim: { package: 'lib', external: { './renamed-away': ['pg'] } },
         root,
-      }),
-    ).toThrow(/no longer\s+publishes/);
+      });
+    }).toThrow(/no longer\s+publishes/);
   });
 
   test('a waiver against a sub-path that is not claimed fails the derivation', () => {
-    expect(() =>
-      PurityManifest.deriveEntries({
+    expect(() => {
+      return PurityManifest.deriveEntries({
         claim: { package: 'lib', subpaths: ['.'], impure: { './sub': ['default'] } },
         root,
-      }),
-    ).toThrow(/waives '\.\/sub' as impure/);
+      });
+    }).toThrow(/waives '\.\/sub' as impure/);
   });
 
   test('a waiver under a condition the map does not publish fails the derivation', () => {
-    expect(() =>
-      PurityManifest.deriveEntries({
+    expect(() => {
+      return PurityManifest.deriveEntries({
         claim: { package: 'lib', impure: { '.': ['browser'] } },
         root,
-      }),
-    ).toThrow(/under condition 'browser'/);
+      });
+    }).toThrow(/under condition 'browser'/);
   });
 
   test('a waived condition marks its row, the others stay claimed', () => {
@@ -193,14 +208,22 @@ describe('PurityManifest.deriveEntries', () => {
       root,
     });
 
-    expect(rows.find((row) => row.label === 'lib [require]')?.expectImpure).toBe(true);
-    expect(rows.find((row) => row.label === 'lib [import]')?.expectImpure).toBeUndefined();
+    expect(
+      rows.find((row) => {
+        return row.label === 'lib [require]';
+      })?.expectImpure,
+    ).toBe(true);
+    expect(
+      rows.find((row) => {
+        return row.label === 'lib [import]';
+      })?.expectImpure,
+    ).toBeUndefined();
   });
 
   test('a package without an exports map is a broken claim', () => {
-    expect(() => PurityManifest.deriveEntries({ claim: { package: 'bare' }, root })).toThrow(
-      /publishes no `exports` map/,
-    );
+    expect(() => {
+      return PurityManifest.deriveEntries({ claim: { package: 'bare' }, root });
+    }).toThrow(/publishes no `exports` map/);
   });
 });
 
@@ -215,34 +238,34 @@ describe('PurityManifest.assertBrowserEsmEntry', () => {
   });
 
   test('passes when every runtime entry is below the prefix', () => {
-    expect(() =>
-      PurityManifest.assertBrowserEsmEntry({
+    expect(() => {
+      return PurityManifest.assertBrowserEsmEntry({
         claims: [{ package: 'esm' }],
         root,
         esmEntryPrefix: './dist/esm/',
-      }),
-    ).not.toThrow();
+      });
+    }).not.toThrow();
   });
 
   test('fails when one runtime condition points outside it', () => {
-    expect(() =>
-      PurityManifest.assertBrowserEsmEntry({
+    expect(() => {
+      return PurityManifest.assertBrowserEsmEntry({
         claims: [{ package: 'dual' }],
         root,
         esmEntryPrefix: './dist/esm/',
-      }),
-    ).toThrow(/runtime entry is not in dist\/esm/);
+      });
+    }).toThrow(/runtime entry is not in dist\/esm/);
   });
 
   test('PurityManifest.build checks it only when the repository asks for it', () => {
     expect(PurityManifest.build({ claims: [{ package: 'dual' }], root }).length).toBe(2);
-    expect(() =>
-      PurityManifest.build({
+    expect(() => {
+      return PurityManifest.build({
         claims: [{ package: 'dual' }],
         root,
         options: { esmEntryPrefix: './dist/esm/' },
-      }),
-    ).toThrow(/dist\/esm/);
+      });
+    }).toThrow(/dist\/esm/);
   });
 });
 
@@ -415,8 +438,8 @@ describe('PurityManifest.deriveEntries and an exports map it cannot read', () =>
   ])('refuses %s, naming the package', (_, exports) => {
     const root = repository({ odd: { exports } });
 
-    expect(() => PurityManifest.deriveEntries({ claim: { package: 'odd' }, root })).toThrow(
-      "'odd' has an `exports` map this check cannot read",
-    );
+    expect(() => {
+      return PurityManifest.deriveEntries({ claim: { package: 'odd' }, root });
+    }).toThrow("'odd' has an `exports` map this check cannot read");
   });
 });

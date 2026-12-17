@@ -61,8 +61,15 @@ const withRegistryOnRealm = (opts: { stand: object; run: () => void }) => {
   }
 };
 
-const registryMissing = (opts: { missing?: string }) =>
-  Object.fromEntries(NAMESPACES.filter((name) => name !== opts.missing).map((name) => [name, {}]));
+const registryMissing = (opts: { missing?: string }) => {
+  return Object.fromEntries(
+    NAMESPACES.filter((name) => {
+      return name !== opts.missing;
+    }).map((name) => {
+      return [name, {}];
+    }),
+  );
+};
 
 describe('MetadataRegistry.getInstance', () => {
   test('is one registry per realm', () => {
@@ -134,7 +141,9 @@ describe('MetadataRegistry.getInstance', () => {
 describe('MetadataRegistry members', () => {
   test('the flat members of the old API are gone', () => {
     const registry = MetadataRegistry.getInstance();
-    const stillThere = REMOVED_MEMBERS.filter((name) => Reflect.has(registry, name));
+    const stillThere = REMOVED_MEMBERS.filter((name) => {
+      return Reflect.has(registry, name);
+    });
 
     expect(stillThere).toEqual([]);
   });

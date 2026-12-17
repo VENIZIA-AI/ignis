@@ -23,7 +23,9 @@ type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 /** Fails to compile unless `Condition` is `true`. */
-const assertType = <Condition extends true>(): Condition | undefined => undefined;
+const assertType = <Condition extends true>(): Condition | undefined => {
+  return undefined;
+};
 
 class RowTypesDataSource extends FakeSearchDataSource {}
 
@@ -88,12 +90,15 @@ describe('a search-backed CRUD controller keeps the document type of its reposit
         return this.repository.findOne({ filter: { where: { headline: 'a' } } });
       }
 
-      // @ts-expect-error `title` is not a key of the document
-      byTitle = () => this.repository.findOne({ filter: { where: { title: 'a' } } });
+      byTitle = () => {
+        // @ts-expect-error `title` is not a key of the document
+        return this.repository.findOne({ filter: { where: { title: 'a' } } });
+      };
 
-      wrongViews = () =>
+      wrongViews = () => {
         // @ts-expect-error `views` is a number
-        this.repository.create({ data: { id: '1', headline: 'a', views: 'many' } });
+        return this.repository.create({ data: { id: '1', headline: 'a', views: 'many' } });
+      };
     }
 
     expect(ArticleController).toBeDefined();
@@ -120,13 +125,19 @@ describe('a relational CRUD controller keeps the table row type of its repositor
 
     @controller({ path: '/notes' })
     class NoteController extends CrudController {
-      byBody = () => this.repository.findOne({ filter: { where: { body: 'a' } } });
+      byBody = () => {
+        return this.repository.findOne({ filter: { where: { body: 'a' } } });
+      };
 
-      // @ts-expect-error `title` is not a column of the table
-      byTitle = () => this.repository.findOne({ filter: { where: { title: 'a' } } });
+      byTitle = () => {
+        // @ts-expect-error `title` is not a column of the table
+        return this.repository.findOne({ filter: { where: { title: 'a' } } });
+      };
 
-      // @ts-expect-error `body` is a string
-      wrongBody = () => this.repository.create({ data: { id: 1, body: 2 } });
+      wrongBody = () => {
+        // @ts-expect-error `body` is a string
+        return this.repository.create({ data: { id: 1, body: 2 } });
+      };
     }
 
     expect(NoteController).toBeDefined();

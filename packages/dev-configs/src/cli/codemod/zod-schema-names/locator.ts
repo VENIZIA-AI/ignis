@@ -53,15 +53,16 @@ export class ZodNameLocator {
         continue;
       }
 
-      const own = (symbol.declarations ?? []).filter(
-        (declaration) => declaration.getSourceFile() === source,
-      );
+      const own = (symbol.declarations ?? []).filter((declaration) => {
+        return declaration.getSourceFile() === source;
+      });
       const isShared =
-        own.some((declaration) => ts.isVariableDeclaration(declaration)) &&
-        own.some(
-          (declaration) =>
-            ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration),
-        );
+        own.some((declaration) => {
+          return ts.isVariableDeclaration(declaration);
+        }) &&
+        own.some((declaration) => {
+          return ts.isTypeAliasDeclaration(declaration) || ts.isInterfaceDeclaration(declaration);
+        });
       const declarations = new Set(ZodNameLocator.keysOf({ typescript: ts, symbol }));
       const key = [...declarations].toSorted().join(' ');
       const known = units.get(key);
@@ -107,15 +108,23 @@ export class ZodNameLocator {
     const { project, unit } = opts;
     const found = new Map<string, IZodNameLocation>();
     const positions = [...unit.declarations]
-      .filter((key) => key.startsWith(`${unit.file}:`))
-      .map((key) => Number(key.slice(unit.file.length + 1)));
+      .filter((key) => {
+        return key.startsWith(`${unit.file}:`);
+      })
+      .map((key) => {
+        return Number(key.slice(unit.file.length + 1));
+      });
 
     // The declarations first, then each re-export that would keep the old name: TypeScript stops at one of those, and
     // answers its importers when asked at it. The queue grows while it is read.
-    const queue = positions.map((position) => ({ file: unit.file, position }));
+    const queue = positions.map((position) => {
+      return { file: unit.file, position };
+    });
 
     for (const { file: from, position } of queue) {
-      for (const { entry } of project.holding(from)) {
+      const holdings = project.holding(from);
+
+      for (const { entry } of holdings) {
         const locations = entry.service.findRenameLocations(from, position, false, false, {
           providePrefixAndSuffixTextForRename: true,
         });
@@ -124,28 +133,7 @@ export class ZodNameLocator {
           return undefined;
         }
 
-        for (const location of locations) {
-          const { fileName: file, textSpan, prefixText = '', suffixText = '' } = location;
-          const key = `${file}:${textSpan.start}`;
-
-          if (found.has(key)) {
-            continue;
-          }
-
-          const syntax = ZodNameLocator.syntaxAt({ ...opts, file, position: textSpan.start });
-          found.set(key, {
-            file,
-            start: textSpan.start,
-            length: textSpan.length,
-            prefix: prefixText,
-            suffix: suffixText,
-            ...syntax,
-          });
-
-          if (syntax.role === ZodNameRoles.EXPORT && suffixText.startsWith(' as ')) {
-            queue.push({ file, position: textSpan.start });
-          }
-        }
+        ZodNameLocator.collect({ ...opts, locations, found, queue });
       }
     }
 
@@ -164,13 +152,14 @@ export class ZodNameLocator {
     const module = checker.getSymbolAtLocation(source);
 
     if (!module) {
-      return source.statements.some(
-        (statement) =>
+      return source.statements.some((statement) => {
+        return (
           ts.isVariableStatement(statement) &&
-          statement.declarationList.declarations.some((each) =>
-            declarations.has(`${source.fileName}:${each.name.getStart(source)}`),
-          ),
-      );
+          statement.declarationList.declarations.some((each) => {
+            return declarations.has(`${source.fileName}:${each.name.getStart(source)}`);
+          })
+        );
+      });
     }
 
     return checker.getExportsOfModule(module).some((exported) => {
@@ -179,11 +168,45 @@ export class ZodNameLocator {
 
       return (
         exported.name === name &&
-        ZodNameLocator.keysOf({ typescript: ts, symbol: target }).some((key) =>
-          declarations.has(key),
-        )
+        ZodNameLocator.keysOf({ typescript: ts, symbol: target }).some((key) => {
+          return declarations.has(key);
+        })
       );
     });
+  }
+
+  /** Records each location not seen yet; a re-export that would keep the old name is queued to be asked at in turn. */
+  private static collect(
+    opts: ILocatorContext & {
+      locations: readonly TypeScript.RenameLocation[];
+      found: Map<string, IZodNameLocation>;
+      queue: Array<{ file: string; position: number }>;
+    },
+  ): void {
+    const { locations, found, queue } = opts;
+
+    for (const location of locations) {
+      const { fileName: file, textSpan, prefixText = '', suffixText = '' } = location;
+      const key = `${file}:${textSpan.start}`;
+
+      if (found.has(key)) {
+        continue;
+      }
+
+      const syntax = ZodNameLocator.syntaxAt({ ...opts, file, position: textSpan.start });
+      found.set(key, {
+        file,
+        start: textSpan.start,
+        length: textSpan.length,
+        prefix: prefixText,
+        suffix: suffixText,
+        ...syntax,
+      });
+
+      if (syntax.role === ZodNameRoles.EXPORT && suffixText.startsWith(' as ')) {
+        queue.push({ file, position: textSpan.start });
+      }
+    }
   }
 
   private static syntaxAt(opts: ILocatorContext & { file: string; position: number }) {

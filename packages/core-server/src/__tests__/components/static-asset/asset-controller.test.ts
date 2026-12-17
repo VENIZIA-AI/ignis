@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
@@ -13,7 +13,7 @@ import type {
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { AppErrorMiddleware } from '@/middlewares';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -49,8 +49,9 @@ const readJson = async (response: Response): Promise<Record<string, any>> => {
 const UUID_SEGMENT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//;
 
 /** The default key without its uuid segment, so a test that is not about the key can name its object. */
-const withoutUuidSegment: TStaticAssetObjectKeyResolver = ({ defaultKey }) =>
-  defaultKey.replace(UUID_SEGMENT, '');
+const withoutUuidSegment: TStaticAssetObjectKeyResolver = ({ defaultKey }) => {
+  return defaultKey.replace(UUID_SEGMENT, '');
+};
 
 /** Mounts a generated static-asset controller on a fresh application and returns the server router wired as start() does - root router under the app base path plus the real application error handler. */
 const mountAssetController = async (opts: {
@@ -157,9 +158,11 @@ describe('StaticAsset controller — path traversal hardening', () => {
 
     const body = await readJson(response);
     expect(body.normalized?.code).toBe('core.static_asset.object_name_invalid');
-    expect(helper.calls.filter((call) => ['getObject', 'getStat'].includes(call.method))).toEqual(
-      [],
-    );
+    expect(
+      helper.calls.filter((call) => {
+        return ['getObject', 'getStat'].includes(call.method);
+      }),
+    ).toEqual([]);
   });
 
   for (const [label, objectName] of maliciousObjectNames) {
@@ -168,9 +171,9 @@ describe('StaticAsset controller — path traversal hardening', () => {
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.status).toBeLessThan(500);
 
-      const reachedStorage = helper.calls.filter((call) =>
-        ['getObject', 'getStat'].includes(call.method),
-      );
+      const reachedStorage = helper.calls.filter((call) => {
+        return ['getObject', 'getStat'].includes(call.method);
+      });
       expect(reachedStorage).toEqual([]);
     });
 
@@ -180,16 +183,22 @@ describe('StaticAsset controller — path traversal hardening', () => {
       });
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.status).toBeLessThan(500);
-      expect(helper.calls.filter((call) => call.method === 'removeObject')).toEqual([]);
+      expect(
+        helper.calls.filter((call) => {
+          return call.method === 'removeObject';
+        }),
+      ).toEqual([]);
     });
 
     test(`DOWNLOAD object rejects ${label} without reaching storage`, async () => {
       const response = await router.request(`/assets/download/${objectName}`);
       expect(response.status).toBeGreaterThanOrEqual(400);
       expect(response.status).toBeLessThan(500);
-      expect(helper.calls.filter((call) => ['getObject', 'getStat'].includes(call.method))).toEqual(
-        [],
-      );
+      expect(
+        helper.calls.filter((call) => {
+          return ['getObject', 'getStat'].includes(call.method);
+        }),
+      ).toEqual([]);
     });
   }
 
@@ -200,9 +209,9 @@ describe('StaticAsset controller — path traversal hardening', () => {
     // Not found, because no such object exists - not a 200, and not an escape.
     expect(response.status).toBeGreaterThanOrEqual(400);
 
-    const storageCalls = helper.calls.filter((call) =>
-      ['getObject', 'getStat'].includes(call.method),
-    );
+    const storageCalls = helper.calls.filter((call) => {
+      return ['getObject', 'getStat'].includes(call.method);
+    });
 
     for (const call of storageCalls) {
       const name = String(call.args['name'] ?? '');
@@ -290,7 +299,11 @@ describe('StaticAsset controller - a missing object is a 404, and only a missing
       method: 'DELETE',
     });
     expect(response.status).toBe(200);
-    expect(helper.calls.filter((call) => call.method === 'removeObject')).toHaveLength(1);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'removeObject';
+      }),
+    ).toHaveLength(1);
   });
 });
 
@@ -359,7 +372,11 @@ describe('StaticAsset controller — multipart upload edge cases', () => {
     expect(response.status).toBe(400);
     const body = await readJson(response);
     expect(String(body.message)).not.toContain('Invalid file size');
-    expect(helper.calls.filter((call) => call.method === 'writeObject')).toEqual([]);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'writeObject';
+      }),
+    ).toEqual([]);
   });
 
   test('missing file field is a clean 4xx, not a silent empty 200', async () => {
@@ -380,7 +397,11 @@ describe('StaticAsset controller — multipart upload edge cases', () => {
 
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(response.status).toBeLessThan(500);
-    expect(helper.calls.filter((call) => call.method === 'writeObject')).toEqual([]);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'writeObject';
+      }),
+    ).toEqual([]);
   });
 
   test('storage failure mid-upload surfaces an error (no partial success payload)', async () => {
@@ -441,7 +462,9 @@ describe('StaticAsset controller — list objects query handling', () => {
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(response.status).toBeLessThan(500);
 
-    const listCalls = helper.calls.filter((call) => call.method === 'listObjects');
+    const listCalls = helper.calls.filter((call) => {
+      return call.method === 'listObjects';
+    });
     expect(listCalls).toEqual([]);
   });
 
@@ -449,14 +472,20 @@ describe('StaticAsset controller — list objects query handling', () => {
     const response = await router.request('/assets/objects?maxKeys=0');
     expect(response.status).toBeGreaterThanOrEqual(400);
     expect(response.status).toBeLessThan(500);
-    expect(helper.calls.filter((call) => call.method === 'listObjects')).toEqual([]);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'listObjects';
+      }),
+    ).toEqual([]);
   });
 
   test('valid maxKeys is forwarded as a number', async () => {
     const response = await router.request('/assets/objects?maxKeys=5');
     expect(response.status).toBe(200);
 
-    const listCall = helper.calls.find((call) => call.method === 'listObjects');
+    const listCall = helper.calls.find((call) => {
+      return call.method === 'listObjects';
+    });
     expect(listCall?.args['maxKeys']).toBe(5);
   });
 });
@@ -565,7 +594,11 @@ describe('StaticAsset controller — serverUpload.objectKey hook', () => {
 
     const listResponse = await router.request('/assets/objects?prefix=photos/2024/');
     const listed = await listResponse.json();
-    expect((listed as Array<{ name: string }>).map((item) => item.name)).toEqual([key]);
+    expect(
+      (listed as Array<{ name: string }>).map((item) => {
+        return item.name;
+      }),
+    ).toEqual([key]);
   });
 
   test('a folder deeper than maxFolderDepth is refused with a 400, uuid folder not counted', async () => {
@@ -613,7 +646,11 @@ describe('StaticAsset controller — serverUpload.objectKey hook', () => {
     const helper = new FakeStorageHelper();
     const router = await mountAssetController({
       helper,
-      serverUpload: { objectKey: () => 'fixed-name.bin' },
+      serverUpload: {
+        objectKey: () => {
+          return 'fixed-name.bin';
+        },
+      },
     });
 
     const response = await uploadFiles({
@@ -698,7 +735,9 @@ describe('StaticAsset controller — extend.after hook', () => {
                 schema: z.object({ basePath: z.string() }),
               }),
             },
-            handler: (context) => context.json({ basePath }, HTTP.ResultCodes.RS_2.Ok),
+            handler: (context) => {
+              return context.json({ basePath }, HTTP.ResultCodes.RS_2.Ok);
+            },
           });
         },
       },
@@ -716,7 +755,11 @@ describe('StaticAsset controller — extend.after hook', () => {
     const helper = new FakeStorageHelper();
     const router = await mountAssetController({
       helper,
-      serverUpload: { objectKey: (hookOptions) => `scoped/${hookOptions.file.originalName}` },
+      serverUpload: {
+        objectKey: (hookOptions) => {
+          return `scoped/${hookOptions.file.originalName}`;
+        },
+      },
       extend: {
         after: ({ controller, helper: hookHelper }) => {
           controller.defineRoute({
@@ -885,9 +928,11 @@ describe('StaticAsset controller — raw nested object paths', () => {
 
     const body = await readJson(response);
     expect(body.normalized?.code).toBe('core.static_asset.object_name_invalid');
-    expect(helper.calls.filter((call) => ['getObject', 'getStat'].includes(call.method))).toEqual(
-      [],
-    );
+    expect(
+      helper.calls.filter((call) => {
+        return ['getObject', 'getStat'].includes(call.method);
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -970,7 +1015,9 @@ describe('StaticAsset controller - extend.before wins a path collision', () => {
               path: '/objects/i18n',
               responses: { 200: { description: 'translations' } },
             },
-            handler: (context) => context.json({ translations: true }),
+            handler: (context) => {
+              return context.json({ translations: true });
+            },
           });
         },
       },
@@ -1009,7 +1056,9 @@ describe('StaticAsset controller - extend.before wins a path collision', () => {
               path: '/objects/i18n',
               responses: { 200: { description: 'translations' } },
             },
-            handler: (context) => context.json({ translations: true }),
+            handler: (context) => {
+              return context.json({ translations: true });
+            },
           });
         },
       },
@@ -1111,8 +1160,11 @@ describe('StaticAsset controller - validators answer 304 without reading the obj
     return { helper, router, etag, first };
   };
 
-  const streamCalls = (helper: FakeStorageHelper) =>
-    helper.calls.filter((call) => call.method === 'getObjectStream').length;
+  const streamCalls = (helper: FakeStorageHelper) => {
+    return helper.calls.filter((call) => {
+      return call.method === 'getObjectStream';
+    }).length;
+  };
 
   test('a response carries a quoted ETag and Last-Modified from the stat', async () => {
     const { first, etag } = await buildRouter();
@@ -1191,11 +1243,14 @@ describe('StaticAsset controller - validators answer 304 without reading the obj
     const helper = new FakeStorageHelper();
     const router = await mountAssetController({ helper });
     await uploadFiles({ router, files: [new File(['x'], 'clip.mp4')] });
-    helper.getStat = async () => ({
-      size: 1,
-      metadata: {},
-      etag: 'abc',
-    });
+
+    helper.getStat = async () => {
+      return {
+        size: 1,
+        metadata: {},
+        etag: 'abc',
+      };
+    };
 
     const response = await router.request(OBJECT_PATH);
 
@@ -1291,7 +1346,11 @@ describe('the upload route refuses a file over maxBytes', () => {
     });
 
     expect(response.status).toBe(413);
-    expect(helper.calls.some((call) => call.method === 'upload')).toBe(false);
+    expect(
+      helper.calls.some((call) => {
+        return call.method === 'upload';
+      }),
+    ).toBe(false);
   });
 
   /** The ceiling is opt-in: an application that sets nothing keeps the behaviour it had. */
@@ -1363,14 +1422,15 @@ describe('the upload labels carry a display order', () => {
 });
 
 describe('labels travel in the body, and a label in the URL is ignored', () => {
-  const captureRepository = (created: Array<Record<string, unknown>>) =>
-    ({
+  const captureRepository = (created: Array<Record<string, unknown>>) => {
+    return {
       create: async (opts: { data: Record<string, unknown> }) => {
         created.push(opts.data);
 
         return { count: 1, data: { id: 'meta-1', ...opts.data } };
       },
-    }) as never;
+    } as never;
+  };
 
   test('a label in the query changes nothing: the upload succeeds and the row carries none', async () => {
     const helper = new FakeStorageHelper();
@@ -1426,7 +1486,11 @@ describe('labels travel in the body, and a label in the URL is ignored', () => {
 
     expect(response.status).toBe(422);
     expect(created).toEqual([]);
-    expect(helper.calls.filter((call) => call.method === 'writeObject')).toEqual([]);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'writeObject';
+      }),
+    ).toEqual([]);
   });
 
   test('RECREATE_METALINK ignores a label in the query, so the refreshed row keeps its own', async () => {
@@ -1448,7 +1512,11 @@ describe('labels travel in the body, and a label in the URL is ignored', () => {
     });
 
     expect(response.status).toBe(200);
-    expect(metaLinkRepository.rows.map((row) => row['principalId'])).toEqual(['7']);
+    expect(
+      metaLinkRepository.rows.map((row) => {
+        return row['principalId'];
+      }),
+    ).toEqual(['7']);
   });
 });
 
@@ -1477,7 +1545,11 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
       expect(response.status).toBe(400);
       const body = await readJson(response);
       expect(body.normalized?.code).toBe('core.storage.folder_path_invalid');
-      expect(helper.calls.filter((call) => call.method === 'writeObject')).toEqual([]);
+      expect(
+        helper.calls.filter((call) => {
+          return call.method === 'writeObject';
+        }),
+      ).toEqual([]);
     },
   );
 
@@ -1494,7 +1566,11 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
     expect(response.status).toBe(400);
     const body = await readJson(response);
     expect(body.normalized?.code).toBe('core.storage.folder_depth_exceeded');
-    expect(helper.calls.filter((call) => call.method === 'writeObject')).toEqual([]);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'writeObject';
+      }),
+    ).toEqual([]);
   });
 
   /** The prefix's own folders are configuration: the caller still gets `maxFolderDepth`, and an over-deep folder keeps its code. */
@@ -1515,7 +1591,11 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
     expect(response.status).toBe(400);
     const body = await readJson(response);
     expect(body.normalized?.code).toBe('core.storage.folder_depth_exceeded');
-    expect(helper.calls.filter((call) => call.method === 'writeObject')).toEqual([]);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'writeObject';
+      }),
+    ).toEqual([]);
   });
 
   test('under a keyPrefix, a folder at maxFolderDepth is accepted and lands inside the scope', async () => {
@@ -1533,7 +1613,9 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
     });
 
     expect(response.status).toBe(200);
-    const writes = helper.calls.filter((call) => call.method === 'writeObject');
+    const writes = helper.calls.filter((call) => {
+      return call.method === 'writeObject';
+    });
     expect(writes).toHaveLength(1);
   });
 
@@ -1552,10 +1634,11 @@ describe('StaticAsset controller - the folder is checked by the storage helper',
 });
 
 describe('StaticAsset controller - the part limit', () => {
-  const make = (count: number) =>
-    Array.from({ length: count }, (_unused, index) => {
+  const make = (count: number) => {
+    return Array.from({ length: count }, (_unused, index) => {
       return new File([`file-${index}`], `f${index}.jpg`, { type: 'image/jpeg' });
     });
+  };
 
   test('more files than serverUpload.maxFiles is refused with 413, and nothing is written', async () => {
     const helper = new FakeStorageHelper();
@@ -1564,7 +1647,11 @@ describe('StaticAsset controller - the part limit', () => {
     const response = await uploadFiles({ router, files: make(4) });
 
     expect(response.status).toBe(413);
-    expect(helper.calls.filter((call) => call.method === 'writeObject')).toEqual([]);
+    expect(
+      helper.calls.filter((call) => {
+        return call.method === 'writeObject';
+      }),
+    ).toEqual([]);
   });
 
   test('the default limit is 20 parts, and a request within it still uploads', async () => {

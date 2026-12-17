@@ -96,7 +96,9 @@ beforeAll(async () => {
     scopedRepository: new DefaultSqliteRepository(dataSource, {
       entityClass: ScopedConformanceEntity,
     }),
-    beginTransaction: () => dataSource.beginTransaction(),
+    beginTransaction: () => {
+      return dataSource.beginTransaction();
+    },
   };
 });
 
@@ -115,5 +117,7 @@ runRepositoryConformance({
     jsonPathAppendsPastArrayEnd: false,
     jsonPathRaisesOnScalarRoot: false,
   },
-  build: () => harness,
+  build: () => {
+    return harness;
+  },
 });

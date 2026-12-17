@@ -5,8 +5,8 @@ import { describe, test } from 'bun:test';
 import type { ConnectRouter } from '@connectrpc/connect';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
 import { GRPC, type TGrpcMethod } from '@venizia/ignis-helpers/common';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { IConnectRpcModule } from '@/base/controllers/grpc/common/types';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
 
 const buildModule = (): IConnectRpcModule => {
   const router: ConnectRouter = {
@@ -21,20 +21,26 @@ const buildModule = (): IConnectRpcModule => {
 
   return {
     connect: {
-      createConnectRouter: () => router,
+      createConnectRouter: () => {
+        return router;
+      },
       createContextKey: connect.createContextKey,
       createContextValues: connect.createContextValues,
     },
     protocol: {
-      universalServerRequestFromFetch: () => ({
-        httpVersion: '1.1',
-        url: 'http://localhost/grpc',
-        method: 'POST',
-        header: new Headers(),
-        body: {},
-        signal: new AbortController().signal,
-      }),
-      universalServerResponseToFetch: () => new Response(),
+      universalServerRequestFromFetch: () => {
+        return {
+          httpVersion: '1.1',
+          url: 'http://localhost/grpc',
+          method: 'POST',
+          header: new Headers(),
+          body: {},
+          signal: new AbortController().signal,
+        };
+      },
+      universalServerResponseToFetch: () => {
+        return new Response();
+      },
     },
   };
 };
@@ -45,7 +51,9 @@ const configureWith = async (opts: { name: string; service: object }) => {
     override binding() {
       this.defineRoute({
         configs: { name: opts.name, method: GRPC.Methods.UNARY },
-        handler: () => ({}),
+        handler: () => {
+          return {};
+        },
       });
     }
   }
@@ -99,7 +107,12 @@ const KINDS = [
 const declare = async (opts: { name: string; method: TGrpcMethod }) => {
   class KindController extends BaseGrpcController {
     override binding() {
-      this.defineRoute({ configs: opts, handler: () => ({}) });
+      this.defineRoute({
+        configs: opts,
+        handler: () => {
+          return {};
+        },
+      });
     }
   }
 

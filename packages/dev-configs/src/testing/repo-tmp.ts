@@ -42,10 +42,12 @@ export class RepoTmp {
   private static withCurrentEnv<TSpawnFunction extends Function>(
     spawn: TSpawnFunction,
   ): TSpawnFunction {
-    const withEnv = (base: unknown) => ({
-      ...(typeof base === 'object' && base !== null ? base : {}),
-      env: process.env,
-    });
+    const withEnv = (base: unknown) => {
+      return {
+        ...(typeof base === 'object' && base !== null ? base : {}),
+        env: process.env,
+      };
+    };
 
     return new Proxy(spawn, {
       apply: (target, thisArg, args: unknown[]) => {

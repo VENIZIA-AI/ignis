@@ -21,13 +21,14 @@ const lint = (code: string) => {
     },
   ];
 
-  return new Linter()
-    .verify(code, config, { filename: 'src/subject.ts' })
-    .map((finding) => finding.messageId ?? finding.message);
+  return new Linter().verify(code, config, { filename: 'src/subject.ts' }).map((finding) => {
+    return finding.messageId ?? finding.message;
+  });
 };
 
-const system = (reason: string) =>
-  `Execution.run({ mode: ExecutionModes.SYSTEM, reason: ${reason}, task });`;
+const system = (reason: string) => {
+  return `Execution.run({ mode: ExecutionModes.SYSTEM, reason: ${reason}, task });`;
+};
 
 describe('static-execution-reason: static reasons', () => {
   test.each([
@@ -159,11 +160,17 @@ describe('static-execution-reason: which calls', () => {
 
 describe('static-execution-reason: presets', () => {
   const code = `${IMPORT}\n${system('id')}`;
-  const findings = (opts: { configs: Linter.Config[]; filename: string }) =>
-    new Linter()
+
+  const findings = (opts: { configs: Linter.Config[]; filename: string }) => {
+    return new Linter()
       .verify(code, opts.configs, { filename: opts.filename })
-      .filter((finding) => finding.ruleId === NAME)
-      .map((finding) => finding.severity);
+      .filter((finding) => {
+        return finding.ruleId === NAME;
+      })
+      .map((finding) => {
+        return finding.severity;
+      });
+  };
 
   test('is an error in source and off in tests', () => {
     for (const configs of [houseConfigs, reactHouseConfigs]) {

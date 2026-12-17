@@ -1,5 +1,5 @@
-import { repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, Container, MetadataKeys, MetadataRegistry } from '@/helpers/inversion';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
@@ -85,11 +85,12 @@ const writeIntoInheritedList = <Target extends object = object>(opts: {
   Reflect.defineMetadata(MetadataKeys.INJECT, injects, opts.target);
 };
 
-const buildDataSourceKey = (opts: { dataSource: Function }) =>
-  BindingKeys.build<unknown>({
+const buildDataSourceKey = (opts: { dataSource: Function }) => {
+  return BindingKeys.build<unknown>({
     namespace: BindingNamespaces.DATASOURCE,
     key: opts.dataSource.name,
   });
+};
 
 /** The datasource the container hands each repository: two bound values tell the two apart. */
 const resolveDataSources = (opts: {

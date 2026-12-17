@@ -1,10 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { RestApplication } from '@venizia/ignis-kernel';
-import { BaseApplication } from '@/base/applications';
+import { ArtifactApplication } from '@venizia/ignis-kernel';
+import { BaseApplication } from '@/applications';
 
 describe('DI registration helpers live on the kernel layer', () => {
-  test('RestApplication owns the framework-neutral registration methods', () => {
-    const restSurface = Object.getOwnPropertyNames(RestApplication.prototype);
+  test('ArtifactApplication owns the framework-neutral registration methods', () => {
+    const restSurface = Object.getOwnPropertyNames(ArtifactApplication.prototype);
     const baseSurface = Object.getOwnPropertyNames(BaseApplication.prototype);
 
     const methods = ['component', 'controller', 'service', 'repository', 'dataSource'];

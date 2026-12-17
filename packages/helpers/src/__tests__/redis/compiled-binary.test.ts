@@ -79,8 +79,9 @@ const runBinary = (opts: { mode: string }): string => {
     run.stdout
       .toString()
       .split('\n')
-      .find((line) => line.startsWith('RESULT')) ??
-    `no RESULT line | ${run.stderr.toString().slice(0, 300)}`
+      .find((line) => {
+        return line.startsWith('RESULT');
+      }) ?? `no RESULT line | ${run.stderr.toString().slice(0, 300)}`
   );
 };
 

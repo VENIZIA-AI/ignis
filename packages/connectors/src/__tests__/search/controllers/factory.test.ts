@@ -48,8 +48,12 @@ const fakeContext = <TInput>(input: TInput, requestHeaders: Record<string, strin
 
   const context = {
     req: {
-      valid: () => input,
-      header: (name: string) => requestHeaders[name.toLowerCase()],
+      valid: () => {
+        return input;
+      },
+      header: (name: string) => {
+        return requestHeaders[name.toLowerCase()];
+      },
     },
     header: (name: string, value: string) => {
       responseHeaders[name.toLowerCase()] = value;
@@ -65,8 +69,12 @@ const fakeContext = <TInput>(input: TInput, requestHeaders: Record<string, strin
   return {
     context: context as any,
     responseHeaders,
-    getJsonBody: () => jsonBody,
-    getJsonStatus: () => jsonStatus,
+    getJsonBody: () => {
+      return jsonBody;
+    },
+    getJsonStatus: () => {
+      return jsonStatus;
+    },
   };
 };
 
@@ -89,7 +97,9 @@ describe('SearchControllerFactory.build', () => {
 
     // OpenAPIHono.openapi() registers more than one internal `.routes` entry per call (pre-existing Hono behavior), so route counts dedupe via Set.
     const distinctRoutes = new Set(
-      controller.router.routes.map((route) => `${route.method} ${route.path}`),
+      controller.router.routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
     expect(distinctRoutes.size).toBe(2);
     expect(distinctRoutes).toContain('POST /search');
@@ -113,7 +123,9 @@ describe('SearchControllerFactory.build', () => {
     await controller.configure();
 
     const distinctRoutes = new Set(
-      controller.router.routes.map((route) => `${route.method} ${route.path}`),
+      controller.router.routes.map((route) => {
+        return `${route.method} ${route.path}`;
+      }),
     );
     expect(distinctRoutes).toEqual(new Set(['POST /search']));
   });

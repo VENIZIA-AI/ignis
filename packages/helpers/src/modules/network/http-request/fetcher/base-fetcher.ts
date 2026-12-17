@@ -280,7 +280,9 @@ export abstract class AbstractNetworkFetchableHelper<
       });
     }
 
-    for (const [field, instead] of Object.entries(this.refusedCallFields)) {
+    const fieldEntries = Object.entries(this.refusedCallFields);
+
+    for (const [field, instead] of fieldEntries) {
       if (extra[field] !== undefined) {
         throw getError({
           message: `[${this.name}] '${field}' is not an option of a call | ${instead}`,
@@ -475,11 +477,13 @@ export abstract class AbstractNetworkFetchableHelper<
         const location = exchange.headers.get(HTTP.Headers.LOCATION);
 
         // No redirect budget: the 3xx is the answer, unless the caller accepts that status as one.
-        if (hop === maxRedirects && maxRedirects === 0) {
-          if (call.acceptStatus(exchange.status)) {
-            break;
-          }
+        const isBudgetSpent = hop === maxRedirects && maxRedirects === 0;
 
+        if (isBudgetSpent && call.acceptStatus(exchange.status)) {
+          break;
+        }
+
+        if (isBudgetSpent) {
           await exchange.discard();
           throw new UrlFetchError<RS>({
             message: `[fetch] Redirect not followed | status: ${exchange.status} | maxRedirects: 0 | url: ${request.url}`,
@@ -753,9 +757,13 @@ export abstract class AbstractNetworkFetchableHelper<
 
           return HttpRetry.isRetryable({ error: context.error, signal: call.signal });
         },
-        getDelayMs: ({ error }) => HttpRetry.readRetryAfterMs({ error }),
+        getDelayMs: ({ error }) => {
+          return HttpRetry.readRetryAfterMs({ error });
+        },
         onRetry,
-        execution: ({ attempt }) => run(attempt),
+        execution: ({ attempt }) => {
+          return run(attempt);
+        },
       });
 
       return retried;

@@ -54,7 +54,11 @@ const buildTypesense = async () => {
   return {
     repositoryClass: ScopeUsableTypesenseRepository,
     instance: new ScopeUsableTypesenseRepository(dataSource),
-    calls: () => dataSource.fakeConnector.searchCalls.map((call) => call.params),
+    calls: () => {
+      return dataSource.fakeConnector.searchCalls.map((call) => {
+        return call.params;
+      });
+    },
   };
 };
 
@@ -80,7 +84,11 @@ const buildMeilisearch = async () => {
   return {
     repositoryClass: ScopeUsableMeilisearchRepository,
     instance: new ScopeUsableMeilisearchRepository(dataSource),
-    calls: () => client.searchCalls.map((call) => call.params),
+    calls: () => {
+      return client.searchCalls.map((call) => {
+        return call.params;
+      });
+    },
   };
 };
 
@@ -90,7 +98,9 @@ const searchWith = async (opts: { build: typeof buildTypesense; scope: TScope })
     repository: engine.repositoryClass,
     routes: { search: { use: true } },
     authenticate: { skip: true },
-    scope: () => opts.scope,
+    scope: () => {
+      return opts.scope;
+    },
   });
 
   @controllerDecorator({ path: `/scope-usable-${sequence}` })
@@ -99,12 +109,12 @@ const searchWith = async (opts: { build: typeof buildTypesense; scope: TScope })
   const controller = new Controller(engine.instance);
   await controller.configure();
   const router = controller.getRouter();
-  router.onError((error, context) =>
-    context.json(
+  router.onError((error, context) => {
+    return context.json(
       { error: error.message },
       'statusCode' in error && error.statusCode === 403 ? 403 : 500,
-    ),
-  );
+    );
+  });
 
   const response = await router.request('/search', {
     method: 'POST',

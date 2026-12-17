@@ -8,14 +8,15 @@ const buildHelper = (opts: {
   publicEndpoint?: string;
   virtualHostedStyle?: boolean;
   region?: string;
-}) =>
-  new BunS3Helper({
+}) => {
+  return new BunS3Helper({
     accessKey: 'AK',
     secretKey: 'SK',
     endpoint: { default: opts.endpoint, public: opts.publicEndpoint },
     virtualHostedStyle: opts.virtualHostedStyle,
     region: opts.region ?? 'us-east-1',
   });
+};
 
 describe('BunS3Helper - bucket addressing per provider', () => {
   test('path style puts the bucket in the path, which MinIO and R2 expect', async () => {

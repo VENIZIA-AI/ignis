@@ -30,9 +30,9 @@ afterEach(async () => {
 
 describe('CronHelper | configure', () => {
   test('rejects an empty cronTime with an ApplicationError', () => {
-    expect(() => CronHelper.newInstance({ cronTime: '', onTick: () => {} })).toThrow(
-      /Invalid cronTime/,
-    );
+    expect(() => {
+      return CronHelper.newInstance({ cronTime: '', onTick: () => {} });
+    }).toThrow(/Invalid cronTime/);
   });
 
   test('rejects an invalid cron expression with an ApplicationError', () => {
@@ -119,7 +119,9 @@ describe('CronHelper | onTick', () => {
   test('routes a rejecting async onTick to errorHandler without crashing', async () => {
     const errors: unknown[] = [];
     const helper = createHelper({
-      onTick: () => Promise.reject(new Error('async onTick boom')),
+      onTick: () => {
+        return Promise.reject(new Error('async onTick boom'));
+      },
       errorHandler: (error) => {
         errors.push(error);
       },

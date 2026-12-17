@@ -1,5 +1,5 @@
-import type { BaseApplication } from '@/base/applications';
-import { ServerBootSteps, type TServerBootStep } from '@/base/applications';
+import type { BaseApplication } from '@/applications';
+import { ServerBootSteps, type TServerBootStep } from '@/applications';
 import type { IConfigurable, TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { BindingVerifier, ResolverUtility, type TBindingSkip } from '@venizia/ignis-inversion';
@@ -113,11 +113,11 @@ const matchesTarget = (opts: {
   const { targets, binding, instance } = opts;
   const className: string | undefined = instance?.constructor?.name;
 
-  return targets.some((target) =>
-    typeof target === 'string'
+  return targets.some((target) => {
+    return typeof target === 'string'
       ? target === binding.key || target === className
-      : instance?.constructor === target,
-  );
+      : instance?.constructor === target;
+  });
 };
 
 const fail = (message: string): never => {
@@ -162,9 +162,11 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     mounted.set(signature, owners);
   };
 
-  for (const binding of application.findByTag<AbstractRestController>({
+  const controllerBindings = application.findByTag<AbstractRestController>({
     tag: BindingNamespaces.CONTROLLER,
-  })) {
+  });
+
+  for (const binding of controllerBindings) {
     const target = binding.getBindingMeta({ type: BindingValueTypes.CLASS });
     const metadata = target
       ? MetadataRegistry.getInstance().controllers.rest.metadata({ target })
@@ -186,7 +188,9 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
 
     // Hono's `routes` has one entry PER HANDLER (a validator, an authenticate and the handler of one route are three
     // entries with the same method and path), so an entry is not a declaration: a controller counts once per signature.
-    for (const route of instance?.getRouter().routes ?? []) {
+    const routerRoutes = instance?.getRouter().routes ?? [];
+
+    for (const route of routerRoutes) {
       if (route.method === NON_ROUTE_METHOD) {
         continue;
       }
@@ -198,9 +202,12 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     // metadata entry per declaration, so those are counted there.
     const declared = new Map<string, number>();
 
-    for (const route of MetadataRegistry.getInstance()
-      .controllers.rest.routes({ target: target.prototype })
-      ?.values() ?? []) {
+    const decoratedRoutes =
+      MetadataRegistry.getInstance()
+        .controllers.rest.routes({ target: target.prototype })
+        ?.values() ?? [];
+
+    for (const route of decoratedRoutes) {
       const signature = `${String(route.method).toUpperCase()} ${normalizePath(`${metadata.path}/${route.path}`)}`;
       declared.set(signature, (declared.get(signature) ?? 0) + 1);
     }
@@ -210,23 +217,26 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     }
   }
 
-  const duplicates = [...mounted.entries()].filter(
-    ([, owners]) =>
-      owners.size > 1 || [...owners.values()].some((declarations) => declarations > 1),
-  );
+  const duplicates = [...mounted.entries()].filter(([, owners]) => {
+    return (
+      owners.size > 1 ||
+      [...owners.values()].some((declarations) => {
+        return declarations > 1;
+      })
+    );
+  });
 
   if (duplicates.length === 0) {
     return;
   }
 
-  const lines = duplicates.map(
-    ([signature, owners]) =>
-      `${signature} | controllers: ${[...owners]
-        .map(([key, declarations]) =>
-          declarations > 1 ? `${key} (declared ${declarations} times)` : key,
-        )
-        .join(', ')}`,
-  );
+  const lines = duplicates.map(([signature, owners]) => {
+    return `${signature} | controllers: ${[...owners]
+      .map(([key, declarations]) => {
+        return declarations > 1 ? `${key} (declared ${declarations} times)` : key;
+      })
+      .join(', ')}`;
+  });
   fail(
     `${duplicates.length} route(s) are mounted more than once, and only the first one answers | ${lines.join(' ; ')} | This is the helper's own check (IGNIS boot does not detect it); pass { routes: false } to turn it off`,
   );
@@ -395,13 +405,18 @@ export class ApplicationBootAssertion {
       patchProperty({
         object: target,
         name: 'getBootSequence',
-        value: () =>
-          originalGetBootSequence.call(target).filter((step) => !skippedSteps.has(step.name)),
+        value: () => {
+          return originalGetBootSequence.call(target).filter((step) => {
+            return !skippedSteps.has(step.name);
+          });
+        },
       }),
     );
 
     if (target['registerDynamicBindings'] !== wrappedRegister) {
-      patches.forEach((patch) => patch.restore());
+      patches.forEach((patch) => {
+        return patch.restore();
+      });
       fail(
         `The wrap of 'registerDynamicBindings' did not take effect | Refusing to boot against real infrastructure`,
       );
@@ -432,7 +447,9 @@ export class ApplicationBootAssertion {
         ServerBootSteps.REGISTER_DATA_SOURCES,
         ServerBootSteps.REGISTER_COMPONENTS,
         ServerBootSteps.REGISTER_CONTRIBUTED_DATA_SOURCES,
-      ].some((step) => !skippedSteps.has(step));
+      ].some((step) => {
+        return !skippedSteps.has(step);
+      });
 
       if (sweepsExpected && sweepsSeen === 0) {
         fail(
@@ -476,7 +493,9 @@ export class ApplicationBootAssertion {
 
       throw error;
     } finally {
-      for (const patch of patches.reverse()) {
+      const reversedPatches = patches.reverse();
+
+      for (const patch of reversedPatches) {
         patch.restore();
       }
 

@@ -14,12 +14,22 @@ const spoolDir = () => {
 };
 
 afterEach(() => {
-  for (const directory of directories.splice(0)) {
+  const drainedDirectories = directories.splice(0);
+
+  for (const directory of drainedDirectories) {
     rmSync(directory, { recursive: true, force: true });
   }
 });
 
-const contextOf = (formData: FormData) => ({ req: { formData: async () => formData } });
+const contextOf = (formData: FormData) => {
+  return {
+    req: {
+      formData: async () => {
+        return formData;
+      },
+    },
+  };
+};
 
 const filesOf = (count: number): FormData => {
   const formData = new FormData();
@@ -110,14 +120,20 @@ describe('RequestUtility.parseMultipartBody - a failure part-way removes what it
     // FormData copies a File on append, so the failing part is handed over through a form-data look-alike.
     const broken = new File(['x'], 'broken.txt');
     Object.defineProperty(broken, 'arrayBuffer', {
-      value: () => Promise.reject(new Error('read failed')),
+      value: () => {
+        return Promise.reject(new Error('read failed'));
+      },
     });
     const parts: Array<[string, File]> = [
       ['files', new File(['one'], 'a.txt')],
       ['files', new File(['two'], 'b.txt')],
       ['files', broken],
     ];
-    const formData = { entries: () => parts[Symbol.iterator]() } as unknown as FormData;
+    const formData = {
+      entries: () => {
+        return parts[Symbol.iterator]();
+      },
+    } as unknown as FormData;
 
     let message = '';
 
@@ -139,14 +155,20 @@ describe('RequestUtility.parseMultipartBody - a failure part-way removes what it
     const uploadDir = spoolDir();
     const broken = new File(['x'], 'broken.txt');
     Object.defineProperty(broken, 'arrayBuffer', {
-      value: () => Promise.reject(new Error('read failed')),
+      value: () => {
+        return Promise.reject(new Error('read failed'));
+      },
     });
     const parts: Array<[string, File]> = [
       ['files', new File(['one'], 'a.txt')],
       ['files', new File(['two'], 'b.txt')],
       ['files', broken],
     ];
-    const formData = { entries: () => parts[Symbol.iterator]() } as unknown as FormData;
+    const formData = {
+      entries: () => {
+        return parts[Symbol.iterator]();
+      },
+    } as unknown as FormData;
     const original = fs.rmSync;
     let calls = 0;
 
@@ -184,7 +206,11 @@ describe('RequestUtility.parseMultipartBody - a failure part-way removes what it
       ['files', new File(['one'], 'a.txt')],
       ['files', new File(['two'], 'b.txt')],
     ];
-    const formData = { entries: () => parts[Symbol.iterator]() } as unknown as FormData;
+    const formData = {
+      entries: () => {
+        return parts[Symbol.iterator]();
+      },
+    } as unknown as FormData;
     const original = fs.writeFileSync;
     let calls = 0;
 

@@ -34,7 +34,9 @@ export class ImportNames {
     const { typescript, sourceFile, name, modules, typeModules = [] } = opts;
     const identifiers = NamespaceFunctions.collectIdentifiers({ typescript, sourceFile });
 
-    for (const { parent } of identifiers.get(name) ?? []) {
+    const nameIdentifiers = identifiers.get(name) ?? [];
+
+    for (const { parent } of nameIdentifiers) {
       if (
         !typescript.isImportSpecifier(parent) ||
         (parent.propertyName ?? parent.name).text !== name
@@ -47,27 +49,27 @@ export class ImportNames {
         typeModules.includes(
           NamespaceFunctions.moduleOf({ declaration: parent.parent.parent.parent }),
         );
-      const isHidden = identifiers
-        .get(parent.name.text)
-        ?.some(
-          (identifier) =>
-            identifier.parent !== parent &&
-            NamespaceFunctions.isDeclarationName({ typescript, identifier }),
+      const isHidden = identifiers.get(parent.name.text)?.some((identifier) => {
+        return (
+          identifier.parent !== parent &&
+          NamespaceFunctions.isDeclarationName({ typescript, identifier })
         );
+      });
 
       if (isServing && !isHidden) {
         return { local: parent.name.text, isImported: true };
       }
     }
 
-    const isTaken = (nameOpts: { local: string }) =>
-      identifiers
-        .get(nameOpts.local)
-        ?.some(
-          (identifier) =>
-            NamespaceFunctions.isDeclarationName({ typescript, identifier }) ||
-            NamespaceFunctions.isReference({ typescript, identifier }),
+    const isTaken = (nameOpts: { local: string }) => {
+      return identifiers.get(nameOpts.local)?.some((identifier) => {
+        return (
+          NamespaceFunctions.isDeclarationName({ typescript, identifier }) ||
+          NamespaceFunctions.isReference({ typescript, identifier })
         );
+      });
+    };
+
     let local = name;
 
     while (isTaken({ local })) {

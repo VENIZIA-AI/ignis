@@ -1,4 +1,4 @@
-import type { TRouteContext } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
 import {
   ContentDispositionTypes,
   RequestUtility,
@@ -63,12 +63,17 @@ export class StaticAssetServe {
     const ifNoneMatch = ctx.req.header(HTTP.Headers.IF_NONE_MATCH);
 
     if (ifNoneMatch !== undefined) {
-      const wanted = ifNoneMatch.split(',').map((tag) => tag.trim());
-      const stripWeak = (tag: string) => tag.replace(/^W\//, '');
+      const wanted = ifNoneMatch.split(',').map((tag) => {
+        return tag.trim();
+      });
 
-      return wanted.some(
-        (tag) => tag === '*' || (!!quotedEtag && stripWeak(tag) === stripWeak(quotedEtag)),
-      );
+      const stripWeak = (tag: string) => {
+        return tag.replace(/^W\//, '');
+      };
+
+      return wanted.some((tag) => {
+        return tag === '*' || (!!quotedEtag && stripWeak(tag) === stripWeak(quotedEtag));
+      });
     }
 
     const ifModifiedSince = ctx.req.header(HTTP.Headers.IF_MODIFIED_SINCE);
@@ -198,18 +203,24 @@ const streamRoute = (opts: {
     | typeof StaticAssetRouteKeys.DOWNLOAD_OBJECT_BY_NAME;
   segment: string;
   attach: boolean;
-}): IStaticAssetRoute => ({
-  key: opts.key,
-  feature: StaticAssetFeatures.OBJECT,
-  build: (env) => ({
-    config: StaticAssetDefinition.stream({
-      method: HTTP.Methods.GET,
-      path: `/${opts.segment}/${StaticAssetPaths.object({ env })}`,
-      params: StaticAssetPaths.objectParams(),
-    }),
-    handler: (ctx) => serve({ ctx, env, attach: opts.attach }),
-  }),
-});
+}): IStaticAssetRoute => {
+  return {
+    key: opts.key,
+    feature: StaticAssetFeatures.OBJECT,
+    build: (env) => {
+      return {
+        config: StaticAssetDefinition.stream({
+          method: HTTP.Methods.GET,
+          path: `/${opts.segment}/${StaticAssetPaths.object({ env })}`,
+          params: StaticAssetPaths.objectParams(),
+        }),
+        handler: (ctx) => {
+          return serve({ ctx, env, attach: opts.attach });
+        },
+      };
+    },
+  };
+};
 
 export const serveRoutes: IStaticAssetRoute[] = [
   streamRoute({ key: StaticAssetRouteKeys.GET_OBJECT_BY_NAME, segment: 'objects', attach: false }),

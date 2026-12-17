@@ -1,11 +1,11 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, varchar } from 'drizzle-orm/pg-core';
 
 import { CrudRoutes, CrudControllerFactory } from '@venizia/ignis-kernel';
-import { controller, model, repository } from '@/base/metadata';
+import { controller, model, repository } from '@/metadata';
 import { SchemaTypes } from '@venizia/ignis-kernel';
 import {
   BasePostgresDataSource,
@@ -57,7 +57,11 @@ class CrudFactoryDocumentRepository extends DefaultCRUDRepository<
 > {}
 
 const mountedRoutes = (opts: { router: { routes: Array<{ method: string; path: string }> } }) => {
-  return new Set(opts.router.routes.map((route) => `${route.method} ${route.path}`));
+  return new Set(
+    opts.router.routes.map((route) => {
+      return `${route.method} ${route.path}`;
+    }),
+  );
 };
 
 describe('CrudControllerFactory.build - generated routes', () => {
@@ -96,7 +100,9 @@ describe('CrudControllerFactory.build - generated routes', () => {
       ]),
     );
 
-    const paths = restController.getRouter().routes.map((route) => route.path);
+    const paths = restController.getRouter().routes.map((route) => {
+      return route.path;
+    });
     expect(paths.indexOf('/count')).toBeLessThan(paths.indexOf('/:id'));
     expect(paths.indexOf('/find-one')).toBeLessThan(paths.indexOf('/:id'));
   });
@@ -352,7 +358,9 @@ describe('CrudControllerFactory.build - bulk where in the query or the body', ()
     return { router: restController.getRouter(), calls };
   };
 
-  const ids = Array.from({ length: 2000 }, (_, index) => index + 1);
+  const ids = Array.from({ length: 2000 }, (_, index) => {
+    return index + 1;
+  });
   const where = { id: { inq: ids } };
   const json = { 'content-type': 'application/json' };
   const whereQuery = `?where=${encodeURIComponent(JSON.stringify({ id: 1 }))}`;

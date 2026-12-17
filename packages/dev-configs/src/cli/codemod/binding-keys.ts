@@ -215,32 +215,46 @@ export class BindingKeysCodemod {
     entry: IKeyClaims;
   }): string | undefined {
     const { typescript: ts, checker, entry } = opts;
-    const named = entry.claims.filter((claim) => claim.text !== undefined);
-    const texts = new Set(named.map((claim) => claim.text));
+    const named = entry.claims.filter((claim) => {
+      return claim.text !== undefined;
+    });
+    const texts = new Set(
+      named.map((claim) => {
+        return claim.text;
+      }),
+    );
 
     if (texts.size !== 1) {
       return undefined;
     }
 
     // An exported declaration has a local symbol and an export symbol; an import resolves to the export one.
-    const dealias = (symbol: import('typescript').Symbol | undefined) =>
-      symbol === undefined
+    const dealias = (symbol: import('typescript').Symbol | undefined) => {
+      return symbol === undefined
         ? undefined
         : checker.getExportSymbolOfSymbol(
             symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
           );
+    };
+
     const flags =
       ts.SymbolFlags.Type | ts.SymbolFlags.Value | ts.SymbolFlags.Namespace | ts.SymbolFlags.Alias;
     const inScope = checker.getSymbolsInScope(entry.declaration, flags);
 
     for (const { name } of named[0].names) {
-      const here = dealias(inScope.find((candidate) => candidate.name === name));
+      const here = dealias(
+        inScope.find((candidate) => {
+          return candidate.name === name;
+        }),
+      );
 
       if (
         here === undefined ||
-        named.some((claim) =>
-          claim.names.some((other) => other.name === name && dealias(other.symbol) !== here),
-        )
+        named.some((claim) => {
+          return claim.names.some((other) => {
+            return other.name === name && dealias(other.symbol) !== here;
+          });
+        })
       ) {
         return undefined;
       }
@@ -274,7 +288,9 @@ export class BindingKeysCodemod {
       fileName,
       importFrom,
       program,
-      readFile = (path: string) => ts.sys.readFile(path),
+      readFile = (path: string) => {
+        return ts.sys.readFile(path);
+      },
       claims = new Map<string, IKeyClaims>(),
     } = opts;
     const language = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
@@ -289,9 +305,16 @@ export class BindingKeysCodemod {
     const unnamed: number[] = [];
     const handled = new Set<import('typescript').Node>();
     let rewritten = 0;
-    const lineOf = (node: import('typescript').Node): number =>
-      file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-    const isEditable = opts.isEditable ?? ((name: string) => name === file.fileName);
+
+    const lineOf = (node: import('typescript').Node): number => {
+      return file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    };
+
+    const isEditable =
+      opts.isEditable ??
+      ((name: string) => {
+        return name === file.fileName;
+      });
 
     const propertyOf = (
       node: import('typescript').ObjectLiteralExpression,
@@ -320,33 +343,40 @@ export class BindingKeysCodemod {
 
       return (
         propertyOf(node, 'key') !== undefined &&
-        node.properties.every(
-          (property) =>
+        node.properties.every((property) => {
+          return (
             ts.isPropertyAssignment(property) &&
             (ts.isIdentifier(property.name) || ts.isStringLiteral(property.name)) &&
-            OPTION_NAMES.has(property.name.text),
-        )
+            OPTION_NAMES.has(property.name.text)
+          );
+        })
       );
     };
 
     const isBuilderCall = (
       node: import('typescript').Node,
-    ): node is import('typescript').CallExpression =>
-      ts.isCallExpression(node) &&
-      ts.isPropertyAccessExpression(node.expression) &&
-      ts.isIdentifier(node.expression.expression) &&
-      node.expression.expression.text === builder &&
-      node.expression.name.text === 'build';
+    ): node is import('typescript').CallExpression => {
+      return (
+        ts.isCallExpression(node) &&
+        ts.isPropertyAccessExpression(node.expression) &&
+        ts.isIdentifier(node.expression.expression) &&
+        node.expression.expression.text === builder &&
+        node.expression.name.text === 'build'
+      );
+    };
 
-    const isSymbolExpression = (node: import('typescript').Expression): boolean =>
-      (ts.isCallExpression(node) &&
-        ((ts.isIdentifier(node.expression) && node.expression.text === 'Symbol') ||
-          (ts.isPropertyAccessExpression(node.expression) &&
-            ts.isIdentifier(node.expression.expression) &&
-            node.expression.expression.text === 'Symbol'))) ||
-      (ts.isPropertyAccessExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        node.expression.text === 'Symbol');
+    const isSymbolExpression = (node: import('typescript').Expression): boolean => {
+      return (
+        (ts.isCallExpression(node) &&
+          ((ts.isIdentifier(node.expression) && node.expression.text === 'Symbol') ||
+            (ts.isPropertyAccessExpression(node.expression) &&
+              ts.isIdentifier(node.expression.expression) &&
+              node.expression.expression.text === 'Symbol'))) ||
+        (ts.isPropertyAccessExpression(node) &&
+          ts.isIdentifier(node.expression) &&
+          node.expression.text === 'Symbol')
+      );
+    };
 
     /**
      * The `{ namespace, key }` text of a template written as `${namespace}.Name` or `${namespace}.${name}` (the two
@@ -379,12 +409,15 @@ export class BindingKeysCodemod {
     };
 
     /** An object literal under `as const`: its properties are readonly, as a `readonly` class property is. */
-    const isConstObject = (node: import('typescript').Node): boolean =>
-      ts.isObjectLiteralExpression(node) &&
-      ts.isAsExpression(node.parent) &&
-      ts.isTypeReferenceNode(node.parent.type) &&
-      ts.isIdentifier(node.parent.type.typeName) &&
-      node.parent.type.typeName.text === 'const';
+    const isConstObject = (node: import('typescript').Node): boolean => {
+      return (
+        ts.isObjectLiteralExpression(node) &&
+        ts.isAsExpression(node.parent) &&
+        ts.isTypeReferenceNode(node.parent.type) &&
+        ts.isIdentifier(node.parent.type.typeName) &&
+        node.parent.type.typeName.text === 'const'
+      );
+    };
 
     /** `Foo.name`, `this.constructor.name`: the `name` that TypeScript's own lib declares, so there is no constant of yours to build. Another lib string (`err.message`, `location.href`) is not a key. */
     const isLibString = (value: import('typescript').Expression): boolean => {
@@ -484,8 +517,10 @@ export class BindingKeysCodemod {
         ts.SymbolFlags.Namespace |
         ts.SymbolFlags.Alias;
       const inScope = checker?.getSymbolsInScope(type, flags) ?? [];
-      const head = (name: import('typescript').EntityName): string =>
-        ts.isIdentifier(name) ? name.text : head(name.left);
+
+      const head = (name: import('typescript').EntityName): string => {
+        return ts.isIdentifier(name) ? name.text : head(name.left);
+      };
 
       const search = (node: import('typescript').Node): void => {
         // `import('../mailer').Mailer` names a path that means something only from the file that wrote it.
@@ -504,7 +539,9 @@ export class BindingKeysCodemod {
 
           found.set(
             text,
-            inScope.find((candidate) => candidate.name === text),
+            inScope.find((candidate) => {
+              return candidate.name === text;
+            }),
           );
         }
 
@@ -513,7 +550,9 @@ export class BindingKeysCodemod {
 
       search(type);
 
-      return [...found].map(([name, symbol]) => ({ name, symbol }));
+      return [...found].map(([name, symbol]) => {
+        return { name, symbol };
+      });
     };
 
     /**
@@ -547,12 +586,13 @@ export class BindingKeysCodemod {
       } else if (
         ts.isObjectLiteralExpression(value) &&
         propertyOf(value, 'key') !== undefined &&
-        value.properties.every(
-          (item) =>
+        value.properties.every((item) => {
+          return (
             ts.isPropertyAssignment(item) &&
             ts.isIdentifier(item.name) &&
-            (item.name.text === 'key' || item.name.text === 'namespace'),
-        )
+            (item.name.text === 'key' || item.name.text === 'namespace')
+          );
+        })
       ) {
         edits.push({
           start: value.getStart(file),
@@ -649,8 +689,9 @@ export class BindingKeysCodemod {
     /** The declaration the checker resolves a call to, or `undefined` when it cannot (an unresolved receiver). */
     const declarationOf = (
       node: import('typescript').CallExpression,
-    ): import('typescript').Declaration | undefined =>
-      checker?.getResolvedSignature(node)?.declaration;
+    ): import('typescript').Declaration | undefined => {
+      return checker?.getResolvedSignature(node)?.declaration;
+    };
 
     const packageNames = new Map<string, string | undefined>();
 
@@ -754,11 +795,16 @@ export class BindingKeysCodemod {
         }
       }
 
-      const search = (node: import('typescript').Node): boolean =>
-        (ts.isTypeReferenceNode(node) &&
-          ts.isIdentifier(node.typeName) &&
-          scoped.has(node.typeName.text)) ||
-        ts.forEachChild(node, (child) => (search(child) ? true : undefined)) === true;
+      const search = (node: import('typescript').Node): boolean => {
+        return (
+          (ts.isTypeReferenceNode(node) &&
+            ts.isIdentifier(node.typeName) &&
+            scoped.has(node.typeName.text)) ||
+          ts.forEachChild(node, (child) => {
+            return search(child) ? true : undefined;
+          }) === true
+        );
+      };
 
       return search(type);
     };
@@ -769,9 +815,86 @@ export class BindingKeysCodemod {
         return type.getText(file);
       }
 
-      const kept = type.types.filter((member) => member.kind !== ts.SyntaxKind.UndefinedKeyword);
+      const kept = type.types.filter((member) => {
+        return member.kind !== ts.SyntaxKind.UndefinedKeyword;
+      });
 
-      return kept.map((member) => member.getText(file)).join(' | ');
+      return kept
+        .map((member) => {
+          return member.getText(file);
+        })
+        .join(' | ');
+    };
+
+    /** `@inject({ key }) service: Mailer` and `container.get({ key })`: the key is rewritten with the type the code already claims. */
+    const rewriteClaimedKey = (args: {
+      node: import('typescript').CallExpression;
+      first: import('typescript').ObjectLiteralExpression;
+      methodName: string | undefined;
+    }): void => {
+      const { node, first, methodName } = args;
+
+      // `@inject({ key }) service: Mailer`: the type the parameter or property already claims is the key's type.
+      const decorated =
+        methodName === undefined &&
+        ts.isDecorator(node.parent) &&
+        (ts.isParameter(node.parent.parent) || ts.isPropertyDeclaration(node.parent.parent))
+          ? node.parent.parent.type
+          : undefined;
+      const callArgument =
+        methodName !== undefined && node.typeArguments?.length === 1
+          ? node.typeArguments[0]
+          : undefined;
+      const claimed = callArgument ?? decorated;
+
+      // A type that names a type parameter of the enclosing code cannot go into `build<T>`: the check on the type
+      // argument is made while it is still unresolved.
+      if (claimed !== undefined && mentionsScopedTypeParameter(claimed, node)) {
+        manual.push({
+          line: lineOf(node),
+          reason:
+            'a key whose type names a type parameter of the enclosing code: a generic key factory builds BindingKeys.build<unknown> and returns it typed as TBindingKey<T>',
+        });
+      } else {
+        const isKeyBuilt = (() => {
+          const value = propertyOf(first, 'key')?.initializer;
+
+          return value !== undefined && isBuilderCall(value) && value.typeArguments !== undefined;
+        })();
+
+        if (!isKeyBuilt) {
+          const typeText =
+            callArgument !== undefined
+              ? callArgument.getText(file)
+              : decorated === undefined
+                ? undefined
+                : liftedTypeText(decorated);
+          const done = rewriteKey(first, typeText, callArgument ?? decorated);
+
+          // The type argument moved into `build<T>`; the call no longer needs it. Comments inside it stay.
+          if (done && callArgument !== undefined) {
+            const open = node.expression.getEnd();
+            const close = source.indexOf('(', callArgument.getEnd());
+            const comments = source.slice(open, close).match(/\/\*[\s\S]*?\*\/|\/\/[^\n]*\n?/g);
+
+            edits.push({ start: open, end: close, text: comments ? comments.join(' ') : '' });
+          }
+        }
+      }
+    };
+
+    const rewriteListedKeys = (first: import('typescript').ObjectLiteralExpression): void => {
+      const list = propertyOf(first, 'bindings')?.initializer;
+
+      if (list === undefined || !ts.isArrayLiteralExpression(list)) {
+        return;
+      }
+
+      for (const element of list.elements) {
+        if (isKeyOptions(element)) {
+          rewriteKey(element, undefined);
+        }
+      }
     };
 
     const visit = (node: import('typescript').Node): void => {
@@ -823,67 +946,9 @@ export class BindingKeysCodemod {
           }
 
           if (isContainer && isGets && ts.isObjectLiteralExpression(first)) {
-            const list = propertyOf(first, 'bindings')?.initializer;
-
-            if (list !== undefined && ts.isArrayLiteralExpression(list)) {
-              for (const element of list.elements) {
-                if (isKeyOptions(element)) {
-                  rewriteKey(element, undefined);
-                }
-              }
-            }
+            rewriteListedKeys(first);
           } else if (isContainer && isKeyOptions(first)) {
-            // `@inject({ key }) service: Mailer`: the type the parameter or property already claims is the key's type.
-            const decorated =
-              methodName === undefined &&
-              ts.isDecorator(node.parent) &&
-              (ts.isParameter(node.parent.parent) || ts.isPropertyDeclaration(node.parent.parent))
-                ? node.parent.parent.type
-                : undefined;
-            const callArgument =
-              methodName !== undefined && node.typeArguments?.length === 1
-                ? node.typeArguments[0]
-                : undefined;
-            const claimed = callArgument ?? decorated;
-
-            // A type that names a type parameter of the enclosing code cannot go into `build<T>`: the check on the type
-            // argument is made while it is still unresolved.
-            if (claimed !== undefined && mentionsScopedTypeParameter(claimed, node)) {
-              manual.push({
-                line: lineOf(node),
-                reason:
-                  'a key whose type names a type parameter of the enclosing code: a generic key factory builds BindingKeys.build<unknown> and returns it typed as TBindingKey<T>',
-              });
-            } else {
-              const isKeyBuilt = (() => {
-                const value = propertyOf(first, 'key')?.initializer;
-
-                return (
-                  value !== undefined && isBuilderCall(value) && value.typeArguments !== undefined
-                );
-              })();
-
-              if (!isKeyBuilt) {
-                const typeText =
-                  callArgument !== undefined
-                    ? callArgument.getText(file)
-                    : decorated === undefined
-                      ? undefined
-                      : liftedTypeText(decorated);
-                const done = rewriteKey(first, typeText, callArgument ?? decorated);
-
-                // The type argument moved into `build<T>`; the call no longer needs it. Comments inside it stay.
-                if (done && callArgument !== undefined) {
-                  const open = node.expression.getEnd();
-                  const close = source.indexOf('(', callArgument.getEnd());
-                  const comments = source
-                    .slice(open, close)
-                    .match(/\/\*[\s\S]*?\*\/|\/\/[^\n]*\n?/g);
-
-                  edits.push({ start: open, end: close, text: comments ? comments.join(' ') : '' });
-                }
-              }
-            }
+            rewriteClaimedKey({ node, first, methodName });
           }
         }
       }
@@ -963,9 +1028,9 @@ export class BindingKeysCodemod {
 
         edits.push({ start: last.getEnd(), end: last.getEnd(), text: `, ${BUILDER}` });
       } else {
-        const lastImport = [...file.statements]
-          .reverse()
-          .find((statement) => ts.isImportDeclaration(statement));
+        const lastImport = [...file.statements].reverse().find((statement) => {
+          return ts.isImportDeclaration(statement);
+        });
         const position = lastImport === undefined ? 0 : lastImport.getEnd();
         const text = `${lastImport === undefined ? '' : '\n'}import { ${builder} } from '${module}';${lastImport === undefined ? '\n' : ''}`;
 
@@ -975,9 +1040,11 @@ export class BindingKeysCodemod {
 
     let output = source;
 
-    for (const edit of [...edits].sort(
-      (left, right) => right.start - left.start || right.end - left.end,
-    )) {
+    const sortedEdits = [...edits].sort((left, right) => {
+      return right.start - left.start || right.end - left.end;
+    });
+
+    for (const edit of sortedEdits) {
       output = `${output.slice(0, edit.start)}${edit.text}${output.slice(edit.end)}`;
     }
 
@@ -1003,11 +1070,19 @@ export class BindingKeysCommand {
     withProjectFiles?: boolean;
   }): import('typescript').Program {
     const { typescript: ts, root, files, contents, withProjectFiles = false } = opts;
-    const configPath = ts.findConfigFile(root, (path) => ts.sys.fileExists(path), 'tsconfig.json');
+    const configPath = ts.findConfigFile(
+      root,
+      (path) => {
+        return ts.sys.fileExists(path);
+      },
+      'tsconfig.json',
+    );
     const read =
       configPath === undefined
         ? undefined
-        : ts.readConfigFile(configPath, (path) => ts.sys.readFile(path));
+        : ts.readConfigFile(configPath, (path) => {
+            return ts.sys.readFile(path);
+          });
     const parsed =
       configPath === undefined || read === undefined || read.error !== undefined
         ? undefined
@@ -1029,10 +1104,22 @@ export class BindingKeysCommand {
 
     const host = ts.createCompilerHost(options);
     const readFile = host.readFile.bind(host);
+
     // TypeScript asks with forward slashes, on Windows too.
-    const forward = (path: string) => path.replaceAll('\\', '/');
-    const replaced = new Map([...(contents ?? [])].map(([path, text]) => [forward(path), text]));
-    host.readFile = (fileName) => replaced.get(forward(fileName)) ?? readFile(fileName);
+    const forward = (path: string) => {
+      return path.replaceAll('\\', '/');
+    };
+
+    const replaced = new Map(
+      [...(contents ?? [])].map(([path, text]) => {
+        return [forward(path), text];
+      }),
+    );
+
+    host.readFile = (fileName) => {
+      return replaced.get(forward(fileName)) ?? readFile(fileName);
+    };
+
     const rootNames = withProjectFiles
       ? [...new Set([...files, ...(parsed?.fileNames ?? [])].map(forward))]
       : files;
@@ -1068,7 +1155,9 @@ export class BindingKeysCommand {
       }
     }
 
-    const unknown = flags.filter((flag) => !BindingKeysFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !BindingKeysFlags.isValid(flag);
+    });
 
     if (hasImportFlag && (importFrom === undefined || importFrom.startsWith('-'))) {
       CliOutput.error(`devz codemod: ${BindingKeysFlags.IMPORT_FROM} needs a module\n${USAGE}`);
@@ -1078,7 +1167,11 @@ export class BindingKeysCommand {
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -1119,14 +1212,18 @@ export class BindingKeysCommand {
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let rewrittenCount = 0;
     let manualCount = 0;
     let unnamedCount = 0;
     let refusedCount = 0;
 
-    const collected = targets.map((target) => CodemodFiles.collect({ target }));
+    const collected = targets.map((target) => {
+      return CodemodFiles.collect({ target });
+    });
     const program = BindingKeysCommand.createProgram({
       typescript,
       root,
@@ -1134,14 +1231,23 @@ export class BindingKeysCommand {
     });
     const checker = program.getTypeChecker();
     const prefilter = /\b(?:get|gets|getBinding|bind|isBound|unbind|inject|provide|build)\b/;
-    const editable = new Set(collected.flat().map((file) => resolve(file)));
-    const isEditable = (fileName: string): boolean => editable.has(resolve(fileName));
+    const editable = new Set(
+      collected.flat().map((file) => {
+        return resolve(file);
+      }),
+    );
+
+    const isEditable = (fileName: string): boolean => {
+      return editable.has(resolve(fileName));
+    };
 
     // First pass: every use site of a key held in a constant claims a type for the constant's declaration, which can be in
     // another file. The answer is one type per declaration, so the second pass edits each declaration once.
     const claims = new Map<string, IKeyClaims>();
 
-    for (const file of collected.flat()) {
+    const flattenedFiles = collected.flat();
+
+    for (const file of flattenedFiles) {
       const source = readFileSync(file, 'utf8');
       const sourceFile = program.getSourceFile(file);
 
@@ -1166,7 +1272,9 @@ export class BindingKeysCommand {
       declareFiles.add(entry.declaration.getSourceFile().fileName);
     }
 
-    for (const [index, target] of targets.entries()) {
+    const indexedTargets = targets.entries();
+
+    for (const [index, target] of indexedTargets) {
       const files = collected[index];
       const dirty = isWrite ? CodemodFiles.dirty({ target }) : undefined;
 

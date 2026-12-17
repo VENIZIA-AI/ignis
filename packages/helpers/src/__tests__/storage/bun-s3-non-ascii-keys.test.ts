@@ -23,11 +23,13 @@ interface IReceivedRequest {
   form?: Record<string, string>;
 }
 
-const sha256Hex = (opts: { data: string }): string =>
-  createHash('sha256').update(opts.data, 'utf8').digest('hex');
+const sha256Hex = (opts: { data: string }): string => {
+  return createHash('sha256').update(opts.data, 'utf8').digest('hex');
+};
 
-const hmac = (opts: { key: Buffer | string; data: string }): Buffer =>
-  createHmac('sha256', opts.key).update(opts.data, 'utf8').digest();
+const hmac = (opts: { key: Buffer | string; data: string }): Buffer => {
+  return createHmac('sha256', opts.key).update(opts.data, 'utf8').digest();
+};
 
 const deriveSigningKey = (opts: { dateStamp: string }): Buffer => {
   const dateKey = hmac({ key: `AWS4${CREDENTIALS.secretKey}`, data: opts.dateStamp });
@@ -38,18 +40,25 @@ const deriveSigningKey = (opts: { dateStamp: string }): Buffer => {
 };
 
 /** S3's canonical query: every pair re-encoded the RFC 3986 way, sorted by name. */
-const encodeRfc3986 = (opts: { value: string }): string =>
-  encodeURIComponent(opts.value).replace(
-    /[!'()*]/g,
-    (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`,
-  );
+const encodeRfc3986 = (opts: { value: string }): string => {
+  return encodeURIComponent(opts.value).replace(/[!'()*]/g, (char) => {
+    return `%${char.charCodeAt(0).toString(16).toUpperCase()}`;
+  });
+};
 
-const toCanonicalQuery = (opts: { params: Array<[string, string]> }): string =>
-  opts.params
-    .map(([name, value]) => [encodeRfc3986({ value: name }), encodeRfc3986({ value })])
-    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))
-    .map(([name, value]) => `${name}=${value}`)
+const toCanonicalQuery = (opts: { params: Array<[string, string]> }): string => {
+  return opts.params
+    .map(([name, value]) => {
+      return [encodeRfc3986({ value: name }), encodeRfc3986({ value })];
+    })
+    .sort(([left], [right]) => {
+      return left < right ? -1 : left > right ? 1 : 0;
+    })
+    .map(([name, value]) => {
+      return `${name}=${value}`;
+    })
     .join('&');
+};
 
 const toSignature = (opts: {
   method: string;
@@ -63,7 +72,9 @@ const toSignature = (opts: {
   const { method, path, query, headers, signedHeaders, payloadHash, amzDate } = opts;
   const dateStamp = amzDate.slice(0, 8);
   const canonicalHeaders = signedHeaders
-    .map((name) => `${name}:${(headers.get(name) ?? '').trim()}\n`)
+    .map((name) => {
+      return `${name}:${(headers.get(name) ?? '').trim()}\n`;
+    })
     .join('');
   const canonicalRequest = [
     method,
@@ -109,7 +120,9 @@ const isHeaderSignatureValid = (opts: { request: Request; url: URL }): boolean =
 /** Query-signed request: the signature and its header list travel in the URL. */
 const isQuerySignatureValid = (opts: { request: Request; url: URL }): boolean => {
   const { request, url } = opts;
-  const params = [...url.searchParams].filter(([name]) => name !== 'X-Amz-Signature');
+  const params = [...url.searchParams].filter(([name]) => {
+    return name !== 'X-Amz-Signature';
+  });
 
   const expected = toSignature({
     method: request.method,
@@ -137,10 +150,14 @@ const received: IReceivedRequest[] = [];
 let server: ReturnType<typeof Bun.serve>;
 let endpoint: string;
 
-const buildHelper = () => new BunS3Helper({ ...CREDENTIALS, endpoint: { default: endpoint } });
+const buildHelper = () => {
+  return new BunS3Helper({ ...CREDENTIALS, endpoint: { default: endpoint } });
+};
 
 /** The one received request a call produced, cleared so the next call starts empty. */
-const takeReceived = (): IReceivedRequest | undefined => received.splice(0).at(-1);
+const takeReceived = (): IReceivedRequest | undefined => {
+  return received.splice(0).at(-1);
+};
 
 beforeAll(() => {
   server = Bun.serve({
@@ -153,7 +170,9 @@ beforeAll(() => {
       if (isPost) {
         const formData = await request.formData();
 
-        for (const [name, value] of formData.entries()) {
+        const formEntries = formData.entries();
+
+        for (const [name, value] of formEntries) {
           if (typeof value === 'string') {
             form[name] = value;
           }

@@ -3,8 +3,8 @@ import { describe, expect, test } from 'bun:test';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Execution } from '@venizia/ignis-helpers/core';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { TRpcMiddleware } from '@/base/controllers/grpc/common/types';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import type { TRpcMiddleware } from '@/controllers/grpc/common/types';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -57,7 +57,9 @@ const call = async (middlewares: TRpcMiddleware[]) => {
 };
 
 const answering = (status: number): TRpcMiddleware => {
-  return () => new Response('from the middleware', { status });
+  return () => {
+    return new Response('from the middleware', { status });
+  };
 };
 
 const passing: TRpcMiddleware = async (_context, next) => {
@@ -153,11 +155,12 @@ describe('gRPC adapter - a middleware ends a call it does not pass on', () => {
 
   test('the headers of a Response a middleware answers are not sent', async () => {
     const result = await call([
-      () =>
-        new Response('no', {
+      () => {
+        return new Response('no', {
           status: HTTP.ResultCodes.RS_4.Unauthorized,
           headers: { 'www-authenticate': 'Bearer' },
-        }),
+        });
+      },
     ]);
 
     expect(result.status).toBe(401);

@@ -2,7 +2,7 @@
 type: Architecture
 title: Controller system
 description: How IGNIS controllers wrap OpenAPIHono routers and the three ways to declare routes on them.
-resource: packages/kernel/src/base/controllers
+resource: packages/kernel/src/controllers
 tags: [architecture, controllers, rest, hono, openapi]
 ---
 
@@ -37,10 +37,10 @@ application does unless `configs.transports` says otherwise. Do not model it as 
   `bindRoute` / `defineRoute` / `defineJSXRoute` implementations plus `measure()`.
 
 `AbstractRestController`, `BaseRestController`, `CrudControllerFactory` and the CRUD tiers all live in
-`@venizia/ignis-kernel`, under `packages/kernel/src/base/controllers`. gRPC is the one tier left in
-core, at `packages/core-server/src/base/controllers/grpc`, where a parallel `AbstractGrpcController` /
+`@venizia/ignis-kernel`, under `packages/kernel/src/controllers`. gRPC is the one tier left in
+core, at `packages/core-server/src/controllers/grpc`, where a parallel `AbstractGrpcController` /
 `BaseGrpcController` pair sits: its peers are loaded through `node:module`, so it can never
-be browser-pure. `packages/core-server/src/base/controllers/index.ts` re-exports the kernel
+be browser-pure. `packages/core-server/src/controllers/index.ts` re-exports the kernel
 barrel, so `@/base/controllers` and the `@venizia/ignis` root entrypoint still resolve every moved
 symbol.
 

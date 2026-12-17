@@ -1,6 +1,6 @@
-import { type BaseApplication } from '@/base/applications';
+import { type BaseApplication } from '@/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { controller, inject } from '@/base/metadata';
+import { controller, inject } from '@/metadata';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { HealthCheckBindingKeys, type IHealthCheckOptions } from './common';
 import { HealthCheckController } from './controller';

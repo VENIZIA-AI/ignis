@@ -138,11 +138,13 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   test('a zone-less driver value reads back as UTC, not shifted by the host offset', () => {
     const read = withTimeZone({
       timeZone: 'Asia/Bangkok',
-      handler: () => ({
-        spaceSeparated: numberIdTable.createdAt.mapFromDriverValue('2026-08-02 10:00:00'),
-        isoWithoutZone: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00'),
-        explicitOffset: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00+07:00'),
-      }),
+      handler: () => {
+        return {
+          spaceSeparated: numberIdTable.createdAt.mapFromDriverValue('2026-08-02 10:00:00'),
+          isoWithoutZone: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00'),
+          explicitOffset: numberIdTable.createdAt.mapFromDriverValue('2026-08-02T10:00:00+07:00'),
+        };
+      },
     });
 
     expect(read.spaceSeparated).toBe('2026-08-02T10:00:00.000Z');
@@ -151,9 +153,9 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   });
 
   test('a value that is no timestamp at all still throws instead of reading back as NaN', () => {
-    expect(() => numberIdTable.createdAt.mapFromDriverValue('not-a-timestamp')).toThrowError(
-      /Invalid date string/,
-    );
+    expect(() => {
+      return numberIdTable.createdAt.mapFromDriverValue('not-a-timestamp');
+    }).toThrowError(/Invalid date string/);
   });
 
   test('the data-type enricher keeps falsy defaults - 0, empty string and false', () => {
@@ -186,8 +188,8 @@ describe('a sqliteTable round-trips through the SQLite model types', () => {
   });
 
   test('an unsupported id dataType throws NotSupported instead of emitting wrong DDL', () => {
-    expect(() =>
-      SqliteIdEnricher.generateColumnDefs({ id: { dataType: 'big-number' } } as never),
-    ).toThrowError(/not supported on SQLite/);
+    expect(() => {
+      return SqliteIdEnricher.generateColumnDefs({ id: { dataType: 'big-number' } } as never);
+    }).toThrowError(/not supported on SQLite/);
   });
 });

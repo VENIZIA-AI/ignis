@@ -1,4 +1,4 @@
-import type { IdType } from '@/base';
+import type { IdType } from '@venizia/ignis-kernel';
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core';
 
 /** Filter passed to loadFilteredPolicy: which principal's policies to load. */

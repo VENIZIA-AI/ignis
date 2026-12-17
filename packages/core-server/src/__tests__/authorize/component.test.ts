@@ -40,11 +40,13 @@ describe('AuthorizeComponent Lifecycle', () => {
     test('should store casbin normalizePayloadFn in per-enforcer options binding', () => {
       const container = new Container({ scope: 'component-test-fn' });
 
-      const normalizePayloadFn = ({ user, action, resource }: any) => ({
-        subject: `user_${user.userId}`,
-        resource,
-        action,
-      });
+      const normalizePayloadFn = ({ user, action, resource }: any) => {
+        return {
+          subject: `user_${user.userId}`,
+          resource,
+          action,
+        };
+      };
 
       const enforcerOptions = {
         model: '',

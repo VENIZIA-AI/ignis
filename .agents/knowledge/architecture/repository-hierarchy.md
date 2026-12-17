@@ -2,7 +2,7 @@
 type: Architecture
 title: Repository hierarchy
 description: The engine-neutral repository base and the per-connector chains built on it, plus how the DataSource gets injected.
-resource: packages/kernel/src/base/repositories
+resource: packages/kernel/src/repositories
 tags: [architecture, repositories, drizzle, connectors]
 ---
 
@@ -28,7 +28,7 @@ family, under connector-specific names**.
 ## The engine-neutral base
 
 `AbstractRepository<TDataObject, TPersistObject, TOptions extends IExtraOptions>` in
-`packages/kernel/src/base/repositories/core/abstract.ts` extends `BaseHelper` and implements
+`packages/kernel/src/repositories/core/abstract.ts` extends `BaseHelper` and implements
 `IPersistableRepository`. It holds only what every engine needs: lazy `_dataSource` and `_entity`
 resolution (the latter from `@repository` metadata on first access), `hiddenFields` and the
 default-filter where clause read off `@model` settings, and `_operationScope`, defaulting to
@@ -114,7 +114,7 @@ A read right after a write can hit a lagging replica. `find`/`findOne`/`findById
 `retry: IReadRetryOptions<TResult>` (`maxAttempts?`, `maxTotalMs?`, `signal?`, `backoff?`,
 `until?`) that re-reads until the predicate passes.
 
-Type design (`packages/kernel/src/base/repositories/common/types/`):
+Type design (`packages/kernel/src/repositories/common/types/`):
 
 - `retry` exists ONLY on the read-verb option aliases: `TFindOptions` (predicate sees `Array<R>`),
   `TFindRangeOptions` (`TDataWithRange<R>`), `TFindOneOptions` (`TNullable<R>`).
@@ -186,7 +186,7 @@ explicit `@inject` already claims that slot, so the common case needs no constru
 export class UserRepository extends DefaultRelationalRepository<typeof User.schema> {}
 ```
 
-`registerDataSourceInjection` in `packages/kernel/src/base/metadata/persistents/repository/injection.ts` does the work,
+`registerDataSourceInjection` in `packages/kernel/src/decorators/persistents/repository/injection.ts` does the work,
 and it is strict:
 
 - With no explicit `@inject` at index 0, the decorator writes the injection: `{ target, key }` for a

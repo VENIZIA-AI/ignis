@@ -92,14 +92,24 @@ export class NamespaceFunctionsCommand {
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
 
-    const unknown = flags.filter((flag) => !NamespaceFunctionsFlags.isValid(flag));
+    const unknown = flags.filter((flag) => {
+      return !NamespaceFunctionsFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -121,7 +131,11 @@ export class NamespaceFunctionsCommand {
 
     if (problems.length > 0) {
       CliOutput.error(
-        `devz codemod namespace-functions: the mapping table is broken:\n${problems.map((problem) => `  ${problem}`).join('\n')}`,
+        `devz codemod namespace-functions: the mapping table is broken:\n${problems
+          .map((problem) => {
+            return `  ${problem}`;
+          })
+          .join('\n')}`,
       );
 
       return 1;
@@ -148,9 +162,17 @@ export class NamespaceFunctionsCommand {
 
     // Identifiers only (the table is validated), so the names need no escaping.
     const nameText = new RegExp(
-      `\\b(?:${[...new Set(mappings.map((mapping) => (isReverse ? mapping.className : mapping.oldName)))].join('|')})\\b`,
+      `\\b(?:${[
+        ...new Set(
+          mappings.map((mapping) => {
+            return isReverse ? mapping.className : mapping.oldName;
+          }),
+        ),
+      ].join('|')})\\b`,
     );
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     let changedCount = 0;
     let callCount = 0;
     let reportCount = 0;

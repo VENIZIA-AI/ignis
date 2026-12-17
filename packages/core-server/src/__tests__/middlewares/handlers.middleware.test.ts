@@ -3,7 +3,7 @@ import {
   EmojiFaviconMiddleware,
   notFoundHandler,
   RequestSpyMiddleware,
-} from '@/base/middlewares';
+} from '@/middlewares';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { Logger } from '@venizia/ignis-helpers/winston';
@@ -11,8 +11,14 @@ import { Hono } from 'hono';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const logger = Logger.get('handlers-middleware-test');
-logger.error = () => undefined;
-logger.info = () => undefined;
+
+logger.error = () => {
+  return undefined;
+};
+
+logger.info = () => {
+  return undefined;
+};
 
 const readJson = async (response: Response): Promise<Record<string, any>> => {
   const result = await response.json();
@@ -44,7 +50,9 @@ describe('EmojiFaviconMiddleware.create', () => {
   test('/favicon.ico is served as an SVG carrying the configured icon', async () => {
     const application = new Hono();
     application.use(EmojiFaviconMiddleware.create({ icon: '🔥' }));
-    application.get('/favicon.ico', (context) => context.text('should not be reached'));
+    application.get('/favicon.ico', (context) => {
+      return context.text('should not be reached');
+    });
 
     const response = await application.request('/favicon.ico');
     expect(response.status).toBe(200);
@@ -56,7 +64,9 @@ describe('EmojiFaviconMiddleware.create', () => {
   test('every other path falls through to the next handler', async () => {
     const application = new Hono();
     application.use(EmojiFaviconMiddleware.create({ icon: '🔥' }));
-    application.get('/ping', (context) => context.text('pong'));
+    application.get('/ping', (context) => {
+      return context.text('pong');
+    });
 
     const response = await application.request('/ping');
     expect(response.status).toBe(200);

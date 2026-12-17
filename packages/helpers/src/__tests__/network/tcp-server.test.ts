@@ -89,7 +89,9 @@ const buildErrorRecorder = (opts: { scope: string; recorded: Array<ILoggedError>
     error: (...args: Array<unknown>) => {
       recorded.push({ scope, args });
     },
-    for: (nextScope: string) => buildErrorRecorder({ scope: nextScope, recorded }),
+    for: (nextScope: string) => {
+      return buildErrorRecorder({ scope: nextScope, recorded });
+    },
   };
 };
 
@@ -118,7 +120,11 @@ const waitForLoggedError = async (opts: {
 };
 
 afterEach(async () => {
-  await Promise.all(openSockets.splice(0).map((socket) => closeSocket({ socket })));
+  await Promise.all(
+    openSockets.splice(0).map((socket) => {
+      return closeSocket({ socket });
+    }),
+  );
 
   const servers = openServers.splice(0);
 

@@ -64,8 +64,12 @@ describe('runInTransaction runtime - postgres (PGlite)', () => {
     postgresDataSource.recorder.reset();
 
     const created = await postgresRepository.runInTransaction({
-      execute: ({ transaction }) =>
-        postgresRepository.create({ data: { name: 'owned-commit' }, options: { transaction } }),
+      execute: ({ transaction }) => {
+        return postgresRepository.create({
+          data: { name: 'owned-commit' },
+          options: { transaction },
+        });
+      },
     });
 
     expect(created.count).toBe(1);
@@ -103,7 +107,9 @@ describe('runInTransaction runtime - postgres (PGlite)', () => {
 
     await postgresRepository.runInTransaction({
       transactionOptions: { isolationLevel: IsolationLevels.SERIALIZABLE },
-      execute: async () => undefined,
+      execute: async () => {
+        return undefined;
+      },
     });
 
     expect(postgresDataSource.recorder.statements[0]).toBe(
@@ -130,9 +136,9 @@ describe('runInTransaction runtime - postgres (PGlite)', () => {
     const result2 = await countNamed({ name: 'execute-committed' });
     expect(result2).toBe(1);
     expect(
-      postgresDataSource.recorder.statements.filter((statement) =>
-        TransactionEndStatements.isValid(statement),
-      ),
+      postgresDataSource.recorder.statements.filter((statement) => {
+        return TransactionEndStatements.isValid(statement);
+      }),
     ).toEqual([TransactionEndStatements.COMMIT]);
   });
 
@@ -161,9 +167,9 @@ describe('runInTransaction runtime - postgres (PGlite)', () => {
     const result2 = await countNamed({ name: 'execute-rolled-back' });
     expect(result2).toBe(0);
     expect(
-      postgresDataSource.recorder.statements.filter((statement) =>
-        TransactionEndStatements.isValid(statement),
-      ),
+      postgresDataSource.recorder.statements.filter((statement) => {
+        return TransactionEndStatements.isValid(statement);
+      }),
     ).toEqual([TransactionEndStatements.ROLLBACK]);
   });
 
@@ -175,11 +181,12 @@ describe('runInTransaction runtime - postgres (PGlite)', () => {
     try {
       await postgresRepository.runInTransaction({
         transaction,
-        execute: ({ transaction: joined }) =>
-          postgresRepository.create({
+        execute: ({ transaction: joined }) => {
+          return postgresRepository.create({
             data: { name: 'joined-rollback' },
             options: { transaction: joined },
-          }),
+          });
+        },
       });
 
       expect(transaction.isActive).toBe(true);
@@ -197,7 +204,9 @@ describe('runInTransaction runtime - postgres (PGlite)', () => {
   test('joined: an ended handle throws before execute runs', async () => {
     const transaction = await postgresDataSource.beginTransaction();
     await transaction.commit();
-    const execute = mock(async () => 'never-called');
+    const execute = mock(async () => {
+      return 'never-called';
+    });
 
     const caught = await captureRejection({
       task: postgresRepository.runInTransaction({ transaction, execute }),
@@ -221,8 +230,12 @@ describe('runInTransaction runtime - sqlite (libsql :memory:)', () => {
     sqliteDataSource.recorder.reset();
 
     const created = await sqliteRepository.runInTransaction({
-      execute: ({ transaction }) =>
-        sqliteRepository.create({ data: { name: 'owned-commit' }, options: { transaction } }),
+      execute: ({ transaction }) => {
+        return sqliteRepository.create({
+          data: { name: 'owned-commit' },
+          options: { transaction },
+        });
+      },
     });
 
     expect(created.count).toBe(1);
@@ -260,7 +273,9 @@ describe('runInTransaction runtime - sqlite (libsql :memory:)', () => {
 
     await sqliteRepository.runInTransaction({
       transactionOptions: { beginMode: SqliteBeginModes.DEFERRED },
-      execute: async () => undefined,
+      execute: async () => {
+        return undefined;
+      },
     });
 
     expect(sqliteDataSource.recorder.statements[0]).toBe('BEGIN DEFERRED');
@@ -285,9 +300,9 @@ describe('runInTransaction runtime - sqlite (libsql :memory:)', () => {
     const result2 = await countNamed({ name: 'execute-committed' });
     expect(result2).toBe(1);
     expect(
-      sqliteDataSource.recorder.statements.filter((statement) =>
-        TransactionEndStatements.isValid(statement),
-      ),
+      sqliteDataSource.recorder.statements.filter((statement) => {
+        return TransactionEndStatements.isValid(statement);
+      }),
     ).toEqual([TransactionEndStatements.COMMIT]);
   });
 
@@ -316,9 +331,9 @@ describe('runInTransaction runtime - sqlite (libsql :memory:)', () => {
     const result2 = await countNamed({ name: 'execute-rolled-back' });
     expect(result2).toBe(0);
     expect(
-      sqliteDataSource.recorder.statements.filter((statement) =>
-        TransactionEndStatements.isValid(statement),
-      ),
+      sqliteDataSource.recorder.statements.filter((statement) => {
+        return TransactionEndStatements.isValid(statement);
+      }),
     ).toEqual([TransactionEndStatements.ROLLBACK]);
   });
 
@@ -330,11 +345,12 @@ describe('runInTransaction runtime - sqlite (libsql :memory:)', () => {
     try {
       await sqliteRepository.runInTransaction({
         transaction,
-        execute: ({ transaction: joined }) =>
-          sqliteRepository.create({
+        execute: ({ transaction: joined }) => {
+          return sqliteRepository.create({
             data: { name: 'joined-rollback' },
             options: { transaction: joined },
-          }),
+          });
+        },
       });
 
       expect(transaction.isActive).toBe(true);
@@ -352,7 +368,9 @@ describe('runInTransaction runtime - sqlite (libsql :memory:)', () => {
   test('joined: an ended handle throws before execute runs', async () => {
     const transaction = await sqliteDataSource.beginTransaction();
     await transaction.commit();
-    const execute = mock(async () => 'never-called');
+    const execute = mock(async () => {
+      return 'never-called';
+    });
 
     const caught = await captureRejection({
       task: sqliteRepository.runInTransaction({ transaction, execute }),

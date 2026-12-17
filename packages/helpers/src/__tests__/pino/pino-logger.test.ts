@@ -96,7 +96,9 @@ describe('pino level floor parity with npm ordering', () => {
     process.env[ENV_KEY] = savedLevel;
   });
 
-  const buildInstance = () => pino(PinoBackingLogger.buildOptions(), { write: () => {} } as never);
+  const buildInstance = () => {
+    return pino(PinoBackingLogger.buildOptions(), { write: () => {} } as never);
+  };
 
   test('default floor (no APP_ENV_LOGGER_LEVEL) admits every level incl. the custom emerg', () => {
     delete process.env[ENV_KEY];

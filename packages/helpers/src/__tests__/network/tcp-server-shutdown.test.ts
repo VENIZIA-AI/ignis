@@ -70,7 +70,9 @@ describe('NetworkTcpServer.shutdown', () => {
     const { server, port } = await startServer();
     await connectClient(port);
     await connectClient(port);
-    await waitFor(() => Object.keys(server.getClients()).length === 2);
+    await waitFor(() => {
+      return Object.keys(server.getClients()).length === 2;
+    });
 
     // A bare getServer().close() would never settle here; shutdown() must.
     await server.shutdown();
@@ -82,7 +84,9 @@ describe('NetworkTcpServer.shutdown', () => {
   test('the listener stops accepting - a new connection after shutdown is refused', async () => {
     const { server, port } = await startServer();
     await connectClient(port);
-    await waitFor(() => Object.keys(server.getClients()).length === 1);
+    await waitFor(() => {
+      return Object.keys(server.getClients()).length === 1;
+    });
 
     await server.shutdown();
 
@@ -102,7 +106,9 @@ describe('NetworkTcpServer.shutdown', () => {
   test('a connected client observes the close', async () => {
     const { server, port } = await startServer();
     const socket = await connectClient(port);
-    await waitFor(() => Object.keys(server.getClients()).length === 1);
+    await waitFor(() => {
+      return Object.keys(server.getClients()).length === 1;
+    });
 
     let isClosed = false;
     socket.on('close', () => {
@@ -110,7 +116,9 @@ describe('NetworkTcpServer.shutdown', () => {
     });
 
     await server.shutdown();
-    await waitFor(() => isClosed);
+    await waitFor(() => {
+      return isClosed;
+    });
 
     expect(isClosed).toBe(true);
   });
@@ -118,7 +126,9 @@ describe('NetworkTcpServer.shutdown', () => {
   test('shutdown is idempotent - a second call resolves without throwing', async () => {
     const { server, port } = await startServer();
     await connectClient(port);
-    await waitFor(() => Object.keys(server.getClients()).length === 1);
+    await waitFor(() => {
+      return Object.keys(server.getClients()).length === 1;
+    });
 
     await server.shutdown();
     await server.shutdown();
@@ -158,7 +168,9 @@ describe('NetworkTcpServer.shutdown', () => {
     const address = server.getServer()?.address();
     const port = typeof address === 'object' && address ? address.port : 0;
     await connectClient(port);
-    await waitFor(() => Object.keys(server.getClients()).length === 1);
+    await waitFor(() => {
+      return Object.keys(server.getClients()).length === 1;
+    });
 
     // Captured BEFORE shutdown: the registry empties first, so the socket's own 'close' handler can no longer find the client to clear its kick timer - only shutdown() can, and an armed timer keeps the event loop alive.
     const [client] = Object.values(server.getClients());
@@ -201,7 +213,9 @@ describe('NetworkTcpServer - a failed listen must not crash the process', () => 
     });
     openServers.push(server);
 
-    await waitFor(() => reported !== undefined);
+    await waitFor(() => {
+      return reported !== undefined;
+    });
 
     process.off('uncaughtException', onUncaught);
     blocker.close();

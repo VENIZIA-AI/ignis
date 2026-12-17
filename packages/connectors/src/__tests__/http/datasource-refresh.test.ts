@@ -105,7 +105,9 @@ describe('the 401 that stands is read like any other error', () => {
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
       errorRootKey: 'error',
-      onUnauthorized: () => true,
+      onUnauthorized: () => {
+        return true;
+      },
     });
 
     const error = await RejectionUtility.rejectionOf({
@@ -137,7 +139,9 @@ describe('the retry sends the same body', () => {
 
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com',
-      onUnauthorized: () => true,
+      onUnauthorized: () => {
+        return true;
+      },
     });
 
     await dataSource.write({ paths: ['files'], method: 'POST', body: form });

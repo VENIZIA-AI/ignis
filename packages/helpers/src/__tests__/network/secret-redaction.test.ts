@@ -141,7 +141,9 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
       },
     }) as Record<string, unknown>;
 
-    for (const key of Object.keys(redacted)) {
+    const fieldKeys = Object.keys(redacted);
+
+    for (const key of fieldKeys) {
       expect(redacted[key]).toBe(REDACTED);
     }
   });
@@ -190,7 +192,14 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
 describe('redactSecrets - a function is named, never carried', () => {
   test('an own toJSON cannot add keys after the walk', () => {
     const redacted = RedactUtility.redactSecrets({
-      value: { blob: { toJSON: () => ({ apiKey: 'TOJSON_SECRET' }) }, ok: 1 },
+      value: {
+        blob: {
+          toJSON: () => {
+            return { apiKey: 'TOJSON_SECRET' };
+          },
+        },
+        ok: 1,
+      },
     });
 
     expect(JSON.stringify(redacted)).not.toContain('TOJSON_SECRET');
@@ -377,7 +386,9 @@ describe('APP_ENV_LOGGER_DO_REDACT=false - the reveal kill-switch', () => {
 });
 
 describe('redactSecrets - more credential names and the credentials inside string values', () => {
-  const mask = (value: unknown) => RedactUtility.redactSecrets({ value, force: true });
+  const mask = (value: unknown) => {
+    return RedactUtility.redactSecrets({ value, force: true });
+  };
 
   test.each([
     'secretAccessKey',
@@ -500,7 +511,9 @@ describe('redactSecrets - more credential names and the credentials inside strin
 });
 
 describe('scrubbing strings - bounded cost and the forms a first pass missed', () => {
-  const scrub = (value: string) => RedactUtility.scrubText({ value, force: true });
+  const scrub = (value: string) => {
+    return RedactUtility.scrubText({ value, force: true });
+  };
 
   test.each([
     ['a long run of letters then @', `${'a'.repeat(1e6)}@`],

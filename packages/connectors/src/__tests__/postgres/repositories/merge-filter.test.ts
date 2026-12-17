@@ -175,12 +175,12 @@ describe('FilterBuilder.mergeFilter - top-key-level where merge', () => {
     (name) => {
       const where = JSON.parse(`{"${name}": "x"}`);
 
-      expect(() =>
-        builder.mergeFilter<any>({
+      expect(() => {
+        return builder.mergeFilter<any>({
           defaultFilter: { where: { isDeleted: false } },
           userFilter: { where },
-        }),
-      ).toThrow(/Column NOT FOUND/);
+        });
+      }).toThrow(/Column NOT FOUND/);
     },
   );
 
@@ -223,7 +223,10 @@ describe('FilterBuilder.toInclude - include-scope merge inherits the fix', () =>
 
     // Force a relation defaultFilter with an inq array, then a scope with a different inq array.
     const originalResolveDefaultFilter = builder.resolveDefaultFilter.bind(builder);
-    builder.resolveDefaultFilter = () => ({ where: { rank: { inq: [1, 2, 3] } } });
+
+    builder.resolveDefaultFilter = () => {
+      return { where: { rank: { inq: [1, 2, 3] } } };
+    };
 
     try {
       const result = builder.toInclude({

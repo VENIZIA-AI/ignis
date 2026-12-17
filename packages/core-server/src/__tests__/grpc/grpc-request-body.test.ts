@@ -5,11 +5,11 @@ import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common'
 import { ControllerTransports, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { Hono } from 'hono';
 import { RejectionUtility } from '@venizia/dev-configs/testing';
-import { BaseApplication } from '@/base/applications';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
+import { BaseApplication } from '@/applications';
+import { BaseGrpcController } from '@/controllers/grpc/base';
 import { GrpcBindingKeys } from '@/components/controller/grpc';
-import { controller } from '@/base/metadata';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
+import { controller } from '@/metadata';
+import { RequestSpyMiddleware } from '@/middlewares/request-spy/request-spy.middleware';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -32,9 +32,11 @@ class GreeterController extends BaseGrpcController {
   override binding() {
     this.defineRoute({
       configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-      handler: (opts) => ({
-        message: String(String(Reflect.get(Object(opts.request), 'name')).length),
-      }),
+      handler: (opts) => {
+        return {
+          message: String(String(Reflect.get(Object(opts.request), 'name')).length),
+        };
+      },
     });
   }
 }
@@ -57,7 +59,9 @@ class GreeterApplication extends BaseApplication {
 
   override setupMiddlewares() {
     this.getServer().use('*', new RequestSpyMiddleware().value());
-    this.getRootRouter().post('/echo', (context) => context.json({ ok: true }));
+    this.getRootRouter().post('/echo', (context) => {
+      return context.json({ ok: true });
+    });
   }
 }
 
@@ -96,7 +100,9 @@ const post = async (opts: { path: string; body: string | ReadableStream<Uint8Arr
   return { status: response.status, body };
 };
 
-const message = (length: number) => JSON.stringify({ name: 'a'.repeat(length) });
+const message = (length: number) => {
+  return JSON.stringify({ name: 'a'.repeat(length) });
+};
 
 const chunked = (text: string) => {
   return new ReadableStream<Uint8Array>({
@@ -154,7 +160,9 @@ describe('an RPC route owns its request body', () => {
     const probe = new Hono();
     probe.use('*', spy.value());
     probe.route('/grpc', router);
-    probe.post('/echo', (context) => context.json({ ok: true }));
+    probe.post('/echo', (context) => {
+      return context.json({ ok: true });
+    });
 
     const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{}' };
     await probe.request('/grpc/greeter.v1.GreeterService/SayHello', init);
@@ -181,7 +189,9 @@ describe('an RPC route owns its request body', () => {
       debug: capture,
       emerg: capture,
       log: capture,
-      for: () => logger,
+      for: () => {
+        return logger;
+      },
     };
     spy.logger = logger;
 
@@ -191,7 +201,9 @@ describe('an RPC route owns its request body', () => {
     const probe = new Hono();
     probe.use('*', spy.value());
     probe.route('/grpc', server.getRouter());
-    probe.post('/echo', (context) => context.json({ ok: true }));
+    probe.post('/echo', (context) => {
+      return context.json({ ok: true });
+    });
 
     const send = (path: string, name: string) => {
       return probe.request(path, {

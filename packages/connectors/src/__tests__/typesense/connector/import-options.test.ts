@@ -4,8 +4,11 @@ import { TypesenseConnector } from '@/search/typesense/connector';
 import { TypesenseImportActions } from '@/search/typesense/common';
 import { makeHelper } from './fake-client';
 
-const importParamsOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) =>
-  fake.calls.find((call) => call.op === 'documents.import')?.args[2];
+const importParamsOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
+  return fake.calls.find((call) => {
+    return call.op === 'documents.import';
+  })?.args[2];
+};
 
 describe('importDocuments: remote embedding, returnId and returnDoc', () => {
   test('camelCase options reach the client as the snake_case parameters Typesense documents', async () => {
@@ -65,7 +68,9 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
       remoteEmbedding: { numTries: 2 },
     });
 
-    const calls = fake.calls.filter((call) => call.op === 'documents.import');
+    const calls = fake.calls.filter((call) => {
+      return call.op === 'documents.import';
+    });
 
     expect(calls).toHaveLength(2);
 
@@ -97,7 +102,11 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
       });
 
       expect((error as Error).message).toContain(`Invalid ${name}`);
-      expect(fake.calls.filter((call) => call.op === 'documents.import')).toHaveLength(0);
+      expect(
+        fake.calls.filter((call) => {
+          return call.op === 'documents.import';
+        }),
+      ).toHaveLength(0);
     },
   );
 
@@ -169,12 +178,13 @@ describe('what Typesense receives, and the extra fields of each row', () => {
     await server.stop(true);
   });
 
-  const connector = () =>
-    new TypesenseConnector({
+  const connector = () => {
+    return new TypesenseConnector({
       name: 'wire',
       nodes: [{ host: '127.0.0.1', port: server.port as number, protocol: 'http' }],
       apiKey: 'k',
     });
+  };
 
   test('the import request carries the snake_case query parameters, once, with the connector-owned ones', async () => {
     seen.length = 0;

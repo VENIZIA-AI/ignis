@@ -337,6 +337,8 @@ export declare class FrameworkExports {
      * where it is declared; `export type { X }` is a type whatever the target says.
      */
     private static namesOf;
+    private static addVariableNames;
+    private static addExportNames;
     /** Type name to the specifier that exports it (`@venizia/ignis-helpers/common`), for one installed package. */
     private static readPackage;
     /**
@@ -373,17 +375,6 @@ export declare class HookSupport {
     static isCallback(opts: {
         node: unknown;
     }): boolean;
-    static isAsync(opts: {
-        node: unknown;
-    }): boolean;
-    /**
-     * The async functions an argument hands over: the argument itself, a property value of an object literal
-     * (`useMutation({ mutationFn: async () => {} })`, an async method too) and an element of an array literal, at any
-     * depth of literals. It does not look inside a function: what a sync callback builds is not an argument.
-     */
-    static asyncFunctionsIn(opts: {
-        node: unknown;
-    }): unknown[];
 }
 ```
 
@@ -620,17 +611,18 @@ Source: `packages/dev-configs/src/linters/eslint.ts`
 
 *class*
 
-`@venizia/no-async-hook-callback`. A hook never gets an async function: `useEffect(async () => {})` makes the
-callback return a promise where React expects a cleanup function or nothing. Pass a sync callback and handle
-the promise inside it with `.then`, `.catch` and `.finally`. Every argument of a `use[A-Z]...` call is checked,
-`React.useX` too: an async function as the argument, as the value of a property of an object literal
-(`useMutation({ mutationFn: async () => {} })`) and as an element of an array literal. A sync callback that
-builds an async function inside is not an argument and is left alone.
+`@venizia/no-async-hook-callback`. A hook callback is plain Promise style: no `async` function and no `await`
+anywhere inside a `use[A-Z]...` call (`React.useX` too). `useEffect(async () => {})` makes the callback return a
+promise where React expects a cleanup function or nothing, and an `async function load()` declared inside a sync
+callback and called there has the same shape one step down. Handle the promise with `.then`, `.catch` and
+`.finally`. An async function declared outside every hook call (a handler passed to a component) is left alone, and an async generator is not reported.
 
 ```ts
 export declare class NoAsyncHookCallbackRule {
     static readonly NAME = "@venizia/no-async-hook-callback";
     static readonly RULE: Rule.RuleModule;
+    /** The name of the nearest hook call that has `node` among its arguments, at any depth, or `undefined`. */
+    private static hookAround;
     static build(opts?: {
         severity?: TRuleSeverity;
     }): TRuleSeverity;
@@ -709,6 +701,27 @@ export declare class NoAwaitPromiseChainRule {
 ```
 
 Source: `packages/dev-configs/src/linters/house/no-await-promise-chain.rule.ts`
+
+## `NoCallInLoopHeadRule`
+
+*class*
+
+`@venizia/no-call-in-loop-head`. The head of a `for...of` or `for...in` names what it walks: `for (const item of items)`.
+A call in the head (`for (const entry of Object.entries(map))`) is reported; the iterable goes into a `const` in front
+of the loop. A call inside a function written in the head is not looked at: it runs only if something calls it.
+No fix: a name for the value is the author's.
+
+```ts
+export declare class NoCallInLoopHeadRule {
+    static readonly NAME = "@venizia/no-call-in-loop-head";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+    }): Linter.RuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/no-call-in-loop-head.rule.ts`
 
 ## `NoInlineAwaitRule`
 
@@ -796,6 +809,8 @@ export declare class NoParentImportRule {
     private static readonly maps;
     /** A parsed JSON file (a package.json or a tsconfig without comments), or `undefined` when it cannot be read: a broken file never stops a lint run, the import is reported without a fix. */
     private static readManifest;
+    /** The extensions the `#src/*<ext>` keys of an `imports` field name. */
+    private static extensionsOf;
     /** The import map of the package that owns `directory`, or `undefined` when it has none for `#src/*`. */
     private static mapOf;
     /**
@@ -960,8 +975,9 @@ Source: `packages/dev-configs/src/linters/padding.ts`
 *class*
 
 `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
-`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). Only that exact shape is reported: a callback that
-does anything else is not a sleep.
+`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+`setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
+not a sleep.
 
 The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
 the fix off.

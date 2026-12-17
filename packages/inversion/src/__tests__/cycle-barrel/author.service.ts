@@ -7,5 +7,12 @@ import { NoteService } from './index';
 import type { NoteService as TNoteService } from './index';
 
 export class AuthorService {
-  constructor(@inject({ target: () => NoteService }) readonly noteService: TNoteService) {}
+  constructor(
+    @inject({
+      target: () => {
+        return NoteService;
+      },
+    })
+    readonly noteService: TNoteService,
+  ) {}
 }

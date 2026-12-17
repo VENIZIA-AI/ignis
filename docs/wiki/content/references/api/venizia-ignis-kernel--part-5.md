@@ -9,63 +9,6 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 Part 5 of 9 of [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel).
 
-## `IModelAccessWriteSettings`
-
-*interface*
-
-What a restricted caller may write to the scope columns (`@model` settings.access.write).
-
-```ts
-export interface IModelAccessWriteSettings {
-    /**
-     * What a create, createAll or an update payload that names a scope column does when its value
-     * disagrees with the resolved scope. `reject` refuses the write and writes nothing - for
-     * `createAll` not even the valid rows. `assign` also fills a scope column that is ABSENT from a
-     * created row, when the scope is a single equality; a value that is present and disagrees is
-     * still refused.
-     *
-     * The scope's columns and allowed values are read from the resolved `where` (equality, `eq`, `inq`
-     * and arrays, `and`, and an `or` over one column). Any other shape cannot be checked, and the write
-     * is refused with its own message - never skipped. `ScopeFilters.UNRESTRICTED` bypasses the guard
-     * too, which is the deliberate way to write across scopes (system scope, an admin role).
-     *
-     * Not checked: an update that does not name the scope column (the row was already selected through
-     * the scoped `where`), and raw statements that bypass the repository.
-     *
-     * @default 'reject'
-     */
-    mode?: TScopeWriteGuard;
-    /**
-     * `true` lets a restricted caller write `null` to a scope column, or leave it out on create: the
-     * row has no owner and is shared. Without it, `null` is refused like any other value
-     * outside the scope, even when the resolved scope has a `null` branch (that branch lets the caller
-     * READ shared rows, a separate permission). Reads are scoped as before.
-     *
-     * @default false
-     */
-    sharedRows?: boolean;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
-## `IModelAuthorizeSettings`
-
-*interface*
-
-The `authorize` settings of a model.
-
-```ts
-export interface IModelAuthorizeSettings {
-    /** The authorization principal name (resource/subject) for this model. */
-    principal: string;
-    /** Extensible - consumers can add any extra authorization metadata. */
-    [extra: string | symbol]: unknown;
-}
-```
-
-Source: `packages/kernel/src/helpers/inversion/common/types/model.ts`
-
 ## `IModelMetadata`
 
 *interface*
@@ -248,7 +191,7 @@ export declare const InclusionSchema: z.ZodOptional<z.ZodArray<z.ZodObject<{
 }, z.core.$strict>>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `Injection`
 
@@ -286,7 +229,7 @@ export declare class Injection {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/factory/injection.ts`
+Source: `packages/kernel/src/controllers/factory/injection.ts`
 
 ## `IPayloadFieldCodec`
 
@@ -306,7 +249,7 @@ export interface IPayloadFieldCodec<T = unknown> {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/jwt.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/jwt.ts`
 
 ## `IPostgresError`
 
@@ -327,7 +270,7 @@ export interface IPostgresError {
 }
 ```
 
-Source: `packages/kernel/src/base/middlewares/app-error/common/types.ts`
+Source: `packages/kernel/src/middlewares/app-error/common/types.ts`
 
 ## `IProvideMetadata`
 
@@ -359,7 +302,7 @@ export interface IQueryHandlerOptions<T = unknown> {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/query.ts`
+Source: `packages/kernel/src/repositories/common/types/query.ts`
 
 ## `IRawRepositoryMetadata`
 
@@ -423,7 +366,7 @@ export interface IReadRetryOptions<TResult> {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `IRemoteRepositoryMetadata`
 
@@ -480,12 +423,13 @@ Mixin contract for registering datasources and repositories on the application.
 
 ```ts
 export interface IRepositoryMixin {
-    dataSource<Base extends IDataSource<Options>, Options extends object = {}>(target: TClass<Base>, opts?: TMixinOpts<Options>): Binding<Base>;
+    /** The options are checked against the ones the class declares. */
+    dataSource<Base extends IDataSource>(target: TClass<Base>, opts?: TMixinOpts<TOptionsOf<Base>>): Binding<Base>;
     repository<Base extends IBaseRepository>(target: TClass<Base>, opts?: TMixinOpts): Binding<Base>;
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IRequestedExtra`
 
@@ -501,7 +445,7 @@ export interface IRequestedExtra {
 }
 ```
 
-Source: `packages/kernel/src/base/controllers/rest/extras.ts`
+Source: `packages/kernel/src/controllers/rest/extras.ts`
 
 ## `IRequestIdOptions`
 
@@ -514,7 +458,7 @@ export interface IRequestIdOptions extends IBaseMiddlewareOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/middlewares.ts`
+Source: `packages/kernel/src/applications/common/types/middlewares.ts`
 
 ## `IResolvedRepositoryMetadata`
 
@@ -544,7 +488,7 @@ export interface IRestApplication extends IApplication, IComponentMixin, IContro
 }
 ```
 
-Source: `packages/kernel/src/base/applications/common/types/application.ts`
+Source: `packages/kernel/src/applications/common/types/application.ts`
 
 ## `IRestComponentConfig`
 
@@ -557,7 +501,7 @@ export interface IRestComponentConfig {
 }
 ```
 
-Source: `packages/kernel/src/base/components/controller/rest/common/types.ts`
+Source: `packages/kernel/src/controllers/rest/component-types.ts`
 
 ## `IRestControllerMetadata`
 
@@ -607,7 +551,7 @@ export interface IRestorableRepository<TDataObject extends object = object, Extr
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/contracts.ts`
+Source: `packages/kernel/src/repositories/common/types/contracts.ts`
 
 ## `IRpcMetadata`
 
@@ -654,7 +598,7 @@ export interface ISearchableDataSourceCapabilities extends IDataSourceCapabiliti
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IServerConfigMixin`
 
@@ -671,20 +615,7 @@ export interface IServerConfigMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
-
-## `IService`
-
-*interface*
-
-Marker interface every service implements, so mixins can constrain registration to services.
-
-```ts
-export interface IService {
-}
-```
-
-Source: `packages/kernel/src/base/services/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IServiceAssertionClaims`
 
@@ -704,7 +635,7 @@ export interface IServiceAssertionClaims extends JWTPayload {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/service.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/service.ts`
 
 ## `IServiceAuthOptions`
 
@@ -793,7 +724,7 @@ export interface IServiceAuthOptions<E extends Env = Env> {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/types/service.ts`
+Source: `packages/kernel/src/auth/authenticate/common/types/service.ts`
 
 ## `IServiceMixin`
 
@@ -807,7 +738,7 @@ export interface IServiceMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `IStaticServeMixin`
 
@@ -824,7 +755,7 @@ export interface IStaticServeMixin {
 }
 ```
 
-Source: `packages/kernel/src/base/mixins/common/types.ts`
+Source: `packages/kernel/src/mixins/common/types.ts`
 
 ## `ITransaction`
 
@@ -840,7 +771,7 @@ export interface ITransaction {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `ITransactionOptions`
 
@@ -855,7 +786,7 @@ export interface ITransactionOptions {
 }
 ```
 
-Source: `packages/kernel/src/base/datasources/common/types.ts`
+Source: `packages/kernel/src/datasources/common/types.ts`
 
 ## `IVirtualColumn`
 
@@ -889,7 +820,7 @@ export interface IWithReadRetry<TResult> {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `IWithTransaction`
 
@@ -903,7 +834,7 @@ export interface IWithTransaction {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/types/options.ts`
+Source: `packages/kernel/src/repositories/common/types/options.ts`
 
 ## `JOSEStandards`
 
@@ -918,7 +849,7 @@ export declare class JOSEStandards extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSAlgorithms`
 
@@ -934,7 +865,7 @@ export declare class JWKSAlgorithms extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSKeyDrivers`
 
@@ -949,7 +880,7 @@ export declare class JWKSKeyDrivers extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSKeyFormats`
 
@@ -964,7 +895,7 @@ export declare class JWKSKeyFormats extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `JWKSModes`
 
@@ -979,7 +910,7 @@ export declare class JWKSModes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/auth/authenticate/common/constants/jose.ts`
+Source: `packages/kernel/src/auth/authenticate/common/constants/jose.ts`
 
 ## `LimitSchema`
 
@@ -991,7 +922,7 @@ Maximum number of rows; a non-negative integer.
 export declare const LimitSchema: z.ZodOptional<z.ZodNumber>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `LockStrengths`
 
@@ -1008,7 +939,7 @@ export declare class LockStrengths extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/repositories/common/constants.ts`
+Source: `packages/kernel/src/repositories/common/constants.ts`
 
 ## `MetadataKeys`
 
@@ -1119,7 +1050,7 @@ export declare class ModelTypes extends ConstClass {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/constants.ts`
+Source: `packages/kernel/src/models/common/constants.ts`
 
 ## `ModelUtility`
 
@@ -1136,7 +1067,7 @@ export declare class ModelUtility {
 }
 ```
 
-Source: `packages/kernel/src/base/models/common/utilities.ts`
+Source: `packages/kernel/src/models/common/utilities.ts`
 
 ## `notFoundHandler`
 
@@ -1148,7 +1079,7 @@ Builds the application not-found handler: a 404 JSON body carrying the request i
 export declare const notFoundHandler: () => NotFoundHandler;
 ```
 
-Source: `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`
+Source: `packages/kernel/src/middlewares/not-found/not-found.middleware.ts`
 
 ## `notFoundLogger`
 
@@ -1163,7 +1094,7 @@ export declare const notFoundLogger: (opts: {
 }) => MiddlewareHandler;
 ```
 
-Source: `packages/kernel/src/base/middlewares/not-found/not-found.middleware.ts`
+Source: `packages/kernel/src/middlewares/not-found/not-found.middleware.ts`
 
 ## `NumberIdType`
 
@@ -1175,7 +1106,7 @@ Numeric entity id.
 export type NumberIdType = number;
 ```
 
-Source: `packages/kernel/src/base/models/common/types/id.ts`
+Source: `packages/kernel/src/models/common/types/id.ts`
 
 ## `OffsetSchema`
 
@@ -1187,7 +1118,7 @@ Number of rows to offset; a non-negative integer.
 export declare const OffsetSchema: z.ZodOptional<z.ZodNumber>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `OpenApiResponses`
 
@@ -1403,7 +1334,7 @@ type TJsonResponseOpts<T extends z.ZodType, H extends TResponseHeaders | undefin
 };
 ```
 
-Source: `packages/kernel/src/base/models/common/schemas.ts`
+Source: `packages/kernel/src/models/common/schemas.ts`
 
 ## `OpenApiSchemas`
 
@@ -1436,7 +1367,7 @@ declare const ID_SCHEMAS: {
 };
 ```
 
-Source: `packages/kernel/src/base/models/common/schemas.ts`
+Source: `packages/kernel/src/models/common/schemas.ts`
 
 ## `OrderBySchema`
 
@@ -1448,7 +1379,7 @@ Sort order: an array of strings such as `'createdAt ASC'`.
 export declare const OrderBySchema: z.ZodOptional<z.ZodArray<z.ZodString>>;
 ```
 
-Source: `packages/kernel/src/base/repositories/query-schemas/index.ts`
+Source: `packages/kernel/src/repositories/query-schemas/index.ts`
 
 ## `patch`
 
@@ -1462,4 +1393,67 @@ export declare const patch: <RestRouteConfigType extends Omit<IAuthRouteConfig, 
 }) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
 ```
 
-Source: `packages/kernel/src/base/metadata/routes/rest.ts`
+Source: `packages/kernel/src/decorators/routes/rest.ts`
+
+## `PersistableCrudController`
+
+*class*
+
+Write tier: create / updateById / updateBy / deleteById / deleteBy, and the restore verbs for a repository that has them. Inherits the read verbs.
+
+```ts
+export declare abstract class PersistableCrudController<TEntity extends AbstractEntity<TAnyObjectSchema> = AbstractEntity<TAnyObjectSchema>, RouteEnv extends Env = Env, RouteSchema extends Schema = {}, BasePath extends string = '/', ConfigurableOptions extends object = {}, TDataObject extends object = TEntityDataObject<TEntity>, TPersistObject extends object = TEntityPersistObject<TEntity>> extends ReadableCrudController<TEntity, RouteEnv, RouteSchema, BasePath, ConfigurableOptions, TDataObject, TPersistObject> {
+    /** POST / */
+    create(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 201>>;
+    /**
+     * 400 when the validated body leaves no field to write - `{}`, or only keys the body schema drops.
+     * The repository would otherwise fail with a 500.
+     */
+    assertNonEmptyUpdate(opts: {
+        scope: string;
+        data: object;
+    }): void;
+    /** PATCH /:id */
+    updateById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    /** PATCH / */
+    updateBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** DELETE /:id */
+    deleteById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    /** DELETE / */
+    deleteBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+    /** POST /:id/restore */
+    restoreById(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<import("../../index.js").TJsonResponse<unknown, 200>>;
+    /** POST /restore */
+    restoreBy(opts: {
+        context: TRouteContext<RouteEnv>;
+    }): Promise<Response>;
+}
+```
+
+Source: `packages/kernel/src/controllers/factory/crud/persistable.ts`
+
+## `post`
+
+*const*
+
+POST route decorator. Equivalent to @api but automatically sets method to 'post'.
+
+```ts
+export declare const post: <RestRouteConfigType extends Omit<IAuthRouteConfig, "method">>(opts: {
+    configs: RestRouteConfigType;
+}) => (target: object, propertyKey: string | symbol, _descriptor: PropertyDescriptor) => void;
+```
+
+Source: `packages/kernel/src/decorators/routes/rest.ts`

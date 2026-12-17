@@ -138,14 +138,20 @@ export class BuildInfoResolver extends BaseHelper {
     for (const group of [manifest.dependencies, manifest.devDependencies]) {
       if (typeof group === 'object' && group !== null) {
         Object.keys(group)
-          .filter((name) => name.startsWith(FRAMEWORK_SCOPE))
-          .forEach((name) => names.add(name));
+          .filter((name) => {
+            return name.startsWith(FRAMEWORK_SCOPE);
+          })
+          .forEach((name) => {
+            return names.add(name);
+          });
       }
     }
 
     const frameworks: Record<string, string> = {};
 
-    for (const name of [...names].sort()) {
+    const sortedNames = [...names].sort();
+
+    for (const name of sortedNames) {
       const version = this.findInstalledVersion({ root, name });
 
       if (version === undefined) {

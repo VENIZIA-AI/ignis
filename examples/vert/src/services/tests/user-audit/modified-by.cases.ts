@@ -288,9 +288,9 @@ export class ModifiedByCases extends UserAuditCases {
       const creator = await this.createTestUser(`CASE13_CREATOR_${uniqueId}`);
       // Create 5 concurrent users
       const users = await Promise.all(
-        Array.from({ length: 5 }, (_, i) =>
-          this.createTestUser(`CASE13_CONCURRENT_${i}_${uniqueId}`),
-        ),
+        Array.from({ length: 5 }, (_, i) => {
+          return this.createTestUser(`CASE13_CONCURRENT_${i}_${uniqueId}`);
+        }),
       );
 
       // Create initial record
@@ -314,14 +314,16 @@ export class ModifiedByCases extends UserAuditCases {
       const recordId = created.data.id;
 
       // Launch concurrent updates with different users
-      const updatePromises = users.map((user, idx) =>
-        repo
+      const updatePromises = users.map((user, idx) => {
+        return repo
           .updateById({
             id: recordId,
             data: { nValue: (idx + 1) * 100, modifiedBy: user },
           })
-          .catch((err) => ({ error: err })),
-      );
+          .catch((err) => {
+            return { error: err };
+          });
+      });
 
       await Promise.all(updatePromises);
 
@@ -348,7 +350,11 @@ export class ModifiedByCases extends UserAuditCases {
       }
 
       // modifiedBy should be one of the concurrent users
-      if (users.some((user) => user === dbRecord.modifiedBy)) {
+      if (
+        users.some((user) => {
+          return user === dbRecord.modifiedBy;
+        })
+      ) {
         this.context.logger.info(
           '[CASE 13] PASSED | modifiedBy is one of concurrent users | value: %s',
           dbRecord.modifiedBy,
@@ -380,9 +386,9 @@ export class ModifiedByCases extends UserAuditCases {
       // Create real Users for FK constraint
       const creator = await this.createTestUser(`CASE15_CREATOR_${uniqueId}`);
       const users = await Promise.all(
-        ['EDITOR1', 'EDITOR2', 'EDITOR3', 'REVIEWER', 'APPROVER'].map((name) =>
-          this.createTestUser(`CASE15_${name}_${uniqueId}`),
-        ),
+        ['EDITOR1', 'EDITOR2', 'EDITOR3', 'REVIEWER', 'APPROVER'].map((name) => {
+          return this.createTestUser(`CASE15_${name}_${uniqueId}`);
+        }),
       );
 
       // Create

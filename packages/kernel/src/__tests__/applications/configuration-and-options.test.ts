@@ -1,8 +1,8 @@
-import type { IApplicationInfo } from '@/base/applications/common';
-import { RestApplication } from '@/base/applications/rest';
-import { BaseComponent } from '@/base/components';
-import { BaseConfiguration } from '@/base/configurations';
-import { configuration, provide } from '@/base/metadata';
+import type { IApplicationInfo } from '@/applications/common';
+import { RestApplication } from '@/applications/rest';
+import { BaseComponent } from '@/components';
+import { BaseConfiguration } from '@/configurations';
+import { configuration, provide } from '@/decorators';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';
@@ -20,11 +20,12 @@ class TestApplication extends RestApplication {
   setupMiddlewares(): void {}
 }
 
-const buildApp = () =>
-  new TestApplication({
+const buildApp = () => {
+  return new TestApplication({
     scope: TestApplication.name,
     config: { host: '127.0.0.1', port: 0, path: { base: '/', isStrict: false } },
   });
+};
 
 describe('@configuration ordering and topological sort', () => {
   test('executes diamond dependencies in topological order with name tie-breaking', async () => {

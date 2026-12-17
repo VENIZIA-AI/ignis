@@ -3,8 +3,12 @@ import { getError } from '@/modules/error';
 import type { ILogger } from '@/modules/logger';
 import { PerformanceUtility } from '@/utilities/performance.utility';
 
-/** `executeWithPerformanceMeasure` resolves from `.then(resolve)` and logs DONE from the later `.finally`, so DONE lands one microtask after the caller resumes - draining the loop once makes that ordering deterministic. */
-const flushPendingLogs = () => new Promise((resolve) => setTimeout(resolve, 0));
+/** `executeWithMeasure` logs DONE in a `finally`, as the task settles; draining the loop once lets a test read the lines without depending on which microtask logs them. */
+const flushPendingLogs = () => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, 0);
+  });
+};
 
 const captureRejection = async (execution: Promise<unknown>): Promise<Error> => {
   try {
@@ -84,7 +88,9 @@ describe('executeWithPerformanceMeasure', () => {
       scope: 'TestScope',
       description: 'doing work',
       task: async () => {
-        await new Promise((resolve) => setTimeout(resolve, 5));
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 5);
+        });
 
         return 'done-value';
       },
@@ -107,11 +113,17 @@ describe('executeWithPerformanceMeasure', () => {
       logger,
       level: 'info',
       scope: 'Sync',
-      task: () => 21 * 2,
+      task: () => {
+        return 21 * 2;
+      },
     });
 
     expect(result).toBe(42);
-    expect(lines.every((line) => line.level === 'info')).toBe(true);
+    expect(
+      lines.every((line) => {
+        return line.level === 'info';
+      }),
+    ).toBe(true);
   });
 
   test('includes args in both log lines when provided', async () => {
@@ -121,7 +133,9 @@ describe('executeWithPerformanceMeasure', () => {
       logger,
       scope: 'WithArgs',
       args: { id: 1 },
-      task: async () => 'ok',
+      task: async () => {
+        return 'ok';
+      },
     });
     await flushPendingLogs();
 
@@ -162,5 +176,23 @@ describe('executeWithPerformanceMeasure', () => {
 
     const rejection = await captureRejection(execution);
     expect(rejection.message).toBe('sync-failed');
+  });
+
+  test('a synchronously throwing task still logs DONE', async () => {
+    const { logger, lines } = buildLogger();
+
+    const execution = PerformanceUtility.executeWithMeasure({
+      logger,
+      scope: 'SyncBoomDone',
+      task: () => {
+        throw getError({ message: 'sync-failed' });
+      },
+    });
+
+    await captureRejection(execution);
+    await flushPendingLogs();
+
+    expect(lines).toHaveLength(2);
+    expect(lines[1].args[0]).toContain('DONE');
   });
 });

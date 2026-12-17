@@ -19,20 +19,24 @@ export const saleChannelTable = pgTable(
     description: text('description'),
     isActive: boolean('is_active').notNull().default(true),
   },
-  (table) => [
-    unique('UQ_SaleChannel_code').on(table.code),
-    index('IDX_SaleChannel_name').on(table.name),
-    index('IDX_SaleChannel_isActive').on(table.isActive),
-  ],
+  (table) => {
+    return [
+      unique('UQ_SaleChannel_code').on(table.code),
+      index('IDX_SaleChannel_name').on(table.name),
+      index('IDX_SaleChannel_isActive').on(table.isActive),
+    ];
+  },
 );
 
 /** Many-to-many with Product through SaleChannelProduct. */
 @model()
 export class SaleChannel extends ModelFactory.defineEntity({
   table: saleChannelTable,
-  relations: () => ({
-    saleChannelProducts: many(saleChannelProductTable, { relationName: 'saleChannel' }),
-  }),
+  relations: () => {
+    return {
+      saleChannelProducts: many(saleChannelProductTable, { relationName: 'saleChannel' }),
+    };
+  },
 }) {}
 
 export type TSaleChannel = TEntityObject<typeof SaleChannel>;

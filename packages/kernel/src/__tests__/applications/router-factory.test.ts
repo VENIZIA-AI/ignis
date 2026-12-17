@@ -1,7 +1,7 @@
-import { RestApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
-import { RouterFactories } from '@/base/applications/router-factory';
-import { AbstractRestController } from '@/base/controllers/rest/abstract';
+import { RestApplication } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
+import { RouterFactories } from '@/applications/router-factory';
+import { AbstractRestController } from '@/controllers/rest/abstract';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
@@ -26,7 +26,11 @@ const buildConfigs = (opts?: { isStrict?: boolean }): IApplicationConfigs => {
 
 /** What loading the REST controller module does, restored after a test that cleared it. */
 const registerOpenApi = (): void => {
-  RouterFactories.registerOpenApi({ factory: ({ strict }) => new OpenAPIHono({ strict }) });
+  RouterFactories.registerOpenApi({
+    factory: ({ strict }) => {
+      return new OpenAPIHono({ strict });
+    },
+  });
 };
 
 describe('RestApplication routers', () => {
@@ -59,7 +63,9 @@ describe('RestApplication routers', () => {
   test('serve a mounted OpenAPIHono controller router through the plain root', async () => {
     const application = new RouterApplication({ scope: 'mount', config: buildConfigs() });
     const child = new OpenAPIHono();
-    child.get('/ping', (context) => context.text('pong'));
+    child.get('/ping', (context) => {
+      return context.text('pong');
+    });
 
     application.getServer().route('/api', child);
     const response = await application.getServer().request('/api/ping');
@@ -83,7 +89,9 @@ describe('RestApplication routers', () => {
           scope: 'strict',
           config: buildConfigs({ isStrict }),
         });
-        application.getServer().get('/path', (context) => context.text('ok'));
+        application.getServer().get('/path', (context) => {
+          return context.text('ok');
+        });
         const response = await application.getServer().request('/path/');
 
         expect(response.status, `withOpenApi=${withOpenApi}`).toBe(isStrict ? 404 : 200);

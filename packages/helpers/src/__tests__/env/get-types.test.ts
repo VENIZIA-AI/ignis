@@ -6,11 +6,15 @@ const environment = new ApplicationEnvironment({ prefix: 'APP_ENV', envs: { APP_
 describe('ApplicationEnvironment.get - the type of each form', () => {
   test('a transform with a default answers the converted type, not number | undefined', () => {
     const present: number = environment.get('APP_ENV_N', {
-      transform: (raw) => (raw === undefined ? undefined : Number(raw)),
+      transform: (raw) => {
+        return raw === undefined ? undefined : Number(raw);
+      },
       defaultValue: 5000,
     });
     const absent: number = environment.get('APP_ENV_MISSING', {
-      transform: (raw) => (raw === undefined ? undefined : Number(raw)),
+      transform: (raw) => {
+        return raw === undefined ? undefined : Number(raw);
+      },
       defaultValue: 5000,
     });
 

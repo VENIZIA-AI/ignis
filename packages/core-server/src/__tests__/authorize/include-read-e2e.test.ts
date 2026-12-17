@@ -1,10 +1,10 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs } from '@/base/applications';
-import { controller, model, repository } from '@/base/metadata';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import type { IApplicationConfigs } from '@/applications';
+import { controller, model, repository } from '@/metadata';
+import { AppErrorMiddleware } from '@/middlewares';
 import { AuthorizeComponent } from '@/components/auth/authorize/component';
 import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
 import { PGlite } from '@electric-sql/pglite';
@@ -39,7 +39,7 @@ import {
   type IAuthorizeOptions,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
+import { BaseGrpcController } from '@/controllers/grpc/base';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
 import { GRPC } from '@venizia/ignis-helpers/common';
 import type { FilteredAdapter, Model } from 'casbin';
@@ -99,13 +99,17 @@ const invoiceRelations: TRelationConfig[] = [
 @model({ type: 'entity', settings: { authorize: { principal: 'order' } } })
 class IncludeReadOrder extends BasePostgresEntity<typeof ordersTable> {
   static override schema = ordersTable;
-  static override relations = () => orderRelations;
+  static override relations = () => {
+    return orderRelations;
+  };
 }
 
 @model({ type: 'entity', settings: { authorize: { principal: 'invoice' } } })
 class IncludeReadInvoice extends BasePostgresEntity<typeof invoicesTable> {
   static override schema = invoicesTable;
-  static override relations = () => invoiceRelations;
+  static override relations = () => {
+    return invoiceRelations;
+  };
 }
 
 /** A shop is scoped to its owner; an item has no owner of its own and is scoped through its shop. */
@@ -117,14 +121,20 @@ const shopItemsTable = pgTable('IncludeReadShopItem', {
   id: integer('id').primaryKey(),
   shopId: integer('shop_id')
     .notNull()
-    .references((): AnyPgColumn => shopsTable.id),
+    .references((): AnyPgColumn => {
+      return shopsTable.id;
+    }),
 });
 
 @model({
   type: 'entity',
   settings: {
     authorize: { principal: 'shop' },
-    access: { resolve: () => ({ ownerId: 1 }) },
+    access: {
+      resolve: () => {
+        return { ownerId: 1 };
+      },
+    },
   },
 })
 class IncludeReadShop extends BasePostgresEntity<typeof shopsTable> {
@@ -133,7 +143,9 @@ class IncludeReadShop extends BasePostgresEntity<typeof shopsTable> {
 
 const ShopItemBase = ModelFactory.defineEntity({
   table: shopItemsTable,
-  relations: () => ({ shop: one(shopsTable) }),
+  relations: () => {
+    return { shop: one(shopsTable) };
+  },
 });
 
 @model({
@@ -248,13 +260,14 @@ class PolicyAdapter implements FilteredAdapter {
 let application: IncludeReadApplication;
 let authorizeOptions: IAuthorizeOptions = { defaultDecision: 'deny' };
 
-const orders = () =>
-  application.get<IncludeReadOrderRepository>({
+const orders = () => {
+  return application.get<IncludeReadOrderRepository>({
     key: BindingKeys.build({
       namespace: BindingNamespaces.REPOSITORY,
       key: IncludeReadOrderRepository.name,
     }),
   });
+};
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -284,7 +297,9 @@ class IncludeReadGuardedRpcController extends BaseGrpcController {
         method: GRPC.Methods.UNARY,
         authorize: { action: 'read', resource: 'order' },
       },
-      handler: () => readOrdersWithInvoices(),
+      handler: () => {
+        return readOrdersWithInvoices();
+      },
     });
   }
 }
@@ -298,7 +313,9 @@ class IncludeReadPublicRpcController extends BaseGrpcController {
   override binding() {
     this.defineRoute({
       configs: { name: 'sayHello', method: GRPC.Methods.UNARY },
-      handler: () => readOrdersWithInvoices(),
+      handler: () => {
+        return readOrdersWithInvoices();
+      },
     });
   }
 }
@@ -539,7 +556,9 @@ describe('an include through a CRUD controller asks the read permission of the r
     const rows = await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'include read e2e: a job that reads every model',
-      task: () => orders().find({ filter: { include: [{ relation: 'invoices' }] } }),
+      task: () => {
+        return orders().find({ filter: { include: [{ relation: 'invoices' }] } });
+      },
     });
 
     expect(JSON.stringify(rows)).toContain('500');
@@ -582,17 +601,32 @@ describe('an include through a CRUD controller asks the read permission of the r
     expect(result.body).toContain('500');
   });
 
-  const filterOf = (filter: object) => `filter=${encodeURIComponent(JSON.stringify(filter))}`;
+  const filterOf = (filter: object) => {
+    return `filter=${encodeURIComponent(JSON.stringify(filter))}`;
+  };
+
   const relationWheres = [
     { name: 'a relation name', where: { invoices: { amount: 500 } } },
     { name: 'a dotted path into a relation', where: { 'invoices.amount': 500 } },
   ];
   const routes = [
-    { name: 'find', url: (where: object) => `/orders?${filterOf({ where })}` },
-    { name: 'findOne', url: (where: object) => `/orders/find-one?${filterOf({ where })}` },
+    {
+      name: 'find',
+      url: (where: object) => {
+        return `/orders?${filterOf({ where })}`;
+      },
+    },
+    {
+      name: 'findOne',
+      url: (where: object) => {
+        return `/orders/find-one?${filterOf({ where })}`;
+      },
+    },
     {
       name: 'count',
-      url: (where: object) => `/orders/count?where=${encodeURIComponent(JSON.stringify(where))}`,
+      url: (where: object) => {
+        return `/orders/count?where=${encodeURIComponent(JSON.stringify(where))}`;
+      },
     },
   ];
 

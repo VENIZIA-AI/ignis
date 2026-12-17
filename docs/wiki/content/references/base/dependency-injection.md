@@ -16,7 +16,7 @@ Technical reference for the DI system in IGNIS - managing resource lifecycles an
 - `packages/inversion/src/common/types.ts` - `BindingScopes`, `BindingValueTypes`, `BindingKeys`, `IProvider`
 - `packages/kernel/src/helpers/inversion/container.ts` - Extended `Container` with a scoped logger
 - `packages/kernel/src/helpers/inversion/registry.ts` - Extended `MetadataRegistry` (singleton, with model/repository/datasource mixins)
-- `packages/kernel/src/base/metadata/injectors.ts` - Core `@inject` (wired to extended registry)
+- `packages/kernel/src/decorators/injectors.ts` - Core `@inject` (wired to extended registry)
 
 ## Quick Reference
 
@@ -217,7 +217,7 @@ This is also used internally by `container.get()` and `container.getBinding()` w
 
 The `@inject` decorator marks where dependencies should be injected - either on constructor parameters or class properties.
 
-**File:** `packages/inversion/src/modules/metadata/injectors.ts` (base) & `packages/kernel/src/base/metadata/injectors.ts` (core wrapper)
+**File:** `packages/inversion/src/modules/metadata/injectors.ts` (base) & `packages/kernel/src/decorators/injectors.ts` (core wrapper)
 
 ### Signature
 

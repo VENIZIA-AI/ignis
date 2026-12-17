@@ -1,7 +1,7 @@
 // The parsed filter of `FilterQuerySchema` goes to a repository as it is. The typecheck is the test of the types.
-import type { IAuthRouteConfig, TContextOf } from '@/base/controllers';
-import { OpenApiResponses } from '@/base/models';
-import { FieldsSchema, FilterQuerySchema, FilterSchema } from '@/base/repositories/query-schemas';
+import type { IAuthRouteConfig, TContextOf } from '@/controllers';
+import { OpenApiResponses } from '@/models';
+import { FieldsSchema, FilterQuerySchema, FilterSchema } from '@/repositories/query-schemas';
 import type { IReadableRepository } from '@/repository';
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
 import type { TByIdFilter, TFilter, TParsedFieldNames } from '@venizia/ignis-filter';
@@ -13,7 +13,9 @@ type TSame<Left, Right> =
     ? true
     : false;
 
-const check = <Holds extends true>(): Holds | undefined => undefined;
+const check = <Holds extends true>(): Holds | undefined => {
+  return undefined;
+};
 
 const responses = OpenApiResponses.jsonResponse({ schema: z.object({ name: z.string() }) });
 
@@ -123,7 +125,9 @@ describe('the `fields` entry of a filter', () => {
       responses: { 200: { description: 'ok' } },
     });
 
-    app.openapi(route, (context) => context.body(null));
+    app.openapi(route, (context) => {
+      return context.body(null);
+    });
 
     return app.getOpenAPI31Document({ openapi: '3.1.0', info: { title: 't', version: '1' } });
   };

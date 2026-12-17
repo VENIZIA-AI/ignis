@@ -1,6 +1,6 @@
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { CorsUtility } from '@/base/applications/cors';
-import { RestApplication } from '@/base/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { CorsUtility } from '@/applications/cors';
+import { RestApplication } from '@/applications/rest';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
@@ -24,7 +24,9 @@ const buildServer = async (middlewares: IApplicationConfigs['middlewares']) => {
   await application['registerDefaultMiddlewares']();
 
   const server = application.getServer();
-  server.get('/ping', (context) => context.json({ ok: true }));
+  server.get('/ping', (context) => {
+    return context.json({ ok: true });
+  });
 
   return server;
 };
@@ -38,8 +40,12 @@ const allowedOrigin = async (opts: {
   return response.headers.get('access-control-allow-origin');
 };
 
-const matches = (pattern: string, origin: string) =>
-  CorsUtility.matchOriginPattern({ pattern: CorsUtility.parseOriginPattern({ pattern }), origin });
+const matches = (pattern: string, origin: string) => {
+  return CorsUtility.matchOriginPattern({
+    pattern: CorsUtility.parseOriginPattern({ pattern }),
+    origin,
+  });
+};
 
 describe('CorsUtility.matchOriginPattern', () => {
   const PATTERN = 'https://*.example.com';
@@ -237,7 +243,9 @@ describe('CorsUtility.parseOriginPattern', () => {
       '*://localhost:*',
       'localhost:*',
     ]) {
-      expect(() => CorsUtility.parseOriginPattern({ pattern })).toThrow(/invalid wildcard/);
+      expect(() => {
+        return CorsUtility.parseOriginPattern({ pattern });
+      }).toThrow(/invalid wildcard/);
     }
   });
 
@@ -317,11 +325,13 @@ describe('configs.middlewares.cors - wildcard origins end to end', () => {
 
   test('a preflight is answered for a matching origin and is not for another', async () => {
     const server = await buildServer({ cors: { origin: 'https://*.example.com' } });
-    const preflight = (origin: string) =>
-      server.request('/ping', {
+
+    const preflight = (origin: string) => {
+      return server.request('/ping', {
         method: 'OPTIONS',
         headers: { origin, 'access-control-request-method': 'GET' },
       });
+    };
 
     const allowed = await preflight('https://app.example.com');
     const refused = await preflight('https://example.com.evil.net');
@@ -346,7 +356,10 @@ describe('configs.middlewares.cors - wildcard origins end to end', () => {
   });
 
   test('the string, list and function forms without a pattern are untouched', () => {
-    const fn = () => null;
+    const fn = () => {
+      return null;
+    };
+
     const list = ['https://a.example', 'https://b.example'];
 
     expect(CorsUtility.resolveOrigin({ origin: 'https://a.example' })).toBe('https://a.example');

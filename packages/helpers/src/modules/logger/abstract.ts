@@ -1,0 +1,13 @@
+/** The leaf, not the `../common` barrel: that barrel reaches `constants.ts`, which reads `process.env` at module load. Both bindings here are types so a bundler erases the edge, but the source graph still carries it. */
+import { type ILogger, type TLogLevel } from './common/types';
+
+/** The ILogger contract as a class - for instanceof and implementations sharing no plumbing. */
+export abstract class AbstractLogger implements ILogger {
+  abstract debug(message: string, ...args: unknown[]): void;
+  abstract info(message: string, ...args: unknown[]): void;
+  abstract warn(message: string, ...args: unknown[]): void;
+  abstract error(message: string, ...args: unknown[]): void;
+  abstract emerg(message: string, ...args: unknown[]): void;
+  abstract log(level: TLogLevel, message: string, ...args: unknown[]): void;
+  abstract for(methodName: string): ILogger;
+}

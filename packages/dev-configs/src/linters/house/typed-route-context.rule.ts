@@ -80,7 +80,9 @@ class RouteNodes {
       return head === undefined || right === undefined ? undefined : `${head}.${right}`;
     };
 
-    const literal = (value: unknown) => (typeof value === 'string' ? value : undefined);
+    const literal = (value: unknown) => {
+      return typeof value === 'string' ? value : undefined;
+    };
 
     if (type === AstNodeTypes.MEMBER_EXPRESSION) {
       const property = RouteNodes.field(node, 'property');
@@ -114,9 +116,9 @@ class RouteNodes {
 
   /** The value of the property `key` of an object expression. */
   static property(node: unknown, key: string): unknown {
-    const found = RouteNodes.list(node, 'properties').find(
-      (item) => RouteNodes.nameOf(RouteNodes.field(item, 'key')) === key,
-    );
+    const found = RouteNodes.list(node, 'properties').find((item) => {
+      return RouteNodes.nameOf(RouteNodes.field(item, 'key')) === key;
+    });
 
     return RouteNodes.field(found, 'value');
   }
@@ -148,9 +150,9 @@ class RouteNodes {
       return read(annotation, RouteNodes.nameOf(param));
     }
 
-    const member = RouteNodes.list(annotation, 'members').find(
-      (item) => RouteNodes.nameOf(RouteNodes.field(item, 'key')) === 'context',
-    );
+    const member = RouteNodes.list(annotation, 'members').find((item) => {
+      return RouteNodes.nameOf(RouteNodes.field(item, 'key')) === 'context';
+    });
     const bound = RouteNodes.property(param, 'context');
     const holder = RouteNodes.nameOf(param);
 
@@ -203,11 +205,12 @@ class RouteNodes {
       return undefined;
     }
 
-    const passes = RouteNodes.list(body, 'arguments').some(
-      (argument) =>
+    const passes = RouteNodes.list(body, 'arguments').some((argument) => {
+      return (
         RouteNodes.nameOf(argument) === context ||
-        RouteNodes.nameOf(RouteNodes.property(argument, 'context')) === context,
-    );
+        RouteNodes.nameOf(RouteNodes.property(argument, 'context')) === context
+      );
+    });
 
     return passes ? RouteNodes.nameOf(RouteNodes.field(callee, 'property')) : undefined;
   }
@@ -261,7 +264,9 @@ export class TypedRouteContextRule {
 
       const isTyped = (path: string): boolean => {
         const [root] = path.split('.');
-        const owner = frames.findLast((frame) => frame.declared.has(root ?? ''));
+        const owner = frames.findLast((frame) => {
+          return frame.declared.has(root ?? '');
+        });
 
         return owner?.typed.has(path) === true;
       };
@@ -277,7 +282,9 @@ export class TypedRouteContextRule {
             frame.declared.add(own);
           }
 
-          for (const property of RouteNodes.list(param, 'properties')) {
+          const parameterProperties = RouteNodes.list(param, 'properties');
+
+          for (const property of parameterProperties) {
             const bound = RouteNodes.nameOf(RouteNodes.field(property, 'value'));
 
             if (bound !== undefined) {
@@ -318,9 +325,12 @@ export class TypedRouteContextRule {
       };
 
       /** An empty object is a collection filled later, with no literal schema to keep. */
-      const isFilledObject = (value: unknown) =>
-        RouteNodes.type(value) === AstNodeTypes.OBJECT_EXPRESSION &&
-        RouteNodes.list(value, 'properties').length > 0;
+      const isFilledObject = (value: unknown) => {
+        return (
+          RouteNodes.type(value) === AstNodeTypes.OBJECT_EXPRESSION &&
+          RouteNodes.list(value, 'properties').length > 0
+        );
+      };
 
       const checkDeclared = (opts: { node: Rule.Node; pattern: unknown; value: unknown }) => {
         // `{ ... } as const` under a wide annotation loses the schemas the same way. An `as` of a wide type is
@@ -367,8 +377,12 @@ export class TypedRouteContextRule {
         [AstNodeTypes.METHOD_DEFINITION]: (node: Rule.Node) => {
           const method = RouteNodes.nameOf(RouteNodes.field(node, 'key'));
           const typed = RouteNodes.list(RouteNodes.field(node, 'value'), 'params')
-            .map((param) => RouteNodes.contextOf(param))
-            .find((found) => found !== undefined);
+            .map((param) => {
+              return RouteNodes.contextOf(param);
+            })
+            .find((found) => {
+              return found !== undefined;
+            });
           const actual = typed?.config;
 
           if (method === undefined || actual === undefined) {
@@ -377,7 +391,9 @@ export class TypedRouteContextRule {
 
           classes.at(-1)?.typed.set(method, actual);
 
-          for (const decorator of RouteNodes.list(node, 'decorators')) {
+          const decorators = RouteNodes.list(node, 'decorators');
+
+          for (const decorator of decorators) {
             const call = RouteNodes.field(decorator, 'expression');
             const name = RouteNodes.nameOf(RouteNodes.field(call, 'callee'));
             const [options] = RouteNodes.list(call, 'arguments');
@@ -412,7 +428,9 @@ export class TypedRouteContextRule {
 
           const source = RouteNodes.chain(value);
 
-          for (const property of RouteNodes.list(pattern, 'properties')) {
+          const patternProperties = RouteNodes.list(pattern, 'properties');
+
+          for (const property of patternProperties) {
             const key = RouteNodes.nameOf(RouteNodes.field(property, 'key'));
             const bound = RouteNodes.nameOf(RouteNodes.field(property, 'value'));
 

@@ -38,11 +38,14 @@ export class Application extends BaseApplication {
       options: {
         jwtSecret: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET),
         claims: getJwtClaims(),
-        getTokenExpiresFn: () =>
-          AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-            transform: (raw) => Parser.toNumber({ input: raw }),
+        getTokenExpiresFn: () => {
+          return AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => {
+              return Parser.toNumber({ input: raw });
+            },
             defaultValue: 3600,
-          }),
+          });
+        },
       },
     });
 

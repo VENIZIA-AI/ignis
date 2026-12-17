@@ -1,4 +1,4 @@
-import { useRequestContext } from '@/base/metadata/request-context';
+import { useRequestContext } from '@/metadata/request-context';
 import { ExecutionTestHarness } from '@/testing';
 import { createClient } from '@libsql/client';
 import {
@@ -123,10 +123,16 @@ describe('ExecutionTestHarness.install', () => {
     const rows = await Execution.run({
       mode: ExecutionModes.SCOPED,
       values: Object.fromEntries([['harnessMerchant', 'm-b']]),
-      task: () => repository.find({ filter: {} }),
+      task: () => {
+        return repository.find({ filter: {} });
+      },
     });
 
-    expect(rows.map((row) => row.merchantId)).toEqual(['m-b']);
+    expect(
+      rows.map((row) => {
+        return row.merchantId;
+      }),
+    ).toEqual(['m-b']);
     const unframed = await repository.find({ filter: {} });
 
     expect(unframed).toEqual([]);
@@ -156,7 +162,9 @@ describe('ExecutionTestHarness.mount', () => {
   test('without it, a bare app has no frame', async () => {
     ExecutionTestHarness.install();
     const app = new Hono();
-    app.get('/frame', (context) => context.json(readFrame()));
+    app.get('/frame', (context) => {
+      return context.json(readFrame());
+    });
 
     const response = await app.request('/frame');
 
@@ -167,7 +175,9 @@ describe('ExecutionTestHarness.mount', () => {
 
   test('a route added before it is not framed', async () => {
     const app = new Hono();
-    app.get('/early', (context) => context.json(readFrame()));
+    app.get('/early', (context) => {
+      return context.json(readFrame());
+    });
     ExecutionTestHarness.mount({ app });
 
     const response = await app.request('/early');
@@ -217,7 +227,11 @@ describe('ExecutionTestHarness.mount', () => {
 
 describe('one function run inside a request of a small app', () => {
   test('answers its value from a frame that has the request, and leaves no frame', async () => {
-    const hasRequest = await inRequest({ task: async () => useRequestContext() !== undefined });
+    const hasRequest = await inRequest({
+      task: async () => {
+        return useRequestContext() !== undefined;
+      },
+    });
 
     expect(hasRequest).toBe(true);
     expect(Execution.current()).toBeUndefined();
@@ -239,12 +253,20 @@ describe('one function run inside a request of a small app', () => {
 
   test('passes its own error to the caller, with nothing left unhandled', async () => {
     const unhandled: unknown[] = [];
-    const listener = (reason: unknown) => unhandled.push(reason);
+
+    const listener = (reason: unknown) => {
+      return unhandled.push(reason);
+    };
+
     const failure = getError({ message: 'the task failed' });
     process.on('unhandledRejection', listener);
 
     const [outcome] = await Promise.allSettled([
-      inRequest({ task: () => Promise.reject(failure) }),
+      inRequest({
+        task: () => {
+          return Promise.reject(failure);
+        },
+      }),
     ]);
     await Execution.sleep({ ms: 20 });
     process.off('unhandledRejection', listener);

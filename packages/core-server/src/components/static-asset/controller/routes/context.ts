@@ -1,5 +1,5 @@
-import type { BaseRestController, TRouteContext, TRouteHandler } from '@/base/controllers';
-import type { IAuthRouteConfig } from '@/base';
+import type { BaseRestController, TRouteContext, TRouteHandler } from '@/controllers';
+import type { IAuthRouteConfig } from '@venizia/ignis-kernel';
 import type { IBucketRef, IObjectRef } from '@venizia/ignis-helpers';
 import { ResolverUtility } from '@venizia/ignis-helpers/common';
 import type { TConstValue } from '@venizia/ignis-helpers/common';

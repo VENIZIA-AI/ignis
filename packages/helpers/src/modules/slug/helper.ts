@@ -12,10 +12,9 @@ export class SlugHelper {
 
     const withoutDiacritics = value.normalize('NFD').replace(COMBINING_MARKS_PATTERN, '');
 
-    const withoutDStroke = D_STROKE_REPLACEMENTS.reduce(
-      (accumulated, { pattern, replacement }) => accumulated.replace(pattern, replacement),
-      withoutDiacritics,
-    );
+    const withoutDStroke = D_STROKE_REPLACEMENTS.reduce((accumulated, { pattern, replacement }) => {
+      return accumulated.replace(pattern, replacement);
+    }, withoutDiacritics);
 
     const hyphenated = withoutDStroke.toLowerCase().replace(NON_SLUG_CHARACTERS_PATTERN, '-');
 

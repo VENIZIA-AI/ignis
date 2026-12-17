@@ -9,18 +9,22 @@ import type { ILogger } from '@venizia/ignis-helpers/core';
 
 const dialect = new PgDialect();
 
-const entities = (): IScopedCasbinEntities => ({
-  policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
-  permission: { tableName: 'Permission', schemaName: 'identity' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant', 'Organizer'],
-  softDelete: { use: true, columnName: 'deleted_at' },
-});
+const entities = (): IScopedCasbinEntities => {
+  return {
+    policyDefinition: { tableName: 'PolicyDefinition', schemaName: 'identity' },
+    permission: { tableName: 'Permission', schemaName: 'identity' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant', 'Organizer'],
+    softDelete: { use: true, columnName: 'deleted_at' },
+  };
+};
 
 // Stub connector - branches on PARAMS, since Drizzle parameterizes interpolated VALUES and the variant lives in params.
 // rowsFor may return a promise so tests can delay resolution and force a query to stay in flight.
 function makeAdapter(
-  rowsFor: (sqlText: string, params: unknown[]) => unknown[] | Promise<unknown[]> = () => [],
+  rowsFor: (sqlText: string, params: unknown[]) => unknown[] | Promise<unknown[]> = () => {
+    return [];
+  },
 ) {
   const captured: string[] = [];
   let executeCalls = 0;
@@ -38,7 +42,13 @@ function makeAdapter(
   const dataSource = { connector } as ICasbinPolicySource;
   const adapter = new ScopedCasbinAdapter({ dataSource, entities: entities() });
 
-  return { adapter, captured, getExecuteCalls: () => executeCalls };
+  return {
+    adapter,
+    captured,
+    getExecuteCalls: () => {
+      return executeCalls;
+    },
+  };
 }
 
 describe('scoped-adapter-edges — buildGrantLines', () => {
@@ -117,7 +127,9 @@ describe('scoped-adapter-edges — buildGrantLines', () => {
       },
       emerg: noop,
       log: noop,
-      for: () => errorLogger,
+      for: () => {
+        return errorLogger;
+      },
     };
     adapter.logger = errorLogger;
 
@@ -146,13 +158,17 @@ describe('scoped-adapter-edges — buildGrantLines', () => {
 // g3 domain edges moved to queryPrincipalPolicies - domain_closure coverage lives in scoped-adapter-single-wave.test.ts.
 describe('scoped-adapter-edges — line emission shapes', () => {
   test('resource_inherits → g4 line (child, parent codes)', async () => {
-    const { adapter } = makeAdapter(() => [{ rel: 'g4', child: 'OrderItem', parent: 'Order' }]);
+    const { adapter } = makeAdapter(() => {
+      return [{ rel: 'g4', child: 'OrderItem', parent: 'Order' }];
+    });
     const lines = await adapter['queryEdgePolicies']();
     expect(lines).toEqual(['g4, OrderItem, Order']);
   });
 
   test('action_inherits → g5 line', async () => {
-    const { adapter } = makeAdapter(() => [{ rel: 'g5', child: 'read', parent: 'manage' }]);
+    const { adapter } = makeAdapter(() => {
+      return [{ rel: 'g5', child: 'read', parent: 'manage' }];
+    });
     const lines = await adapter['queryEdgePolicies']();
     expect(lines).toEqual(['g5, read, manage']);
   });

@@ -60,7 +60,9 @@ const runProbe = async (opts: { name: string; script: string }): Promise<IProbeR
     stderr: 'pipe',
   });
   const stdout = result.stdout.toString();
-  const marker = stdout.split('\n').find((line) => line.startsWith('PROBE_REPORT:'));
+  const marker = stdout.split('\n').find((line) => {
+    return line.startsWith('PROBE_REPORT:');
+  });
 
   if (!marker) {
     throw new Error(

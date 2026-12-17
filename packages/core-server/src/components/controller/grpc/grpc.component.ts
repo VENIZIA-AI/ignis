@@ -1,15 +1,15 @@
-import { GrpcTimeoutGuard } from '@/base/controllers/grpc/timeout.guard';
-import type { BaseApplication } from '@/base/applications';
+import { GrpcTimeoutGuard } from '@/controllers/grpc/timeout.guard';
+import type { BaseApplication } from '@/applications';
 import { BaseComponent, CoreBindings } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import type { AbstractGrpcController } from '@/base/controllers/grpc';
+import type { AbstractGrpcController } from '@/controllers/grpc';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { Binding, BindingValueTypes, MetadataRegistry } from '@venizia/ignis-kernel';
 import { ExecutionFrames, getError, Toggle } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import type { IGrpcComponentConfig, IGrpcNativeOptions } from './common/types';
-import { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
-import { ServerShutdown } from '@/base/applications/common/shutdown';
+import { GrpcListenerHelper } from '@/controllers/grpc/native/listener.helper';
+import { ServerShutdown } from '@/applications/common/shutdown';
 import { GrpcBindingKeys } from './common/types';
 
 const DEFAULT_OPTIONS: IGrpcComponentConfig = {};
@@ -152,7 +152,13 @@ export class GrpcComponent extends BaseComponent {
       'abort',
       () => {
         // A root frame: the `abort` listeners of a handler run inside this call.
-        setTimeout(() => ExecutionFrames.root({ task: () => shutdown.abort() }), timeoutMs).unref();
+        setTimeout(() => {
+          return ExecutionFrames.root({
+            task: () => {
+              return shutdown.abort();
+            },
+          });
+        }, timeoutMs).unref();
       },
       { once: true },
     );
@@ -194,7 +200,9 @@ export class GrpcComponent extends BaseComponent {
       routes,
       shutdown,
       idleTimeoutMs: (idleTimeout ?? GrpcTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS) * 1_000,
-      fetch: (request, env) => this.application.getServer().fetch(request, env),
+      fetch: (request, env) => {
+        return this.application.getServer().fetch(request, env);
+      },
     });
 
     this.application.bind({ key: GrpcBindingKeys.GRPC_NATIVE_LISTENER }).toValue(listener);
@@ -212,7 +220,9 @@ export class GrpcComponent extends BaseComponent {
     // Post-stop hooks run before the server and the datasources close.
     this.application.registerPostStopHook({
       identifier: 'grpc.native.stop',
-      hook: () => listener.stop(),
+      hook: () => {
+        return listener.stop();
+      },
     });
   }
 }

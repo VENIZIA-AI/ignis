@@ -121,11 +121,9 @@ describe('CasbinAuthorizationEnforcer — scoped matchers', () => {
         const grantTarget = `Grant${moduleIndex}_${subjectIndex}`;
         lines.push(`g4, ${resourceCode}, ${grantTarget}`);
         lines.push(
-          ...Array.from(
-            { length: operationsPerSubject },
-            (_unused, operationIndex) =>
-              `p, Role_1, ANY_MEMBER, ${grantTarget}, op${operationIndex}, allow`,
-          ),
+          ...Array.from({ length: operationsPerSubject }, (_unused, operationIndex) => {
+            return `p, Role_1, ANY_MEMBER, ${grantTarget}, op${operationIndex}, allow`;
+          }),
         );
       }
     }
@@ -277,13 +275,19 @@ describe('scoped + redis cache — cached payload completeness', () => {
   test('miss caches ALL line types (g/g4/g2/p); a subsequent cache HIT still enforces correctly', async () => {
     const store = new Map<string, string>();
     const client = {
-      get: async (k: string) => store.get(k) ?? null,
+      get: async (k: string) => {
+        return store.get(k) ?? null;
+      },
       set: async (k: string, v: string) => {
         store.set(k, v);
 
         return 'OK';
       },
-      del: async (...ks: string[]) => ks.reduce((n, k) => n + (store.delete(k) ? 1 : 0), 0),
+      del: async (...ks: string[]) => {
+        return ks.reduce((n, k) => {
+          return n + (store.delete(k) ? 1 : 0);
+        }, 0);
+      },
     };
 
     const adapter = new FixedScopedAdapter([
@@ -305,15 +309,24 @@ describe('scoped + redis cache — cached payload completeness', () => {
         driver: 'redis',
         options: {
           connection: {
-            getClient: () => client,
-            get: ({ key }: { key: string }) => client.get(key),
-            set: ({ key, value }: { key: string; value: unknown }) =>
-              client.set(key, JSON.stringify(value)),
-            del: ({ keys }: { keys: string[] }) => client.del(...keys),
+            getClient: () => {
+              return client;
+            },
+            get: ({ key }: { key: string }) => {
+              return client.get(key);
+            },
+            set: ({ key, value }: { key: string; value: unknown }) => {
+              return client.set(key, JSON.stringify(value));
+            },
+            del: ({ keys }: { keys: string[] }) => {
+              return client.del(...keys);
+            },
             // This fixture only exercises get/set/del out of IRedisHelper's dozens of methods.
           } as any,
           expiresIn: 60_000,
-          keyFn: ({ user }) => `casbin:User:${user.userId}`,
+          keyFn: ({ user }) => {
+            return `casbin:User:${user.userId}`;
+          },
         },
       },
     });
@@ -329,7 +342,11 @@ describe('scoped + redis cache — cached payload completeness', () => {
     // Completeness: membership (g2) and the resource edge (g4) MUST survive the cache round-trip.
     expect(cached).toContain('g2, User_1, Merchant_7');
     expect(cached).toContain('g4, OrderItem, Order');
-    expect(cached.some((line) => line.startsWith('p,'))).toBe(true);
+    expect(
+      cached.some((line) => {
+        return line.startsWith('p,');
+      }),
+    ).toBe(true);
 
     // Second build → cache HIT → enforce nested resource (OrderItem ⊂ Order via g4) in member domain.
     const rules = await enforcer.buildRules({

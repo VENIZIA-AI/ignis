@@ -61,7 +61,11 @@ describe('TypesenseCollectionCompiler.compile', () => {
 
     const schema = TypesenseCollectionCompiler.compile({ definition });
 
-    expect(schema.fields.find((item) => item.name === 'id')).toBeUndefined();
+    expect(
+      schema.fields.find((item) => {
+        return item.name === 'id';
+      }),
+    ).toBeUndefined();
     expect(schema.fields).toEqual([{ name: 'title', type: 'string' }]);
   });
 
@@ -81,15 +85,11 @@ describe('TypesenseCollectionCompiler.compile', () => {
 
     const schema = TypesenseCollectionCompiler.compile({ definition });
 
-    expect(schema.fields.map((item) => item.type)).toEqual([
-      'string',
-      'float',
-      'bool',
-      'geopoint',
-      'string[]',
-      'float[]',
-      'bool[]',
-    ]);
+    expect(
+      schema.fields.map((item) => {
+        return item.type;
+      }),
+    ).toEqual(['string', 'float', 'bool', 'geopoint', 'string[]', 'float[]', 'bool[]']);
   });
 
   test('emits sort: true for a string field with sortable: true', () => {
@@ -124,9 +124,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
       defaultSort: 'title',
     });
 
-    expect(() => TypesenseCollectionCompiler.compile({ definition })).toThrow(
-      /\[compileTypesenseCollection\]/,
-    );
+    expect(() => {
+      return TypesenseCollectionCompiler.compile({ definition });
+    }).toThrow(/\[compileTypesenseCollection\]/);
   });
 
   test('defaultSort on a number[] (array) field is rejected at compile time - not a scalar', () => {
@@ -136,9 +136,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
       defaultSort: 'scores',
     });
 
-    expect(() => TypesenseCollectionCompiler.compile({ definition })).toThrow(
-      /\[compileTypesenseCollection\]/,
-    );
+    expect(() => {
+      return TypesenseCollectionCompiler.compile({ definition });
+    }).toThrow(/\[compileTypesenseCollection\]/);
   });
 
   test('defaultSort on a sortable NUMBER field compiles with both default_sorting_field and sort: true', () => {
@@ -166,9 +166,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
     // Repoints defaultSort at a non-existent field, bypassing the DSL's definition-time check, to exercise the compiler's own guard - it also receives hand-built definitions.
     (definition as { defaultSort?: string }).defaultSort = 'nonexistent';
 
-    expect(() => TypesenseCollectionCompiler.compile({ definition })).toThrow(
-      /does not exist in the collection/,
-    );
+    expect(() => {
+      return TypesenseCollectionCompiler.compile({ definition });
+    }).toThrow(/does not exist in the collection/);
   });
 
   test('does not emit default_sorting_field when defaultSort is absent', () => {
@@ -322,7 +322,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
 
     const schema = TypesenseCollectionCompiler.compile({ definition });
 
-    const vec = schema.fields.find((f) => f.name === 'vec') as Record<string, unknown>;
+    const vec = schema.fields.find((f) => {
+      return f.name === 'vec';
+    }) as Record<string, unknown>;
     expect(vec['embed']).toEqual({
       from: ['title'],
       ['model_config']: { ['model_name']: 'google/embedding-gecko-001', ['api_key']: 'SECRET' },
@@ -348,7 +350,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
 
     const schema = TypesenseCollectionCompiler.compile({ definition });
 
-    const vec = schema.fields.find((f) => f.name === 'vec') as Record<string, unknown>;
+    const vec = schema.fields.find((f) => {
+      return f.name === 'vec';
+    }) as Record<string, unknown>;
     expect(vec['embed']).toEqual({
       from: ['title'],
       ['model_config']: {
@@ -398,7 +402,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
       ],
     });
 
-    expect(() => TypesenseCollectionCompiler.compile({ definition })).toThrow(/merchantName\.en/);
+    expect(() => {
+      return TypesenseCollectionCompiler.compile({ definition });
+    }).toThrow(/merchantName\.en/);
   });
 
   test('the throw states exactly what to set, not merely that something is wrong', () => {
@@ -407,9 +413,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
       fields: [field.string('merchantName.vi')],
     });
 
-    expect(() => TypesenseCollectionCompiler.compile({ definition })).toThrow(
-      /enable_nested_fields/,
-    );
+    expect(() => {
+      return TypesenseCollectionCompiler.compile({ definition });
+    }).toThrow(/enable_nested_fields/);
   });
 
   test('a dotted field compiles once engineOverrides.typesense enables nested fields', () => {
@@ -437,7 +443,9 @@ describe('TypesenseCollectionCompiler.compile', () => {
       fields: [field.string('title'), field.number('price')],
     });
 
-    expect(() => TypesenseCollectionCompiler.compile({ definition })).not.toThrow();
+    expect(() => {
+      return TypesenseCollectionCompiler.compile({ definition });
+    }).not.toThrow();
   });
 
   test('throws via the default branch for an unsupported field type (defensive, unreachable by typing)', () => {
@@ -449,8 +457,8 @@ describe('TypesenseCollectionCompiler.compile', () => {
     // @ts-expect-error - intentionally widen to exercise the defensive default branch
     definition.fields[1].type = 'object';
 
-    expect(() => TypesenseCollectionCompiler.compile({ definition })).toThrow(
-      /\[compileTypesenseCollection\]/,
-    );
+    expect(() => {
+      return TypesenseCollectionCompiler.compile({ definition });
+    }).toThrow(/\[compileTypesenseCollection\]/);
   });
 });

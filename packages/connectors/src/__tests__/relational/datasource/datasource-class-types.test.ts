@@ -7,7 +7,12 @@ import type { IFakeSettings } from '../fixtures/fake-engine.fixture';
 import { FakeClient, FakeDriver } from '../fixtures/fake-engine.fixture';
 import { StubDataSource } from '../fixtures/stub-datasource.fixture';
 
-@datasource({ driver: FakeDriver, when: () => true })
+@datasource({
+  driver: FakeDriver,
+  when: () => {
+    return true;
+  },
+})
 class CustomDriverDataSource extends BasePostgresDataSource<
   IFakeSettings,
   TAnyDataSourceSchema,

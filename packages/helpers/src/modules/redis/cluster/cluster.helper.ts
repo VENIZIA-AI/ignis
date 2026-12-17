@@ -1,6 +1,6 @@
 import { ModuleUtility } from '@/utilities/module.utility';
 import type { Cluster, ClusterOptions } from 'ioredis';
-import { AbstractRedisHelper } from './../base';
+import { AbstractRedisHelper } from '../abstract.helper';
 import { RedisDefaults } from './../common';
 import type { IRedisClusterHelperOptions } from './types';
 
@@ -13,15 +13,17 @@ export class RedisClusterHelper extends AbstractRedisHelper<Cluster> {
   constructor(opts: IRedisClusterHelperOptions) {
     const { autoConnect = true, maxRetry = RedisDefaults.MAX_RETRY } = opts;
 
-    const startupNodes = opts.nodes.map((node, index) => ({
-      host: node.host,
-      port: AbstractRedisHelper.readPort({
-        scope: RedisClusterHelper.name,
-        option: `nodes[${index}].port`,
-        port: node.port,
-        fallback: RedisDefaults.PORT,
-      }),
-    }));
+    const startupNodes = opts.nodes.map((node, index) => {
+      return {
+        host: node.host,
+        port: AbstractRedisHelper.readPort({
+          scope: RedisClusterHelper.name,
+          option: `nodes[${index}].port`,
+          port: node.port,
+          fallback: RedisDefaults.PORT,
+        }),
+      };
+    });
 
     // Precedence (low -> high): the framework defaults, then `clusterOptions` verbatim. The raw
     // hatch stays the last word, because a caller already threading `lazyConnect` through it must

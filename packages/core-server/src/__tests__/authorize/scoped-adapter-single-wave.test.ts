@@ -15,17 +15,19 @@ import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enf
 
 const dialect = new PgDialect();
 
-const entities = (opts: { metadataColumnName?: string } = {}): IScopedCasbinEntities => ({
-  policyDefinition: {
-    tableName: 'PolicyDefinition',
-    schemaName: 'identity',
-    metadata: opts.metadataColumnName ? { columnName: opts.metadataColumnName } : undefined,
-  },
-  permission: { tableName: 'Permission', schemaName: 'identity' },
-  principals: { user: 'User', role: 'Role' },
-  domainTypes: ['Merchant', 'Organizer'],
-  softDelete: { use: true, columnName: 'deleted_at' },
-});
+const entities = (opts: { metadataColumnName?: string } = {}): IScopedCasbinEntities => {
+  return {
+    policyDefinition: {
+      tableName: 'PolicyDefinition',
+      schemaName: 'identity',
+      metadata: opts.metadataColumnName ? { columnName: opts.metadataColumnName } : undefined,
+    },
+    permission: { tableName: 'Permission', schemaName: 'identity' },
+    principals: { user: 'User', role: 'Role' },
+    domainTypes: ['Merchant', 'Organizer'],
+    softDelete: { use: true, columnName: 'deleted_at' },
+  };
+};
 
 // One row per branch (direct, roleEdge, roleGrant), in the order the outer UNION ALL emits them.
 const PRINCIPAL_POLICY_ROWS: TPrincipalPolicyRow[] = [
@@ -101,7 +103,9 @@ describe('ScopedCasbinAdapter - queryPrincipalPolicies', () => {
     });
   };
 
-  const getExecuteCalls = (): number => executeCalls;
+  const getExecuteCalls = (): number => {
+    return executeCalls;
+  };
 
   beforeEach(() => {
     adapter = buildAdapter();
@@ -147,7 +151,11 @@ describe('ScopedCasbinAdapter - queryPrincipalPolicies', () => {
       principal: { type: 'User', id: 'u1' },
     });
 
-    expect(rows.map((row) => row.edge)).toEqual(['direct', 'roleEdge', 'roleGrant']);
+    expect(
+      rows.map((row) => {
+        return row.edge;
+      }),
+    ).toEqual(['direct', 'roleEdge', 'roleGrant']);
   });
 
   it('omits the metadata column when metadataColumnName is not mapped', async () => {
@@ -251,19 +259,21 @@ describe('ScopedCasbinAdapter - domainEdge rows become g3 lines', () => {
     return new ScopedCasbinAdapter({ dataSource, entities: entities() });
   };
 
-  const domainEdgeRow = (opts: { subjectId: string; targetId: string }): TPrincipalPolicyRow => ({
-    edge: 'domainEdge',
-    variant: 'domain_inherits',
-    subjectId: opts.subjectId,
-    targetType: null,
-    targetId: opts.targetId,
-    action: null,
-    effect: null,
-    domain: null,
-    objectCode: null,
-    objectSubject: null,
-    objectMethod: null,
-  });
+  const domainEdgeRow = (opts: { subjectId: string; targetId: string }): TPrincipalPolicyRow => {
+    return {
+      edge: 'domainEdge',
+      variant: 'domain_inherits',
+      subjectId: opts.subjectId,
+      targetType: null,
+      targetId: opts.targetId,
+      action: null,
+      effect: null,
+      domain: null,
+      objectCode: null,
+      objectSubject: null,
+      objectMethod: null,
+    };
+  };
 
   const capturedLinesFor = async (rows: TPrincipalPolicyRow[]): Promise<string[]> => {
     const adapter = buildAdapterWithRows(rows);
@@ -311,7 +321,11 @@ describe('ScopedCasbinAdapter - domainEdge rows become g3 lines', () => {
   it('emits nothing for domainEdge when the closure has no rows to give', async () => {
     const lines = await capturedLinesFor([]);
 
-    expect(lines.filter((line) => line.startsWith('g3,'))).toEqual([]);
+    expect(
+      lines.filter((line) => {
+        return line.startsWith('g3,');
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -424,8 +438,13 @@ describe('ScopedCasbinAdapter - loadFilteredPolicy issues one wave', () => {
     model = newModelFromString(CASBIN_RBAC_DOMAIN_SCOPED_MODEL);
   });
 
-  const getExecuteCalls = (): number => executeCalls;
-  const getMaxConcurrentInFlight = (): number => maxInFlight;
+  const getExecuteCalls = (): number => {
+    return executeCalls;
+  };
+
+  const getMaxConcurrentInFlight = (): number => {
+    return maxInFlight;
+  };
 
   const capturedLines = async (): Promise<string[]> => {
     await adapter.loadFilteredPolicy(model, { principal: { type: 'User', id: 'u1' } });

@@ -106,7 +106,11 @@ describe('ModuleUtility.register', () => {
   // A specifier that exists in no node_modules: only the registry can satisfy it, which is the
   // compiled-binary case where there is no node_modules to fall back to.
   const module = '@registered/fake-peer';
-  const fake = { createTransport: () => 'transport' };
+  const fake = {
+    createTransport: () => {
+      return 'transport';
+    },
+  };
 
   test('serves a registered module to loadSync without touching the filesystem', () => {
     ModuleUtility.register({ modules: { [module]: fake } });
@@ -168,13 +172,21 @@ describe('ModuleUtility.register', () => {
   test('registers every entry even when logging is unavailable', () => {
     const original = LoggerFactory.currentProvider();
     const unusable: ILogger = new Proxy({} as ILogger, {
-      get: () => () => {
-        throw new Error('logger unavailable');
+      get: () => {
+        return () => {
+          throw new Error('logger unavailable');
+        };
       },
     });
 
     try {
-      LoggerFactory.use({ provider: { get: () => unusable } });
+      LoggerFactory.use({
+        provider: {
+          get: () => {
+            return unusable;
+          },
+        },
+      });
 
       ModuleUtility.register({
         modules: { '@registered/first': 1, '@registered/second': 2, '@registered/third': 3 },

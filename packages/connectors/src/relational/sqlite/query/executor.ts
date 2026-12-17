@@ -239,7 +239,11 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   private toConflictTarget(opts: { columns: AnyColumn[] }): SQLiteColumn[] {
     const { columns } = opts;
 
-    if (!columns.every((column): column is SQLiteColumn => is(column, SQLiteColumn))) {
+    if (
+      !columns.every((column): column is SQLiteColumn => {
+        return is(column, SQLiteColumn);
+      })
+    ) {
       throw getError({
         message: '[insert] Invalid conflict target | every target column must be a SQLite column',
       });
@@ -280,7 +284,9 @@ export class SqliteQueryExecutor implements IRelationalQueryExecutor<TSqliteConn
   }): Record<string, SQLiteColumn | SQL | SQL.Aliased> {
     const fields: Record<string, SQLiteColumn | SQL | SQL.Aliased> = {};
 
-    for (const [key, value] of Object.entries(opts.columns)) {
+    const columnEntries = Object.entries(opts.columns);
+
+    for (const [key, value] of columnEntries) {
       const mark = VirtualColumns.find({ node: value });
 
       // A virtual column is read as its declared type says.

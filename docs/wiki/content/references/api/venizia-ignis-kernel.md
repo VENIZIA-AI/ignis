@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis-kernel, from the built declarations
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-372 exports, 372 with TSDoc. 94 more are re-exported from other entries (listed at the end).
+369 exports, 369 with TSDoc. 100 more are re-exported from other entries (listed at the end).
 
 The declarations are on 9 pages; each export below links to its own.
 
@@ -151,25 +151,13 @@ The declarations are on 9 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseapperrormiddleware)
 
-## `BaseComponent`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#basecomponent)
-
 ## `BaseConfiguration`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseconfiguration)
 
-## `BaseProvider`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseprovider)
-
 ## `BaseRestController`
 
 *class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baserestcontroller)
-
-## `BaseService`
-
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-2#baseservice)
 
 ## `bidiStream`
 
@@ -373,11 +361,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IAuthorizationEnforcer`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationenforcer)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationenforcer)
 
 ## `IAuthorizationRequest`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#iauthorizationrequest)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-3#iauthorizationrequest)
 
 ## `IAuthorizationRole`
 
@@ -593,11 +581,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `IModelAccessWriteSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelaccesswritesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelaccesswritesettings)
 
 ## `IModelAuthorizeSettings`
 
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#imodelauthorizesettings)
+*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-4#imodelauthorizesettings)
 
 ## `IModelMetadata`
 
@@ -719,10 +707,6 @@ The declarations are on 9 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iserverconfigmixin)
 
-## `IService`
-
-*interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iservice)
-
 ## `IServiceAssertionClaims`
 
 *interface* - [Declaration](/references/api/venizia-ignis-kernel--part-5#iserviceassertionclaims)
@@ -841,11 +825,11 @@ The declarations are on 9 pages; each export below links to its own.
 
 ## `PersistableCrudController`
 
-*class* - [Declaration](/references/api/venizia-ignis-kernel--part-6#persistablecrudcontroller)
+*class* - [Declaration](/references/api/venizia-ignis-kernel--part-5#persistablecrudcontroller)
 
 ## `post`
 
-*const* - [Declaration](/references/api/venizia-ignis-kernel--part-6#post)
+*const* - [Declaration](/references/api/venizia-ignis-kernel--part-5#post)
 
 ## `PostgresErrorCodes`
 
@@ -1323,6 +1307,10 @@ The declarations are on 9 pages; each export below links to its own.
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#tonerelationnameof)
 
+## `TOptionsOf`
+
+*type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#toptionsof)
+
 ## `TOrigin`
 
 *type* - [Declaration](/references/api/venizia-ignis-kernel--part-8#torigin)
@@ -1504,11 +1492,15 @@ The declarations are on 9 pages; each export below links to its own.
 - `AbstractDataSource` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `AbstractEntity` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `AbstractRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `ArtifactApplication` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `ArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `ArtifactTypes` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `AuditFields` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `BaseComponent` from [`@venizia/ignis-kernel/component`](/references/api/venizia-ignis-kernel-component)
+- `BaseProvider` from [`@venizia/ignis-kernel/provider`](/references/api/venizia-ignis-kernel-provider)
+- `BaseService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `Binding` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingKeys` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `BindingNamespaces` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1526,6 +1518,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `DEFAULT_MAX_LIMIT` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `FilterKeys` from [`@venizia/ignis-filter`](/references/api/venizia-ignis-filter)
 - `GrpcControllerRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
+- `IArtifactApplicationConfigs` from [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application)
 - `IArtifactGroup` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactIndex` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `IArtifactMetadata` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
@@ -1545,6 +1538,7 @@ The declarations are on 9 pages; each export below links to its own.
 - `IRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRequestFilterJudge` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `IRequestFilterShape` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
+- `IService` from [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service)
 - `IUpdatableRepository` from [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository)
 - `MetadataRegistry` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)
 - `model` from [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata)

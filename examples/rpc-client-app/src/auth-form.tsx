@@ -7,34 +7,48 @@ export const AuthForm = (props: { onSignedIn: (token: string) => void }) => {
   const signUp = $api.useMutation('post', '/auth/sign-up');
   const signIn = $api.useMutation('post', '/auth/sign-in');
 
-  const doSignIn = () =>
-    signIn.mutate(
+  const doSignIn = () => {
+    return signIn.mutate(
       {
         body: {
           identifier: { scheme: 'username', value: username },
           credential: { scheme: 'basic', value: password },
         },
       },
-      { onSuccess: ({ token }) => props.onSignedIn(token) },
+      {
+        onSuccess: ({ token }) => {
+          return props.onSignedIn(token);
+        },
+      },
     );
+  };
 
   // A new account signs straight in.
-  const doSignUp = () =>
-    signUp.mutate({ body: { username, credential: password } }, { onSuccess: doSignIn });
+  const doSignUp = () => {
+    return signUp.mutate({ body: { username, credential: password } }, { onSuccess: doSignIn });
+  };
 
   return (
-    <form onSubmit={(event) => event.preventDefault()}>
+    <form
+      onSubmit={(event) => {
+        return event.preventDefault();
+      }}
+    >
       <p>Username and password: at least 8 characters each.</p>
       <input
         placeholder="username"
         value={username}
-        onChange={(event) => setUsername(event.target.value)}
+        onChange={(event) => {
+          return setUsername(event.target.value);
+        }}
       />
       <input
         type="password"
         placeholder="password"
         value={password}
-        onChange={(event) => setPassword(event.target.value)}
+        onChange={(event) => {
+          return setPassword(event.target.value);
+        }}
       />
       <button onClick={doSignIn}>Sign in</button>
       <button onClick={doSignUp}>Sign up</button>

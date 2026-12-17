@@ -1,6 +1,6 @@
-import type { TAuthMode, TAuthStrategy } from '@/base/auth/authenticate/common';
-import type { IAuthorizationSpec } from '@/base/auth/authorize/common/types';
-import type { ControllerTransports } from '@/base/controllers/common/constants';
+import type { TAuthMode, TAuthStrategy } from '@/auth/authenticate/common';
+import type { IAuthorizationSpec } from '@/auth/authorize/common/types';
+import type { ControllerTransports } from '@/controllers/common/constants';
 import type { TGrpcMethod } from '@venizia/ignis-helpers/common';
 import type { IArtifactRegistrationOptions } from './artifact';
 

@@ -20,7 +20,9 @@ describe('and groups that cannot be joined are refused', () => {
   ];
 
   test.each(cases)('%s', (_label, defaultWhere, userWhere) => {
-    expect(() => merge(defaultWhere, userWhere)).toThrow("'and' must be a list");
+    expect(() => {
+      return merge(defaultWhere, userWhere);
+    }).toThrow("'and' must be a list");
   });
 
   test('two lists are joined, and an object that meets nothing is kept', () => {

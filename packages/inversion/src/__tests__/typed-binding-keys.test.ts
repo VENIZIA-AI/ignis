@@ -23,7 +23,11 @@ interface IFancyMailer extends IMailer {
 const MAILER = BindingKeys.build<IMailer>({ namespace: 'services', key: 'Mailer' });
 const LABEL = BindingKeys.build<string | null>({ key: 'label' });
 const ANYTHING = BindingKeys.build<unknown>({ namespace: 'services', key: 'Anything' });
-const mailer: IMailer = { send: ({ to }) => `sent:${to}` };
+const mailer: IMailer = {
+  send: ({ to }) => {
+    return `sent:${to}`;
+  },
+};
 
 describe('BindingKeys.build', () => {
   test('joins namespace and key, and keeps a key without a namespace exactly as written', () => {
@@ -34,9 +38,9 @@ describe('BindingKeys.build', () => {
   });
 
   test('refuses an empty key, as it always did', () => {
-    expect(() => BindingKeys.build<unknown>({ namespace: 'services', key: '' })).toThrow(
-      'Invalid key to build',
-    );
+    expect(() => {
+      return BindingKeys.build<unknown>({ namespace: 'services', key: '' });
+    }).toThrow('Invalid key to build');
   });
 
   test('a key is a plain string at run time', () => {
@@ -53,7 +57,9 @@ describe('BindingKeys.build', () => {
 });
 
 /** Type-level checks: the body is compiled, never run (a raw key would bind a binding with no value). */
-const compileOnly = (_check: () => void): void => undefined;
+const compileOnly = (_check: () => void): void => {
+  return undefined;
+};
 
 describe('only a key made by build is a key', () => {
   const container = new Container();
@@ -128,9 +134,9 @@ describe('a JavaScript caller that passes a removed key form', () => {
     ['isBound', [{ key: Symbol('mailer') }]],
     ['unbind', [{ key: { namespace: 'services', key: 'Mailer' } }]],
   ])('%s says what replaced a symbol or the object form', (method, args) => {
-    expect(() => Reflect.apply(Reflect.get(container, method), container, args)).toThrow(
-      /A binding key is a string made by BindingKeys\.build/,
-    );
+    expect(() => {
+      return Reflect.apply(Reflect.get(container, method), container, args);
+    }).toThrow(/A binding key is a string made by BindingKeys\.build/);
   });
 });
 
@@ -153,7 +159,11 @@ describe('a typed key reads its type into bind, get, getBinding and gets', () =>
     container.bind({ key: MAILER }).toValue(1);
     // @ts-expect-error a mailer without send is not an IMailer
     container.bind({ key: MAILER }).toValue({});
-    container.bind({ key: MAILER }).toValue({ send: () => 'ok' });
+    container.bind({ key: MAILER }).toValue({
+      send: () => {
+        return 'ok';
+      },
+    });
 
     expect(container.get({ key: MAILER }).send({ to: 'q' })).toBe('ok');
   });
@@ -222,7 +232,10 @@ describe('an explicit generic is a claim checked against the key', () => {
   });
 
   test('a typed key goes where a TBindingKey is expected', () => {
-    const accepts = (key: TBindingKey) => key;
+    const accepts = (key: TBindingKey) => {
+      return key;
+    };
+
     const isBound = new Container().isBound({ key: MAILER });
 
     expect(accepts(MAILER)).toBe(MAILER);

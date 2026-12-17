@@ -10,7 +10,7 @@ lastUpdated: 2026-03-15
 Providers implement the Factory pattern in IGNIS, allowing you to create and configure instances dynamically at runtime based on configuration or context. Unlike services that contain business logic, providers are factories that produce values, instances, or functions.
 
 **Files:**
-- `packages/kernel/src/base/providers/base.ts`
+- `packages/kernel/src/providers/base.ts`
 
 ## Prerequisites
 
@@ -475,7 +475,7 @@ export class MailQueueExecutorProvider extends BaseProvider<TGetMailQueueExecuto
 Providers can also produce middleware. `RequestSpyMiddleware` is a real-world example that implements `IProvider<MiddlewareHandler>` directly (extending `BaseHelper`, not `BaseProvider`):
 
 ```typescript
-// From packages/core-server/src/base/middlewares/request-spy/request-spy.middleware.ts
+// From packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts
 export class RequestSpyMiddleware extends BaseHelper implements IProvider<MiddlewareHandler> {
   static readonly REQUEST_ID_KEY = REQUEST_ID_KEY; // 'requestId'
 

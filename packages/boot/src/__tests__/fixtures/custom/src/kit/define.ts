@@ -12,4 +12,8 @@ export const dynamic = ArtifactTypes.define({
   scope: BindingScopes.SINGLETON,
 });
 
-export const plain = () => (target: unknown) => target;
+export const plain = () => {
+  return (target: unknown) => {
+    return target;
+  };
+};

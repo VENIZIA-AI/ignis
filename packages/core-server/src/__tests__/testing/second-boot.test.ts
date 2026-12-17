@@ -1,8 +1,8 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs } from '@/base/applications';
+import { BaseApplication } from '@/applications';
+import type { IApplicationConfigs } from '@/applications';
 import { ApplicationBootAssertion } from '@/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
@@ -57,11 +57,14 @@ class EnforcerApplication extends BaseApplication {
 
 describe('ApplicationBootAssertion owns the enforcer registry while it boots (#935)', () => {
   test('both boots succeed with no reset of the enforcer registry in between', async () => {
-    const boot = () =>
-      ApplicationBootAssertion.assert({
-        application: () => new EnforcerApplication(),
+    const boot = () => {
+      return ApplicationBootAssertion.assert({
+        application: () => {
+          return new EnforcerApplication();
+        },
         options: { allowNoControllers: true },
       });
+    };
 
     const first = await boot();
     const second = await boot();
@@ -85,7 +88,9 @@ describe('ApplicationBootAssertion owns the enforcer registry while it boots (#9
     });
 
     await ApplicationBootAssertion.assert({
-      application: () => new EnforcerApplication(),
+      application: () => {
+        return new EnforcerApplication();
+      },
       options: { allowNoControllers: true },
     });
 
@@ -96,8 +101,9 @@ describe('ApplicationBootAssertion owns the enforcer registry while it boots (#9
     AuthorizationEnforcerRegistry.getInstance().reset();
 
     const container = new Container({ scope: 'app-code' });
-    const register = () =>
-      AuthorizationEnforcerRegistry.getInstance().register({
+
+    const register = () => {
+      return AuthorizationEnforcerRegistry.getInstance().register({
         container,
         enforcers: [
           {
@@ -107,6 +113,7 @@ describe('ApplicationBootAssertion owns the enforcer registry while it boots (#9
           },
         ],
       });
+    };
 
     register();
 

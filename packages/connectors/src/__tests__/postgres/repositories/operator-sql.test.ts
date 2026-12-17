@@ -52,10 +52,14 @@ describe('PostgresQueryOperators - the handlers Postgres keeps', () => {
 
 describe('PostgresQueryOperators - the between message', () => {
   test('names the Postgres operator class and the operator, with the value', () => {
-    expect(() => compile({ score: { between: [1] } })).toThrow(
+    expect(() => {
+      return compile({ score: { between: [1] } });
+    }).toThrow(
       '[PostgresQueryOperators][BETWEEN] Invalid value: expected array of 2 elements, got [1]',
     );
-    expect(() => compile({ score: { notBetween: 5 } })).toThrow(
+    expect(() => {
+      return compile({ score: { notBetween: 5 } });
+    }).toThrow(
       '[PostgresQueryOperators][NOT_BETWEEN] Invalid value: expected array of 2 elements, got 5',
     );
   });

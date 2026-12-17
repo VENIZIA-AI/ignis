@@ -1,5 +1,5 @@
 import { AuthorizeReadChecker } from '@/components/auth/authorize/read-permission';
-import { ExecutionRunner } from '@/base/execution/runner';
+import { ExecutionRunner } from '@/execution/runner';
 import { CasbinAuthorizationEnforcer } from '@/components/auth/authorize/enforcers/casbin.enforcer';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '@/components/auth/authorize/enforcers/models/rbac-domain.model';
 import type { FilteredAdapter, Model } from 'casbin';
@@ -66,7 +66,11 @@ const asRequest = (mock: ReturnType<typeof createMockContext>) => {
   }
 
   held = context;
-  RequestContextRegistry.setResolver({ resolver: () => held });
+  RequestContextRegistry.setResolver({
+    resolver: () => {
+      return held;
+    },
+  });
 };
 
 const rejection = async (task: () => Promise<unknown>): Promise<unknown> => {
@@ -129,7 +133,9 @@ describe('AuthorizeReadChecker', () => {
     countingRules([{ action: 'read', resource: 'order', effect: 'allow' }]);
     asRequest(createMockContext({ user: { userId: '7' } }));
 
-    const error = await rejection(() => read(['order', 'invoice']));
+    const error = await rejection(() => {
+      return read(['order', 'invoice']);
+    });
 
     expect(error).toMatchObject({ statusCode: 403 });
     expect(String(Reflect.get(Object(error), 'message'))).toContain('resource: invoice');
@@ -182,7 +188,9 @@ describe('AuthorizeReadChecker', () => {
     countingRules([{ action: 'read', resource: 'invoice', effect: 'allow' }]);
     asRequest(createMockContext({}));
 
-    const result = await rejection(() => read(['invoice']));
+    const result = await rejection(() => {
+      return read(['invoice']);
+    });
     expect(result).toMatchObject({ statusCode: 401 });
   });
 
@@ -227,7 +235,9 @@ describe('AuthorizeReadChecker', () => {
     setup({ withEnforcer: false });
     asRequest(createMockContext({ user: { userId: '7' } }));
 
-    const result2 = await rejection(() => read(['invoice']));
+    const result2 = await rejection(() => {
+      return read(['invoice']);
+    });
     expect(result2).toMatchObject({ statusCode: 403 });
   });
 
@@ -246,7 +256,11 @@ describe('AuthorizeReadChecker', () => {
     const outcome = await Execution.run({
       mode: ExecutionModes.SCOPED,
       isRoot: true,
-      task: () => rejection(() => read(['invoice'])),
+      task: () => {
+        return rejection(() => {
+          return read(['invoice']);
+        });
+      },
     });
 
     expect(outcome).toMatchObject({ statusCode: 403 });
@@ -260,7 +274,9 @@ describe('AuthorizeReadChecker', () => {
     await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'nightly invoice export',
-      task: () => read(['invoice']),
+      task: () => {
+        return read(['invoice']);
+      },
     });
 
     expect(builds).toBe(0);
@@ -385,7 +401,9 @@ describe('AuthorizeReadChecker with a scoped Casbin enforcer', () => {
     const container = new Container({ scope: 'read-permission-casbin' });
     const options: IAuthorizeOptions = {
       defaultDecision: AuthorizationDecisions.DENY,
-      domainResolver: async () => ({ type: 'Merchant', id: 7 }),
+      domainResolver: async () => {
+        return { type: 'Merchant', id: 7 };
+      },
     };
     container.bind<IAuthorizeOptions>({ key: AuthorizeBindingKeys.OPTIONS }).toValue(options);
     registry.register({
@@ -440,7 +458,9 @@ describe('AuthorizeReadChecker with a scoped Casbin enforcer', () => {
   test('without that grant the read is a 403', async () => {
     useCasbin({ policy: ['p, Role_v, ANY_MEMBER, order, read, allow'] });
 
-    const result = await rejection(() => read(['invoice']));
+    const result = await rejection(() => {
+      return read(['invoice']);
+    });
     expect(result).toMatchObject({ statusCode: 403 });
   });
 
@@ -452,7 +472,9 @@ describe('AuthorizeReadChecker with a scoped Casbin enforcer', () => {
       ],
     });
 
-    const result2 = await rejection(() => read(['invoice']));
+    const result2 = await rejection(() => {
+      return read(['invoice']);
+    });
     expect(result2).toMatchObject({ statusCode: 403 });
   });
 });

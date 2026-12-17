@@ -9,8 +9,8 @@ import { Execution } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import { requestId } from 'hono/request-id';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import { GrpcRequestAdapter } from '@/base/controllers/grpc/adapter';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import { GrpcRequestAdapter } from '@/controllers/grpc/adapter';
 
 /** `greeter.v1.GreeterService` with one unary method, `SayHello`: the descriptor `protoc-gen-es` writes. */
 const GreeterService = serviceDesc(
@@ -61,7 +61,14 @@ controller.service = GreeterService;
 await controller.configure();
 
 const application = new Hono();
-application.use('*', requestId({ generator: () => 'rid-1' }));
+application.use(
+  '*',
+  requestId({
+    generator: () => {
+      return 'rid-1';
+    },
+  }),
+);
 application.use('*', cors({ origin: 'https://app.example' }));
 // A middleware that reads the body first leaves it to Hono's cache: the adapter then rebuilds the request from it.
 application.use('*', async (context, next) => {
@@ -199,7 +206,13 @@ describe('gRPC adapter on the wire', () => {
 
     expect(adapter.paths).toEqual(['/greeter.v1.GreeterService/SayHello']);
     // Each path is registered twice, whatever its methods: the body marker, then the call.
-    const routed = adapter.router.routes.map((route) => route.path);
-    expect(routed).toEqual(adapter.paths.flatMap((path) => [path, path]));
+    const routed = adapter.router.routes.map((route) => {
+      return route.path;
+    });
+    expect(routed).toEqual(
+      adapter.paths.flatMap((path) => {
+        return [path, path];
+      }),
+    );
   });
 });

@@ -1,7 +1,7 @@
 import { getError } from '@/modules/error';
 import { ModuleUtility } from '@/utilities/module.utility';
 import type { Redis } from 'ioredis';
-import { AbstractRedisHelper } from './../base';
+import { AbstractRedisHelper } from '../abstract.helper';
 import { RedisDefaults } from './../common';
 import { RedisSentinelDefaults, RedisSentinelRoles } from './constants';
 import type { IRedisSentinelHelperOptions } from './types';
@@ -27,15 +27,17 @@ export class RedisSentinelHelper extends AbstractRedisHelper<Redis> {
       });
     }
 
-    const normalizedSentinels = sentinel.nodes.map((node, index) => ({
-      host: node.host,
-      port: AbstractRedisHelper.readPort({
-        scope: RedisSentinelHelper.name,
-        option: `sentinel.nodes[${index}].port`,
-        port: node.port,
-        fallback: RedisSentinelDefaults.PORT,
-      }),
-    }));
+    const normalizedSentinels = sentinel.nodes.map((node, index) => {
+      return {
+        host: node.host,
+        port: AbstractRedisHelper.readPort({
+          scope: RedisSentinelHelper.name,
+          option: `sentinel.nodes[${index}].port`,
+          port: node.port,
+          fallback: RedisSentinelDefaults.PORT,
+        }),
+      };
+    });
 
     const ioredis =
       opts.module ?? ModuleUtility.loadSync<typeof import('ioredis')>({ module: 'ioredis' });

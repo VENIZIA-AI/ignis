@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import type { IDataSource } from '@/base/datasources';
-import type { AbstractEntity } from '@/base/models';
+import type { IDataSource } from '@/datasources';
+import type { AbstractEntity } from '@/models';
 import { ResolverUtility } from '@venizia/ignis-helpers/common';
 import { MetadataKeys } from '../common/keys';
 import type {

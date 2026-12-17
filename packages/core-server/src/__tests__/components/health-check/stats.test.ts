@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { HealthCheckComponent } from '@/components/health-check';
 import {
   HealthCheckBindingKeys,
@@ -7,7 +7,7 @@ import {
   type IHealthCheckOptions,
 } from '@/components/health-check/common';
 import { HealthCheckReporter } from '@/components/health-check/reporter';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { AppErrorMiddleware } from '@/middlewares';
 import { notFoundHandler } from '@venizia/ignis-kernel';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -122,7 +122,9 @@ describe('GET /health/stats is off unless a host opts in', () => {
     for (const name of closedEnvironments) {
       const enabled = HealthCheckReporter.isStatsEnabled({
         options: {},
-        environment: () => name,
+        environment: () => {
+          return name;
+        },
       });
       expect(enabled).toBe(false);
     }
@@ -132,7 +134,9 @@ describe('GET /health/stats is off unless a host opts in', () => {
     for (const name of openEnvironments) {
       const enabled = HealthCheckReporter.isStatsEnabled({
         options: {},
-        environment: () => name,
+        environment: () => {
+          return name;
+        },
       });
       expect(enabled).toBe(true);
     }
@@ -142,7 +146,9 @@ describe('GET /health/stats is off unless a host opts in', () => {
   test('an unset environment is closed, not read as development', () => {
     const enabled = HealthCheckReporter.isStatsEnabled({
       options: {},
-      environment: () => undefined,
+      environment: () => {
+        return undefined;
+      },
     });
 
     expect(enabled).toBe(false);
@@ -259,8 +265,10 @@ describe('the stats gate', () => {
 
   test('the stats secret is compared exactly: a prefix, a longer value, a different case and a non-string are refused', () => {
     const options: IHealthCheckOptions = { stats: { enable: true, secretKey: 'shhh-Secret' } };
-    const check = (header: unknown) =>
-      HealthCheckReporter.isStatsAuthorized({ options, header: header as string });
+
+    const check = (header: unknown) => {
+      return HealthCheckReporter.isStatsAuthorized({ options, header: header as string });
+    };
 
     expect(check('shhh-Secret')).toBe(true);
     expect(check('shhh-Secre')).toBe(false);
@@ -373,7 +381,9 @@ describe('an enabled stats route with no key says so at boot', () => {
     expect(
       HealthCheckReporter.isStatsUnguarded({
         options: enabledNoKey,
-        environment: () => name,
+        environment: () => {
+          return name;
+        },
       }),
     ).toBe(true);
   });
@@ -382,7 +392,9 @@ describe('an enabled stats route with no key says so at boot', () => {
     expect(
       HealthCheckReporter.isStatsUnguarded({
         options: enabledNoKey,
-        environment: () => undefined,
+        environment: () => {
+          return undefined;
+        },
       }),
     ).toBe(true);
   });
@@ -393,7 +405,9 @@ describe('an enabled stats route with no key says so at boot', () => {
       expect(
         HealthCheckReporter.isStatsUnguarded({
           options: enabledNoKey,
-          environment: () => name,
+          environment: () => {
+            return name;
+          },
         }),
       ).toBe(false);
     },
@@ -403,7 +417,9 @@ describe('an enabled stats route with no key says so at boot', () => {
     expect(
       HealthCheckReporter.isStatsUnguarded({
         options: { restOptions: { path: '/health' }, stats: { enable: true, secretKey: 'shhh' } },
-        environment: () => 'production',
+        environment: () => {
+          return 'production';
+        },
       }),
     ).toBe(false);
   });
@@ -412,7 +428,9 @@ describe('an enabled stats route with no key says so at boot', () => {
     expect(
       HealthCheckReporter.isStatsUnguarded({
         options: { restOptions: { path: '/health' }, stats: { enable: true, secretKey: '' } },
-        environment: () => 'production',
+        environment: () => {
+          return 'production';
+        },
       }),
     ).toBe(false);
   });
@@ -421,7 +439,9 @@ describe('an enabled stats route with no key says so at boot', () => {
     expect(
       HealthCheckReporter.isStatsUnguarded({
         options: { restOptions: { path: '/health' }, stats: { enable: false } },
-        environment: () => 'production',
+        environment: () => {
+          return 'production';
+        },
       }),
     ).toBe(false);
   });
@@ -430,7 +450,9 @@ describe('an enabled stats route with no key says so at boot', () => {
     expect(
       HealthCheckReporter.isStatsUnguarded({
         options: { restOptions: { path: '/health' } },
-        environment: () => 'production',
+        environment: () => {
+          return 'production';
+        },
       }),
     ).toBe(false);
   });

@@ -40,7 +40,9 @@ describe('devz codemod --write without a path', () => {
   });
 
   const commit = (files: Record<string, string>) => {
-    for (const [path, content] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, content] of fileEntries) {
       writeFileSync(join(root, path), content);
     }
 
@@ -61,8 +63,13 @@ describe('devz codemod --write without a path', () => {
     );
   };
 
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
-  const run = (args: string[]) => CodemodCommand.run({ root, args });
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
+  const run = (args: string[]) => {
+    return CodemodCommand.run({ root, args });
+  };
 
   const INLINE = 'test("a", async () => {\n  expect(await f()).toBe(1);\n});\n';
   const UNION = "export type TMode = 'read' | 'write';\n";

@@ -23,7 +23,9 @@ m = g(r.sub, p.sub, r.dom) && r.obj == p.obj && r.act == p.act
 
 const fakeDataSource = (connector: unknown = { tag: 'connector' }) =>
   // TCasbinPolicyConnector is the full drizzle NodePgDatabase surface - no structural fake covers it.
-  ({ connector }) as ICasbinPolicySource;
+  {
+    return { connector } as ICasbinPolicySource;
+  };
 
 class TestFilteredAdapter extends BaseFilteredAdapter {
   lines: string[] = [];
@@ -45,8 +47,9 @@ class TestFilteredAdapter extends BaseFilteredAdapter {
   }
 }
 
-const createAdapter = (opts?: { dataSource?: ICasbinPolicySource }) =>
-  new TestFilteredAdapter(opts);
+const createAdapter = (opts?: { dataSource?: ICasbinPolicySource }) => {
+  return new TestFilteredAdapter(opts);
+};
 
 describe('BaseFilteredAdapter - FilteredAdapter contract', () => {
   test('isFiltered() returns true', () => {

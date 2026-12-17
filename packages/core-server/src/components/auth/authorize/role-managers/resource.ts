@@ -38,7 +38,9 @@ export class ResourceRoleManager extends BaseRoleManager implements RoleManager 
   syncedHasLink(name1: string, name2: string): boolean {
     this.reportGraphOnce(() => {
       const nodeCount = this.parents.size;
-      const edgeCount = Array.from(this.parents.values()).reduce((sum, set) => sum + set.size, 0);
+      const edgeCount = Array.from(this.parents.values()).reduce((sum, set) => {
+        return sum + set.size;
+      }, 0);
 
       return {
         message: 'resource-role initialized | nodes: %d | edges: %d',

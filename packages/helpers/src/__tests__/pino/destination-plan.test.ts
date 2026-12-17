@@ -34,7 +34,13 @@ const withConsoleWarn = (): { warnings: Array<string>; restore: () => void } => 
   const original = console.warn;
 
   console.warn = (...parts: Array<unknown>) => {
-    warnings.push(parts.map((part) => String(part)).join(' '));
+    warnings.push(
+      parts
+        .map((part) => {
+          return String(part);
+        })
+        .join(' '),
+    );
   };
 
   return {
@@ -119,7 +125,11 @@ describe('resolveDestinationPlan', () => {
       expect(plan.options.frequency).toBe('hourly');
     }
 
-    expect(warnings.some((entry) => entry.includes('[mapFrequency]'))).toBe(true);
+    expect(
+      warnings.some((entry) => {
+        return entry.includes('[mapFrequency]');
+      }),
+    ).toBe(true);
   });
 
   test('no FOLDER_PATH + FORMAT=text -> type "pretty"', () => {
@@ -172,7 +182,11 @@ describe('mapFrequency', () => {
     restore();
 
     expect(result).toBe('hourly');
-    expect(warnings.some((entry) => entry.includes('[mapFrequency]'))).toBe(true);
+    expect(
+      warnings.some((entry) => {
+        return entry.includes('[mapFrequency]');
+      }),
+    ).toBe(true);
   });
 });
 
@@ -196,7 +210,11 @@ describe('mapMaxFilesToCount', () => {
     restore();
 
     expect(result).toBe(120); // '5d' at hourly
-    expect(warnings.some((entry) => entry.includes('[mapMaxFilesToCount]'))).toBe(true);
+    expect(
+      warnings.some((entry) => {
+        return entry.includes('[mapMaxFilesToCount]');
+      }),
+    ).toBe(true);
   });
 
   test('undefined -> falls back to the default "5d" mapping SILENTLY (unset is normal config)', () => {

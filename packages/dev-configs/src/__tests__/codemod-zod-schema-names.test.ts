@@ -24,19 +24,25 @@ const TSCONFIG = {
   exclude: ['**/__tests__/**'],
 };
 
-const lines = (...text: string[]) => `${text.join('\n')}\n`;
+const lines = (...text: string[]) => {
+  return `${text.join('\n')}\n`;
+};
 
 let root = '';
 let output: string[] = [];
 
 const put = (files: Record<string, string>) => {
-  for (const [path, text] of Object.entries(files)) {
+  const fileEntries = Object.entries(files);
+
+  for (const [path, text] of fileEntries) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);
   }
 };
 
-const read = (path: string) => readFileSync(join(root, path), 'utf8');
+const read = (path: string) => {
+  return readFileSync(join(root, path), 'utf8');
+};
 
 const project = (files: Record<string, string>) => {
   put({
@@ -47,23 +53,31 @@ const project = (files: Record<string, string>) => {
   execFileSync('git', ['add', '-A'], { cwd: root });
 };
 
-const run = (...args: string[]) => ZodSchemaNamesCommand.run({ root, args });
+const run = (...args: string[]) => {
+  return ZodSchemaNamesCommand.run({ root, args });
+};
 
 /** The type errors of the scratch project, test files included. */
 const typeErrors = () => {
   const files = execFileSync('git', ['ls-files', '*.ts'], { cwd: root, encoding: 'utf8' })
     .split('\n')
-    .filter((path) => path !== '')
-    .map((path) => join(root, path));
+    .filter((path) => {
+      return path !== '';
+    })
+    .map((path) => {
+      return join(root, path);
+    });
   const parsed = ts.parseJsonConfigFileContent(TSCONFIG, ts.sys, root);
   const program = ts.createProgram(files, parsed.options);
 
-  return ts
-    .getPreEmitDiagnostics(program)
-    .map((error) => ts.flattenDiagnosticMessageText(error.messageText, ' '));
+  return ts.getPreEmitDiagnostics(program).map((error) => {
+    return ts.flattenDiagnosticMessageText(error.messageText, ' ');
+  });
 };
 
-const printed = () => output.join('\n');
+const printed = () => {
+  return output.join('\n');
+};
 
 beforeEach(() => {
   const scratch = join(process.cwd(), 'app_data');
@@ -473,9 +487,11 @@ describe('devz codemod zod-schema-names: type names', () => {
     const result = await run('--write', '--all');
     expect(result).toBe(0);
     expect(read('src/a.ts')).toContain('export type TUser = ');
-    expect(output.filter((line) => line.startsWith('listed'))).toEqual([
-      'listed  src/b.ts:3  UserOut: "TUser" is wanted by User (src/a.ts:3) too',
-    ]);
+    expect(
+      output.filter((line) => {
+        return line.startsWith('listed');
+      }),
+    ).toEqual(['listed  src/b.ts:3  UserOut: "TUser" is wanted by User (src/a.ts:3) too']);
     expect(typeErrors()).toEqual([]);
   });
 
@@ -566,7 +582,9 @@ describe('devz codemod zod-schema-names: listed, never changed', () => {
       expect(printed()).toContain(note);
     }
 
-    for (const [path, text] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, text] of fileEntries) {
       expect(read(path)).toBe(text);
     }
   };

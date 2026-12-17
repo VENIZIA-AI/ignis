@@ -41,7 +41,9 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
     const jsonExpressions: Record<string, SQL> = {};
 
     // Own entries only: `for...in` would also walk keys inherited through a replaced prototype.
-    for (const [key, value] of Object.entries(data)) {
+    const entries = Object.entries(data);
+
+    for (const [key, value] of entries) {
       if (value === undefined) {
         continue;
       }
@@ -69,7 +71,9 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
     }
 
     // The expression of a path replaces the value of the same column, so one of the two writes would be lost.
-    const written = Object.keys(jsonExpressions).find((name) => Object.hasOwn(regularFields, name));
+    const written = Object.keys(jsonExpressions).find((name) => {
+      return Object.hasOwn(regularFields, name);
+    });
 
     if (written !== undefined) {
       throw getError({

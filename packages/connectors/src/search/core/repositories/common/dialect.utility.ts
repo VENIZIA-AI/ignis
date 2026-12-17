@@ -29,7 +29,9 @@ export class SearchDialectUtility {
       return false;
     }
 
-    return keys.every((key) => QueryOperators.isValid(key));
+    return keys.every((key) => {
+      return QueryOperators.isValid(key);
+    });
   }
 
   /** skip/offset -> 1-based page number. Requires a page size, and the skip must land on a page boundary. */
@@ -153,10 +155,9 @@ export class SearchDialectUtility {
       ? { outcome: SearchFilterOutcomes.MATCH_NONE }
       : { outcome: SearchFilterOutcomes.MATCH_ALL };
 
-    return clauses.reduce(
-      (accumulated, clause) => combine({ left: accumulated, right: clause, joiner }),
-      identity,
-    );
+    return clauses.reduce((accumulated, clause) => {
+      return combine({ left: accumulated, right: clause, joiner });
+    }, identity);
   }
 
   /** Parenthesises a compiled group; the absorbing outcomes carry no string to wrap. */

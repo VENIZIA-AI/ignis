@@ -116,7 +116,9 @@ export class PreferFrameworkApiRule {
     for (const key of type === undefined ? [] : (context.sourceCode.visitorKeys[type] ?? [])) {
       const child = AstNode.readField({ node, key });
 
-      for (const entry of Array.isArray(child) ? child : [child]) {
+      const childNodes = Array.isArray(child) ? child : [child];
+
+      for (const entry of childNodes) {
         found = found || PreferFrameworkApiRule.containsJsx({ context, node: entry });
       }
     }
@@ -202,7 +204,9 @@ export class PreferFrameworkApiRule {
   }): boolean {
     const { context, node, subscribes } = opts;
 
-    for (const ancestor of [...context.sourceCode.getAncestors(node)].reverse()) {
+    const ancestorsInnermostFirst = [...context.sourceCode.getAncestors(node)].reverse();
+
+    for (const ancestor of ancestorsInnermostFirst) {
       const type = AstNode.getType({ node: ancestor });
 
       if (
@@ -254,7 +258,10 @@ export class PreferFrameworkApiRule {
 
       return (
         dependsOn === undefined ||
-        (manifest?.dependencies.some((entry) => entry.startsWith(dependsOn)) ?? false)
+        (manifest?.dependencies.some((entry) => {
+          return entry.startsWith(dependsOn);
+        }) ??
+          false)
       );
     });
   }
@@ -302,14 +309,21 @@ export class PreferFrameworkApiRule {
 
       switch (match.type) {
         case 'path': {
-          onPath({ key: '', accepts: (bare) => match.paths.includes(bare) });
+          onPath({
+            key: '',
+            accepts: (bare) => {
+              return match.paths.includes(bare);
+            },
+          });
           break;
         }
 
         case 'member': {
           onPath({
             key: 'object',
-            accepts: (bare) => match.objects.includes(bare),
+            accepts: (bare) => {
+              return match.objects.includes(bare);
+            },
             property: match.property === undefined ? undefined : new RegExp(match.property),
             isReadOnly: match.isReadOnly,
           });
@@ -335,7 +349,9 @@ export class PreferFrameworkApiRule {
 
           listeners.push([
             AstNodeTypes.LITERAL,
-            (node) => check(node, AstNode.readField({ node, key: 'value' })),
+            (node) => {
+              return check(node, AstNode.readField({ node, key: 'value' }));
+            },
           ]);
           listeners.push([
             AstNodeTypes.TEMPLATE_ELEMENT,
@@ -499,8 +515,10 @@ export class PreferFrameworkApiRule {
   private static isTypeOnly(opts: { node: unknown }): boolean {
     const { node } = opts;
     const specifiers: unknown = AstNode.readField({ node, key: 'specifiers' });
-    const isType = (item: unknown) =>
-      AstNode.readField({ node: item, key: 'importKind' }) === 'type';
+
+    const isType = (item: unknown) => {
+      return AstNode.readField({ node: item, key: 'importKind' }) === 'type';
+    };
 
     return (
       isType(node) ||
@@ -519,14 +537,16 @@ export class PreferFrameworkApiRule {
     }
 
     return Object.fromEntries(
-      [...byKey].map(([key, all]) => [
-        key,
-        (node: Rule.Node) => {
-          for (const listener of all) {
-            listener(node);
-          }
-        },
-      ]),
+      [...byKey].map(([key, all]) => {
+        return [
+          key,
+          (node: Rule.Node) => {
+            for (const listener of all) {
+              listener(node);
+            }
+          },
+        ];
+      }),
     );
   }
 
@@ -573,7 +593,9 @@ export class PreferFrameworkApiRule {
         filename: context.filename,
         manifest,
         extra: Array.isArray(added)
-          ? added.filter((row: unknown) => PreferFrameworkApiRule.isRow(row))
+          ? added.filter((row: unknown) => {
+              return PreferFrameworkApiRule.isRow(row);
+            })
           : [],
         ignore,
       });
@@ -582,7 +604,9 @@ export class PreferFrameworkApiRule {
         AstNode.readField({ node: options, key: 'hooks' }) === false ||
         manifest?.name === BrowserApiPatterns.PACKAGE
           ? []
-          : BrowserApiPatterns.TABLE.filter((pattern) => !ignore.has(pattern.id));
+          : BrowserApiPatterns.TABLE.filter((pattern) => {
+              return !ignore.has(pattern.id);
+            });
 
       const report = (opts: { node: Rule.Node; pattern: IBrowserApiPattern }) => {
         const { node, pattern } = opts;

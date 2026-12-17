@@ -30,7 +30,9 @@ export class EdgeCases extends BaseTestCases {
 
     try {
       // Create product with large array
-      const largeTags = Array.from({ length: 100 }, (_, i) => `tag_${i}`);
+      const largeTags = Array.from({ length: 100 }, (_, i) => {
+        return `tag_${i}`;
+      });
       largeTags.push('special_tag'); // Add a specific tag we'll search for
 
       await repo.create({
@@ -53,7 +55,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Large Array Product');
+      const found = results.find((r) => {
+        return r.name === 'Large Array Product';
+      });
 
       if (found && found.tags?.length === 101) {
         this.context.logger.info('[CASE 13] PASSED | Found product with 101 tags');
@@ -107,7 +111,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Special Chars Product');
+      const found = results.find((r) => {
+        return r.name === 'Special Chars Product';
+      });
 
       if (found) {
         this.context.logger.info('[CASE 14] PASSED | Found product with unicode tag');
@@ -125,7 +131,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const foundSpaces = spacesResults.find((r) => r.name === 'Special Chars Product');
+      const foundSpaces = spacesResults.find((r) => {
+        return r.name === 'Special Chars Product';
+      });
 
       if (foundSpaces) {
         this.context.logger.info('[CASE 14] PASSED | Found product with spaces in tag');
@@ -158,7 +166,10 @@ export class EdgeCases extends BaseTestCases {
 
       // Verify the array stores duplicates
       const found = await repo.findById({ id: product.data.id });
-      const dupCount = found?.tags?.filter((t) => t === 'dup_tag').length ?? 0;
+      const dupCount =
+        found?.tags?.filter((t) => {
+          return t === 'dup_tag';
+        }).length ?? 0;
 
       if (dupCount === 3) {
         this.context.logger.info(
@@ -184,7 +195,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const containsResult = results.find((r) => r.name === 'Duplicate Tags Product');
+      const containsResult = results.find((r) => {
+        return r.name === 'Duplicate Tags Product';
+      });
 
       if (containsResult) {
         this.context.logger.info('[CASE 15] PASSED | Contains works with duplicate elements');
@@ -232,11 +245,19 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      if (exactMatch.find((r) => r.name === 'Case Test Product')) {
+      if (
+        exactMatch.find((r) => {
+          return r.name === 'Case Test Product';
+        })
+      ) {
         this.context.logger.info('[CASE 16] PASSED | Exact case match works');
       }
 
-      if (!wrongCase.find((r) => r.name === 'Case Test Product')) {
+      if (
+        !wrongCase.find((r) => {
+          return r.name === 'Case Test Product';
+        })
+      ) {
         this.context.logger.info('[CASE 16] PASSED | Array contains is case-sensitive');
       } else {
         this.context.logger.info('[CASE 16] INFO | Array contains is case-insensitive');
@@ -274,7 +295,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Empty String Product');
+      const found = results.find((r) => {
+        return r.name === 'Empty String Product';
+      });
 
       if (found) {
         this.context.logger.info('[CASE 17] PASSED | Can search for empty string in array');
@@ -324,7 +347,9 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const found = results.find((r) => r.name === 'Numeric Strings Product');
+      const found = results.find((r) => {
+        return r.name === 'Numeric Strings Product';
+      });
 
       if (found) {
         this.context.logger.info('[CASE 19] PASSED | Numeric-like strings work in array');
@@ -384,12 +409,12 @@ export class EdgeCases extends BaseTestCases {
         },
       });
 
-      const nullProductInResults = resultsWithExistingTag.find(
-        (r) => r.name === 'Null Tags Product',
-      );
-      const productsWithElectronics = resultsWithExistingTag.filter((r) =>
-        r.tags?.includes('electronics'),
-      );
+      const nullProductInResults = resultsWithExistingTag.find((r) => {
+        return r.name === 'Null Tags Product';
+      });
+      const productsWithElectronics = resultsWithExistingTag.filter((r) => {
+        return r.tags?.includes('electronics');
+      });
 
       // Verify: products with 'electronics' should be found, but null-tags product should NOT
       if (!nullProductInResults && productsWithElectronics.length > 0) {

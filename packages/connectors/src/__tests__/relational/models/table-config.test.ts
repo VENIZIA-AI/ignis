@@ -27,7 +27,11 @@ describe('getTableConfig', () => {
     expect(config.name).toBe('Invoice');
     expect(config.schema).toBe('billing');
     expect(config.policies).toEqual([]);
-    expect(config.columns.map((column) => column.name)).toEqual(['id']);
+    expect(
+      config.columns.map((column) => {
+        return column.name;
+      }),
+    ).toEqual(['id']);
   });
 
   test('has no schema for the default one', () => {

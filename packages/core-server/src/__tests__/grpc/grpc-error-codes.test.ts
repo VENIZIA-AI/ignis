@@ -5,8 +5,8 @@ import type { ConnectRouter } from '@connectrpc/connect';
 import type { UniversalHandler, UniversalServerRequest } from '@connectrpc/connect/protocol';
 import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { BaseGrpcController } from '@/base/controllers/grpc/base';
-import type { IConnectRpcModule } from '@/base/controllers/grpc/common/types';
+import { BaseGrpcController } from '@/controllers/grpc/base';
+import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
 
 /**
  * Runs one unary call through the controller's adapter and answers what the RPC handler ConnectRPC holds threw:
@@ -33,7 +33,9 @@ const thrownBy = async (opts: { failure: () => never; env: string }): Promise<un
     },
     {
       requestPath: '/probe',
-      supportedContentType: () => true,
+      supportedContentType: () => {
+        return true;
+      },
       protocolNames: [],
       allowedMethods: ['POST'],
       service: { typeName: 'probe' },
@@ -56,22 +58,28 @@ const thrownBy = async (opts: { failure: () => never; env: string }): Promise<un
   const module: IConnectRpcModule = {
     connect: Object.assign(
       {
-        createConnectRouter: () => router,
+        createConnectRouter: () => {
+          return router;
+        },
         createContextKey: connect.createContextKey,
         createContextValues: connect.createContextValues,
       },
       { ConnectError: connect.ConnectError },
     ),
     protocol: {
-      universalServerRequestFromFetch: () => ({
-        httpVersion: '1.1',
-        url: 'http://localhost/grpc/probe',
-        method: 'POST',
-        header: new Headers(),
-        body: {},
-        signal: new AbortController().signal,
-      }),
-      universalServerResponseToFetch: () => new Response(),
+      universalServerRequestFromFetch: () => {
+        return {
+          httpVersion: '1.1',
+          url: 'http://localhost/grpc/probe',
+          method: 'POST',
+          header: new Headers(),
+          body: {},
+          signal: new AbortController().signal,
+        };
+      },
+      universalServerResponseToFetch: () => {
+        return new Response();
+      },
     },
   };
 
@@ -93,8 +101,10 @@ const thrownBy = async (opts: { failure: () => never; env: string }): Promise<un
   return thrown;
 };
 
-const failWith = (statusCode: number, message: string) => () => {
-  throw getError({ statusCode, message });
+const failWith = (statusCode: number, message: string) => {
+  return () => {
+    throw getError({ statusCode, message });
+  };
 };
 
 describe('gRPC adapter - the code a client error is answered with', () => {

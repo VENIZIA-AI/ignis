@@ -47,11 +47,15 @@ const ACCEPTED: Array<[string, object]> = [
 ];
 
 for (const { engine, dialect, table } of engines) {
-  const compile = (where: object) => dialect.toWhere({ tableName: 't', schema: table, where });
+  const compile = (where: object) => {
+    return dialect.toWhere({ tableName: 't', schema: table, where });
+  };
 
   describe(`unknown operator in a column condition | ${engine}`, () => {
     test.each(REFUSED)('%s is a 400 naming the operator and the column', (_, where, op, column) => {
-      expect(() => compile(where)).toThrow(
+      expect(() => {
+        return compile(where);
+      }).toThrow(
         expect.objectContaining({
           statusCode: 400,
           message: expect.stringContaining(
@@ -72,8 +76,8 @@ describe.each([
   ['meilisearch', new MeilisearchQueryDialect()],
 ])('unknown operator in a column condition | %s', (_, dialect) => {
   test.each([{ eqq: 1 }, { gt: 1, eqq: 2 }, { not: { eqq: 1 } }])('%o is refused', (value) => {
-    expect(() => dialect.toWhere({ where: { rating: value } })).toThrow(
-      expect.objectContaining({ statusCode: 400 }),
-    );
+    expect(() => {
+      return dialect.toWhere({ where: { rating: value } });
+    }).toThrow(expect.objectContaining({ statusCode: 400 }));
   });
 });

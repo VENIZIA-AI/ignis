@@ -105,7 +105,9 @@ export class ExecutionScopeMapReader {
 
     const values: Record<string, string> = {};
 
-    for (const [key, option] of Object.entries(value)) {
+    const optionEntries = Object.entries(value);
+
+    for (const [key, option] of optionEntries) {
       if (typeof option !== 'string' || option === '') {
         return undefined;
       }
@@ -163,7 +165,9 @@ export class ExecutionScopeMapReader {
 
     const map: Record<string, TExecutionScopeEntry> = {};
 
-    for (const [name, value] of Object.entries(data)) {
+    const dataEntries = Object.entries(data);
+
+    for (const [name, value] of dataEntries) {
       const entry = ExecutionScopeMapReader.readEntry(value);
 
       if (!KEY_PATTERN.test(name) || !entry) {
@@ -256,10 +260,11 @@ export class ExecutionScopeRewrite {
 
         check(statement, name.text);
 
-        if (initializer && ts.isObjectLiteralExpression(initializer)) {
-          for (const property of initializer.properties) {
-            check(property, `${name.text}.${property.name?.getText(file)}`);
-          }
+        const literalProperties =
+          initializer && ts.isObjectLiteralExpression(initializer) ? initializer.properties : [];
+
+        for (const property of literalProperties) {
+          check(property, `${name.text}.${property.name?.getText(file)}`);
         }
       }
     }
@@ -279,7 +284,9 @@ export class ExecutionScopeRewrite {
     const visit = (node: import('typescript').Node): void => {
       if (
         ts.isHeritageClause(node) &&
-        node.types.some((type) => type.expression.getText(file) === 'IEventHandler')
+        node.types.some((type) => {
+          return type.expression.getText(file) === 'IEventHandler';
+        })
       ) {
         found.push({ node, note: `event handler: ${lost}` });
       }
@@ -292,7 +299,9 @@ export class ExecutionScopeRewrite {
         const [options] = node.arguments;
         const names =
           options && ts.isObjectLiteralExpression(options)
-            ? options.properties.map((property) => property.name?.getText(file))
+            ? options.properties.map((property) => {
+                return property.name?.getText(file);
+              })
             : [];
 
         if (names.includes('name') && names.includes('handler')) {
@@ -366,7 +375,11 @@ export class ExecutionScopeRewrite {
     let text = '';
     let at = span.start;
 
-    for (const part of [...kept].sort((a, b) => a.start - b.start)) {
+    const sortedParts = [...kept].sort((a, b) => {
+      return a.start - b.start;
+    });
+
+    for (const part of sortedParts) {
       text += `${source.slice(at, part.start)} 0 `;
       at = part.end;
     }
@@ -412,7 +425,11 @@ export class ExecutionScopeRewrite {
     const wanted = Object.entries(entry.mode === 'scoped' ? (entry.values ?? {}) : {});
     const args = [...call.arguments];
 
-    if (args.some((argument) => ts.isSpreadElement(argument))) {
+    if (
+      args.some((argument) => {
+        return ts.isSpreadElement(argument);
+      })
+    ) {
       return { reason: 'a spread argument' };
     }
 
@@ -437,7 +454,11 @@ export class ExecutionScopeRewrite {
           return { reason: 'an option that is not "name" or "name: value"' };
         }
 
-        if (!wanted.some(([, option]) => option === property.name?.getText(file))) {
+        if (
+          !wanted.some(([, option]) => {
+            return option === property.name?.getText(file);
+          })
+        ) {
           others.push(property);
         }
       }
@@ -496,11 +517,14 @@ export class ExecutionScopeRewrite {
     const scriptKind = fileName.endsWith('.tsx') ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
     const file = ts.createSourceFile(fileName, source, ts.ScriptTarget.Latest, true, scriptKind);
     const manual: ICodemodRewrite['manual'] = [];
-    const lineOf = (node: import('typescript').Node) =>
-      file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
-    const info = ExecutionScopeRewrite.listeners({ typescript: ts, file }).map(
-      ({ node, note }) => ({ line: lineOf(node), note }),
-    );
+
+    const lineOf = (node: import('typescript').Node) => {
+      return file.getLineAndCharacterOfPosition(node.getStart(file)).line + 1;
+    };
+
+    const info = ExecutionScopeRewrite.listeners({ typescript: ts, file }).map(({ node, note }) => {
+      return { line: lineOf(node), note };
+    });
     const definitions = ExecutionScopeRewrite.definitions({ typescript: ts, file, map });
 
     if (definitions.length > 0) {
@@ -514,13 +538,19 @@ export class ExecutionScopeRewrite {
       return { output: source, changed: false, rewritten: 0, manual, info };
     }
 
-    const imports = file.statements.filter((statement) => ts.isImportDeclaration(statement));
-    const moduleOf = (node: import('typescript').ImportDeclaration) =>
-      ts.isStringLiteralLike(node.moduleSpecifier) ? node.moduleSpecifier.text : '';
-    const isIgnis = (node: import('typescript').ImportDeclaration) =>
-      IGNIS_PACKAGES.some(
-        (name) => moduleOf(node) === name || moduleOf(node).startsWith(`${name}/`),
-      );
+    const imports = file.statements.filter((statement) => {
+      return ts.isImportDeclaration(statement);
+    });
+
+    const moduleOf = (node: import('typescript').ImportDeclaration) => {
+      return ts.isStringLiteralLike(node.moduleSpecifier) ? node.moduleSpecifier.text : '';
+    };
+
+    const isIgnis = (node: import('typescript').ImportDeclaration) => {
+      return IGNIS_PACKAGES.some((name) => {
+        return moduleOf(node) === name || moduleOf(node).startsWith(`${name}/`);
+      });
+    };
 
     /** Local name of an import to the name it was exported as, and the module. */
     const bindings = new Map<string, { imported: string; module: string }>();
@@ -533,11 +563,11 @@ export class ExecutionScopeRewrite {
       const { node, local, imported } = binding;
       const module = moduleOf(node);
       bindings.set(local, { imported, module });
-      const isForeign = Object.entries(map).some(
-        ([key, entry]) =>
-          key.split('.')[0] === imported &&
-          !ExecutionScopeRewrite.isHelperModule({ entry, module }),
-      );
+      const isForeign = Object.entries(map).some(([key, entry]) => {
+        return (
+          key.split('.')[0] === imported && !ExecutionScopeRewrite.isHelperModule({ entry, module })
+        );
+      });
 
       if (isForeign) {
         manual.push({
@@ -653,12 +683,13 @@ export class ExecutionScopeRewrite {
         return false;
       }
 
-      return options.properties.some(
-        (property) =>
+      return options.properties.some((property) => {
+        return (
           ts.isPropertyAssignment(property) &&
           property.name.getText(file) === 'mode' &&
-          /(\.SCOPED|^['"]scoped['"])$/.test(property.initializer.getText(file)),
-      );
+          /(\.SCOPED|^['"]scoped['"])$/.test(property.initializer.getText(file))
+        );
+      });
     };
 
     const isInsideScoped = (node: import('typescript').Node) => {
@@ -673,8 +704,9 @@ export class ExecutionScopeRewrite {
       return false;
     };
 
-    const mentionsHelper = (node: import('typescript').Node): boolean =>
-      helperOf(node) !== undefined || (ts.forEachChild(node, mentionsHelper) ?? false);
+    const mentionsHelper = (node: import('typescript').Node): boolean => {
+      return helperOf(node) !== undefined || (ts.forEachChild(node, mentionsHelper) ?? false);
+    };
 
     /** The local name for an export of the framework, and the import specifier to add when it has none. */
     const localOf = (name: string) => {
@@ -684,7 +716,10 @@ export class ExecutionScopeRewrite {
         return { local: existing, specifier: undefined };
       }
 
-      const isTaken = (candidate: string) => declared.has(candidate) || bindings.has(candidate);
+      const isTaken = (candidate: string) => {
+        return declared.has(candidate) || bindings.has(candidate);
+      };
+
       const local = isTaken(name) ? `Ignis${name}` : name;
 
       return { local, specifier: local === name ? name : `${name} as ${local}` };
@@ -702,7 +737,10 @@ export class ExecutionScopeRewrite {
       helper: NonNullable<ReturnType<typeof helperOf>>,
     ) => {
       const { key, local, entry } = helper;
-      const leave = (note: string) => manual.push({ line: lineOf(call), note });
+
+      const leave = (note: string) => {
+        return manual.push({ line: lineOf(call), note });
+      };
 
       if (declared.has(local.text)) {
         leave(`${key} is left: the file declares "${local.text}" too`);
@@ -733,12 +771,21 @@ export class ExecutionScopeRewrite {
       }
 
       const { task, values } = read;
-      const spanOf = (node: import('typescript').Node) => ({
-        start: node.getStart(file),
-        end: node.getEnd(),
-      });
+
+      const spanOf = (node: import('typescript').Node) => {
+        return {
+          start: node.getStart(file),
+          end: node.getEnd(),
+        };
+      };
+
       const taskSpan = spanOf(task);
-      const kept = [...values.map(({ node }) => spanOf(node)), taskSpan];
+      const kept = [
+        ...values.map(({ node }) => {
+          return spanOf(node);
+        }),
+        taskSpan,
+      ];
       const typeArguments = call.typeArguments?.map(spanOf) ?? [];
       const span = { start: call.expression.getEnd(), end: call.getEnd() };
 
@@ -755,7 +802,11 @@ export class ExecutionScopeRewrite {
         return;
       }
 
-      if (values.some(({ node }) => mentionsHelper(node))) {
+      if (
+        values.some(({ node }) => {
+          return mentionsHelper(node);
+        })
+      ) {
         leave(`cannot read this call of ${key}: a value uses a mapped helper`);
 
         return;
@@ -849,9 +900,13 @@ export class ExecutionScopeRewrite {
     }
 
     /** The imports of the helpers nothing uses any more. */
-    const isDone = (name: import('typescript').Identifier) =>
-      consumed.has(name.text) && consumed.get(name.text) === uses.get(name.text)?.length;
-    const added = [execution.specifier, modes.specifier].filter((entry) => entry !== undefined);
+    const isDone = (name: import('typescript').Identifier) => {
+      return consumed.has(name.text) && consumed.get(name.text) === uses.get(name.text)?.length;
+    };
+
+    const added = [execution.specifier, modes.specifier].filter((entry) => {
+      return entry !== undefined;
+    });
     const target = imports.find((statement) => {
       const clause = statement.importClause;
 
@@ -891,7 +946,9 @@ export class ExecutionScopeRewrite {
           ? clause.namedBindings
           : undefined;
       const elements = [...(named?.elements ?? [])];
-      const remaining = elements.filter((element) => !isDone(element.name));
+      const remaining = elements.filter((element) => {
+        return !isDone(element.name);
+      });
       const isDefaultDone = clause.name !== undefined && isDone(clause.name);
 
       if (remaining.length === elements.length && !isDefaultDone) {
@@ -916,7 +973,9 @@ export class ExecutionScopeRewrite {
         continue;
       }
 
-      const names = remaining.map((element) => element.getText(file));
+      const names = remaining.map((element) => {
+        return element.getText(file);
+      });
       const braces = names.length > 0 ? `{ ${names.join(', ')} }` : undefined;
       const rest = namespace ? clause.namedBindings?.getText(file) : braces;
       const type = clause.isTypeOnly ? 'type ' : '';
@@ -937,7 +996,11 @@ export class ExecutionScopeRewrite {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    const sortedEdits = edits.sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -958,7 +1021,9 @@ export class ExecutionScopeCommand {
   static async run(opts: { root: string; args: string[] }): Promise<number> {
     const { root, args } = opts;
     const isNestedRewritten = args.includes(NESTED_FLAG);
-    const rest = args.filter((argument) => argument !== NESTED_FLAG);
+    const rest = args.filter((argument) => {
+      return argument !== NESTED_FLAG;
+    });
     const at = rest.indexOf(MAP_FLAG);
     const mapPath = at < 0 ? undefined : rest.splice(at, 2)[1];
     let map: TExecutionScopeMap = {};
@@ -994,21 +1059,26 @@ export class ExecutionScopeCommand {
         isReversible: false,
         unit: { noun: 'call(s)', verb: 'rewritten' },
         // The names of the helpers, and what marks a handler, a consumer or a reason still to write.
-        marks: () => [
-          ...Object.keys(map).flatMap((key) => key.split('.').slice(-1)),
-          'IEventHandler',
-          '.register(',
-          'onWorkerData',
-          'onMessage',
-          TODO_PREFIX,
-        ],
-        rewrite: (input) =>
-          ExecutionScopeRewrite.rewrite({
+        marks: () => {
+          return [
+            ...Object.keys(map).flatMap((key) => {
+              return key.split('.').slice(-1);
+            }),
+            'IEventHandler',
+            '.register(',
+            'onWorkerData',
+            'onMessage',
+            TODO_PREFIX,
+          ];
+        },
+        rewrite: (input) => {
+          return ExecutionScopeRewrite.rewrite({
             ...input,
             shownName: relative(root, input.fileName).split('\\').join('/'),
             map,
             isNestedRewritten,
-          }),
+          });
+        },
       },
     });
   }

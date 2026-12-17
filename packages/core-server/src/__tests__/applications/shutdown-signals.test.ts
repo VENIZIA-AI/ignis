@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
 import { afterEach, describe, expect, test } from 'bun:test';
@@ -48,7 +48,9 @@ afterEach(() => {
 const install = (application: ShutdownApplication, exits: number[], extra = {}) => {
   const uninstall = application.installShutdownSignals({
     signals: [SIGNAL],
-    exit: (code) => exits.push(code),
+    exit: (code) => {
+      return exits.push(code);
+    },
     ...extra,
   });
   uninstallers.push(uninstall);
@@ -56,7 +58,11 @@ const install = (application: ShutdownApplication, exits: number[], extra = {}) 
   return uninstall;
 };
 
-const settle = () => new Promise<void>((resolve) => setTimeout(resolve, 10));
+const settle = () => {
+  return new Promise<void>((resolve) => {
+    return setTimeout(resolve, 10);
+  });
+};
 
 describe('ServerApplication.installShutdownSignals', () => {
   test('a signal calls stop() once and then exits 0', async () => {
@@ -77,7 +83,12 @@ describe('ServerApplication.installShutdownSignals', () => {
 
     let release: () => void = () => {};
 
-    application.stopImplementation = () => new Promise<void>((resolve) => (release = resolve));
+    application.stopImplementation = () => {
+      return new Promise<void>((resolve) => {
+        return (release = resolve);
+      });
+    };
+
     install(application, exits);
 
     process.emit(SIGNAL);
@@ -110,11 +121,17 @@ describe('ServerApplication.installShutdownSignals', () => {
   test('a stop() that does not finish within timeoutMs is force-exited with 1', async () => {
     const application = build();
     const exits: number[] = [];
-    application.stopImplementation = () => new Promise<void>(() => {});
+
+    application.stopImplementation = () => {
+      return new Promise<void>(() => {});
+    };
+
     install(application, exits, { timeoutMs: 30 });
 
     process.emit(SIGNAL);
-    await new Promise<void>((resolve) => setTimeout(resolve, 80));
+    await new Promise<void>((resolve) => {
+      return setTimeout(resolve, 80);
+    });
 
     expect(exits).toEqual([1]);
   });
@@ -125,7 +142,9 @@ describe('ServerApplication.installShutdownSignals', () => {
     install(application, exits, { timeoutMs: 40 });
 
     process.emit(SIGNAL);
-    await new Promise<void>((resolve) => setTimeout(resolve, 100));
+    await new Promise<void>((resolve) => {
+      return setTimeout(resolve, 100);
+    });
 
     expect(exits).toEqual([0]);
   });
@@ -164,12 +183,18 @@ describe('ServerApplication.installShutdownSignals', () => {
   test('uninstall during a shutdown cancels the pending timeout', async () => {
     const application = build();
     const exits: number[] = [];
-    application.stopImplementation = () => new Promise<void>(() => {});
+
+    application.stopImplementation = () => {
+      return new Promise<void>(() => {});
+    };
+
     const uninstall = install(application, exits, { timeoutMs: 30 });
 
     process.emit(SIGNAL);
     uninstall();
-    await new Promise<void>((resolve) => setTimeout(resolve, 80));
+    await new Promise<void>((resolve) => {
+      return setTimeout(resolve, 80);
+    });
 
     expect(exits).toEqual([]);
   });
@@ -194,9 +219,9 @@ describe('ServerApplication.installShutdownSignals', () => {
       const application = build();
       const before = process.listenerCount(SIGNAL);
 
-      expect(() => application.installShutdownSignals({ signals: [SIGNAL], timeoutMs })).toThrow(
-        /timeoutMs/,
-      );
+      expect(() => {
+        return application.installShutdownSignals({ signals: [SIGNAL], timeoutMs });
+      }).toThrow(/timeoutMs/);
       expect(process.listenerCount(SIGNAL)).toBe(before);
     },
   );

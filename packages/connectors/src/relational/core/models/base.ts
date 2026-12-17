@@ -17,8 +17,10 @@ import { TableConfig } from './table-config';
 
 /** Lazy singleton, shared by every entity. */
 let schemaFactory: ReturnType<typeof createSchemaFactory> | undefined;
-const getSchemaFactory = (): ReturnType<typeof createSchemaFactory> =>
-  (schemaFactory ??= createSchemaFactory());
+
+const getSchemaFactory = (): ReturnType<typeof createSchemaFactory> => {
+  return (schemaFactory ??= createSchemaFactory());
+};
 
 /** Base entity with Drizzle ORM support. Supports static schema or constructor-based schema. */
 export class BaseRelationalEntity<Schema extends TTableSchemaWithId = TTableSchemaWithId>

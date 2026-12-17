@@ -59,11 +59,13 @@ class ErrorShapeWorkerApplication extends WorkerApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
 
 /** Drives one request through a real `MessagePort` and returns the envelope posted back. */
 const requestThroughWorker = async (opts: { path: string }): Promise<IBffResponseEnvelope> => {

@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { WebSocketBindingKeys, WebSocketComponent } from '@/components/websocket';
 import { z } from '@hono/zod-openapi';
 import { AbstractRedisHelper, type TRedisClient } from '@venizia/ignis-helpers';
@@ -11,17 +11,37 @@ import { EventEmitter } from 'node:events';
 
 class FakeRedisClient extends EventEmitter {
   status = 'ready';
-  subscribe = async () => 1;
-  psubscribe = async () => 1;
-  unsubscribe = async () => 1;
-  punsubscribe = async () => 1;
-  publish = async () => 1;
-  quit = async () => 'OK';
+  subscribe = async () => {
+    return 1;
+  };
+
+  psubscribe = async () => {
+    return 1;
+  };
+
+  unsubscribe = async () => {
+    return 1;
+  };
+
+  punsubscribe = async () => {
+    return 1;
+  };
+
+  publish = async () => {
+    return 1;
+  };
+
+  quit = async () => {
+    return 'OK';
+  };
+
   disconnect = () => {};
 }
 
 const toRedisClient = (client: FakeRedisClient): TRedisClient => {
-  const isRedisClient = (value: unknown): value is TRedisClient => value instanceof EventEmitter;
+  const isRedisClient = (value: unknown): value is TRedisClient => {
+    return value instanceof EventEmitter;
+  };
 
   if (!isRedisClient(client)) {
     throw new Error('the fake is not an event emitter');
@@ -75,7 +95,9 @@ const authenticate = (opts: { port: number; data: unknown }) => {
   const { promise, resolve } = Promise.withResolvers<string>();
   const socket = new WebSocket(`ws://127.0.0.1:${opts.port}/ws`);
 
-  socket.onopen = () => socket.send(JSON.stringify({ event: 'authenticate', data: opts.data }));
+  socket.onopen = () => {
+    return socket.send(JSON.stringify({ event: 'authenticate', data: opts.data }));
+  };
 
   socket.onmessage = (message) => {
     if (!String(message.data).includes('"connected"')) {
@@ -86,7 +108,9 @@ const authenticate = (opts: { port: number; data: unknown }) => {
     socket.close();
   };
 
-  socket.onclose = (event) => resolve(`closed ${event.code}`);
+  socket.onclose = (event) => {
+    return resolve(`closed ${event.code}`);
+  };
 
   return promise;
 };

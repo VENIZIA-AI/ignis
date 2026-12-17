@@ -10,10 +10,13 @@ import { GUARD_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/guar
 import { PublicNames, PublicNamesTable } from '../cli/codemod/public-names';
 import { CliOutput } from '../common/cli-output';
 
-const rewrite = (...lines: string[]) =>
-  PublicNames.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
+const rewrite = (...lines: string[]) => {
+  return PublicNames.rewrite({ typescript: ts, fileName: 'file.ts', source: lines.join('\n') });
+};
 
-const lines = (...text: string[]) => text.join('\n');
+const lines = (...text: string[]) => {
+  return text.join('\n');
+};
 
 /** Every specifier a type name is importable from. */
 const TYPE_SPECIFIERS = [
@@ -73,10 +76,11 @@ const GUARDS: Array<[string, string, string[]]> = [
 
 describe('devz codemod public-names: types', () => {
   test('the table holds exactly the renamed types', () => {
-    expect(PublicNamesTable.TYPE_ROWS.map((row) => [row.oldName, row.newName])).toEqual([
-      ...TYPE_RENAMES,
-      ...SERVER_TYPE_RENAMES,
-    ]);
+    expect(
+      PublicNamesTable.TYPE_ROWS.map((row) => {
+        return [row.oldName, row.newName];
+      }),
+    ).toEqual([...TYPE_RENAMES, ...SERVER_TYPE_RENAMES]);
   });
 
   test.each(SERVER_TYPE_RENAMES)('%s becomes %s from @venizia/ignis', (oldName, newName) => {
@@ -214,17 +218,25 @@ describe('devz codemod public-names: types', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([3]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([3]);
   });
 });
 
 describe('devz codemod public-names: type guards', () => {
   test('the mapping table holds exactly these guards at these specifiers', () => {
     expect(
-      GUARD_MAPPINGS.map((entry) => [entry.oldName, entry.className, [...entry.modules].sort()]),
+      GUARD_MAPPINGS.map((entry) => {
+        return [entry.oldName, entry.className, [...entry.modules].sort()];
+      }),
     ).toEqual(
       expect.arrayContaining(
-        GUARDS.map(([oldName, className, modules]) => [oldName, className, [...modules].sort()]),
+        GUARDS.map(([oldName, className, modules]) => {
+          return [oldName, className, [...modules].sort()];
+        }),
       ),
     );
     expect(GUARD_MAPPINGS).toHaveLength(GUARDS.length);
@@ -319,7 +331,11 @@ describe('devz codemod public-names: type guards', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([2, 3]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2, 3]);
   });
 
   test.each([
@@ -379,7 +395,11 @@ describe('devz codemod public-names: type guards', () => {
     const result = PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source });
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('an import = require that reaches no old name, or another package, is not listed', () => {
@@ -451,28 +471,34 @@ describe('devz codemod public-names: members that moved to Parser', () => {
   ];
 
   /** The text of each line the codemod leaves to a person: it stays the same when the lines move. */
-  const manualLines = (opts: { source: string; manual: Array<{ line: number }> }) =>
-    opts.manual.map((entry) => opts.source.split('\n')[entry.line - 1]);
+  const manualLines = (opts: { source: string; manual: Array<{ line: number }> }) => {
+    return opts.manual.map((entry) => {
+      return opts.source.split('\n')[entry.line - 1];
+    });
+  };
 
-  test.each(KEPT.flatMap(([owner, members]) => members.map((member) => [owner, member])))(
-    '%s.%s becomes the same member of Parser',
-    (owner, member) => {
-      for (const specifier of ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core']) {
-        const result = rewrite(
-          `import { ${owner} } from '${specifier}';`,
-          `export const use = ${owner}.${member}(value);`,
-        );
+  test.each(
+    KEPT.flatMap(([owner, members]) => {
+      return members.map((member) => {
+        return [owner, member];
+      });
+    }),
+  )('%s.%s becomes the same member of Parser', (owner, member) => {
+    for (const specifier of ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core']) {
+      const result = rewrite(
+        `import { ${owner} } from '${specifier}';`,
+        `export const use = ${owner}.${member}(value);`,
+      );
 
-        expect(result.output).toBe(
-          lines(
-            `import { Parser } from '${specifier}';`,
-            `export const use = Parser.${member}(value);`,
-          ),
-        );
-        expect(result.manual).toEqual([]);
-      }
-    },
-  );
+      expect(result.output).toBe(
+        lines(
+          `import { Parser } from '${specifier}';`,
+          `export const use = Parser.${member}(value);`,
+        ),
+      );
+      expect(result.manual).toEqual([]);
+    }
+  });
 
   test.each(LISTED)('ParseUtility.%s is listed and the file is not changed', (member) => {
     const source = lines(
@@ -601,7 +627,11 @@ describe('devz codemod public-names: members that moved to Parser', () => {
         `export const d = helpers.getError({ message });`,
       ),
     );
-    expect(result.manual.map((entry) => entry.line)).toEqual([4, 5]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([4, 5]);
   });
 
   test('a file that keeps a listed member keeps the old import, and a second run lists the same lines', () => {
@@ -630,8 +660,14 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     expect(first.manual).toHaveLength(1);
     expect(manualLines({ source, manual: first.manual })[0]).toContain('toInt');
     expect(second.changed).toBe(false);
-    expect(second.manual.map((entry) => entry.note)).toEqual(
-      first.manual.map((entry) => entry.note),
+    expect(
+      second.manual.map((entry) => {
+        return entry.note;
+      }),
+    ).toEqual(
+      first.manual.map((entry) => {
+        return entry.note;
+      }),
     );
     expect(manualLines({ source: first.output, manual: second.manual })).toEqual([
       `export const a = Parser.toNumber({ input: ParseUtility.toInt({ input }) });`,
@@ -662,7 +698,11 @@ describe('devz codemod public-names: members that moved to Parser', () => {
         `export const is = Parser.isRecord(1);`,
       ),
     );
-    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2]);
 
     const second = rewrite(result.output);
 
@@ -679,7 +719,13 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line).sort()).toEqual([1, 2, 2, 3]);
+    expect(
+      result.manual
+        .map((entry) => {
+          return entry.line;
+        })
+        .sort(),
+    ).toEqual([1, 2, 2, 3]);
   });
 
   test('a comment in the braces keeps the old name there, listed on every run', () => {
@@ -696,9 +742,17 @@ describe('devz codemod public-names: members that moved to Parser', () => {
         `export const a = Parser.toNumber({ input });`,
       ),
     );
-    expect(first.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      first.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
     expect(second.changed).toBe(false);
-    expect(second.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      second.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('a parameter or local of the old name is not the class', () => {
@@ -923,7 +977,11 @@ describe('devz codemod public-names: members that moved to Parser', () => {
       const result = rewrite(source);
 
       expect(result.output).toBe(source);
-      expect(result.manual.map((entry) => entry.line)).toEqual([4, 5]);
+      expect(
+        result.manual.map((entry) => {
+          return entry.line;
+        }),
+      ).toEqual([4, 5]);
     },
   );
 
@@ -935,7 +993,11 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     const result = PublicNames.rewrite({ typescript: ts, fileName: 'file.cts', source });
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([1]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([1]);
   });
 
   test('a .tsx file is read as one', () => {
@@ -966,11 +1028,17 @@ describe('devz codemod public-names: members that moved to Parser', () => {
       `export const a = AppEnvs.get<number>(KEY);`,
       `export const b = ParseUtility.toBoolean({ input });`,
     );
-    const envGet = (text: string) =>
-      EnvGet.rewrite({ typescript: ts, fileName: 'file.ts', source: text, numbers: true }).output;
+
+    const envGet = (text: string) => {
+      return EnvGet.rewrite({ typescript: ts, fileName: 'file.ts', source: text, numbers: true })
+        .output;
+    };
+
     const local = specifier.split(' ').at(-1);
 
-    for (const output of [envGet(rewrite(source).output), rewrite(envGet(source)).output]) {
+    const outputs = [envGet(rewrite(source).output), rewrite(envGet(source)).output];
+
+    for (const output of outputs) {
       expect(output.match(/\bParser\b.* from /g)).toHaveLength(1);
       expect(output).toContain(specifier);
       expect(output).toContain(`=> ${local}.toNumber({ input: raw, orElse: ({ result }) =>`);
@@ -995,8 +1063,9 @@ describe('devz codemod public-names: the command', () => {
     rmSync(directory, { recursive: true, force: true, maxRetries: 5 });
   });
 
-  const run = (...args: string[]) =>
-    CodemodCommand.run({ root: directory, args: ['public-names', '.', ...args] });
+  const run = (...args: string[]) => {
+    return CodemodCommand.run({ root: directory, args: ['public-names', '.', ...args] });
+  };
 
   test.each(['RecordUtility.isRecord', 'ErrorUtility.toError', 'HrTimeUtility.getSeconds'])(
     'a file that only uses %s is read, written once, and then passes --check',
@@ -1032,9 +1101,9 @@ describe('devz codemod public-names: the command', () => {
 
       const result4 = await run('--check');
       expect(result4).toBe(1);
-      const printed = log.mock.calls.filter((call: unknown[]) =>
-        String(call[0]).startsWith('manual  a.ts:2'),
-      );
+      const printed = log.mock.calls.filter((call: unknown[]) => {
+        return String(call[0]).startsWith('manual  a.ts:2');
+      });
       expect(printed).toHaveLength(1);
 
       const result5 = await run('--write');
@@ -1061,7 +1130,11 @@ describe('devz codemod public-names: members, further shapes', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2]);
   });
 
   test.each([
@@ -1080,7 +1153,11 @@ describe('devz codemod public-names: members, further shapes', () => {
     const result = rewrite(source);
 
     expect(result.output).toBe(source);
-    expect(result.manual.map((entry) => entry.line)).toEqual([2]);
+    expect(
+      result.manual.map((entry) => {
+        return entry.line;
+      }),
+    ).toEqual([2]);
   });
 
   test('export * as a name from a module that has the classes is left alone', () => {
@@ -1123,7 +1200,11 @@ describe('devz codemod public-names: members, further shapes', () => {
     const result = PublicNames.rewrite({ typescript: ts, fileName, source });
 
     expect(result.output).toBe(source);
-    expect(result.manual.filter((entry) => entry.note.includes('removed'))).toEqual([]);
+    expect(
+      result.manual.filter((entry) => {
+        return entry.note.includes('removed');
+      }),
+    ).toEqual([]);
   });
 
   test('a ModelUtility import that nothing uses is left alone', () => {

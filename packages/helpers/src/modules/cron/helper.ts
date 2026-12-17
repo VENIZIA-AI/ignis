@@ -62,7 +62,11 @@ export class CronHelper extends BaseHelper {
       const onComplete: typeof onCompleted =
         typeof onCompleted === 'function'
           ? function (this: ThisParameterType<typeof onCompleted>) {
-              return ExecutionFrames.root({ task: () => onCompleted.call(this) });
+              return ExecutionFrames.root({
+                task: () => {
+                  return onCompleted.call(this);
+                },
+              });
             }
           : onCompleted;
       this.instance = CronJob.from({
@@ -70,7 +74,11 @@ export class CronHelper extends BaseHelper {
         // Each call starts from nothing: never the rights of whoever built or started the job. The receiver (the job)
         // and the arguments the library passes are the handler's, as before.
         onTick: function (...args) {
-          return ExecutionFrames.root({ task: () => Reflect.apply(onTick, this, args) });
+          return ExecutionFrames.root({
+            task: () => {
+              return Reflect.apply(onTick, this, args);
+            },
+          });
         },
         onComplete,
         start: this.autoStart,

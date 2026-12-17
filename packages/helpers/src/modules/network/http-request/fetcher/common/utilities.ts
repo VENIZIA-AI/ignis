@@ -43,11 +43,15 @@ export class HttpHeaders {
       }
 
       if (layer instanceof Headers) {
-        layer.forEach((value, name) => merged.set(name, value));
+        layer.forEach((value, name) => {
+          return merged.set(name, value);
+        });
         continue;
       }
 
-      for (const [name, value] of Array.isArray(layer) ? layer : Object.entries(layer)) {
+      const pairs = Array.isArray(layer) ? layer : Object.entries(layer);
+
+      for (const [name, value] of pairs) {
         if (value === null || value === undefined) {
           merged.delete(name);
         } else {
@@ -138,7 +142,9 @@ export class HttpStatus {
 
     const extra = new Set(accept);
 
-    return (status) => HttpStatus.isSuccess({ status }) || extra.has(status);
+    return (status) => {
+      return HttpStatus.isSuccess({ status }) || extra.has(status);
+    };
   }
 }
 

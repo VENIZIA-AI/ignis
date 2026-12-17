@@ -1,4 +1,4 @@
-import type { BaseRestController } from '@/base/controllers';
+import type { BaseRestController } from '@/controllers';
 import { StaticAssetRouteOptionsUtility } from '../../utilities/route-options.utility';
 import {
   type IStaticAssetRoute,
@@ -13,11 +13,21 @@ import { uploadRoute } from './upload';
 
 /** Whether the entry has the feature a route belongs to. */
 const FEATURE_GATES: Record<TStaticAssetFeature, (env: IStaticAssetRouteEnv) => boolean> = {
-  [StaticAssetFeatures.OBJECT]: () => true,
-  [StaticAssetFeatures.SERVER_UPLOAD]: (env) => env.serverUpload !== undefined,
-  [StaticAssetFeatures.DIRECT_UPLOAD]: (env) => env.directUpload !== undefined,
-  [StaticAssetFeatures.VALIDATION]: (env) => env.directUpload?.validation !== undefined,
-  [StaticAssetFeatures.META_LINK]: (env) => env.metaLink !== undefined,
+  [StaticAssetFeatures.OBJECT]: () => {
+    return true;
+  },
+  [StaticAssetFeatures.SERVER_UPLOAD]: (env) => {
+    return env.serverUpload !== undefined;
+  },
+  [StaticAssetFeatures.DIRECT_UPLOAD]: (env) => {
+    return env.directUpload !== undefined;
+  },
+  [StaticAssetFeatures.VALIDATION]: (env) => {
+    return env.directUpload?.validation !== undefined;
+  },
+  [StaticAssetFeatures.META_LINK]: (env) => {
+    return env.metaLink !== undefined;
+  },
 };
 
 export class StaticAssetRouteTable {

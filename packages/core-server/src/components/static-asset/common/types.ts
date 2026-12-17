@@ -1,4 +1,9 @@
-import type { BaseRestController, IAuthRouteConfig, TRouteAuthConfig, TRouteContext } from '@/base';
+import type {
+  BaseRestController,
+  IAuthRouteConfig,
+  TRouteAuthConfig,
+  TRouteContext,
+} from '@venizia/ignis-kernel';
 import type { z } from '@hono/zod-openapi';
 import type {
   IDuration,

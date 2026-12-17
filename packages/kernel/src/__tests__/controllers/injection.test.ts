@@ -1,5 +1,5 @@
-import { Injection } from '@/base/controllers/factory/injection';
-import type { TInjected, TInjectMap } from '@/base/controllers/factory/injection';
+import { Injection } from '@/controllers/factory/injection';
+import type { TInjected, TInjectMap } from '@/controllers/factory/injection';
 import { Container, MetadataRegistry } from '@/helpers/inversion';
 import { describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';
@@ -90,7 +90,9 @@ describe('Injection through the real container', () => {
     class Unregistered {}
     class Sub extends build({ inject: { missing: Unregistered } }) {}
 
-    expect(() => container.resolve(Sub)).toThrow(/not registered as an artifact/);
+    expect(() => {
+      return container.resolve(Sub);
+    }).toThrow(/not registered as an artifact/);
   });
 
   test('a test double bound under the key is what the callback receives', () => {
@@ -98,7 +100,11 @@ describe('Injection through the real container', () => {
     bindAll(container);
     container
       .bind({ key: BindingKeys.build<unknown>({ key: 'services.InjectionClock' }) })
-      .toValue({ now: () => 7 });
+      .toValue({
+        now: () => {
+          return 7;
+        },
+      });
 
     class Sub extends build({ inject: { clock: InjectionClock } }) {}
 
@@ -127,7 +133,9 @@ describe('Injection through the real container', () => {
       },
     });
 
-    expect(() => container.resolve(Sub)).toThrow(/declared dependency was not injected/);
+    expect(() => {
+      return container.resolve(Sub);
+    }).toThrow(/declared dependency was not injected/);
 
     try {
       container.resolve(Sub);

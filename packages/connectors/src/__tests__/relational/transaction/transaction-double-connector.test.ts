@@ -27,9 +27,13 @@ const CONNECTOR_UNAVAILABLE =
   '[TransactionDouble] connector is not available - stub the repository method that reached the database';
 
 /** A stub that stands for the real connector, the way a unit test passes it. */
-const stubOf = <TConnector>(): TConnector => ({ stub: true }) as unknown as TConnector;
+const stubOf = <TConnector>(): TConnector => {
+  return { stub: true } as unknown as TConnector;
+};
 
-const readConnector = (opts: { double: { connector: unknown } }): unknown => opts.double.connector;
+const readConnector = (opts: { double: { connector: unknown } }): unknown => {
+  return opts.double.connector;
+};
 
 describe('the connector option', () => {
   test('each double returns the connector it was given, the same reference every read', () => {
@@ -53,14 +57,18 @@ describe('the connector option', () => {
   });
 
   test('without it the getter throws the same error as before, also for `connector: undefined`', () => {
-    for (const double of [
+    const doubles = [
       new TransactionDouble(),
       new PostgresTransactionDouble(),
       new SqliteTransactionDouble(),
       new TransactionDouble({ connector: undefined }),
       new PostgresTransactionDouble({ commitError: getError({ message: 'x' }) }),
-    ]) {
-      expect(() => readConnector({ double })).toThrow(CONNECTOR_UNAVAILABLE);
+    ];
+
+    for (const double of doubles) {
+      expect(() => {
+        return readConnector({ double });
+      }).toThrow(CONNECTOR_UNAVAILABLE);
     }
   });
 
@@ -163,7 +171,9 @@ describe('onCommit and onRollback', () => {
     const order: string[] = [];
     const double = new TransactionDouble({
       onCommit: async () => {
-        await new Promise<void>((resolve) => setTimeout(resolve, 10));
+        await new Promise<void>((resolve) => {
+          return setTimeout(resolve, 10);
+        });
         order.push('hook');
       },
     });

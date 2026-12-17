@@ -38,7 +38,9 @@ const { CONNECTORS_MAPPINGS } = mappingModule;
 const connectorImportsModule: { ConnectorSpecifiers: { SUBPATHS: ReadonlyArray<string> } } =
   await import(join(REPOSITORY_ROOT, 'packages/dev-configs/src/cli/codemod/connector-imports.ts'));
 const REMOVED_CORE_SERVER_SUBPATHS = connectorImportsModule.ConnectorSpecifiers.SUBPATHS.map(
-  (subpath) => `./${subpath}`,
+  (subpath) => {
+    return `./${subpath}`;
+  },
 );
 
 const PACKAGE_SPECIFIER = '@venizia/ignis-connectors';
@@ -46,16 +48,36 @@ const CORE_SERVER_SPECIFIER = '@venizia/ignis';
 
 /** Each package entry of the exports map, as the source module the entry is built from. */
 const SOURCE_ENTRIES: Record<string, () => Promise<Record<string, unknown>>> = {
-  [PACKAGE_SPECIFIER]: () => import('@/index'),
-  [`${PACKAGE_SPECIFIER}/relational`]: () => import('@/relational/core'),
-  [`${PACKAGE_SPECIFIER}/postgres`]: () => import('@/relational/postgres'),
-  [`${PACKAGE_SPECIFIER}/postgres/supabase`]: () => import('@/relational/postgres/supabase'),
-  [`${PACKAGE_SPECIFIER}/sqlite`]: () => import('@/relational/sqlite'),
-  [`${PACKAGE_SPECIFIER}/search`]: () => import('@/search/core'),
-  [`${PACKAGE_SPECIFIER}/search/controllers`]: () => import('@/search/core/controllers'),
-  [`${PACKAGE_SPECIFIER}/typesense`]: () => import('@/search/typesense'),
-  [`${PACKAGE_SPECIFIER}/typesense/controllers`]: () => import('@/search/typesense/controllers'),
-  [`${PACKAGE_SPECIFIER}/meilisearch`]: () => import('@/search/meilisearch'),
+  [PACKAGE_SPECIFIER]: () => {
+    return import('@/index');
+  },
+  [`${PACKAGE_SPECIFIER}/relational`]: () => {
+    return import('@/relational/core');
+  },
+  [`${PACKAGE_SPECIFIER}/postgres`]: () => {
+    return import('@/relational/postgres');
+  },
+  [`${PACKAGE_SPECIFIER}/postgres/supabase`]: () => {
+    return import('@/relational/postgres/supabase');
+  },
+  [`${PACKAGE_SPECIFIER}/sqlite`]: () => {
+    return import('@/relational/sqlite');
+  },
+  [`${PACKAGE_SPECIFIER}/search`]: () => {
+    return import('@/search/core');
+  },
+  [`${PACKAGE_SPECIFIER}/search/controllers`]: () => {
+    return import('@/search/core/controllers');
+  },
+  [`${PACKAGE_SPECIFIER}/typesense`]: () => {
+    return import('@/search/typesense');
+  },
+  [`${PACKAGE_SPECIFIER}/typesense/controllers`]: () => {
+    return import('@/search/typesense/controllers');
+  },
+  [`${PACKAGE_SPECIFIER}/meilisearch`]: () => {
+    return import('@/search/meilisearch');
+  },
 };
 
 const loadModule = async (specifier: string): Promise<Record<string, unknown>> => {
@@ -68,8 +90,9 @@ const loadModule = async (specifier: string): Promise<Record<string, unknown>> =
   return load();
 };
 
-const isConnectorsModule = (specifier: string) =>
-  specifier === PACKAGE_SPECIFIER || specifier.startsWith(`${PACKAGE_SPECIFIER}/`);
+const isConnectorsModule = (specifier: string) => {
+  return specifier === PACKAGE_SPECIFIER || specifier.startsWith(`${PACKAGE_SPECIFIER}/`);
+};
 
 const readExportsMap = (packageFolder: string): string[] => {
   const parsed: { exports: Record<string, unknown> } = JSON.parse(
@@ -126,7 +149,11 @@ describe('the mapping table of this package', () => {
 
   test('a core-server module of an entry mirrors a connectors module of the same entry', () => {
     for (const mapping of CONNECTORS_MAPPINGS) {
-      for (const specifier of mapping.modules.filter((item) => !isConnectorsModule(item))) {
+      const coreServerModules = mapping.modules.filter((item) => {
+        return !isConnectorsModule(item);
+      });
+
+      for (const specifier of coreServerModules) {
         // The root of `@venizia/ignis` re-exports `@venizia/ignis-connectors/postgres`.
         const mirrored =
           specifier === CORE_SERVER_SPECIFIER
@@ -142,7 +169,9 @@ describe('the mapping table of this package', () => {
 describe('the old name and the class, per mapping entry', () => {
   for (const mapping of CONNECTORS_MAPPINGS) {
     describe(`${mapping.oldName} -> ${mapping.className}.${mapping.method}`, () => {
-      for (const specifier of mapping.modules.filter(isConnectorsModule)) {
+      const connectorsModules = mapping.modules.filter(isConnectorsModule);
+
+      for (const specifier of connectorsModules) {
         test(`from ${specifier}: the old name is gone`, async () => {
           const loaded = await loadModule(specifier);
 

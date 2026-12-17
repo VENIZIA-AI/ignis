@@ -12,8 +12,12 @@ const buildRunner = (opts: { calls: string[]; userId: number }): IExecutionRunne
   const frame: IExecutionFrame = { mode: ExecutionModes.SCOPED, userId: opts.userId, values: {} };
 
   return {
-    read: () => frame,
-    capture: () => ({ values: {} }),
+    read: () => {
+      return frame;
+    },
+    capture: () => {
+      return { values: {} };
+    },
     run: (options) => {
       opts.calls.push(`run ${options.mode}`);
 
@@ -46,8 +50,15 @@ afterEach(() => {
 describe('Execution without a runner', () => {
   test('run refuses and names the fix, and current answers nothing', () => {
     let isRun = false;
-    const failure = () =>
-      Execution.run({ mode: ExecutionModes.SCOPED, task: () => (isRun = true) });
+
+    const failure = () => {
+      return Execution.run({
+        mode: ExecutionModes.SCOPED,
+        task: () => {
+          return (isRun = true);
+        },
+      });
+    };
 
     expect(failure).toThrow('ExecutionRunner.install()');
     expect(isRun).toBe(false);
@@ -58,7 +69,9 @@ describe('Execution without a runner', () => {
   test('a framework frame passes through: the task runs as it is', async () => {
     const answer = ExecutionFrames.run({
       frame: { mode: ExecutionModes.SCOPED, values: {} },
-      task: () => Execution.current() ?? 'unframed',
+      task: () => {
+        return Execution.current() ?? 'unframed';
+      },
     });
 
     expect(answer).toBe('unframed');
@@ -67,7 +80,10 @@ describe('Execution without a runner', () => {
 
 describe('ExecutionFrames.listener', () => {
   test('a listener asked for is answered as it is, never wrapped twice', () => {
-    const handler = (name: string) => name;
+    const handler = (name: string) => {
+      return name;
+    };
+
     const listener = ExecutionFrames.listener({ handler });
 
     expect(listener).not.toBe(handler);
@@ -76,9 +92,20 @@ describe('ExecutionFrames.listener', () => {
   });
 
   test('a listener with a user wraps again, so the user is read at each call', () => {
-    const listener = ExecutionFrames.listener({ handler: () => undefined });
+    const listener = ExecutionFrames.listener({
+      handler: () => {
+        return undefined;
+      },
+    });
 
-    expect(ExecutionFrames.listener({ handler: listener, userId: () => 1 })).not.toBe(listener);
+    expect(
+      ExecutionFrames.listener({
+        handler: listener,
+        userId: () => {
+          return 1;
+        },
+      }),
+    ).not.toBe(listener);
   });
 });
 
@@ -88,10 +115,17 @@ describe('Execution with a runner', () => {
     Execution.setRunner({ runner: buildRunner({ calls, userId: 1 }) });
     Execution.setRunner({ runner: buildRunner({ calls, userId: 2 }) });
 
-    Execution.run({ mode: ExecutionModes.SCOPED, task: () => undefined });
+    Execution.run({
+      mode: ExecutionModes.SCOPED,
+      task: () => {
+        return undefined;
+      },
+    });
     ExecutionFrames.run({
       frame: { mode: ExecutionModes.SYSTEM, values: {} },
-      task: () => undefined,
+      task: () => {
+        return undefined;
+      },
     });
 
     expect(calls).toEqual(['run scoped', 'frame system']);

@@ -90,7 +90,12 @@ export class NamespaceMappings {
         }
       }
 
-      if (mapping.modules.length === 0 || mapping.modules.some((module) => module.trim() === '')) {
+      if (
+        mapping.modules.length === 0 ||
+        mapping.modules.some((module) => {
+          return module.trim() === '';
+        })
+      ) {
         problems.push(`${label}: modules must list at least one module specifier, none empty`);
       }
 

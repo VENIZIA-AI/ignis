@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-0 exports, 0 with TSDoc. 76 more are re-exported from other entries (listed at the end).
+0 exports, 0 with TSDoc. 78 more are re-exported from other entries (listed at the end).
 
 ## Re-exported
 
@@ -43,6 +43,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 - `NoAsyncHookCallbackRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `NoAwaitNewChainRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `NoAwaitPromiseChainRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
+- `NoCallInLoopHeadRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `NoInlineAwaitRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `NoLeakedRenderRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `NoNewErrorRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
@@ -63,6 +64,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 - `PreferFrameworkApiRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferHttpMethodRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferNullishCoalescingRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
+- `PreferPromiseAllRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferTNullableRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PromiseChainSupport` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `reactHouseConfigs` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)

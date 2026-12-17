@@ -9,11 +9,11 @@ difficulty: advanced
 Decorators mark a class as an artifact and carry its registration defaults. A generated index lists the classes. `registerArtifacts` binds them in dependency order during the `registerArtifacts` boot step. The how-to is [Registering artifacts](/guides/core-concepts/application/bootstrapping).
 
 **Files:**
-- [packages/kernel/src/base/metadata/injectable.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/metadata/injectable.ts)
+- [packages/kernel/src/decorators/injectable.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/decorators/injectable.ts)
 - [packages/kernel/src/helpers/inversion/common/types/](https://github.com/VENIZIA-AI/ignis/tree/main/packages/kernel/src/helpers/inversion/common/types)
-- [packages/kernel/src/base/applications/rest.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/applications/rest.ts)
-- [packages/kernel/src/base/applications/common/types/](https://github.com/VENIZIA-AI/ignis/tree/main/packages/kernel/src/base/applications/common/types)
-- [packages/kernel/src/base/applications/boot-sequence.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/applications/boot-sequence.ts)
+- [packages/kernel/src/applications/rest.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/applications/rest.ts)
+- [packages/kernel/src/applications/common/types/](https://github.com/VENIZIA-AI/ignis/tree/main/packages/kernel/src/applications/common/types)
+- [packages/kernel/src/applications/boot-sequence.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/applications/boot-sequence.ts)
 - [packages/boot/src/clis/artifacts.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/clis/artifacts.ts)
 - [packages/boot/src/generator/index.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/generator/index.ts)
 - [packages/boot/src/build-info/stamp.ts](https://github.com/VENIZIA-AI/ignis/blob/main/packages/boot/src/build-info/stamp.ts)

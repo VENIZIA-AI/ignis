@@ -27,11 +27,24 @@ class EngineParamsDataSource extends FakeSearchDataSource {}
 @repository({ model: ProductDocument, dataSource: EngineParamsDataSource })
 class EngineParamsProductRepository extends DefaultSearchRepository<TProductDocument> {}
 
-const fakeContext = <TInput>(input: TInput) => ({
-  req: { valid: () => input, header: () => undefined },
-  header: () => undefined,
-  json: (body: unknown) => body,
-});
+const fakeContext = <TInput>(input: TInput) => {
+  return {
+    req: {
+      valid: () => {
+        return input;
+      },
+      header: () => {
+        return undefined;
+      },
+    },
+    header: () => {
+      return undefined;
+    },
+    json: (body: unknown) => {
+      return body;
+    },
+  };
+};
 
 let sequence = 0;
 
@@ -82,19 +95,42 @@ const refusal = async (task: Promise<unknown>) => {
   throw new Error('expected the request to be refused');
 };
 
-const keyword = (engineParams?: Record<string, unknown>) => ({
-  mode: SearchModes.KEYWORD,
-  query: 'foo',
-  queryBy: ['title'],
-  ...(engineParams === undefined ? {} : { engineParams }),
-});
+const keyword = (engineParams?: Record<string, unknown>) => {
+  return {
+    mode: SearchModes.KEYWORD,
+    query: 'foo',
+    queryBy: ['title'],
+    ...(engineParams === undefined ? {} : { engineParams }),
+  };
+};
 
 const KINDS = [
-  ['an unscoped controller', () => build({}), () => build({ allow: ['typoTokensThreshold'] })],
+  [
+    'an unscoped controller',
+    () => {
+      return build({});
+    },
+    () => {
+      return build({ allow: ['typoTokensThreshold'] });
+    },
+  ],
   [
     'a scoped controller',
-    () => build({ scope: () => ({ status: 'm-a' }) }),
-    () => build({ scope: () => ({ status: 'm-a' }), allow: ['typoTokensThreshold'] }),
+    () => {
+      return build({
+        scope: () => {
+          return { status: 'm-a' };
+        },
+      });
+    },
+    () => {
+      return build({
+        scope: () => {
+          return { status: 'm-a' };
+        },
+        allow: ['typoTokensThreshold'],
+      });
+    },
   ],
 ] as const;
 
@@ -183,20 +219,21 @@ describe.each(KINDS)('%s', (_name, plain, allowing) => {
 
     const router = controller.getRouter();
     // The app's error middleware is not mounted here: a request the validator refuses (a ZodError) is a 400 there.
-    router.onError((error, context) =>
-      context.json(
+    router.onError((error, context) => {
+      return context.json(
         { error: String(error.message) },
         ((error as { statusCode?: number }).statusCode ??
           (error.name === 'ZodError' ? 400 : 500)) as never,
-      ),
-    );
+      );
+    });
 
-    const send = (engineParams: Record<string, unknown>) =>
-      router.request('/search', {
+    const send = (engineParams: Record<string, unknown>) => {
+      return router.request('/search', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ ...keyword(), engineParams }),
       });
+    };
 
     const wire = await send({ ['typo_tokens_threshold']: 3 });
     expect(wire.status).toBe(400);
@@ -209,12 +246,14 @@ describe.each(KINDS)('%s', (_name, plain, allowing) => {
 });
 
 describe('multi-search on an unscoped controller', () => {
-  const entry = (engineParams?: Record<string, unknown>) => ({
-    collection: 'products',
-    query: 'foo',
-    queryBy: ['title'],
-    ...(engineParams === undefined ? {} : { engineParams }),
-  });
+  const entry = (engineParams?: Record<string, unknown>) => {
+    return {
+      collection: 'products',
+      query: 'foo',
+      queryBy: ['title'],
+      ...(engineParams === undefined ? {} : { engineParams }),
+    };
+  };
 
   test('refuses engineParams in any entry', async () => {
     const { controller } = build({ isRawAllowed: true });
@@ -291,13 +330,14 @@ describe('the server keeps engineParams on the repository call', () => {
 });
 
 describe('an allowlist is validated when the controller is defined', () => {
-  const define = (allow: unknown) =>
-    SearchControllerFactory.build({
+  const define = (allow: unknown) => {
+    return SearchControllerFactory.build({
       repository: EngineParamsProductRepository,
       routes: { search: { use: true } },
       authenticate: { skip: true },
       query: { allow: { tuning: allow as never } },
     });
+  };
 
   test.each([
     'filter_by',
@@ -313,13 +353,21 @@ describe('an allowlist is validated when the controller is defined', () => {
     'attributesToRetrieve',
     'filter',
   ])('%s can never be allowed: the definition throws', (name) => {
-    expect(() => define([name])).toThrow(/can never be allowed/);
+    expect(() => {
+      return define([name]);
+    }).toThrow(/can never be allowed/);
   });
 
   test('a list that is not a list, and an entry that is not a name, throw', () => {
-    expect(() => define('typoTokensThreshold')).toThrow(/must be a list/);
-    expect(() => define([''])).toThrow(/query\.allow\.tuning holds/);
-    expect(() => define([5])).toThrow(/query\.allow\.tuning holds/);
+    expect(() => {
+      return define('typoTokensThreshold');
+    }).toThrow(/must be a list/);
+    expect(() => {
+      return define(['']);
+    }).toThrow(/query\.allow\.tuning holds/);
+    expect(() => {
+      return define([5]);
+    }).toThrow(/query\.allow\.tuning holds/);
   });
 
   test('an empty list is the same as none', () => {
@@ -327,6 +375,8 @@ describe('an allowlist is validated when the controller is defined', () => {
   });
 
   test('a list of tuning names is accepted', () => {
-    expect(() => define(['typoTokensThreshold', 'numTypos', 'dropTokensThreshold'])).not.toThrow();
+    expect(() => {
+      return define(['typoTokensThreshold', 'numTypos', 'dropTokensThreshold']);
+    }).not.toThrow();
   });
 });

@@ -19,11 +19,15 @@ const servers: Array<{ stop: () => void }> = [];
 const directories: string[] = [];
 
 afterEach(() => {
-  for (const server of servers.splice(0)) {
+  const drainedServers = servers.splice(0);
+
+  for (const server of drainedServers) {
     server.stop();
   }
 
-  for (const directory of directories.splice(0)) {
+  const drainedDirectories = directories.splice(0);
+
+  for (const directory of drainedDirectories) {
     rmSync(directory, { recursive: true, force: true });
   }
 });
@@ -56,11 +60,12 @@ const mount = (opts: { respond: (request: Request) => Response }) => {
   return { helper, seen };
 };
 
-const headResponse = (headers: Record<string, string>) =>
-  new Response(null, {
+const headResponse = (headers: Record<string, string>) => {
+  return new Response(null, {
     status: 200,
     headers: { 'content-length': '5', 'content-type': 'text/plain', ...headers },
   });
+};
 
 const captureError = async (task: Promise<unknown>): Promise<unknown> => {
   try {
@@ -77,7 +82,9 @@ const LOCATION = { bucket: { name: 'uploads' }, object: { key: 'pending/files/a/
 describe('BunS3Helper.getStat reports what a pin needs', () => {
   test('the quoted ETag and the version id', async () => {
     const { helper, seen } = mount({
-      respond: () => headResponse({ etag: '"abc123"', 'x-amz-version-id': 'v-9' }),
+      respond: () => {
+        return headResponse({ etag: '"abc123"', 'x-amz-version-id': 'v-9' });
+      },
     });
 
     const stat = await helper.getStat(LOCATION);
@@ -95,7 +102,11 @@ describe('BunS3Helper.getStat reports what a pin needs', () => {
   ];
 
   test.each(noVersion)('$name is no version', async ({ headers }) => {
-    const { helper } = mount({ respond: () => headResponse({ etag: '"abc123"', ...headers }) });
+    const { helper } = mount({
+      respond: () => {
+        return headResponse({ etag: '"abc123"', ...headers });
+      },
+    });
 
     const stat = await helper.getStat(LOCATION);
 
@@ -104,7 +115,11 @@ describe('BunS3Helper.getStat reports what a pin needs', () => {
   });
 
   test('a missing object is OBJECT_NOT_FOUND', async () => {
-    const { helper } = mount({ respond: () => new Response(null, { status: 404 }) });
+    const { helper } = mount({
+      respond: () => {
+        return new Response(null, { status: 404 });
+      },
+    });
 
     const error = await captureError(helper.getStat(LOCATION));
 
@@ -114,7 +129,11 @@ describe('BunS3Helper.getStat reports what a pin needs', () => {
 
 describe('BunS3Helper.getObjectStream with a condition', () => {
   test('ifMatch is sent quoted, and the body is returned', async () => {
-    const { helper, seen } = mount({ respond: () => new Response('bytes') });
+    const { helper, seen } = mount({
+      respond: () => {
+        return new Response('bytes');
+      },
+    });
 
     const stream = await helper.getObjectStream({ ...LOCATION, ifMatch: 'abc123' });
     const response = new Response(stream);
@@ -126,7 +145,11 @@ describe('BunS3Helper.getObjectStream with a condition', () => {
   });
 
   test('a version id is sent as the versionId query', async () => {
-    const { helper, seen } = mount({ respond: () => new Response('bytes') });
+    const { helper, seen } = mount({
+      respond: () => {
+        return new Response('bytes');
+      },
+    });
 
     await helper.getObjectStream({ ...LOCATION, versionId: 'v-9' });
 
@@ -135,7 +158,11 @@ describe('BunS3Helper.getObjectStream with a condition', () => {
   });
 
   test('a range rides along', async () => {
-    const { helper, seen } = mount({ respond: () => new Response('yt', { status: 206 }) });
+    const { helper, seen } = mount({
+      respond: () => {
+        return new Response('yt', { status: 206 });
+      },
+    });
 
     await helper.getObjectStream({ ...LOCATION, ifMatch: 'abc123', range: { start: 1, end: 2 } });
 
@@ -143,7 +170,11 @@ describe('BunS3Helper.getObjectStream with a condition', () => {
   });
 
   test('a 412 is PRECONDITION_FAILED', async () => {
-    const { helper } = mount({ respond: () => new Response(null, { status: 412 }) });
+    const { helper } = mount({
+      respond: () => {
+        return new Response(null, { status: 412 });
+      },
+    });
 
     const error = await captureError(helper.getObjectStream({ ...LOCATION, ifMatch: 'abc123' }));
 
@@ -151,20 +182,32 @@ describe('BunS3Helper.getObjectStream with a condition', () => {
   });
 
   test('a read with no condition does not go through the signed GET', async () => {
-    const { helper, seen } = mount({ respond: () => new Response('bytes') });
+    const { helper, seen } = mount({
+      respond: () => {
+        return new Response('bytes');
+      },
+    });
 
     const stream = await helper.getObjectStream(LOCATION);
     const response2 = new Response(stream);
     const text = await response2.text();
 
     expect(text).toBe('bytes');
-    expect(seen.every((request) => request.headers.get('if-match') === null)).toBe(true);
+    expect(
+      seen.every((request) => {
+        return request.headers.get('if-match') === null;
+      }),
+    ).toBe(true);
   });
 });
 
 describe('BunS3Helper.copyObject with a condition', () => {
   test('ifMatch becomes x-amz-copy-source-if-match', async () => {
-    const { helper, seen } = mount({ respond: () => new Response('<CopyObjectResult/>') });
+    const { helper, seen } = mount({
+      respond: () => {
+        return new Response('<CopyObjectResult/>');
+      },
+    });
 
     await helper.copyObject({
       bucket: LOCATION.bucket,
@@ -179,7 +222,11 @@ describe('BunS3Helper.copyObject with a condition', () => {
   });
 
   test('a source version id is part of x-amz-copy-source', async () => {
-    const { helper, seen } = mount({ respond: () => new Response('<CopyObjectResult/>') });
+    const { helper, seen } = mount({
+      respond: () => {
+        return new Response('<CopyObjectResult/>');
+      },
+    });
 
     await helper.copyObject({
       bucket: LOCATION.bucket,
@@ -195,7 +242,11 @@ describe('BunS3Helper.copyObject with a condition', () => {
   });
 
   test('a copy without a condition sends none', async () => {
-    const { helper, seen } = mount({ respond: () => new Response('<CopyObjectResult/>') });
+    const { helper, seen } = mount({
+      respond: () => {
+        return new Response('<CopyObjectResult/>');
+      },
+    });
 
     await helper.copyObject({
       bucket: LOCATION.bucket,
@@ -207,7 +258,11 @@ describe('BunS3Helper.copyObject with a condition', () => {
   });
 
   test('a 412 is PRECONDITION_FAILED', async () => {
-    const { helper } = mount({ respond: () => new Response(null, { status: 412 }) });
+    const { helper } = mount({
+      respond: () => {
+        return new Response(null, { status: 412 });
+      },
+    });
 
     const error = await captureError(
       helper.copyObject({
@@ -258,7 +313,11 @@ describe('StorageUtility.realVersionId', () => {
 
 describe('BunS3Helper.copyObject on a missing source', () => {
   test('a 404 is OBJECT_NOT_FOUND', async () => {
-    const { helper } = mount({ respond: () => new Response(null, { status: 404 }) });
+    const { helper } = mount({
+      respond: () => {
+        return new Response(null, { status: 404 });
+      },
+    });
 
     const error = await captureError(
       helper.copyObject({

@@ -27,12 +27,13 @@ const scriptBytes = (bytes: ReadonlyArray<number>) => {
     writable: true,
   });
 
-  return () =>
-    Object.defineProperty(crypto, 'getRandomValues', {
+  return () => {
+    return Object.defineProperty(crypto, 'getRandomValues', {
       value: realGetRandomValues,
       configurable: true,
       writable: true,
     });
+  };
 };
 
 describe('TokenUidHelper - the default', () => {
@@ -92,7 +93,9 @@ describe('TokenUidHelper - length per bytes and encoding', () => {
 });
 
 describe('TokenUidHelper - encodings match the platform encoders', () => {
-  const sample = Uint8Array.from({ length: 33 }, (_, index) => (index * 37 + 11) % 256);
+  const sample = Uint8Array.from({ length: 33 }, (_, index) => {
+    return (index * 37 + 11) % 256;
+  });
 
   test.each([{ bytes: 16 }, { bytes: 17 }, { bytes: 18 }, { bytes: 33 }])(
     'BASE64URL of $bytes scripted bytes equals Buffer base64url',
@@ -135,7 +138,9 @@ describe('TokenUidHelper - BASE62 sampling is unbiased', () => {
     const tokens = 3_000;
 
     for (let i = 0; i < tokens; i++) {
-      for (const character of helper.nextId()) {
+      const characters = helper.nextId();
+
+      for (const character of characters) {
         counts.set(character, (counts.get(character) ?? 0) + 1);
       }
     }
@@ -190,14 +195,13 @@ describe('TokenUidHelper - prefix and delimiter', () => {
 
   test('BASE64URL with a delimiter is refused, and the error says what to do', () => {
     for (const value of ['_', '-']) {
-      expect(
-        () =>
-          new TokenUidHelper({
-            encoding: UidTokenEncodings.BASE64URL,
-            prefix: { enable: true, value: 'sk' },
-            delimiter: { enable: true, value },
-          }),
-      ).toThrow(/shares characters with the alphabet[\s\S]*BASE62/);
+      expect(() => {
+        return new TokenUidHelper({
+          encoding: UidTokenEncodings.BASE64URL,
+          prefix: { enable: true, value: 'sk' },
+          delimiter: { enable: true, value },
+        });
+      }).toThrow(/shares characters with the alphabet[\s\S]*BASE62/);
     }
   });
 
@@ -224,14 +228,18 @@ describe('TokenUidHelper - prefix and delimiter', () => {
   });
 
   test('a per-call EMPTY prefix is refused', () => {
-    expect(() => new TokenUidHelper().nextId({ prefix: '' })).toThrow(/empty prefix/);
+    expect(() => {
+      return new TokenUidHelper().nextId({ prefix: '' });
+    }).toThrow(/empty prefix/);
   });
 
   test('a delimiter with no prefix, and an enabled prefix with no value, are refused', () => {
-    expect(() => new TokenUidHelper({ delimiter: { enable: true } })).toThrow(
-      /delimiter is enabled without a prefix/,
-    );
-    expect(() => new TokenUidHelper({ prefix: { enable: true } })).toThrow(/carries no value/);
+    expect(() => {
+      return new TokenUidHelper({ delimiter: { enable: true } });
+    }).toThrow(/delimiter is enabled without a prefix/);
+    expect(() => {
+      return new TokenUidHelper({ prefix: { enable: true } });
+    }).toThrow(/carries no value/);
   });
 });
 
@@ -240,22 +248,28 @@ describe('TokenUidHelper - what the constructor refuses', () => {
     expect(MIN_TOKEN_BYTES).toBe(16);
 
     for (const bytes of [0, 1, 8, 15]) {
-      expect(() => new TokenUidHelper({ bytes })).toThrow(/at least 16/);
+      expect(() => {
+        return new TokenUidHelper({ bytes });
+      }).toThrow(/at least 16/);
     }
 
-    expect(() => new TokenUidHelper({ bytes: 16 })).not.toThrow();
+    expect(() => {
+      return new TokenUidHelper({ bytes: 16 });
+    }).not.toThrow();
   });
 
   test('a bytes value that is not a safe integer', () => {
     for (const bytes of [Number.NaN, Number.POSITIVE_INFINITY, 16.5, -32, 2 ** 53]) {
-      expect(() => new TokenUidHelper({ bytes })).toThrow();
+      expect(() => {
+        return new TokenUidHelper({ bytes });
+      }).toThrow();
     }
   });
 
   test('an unknown encoding', () => {
-    expect(
-      () => new TokenUidHelper({ encoding: 'base32' as unknown as typeof UidTokenEncodings.HEX }),
-    ).toThrow(/Unknown encoding/);
+    expect(() => {
+      return new TokenUidHelper({ encoding: 'base32' as unknown as typeof UidTokenEncodings.HEX });
+    }).toThrow(/Unknown encoding/);
   });
 });
 
@@ -275,7 +289,11 @@ describe('UidRandom', () => {
     expect(bytes).toHaveLength(150_000);
 
     for (const start of [0, 65_536, 131_072]) {
-      expect(bytes.subarray(start, start + 1_000).some((byte) => byte !== 0)).toBe(true);
+      expect(
+        bytes.subarray(start, start + 1_000).some((byte) => {
+          return byte !== 0;
+        }),
+      ).toBe(true);
     }
   });
 
@@ -284,7 +302,9 @@ describe('UidRandom', () => {
     Object.defineProperty(globalThis, 'crypto', { value: undefined, configurable: true });
 
     try {
-      expect(() => UidRandom.bytes({ count: 8 })).toThrow(/No Web Crypto available/);
+      expect(() => {
+        return UidRandom.bytes({ count: 8 });
+      }).toThrow(/No Web Crypto available/);
     } finally {
       Object.defineProperty(globalThis, 'crypto', descriptor!);
     }
@@ -292,7 +312,9 @@ describe('UidRandom', () => {
 
   test('below refuses a max that is not an integer from 1 to 2 ** 48', () => {
     for (const max of [0, -1, 1.5, Number.NaN, 2 ** 48 + 1]) {
-      expect(() => UidRandom.below({ max })).toThrow(/Invalid max/);
+      expect(() => {
+        return UidRandom.below({ max });
+      }).toThrow(/Invalid max/);
     }
 
     expect(UidRandom.below({ max: 1 })).toBe(0);
@@ -311,9 +333,9 @@ describe('Crc32', () => {
 
   test('agrees with node:zlib on a spread of inputs', () => {
     for (let length = 0; length < 200; length += 7) {
-      const text = Array.from({ length }, (_, index) =>
-        String.fromCharCode(33 + ((index * 5 + length) % 90)),
-      ).join('');
+      const text = Array.from({ length }, (_, index) => {
+        return String.fromCharCode(33 + ((index * 5 + length) % 90));
+      }).join('');
 
       expect(Crc32.of({ text })).toBe(crc32(text));
     }
@@ -371,7 +393,11 @@ describe('TokenUidHelper - checksum', () => {
   });
 
   test('the checksum covers the body only: a per-call prefix does not change it', () => {
-    const restore = scriptBytes(Array.from({ length: 32 }, (_, index) => index * 7));
+    const restore = scriptBytes(
+      Array.from({ length: 32 }, (_, index) => {
+        return index * 7;
+      }),
+    );
 
     try {
       const helper = new TokenUidHelper({
@@ -390,15 +416,15 @@ describe('TokenUidHelper - checksum', () => {
   });
 
   test('checksum with BASE64URL is refused, with a message that names the options', () => {
-    expect(
-      () => new TokenUidHelper({ encoding: UidTokenEncodings.BASE64URL, checksum: true }),
-    ).toThrow(/checksum is not available with the 'base64url' encoding[\s\S]*BASE62/);
+    expect(() => {
+      return new TokenUidHelper({ encoding: UidTokenEncodings.BASE64URL, checksum: true });
+    }).toThrow(/checksum is not available with the 'base64url' encoding[\s\S]*BASE62/);
   });
 
   test('a checksum that is not a boolean is refused, not read as truthy', () => {
-    expect(() => new TokenUidHelper({ checksum: 'false' as unknown as boolean })).toThrow(
-      /checksum must be a boolean/,
-    );
+    expect(() => {
+      return new TokenUidHelper({ checksum: 'false' as unknown as boolean });
+    }).toThrow(/checksum must be a boolean/);
   });
 });
 
@@ -443,21 +469,22 @@ describe('TokenUidHelper - isWellFormed', () => {
     },
   );
 
-  test.each(variants.filter(({ options }) => 'checksum' in options))(
-    'one changed character is false - $name',
-    ({ options }) => {
-      const helper = new TokenUidHelper(options);
-      const token = helper.nextId();
+  test.each(
+    variants.filter(({ options }) => {
+      return 'checksum' in options;
+    }),
+  )('one changed character is false - $name', ({ options }) => {
+    const helper = new TokenUidHelper(options);
+    const token = helper.nextId();
 
-      for (const position of [token.length - 1, token.length - 8, token.length - 20]) {
-        const original = token[position];
-        const replacement = original === '1' ? '2' : '1';
-        const changed = token.slice(0, position) + replacement + token.slice(position + 1);
+    for (const position of [token.length - 1, token.length - 8, token.length - 20]) {
+      const original = token[position];
+      const replacement = original === '1' ? '2' : '1';
+      const changed = token.slice(0, position) + replacement + token.slice(position + 1);
 
-        expect(helper.isWellFormed({ key: changed })).toBe(false);
-      }
-    },
-  );
+      expect(helper.isWellFormed({ key: changed })).toBe(false);
+    }
+  });
 
   test('a missing character, an extra character and a swapped pair are false', () => {
     const helper = new TokenUidHelper({ checksum: true });
@@ -507,7 +534,9 @@ describe('TokenUidHelper - isWellFormed', () => {
   test('garbage never throws: it is false', () => {
     const helper = new TokenUidHelper({ checksum: true });
 
-    for (const value of ['', ' ', 'sk_', '💥'.repeat(30), null, undefined, 42, {}, []]) {
+    const malformedKeys = ['', ' ', 'sk_', '💥'.repeat(30), null, undefined, 42, {}, []];
+
+    for (const value of malformedKeys) {
       expect(helper.isWellFormed({ key: value as unknown as string })).toBe(false);
     }
   });

@@ -32,8 +32,13 @@ describe('Meilisearch rejects hidden fields the same way with or without a filte
 
   test('a filterless call with hidden fields does not silently pass them through', () => {
     // Whatever Meilisearch does about hidden fields it must do CONSISTENTLY: the filterless path must not be a hole through which they escape.
-    const attempt = () => dialect.build({ hiddenFields: ['password'] });
-    const withFilter = () => dialect.build({ filter: { where: {} }, hiddenFields: ['password'] });
+    const attempt = () => {
+      return dialect.build({ hiddenFields: ['password'] });
+    };
+
+    const withFilter = () => {
+      return dialect.build({ filter: { where: {} }, hiddenFields: ['password'] });
+    };
 
     let filterlessThrew = false;
     let withFilterThrew = false;

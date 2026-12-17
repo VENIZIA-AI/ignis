@@ -54,10 +54,17 @@ export interface IFieldsReadContext {
   statementsOf(task: () => Promise<unknown>): Promise<number>;
 }
 
-const pick = (row: TRow, names: string[]) =>
-  Object.fromEntries(names.map((name) => [name, row[name]]));
-const isRow = (value: unknown): value is TRow =>
-  typeof value === 'object' && value !== null && !Array.isArray(value);
+const pick = (row: TRow, names: string[]) => {
+  return Object.fromEntries(
+    names.map((name) => {
+      return [name, row[name]];
+    }),
+  );
+};
+
+const isRow = (value: unknown): value is TRow => {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+};
 
 /** The keys of the row a read returned: the value itself, or the first of a list. */
 const keysOf = (value: unknown) => {
@@ -70,8 +77,9 @@ const keysOf = (value: unknown) => {
   return Object.keys(row);
 };
 
-const statusOf = (error: unknown) =>
-  ApplicationError.isApplicationError(error) ? error.statusCode : undefined;
+const statusOf = (error: unknown) => {
+  return ApplicationError.isApplicationError(error) ? error.statusCode : undefined;
+};
 
 export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
   describe('fields: shape, types and key order', () => {
@@ -124,7 +132,9 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       await expectRead(plain.find({ filter: { fields: ['id', 'doc.a'], limit: 1 } }), [{ id: 1 }]);
 
       for (const fields of [['nope'], { nope: true }]) {
-        const error = await captureRejection(() => plain.find({ filter: { fields } }));
+        const error = await captureRejection(() => {
+          return plain.find({ filter: { fields } });
+        });
 
         expect(String(error)).toContain('No fields selected');
       }
@@ -155,8 +165,12 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
         { secret: true },
       ]) {
         for (const read of [
-          () => hidden.find({ filter: { fields } }),
-          () => hidden.findOne({ filter: { fields } }),
+          () => {
+            return hidden.find({ filter: { fields } });
+          },
+          () => {
+            return hidden.findOne({ filter: { fields } });
+          },
         ]) {
           const { sent, error } = await refusalOf({ task: read, statementsOf });
 
@@ -173,7 +187,9 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       const { plain, statementsOf } = context();
 
       await expectRead(
-        statementsOf(() => plain.find({ filter: { fields: ['id'] } })),
+        statementsOf(() => {
+          return plain.find({ filter: { fields: ['id'] } });
+        }),
         1,
       );
     });
@@ -194,9 +210,15 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       const { hidden } = context();
 
       for (const read of [
-        () => hidden.find({ filter: { fields: ['secret'] } }),
-        () => hidden.findOne({ filter: { fields: ['secret'] } }),
-        () => hidden.findById({ id: 1, filter: { fields: { secret: true } } }),
+        () => {
+          return hidden.find({ filter: { fields: ['secret'] } });
+        },
+        () => {
+          return hidden.findOne({ filter: { fields: ['secret'] } });
+        },
+        () => {
+          return hidden.findById({ id: 1, filter: { fields: { secret: true } } });
+        },
       ]) {
         await expectRefusal(read, 'No fields selected');
       }
@@ -239,7 +261,9 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
         options: { shouldQueryRange: true },
       });
 
-      for await (const page of plain.findEvery({ filter: { fields: ['name'] }, pageSize: 1 })) {
+      const everyPage = plain.findEvery({ filter: { fields: ['name'] }, pageSize: 1 });
+
+      for await (const page of everyPage) {
         pages.push(page);
       }
 
@@ -256,9 +280,9 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       await expectRead(soft.find({ filter: { fields: ['id'], order: ['id ASC'] } }), [{ id: 1 }]);
       await expectRead(soft.findById({ id: 2, filter: { fields: ['id'] } }), null);
 
-      const error = await captureRejection(() =>
-        soft.findById({ id: 2, filter: { fields: ['id'] }, options: { isStrict: true } }),
-      );
+      const error = await captureRejection(() => {
+        return soft.findById({ id: 2, filter: { fields: ['id'] }, options: { isStrict: true } });
+      });
 
       expect(String(error)).toContain('not found');
     });
@@ -301,7 +325,11 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
   describe('fields: buildQuery overrides on a model with a hidden property', () => {
     test('with columns removed, the visible columns are read', async () => {
       const { withoutColumns, row } = context();
-      const visible = Object.fromEntries(Object.entries(row).filter(([name]) => name !== 'secret'));
+      const visible = Object.fromEntries(
+        Object.entries(row).filter(([name]) => {
+          return name !== 'secret';
+        }),
+      );
 
       await expectRead(withoutColumns.find({ filter: { fields: ['id'], where: { id: 1 } } }), [
         visible,
@@ -314,7 +342,11 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
 
     test('a caller never selects a hidden property', async () => {
       const { hidden, hiddenDefault, row } = context();
-      const visible = Object.fromEntries(Object.entries(row).filter(([name]) => name !== 'secret'));
+      const visible = Object.fromEntries(
+        Object.entries(row).filter(([name]) => {
+          return name !== 'secret';
+        }),
+      );
       const forms: Array<[unknown, TRow]> = [
         [{ secret: true, id: true }, { id: 1 }],
         [['secret', 'id'], { id: 1 }],
@@ -345,10 +377,14 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
 
   describe('fields: the columns a buildQuery override returns, on a model with a hidden property', () => {
     const read = { filter: { fields: ['id'], where: { id: 1 } } };
-    const visibleExcept = (row: TRow, excluded: string[]) =>
-      Object.fromEntries(
-        Object.entries(row).filter(([name]) => name !== 'secret' && !excluded.includes(name)),
+
+    const visibleExcept = (row: TRow, excluded: string[]) => {
+      return Object.fromEntries(
+        Object.entries(row).filter(([name]) => {
+          return name !== 'secret' && !excluded.includes(name);
+        }),
       );
+    };
 
     test('a selection without a true value leaves its columns out of the visible ones', async () => {
       const { overrideColumns, setColumns, row } = context();
@@ -382,16 +418,32 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       const { overrideColumns, setColumns, statementsOf, row } = context();
       const everyColumn = Object.keys(row);
 
-      for (const names of [everyColumn.filter((name) => name !== 'secret'), everyColumn, []]) {
+      const selections = [
+        everyColumn.filter((name) => {
+          return name !== 'secret';
+        }),
+        everyColumn,
+        [],
+      ];
+
+      for (const names of selections) {
         setColumns(
           names.length > 0
-            ? Object.fromEntries(names.map((name) => [name, false]))
+            ? Object.fromEntries(
+                names.map((name) => {
+                  return [name, false];
+                }),
+              )
             : { name: undefined },
         );
 
         for (const task of [
-          () => overrideColumns.find(read),
-          () => overrideColumns.findOne(read),
+          () => {
+            return overrideColumns.find(read);
+          },
+          () => {
+            return overrideColumns.findOne(read);
+          },
         ]) {
           const { sent, error } = await refusalOf({ task: task, statementsOf });
 
@@ -415,10 +467,19 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
         return {};
       };
 
-      for (const value of [{ total: sql`1`.as('total') }, asFunction, 'ab']) {
+      const extrasValues = [{ total: sql`1`.as('total') }, asFunction, 'ab'];
+
+      for (const value of extrasValues) {
         setExtras(value);
 
-        for (const task of [() => extended.find(read), () => extended.findOne(read)]) {
+        for (const task of [
+          () => {
+            return extended.find(read);
+          },
+          () => {
+            return extended.findOne(read);
+          },
+        ]) {
           const { sent, error } = await refusalOf({ task: task, statementsOf });
 
           expect(sent).toBe(0);
@@ -446,10 +507,11 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       setExtras({ total: sql`7`.as('total') });
 
       const { sent, error } = await refusalOf({
-        task: () =>
-          extended.find({
+        task: () => {
+          return extended.find({
             filter: { fields: ['id'], where: { id: 1 }, include: [{ relation: 'parts' }] },
-          }),
+          });
+        },
         statementsOf,
       });
 
@@ -476,19 +538,53 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       const forms: Array<[string, Record<string, unknown>]> = [
         [
           'where',
-          { where: (columns: TRow) => called(columns['deletedAt'] ? sql`1 = 0` : undefined) },
+          {
+            where: (columns: TRow) => {
+              return called(columns['deletedAt'] ? sql`1 = 0` : undefined);
+            },
+          },
         ],
         ['where', { where: 'id = 2' }],
         ['orderBy', { orderBy: sql`id desc` }],
-        ['orderBy', { orderBy: () => called([]) }],
-        ['orderBy', { orderBy: (columns: TRow) => called([columns['id']]) }],
-        ['orderBy', { orderBy: [() => called(sql`id desc`)] }],
+        [
+          'orderBy',
+          {
+            orderBy: () => {
+              return called([]);
+            },
+          },
+        ],
+        [
+          'orderBy',
+          {
+            orderBy: (columns: TRow) => {
+              return called([columns['id']]);
+            },
+          },
+        ],
+        [
+          'orderBy',
+          {
+            orderBy: [
+              () => {
+                return called(sql`id desc`);
+              },
+            ],
+          },
+        ],
       ];
 
       for (const [key, shape] of forms) {
         setShape(shape);
 
-        for (const task of [() => shaped.find(read), () => shaped.findOne(read)]) {
+        for (const task of [
+          () => {
+            return shaped.find(read);
+          },
+          () => {
+            return shaped.findOne(read);
+          },
+        ]) {
           const { sent, error } = await refusalOf({ task: task, statementsOf });
 
           expect(sent).toBe(0);
@@ -568,17 +664,20 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       const { plain } = context();
       const lock = { strength: 'update' };
 
-      await expectRefusal(
-        () => plain.find({ filter: { fields: ['id'] }, options: { lock } }),
-        'requires a transaction',
-      );
+      await expectRefusal(() => {
+        return plain.find({ filter: { fields: ['id'] }, options: { lock } });
+      }, 'requires a transaction');
 
       const transaction = await plain.beginTransaction();
 
       try {
         for (const read of [
-          () => plain.find({ filter: { fields: ['id'] }, options: { transaction, lock } }),
-          () => plain.findOne({ filter: { fields: ['id'] }, options: { transaction, lock } }),
+          () => {
+            return plain.find({ filter: { fields: ['id'] }, options: { transaction, lock } });
+          },
+          () => {
+            return plain.findOne({ filter: { fields: ['id'] }, options: { transaction, lock } });
+          },
         ]) {
           await expectRefusal(read, 'incompatible with Query API');
         }
@@ -591,14 +690,20 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       const { plain } = context();
       const filter = { fields: ['id'], where: { nope: 1 }, order: ['nah ASC'] };
 
-      for (const read of [() => plain.find({ filter }), () => plain.findOne({ filter })]) {
+      for (const read of [
+        () => {
+          return plain.find({ filter });
+        },
+        () => {
+          return plain.findOne({ filter });
+        },
+      ]) {
         await expectRefusal(read, "[toOrderBy] Table: FieldsPlain | Column NOT FOUND | key: 'nah'");
       }
 
-      await expectRefusal(
-        () => plain.find({ filter: { fields: ['nope'], limit: -1 } }),
-        "Invalid 'limit'",
-      );
+      await expectRefusal(() => {
+        return plain.find({ filter: { fields: ['nope'], limit: -1 } });
+      }, "Invalid 'limit'");
     });
   });
 };

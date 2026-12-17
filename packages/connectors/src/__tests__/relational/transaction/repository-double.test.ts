@@ -12,7 +12,9 @@ import { describe, expect, mock, test } from 'bun:test';
 const buildRepository = () => {
   const transaction = new PostgresTransactionDouble();
   const create = mock(
-    async (opts: { data: { name: string }; options?: { transaction?: ITransaction } }) => opts.data,
+    async (opts: { data: { name: string }; options?: { transaction?: ITransaction } }) => {
+      return opts.data;
+    },
   );
   const repository = RepositoryDouble.withTransactions({
     repository: { create },
@@ -31,7 +33,9 @@ const createInTransaction = (opts: {
   const { repository, name } = opts;
 
   return repository.runInTransaction({
-    execute: ({ transaction }) => repository.create({ data: { name }, options: { transaction } }),
+    execute: ({ transaction }) => {
+      return repository.create({ data: { name }, options: { transaction } });
+    },
   });
 };
 
@@ -72,8 +76,9 @@ describe('RepositoryDouble.withTransactions', () => {
 
     await repository.runInTransaction({
       transaction: owner,
-      execute: ({ transaction }) =>
-        repository.create({ data: { name: 'b' }, options: { transaction } }),
+      execute: ({ transaction }) => {
+        return repository.create({ data: { name: 'b' }, options: { transaction } });
+      },
     });
 
     expect(create).toHaveBeenCalledWith({ data: { name: 'b' }, options: { transaction: owner } });
@@ -125,8 +130,9 @@ describe('RepositoryDouble.withTransactions', () => {
 
       await repository.runInTransaction({
         transaction: owner,
-        execute: ({ transaction }) =>
-          repository.create({ data: { name: 'b' }, options: { transaction } }),
+        execute: ({ transaction }) => {
+          return repository.create({ data: { name: 'b' }, options: { transaction } });
+        },
       });
 
       expect(owner.events).toEqual([]);
@@ -141,12 +147,14 @@ describe('RepositoryDouble.withTransactions', () => {
       const { repository, transaction } = buildRepository();
 
       await repository.runInTransaction({
-        execute: ({ transaction: owned }) =>
-          repository.runInTransaction({
+        execute: ({ transaction: owned }) => {
+          return repository.runInTransaction({
             transaction: owned,
-            execute: () =>
-              repository.create({ data: { name: 'c' }, options: { transaction: owned } }),
-          }),
+            execute: () => {
+              return repository.create({ data: { name: 'c' }, options: { transaction: owned } });
+            },
+          });
+        },
       });
 
       expect(transaction.events).toEqual(['begin', 'commit']);

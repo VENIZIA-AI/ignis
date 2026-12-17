@@ -30,7 +30,9 @@ export class MailTemplateRenderer {
     let current = root;
     let cursor = 0;
 
-    for (const match of template.matchAll(TAG)) {
+    const matches = template.matchAll(TAG);
+
+    for (const match of matches) {
       const [source, rawKey, sigil, key] = match;
 
       current.push({ type: 'text', text: template.slice(cursor, match.index) });
@@ -129,13 +131,11 @@ export class MailTemplateRenderer {
       }
     }
 
-    return rest.reduce<unknown>(
-      (current, segment) =>
-        current !== null && typeof current === 'object' && Object.hasOwn(current, segment)
-          ? Reflect.get(current, segment)
-          : undefined,
-      start,
-    );
+    return rest.reduce<unknown>((current, segment) => {
+      return current !== null && typeof current === 'object' && Object.hasOwn(current, segment)
+        ? Reflect.get(current, segment)
+        : undefined;
+    }, start);
   }
 
   /** The value of `key` in `data` (own properties only), or `undefined`. */
@@ -205,17 +205,24 @@ export class MailTemplateRenderer {
                 onEmpty,
               })
             : '';
-        } else if (!isEmpty) {
-          // A list repeats per item, anything else truthy renders once; `{{.}}` is the item, and its keys come before the outer ones.
-          for (const item of Array.isArray(value) ? value : [value]) {
-            out += MailTemplateRenderer.renderNodes({
-              nodes: node.children,
-              scopes: [...scopes, item],
-              isHtml,
-              missing,
-              onEmpty,
-            });
-          }
+          continue;
+        }
+
+        if (isEmpty) {
+          continue;
+        }
+
+        // A list repeats per item, anything else truthy renders once; `{{.}}` is the item, and its keys come before the outer ones.
+        const items = Array.isArray(value) ? value : [value];
+
+        for (const item of items) {
+          out += MailTemplateRenderer.renderNodes({
+            nodes: node.children,
+            scopes: [...scopes, item],
+            isHtml,
+            missing,
+            onEmpty,
+          });
         }
 
         continue;

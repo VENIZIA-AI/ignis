@@ -1,9 +1,9 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { component, configuration, model, service } from '@/base/metadata';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { component, configuration, model, service } from '@/decorators';
 import { MetadataRegistry } from '@/helpers/inversion';
-import { BaseComponent } from '@/base/components';
-import { BaseConfiguration } from '@/base/configurations';
+import { BaseComponent } from '@/components';
+import { BaseConfiguration } from '@/configurations';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';
@@ -44,7 +44,11 @@ export class DiscoveredConfiguration extends BaseConfiguration {}
 @model({ type: 'entity' })
 class DiscoveredModel {}
 
-@service({ when: ({ application }) => application instanceof OtherApplication })
+@service({
+  when: ({ application }) => {
+    return application instanceof OtherApplication;
+  },
+})
 export class OtherApplicationOnlyService {}
 
 const buildApplication = <ApplicationType extends DiscoveringApplication>(opts: {

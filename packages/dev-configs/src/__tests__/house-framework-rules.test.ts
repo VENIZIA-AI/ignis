@@ -15,14 +15,16 @@ import {
 } from '../linters/house';
 
 /** One house rule on its own, so a finding or a fix is that rule's and no other's. */
-const configFor = (opts: { name: string; options?: Linter.RuleEntry }): Linter.Config[] => [
-  {
-    files: ['**/*.ts'],
-    languageOptions: { parser: tseslint.parser as Linter.Parser },
-    plugins: { '@venizia': houseEslintPlugin },
-    rules: { [opts.name]: opts.options ?? ['error'] },
-  },
-];
+const configFor = (opts: { name: string; options?: Linter.RuleEntry }): Linter.Config[] => {
+  return [
+    {
+      files: ['**/*.ts'],
+      languageOptions: { parser: tseslint.parser as Linter.Parser },
+      plugins: { '@venizia': houseEslintPlugin },
+      rules: { [opts.name]: opts.options ?? ['error'] },
+    },
+  ];
+};
 
 const run = (opts: {
   name: string;
@@ -88,7 +90,11 @@ describe('@venizia/prefer-tnullable', () => {
       const code = `${local}\nlet x: string | null | undefined;\n`;
       const { findings, fixed } = run({ name: NAME, code });
 
-      expect(findings.some((finding) => finding.line === 2)).toBe(true);
+      expect(
+        findings.some((finding) => {
+          return finding.line === 2;
+        }),
+      ).toBe(true);
       expect(fixed).toBe(code);
     }
   });
@@ -111,13 +117,15 @@ describe('@venizia/prefer-tnullable', () => {
       const { fixed } = run({ name: NAME, code: `export {};\n${code}\n` });
 
       expect(fixed).toContain(expected);
-      expect(() =>
-        new Linter().verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' }),
-      ).not.toThrow();
+      expect(() => {
+        return new Linter().verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' });
+      }).not.toThrow();
       expect(
         new Linter()
           .verify(fixed, configFor({ name: NAME }), { filename: 'src/a.ts' })
-          .some((finding) => finding.fatal),
+          .some((finding) => {
+            return finding.fatal;
+          }),
       ).toBe(false);
     }
   });
@@ -259,6 +267,14 @@ describe('@venizia/prefer-execution-sleep', () => {
     ],
     ['a block body', `await new Promise((r) => { setTimeout(r, 50); });`],
     ['a function expression', `await new Promise(function (r) { setTimeout(r, 50); });`],
+    [
+      'a block body that returns the timer',
+      `await new Promise((r) => { return setTimeout(r, 50); });`,
+    ],
+    [
+      'a function expression that returns the timer',
+      `await new Promise(function (r) { return setTimeout(r, 50); });`,
+    ],
   ])('%s is a sleep: reported and fixed', (_name, statement) => {
     const { findings, fixed } = run({
       name: NAME,
@@ -284,8 +300,10 @@ describe('@venizia/prefer-execution-sleep', () => {
 
   test('the message writes the import line, from the configured source', () => {
     const code = `export const p = new Promise((r) => setTimeout(r, 5));`;
-    const messageOf = (opts: { source?: string }) =>
-      run({ name: NAME, options: ['error', opts], code }).findings[0]?.message;
+
+    const messageOf = (opts: { source?: string }) => {
+      return run({ name: NAME, options: ['error', opts], code }).findings[0]?.message;
+    };
 
     expect(messageOf({})).toContain(`import { Execution } from '@venizia/ignis-helpers/core';`);
     expect(messageOf({ source: '#src/utilities' })).toContain(
@@ -399,8 +417,16 @@ describe('@venizia/prefer-execution-sleep', () => {
       filename: 'src/__tests__/a.test.ts',
     });
 
-    expect(source.filter((message) => message.ruleId === NAME)).toHaveLength(1);
-    expect(testFile.filter((message) => message.ruleId === NAME)).toHaveLength(0);
+    expect(
+      source.filter((message) => {
+        return message.ruleId === NAME;
+      }),
+    ).toHaveLength(1);
+    expect(
+      testFile.filter((message) => {
+        return message.ruleId === NAME;
+      }),
+    ).toHaveLength(0);
   });
 });
 
@@ -432,7 +458,11 @@ describe('@venizia/no-parent-import', () => {
     });
 
     expect(findings).toHaveLength(3);
-    expect(findings.every((finding) => finding.severity === 1)).toBe(true);
+    expect(
+      findings.every((finding) => {
+        return finding.severity === 1;
+      }),
+    ).toBe(true);
   });
 
   test('with a #src map the import is rewritten from the map, for import and export forms', () => {
@@ -492,7 +522,9 @@ describe('@venizia/no-parent-import', () => {
       return found !== undefined && bun;
     };
 
-    const fix = (code: string) => run({ name: NAME, options: ['warn'], filename, cwd, code });
+    const fix = (code: string) => {
+      return run({ name: NAME, options: ['warn'], filename, cwd, code });
+    };
 
     return { fix, resolves };
   };
@@ -572,8 +604,10 @@ describe('@venizia/no-parent-import', () => {
     );
 
     const code = `import { a } from '../../folder';\nimport { b } from '../../leaf';\n`;
-    const folderOnly = (opts: { cwd: string; filename: string }) =>
-      run({ name: NAME, options: ['warn'], ...opts, code }).fixed;
+
+    const folderOnly = (opts: { cwd: string; filename: string }) => {
+      return run({ name: NAME, options: ['warn'], ...opts, code }).fixed;
+    };
 
     expect(folderOnly(plain)).toBe(
       `import { a } from '#src/folder/index';\nimport { b } from '#src/leaf';\n`,
@@ -620,10 +654,13 @@ describe('@venizia/no-parent-import', () => {
 
   test('off in both presets; one config line turns it on', () => {
     const code = `import { a } from '../x';`;
-    const findings = (configs: Linter.Config[], filename = 'src/b/a.ts') =>
-      new Linter()
-        .verify(code, configs, { filename })
-        .filter((message) => message.ruleId === NAME || message.fatal);
+
+    const findings = (configs: Linter.Config[], filename = 'src/b/a.ts') => {
+      return new Linter().verify(code, configs, { filename }).filter((message) => {
+        return message.ruleId === NAME || message.fatal;
+      });
+    };
+
     const optIn: Linter.Config = {
       files: ['**/*.{ts,tsx,mts,cts}'],
       rules: { '@venizia/no-parent-import': 'warn' },
@@ -631,6 +668,10 @@ describe('@venizia/no-parent-import', () => {
 
     expect(findings(houseConfigs)).toHaveLength(0);
     expect(findings(reactHouseConfigs, 'src/b/a.tsx')).toHaveLength(0);
-    expect(findings([...houseConfigs, optIn]).map((message) => message.severity)).toEqual([1]);
+    expect(
+      findings([...houseConfigs, optIn]).map((message) => {
+        return message.severity;
+      }),
+    ).toEqual([1]);
   });
 });

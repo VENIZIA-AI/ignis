@@ -1,6 +1,6 @@
-import { ArtifactGroup } from '@/base/applications/artifact-group';
-import { ArtifactIndexHelper } from '@/base/applications/artifact-index';
-import type { IArtifactGroup, TArtifactIndexInput } from '@/base/applications/common';
+import { ArtifactGroup } from '@/applications/artifact-group';
+import { ArtifactIndexHelper } from '@/applications/artifact-index';
+import type { IArtifactGroup, TArtifactIndexInput } from '@/applications/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const helper = ArtifactIndexHelper.getInstance();
@@ -27,7 +27,9 @@ describe('ArtifactGroup.define', () => {
 
   test('reading a kind off a group throws instead of reading as empty', () => {
     const group = ArtifactGroup.define({ folder: 'inventory' });
-    expect(() => group.services).toThrow(/'inventory' is resolved when artifacts are registered/);
+    expect(() => {
+      return group.services;
+    }).toThrow(/'inventory' is resolved when artifacts are registered/);
   });
 });
 
@@ -40,7 +42,11 @@ describe('ArtifactIndexHelper.flatten - groups', () => {
   });
 
   test('a group without content flattens to what the global resolver answers', async () => {
-    ArtifactGroup.setResolver({ resolve: async () => ({ services: [StockService] }) });
+    ArtifactGroup.setResolver({
+      resolve: async () => {
+        return { services: [StockService] };
+      },
+    });
     const group = ArtifactGroup.define({ folder: 'inventory' });
     const result = await helper.flatten({ input: group, application });
     expect(result).toEqual([{ services: [StockService] }]);
@@ -52,7 +58,9 @@ describe('ArtifactIndexHelper.flatten - groups', () => {
       folder: undefined,
       site: undefined,
       content: undefined,
-      resolve: async () => ({ controllers: [StockController] }),
+      resolve: async () => {
+        return { controllers: [StockController] };
+      },
     };
     const result = await helper.flatten({ input: [auto], application });
     expect(result).toEqual([{ controllers: [StockController] }]);
@@ -66,7 +74,11 @@ describe('ArtifactIndexHelper.flatten - groups', () => {
   });
 
   test('a group that resolves to no class is an error naming the folder', async () => {
-    ArtifactGroup.setResolver({ resolve: async () => ({ services: [] }) });
+    ArtifactGroup.setResolver({
+      resolve: async () => {
+        return { services: [] };
+      },
+    });
     const group = ArtifactGroup.define({ folder: 'inventory' });
     expect(helper.flatten({ input: group, application })).rejects.toThrow(
       /'inventory' resolved to no class/,
@@ -74,7 +86,11 @@ describe('ArtifactIndexHelper.flatten - groups', () => {
   });
 
   test('resolve registers a group\x27s classes beside the other entries', async () => {
-    ArtifactGroup.setResolver({ resolve: async () => ({ controllers: [StockController] }) });
+    ArtifactGroup.setResolver({
+      resolve: async () => {
+        return { controllers: [StockController] };
+      },
+    });
     const input: TArtifactIndexInput = [
       { services: [StockService] },
       ArtifactGroup.define({ folder: 'inventory' }),
@@ -86,8 +102,14 @@ describe('ArtifactIndexHelper.flatten - groups', () => {
 });
 
 describe('ArtifactGroup.siteFromStack', () => {
-  const stack = (...frames: string[]): string =>
-    ['Error', ...frames.map((frame) => `    at ${frame}`)].join('\n');
+  const stack = (...frames: string[]): string => {
+    return [
+      'Error',
+      ...frames.map((frame) => {
+        return `    at ${frame}`;
+      }),
+    ].join('\n');
+  };
 
   test('skips only the kernel\x27s own artifact-group file, matched on a path separator', () => {
     expect(
@@ -171,7 +193,9 @@ describe('ArtifactGroup.pick', () => {
       folder: undefined,
       site: undefined,
       content: undefined,
-      resolve: async () => ({ services: [StockService], controllers: [StockController] }),
+      resolve: async () => {
+        return { services: [StockService], controllers: [StockController] };
+      },
     };
     const slice = ArtifactGroup.pick({ group: auto, categories: ['services'] });
     expect(ArtifactGroup.isGroup(slice)).toBe(true);
@@ -187,8 +211,9 @@ describe('ArtifactGroup.application', () => {
     expect(group.site).toEndWith('artifact-group.test.ts');
 
     ArtifactGroup.setResolver({
-      resolve: async ({ group: target }) =>
-        target.folder === undefined ? { services: [StockService] } : {},
+      resolve: async ({ group: target }) => {
+        return target.folder === undefined ? { services: [StockService] } : {};
+      },
     });
     const result = await helper.flatten({ input: group, application });
     expect(result).toEqual([{ services: [StockService] }]);
@@ -199,8 +224,11 @@ describe('ArtifactGroup.application', () => {
     expect(group.ignore).toEqual(['repositories/clickhouse/**']);
 
     ArtifactGroup.setResolver({
-      resolve: async ({ group: target }) =>
-        target.ignore?.includes('repositories/clickhouse/**') ? { services: [StockService] } : {},
+      resolve: async ({ group: target }) => {
+        return target.ignore?.includes('repositories/clickhouse/**')
+          ? { services: [StockService] }
+          : {};
+      },
     });
     const result = await helper.flatten({ input: group, application });
     expect(result).toEqual([{ services: [StockService] }]);

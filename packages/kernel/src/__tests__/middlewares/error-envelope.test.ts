@@ -1,4 +1,4 @@
-import { BaseAppErrorMiddleware, notFoundHandler } from '@/base/middlewares';
+import { BaseAppErrorMiddleware, notFoundHandler } from '@/middlewares';
 import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import { MessageTemplate } from '@venizia/ignis-helpers/core';
@@ -65,11 +65,17 @@ class RecordingLogger implements ILogger {
 
   /** Every recorded line rendered as one string - what an operator would actually read. */
   rendered(): string {
-    return this.lines.map((line) => [line.message, ...line.args.map(String)].join(' ')).join('\n');
+    return this.lines
+      .map((line) => {
+        return [line.message, ...line.args.map(String)].join(' ');
+      })
+      .join('\n');
   }
 
   linesFrom(opts: { sink: TLoggerSink }): Array<ILoggedLine> {
-    return this.lines.filter((line) => line.sink === opts.sink);
+    return this.lines.filter((line) => {
+      return line.sink === opts.sink;
+    });
   }
 }
 
@@ -119,7 +125,14 @@ const probe = async (opts: {
     opts.middleware ?? new BaseAppErrorMiddleware({ logger, rootKey: opts.rootKey });
 
   const application = new Hono();
-  application.use('*', requestId({ generator: () => REQUEST_ID }));
+  application.use(
+    '*',
+    requestId({
+      generator: () => {
+        return REQUEST_ID;
+      },
+    }),
+  );
   application.get(REQUEST_PATH, () => {
     opts.thrower();
 
@@ -156,10 +169,15 @@ const throwUnexpected = () => {
 
 const throwZod = () => {
   const schema = z.object({
-    quantity: z.number().refine((n) => Number.isInteger(n * 10000), {
-      message: 'Must not exceed 4 decimal places',
-      params: { code: 'numeric.decimal.too_many_places' },
-    }),
+    quantity: z.number().refine(
+      (n) => {
+        return Number.isInteger(n * 10000);
+      },
+      {
+        message: 'Must not exceed 4 decimal places',
+        params: { code: 'numeric.decimal.too_many_places' },
+      },
+    ),
   });
 
   const parsed = schema.safeParse({ quantity: 1.23456 });
@@ -288,11 +306,22 @@ describe('a Hono HTTPException keeps its client status', () => {
 
   test("Hono's validator on a malformed JSON body is a 400, not a 500", async () => {
     const application = new Hono();
-    application.use('*', requestId({ generator: () => REQUEST_ID }));
+    application.use(
+      '*',
+      requestId({
+        generator: () => {
+          return REQUEST_ID;
+        },
+      }),
+    );
     application.post(
       REQUEST_PATH,
-      validator('json', (value) => value),
-      (context) => context.json({ reached: true }),
+      validator('json', (value) => {
+        return value;
+      }),
+      (context) => {
+        return context.json({ reached: true });
+      },
     );
     application.onError(new BaseAppErrorMiddleware({ logger: new RecordingLogger() }).value());
 
@@ -326,11 +355,15 @@ describe('the level a failed request is logged at', () => {
   const levelsOf = async (thrower: () => void) => {
     const { logger } = await probe({ thrower });
 
-    return logger.linesFrom({ sink: 'log' }).map((line) => line.level);
+    return logger.linesFrom({ sink: 'log' }).map((line) => {
+      return line.level;
+    });
   };
 
-  const refusal = (opts: { statusCode: number; logLevel?: TLogLevel }) => () => {
-    throw getError({ ...opts, message: 'refused' });
+  const refusal = (opts: { statusCode: number; logLevel?: TLogLevel }) => {
+    return () => {
+      throw getError({ ...opts, message: 'refused' });
+    };
   };
 
   const rows: Array<{ statusCode: number; level: TLogLevel }> = [
@@ -408,7 +441,11 @@ describe('the environment read is a seam, and it fails closed', () => {
     // every request in a browser buries the error the reader opened the console for. The thrown
     // error itself still reaches the log, through `logger.log(level, ...)` - a different call.
     expect(logger.linesFrom({ sink: 'error' }).length).toBe(0);
-    expect(logger.linesFrom({ sink: 'log' }).map((line) => line.level)).toEqual(['error']);
+    expect(
+      logger.linesFrom({ sink: 'log' }).map((line) => {
+        return line.level;
+      }),
+    ).toEqual(['error']);
   });
 
   test('a host that HAS an ambient environment gets the misconfiguration line instead', async () => {
@@ -417,7 +454,12 @@ describe('the environment read is a seam, and it fails closed', () => {
       thrower: throwUnexpected,
       // The `environment` option PRESENT is what says "this host has one" - even when the read comes
       // back undefined. That is the whole distinction, and it is now one option rather than two hooks.
-      middleware: new BaseAppErrorMiddleware({ logger, environment: () => undefined }),
+      middleware: new BaseAppErrorMiddleware({
+        logger,
+        environment: () => {
+          return undefined;
+        },
+      }),
       logger,
     });
 
@@ -430,7 +472,12 @@ describe('the environment read is a seam, and it fails closed', () => {
     const logger = new RecordingLogger();
     const { body } = await probe({
       thrower: throwUnexpected,
-      middleware: new BaseAppErrorMiddleware({ logger, environment: () => 'development' }),
+      middleware: new BaseAppErrorMiddleware({
+        logger,
+        environment: () => {
+          return 'development';
+        },
+      }),
       logger,
     });
 
@@ -462,12 +509,14 @@ describe('the environment read is a seam, and it fails closed', () => {
 
 /** This is the last-resort handler: anything it throws turns a handled failure into an unhandled one, and over the Worker channel that is silence rather than a 500. */
 describe('the handler survives what a throw site can attach to an error', () => {
-  const throwWithExtra = (extra: Record<string, unknown>) => () => {
-    throw getError({
-      statusCode: HTTP.ResultCodes.RS_4.Conflict,
-      message: 'unserializable extra',
-      extra,
-    });
+  const throwWithExtra = (extra: Record<string, unknown>) => {
+    return () => {
+      throw getError({
+        statusCode: HTTP.ResultCodes.RS_4.Conflict,
+        message: 'unserializable extra',
+        extra,
+      });
+    };
   };
 
   /**
@@ -524,8 +573,14 @@ describe('the handler survives what a throw site can attach to an error', () => 
 });
 
 describe('the `extra` a response carries', () => {
-  const throwWithStatus = (opts: { statusCode: number; extra: Record<string, unknown> }) => () => {
-    throw getError({ statusCode: opts.statusCode, message: 'upstream failed', extra: opts.extra });
+  const throwWithStatus = (opts: { statusCode: number; extra: Record<string, unknown> }) => {
+    return () => {
+      throw getError({
+        statusCode: opts.statusCode,
+        message: 'upstream failed',
+        extra: opts.extra,
+      });
+    };
   };
 
   const secrets = {
@@ -534,9 +589,18 @@ describe('the `extra` a response carries', () => {
     dsn: 'postgres://app:hunter2@10.0.3.7/prod',
   };
 
-  const production = () => new BaseAppErrorMiddleware({ logger: new RecordingLogger() });
-  const development = () =>
-    new BaseAppErrorMiddleware({ logger: new RecordingLogger(), environment: () => 'development' });
+  const production = () => {
+    return new BaseAppErrorMiddleware({ logger: new RecordingLogger() });
+  };
+
+  const development = () => {
+    return new BaseAppErrorMiddleware({
+      logger: new RecordingLogger(),
+      environment: () => {
+        return 'development';
+      },
+    });
+  };
 
   test('in production a client error carries it with secret-shaped keys masked', async () => {
     const { status, body } = await probe({
@@ -638,7 +702,13 @@ describe('the `extra` a response carries', () => {
       middleware: production(),
       thrower: throwWithStatus({
         statusCode: HTTP.ResultCodes.RS_4.Conflict,
-        extra: { blob: { toJSON: () => ({ apiKey: 'TOJSON_SECRET' }) } },
+        extra: {
+          blob: {
+            toJSON: () => {
+              return { apiKey: 'TOJSON_SECRET' };
+            },
+          },
+        },
       }),
     });
 
@@ -723,7 +793,9 @@ describe('the log fragment the pure formatter builds', () => {
     error.stack = ['TypeError: boom', '    at one', '    at two', '    at three'].join('\n');
 
     const rendered = new ExposedMiddleware().format({ error, maxStackFrames: 2 });
-    const frames = rendered.split('\n').filter((line) => line.trimStart().startsWith('at '));
+    const frames = rendered.split('\n').filter((line) => {
+      return line.trimStart().startsWith('at ');
+    });
 
     expect(frames).toEqual(['    at one', '    at two']);
   });
@@ -738,14 +810,16 @@ describe('the log fragment the pure formatter builds', () => {
 const ITEM_LOCKED_CODE = 'server.inventory.item.locked';
 const ITEM_LOCKED_TEXT = 'Item %{itemName} is locked by %{orderCount} open orders.';
 
-const throwItemLocked = (opts: { messageArgs: Record<string, unknown> }) => () => {
-  throw getError({
-    error: {
-      message: { text: ITEM_LOCKED_TEXT, code: ITEM_LOCKED_CODE },
-      statusCode: HTTP.ResultCodes.RS_4.Conflict,
-    },
-    messageArgs: opts.messageArgs,
-  });
+const throwItemLocked = (opts: { messageArgs: Record<string, unknown> }) => {
+  return () => {
+    throw getError({
+      error: {
+        message: { text: ITEM_LOCKED_TEXT, code: ITEM_LOCKED_CODE },
+        statusCode: HTTP.ResultCodes.RS_4.Conflict,
+      },
+      messageArgs: opts.messageArgs,
+    });
+  };
 };
 
 const developmentProbe = (opts: { thrower: () => void }) => {
@@ -753,7 +827,12 @@ const developmentProbe = (opts: { thrower: () => void }) => {
 
   return probe({
     thrower: opts.thrower,
-    middleware: new BaseAppErrorMiddleware({ logger, environment: () => 'development' }),
+    middleware: new BaseAppErrorMiddleware({
+      logger,
+      environment: () => {
+        return 'development';
+      },
+    }),
     logger,
   });
 };
@@ -848,10 +927,30 @@ describe('a thrown value that is not an Error', () => {
   const SECRET = 'postgres://admin:hunter2@db.internal/orders';
 
   test.each([
-    ['a string', () => SECRET],
-    ['a plain object', () => ({ dsn: SECRET, code: 'E_RAW' })],
-    ['null', () => null],
-    ['a number', () => 42],
+    [
+      'a string',
+      () => {
+        return SECRET;
+      },
+    ],
+    [
+      'a plain object',
+      () => {
+        return { dsn: SECRET, code: 'E_RAW' };
+      },
+    ],
+    [
+      'null',
+      () => {
+        return null;
+      },
+    ],
+    [
+      'a number',
+      () => {
+        return 42;
+      },
+    ],
   ])(
     '%s is the 500 envelope with nothing of it in the body, logged like any unexpected error',
     async (_label, value) => {
@@ -869,8 +968,14 @@ describe('a thrown value that is not an Error', () => {
       expect(JSON.stringify(body)).not.toContain('E_RAW');
       const baseline = await probe({ thrower: throwUnexpected });
 
-      expect(logger.lines.map((line) => line.sink)).toEqual(
-        baseline.logger.lines.map((line) => line.sink),
+      expect(
+        logger.lines.map((line) => {
+          return line.sink;
+        }),
+      ).toEqual(
+        baseline.logger.lines.map((line) => {
+          return line.sink;
+        }),
       );
     },
   );

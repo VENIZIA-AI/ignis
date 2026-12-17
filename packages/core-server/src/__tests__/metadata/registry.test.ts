@@ -1,11 +1,11 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { ControllerTransports } from '@venizia/ignis-kernel';
-import { controller, get, model, post, repository, unary } from '@/base/metadata';
+import { controller, get, model, post, repository, unary } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
@@ -110,7 +110,9 @@ class RegistryAccountController {}
 describe('MetadataRegistry - routes', () => {
   test('rest.routes preserves registration order', () => {
     const routes = registry.controllers.rest.routes({ target: RegistryFirstController.prototype });
-    const paths = Array.from(routes?.values() ?? []).map((route) => route.path);
+    const paths = Array.from(routes?.values() ?? []).map((route) => {
+      return route.path;
+    });
 
     expect(paths).toEqual(['/base', '/first']);
   });

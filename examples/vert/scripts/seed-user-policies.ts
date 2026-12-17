@@ -39,6 +39,7 @@ const pool = new Pool({
 });
 
 const username = process.argv[2];
+
 if (!username) {
   console.error('Usage: bun run scripts/seed-user-policies.ts <username>');
   process.exit(1);
@@ -233,6 +234,7 @@ const buildPolicies = (opts: { userId: string; ids: ISeedIds }): IPolicyRow[] =>
   };
 
   const policies = policyMap[username];
+
   if (!policies) {
     console.error(`[seed-policies] No policy mapping for username: ${username}`);
     process.exit(1);
@@ -246,6 +248,7 @@ const seedUserPolicies = async () => {
   const ids: ISeedIds = JSON.parse(readFileSync(idsPath, 'utf-8'));
 
   const client = await pool.connect();
+
   try {
     // Look up userId from User table
     const userResult = await client.query(`SELECT id FROM "User" WHERE username = $1`, [username]);

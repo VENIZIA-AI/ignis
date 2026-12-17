@@ -1,4 +1,4 @@
-import { BaseAppErrorMiddleware, notFoundHandler } from '@/base/middlewares';
+import { BaseAppErrorMiddleware, notFoundHandler } from '@/middlewares';
 import type { ILogger, TLogLevel } from '@venizia/ignis-helpers/core';
 import { ApplicationError, getError } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';
@@ -55,7 +55,14 @@ const answer = async (opts: { thrown: unknown; nodeEnv: 'production' | 'developm
   const middleware = new BaseAppErrorMiddleware({ logger });
   const application = new Hono();
 
-  application.use('*', requestId({ generator: () => 'req-wrap' }));
+  application.use(
+    '*',
+    requestId({
+      generator: () => {
+        return 'req-wrap';
+      },
+    }),
+  );
   application.get('/x', () => {
     throw ApplicationError.fromUnknown({ error: opts.thrown });
   });

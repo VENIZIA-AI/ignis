@@ -2,19 +2,16 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Hono } from 'hono';
 import type { ILogger, TLogLevel } from '@venizia/ignis-helpers/core';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { Authentication } from '@/base/auth/authenticate/common/constants';
-import type { IAuthUser } from '@/base/auth/authenticate/common/types';
+import { Authentication } from '@/auth/authenticate/common/constants';
+import type { IAuthUser } from '@/auth/authenticate/common/types';
 import {
   AuthorizationDecisions,
   AuthorizationEnforcerTypes,
   type TAuthorizationDecision,
-} from '@/base/auth/authorize/common/constants';
-import type {
-  IAuthorizationEnforcer,
-  IAuthorizationSpec,
-} from '@/base/auth/authorize/common/types';
-import { AuthorizationEnforcerRegistry } from '@/base/auth/authorize/enforcers/enforcer-registry';
-import { AuthorizationProvider } from '@/base/auth/authorize/providers/authorization.provider';
+} from '@/auth/authorize/common/constants';
+import type { IAuthorizationEnforcer, IAuthorizationSpec } from '@/auth/authorize/common/types';
+import { AuthorizationEnforcerRegistry } from '@/auth/authorize/enforcers/enforcer-registry';
+import { AuthorizationProvider } from '@/auth/authorize/providers/authorization.provider';
 import { Container } from '@/helpers/inversion/container';
 
 type TTestRule = { action: string; resource: string; effect: 'allow' | 'deny' };
@@ -44,15 +41,17 @@ class TestAuthorizationEnforcer implements IAuthorizationEnforcer {
     request: { action: string; resource: string };
   }): Promise<TAuthorizationDecision> {
     const rules = opts.rules as TTestRule[];
-    const matching = rules.filter(
-      (rule) => rule.action === opts.request.action && rule.resource === opts.request.resource,
-    );
+    const matching = rules.filter((rule) => {
+      return rule.action === opts.request.action && rule.resource === opts.request.resource;
+    });
 
     if (matching.length === 0) {
       return AuthorizationDecisions.ABSTAIN;
     }
 
-    return matching.some((rule) => rule.effect === 'deny')
+    return matching.some((rule) => {
+      return rule.effect === 'deny';
+    })
       ? AuthorizationDecisions.DENY
       : AuthorizationDecisions.ALLOW;
   }
@@ -96,10 +95,12 @@ class RecordingLogger implements ILogger {
 }
 
 /** What the request context carries: the authenticated user, if any, and the request path. */
-const createContext = (opts: { user?: IAuthUser; path?: string }) => ({
-  user: opts.user,
-  path: opts.path ?? '/orders',
-});
+const createContext = (opts: { user?: IAuthUser; path?: string }) => {
+  return {
+    user: opts.user,
+    path: opts.path ?? '/orders',
+  };
+};
 
 /** Runs the middleware inside a real Hono app, so it sees a real `Context`. */
 const run = async (opts: {
@@ -193,8 +194,12 @@ describe('AuthorizationProvider - no-enforcer branch honours defaultDecision', (
     expect(error).toBeUndefined();
     expect(hasCalledNext).toBe(true);
 
-    const debugLines = logger.lines.filter((line) => line.sink === 'debug');
-    const warnLines = logger.lines.filter((line) => line.sink === 'warn');
+    const debugLines = logger.lines.filter((line) => {
+      return line.sink === 'debug';
+    });
+    const warnLines = logger.lines.filter((line) => {
+      return line.sink === 'warn';
+    });
     expect(debugLines.length).toBe(0);
     expect(warnLines.length).toBe(1);
     expect(warnLines[0].message).toContain('No enforcers registered');
@@ -227,7 +232,11 @@ describe('AuthorizationProvider - no-enforcer branch honours defaultDecision', (
       spec: {
         action: 'read',
         resource: 'Order',
-        voters: [async (): Promise<TAuthorizationDecision> => AuthorizationDecisions.ALLOW],
+        voters: [
+          async (): Promise<TAuthorizationDecision> => {
+            return AuthorizationDecisions.ALLOW;
+          },
+        ],
       },
       context,
     });

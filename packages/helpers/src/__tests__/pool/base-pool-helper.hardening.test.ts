@@ -3,7 +3,11 @@ import { BasePoolHelper } from '@/modules/pool';
 
 // --- Fixtures / helpers ---
 
-const tick = (ms = 0): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+const tick = (ms = 0): Promise<void> => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 interface ITrackedPool<T> {
   pool: BasePoolHelper<T>;
@@ -39,7 +43,14 @@ function objectPool(
     ...extra,
   });
 
-  return { pool, destroyed, created, createdCount: () => n };
+  return {
+    pool,
+    destroyed,
+    created,
+    createdCount: () => {
+      return n;
+    },
+  };
 }
 
 // === WHITE-BOX / CONCURRENCY INVARIANTS ===
@@ -97,17 +108,20 @@ describe('BasePoolHelper — concurrency invariants (white-box)', () => {
     const size = 3;
     const { pool } = objectPool(size);
     // Saturate the pool.
-    const held = await Promise.all(Array.from({ length: size }, () => pool.acquire()));
+    const held = await Promise.all(
+      Array.from({ length: size }, () => {
+        return pool.acquire();
+      }),
+    );
     // Queue many more than capacity.
     const waiterCount = 20;
     const resolvedOrder: number[] = [];
-    const waiters = Array.from({ length: waiterCount }, (_, i) =>
-      pool.acquire().then((r) => {
-        resolvedOrder.push(i);
+    const waiters = Array.from({ length: waiterCount }, async (_, i) => {
+      const r = await pool.acquire();
+      resolvedOrder.push(i);
 
-        return r;
-      }),
-    );
+      return r;
+    });
     await tick(5);
     expect(pool.getStats().pending).toBe(waiterCount);
 
@@ -144,9 +158,15 @@ describe('BasePoolHelper — concurrency invariants (white-box)', () => {
         await tick(1);
       },
     });
-    const held = await Promise.all(Array.from({ length: size }, () => pool.acquire()));
+    const held = await Promise.all(
+      Array.from({ length: size }, () => {
+        return pool.acquire();
+      }),
+    );
     const N = 15;
-    const waiters = Array.from({ length: N }, () => pool.acquire());
+    const waiters = Array.from({ length: N }, () => {
+      return pool.acquire();
+    });
     await tick(5);
     expect(pool.getStats().pending).toBe(N);
 
@@ -172,17 +192,21 @@ describe('BasePoolHelper — concurrency invariants (white-box)', () => {
 
   test('FIFO fairness: many waiters served in arrival order with interleaved releases', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return ++n;
+      },
+    });
     const only = await pool.acquire();
     const order: number[] = [];
     const count = 8;
-    const waiters = Array.from({ length: count }, (_, i) =>
-      pool.acquire().then((r) => {
-        order.push(i);
+    const waiters = Array.from({ length: count }, async (_, i) => {
+      const r = await pool.acquire();
+      order.push(i);
 
-        return r;
-      }),
-    );
+      return r;
+    });
     await tick(5);
     // Release one at a time; each frees the single resource for the next FIFO waiter.
     let current = only;
@@ -202,11 +226,14 @@ describe('BasePoolHelper — concurrency invariants (white-box)', () => {
     let resetGate: (() => void) | null = null;
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
-      reset: () =>
-        new Promise<void>((resolve) => {
+      create: () => {
+        return ++n;
+      },
+      reset: () => {
+        return new Promise<void>((resolve) => {
           resetGate = resolve;
-        }),
+        });
+      },
     });
     const a = await pool.acquire();
     let got: number | undefined;
@@ -242,7 +269,11 @@ describe('BasePoolHelper — fault injection: create()', () => {
       },
     });
     const settled = await Promise.allSettled([pool.acquire(), pool.acquire(), pool.acquire()]);
-    expect(settled.every((s) => s.status === 'rejected')).toBe(true);
+    expect(
+      settled.every((s) => {
+        return s.status === 'rejected';
+      }),
+    ).toBe(true);
     expect(pool.getStats()).toEqual({ size: 2, available: 0, borrowed: 0, pending: 0 });
 
     mode = 'ok';
@@ -266,8 +297,12 @@ describe('BasePoolHelper — fault injection: create()', () => {
       },
     });
     const settled = await Promise.allSettled([pool.acquire(), pool.acquire()]);
-    const rejected = settled.filter((s) => s.status === 'rejected');
-    const fulfilled = settled.filter((s) => s.status === 'fulfilled');
+    const rejected = settled.filter((s) => {
+      return s.status === 'rejected';
+    });
+    const fulfilled = settled.filter((s) => {
+      return s.status === 'fulfilled';
+    });
     // First create failed → 1 rejection; second create succeeded → 1 fulfilled.
     expect(rejected).toHaveLength(1);
     expect(fulfilled).toHaveLength(1);
@@ -284,7 +319,9 @@ describe('BasePoolHelper — fault injection: validate() THROWS', () => {
     let shouldThrow = true; // first validation throws; the replacement validates OK
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: (r) => {
         destroyed.push(r);
       },
@@ -325,7 +362,9 @@ describe('BasePoolHelper — fault injection: reset() throws', () => {
     const failReset = new Set<number>();
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: (r) => {
         destroyed.push(r);
       },
@@ -351,7 +390,9 @@ describe('BasePoolHelper — fault injection: destroy() hook throws', () => {
     let n = 0;
     const pool = new BasePoolHelper<number>({
       size: 3,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: () => {
         throw new Error('teardown boom');
       },
@@ -367,7 +408,9 @@ describe('BasePoolHelper — fault injection: destroy() hook throws', () => {
     let n = 0;
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: () => {
         throw new Error('teardown boom');
       },
@@ -383,7 +426,9 @@ describe('BasePoolHelper — fault injection: use() + destroy both throw', () =>
     let n = 0;
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: () => {
         throw new Error('teardown boom');
       },
@@ -403,7 +448,11 @@ describe('BasePoolHelper — fault injection: use() + destroy both throw', () =>
     expect((err as Error).message).toBe('callback boom');
     expect(pool.getStats()).toEqual({ size: 1, available: 0, borrowed: 0, pending: 0 });
     // Pool recovers with a fresh resource.
-    const r = await pool.use({ execution: async (x) => x });
+    const r = await pool.use({
+      execution: async (x) => {
+        return x;
+      },
+    });
     expect(r).toBe(2);
   });
 });
@@ -413,7 +462,12 @@ describe('BasePoolHelper — fault injection: use() + destroy both throw', () =>
 describe('BasePoolHelper — degenerate size: 0', () => {
   test('size:0 warmup creates nothing', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 0, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 0,
+      create: () => {
+        return ++n;
+      },
+    });
     await pool.warmup();
     expect(n).toBe(0);
     expect(pool.getStats()).toEqual({ size: 0, available: 0, borrowed: 0, pending: 0 });
@@ -422,7 +476,9 @@ describe('BasePoolHelper — degenerate size: 0', () => {
   test('size:0 acquire with timeout rejects (no resource is ever creatable)', async () => {
     const pool = new BasePoolHelper<number>({
       size: 0,
-      create: () => 1,
+      create: () => {
+        return 1;
+      },
       acquireTimeoutMs: 30,
     });
     let err: unknown;
@@ -440,13 +496,19 @@ describe('BasePoolHelper — degenerate size: 0', () => {
   test('size:0 use() with timeout rejects', async () => {
     const pool = new BasePoolHelper<number>({
       size: 0,
-      create: () => 1,
+      create: () => {
+        return 1;
+      },
       acquireTimeoutMs: 30,
     });
     let err: unknown;
 
     try {
-      await pool.use({ execution: async (r) => r });
+      await pool.use({
+        execution: async (r) => {
+          return r;
+        },
+      });
     } catch (e) {
       err = e;
     }
@@ -458,7 +520,12 @@ describe('BasePoolHelper — degenerate size: 0', () => {
 describe('BasePoolHelper — size: 1 heavy reuse', () => {
   test('size:1 serially reuses the SAME resource across many use() calls', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return ++n;
+      },
+    });
     const seen: number[] = [];
 
     for (let i = 0; i < 25; i++) {
@@ -470,7 +537,11 @@ describe('BasePoolHelper — size: 1 heavy reuse', () => {
     }
 
     expect(n).toBe(1); // created once
-    expect(seen.every((x) => x === 1)).toBe(true);
+    expect(
+      seen.every((x) => {
+        return x === 1;
+      }),
+    ).toBe(true);
   });
 
   test('size:1 under concurrent acquirers never double-borrows', async () => {
@@ -497,7 +568,13 @@ describe('BasePoolHelper — size: 1 heavy reuse', () => {
 
 describe('BasePoolHelper — acquireTimeoutMs boundaries', () => {
   test('acquireTimeoutMs:0 rejects an exhausted-pool acquirer (does not wait forever)', async () => {
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => 1, acquireTimeoutMs: 0 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return 1;
+      },
+      acquireTimeoutMs: 0,
+    });
     await pool.acquire(); // exhaust
     let err: unknown;
 
@@ -514,7 +591,9 @@ describe('BasePoolHelper — acquireTimeoutMs boundaries', () => {
   test('acquireTimeoutMs does NOT fire when a resource is available immediately', async () => {
     const pool = new BasePoolHelper<number>({
       size: 2,
-      create: () => Math.random(),
+      create: () => {
+        return Math.random();
+      },
       acquireTimeoutMs: 5,
     });
     const r = await pool.acquire(); // served before timer fires
@@ -527,7 +606,13 @@ describe('BasePoolHelper — acquireTimeoutMs boundaries', () => {
 describe('BasePoolHelper — maxWaitingClients boundaries', () => {
   // The gate only rejects when the acquire would actually have to WAIT (idle empty AND at capacity), so maxWaitingClients:0 means "serve if a resource is free, reject only when it would otherwise queue" - the pool is usable, not dead.
   test('maxWaitingClients:0 serves a free resource and rejects only when it would queue', async () => {
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => 1, maxWaitingClients: 0 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return 1;
+      },
+      maxWaitingClients: 0,
+    });
     const a = await pool.acquire(); // resource is creatable → served (no queue needed)
     expect(a).toBe(1);
 
@@ -550,7 +635,13 @@ describe('BasePoolHelper — maxWaitingClients boundaries', () => {
   });
 
   test('maxWaitingClients:1 allows one queued waiter, rejects the second', async () => {
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => 1, maxWaitingClients: 1 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return 1;
+      },
+      maxWaitingClients: 1,
+    });
     await pool.acquire(); // served immediately (waiters.length was 0 at gate)
     const w1 = pool.acquire(); // queued → pending=1 (gate saw 0 >= 1 false)
     let err: unknown;
@@ -564,14 +655,21 @@ describe('BasePoolHelper — maxWaitingClients boundaries', () => {
     expect(err).toBeDefined();
     expect((err as Error).message).toContain('Too many waiting clients');
     // eslint-disable-next-line @venizia/no-silent-catch -- the waiter's rejection is irrelevant to this test; only an unhandled-rejection warning is lost
-    w1.catch(() => undefined); // avoid unhandled rejection on the still-pending waiter
+    w1.catch(() => {
+      return undefined;
+    }); // avoid unhandled rejection on the still-pending waiter
   });
 });
 
 describe('BasePoolHelper — nested acquire (re-entrancy from within use())', () => {
   test('size>=2: nested acquire inside use() works', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 2, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 2,
+      create: () => {
+        return ++n;
+      },
+    });
     const result = await pool.use({
       execution: async (outer) => {
         const inner = await pool.acquire();
@@ -589,7 +687,13 @@ describe('BasePoolHelper — nested acquire (re-entrancy from within use())', ()
   test('DEADLOCK DOC: size:1 nested acquire inside use() deadlocks; only acquireTimeoutMs breaks it', async () => {
     // size:1: use() holds the single resource, so the nested acquire() inside the callback can never be served - acquireTimeoutMs is the only escape, rejecting the inner acquire so the callback throws and use() discards the outer resource.
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => ++n, acquireTimeoutMs: 30 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return ++n;
+      },
+      acquireTimeoutMs: 30,
+    });
     let err: unknown;
 
     try {
@@ -612,7 +716,12 @@ describe('BasePoolHelper — nested acquire (re-entrancy from within use())', ()
 
 describe('BasePoolHelper — operations after destroy()', () => {
   test('acquire after destroy throws; warmup after destroy throws', async () => {
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => 1 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return 1;
+      },
+    });
     await pool.destroy();
     let acqErr: unknown;
 
@@ -635,12 +744,21 @@ describe('BasePoolHelper — operations after destroy()', () => {
   });
 
   test('use() after destroy rejects', async () => {
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => 1 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return 1;
+      },
+    });
     await pool.destroy();
     let err: unknown;
 
     try {
-      await pool.use({ execution: async (r) => r });
+      await pool.use({
+        execution: async (r) => {
+          return r;
+        },
+      });
     } catch (e) {
       err = e;
     }
@@ -653,7 +771,9 @@ describe('BasePoolHelper — operations after destroy()', () => {
     const destroyed: number[] = [];
     const pool = new BasePoolHelper<number>({
       size: 1,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: (r) => {
         destroyed.push(r);
       },
@@ -671,7 +791,9 @@ describe('BasePoolHelper — operations after destroy()', () => {
     const destroyed: number[] = [];
     const pool = new BasePoolHelper<number>({
       size: 2,
-      create: () => ++n,
+      create: () => {
+        return ++n;
+      },
       destroy: (r) => {
         destroyed.push(r);
       },
@@ -686,8 +808,18 @@ describe('BasePoolHelper — operations after destroy()', () => {
 
 describe('BasePoolHelper — cross-pool release isolation', () => {
   test('releasing a resource borrowed from a DIFFERENT pool is ignored (no corruption)', async () => {
-    const poolA = new BasePoolHelper<{ id: number }>({ size: 1, create: () => ({ id: 1 }) });
-    const poolB = new BasePoolHelper<{ id: number }>({ size: 1, create: () => ({ id: 2 }) });
+    const poolA = new BasePoolHelper<{ id: number }>({
+      size: 1,
+      create: () => {
+        return { id: 1 };
+      },
+    });
+    const poolB = new BasePoolHelper<{ id: number }>({
+      size: 1,
+      create: () => {
+        return { id: 2 };
+      },
+    });
     const a = await poolA.acquire();
     poolB.release({ resource: a }); // foreign to B → ignored
     expect(poolB.getStats()).toEqual({ size: 1, available: 0, borrowed: 0, pending: 0 });
@@ -715,8 +847,12 @@ describe('BasePoolHelper — mixed-op stress', () => {
       destroy: () => {
         live -= 1;
       },
-      validate: () => true,
-      reset: () => undefined,
+      validate: () => {
+        return true;
+      },
+      reset: () => {
+        return undefined;
+      },
     });
 
     const tasks: Promise<unknown>[] = [];
@@ -733,8 +869,18 @@ describe('BasePoolHelper — mixed-op stress', () => {
           })(),
         );
       } else if (mode === 1) {
-        // eslint-disable-next-line @venizia/no-silent-catch -- stress test: a rejected use() is tolerated here, the pool invariants asserted afterwards are the check
-        tasks.push(pool.use({ execution: async (r) => r }).catch(() => undefined));
+        tasks.push(
+          pool
+            .use({
+              execution: async (r) => {
+                return r;
+              },
+            })
+            // eslint-disable-next-line @venizia/no-silent-catch -- stress test: a rejected use() is tolerated here, the pool invariants asserted afterwards are the check
+            .catch(() => {
+              return undefined;
+            }),
+        );
       } else {
         tasks.push(
           (async () => {
@@ -765,17 +911,21 @@ describe('BasePoolHelper — mixed-op stress', () => {
 describe('BasePoolHelper — waiter queue (head-index) correctness', () => {
   test('FIFO preserved across a large burst (exercises head-index advance + compaction)', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => ++n });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return ++n;
+      },
+    });
     const only = await pool.acquire(); // hold the single resource
     const count = 300; // > WAITERS_COMPACT_THRESHOLD (256) → the consumed prefix compacts mid-drain
     const order: number[] = [];
-    const waiters = Array.from({ length: count }, (_, i) =>
-      pool.acquire().then((r) => {
-        order.push(i);
+    const waiters = Array.from({ length: count }, async (_, i) => {
+      const r = await pool.acquire();
+      order.push(i);
 
-        return r;
-      }),
-    );
+      return r;
+    });
     await tick(5);
     expect(pool.getStats().pending).toBe(count);
 
@@ -789,7 +939,11 @@ describe('BasePoolHelper — waiter queue (head-index) correctness', () => {
 
     pool.release({ resource: current });
 
-    expect(order).toEqual(Array.from({ length: count }, (_, i) => i)); // strict arrival order
+    expect(order).toEqual(
+      Array.from({ length: count }, (_, i) => {
+        return i;
+      }),
+    ); // strict arrival order
     await tick(5);
     expect(pool.getStats().pending).toBe(0);
     expect(pool.getStats().borrowed).toBe(0);
@@ -797,7 +951,13 @@ describe('BasePoolHelper — waiter queue (head-index) correctness', () => {
 
   test('a timed-out waiter is skipped; a later live waiter is still served in order', async () => {
     let n = 0;
-    const pool = new BasePoolHelper<number>({ size: 1, create: () => ++n, acquireTimeoutMs: 80 });
+    const pool = new BasePoolHelper<number>({
+      size: 1,
+      create: () => {
+        return ++n;
+      },
+      acquireTimeoutMs: 80,
+    });
     const a = await pool.acquire(); // hold the only resource
 
     let isW1Rejected = false;

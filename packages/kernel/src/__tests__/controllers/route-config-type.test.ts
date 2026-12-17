@@ -1,7 +1,7 @@
 // What `IAuthRouteConfig` accepts and refuses. The typecheck is the test of the types; the run checks the CRUD routes.
-import type { IAuthRouteConfig } from '@/base/controllers';
-import { RouteConfigResolver } from '@/base/controllers/factory/definition';
-import { OpenApiResponses } from '@/base/models';
+import type { IAuthRouteConfig } from '@/controllers';
+import { RouteConfigResolver } from '@/controllers/factory/definition';
+import { OpenApiResponses } from '@/models';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 

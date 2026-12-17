@@ -28,19 +28,25 @@ export class MailHeaderUtility {
     const { from, to, cc, bcc, replyTo, subject, headers } = opts.message;
     const addresses = { from, to, cc, bcc, replyTo };
 
-    for (const [field, value] of Object.entries(addresses)) {
+    const addressEntries = Object.entries(addresses);
+
+    for (const [field, value] of addressEntries) {
       if (value === undefined || value === null) {
         continue;
       }
 
-      for (const item of Array.isArray(value) ? value : [value]) {
+      const valueItems = Array.isArray(value) ? value : [value];
+
+      for (const item of valueItems) {
         MailHeaderUtility.assertValue({ field, value: item });
       }
     }
 
     MailHeaderUtility.assertValue({ field: 'subject', value: subject });
 
-    for (const [name, value] of Object.entries(headers ?? {})) {
+    const headerEntries = Object.entries(headers ?? {});
+
+    for (const [name, value] of headerEntries) {
       if (!HEADER_NAME_PATTERN.test(name)) {
         throw getError({
           error: MailErrors.INVALID_HEADER,

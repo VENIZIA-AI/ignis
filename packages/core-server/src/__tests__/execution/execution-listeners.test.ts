@@ -1,4 +1,4 @@
-import { ExecutionRunner } from '@/base/execution';
+import { ExecutionRunner } from '@/execution';
 import { Execution, ExecutionModes } from '@/helpers';
 import { Container, EventBus, EventHandlerTypes } from '@venizia/ignis-kernel';
 import { NetworkTcpServer, SequentialQueueHelper } from '@venizia/ignis-helpers';
@@ -11,11 +11,15 @@ import { MessageChannel } from 'node:worker_threads';
 
 ExecutionRunner.install();
 
-const request = { get: () => undefined };
+const request = {
+  get: () => {
+    return undefined;
+  },
+};
 
 /** Registers and drives from the worst place: a system frame inside a request, with a user and a value. */
-const fromSystem = <Result>(task: () => Result) =>
-  ExecutionFrames.run({
+const fromSystem = <Result>(task: () => Result) => {
+  return ExecutionFrames.run({
     frame: {
       mode: ExecutionModes.SYSTEM,
       reason: 'starter',
@@ -25,24 +29,39 @@ const fromSystem = <Result>(task: () => Result) =>
     },
     task,
   });
+};
 
 const ROOT = { mode: ExecutionModes.SCOPED, values: {} };
 
 /** A promise and the call that settles it. */
 const gate = <Value>() => {
   const holder: { open: (value: Value) => void } = { open: () => {} };
-  const opened = new Promise<Value>((resolve) => (holder.open = resolve));
+  const opened = new Promise<Value>((resolve) => {
+    return (holder.open = resolve);
+  });
 
-  return { opened, open: (value: Value) => holder.open(value) };
+  return {
+    opened,
+    open: (value: Value) => {
+      return holder.open(value);
+    },
+  };
 };
 
 describe('listeners start from a root frame', () => {
   test('a cron tick', async () => {
     const seen = gate<unknown>();
-    const job = fromSystem(
-      () => new CronHelper({ cronTime: '0 0 1 1 *', onTick: () => seen.open(Execution.current()) }),
-    );
-    await fromSystem(() => job.instance.fireOnTick());
+    const job = fromSystem(() => {
+      return new CronHelper({
+        cronTime: '0 0 1 1 *',
+        onTick: () => {
+          return seen.open(Execution.current());
+        },
+      });
+    });
+    await fromSystem(() => {
+      return job.instance.fireOnTick();
+    });
     const frame = await seen.opened;
 
     expect(frame).toEqual(ROOT);
@@ -66,20 +85,23 @@ describe('listeners start from a root frame', () => {
   test('a worker bus message', async () => {
     const seen = gate<unknown>();
     const channel = new MessageChannel();
-    fromSystem(
-      () =>
-        new BaseWorkerBusHelper({
-          scope: 'probe',
-          port: channel.port2,
-          busHandler: {
-            onMessage: () => seen.open(Execution.current()),
-            onError: () => {},
-            onExit: () => {},
-            onClose: () => {},
+    fromSystem(() => {
+      return new BaseWorkerBusHelper({
+        scope: 'probe',
+        port: channel.port2,
+        busHandler: {
+          onMessage: () => {
+            return seen.open(Execution.current());
           },
-        }),
-    );
-    fromSystem(() => channel.port1.postMessage('ping'));
+          onError: () => {},
+          onExit: () => {},
+          onClose: () => {},
+        },
+      });
+    });
+    fromSystem(() => {
+      return channel.port1.postMessage('ping');
+    });
     const frame = await seen.opened;
     channel.port1.close();
 
@@ -89,27 +111,34 @@ describe('listeners start from a root frame', () => {
   test('a TCP connection and its data', async () => {
     const connected = gate<unknown>();
     const data = gate<unknown>();
-    const server = fromSystem(
-      () =>
-        new NetworkTcpServer({
-          identifier: 'probe',
-          serverOptions: {},
-          listenOptions: { port: 0, host: '127.0.0.1' },
-          authenticateOptions: { required: false },
-          onClientConnected: () => connected.open(Execution.current()),
-          onClientData: () => data.open(Execution.current()),
-        }),
-    );
+    const server = fromSystem(() => {
+      return new NetworkTcpServer({
+        identifier: 'probe',
+        serverOptions: {},
+        listenOptions: { port: 0, host: '127.0.0.1' },
+        authenticateOptions: { required: false },
+        onClientConnected: () => {
+          return connected.open(Execution.current());
+        },
+        onClientData: () => {
+          return data.open(Execution.current());
+        },
+      });
+    });
     const listening = gate<number>();
     const bound = Reflect.get(server, 'server');
-    bound.once('listening', () => listening.open(bound.address().port));
+    bound.once('listening', () => {
+      return listening.open(bound.address().port);
+    });
 
     if (bound.listening) {
       listening.open(bound.address().port);
     }
 
     const port = await listening.opened;
-    const socket = connect({ port, host: '127.0.0.1' }, () => socket.write('ping'));
+    const socket = connect({ port, host: '127.0.0.1' }, () => {
+      return socket.write('ping');
+    });
     const frames = await Promise.all([connected.opened, data.opened]);
     socket.destroy();
     await server.shutdown();
@@ -127,19 +156,20 @@ describe('hand-offs keep identity and drop rights', () => {
       seen.push(Execution.current());
     };
 
-    const queue = fromSystem(
-      () =>
-        new SequentialQueueHelper<string>({
-          identifier: 'frames',
-          onMessage: record,
-          onDataEnqueue: record,
-          onDataDequeue: () => {
-            record();
-            done.open();
-          },
-        }),
-    );
-    await fromSystem(() => queue.enqueue('one'));
+    const queue = fromSystem(() => {
+      return new SequentialQueueHelper<string>({
+        identifier: 'frames',
+        onMessage: record,
+        onDataEnqueue: record,
+        onDataDequeue: () => {
+          record();
+          done.open();
+        },
+      });
+    });
+    await fromSystem(() => {
+      return queue.enqueue('one');
+    });
     await done.opened;
 
     expect(seen).toEqual([
@@ -151,16 +181,19 @@ describe('hand-offs keep identity and drop rights', () => {
 
   test('an element pushed straight into storage has no identity', async () => {
     const done = gate<unknown>();
-    const queue = fromSystem(
-      () =>
-        new SequentialQueueHelper<string>({
-          identifier: 'direct',
-          autoDispatch: false,
-          onMessage: () => done.open(Execution.current()),
-        }),
-    );
+    const queue = fromSystem(() => {
+      return new SequentialQueueHelper<string>({
+        identifier: 'direct',
+        autoDispatch: false,
+        onMessage: () => {
+          return done.open(Execution.current());
+        },
+      });
+    });
     queue.storage.push({ isLocked: false, payload: 'direct' });
-    fromSystem(() => queue.nextMessage());
+    fromSystem(() => {
+      return queue.nextMessage();
+    });
 
     const frame = await done.opened;
 
@@ -172,9 +205,16 @@ describe('hand-offs keep identity and drop rights', () => {
     const bus = new EventBus<{ probe: string }>({ container: new Container() });
     bus.register({
       name: 'probe',
-      handler: { type: EventHandlerTypes.FUNCTION, fn: () => done.open(Execution.current()) },
+      handler: {
+        type: EventHandlerTypes.FUNCTION,
+        fn: () => {
+          return done.open(Execution.current());
+        },
+      },
     });
-    fromSystem(() => bus.publish({ name: 'probe', payload: 'x' }));
+    fromSystem(() => {
+      return bus.publish({ name: 'probe', payload: 'x' });
+    });
 
     const frame = await done.opened;
 

@@ -80,8 +80,9 @@ export class NamespaceFunctions {
       reports.push({ line: line + 1, column: character + 1, reason: reportOpts.reason });
     };
 
-    const lineOf = (node: ts.Node) =>
-      sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    const lineOf = (node: ts.Node) => {
+      return sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1;
+    };
 
     const byModule = new Map<string, INamespaceMapping[]>();
 
@@ -103,10 +104,12 @@ export class NamespaceFunctions {
     }
 
     const identifiers = NamespaceFunctions.collectIdentifiers({ typescript, sourceFile });
-    const declarationsOf = (name: string) =>
-      (identifiers.get(name) ?? []).filter((identifier) =>
-        NamespaceFunctions.isDeclarationName({ typescript, identifier }),
-      );
+
+    const declarationsOf = (name: string) => {
+      return (identifiers.get(name) ?? []).filter((identifier) => {
+        return NamespaceFunctions.isDeclarationName({ typescript, identifier });
+      });
+    };
 
     const edits: IEdit[] = [];
     const removals = new Set<ts.ImportSpecifier>();
@@ -141,9 +144,9 @@ export class NamespaceFunctions {
         continue;
       }
 
-      const shadow = declarationsOf(binding.local).find(
-        (identifier) => identifier !== binding.declarationName,
-      );
+      const shadow = declarationsOf(binding.local).find((identifier) => {
+        return identifier !== binding.declarationName;
+      });
 
       if (shadow) {
         report({
@@ -182,11 +185,13 @@ export class NamespaceFunctions {
           valueImport ?? (typeImport?.isWholeImport ? undefined : typeImport?.specifier.name);
         const plannedModule = planned.get(mapping.className);
         const conflict = existing
-          ? declarationsOf(existing.text).find((identifier) => identifier !== existing)
+          ? declarationsOf(existing.text).find((identifier) => {
+              return identifier !== existing;
+            })
           : plannedModule === undefined
-            ? declarationsOf(mapping.className).find(
-                (identifier) => identifier !== typeImport?.specifier.name,
-              )
+            ? declarationsOf(mapping.className).find((identifier) => {
+                return identifier !== typeImport?.specifier.name;
+              })
             : undefined;
 
         if (conflict) {
@@ -284,7 +289,9 @@ export class NamespaceFunctions {
       return { output: source, changed: false, rewritten: 0, reports };
     }
 
-    for (const declaration of new Set([...additions.keys(), ...trimmed])) {
+    const changedDeclarations = new Set([...additions.keys(), ...trimmed]);
+
+    for (const declaration of changedDeclarations) {
       edits.push(
         ...NamespaceFunctions.planImport({
           typescript,
@@ -311,7 +318,11 @@ export class NamespaceFunctions {
     // inserted key of an outer call lands in front of the rewritten callee of an inner one.
     let output = source;
 
-    for (const edit of edits.sort((a, b) => b.start - a.start || b.end - a.end)) {
+    const sortedEdits = edits.sort((a, b) => {
+      return b.start - a.start || b.end - a.end;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -338,16 +349,20 @@ export class NamespaceFunctions {
       ) {
         const candidates = byModule.get(statement.moduleSpecifier.text) ?? [];
 
-        for (const element of statement.exportClause.elements) {
+        const reexports = statement.exportClause.elements.flatMap((element) => {
           const name = (element.propertyName ?? element.name).text;
-          const mapping = candidates.find((candidate) => candidate.oldName === name);
+          const mapping = candidates.find((candidate) => {
+            return candidate.oldName === name;
+          });
 
-          if (mapping) {
-            report({
-              node: element,
-              reason: `re-exports \`${name}\`; re-export ${mapping.className} as well, by hand`,
-            });
-          }
+          return mapping ? [{ element, name, mapping }] : [];
+        });
+
+        for (const { element, name, mapping } of reexports) {
+          report({
+            node: element,
+            reason: `re-exports \`${name}\`; re-export ${mapping.className} as well, by hand`,
+          });
         }
 
         continue;
@@ -390,7 +405,9 @@ export class NamespaceFunctions {
 
       for (const element of named.elements) {
         const imported = (element.propertyName ?? element.name).text;
-        const mapping = candidates.find((candidate) => candidate.oldName === imported);
+        const mapping = candidates.find((candidate) => {
+          return candidate.oldName === imported;
+        });
 
         if (!mapping) {
           continue;
@@ -448,7 +465,9 @@ export class NamespaceFunctions {
     const { typescript, binding, identifiers } = opts;
     const uses: IUses = { calls: [], values: [] };
 
-    for (const identifier of identifiers.get(binding.local) ?? []) {
+    const bindingIdentifiers = identifiers.get(binding.local) ?? [];
+
+    for (const identifier of bindingIdentifiers) {
       if (
         identifier === binding.declarationName ||
         !NamespaceFunctions.isReference({ typescript, identifier })
@@ -463,15 +482,17 @@ export class NamespaceFunctions {
           parent.expression === identifier &&
           parent.name.text === binding.mapping.oldName;
 
+        if (
+          isMember &&
+          typescript.isCallExpression(parent.parent) &&
+          parent.parent.expression === parent
+        ) {
+          uses.calls.push(parent.parent);
+          continue;
+        }
+
         if (isMember) {
-          const call = parent.parent;
-
-          if (typescript.isCallExpression(call) && call.expression === parent) {
-            uses.calls.push(call);
-          } else {
-            uses.values.push(parent);
-          }
-
+          uses.values.push(parent);
           continue;
         }
 
@@ -606,14 +627,17 @@ export class NamespaceFunctions {
       return undefined;
     }
 
-    if (call.arguments.some((argument) => typescript.isSpreadElement(argument))) {
+    if (
+      call.arguments.some((argument) => {
+        return typescript.isSpreadElement(argument);
+      })
+    ) {
       return `this call of \`${oldName}\` has a spread argument`;
     }
 
-    const required = params.reduce(
-      (last, parameter, index) => (parameter.optional ? last : index + 1),
-      0,
-    );
+    const required = params.reduce((last, parameter, index) => {
+      return parameter.optional ? last : index + 1;
+    }, 0);
 
     if (count < required) {
       return `this call of \`${oldName}\` passes ${count} argument(s), fewer than the ${required} it needs`;
@@ -717,10 +741,11 @@ export class NamespaceFunctions {
         continue;
       }
 
-      const element = named.elements.find(
-        (candidate) =>
-          !candidate.isTypeOnly && (candidate.propertyName ?? candidate.name).text === className,
-      );
+      const element = named.elements.find((candidate) => {
+        return (
+          !candidate.isTypeOnly && (candidate.propertyName ?? candidate.name).text === className
+        );
+      });
 
       if (element) {
         return element.name;
@@ -760,11 +785,11 @@ export class NamespaceFunctions {
       }
 
       const isWholeImport = clause.isTypeOnly;
-      const specifier = named.elements.find((candidate) =>
-        isWholeImport
+      const specifier = named.elements.find((candidate) => {
+        return isWholeImport
           ? !candidate.propertyName && candidate.name.text === className
-          : candidate.isTypeOnly && (candidate.propertyName ?? candidate.name).text === className,
-      );
+          : candidate.isTypeOnly && (candidate.propertyName ?? candidate.name).text === className;
+      });
 
       if (!specifier) {
         continue;
@@ -854,13 +879,19 @@ export class NamespaceFunctions {
     const source = sourceFile.text;
     const elements = [...named.elements];
     const braces = source.slice(named.getStart(sourceFile), named.end);
-    const textOf = (element: ts.ImportSpecifier) =>
-      untyped.has(element)
+
+    const textOf = (element: ts.ImportSpecifier) => {
+      return untyped.has(element)
         ? source.slice((element.propertyName ?? element.name).getStart(sourceFile), element.end)
         : element.getText(sourceFile);
+    };
 
     if (/\/\*|\/\//.test(braces)) {
-      for (const element of elements.filter((candidate) => removals.has(candidate))) {
+      const removedElements = elements.filter((candidate) => {
+        return removals.has(candidate);
+      });
+
+      for (const element of removedElements) {
         report({
           node: element,
           reason: `the braces of this import hold a comment, so \`${element.name.text}\` stays imported; remove it by hand`,
@@ -868,12 +899,16 @@ export class NamespaceFunctions {
       }
 
       const retyped = elements
-        .filter((candidate) => untyped.has(candidate))
-        .map((element) => ({
-          start: element.getStart(sourceFile),
-          end: element.end,
-          text: textOf(element),
-        }));
+        .filter((candidate) => {
+          return untyped.has(candidate);
+        })
+        .map((element) => {
+          return {
+            start: element.getStart(sourceFile),
+            end: element.end,
+            text: textOf(element),
+          };
+        });
       const last = elements[elements.length - 1];
 
       if (!last || additions.length === 0) {
@@ -931,7 +966,12 @@ export class NamespaceFunctions {
       return byHand;
     }
 
-    const keys = [...params.map((parameter) => parameter.key), ...(restKey ? [restKey] : [])];
+    const keys = [
+      ...params.map((parameter) => {
+        return parameter.key;
+      }),
+      ...(restKey ? [restKey] : []),
+    ];
 
     return keys.length === 0
       ? `${className}.${method}()`

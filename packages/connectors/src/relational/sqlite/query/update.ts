@@ -51,9 +51,8 @@ export class SqliteUpdateBuilder extends RelationalUpdateBuilder {
 
     // Chained rather than merged: an all-digit component yields both
     // readings, and only the one matching the stored shape applies.
-    return SqliteJsonPathUtility.toSqliteJsonPaths({ path }).reduce(
-      (composed, literal) => sql`json_set(${composed}, ${literal}, json(${serialized}))`,
-      target,
-    );
+    return SqliteJsonPathUtility.toSqliteJsonPaths({ path }).reduce((composed, literal) => {
+      return sql`json_set(${composed}, ${literal}, json(${serialized}))`;
+    }, target);
   }
 }

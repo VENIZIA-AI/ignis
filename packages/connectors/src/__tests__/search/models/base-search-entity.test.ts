@@ -104,7 +104,9 @@ describe('BaseSearchEntity', () => {
   test('a bare subclass without static definition still constructs (name-only use)', () => {
     class BareDocument extends BaseSearchEntity {}
 
-    expect(() => new BareDocument({ name: 'bare' })).not.toThrow();
+    expect(() => {
+      return new BareDocument({ name: 'bare' });
+    }).not.toThrow();
     expect(new BareDocument({ name: 'bare' }).name).toBe('bare');
   });
 
@@ -119,9 +121,9 @@ describe('BaseSearchEntity', () => {
     class BareDocument extends BaseSearchEntity {}
     const doc = new BareDocument({ name: 'bare' });
 
-    expect(() => doc.getSchema<z.ZodType>({ type: SchemaTypes.SELECT })).toThrow(
-      /\[BaseSearchEntity\] Missing collection definition/,
-    );
+    expect(() => {
+      return doc.getSchema<z.ZodType>({ type: SchemaTypes.SELECT });
+    }).toThrow(/\[BaseSearchEntity\] Missing collection definition/);
   });
 
   test('COLLECTION_NAME takes precedence over definition.name for entity name', () => {

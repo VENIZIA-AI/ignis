@@ -1,5 +1,5 @@
-import { RequestFrameMiddleware } from '@/base/execution';
-import { useRequestContext } from '@/base/metadata/request-context';
+import { RequestFrameMiddleware } from '@/execution';
+import { useRequestContext } from '@/metadata/request-context';
 import { BaseApplication, BaseRestController, controller } from '@/index';
 import { ExecutionTestHarness } from '@/testing';
 import { Execution, ExecutionModes, type IExecutionFrame } from '@venizia/ignis-helpers/core';
@@ -88,7 +88,9 @@ describe('the root router of a booted application', () => {
     application.init();
     await application.initialize();
 
-    const body = await asCaller(() => application.getRootRouter().request('/frames'));
+    const body = await asCaller(() => {
+      return application.getRootRouter().request('/frames');
+    });
 
     expect(body).toEqual(OWN_FRAME);
   });
@@ -107,13 +109,17 @@ describe('a started application', () => {
   });
 
   test('frames a request sent to the root router', async () => {
-    const body = await asCaller(() => application.getRootRouter().request('/frames'));
+    const body = await asCaller(() => {
+      return application.getRootRouter().request('/frames');
+    });
 
     expect(body).toEqual(OWN_FRAME);
   });
 
   test('frames a request sent through the server', async () => {
-    const body = await asCaller(() => fetch(`http://${application.getServerAddress()}/api/frames`));
+    const body = await asCaller(() => {
+      return fetch(`http://${application.getServerAddress()}/api/frames`);
+    });
 
     expect(body).toEqual(OWN_FRAME);
   });

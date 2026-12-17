@@ -66,9 +66,9 @@ describe('an undefined tuning value is not given', () => {
 
   test.each([null, Number.NaN, 'x', -1])('a given numTypos of %p is refused', (value) => {
     for (const name of ['numTypos', 'num_typos']) {
-      expect(() => typesense.toWireParams({ query: { engineParams: { [name]: value } } })).toThrow(
-        name,
-      );
+      expect(() => {
+        return typesense.toWireParams({ query: { engineParams: { [name]: value } } });
+      }).toThrow(name);
     }
   });
 });
@@ -76,9 +76,9 @@ describe('an undefined tuning value is not given', () => {
 describe('sort', () => {
   test('a sort with a trailing comma is refused', () => {
     for (const sortBy of ['price:asc,', 'price:asc, ', 'a:asc,b:desc,']) {
-      expect(() => typesense.toWireParams({ query: { engineParams: { sortBy } } })).toThrow(
-        'trailing comma',
-      );
+      expect(() => {
+        return typesense.toWireParams({ query: { engineParams: { sortBy } } });
+      }).toThrow('trailing comma');
     }
   });
 

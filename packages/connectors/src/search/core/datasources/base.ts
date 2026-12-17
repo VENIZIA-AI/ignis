@@ -115,14 +115,16 @@ export abstract class BaseSearchDataSource<
     const hiddenByCollection = this.hiddenFieldsByCollection();
 
     // Same friendly -> wire mapping search() uses, unioning each entry's hidden fields into excludeFields per collection.
-    const wireSearches = searches.map((entry) => ({
-      collection: entry.collection,
-      ...dialect.toWireParams({
-        query: SearchQueryParamsUtility.toSearchQueryParams({
-          input: this.applyHiddenExclusion({ entry, hiddenByCollection }),
+    const wireSearches = searches.map((entry) => {
+      return {
+        collection: entry.collection,
+        ...dialect.toWireParams({
+          query: SearchQueryParamsUtility.toSearchQueryParams({
+            input: this.applyHiddenExclusion({ entry, hiddenByCollection }),
+          }),
         }),
-      }),
-    }));
+      };
+    });
     const wireCommonParams = commonParams
       ? dialect.toWireParams({
           query: SearchQueryParamsUtility.toSearchQueryParams({ input: commonParams }),
@@ -141,7 +143,9 @@ export abstract class BaseSearchDataSource<
   protected discoverCollections(): TSearchSchema {
     return this.discoverDefinitions<ISearchCollectionDefinition>({
       label: 'collection',
-      read: (modelClass) => this.readCollectionDefinition(modelClass),
+      read: (modelClass) => {
+        return this.readCollectionDefinition(modelClass);
+      },
     });
   }
 

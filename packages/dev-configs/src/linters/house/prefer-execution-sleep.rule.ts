@@ -5,8 +5,9 @@ import { ImportSupport } from './import-support';
 
 /**
  * `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
- * `Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). Only that exact shape is reported: a callback that
- * does anything else is not a sleep.
+ * `Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+ * `setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
+ * not a sleep.
  *
  * The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
  * the fix off.
@@ -52,7 +53,9 @@ export class PreferExecutionSleepRule {
       body =
         AstNode.getType({ node: only }) === AstNodeTypes.EXPRESSION_STATEMENT
           ? AstNode.readField({ node: only, key: 'expression' })
-          : undefined;
+          : AstNode.getType({ node: only }) === AstNodeTypes.RETURN_STATEMENT
+            ? AstNode.readField({ node: only, key: 'argument' })
+            : undefined;
     }
 
     const callee = AstNode.readField({ node: body, key: 'callee' });

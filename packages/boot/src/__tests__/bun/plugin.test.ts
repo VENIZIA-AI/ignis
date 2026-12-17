@@ -23,12 +23,16 @@ describe('IgnisArtifactsPlugin', () => {
     await IgnisArtifactsPlugin.registerRuntime({ root: resolve(APP, 'src') });
     const specifier = IgnisArtifactsPlugin.VIRTUAL;
     const { GeneratedArtifacts } = await import(specifier);
-    expect(GeneratedArtifacts.services.map((target: { name: string }) => target.name)).toEqual([
-      'AlphaService',
-    ]);
-    expect(GeneratedArtifacts.repositories.map((target: { name: string }) => target.name)).toEqual([
-      'BetaRepository',
-    ]);
+    expect(
+      GeneratedArtifacts.services.map((target: { name: string }) => {
+        return target.name;
+      }),
+    ).toEqual(['AlphaService']);
+    expect(
+      GeneratedArtifacts.repositories.map((target: { name: string }) => {
+        return target.name;
+      }),
+    ).toEqual(['BetaRepository']);
   });
 
   test('registerRuntime is idempotent', async () => {

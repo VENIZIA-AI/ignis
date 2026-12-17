@@ -220,11 +220,12 @@ describe('an id that names another route is refused before a request is spent', 
 });
 
 describe('a call adds its own headers and an abort signal', () => {
-  const buildRepository = () =>
-    new HttpRepository({
+  const buildRepository = () => {
+    return new HttpRepository({
       dataSource: new HttpDataSource({ baseUrl: BASE_URL, headers: { 'x-locale': 'en' } }),
       resource: 'users',
     });
+  };
 
   test('a read verb sends both', async () => {
     const attempts = stubFetch([
@@ -361,10 +362,11 @@ describe('review cases', () => {
       headers: { 'content-type': 'image/png' },
     });
 
-    expect(attempts.map((attempt) => attempt.headers['content-type'])).toEqual([
-      'application/octet-stream',
-      'image/png',
-    ]);
+    expect(
+      attempts.map((attempt) => {
+        return attempt.headers['content-type'];
+      }),
+    ).toEqual(['application/octet-stream', 'image/png']);
   });
 
   test('FormData drops even a per-call content-type: only fetch knows the boundary', async () => {
@@ -521,17 +523,20 @@ describe('review cases', () => {
 });
 
 describe('list extras, asked for by name', () => {
-  const marked = (body: unknown, names: string) => ({
-    status: 200,
-    text: JSON.stringify(body),
-    headers: { 'x-response-extra': names },
-  });
+  const marked = (body: unknown, names: string) => {
+    return {
+      status: 200,
+      text: JSON.stringify(body),
+      headers: { 'x-response-extra': names },
+    };
+  };
 
-  const buildRepository = () =>
-    new HttpRepository({
+  const buildRepository = () => {
+    return new HttpRepository({
       dataSource: new HttpDataSource({ baseUrl: BASE_URL }),
       resource: 'items',
     });
+  };
 
   test('find sends plain, grouped and switched-off extras in one header, and reads the marked body', async () => {
     const attempts = stubFetch([
@@ -566,11 +571,11 @@ describe('list extras, asked for by name', () => {
     await repository.existsWith({ where: {} });
     await repository.findOne({ filter: {} });
 
-    expect(attempts.map((attempt) => attempt.headers['x-request-extra'])).toEqual([
-      '-*',
-      '-*',
-      '-*',
-    ]);
+    expect(
+      attempts.map((attempt) => {
+        return attempt.headers['x-request-extra'];
+      }),
+    ).toEqual(['-*', '-*', '-*']);
   });
 
   test('an unmarked { data, extra } body is not unwrapped as a list', async () => {

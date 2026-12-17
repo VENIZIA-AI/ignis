@@ -90,12 +90,17 @@ export abstract class SearchBaseRepository<
 
     return {
       ...judge,
-      refuse: ({ clause, key }) => this.queryDialect.fieldNotFoundError({ clause, field: key }),
-      readOrder: () => SEARCH_READ_ORDER,
-      filterRefusal: ({ filter }) =>
-        filter.include ? this.queryDialect.includeNotSupportedError() : undefined,
-      queryRefusal: ({ part, value }) =>
-        SearchBaseRepository.refusalOf({
+      refuse: ({ clause, key }) => {
+        return this.queryDialect.fieldNotFoundError({ clause, field: key });
+      },
+      readOrder: () => {
+        return SEARCH_READ_ORDER;
+      },
+      filterRefusal: ({ filter }) => {
+        return filter.include ? this.queryDialect.includeNotSupportedError() : undefined;
+      },
+      queryRefusal: ({ part, value }) => {
+        return SearchBaseRepository.refusalOf({
           task: () => {
             if (part === RequestFilterParts.WHERE) {
               this.queryDialect.compileWhere({
@@ -109,7 +114,8 @@ export abstract class SearchBaseRepository<
               });
             }
           },
-        }),
+        });
+      },
     };
   }
 
@@ -158,12 +164,16 @@ export abstract class SearchBaseRepository<
   private get hiddenPaths(): NonNullable<typeof this._hiddenPaths> {
     this._hiddenPaths ??= {
       names: new Set(this.hiddenFields),
-      prefixes: this.hiddenFields.map((name) => `${name}.`),
+      prefixes: this.hiddenFields.map((name) => {
+        return `${name}.`;
+      }),
       parents: new Set(
         this.hiddenFields.flatMap((name) => {
           const parts = name.split('.');
 
-          return parts.slice(1).map((_, index) => parts.slice(0, index + 1).join('.'));
+          return parts.slice(1).map((_, index) => {
+            return parts.slice(0, index + 1).join('.');
+          });
         }),
       ),
     };
@@ -176,10 +186,16 @@ export abstract class SearchBaseRepository<
     const { target, path } = opts;
     const { names, parents, prefixes } = this.hiddenPaths;
 
-    for (const key of Object.keys(target)) {
+    const targetKeys = Object.keys(target);
+
+    for (const key of targetKeys) {
       const name = path === '' ? key : `${path}.${key}`;
 
-      const isUnderHidden = name.includes('.') && prefixes.some((item) => name.startsWith(item));
+      const isUnderHidden =
+        name.includes('.') &&
+        prefixes.some((item) => {
+          return name.startsWith(item);
+        });
 
       if (names.has(name) || isUnderHidden) {
         Reflect.deleteProperty(target, key);
@@ -212,9 +228,9 @@ export abstract class SearchBaseRepository<
     }
 
     if (Array.isArray(json)) {
-      return json.map((item, index) =>
-        this.copyWithoutHidden({ value: item, key: String(index), path }),
-      );
+      return json.map((item, index) => {
+        return this.copyWithoutHidden({ value: item, key: String(index), path });
+      });
     }
 
     const copy = { ...json };
@@ -234,8 +250,12 @@ export abstract class SearchBaseRepository<
   /** Names of the fields declared `nullable`: the engine keeps no null, so a read puts it back. Memoized per repository instance, like `collectionFields`. */
   protected get nullableFields(): readonly string[] {
     this._nullableFields ??= (this.entity?.schema?.fields ?? [])
-      .filter((item) => item.nullable)
-      .map((item) => item.name);
+      .filter((item) => {
+        return item.nullable;
+      })
+      .map((item) => {
+        return item.name;
+      });
 
     return this._nullableFields;
   }
@@ -250,7 +270,9 @@ export abstract class SearchBaseRepository<
 
     return names.length === 0
       ? this.nullableFields
-      : this.nullableFields.filter((name) => names.includes(name));
+      : this.nullableFields.filter((name) => {
+          return names.includes(name);
+        });
   }
 
   /** A document as it leaves the repository: a nullable field the engine dropped is `null` again, a hidden field is gone. The engine's own object is not changed. Writes have no selection. */
@@ -293,7 +315,9 @@ export abstract class SearchBaseRepository<
 
     const nullable = this.selectedNullableFields(opts);
 
-    return documents.map((document) => this.shapeWith({ document, nullable }));
+    return documents.map((document) => {
+      return this.shapeWith({ document, nullable });
+    });
   }
 
   private shapeWith<R>(opts: { document: R; nullable: readonly string[] }): R {
@@ -303,11 +327,17 @@ export abstract class SearchBaseRepository<
       return this.omitHiddenFields(document);
     }
 
-    const missing = nullable.filter((name) => Reflect.get(document, name) == null);
+    const missing = nullable.filter((name) => {
+      return Reflect.get(document, name) == null;
+    });
 
     return this.omitHiddenFields({
       ...document,
-      ...Object.fromEntries(missing.map((name) => [name, null])),
+      ...Object.fromEntries(
+        missing.map((name) => {
+          return [name, null];
+        }),
+      ),
     });
   }
 
@@ -349,7 +379,11 @@ export abstract class SearchBaseRepository<
   protected get collectionFields(): ReadonlySet<string> | undefined {
     if (!this._collectionFields) {
       const fields = this.entity?.schema?.fields;
-      this._collectionFields = new Set((fields ?? []).map((field) => field.name));
+      this._collectionFields = new Set(
+        (fields ?? []).map((field) => {
+          return field.name;
+        }),
+      );
     }
 
     return this._collectionFields.size > 0 ? this._collectionFields : undefined;

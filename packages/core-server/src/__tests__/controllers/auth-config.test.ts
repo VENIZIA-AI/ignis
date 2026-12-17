@@ -1,14 +1,14 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
 import { RouteConfigResolver } from '@venizia/ignis-kernel';
 import type { IAuthRouteConfig, TCrudRoutes } from '@venizia/ignis-kernel';
-import { model } from '@/base/metadata';
+import { model } from '@/metadata';
 import { OpenApiResponses } from '@venizia/ignis-kernel';
 import { SchemaTypes } from '@venizia/ignis-kernel';
 import { AuthenticateStrategy, AuthenticationModes } from '@venizia/ignis-kernel';
@@ -148,7 +148,9 @@ describe('Route auth config - controller level vs route level', () => {
   test('a controller authenticate that names no strategy is refused', () => {
     const definitions = buildRouteDefinitions({ authenticate: { strategies: [] } });
 
-    expect(() => injectedRouteConfigs(definitions.FIND)).toThrow('authenticate names no strategy');
+    expect(() => {
+      return injectedRouteConfigs(definitions.FIND);
+    }).toThrow('authenticate names no strategy');
   });
 
   test('authorize.skip keeps authentication but drops only the authorize middleware', () => {
@@ -216,8 +218,9 @@ describe('Route auth config - controller level vs route level', () => {
       override binding(): TValueOrPromise<void> {
         this.defineRoute({
           configs: { method: HTTP.Methods.GET, path: '/public', responses: okResponse },
-          handler: (context: TRouteContext) =>
-            context.json({ hit: 'public' }, HTTP.ResultCodes.RS_2.Ok),
+          handler: (context: TRouteContext) => {
+            return context.json({ hit: 'public' }, HTTP.ResultCodes.RS_2.Ok);
+          },
         });
       }
     }

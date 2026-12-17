@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import { AppErrorMiddleware } from '@/base/middlewares';
+import { BaseApplication } from '@/applications';
+import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import { MetaLinkRecreateActions } from '@/components/static-asset/common';
 import type {
@@ -49,7 +49,9 @@ class ScopedAssetApplication extends BaseApplication {
 const toRepositoryResolver = (opts: {
   repository: FakeMetaLinkRepository;
 }): TMetaLinkConfig['repository'] => {
-  const resolveRepository = (): FakeMetaLinkRepository => opts.repository;
+  const resolveRepository = (): FakeMetaLinkRepository => {
+    return opts.repository;
+  };
 
   return resolveRepository;
 };
@@ -57,22 +59,26 @@ const toRepositoryResolver = (opts: {
 type TCreateMetaLinkOptions = Parameters<NonNullable<TMetaLinkConfig['createMetaLink']>>[0];
 
 /** The row a `createMetaLink` hook writes for one upload. */
-const insertFor = (opts: TCreateMetaLinkOptions): TTableInsert<TMetaLinkSchema> => ({
-  bucketName: opts.uploadResult.bucket.name,
-  objectName: opts.uploadResult.object.key,
-  link: opts.uploadResult.link,
-  mimetype: opts.uploadResult.object.contentType,
-  size: opts.uploadResult.object.size,
-  storageType: StorageTypes.BUN_S3,
-});
+const insertFor = (opts: TCreateMetaLinkOptions): TTableInsert<TMetaLinkSchema> => {
+  return {
+    bucketName: opts.uploadResult.bucket.name,
+    objectName: opts.uploadResult.object.key,
+    link: opts.uploadResult.link,
+    mimetype: opts.uploadResult.object.contentType,
+    size: opts.uploadResult.object.size,
+    storageType: StorageTypes.BUN_S3,
+  };
+};
 
 const toMetaLinkConfig = (opts: {
   repository: FakeMetaLinkRepository;
   createMetaLink?: TMetaLinkConfig['createMetaLink'];
-}): TMetaLinkConfig => ({
-  repository: toRepositoryResolver({ repository: opts.repository }),
-  createMetaLink: opts.createMetaLink,
-});
+}): TMetaLinkConfig => {
+  return {
+    repository: toRepositoryResolver({ repository: opts.repository }),
+    createMetaLink: opts.createMetaLink,
+  };
+};
 
 const mount = async (opts: {
   helper: FakeStorageHelper;
@@ -135,17 +141,24 @@ const upload = (opts: {
   const form = new FormData();
   form.append('files', new File(['hello'], opts.fileName ?? 'photo.jpg', { type: 'image/jpeg' }));
 
-  for (const [key, value] of Object.entries(opts.labels ?? {})) {
+  const labelEntries = Object.entries(opts.labels ?? {});
+
+  for (const [key, value] of labelEntries) {
     form.append(key, value);
   }
 
   return opts.router.request('/assets/objects', { method: 'POST', body: form });
 };
 
-const objectPath = (opts: { route: string; key: string }) =>
-  `/assets/${opts.route}/${encodeURIComponent(opts.key)}`;
+const objectPath = (opts: { route: string; key: string }) => {
+  return `/assets/${opts.route}/${encodeURIComponent(opts.key)}`;
+};
 
-const storageMethods = (helper: FakeStorageHelper) => helper.calls.map((call) => call.method);
+const storageMethods = (helper: FakeStorageHelper) => {
+  return helper.calls.map((call) => {
+    return call.method;
+  });
+};
 
 describe('a route can be switched off one by one', () => {
   test('a route switched off is left unregistered, and the storage is never asked', async () => {
@@ -290,7 +303,9 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
 
     const response = await router.request('/assets/objects');
     const result = await response.json();
-    const names = (result as Array<{ name: string }>).map((item) => item.name);
+    const names = (result as Array<{ name: string }>).map((item) => {
+      return item.name;
+    });
 
     expect(names).toEqual(['tenant-a/photo.jpg']);
   });
@@ -304,8 +319,12 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
     await router.request(`/assets/objects?prefix=${encodeURIComponent('tenant-a/pho')}`);
 
     const prefixes = helper.calls
-      .filter((call) => call.method === 'listObjects')
-      .map((call) => call.args['prefix']);
+      .filter((call) => {
+        return call.method === 'listObjects';
+      })
+      .map((call) => {
+        return call.args['prefix'];
+      });
     expect(prefixes).toEqual(['tenant-a/', 'tenant-a/pho']);
   });
 
@@ -362,7 +381,11 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
     const router = await mount({
       helper,
       entry: { keyPrefix: 'tenant-a' },
-      serverUpload: { objectKey: () => 'tenant-b/escaped.jpg' },
+      serverUpload: {
+        objectKey: () => {
+          return 'tenant-b/escaped.jpg';
+        },
+      },
     });
 
     const response = await upload({ router });
@@ -379,8 +402,9 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
       helper,
       entry: { keyPrefix: 'tenant-a' },
       serverUpload: {
-        objectKey: ({ file, defaultKey }) =>
-          file.originalName === 'second.jpg' ? 'tenant-b/second.jpg' : defaultKey,
+        objectKey: ({ file, defaultKey }) => {
+          return file.originalName === 'second.jpg' ? 'tenant-b/second.jpg' : defaultKey;
+        },
       },
     });
 
@@ -403,7 +427,11 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
     const router = await mount({
       helper,
       entry: { keyPrefix: 'tenant-a' },
-      serverUpload: { objectKey: () => 'elsewhere.jpg' },
+      serverUpload: {
+        objectKey: () => {
+          return 'elsewhere.jpg';
+        },
+      },
     });
 
     const response = await upload({ router });
@@ -419,8 +447,14 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
       entry: {
         keyPrefix: 'tenant-a',
         directUpload: {
-          authorize: () => true,
-          resolvers: { owner: () => 'user-a' },
+          authorize: () => {
+            return true;
+          },
+          resolvers: {
+            owner: () => {
+              return 'user-a';
+            },
+          },
           secretKey: 'a-secret',
           maxBytes: 1024,
         },
@@ -448,9 +482,11 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
     const committed = result as { object: { key: string } };
 
     expect(policy.objectName).toStartWith('pending/tenant-a/');
-    expect(helper.calls.find((call) => call.method === 'presignPost')?.args['key']).toBe(
-      policy.objectName,
-    );
+    expect(
+      helper.calls.find((call) => {
+        return call.method === 'presignPost';
+      })?.args['key'],
+    ).toBe(policy.objectName);
     expect(committed.object.key).toStartWith('tenant-a/');
   });
 
@@ -482,7 +518,11 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
     const router = await mount({
       helper,
       entry: { keyPrefix: 'tenant-a' },
-      serverUpload: { objectKey: () => 'tenant-a/generated.jpg' },
+      serverUpload: {
+        objectKey: () => {
+          return 'tenant-a/generated.jpg';
+        },
+      },
     });
 
     const response = await upload({ router, fileName: 'evil/x.jpg' });
@@ -491,8 +531,11 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
   });
 
   /** A tenant-b object is seeded under both; the scope must never let a request reach it. */
-  const touchesTenantB = (helper: FakeStorageHelper) =>
-    helper.calls.some((call) => JSON.stringify(call.args).includes('tenant-b'));
+  const touchesTenantB = (helper: FakeStorageHelper) => {
+    return helper.calls.some((call) => {
+      return JSON.stringify(call.args).includes('tenant-b');
+    });
+  };
 
   for (const [path, status] of [
     ['tenant-a/photo.jpg', 200],
@@ -539,8 +582,8 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
 
   for (const keyPrefix of ['', '/', 'a/../b', 'tenant;a']) {
     test(`an unusable keyPrefix '${keyPrefix}' is refused when the controller is defined`, () => {
-      expect(() =>
-        StaticAssetControllerFactory.build({
+      expect(() => {
+        return StaticAssetControllerFactory.build({
           key: 'badScope',
           entry: {
             basePath: '/assets',
@@ -551,8 +594,8 @@ describe('controller.keyPrefix scopes every key the controller touches', () => {
             metaLink: { use: false },
             helper: new FakeStorageHelper() as never,
           },
-        }),
-      ).toThrow('[BadScopeController] keyPrefix must be');
+        });
+      }).toThrow('[BadScopeController] keyPrefix must be');
     });
   }
 });
@@ -677,7 +720,11 @@ describe('recreate-metalink refreshes every row of the pair, or creates one the 
       });
     }
 
-    expect(repository.rows.map((row) => row.principalId)).toEqual(['product-1', 'variant-7']);
+    expect(
+      repository.rows.map((row) => {
+        return row.principalId;
+      }),
+    ).toEqual(['product-1', 'variant-7']);
   });
 
   test('a stat without a content type falls back to the name, as the upload does', async () => {
@@ -746,7 +793,9 @@ describe('recreate-metalink refreshes every row of the pair, or creates one the 
       helper,
       metaLink: toMetaLinkConfig({
         repository,
-        createMetaLink: async (hookOptions) => repository.create({ data: insertFor(hookOptions) }),
+        createMetaLink: async (hookOptions) => {
+          return repository.create({ data: insertFor(hookOptions) });
+        },
       }),
     });
 
@@ -791,10 +840,11 @@ describe('recreate-metalink refreshes every row of the pair, or creates one the 
       mimetype: 'image/jpeg',
       'content-type': 'image/jpeg',
     });
-    expect(repository.rows.map((row) => row.link)).toEqual([
-      '/assets/objects/photo.jpg',
-      '/assets/objects/photo.jpg',
-    ]);
+    expect(
+      repository.rows.map((row) => {
+        return row.link;
+      }),
+    ).toEqual(['/assets/objects/photo.jpg', '/assets/objects/photo.jpg']);
   });
 
   test('the OpenAPI document lists the two recreate actions, not any string', async () => {

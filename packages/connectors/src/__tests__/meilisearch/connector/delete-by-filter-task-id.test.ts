@@ -17,9 +17,9 @@ describe('MeilisearchConnector.deleteByFilter - a finished task with no count', 
     // The SDK's `getTask` names the id `uid`.
     spyOn(client, 'getTask').mockResolvedValue({ status: 'succeeded', details: {} });
 
-    const error = await captureRejection(() =>
-      connector.document.deleteBy({ collection: 'docs', filterBy: 'id = 1' }),
-    );
+    const error = await captureRejection(() => {
+      return connector.document.deleteBy({ collection: 'docs', filterBy: 'id = 1' });
+    });
 
     expect(String(error)).toContain('reported no deletedDocuments count | collection: docs');
     expect(String(error)).not.toContain('undefined');

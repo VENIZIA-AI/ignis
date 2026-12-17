@@ -87,14 +87,18 @@ export class MeilisearchInternal {
     const { distribution, stats } = opts;
     const facets: ISearchFacetCount[] = [];
 
-    for (const [fieldName, values] of Object.entries(distribution)) {
+    const distributionEntries = Object.entries(distribution);
+
+    for (const [fieldName, values] of distributionEntries) {
       if (!Parser.isRecord(values)) {
         continue;
       }
 
       const counts: ISearchFacetCount['counts'] = [];
 
-      for (const [value, count] of Object.entries(values)) {
+      const valueEntries = Object.entries(values);
+
+      for (const [value, count] of valueEntries) {
         if (typeof count === 'number') {
           counts.push({ value, count });
         }
@@ -183,18 +187,34 @@ export class MeilisearchInternal {
     const client = opts.sdk;
 
     return {
-      index: (uid: string) => client.index(uid),
-      createIndex: (uid: string, options?: { primaryKey?: string }) =>
-        client.createIndex(uid, options),
-      getIndex: (uid: string) => client.getIndex(uid),
-      getIndexes: () => client.getIndexes(),
-      deleteIndex: (uid: string) => client.deleteIndex(uid),
-      swapIndexes: (pairs: IndexSwap[]) => client.swapIndexes(pairs),
+      index: (uid: string) => {
+        return client.index(uid);
+      },
+      createIndex: (uid: string, options?: { primaryKey?: string }) => {
+        return client.createIndex(uid, options);
+      },
+      getIndex: (uid: string) => {
+        return client.getIndex(uid);
+      },
+      getIndexes: () => {
+        return client.getIndexes();
+      },
+      deleteIndex: (uid: string) => {
+        return client.deleteIndex(uid);
+      },
+      swapIndexes: (pairs: IndexSwap[]) => {
+        return client.swapIndexes(pairs);
+      },
       // The one real divergence: the SDK exposes getTask under `client.tasks`, not at the root.
-      getTask: (taskUid: number) => client.tasks.getTask(taskUid),
-      health: () => client.health(),
-      multiSearch: (params: MultiSearchParams | FederatedMultiSearchParams) =>
-        client.multiSearch(params),
+      getTask: (taskUid: number) => {
+        return client.tasks.getTask(taskUid);
+      },
+      health: () => {
+        return client.health();
+      },
+      multiSearch: (params: MultiSearchParams | FederatedMultiSearchParams) => {
+        return client.multiSearch(params);
+      },
     };
   }
 }

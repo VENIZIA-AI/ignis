@@ -26,10 +26,18 @@ export class ZodNameVerifier {
   record(opts: { files: ReadonlyArray<string> }): void {
     const { project } = this.opts;
     this.services = [
-      ...new Set(opts.files.flatMap((file) => project.holding(file).map(({ entry }) => entry))),
+      ...new Set(
+        opts.files.flatMap((file) => {
+          return project.holding(file).map(({ entry }) => {
+            return entry;
+          });
+        }),
+      ),
     ];
     this.baseline = new Map(
-      this.diagnostics().map(({ file, errors }) => [file, this.count(errors)]),
+      this.diagnostics().map(({ file, errors }) => {
+        return [file, this.count(errors)];
+      }),
     );
   }
 
@@ -44,13 +52,17 @@ export class ZodNameVerifier {
         }
 
         return errors
-          .filter((error) => error.code === code)
-          .map((error) => ({
-            file,
-            line: (error.file?.getLineAndCharacterOfPosition(error.start ?? 0).line ?? 0) + 1,
-            code,
-            message: this.opts.typescript.flattenDiagnosticMessageText(error.messageText, ' '),
-          }));
+          .filter((error) => {
+            return error.code === code;
+          })
+          .map((error) => {
+            return {
+              file,
+              line: (error.file?.getLineAndCharacterOfPosition(error.start ?? 0).line ?? 0) + 1,
+              code,
+              message: this.opts.typescript.flattenDiagnosticMessageText(error.messageText, ' '),
+            };
+          });
       });
     });
   }
@@ -64,14 +76,25 @@ export class ZodNameVerifier {
     const blamed = new Map<IZodPlannedUnit, IZodNewError>();
 
     for (const error of errors) {
-      const isNamed = (unit: IZodPlannedUnit) =>
-        [unit.oldName, unit.valueName, unit.typeName].some(
-          (name) => error.message.includes(`'${name}'`) || error.message.includes(` ${name}'`),
-        );
-      const here = units.filter((unit) => unit.locations.some(({ file }) => file === error.file));
+      const isNamed = (unit: IZodPlannedUnit) => {
+        return [unit.oldName, unit.valueName, unit.typeName].some((name) => {
+          return error.message.includes(`'${name}'`) || error.message.includes(` ${name}'`);
+        });
+      };
+
+      const here = units.filter((unit) => {
+        return unit.locations.some(({ file }) => {
+          return file === error.file;
+        });
+      });
       const candidates = [here.filter(isNamed), here, units.filter(isNamed), [...units]];
 
-      for (const unit of candidates.find((found) => found.length > 0) ?? []) {
+      const matchingUnits =
+        candidates.find((found) => {
+          return found.length > 0;
+        }) ?? [];
+
+      for (const unit of matchingUnits) {
         blamed.set(unit, error);
       }
     }
@@ -80,17 +103,21 @@ export class ZodNameVerifier {
   }
 
   private diagnostics(): Array<{ file: string; errors: TypeScript.Diagnostic[] }> {
-    return this.services.flatMap((entry) =>
-      [...entry.files]
-        .filter((file) => this.opts.files.has(file))
-        .map((file) => ({
-          file,
-          errors: [
-            ...entry.service.getSyntacticDiagnostics(file),
-            ...entry.service.getSemanticDiagnostics(file),
-          ],
-        })),
-    );
+    return this.services.flatMap((entry) => {
+      return [...entry.files]
+        .filter((file) => {
+          return this.opts.files.has(file);
+        })
+        .map((file) => {
+          return {
+            file,
+            errors: [
+              ...entry.service.getSyntacticDiagnostics(file),
+              ...entry.service.getSemanticDiagnostics(file),
+            ],
+          };
+        });
+    });
   }
 
   private count(errors: ReadonlyArray<TypeScript.Diagnostic>): Map<number, number> {

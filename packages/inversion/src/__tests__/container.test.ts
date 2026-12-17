@@ -42,10 +42,9 @@ describe('Binding - resolvers and scopes', () => {
     container.bind({ key: BindingKeys.build<unknown>({ key: 'base' }) }).toValue(10);
     container
       .bind({ key: BindingKeys.build<unknown>({ key: 'derived' }) })
-      .toProvider(
-        (dependencyContainer) =>
-          dependencyContainer.get({ key: BindingKeys.build<number>({ key: 'base' }) }) + 5,
-      );
+      .toProvider((dependencyContainer) => {
+        return dependencyContainer.get({ key: BindingKeys.build<number>({ key: 'base' }) }) + 5;
+      });
 
     expect(container.get({ key: BindingKeys.build<number>({ key: 'derived' }) })).toBe(15);
   });
@@ -100,7 +99,9 @@ describe('Binding - resolvers and scopes', () => {
       key: BindingKeys.build<Greeter>({ key: 'orphan' }),
     }).toClass(Greeter);
 
-    expect(() => binding.getValue()).toThrow(/Invalid context\/container/);
+    expect(() => {
+      return binding.getValue();
+    }).toThrow(/Invalid context\/container/);
   });
 
   test('getBindingMeta returns the resolver value on type match and throws on mismatch', () => {
@@ -109,9 +110,9 @@ describe('Binding - resolvers and scopes', () => {
     }).toClass(Greeter);
 
     expect(binding.getBindingMeta({ type: BindingValueTypes.CLASS })).toBe(Greeter);
-    expect(() => binding.getBindingMeta({ type: BindingValueTypes.VALUE })).toThrow(
-      /Invalid resolver type/,
-    );
+    expect(() => {
+      return binding.getBindingMeta({ type: BindingValueTypes.VALUE });
+    }).toThrow(/Invalid resolver type/);
   });
 });
 
@@ -152,9 +153,9 @@ describe('Container - storage semantics', () => {
   });
 
   test('get on a missing key throws; isOptional returns undefined', () => {
-    expect(() => container.get({ key: BindingKeys.build<unknown>({ key: 'missing' }) })).toThrow(
-      /not bounded/,
-    );
+    expect(() => {
+      return container.get({ key: BindingKeys.build<unknown>({ key: 'missing' }) });
+    }).toThrow(/not bounded/);
     expect(
       container.get({ key: BindingKeys.build<unknown>({ key: 'missing' }), isOptional: true }),
     ).toBeUndefined();
@@ -222,19 +223,30 @@ describe('Container - storage semantics', () => {
     container.bind({ key: BindingKeys.build<unknown>({ key: 'repositories.Gamma' }) }).toValue('c');
 
     const all = container.findByTag({ tag: 'services' });
-    expect(all.map((binding) => String(binding.key)).sort()).toEqual([
-      'services.Alpha',
-      'services.Beta',
-    ]);
+    expect(
+      all
+        .map((binding) => {
+          return String(binding.key);
+        })
+        .sort(),
+    ).toEqual(['services.Alpha', 'services.Beta']);
 
     const excludedByArray = container.findByTag({ tag: 'services', exclude: ['services.Alpha'] });
-    expect(excludedByArray.map((binding) => String(binding.key))).toEqual(['services.Beta']);
+    expect(
+      excludedByArray.map((binding) => {
+        return String(binding.key);
+      }),
+    ).toEqual(['services.Beta']);
 
     const excludedBySet = container.findByTag({
       tag: 'services',
       exclude: new Set(['services.Beta']),
     });
-    expect(excludedBySet.map((binding) => String(binding.key))).toEqual(['services.Alpha']);
+    expect(
+      excludedBySet.map((binding) => {
+        return String(binding.key);
+      }),
+    ).toEqual(['services.Alpha']);
   });
 });
 

@@ -18,10 +18,9 @@ export class Sorts {
 
   /** The entry quoted for an error message: JSON-escaped, and on one line whatever it holds. */
   private static quoteEntry(opts: { entry: string }): string {
-    return JSON.stringify(opts.entry).replace(
-      Sorts.RAW_AFTER_JSON,
-      (character) => `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`,
-    );
+    return JSON.stringify(opts.entry).replace(Sorts.RAW_AFTER_JSON, (character) => {
+      return `\\u${character.charCodeAt(0).toString(16).padStart(4, '0')}`;
+    });
   }
 
   // ASCII whitespace: space, tab, line feed, vertical tab, form feed, carriage return.
@@ -120,7 +119,9 @@ const validateNumericRange = (opts: { op: string; value: unknown }): boolean => 
     });
   }
 
-  return value.every((v) => typeof v === 'number');
+  return value.every((v) => {
+    return typeof v === 'number';
+  });
 };
 
 /** Query operators for building where conditions (comparison, pattern, null, array, logical). */

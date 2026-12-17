@@ -1,4 +1,4 @@
-import type { BaseApplication } from '@/base/applications/base';
+import type { BaseApplication } from '@/applications/base';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { Binding } from '@venizia/ignis-inversion';
@@ -299,7 +299,9 @@ export class AuthenticateComponent extends BaseComponent {
       trusted: serviceOptions.jwks?.trusted,
     });
 
-    for (const [caller, entry] of Object.entries(serviceOptions.callers ?? {})) {
+    const callerEntries = Object.entries(serviceOptions.callers ?? {});
+
+    for (const [caller, entry] of callerEntries) {
       JWKSUrlPolicy.assertUrl({
         scope: 'defineServiceAuth',
         label: `callers[${JSON.stringify(caller)}].jwksUrl`,

@@ -1,4 +1,4 @@
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { AuthenticateBindingKeys, BaseService, ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
 import { getError, RequestIdGenerator, type IFetcherHooks } from '@venizia/ignis-helpers/core';
@@ -111,8 +111,10 @@ export class ServiceAssertionSignerService extends BaseService {
 
     this.assertEnabled();
 
-    const { exportJWK, importSPKI } = await JoseLoader.load();
-    const raw = await this.readKey({ source: this.options.keys!.public });
+    const [{ exportJWK, importSPKI }, raw] = await Promise.all([
+      JoseLoader.load(),
+      this.readKey({ source: this.options.keys!.public }),
+    ]);
     const publicKey = await importSPKI(raw, ServiceAssertion.ALGORITHM);
     const jwk = await exportJWK(publicKey);
 
@@ -135,8 +137,10 @@ export class ServiceAssertionSignerService extends BaseService {
       return this.privateKey;
     }
 
-    const { importPKCS8 } = await JoseLoader.load();
-    const raw = await this.readKey({ source: this.options.keys!.private });
+    const [{ importPKCS8 }, raw] = await Promise.all([
+      JoseLoader.load(),
+      this.readKey({ source: this.options.keys!.private }),
+    ]);
     const result = await importPKCS8(raw, ServiceAssertion.ALGORITHM);
     this.privateKey = result;
 

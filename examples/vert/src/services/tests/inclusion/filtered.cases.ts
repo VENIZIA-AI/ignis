@@ -67,15 +67,15 @@ export class FilteredCases extends BaseTestCases {
 
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- the row type of this read does not carry the relations it includes
       const saleChannelProducts = (productWithFiltered as any)?.saleChannelProducts ?? [];
-      const activeChannels = saleChannelProducts.filter(
-        (scp: any) => scp.saleChannel?.name === 'Active Channel',
-      );
-      const inactiveChannels = saleChannelProducts.filter(
-        (scp: any) => scp.saleChannel?.name === 'Inactive Channel',
-      );
-      const nullChannels = saleChannelProducts.filter(
-        (scp: any) => scp.saleChannel === null || scp.saleChannel === undefined,
-      );
+      const activeChannels = saleChannelProducts.filter((scp: any) => {
+        return scp.saleChannel?.name === 'Active Channel';
+      });
+      const inactiveChannels = saleChannelProducts.filter((scp: any) => {
+        return scp.saleChannel?.name === 'Inactive Channel';
+      });
+      const nullChannels = saleChannelProducts.filter((scp: any) => {
+        return scp.saleChannel === null || scp.saleChannel === undefined;
+      });
 
       // Verify the filter behavior:
       // - Total junction records returned (could be 2 with filtering on nested, or 1 if filtered at junction)
@@ -145,7 +145,9 @@ export class FilteredCases extends BaseTestCases {
       });
 
       await junctionRepo.createAll({
-        data: channels.data!.map((ch) => ({ productId: product.data.id, saleChannelId: ch.id })),
+        data: channels.data!.map((ch) => {
+          return { productId: product.data.id, saleChannelId: ch.id };
+        }),
       });
 
       // Find with ordered relations (DESC by name)
@@ -170,8 +172,12 @@ export class FilteredCases extends BaseTestCases {
 
       if (saleChannelProducts.length === 3) {
         // Verify the order is actually DESC by saleChannelId
-        const ids = saleChannelProducts.map((s: any) => s.saleChannelId);
-        const isDescending = ids.every((id: string, i: number) => i === 0 || id <= ids[i - 1]);
+        const ids = saleChannelProducts.map((s: any) => {
+          return s.saleChannelId;
+        });
+        const isDescending = ids.every((id: string, i: number) => {
+          return i === 0 || id <= ids[i - 1];
+        });
 
         if (isDescending) {
           this.context.logger.info(
@@ -236,7 +242,9 @@ export class FilteredCases extends BaseTestCases {
       });
 
       await junctionRepo.createAll({
-        data: channels.data!.map((ch) => ({ productId: product.data.id, saleChannelId: ch.id })),
+        data: channels.data!.map((ch) => {
+          return { productId: product.data.id, saleChannelId: ch.id };
+        }),
       });
 
       // Find with limited relations (only 2)
@@ -393,7 +401,9 @@ export class FilteredCases extends BaseTestCases {
       });
 
       await junctionRepo.createAll({
-        data: products.data!.map((p) => ({ productId: p.id, saleChannelId: channel.data.id })),
+        data: products.data!.map((p) => {
+          return { productId: p.id, saleChannelId: channel.data.id };
+        }),
       });
 
       // Find only expensive product with relations

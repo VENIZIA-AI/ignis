@@ -107,8 +107,8 @@ generated:
 | `make runners-check` | - | Fail when a tracked file runs an unscoped package by name (bunx, bun x, npx, pnpm dlx) |
 | `make setup-hooks` | - | Configure git to use .githooks directory. |
 | `make split-report` | - | Report hub files, stray types, missing barrels, long files, cycles (informational). |
-| `make surface-check` | - | Fail when the public API surface differs from the committed one |
-| `make surface-gen` | - | Write the public API surface from the built .d.ts |
+| `make surface-check` | - | Gate: the public surface equals the snapshot. Needs a build. |
+| `make surface-gen` | - | Snapshot every exported symbol into .agents/knowledge/reference/public-surface.md. Needs a build. |
 | `make test-all` | `test-dev-configs test-inversion test-filter test-helpers test-boot test-kernel test-connectors test-core-worker test-core-server` | test-<pkg> for every package with a suite (BUN_TEST_FLAGS, default --parallel=6). |
 | `make test-boot` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |
 | `make test-connectors` | - | Run one package's suite with BUN_TEST_FLAGS. Needs a build. |

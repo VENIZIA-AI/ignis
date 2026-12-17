@@ -19,13 +19,23 @@ describe('auto artifacts across the kernel and boot', () => {
     }
 
     const index = await resolve({ group: BillingArtifacts });
-    expect((index.services ?? []).map((target) => target.name)).toEqual(['InvoiceService']);
+    expect(
+      (index.services ?? []).map((target) => {
+        return target.name;
+      }),
+    ).toEqual(['InvoiceService']);
   });
 
   test('boot\x27s AutoArtifactGroup is the kernel\x27s group protocol', () => {
-    const typed: IArtifactGroup = new AutoArtifactGroup({ resolve: async () => ({}) });
+    const typed: IArtifactGroup = new AutoArtifactGroup({
+      resolve: async () => {
+        return {};
+      },
+    });
     expect(ArtifactGroup.isGroup(typed)).toBe(true);
-    expect(() => typed.services).toThrow();
+    expect(() => {
+      return typed.services;
+    }).toThrow();
   });
 
   test('the generated index type and the auto default export are the kernel\x27s group: the default path', () => {

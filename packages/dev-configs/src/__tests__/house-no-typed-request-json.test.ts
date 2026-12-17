@@ -5,8 +5,8 @@ import { houseConfigs } from '../linters/house';
 
 const RULE = '@venizia/no-typed-request-json';
 
-const flagged = (code: string) =>
-  new Linter()
+const flagged = (code: string) => {
+  return new Linter()
     .verify(
       code,
       [{ files: ['**/*.ts'], languageOptions: { parser: tseslint.parser } }, ...houseConfigs],
@@ -14,7 +14,10 @@ const flagged = (code: string) =>
         filename: 'src/subject.ts',
       },
     )
-    .filter((message) => message.ruleId === RULE);
+    .filter((message) => {
+      return message.ruleId === RULE;
+    });
+};
 
 describe('@venizia/no-typed-request-json', () => {
   test('reports req.json with a type argument, on a context or a bare req', () => {

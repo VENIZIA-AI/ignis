@@ -2,7 +2,7 @@
 type: Architecture
 title: Application lifecycle
 description: The four application layers, the real order in which BaseApplication configures itself and starts serving, and why each step sits where it does.
-resource: packages/kernel/src/base/applications
+resource: packages/kernel/src/applications
 tags: [architecture, lifecycle, application, bootstrap]
 ---
 
@@ -17,17 +17,18 @@ tags: [architecture, lifecycle, application, bootstrap]
 <!-- okf:generated:contents end -->
 
 An IGNIS application is a container that grows a router and then a server, one layer at a time. The
-base is a four-class chain split across two packages:
+base is a five-class chain split across two packages:
 
 | Class | Lives in | Adds |
 |---|---|---|
-| `AbstractApplication extends Container` | `packages/kernel/src/base/applications/abstract.ts` | config normalisation, project root, post-start/post-stop hooks, `init()` and `registerCoreBindings()`. No router, no server. |
-| `RestApplication` | `packages/kernel/src/base/applications/rest.ts` | the two routers (plain `Hono`; `OpenAPIHono` once `AbstractRestController` has registered itself in `RouterFactories`, or always in `ServerApplication`, whose `createRouter()` override builds one - so the application base never imports `@hono/zod-openapi` and a worker with no controller carries no zod), `getServer()`, `getRootRouter()`, `inspectRoutes()`, and the `APPLICATION_SERVER` / `APPLICATION_ROOT_ROUTER` bindings. |
-| `ServerApplication` | `packages/core-server/src/base/applications/server.ts` | the only layer that touches a socket: `getServerHost/Port/Address`, `startBunModule`, `start()`, `stop()`. |
-| `BaseApplication` | `packages/core-server/src/base/applications/base.ts` | the configuration sequence, secrets. |
+| `ArtifactApplication extends Container` | `packages/kernel/src/applications/artifact-application.ts` | the registration flow, with no router and no Hono: `component`, `configuration`, `controller`, `service`, `repository`, `dataSource`, the same-key guard, the sweeps (`registerConfigurations`, `registerDataSources`, `registerComponents`, `registerContributedDataSources`, `closeDataSources`), `registerArtifacts`, `registerDiscoveredArtifacts`, `registerConfiguredArtifacts` and `@provide` binding. The protected `getDefaultScope({ namespace })` makes service and repository TRANSIENT and every other kind SINGLETON (a stereotype scope still wins); a host overrides it once. `registerArtifact` is protected. |
+| `AbstractApplication extends ArtifactApplication` | `packages/kernel/src/applications/abstract.ts` | config normalisation, project root, post-start/post-stop hooks, `init()` and `registerCoreBindings()`. No router, no server. |
+| `RestApplication` | `packages/kernel/src/applications/rest.ts` | the two routers (plain `Hono`; `OpenAPIHono` once `AbstractRestController` has registered itself in `RouterFactories`, or always in `ServerApplication`, whose `createRouter()` override builds one - so the application base never imports `@hono/zod-openapi` and a worker with no controller carries no zod), `getServer()`, `getRootRouter()`, `inspectRoutes()`, and the `APPLICATION_SERVER` / `APPLICATION_ROOT_ROUTER` bindings. |
+| `ServerApplication` | `packages/core-server/src/applications/server.ts` | the only layer that touches a socket: `getServerHost/Port/Address`, `startBunModule`, `start()`, `stop()`. |
+| `BaseApplication` | `packages/core-server/src/applications/base.ts` | the configuration sequence, secrets. |
 
-The cut is deliberate. The first two layers are browser-pure and ship in `@venizia/ignis-kernel`, so
-a Worker or a gRPC-only host can extend `RestApplication` without pulling in `Bun.serve`. `packages/core-server/src/base/applications/index.ts` re-exports the kernel classes, so
+The cut is deliberate. The first three layers are browser-pure and ship in `@venizia/ignis-kernel`, so
+a browser app extends `ArtifactApplication` (import it from `@venizia/ignis-kernel/application`), and a Worker or a gRPC-only host can extend `RestApplication` without pulling in `Bun.serve`. `packages/core-server/src/applications/index.ts` re-exports the kernel classes, so
 `@venizia/ignis` consumers see no change.
 
 The outermost order is `new Application({ scope, config })` -> `init()` -> `start()`. Artifacts come
@@ -59,9 +60,9 @@ tripwire only: a core-server paired with a kernel that predates `getBootSequence
 instead of silently running the short kernel sequence.
 
 Step names are published constants, not loose strings: `BootSteps` in kernel
-(`packages/kernel/src/base/applications/boot-sequence.ts`) for the eleven steps the kernel defines
+(`packages/kernel/src/applications/boot-sequence.ts`) for the eleven steps the kernel defines
 methods for, `ServerBootSteps extends BootSteps` in core-server
-(`packages/core-server/src/base/applications/boot-steps.ts`) adding the five server-only ones. Both are `ConstClass`es (`values()`, `isValid()`), and the server one inherits the kernel's values, so its `values()` contains them. They are what a subclass passes as `target` to
+(`packages/core-server/src/applications/boot-steps.ts`) adding the five server-only ones. Both are `ConstClass`es (`values()`, `isValid()`), and the server one inherits the kernel's values, so its `values()` contains them. They are what a subclass passes as `target` to
 `BootSequence.insertAfter`, which refuses an unknown name and a duplicated one alike - the first
 match is never taken silently. The effective sequence for a
 server application is:
@@ -169,7 +170,7 @@ server's `beginClosing()` (no new request), the post-stop hooks, then `stopServe
 when the server fails to, and that error still rejects `stop()`. `stopServer()` waits for the requests in flight only
 up to the [hard limit](/architecture/grpc-timeouts-and-shutdown.md), then closes their connections.
 
-`closeDataSources()` lives on the kernel's `RestApplication`, so `WorkerApplication.stop()` calls the
+`closeDataSources()` lives on the kernel's `ArtifactApplication`, so `WorkerApplication.stop()` calls the
 same one. It closes the datasources the boot configured (`registeredBindings['datasources']`), logs
 each result and never lets one failure stop the rest. A datasource configured by hand in
 `postConfigure()` is not in that set. Each `close()` races `configs.dataSourceCloseTimeoutMs`

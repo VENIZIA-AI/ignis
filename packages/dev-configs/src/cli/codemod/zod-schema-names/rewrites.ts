@@ -31,13 +31,20 @@ export class ZodNameRewrites {
       return [value, type];
     }
 
-    const inFile = unit.locations.filter(({ file }) => file === location.file);
-    const isPassedOn = inFile.some(({ isLocalExport }) => isLocalExport);
-    const used = [value, type].filter(
-      (part) =>
+    const inFile = unit.locations.filter(({ file }) => {
+      return file === location.file;
+    });
+    const isPassedOn = inFile.some(({ isLocalExport }) => {
+      return isLocalExport;
+    });
+    const used = [value, type].filter((part) => {
+      return (
         isPassedOn ||
-        inFile.some(({ role }) => role === (part.isType ? ZodNameRoles.TYPE : ZodNameRoles.VALUE)),
-    );
+        inFile.some(({ role }) => {
+          return role === (part.isType ? ZodNameRoles.TYPE : ZodNameRoles.VALUE);
+        })
+      );
+    });
 
     return used.length > 0 ? used : [value, type];
   }
@@ -83,14 +90,16 @@ export class ZodNameRewrites {
     return new Map(
       [...edits].map(([file, changes]) => {
         const text = changes
-          .toSorted((left, right) => right.start - left.start)
-          .reduce(
-            (source, change) =>
+          .toSorted((left, right) => {
+            return right.start - left.start;
+          })
+          .reduce((source, change) => {
+            return (
               source.slice(0, change.start) +
               change.text +
-              source.slice(change.start + change.length),
-            opts.read(file),
-          );
+              source.slice(change.start + change.length)
+            );
+          }, opts.read(file));
 
         return [file, { text, places: changes.length }];
       }),

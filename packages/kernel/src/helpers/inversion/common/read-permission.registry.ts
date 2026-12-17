@@ -20,7 +20,9 @@ export class ReadPermissionRegistry {
   private static slot(): ICheckerSlot {
     return SingletonRealm.resolve({
       key: ReadPermissionRegistry.SINGLETON_REAL_KEY,
-      create: (): ICheckerSlot => ({ checker: undefined }),
+      create: (): ICheckerSlot => {
+        return { checker: undefined };
+      },
     });
   }
 

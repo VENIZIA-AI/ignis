@@ -88,7 +88,9 @@ export interface IAxiosRequestOptions
 
 /** A `lookup` for `net`/`tls` that answers the vetted addresses and nothing else: the client never resolves the name. */
 const pinnedLookup = (addresses: string[]) => {
-  const answers = addresses.map((address) => ({ address, family: isIP(address) === 6 ? 6 : 4 }));
+  const answers = addresses.map((address) => {
+    return { address, family: isIP(address) === 6 ? 6 : 4 };
+  });
 
   return (
     _hostname: string,
@@ -189,11 +191,12 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
     }
 
     const source: Record<string, unknown> = { ...this.configured, ...extra };
-    const found = Object.keys(source).filter(
-      (name) =>
+    const found = Object.keys(source).filter((name) => {
+      return (
         source[name] !== undefined &&
-        (!GUARDED_OPTIONS.has(name) || typeof source[name] === 'function'),
-    );
+        (!GUARDED_OPTIONS.has(name) || typeof source[name] === 'function')
+      );
+    });
 
     if (found.includes('baseURL') || found.includes('allowAbsoluteUrls')) {
       throw getError({
@@ -262,7 +265,9 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
       headers: Object.fromEntries(headers),
       signal,
       // The pipeline owns the status check, the redirects and the deadline; axios only carries the bytes.
-      validateStatus: () => true,
+      validateStatus: () => {
+        return true;
+      },
       ...(isManualRedirect ? { maxRedirects: 0 } : {}),
       ...(maxBytes === undefined ? {} : { maxContentLength: maxBytes }),
     };
@@ -311,15 +316,25 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
         status: response.status,
         statusText: response.statusText,
         headers: new Headers(
-          Object.entries(response.headers).map(([name, value]) => [name, String(value)]),
+          Object.entries(response.headers).map(([name, value]) => {
+            return [name, String(value)];
+          }),
         ),
         // axios has read the body already: nothing is left to free.
-        discard: async () => undefined,
+        discard: async () => {
+          return undefined;
+        },
         // axios has read the body already: the answer is as it came.
-        keepBody: async () => response,
-        readJson: async () => response.data,
+        keepBody: async () => {
+          return response;
+        },
+        readJson: async () => {
+          return response.data;
+        },
         // `maxContentLength` stopped an oversized body while it was read; the answer is as it came.
-        capped: () => response,
+        capped: () => {
+          return response;
+        },
       };
     } finally {
       if (isPinned) {

@@ -91,7 +91,10 @@ const server = Bun.serve({
 });
 
 const base = `http://127.0.0.1:${server.port}`;
-const lastHit = () => hits[hits.length - 1];
+
+const lastHit = () => {
+  return hits[hits.length - 1];
+};
 
 beforeAll(() => {
   hits.length = 0;
@@ -101,8 +104,9 @@ afterAll(async () => {
   await server.stop(true);
 });
 
-const buildFetcher = (opts?: ConstructorParameters<typeof NativeFetcher>[0]) =>
-  new NativeFetcher(opts ?? { name: 'pipeline' });
+const buildFetcher = (opts?: ConstructorParameters<typeof NativeFetcher>[0]) => {
+  return new NativeFetcher(opts ?? { name: 'pipeline' });
+};
 
 const User = z.object({ id: z.number(), name: z.string() });
 
@@ -131,7 +135,9 @@ describe('the status check', () => {
   test('acceptStatus is the one opt-out: a 404 can be data', async () => {
     const response = await buildFetcher().get({
       url: `${base}/404`,
-      acceptStatus: (status) => status === 404 || status < 300,
+      acceptStatus: (status) => {
+        return status === 404 || status < 300;
+      },
     });
 
     expect(response.status).toBe(404);
@@ -182,7 +188,11 @@ describe('the schema', () => {
     const typed = error as FetchSchemaError;
     expect(typed.statusCode).toBe(502);
     expect(typed.status).toBe(200);
-    expect(typed.issues.map((issue) => issue.path.join('.'))).toContain('id');
+    expect(
+      typed.issues.map((issue) => {
+        return issue.path.join('.');
+      }),
+    ).toContain('id');
     expect(typed.message).not.toContain('top-secret-value');
     expect(JSON.stringify(typed.issues)).not.toContain('top-secret-value');
   });
@@ -549,7 +559,9 @@ describe('retry', () => {
         retry: {
           maxAttempts: 3,
           backoff: FAST,
-          shouldRetry: ({ error }) => UrlFetchError.is(error),
+          shouldRetry: ({ error }) => {
+            return UrlFetchError.is(error);
+          },
         },
       }),
     });
@@ -622,8 +634,8 @@ describe('the body cap', () => {
     const liar = Bun.serve({
       port: 0,
       hostname: '127.0.0.1',
-      fetch: () =>
-        new Response(
+      fetch: () => {
+        return new Response(
           new ReadableStream({
             start(controller) {
               controller.enqueue(new TextEncoder().encode('x'.repeat(4000)));
@@ -631,7 +643,8 @@ describe('the body cap', () => {
               controller.close();
             },
           }),
-        ),
+        );
+      },
     });
 
     try {
@@ -672,7 +685,9 @@ describe('the deadline and the signal', () => {
       task: buildFetcher().get({ url: `${base}/slow`, timeout: 5000, signal: controller.signal }),
     });
 
-    setTimeout(() => controller.abort(reason), 20);
+    setTimeout(() => {
+      return controller.abort(reason);
+    }, 20);
 
     const rejected = await pending;
     expect(rejected).toBe(reason);
@@ -707,7 +722,9 @@ describe('redirects', () => {
     const response = await buildFetcher().get({
       url: `${base}/redirect`,
       maxRedirects: 0,
-      acceptStatus: (status) => status < 400,
+      acceptStatus: (status) => {
+        return status < 400;
+      },
     });
 
     expect(response.status).toBe(302);

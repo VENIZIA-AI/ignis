@@ -17,7 +17,9 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
       operation: 'floor',
       maxAttempts: 2,
       backoff: FIXED,
-      getDelayMs: () => 40,
+      getDelayMs: () => {
+        return 40;
+      },
       onRetry: ({ nextDelayMs }) => {
         delays.push(nextDelayMs);
       },
@@ -44,7 +46,9 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
       operation: 'shorter',
       maxAttempts: 3,
       backoff: FIXED,
-      getDelayMs: ({ attempt }) => (attempt === 1 ? 1 : undefined),
+      getDelayMs: ({ attempt }) => {
+        return attempt === 1 ? 1 : undefined;
+      },
       onRetry: ({ nextDelayMs }) => {
         delays.push(nextDelayMs);
       },
@@ -71,7 +75,9 @@ describe('RetryUtility.executeWithRetry - getDelayMs is a floor for the next wai
         maxAttempts: 5,
         maxTotalMs: 50,
         backoff: FIXED,
-        getDelayMs: () => 10_000,
+        getDelayMs: () => {
+          return 10_000;
+        },
         execution: () => {
           calls += 1;
 

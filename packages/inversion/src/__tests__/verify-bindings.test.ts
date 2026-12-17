@@ -153,11 +153,16 @@ describe('verifyBindings - what it finds', () => {
       skip: ['services.NeedsMissingKey'],
     });
 
-    expect(both.failures.map((failure) => failure.key)).toEqual([
-      'services.NeedsMissingKey',
-      'services.NeedsTheNeedy',
-    ]);
-    expect(onlyOuter.failures.map((failure) => failure.key)).toEqual(['services.NeedsTheNeedy']);
+    expect(
+      both.failures.map((failure) => {
+        return failure.key;
+      }),
+    ).toEqual(['services.NeedsMissingKey', 'services.NeedsTheNeedy']);
+    expect(
+      onlyOuter.failures.map((failure) => {
+        return failure.key;
+      }),
+    ).toEqual(['services.NeedsTheNeedy']);
 
     const error = (() => {
       try {
@@ -191,9 +196,9 @@ describe('verifyBindings - what it finds', () => {
     expect(result.failures).toEqual([]);
     expect(result.unmatchedSkips).toEqual([]);
     expect(result.verified).toEqual(['services.Alpha', 'services.Beta', 'repositories.Gamma']);
-    expect(() =>
-      BindingVerifier.assertResolve({ container, namespaces: NAMESPACES, scope: 'x' }),
-    ).not.toThrow();
+    expect(() => {
+      return BindingVerifier.assertResolve({ container, namespaces: NAMESPACES, scope: 'x' });
+    }).not.toThrow();
   });
 
   test('K7 a constructor that throws its own error carries neither missing field, and the object is kept', () => {
@@ -260,14 +265,14 @@ describe('verifyBindings - skip', () => {
     });
 
     expect(result.unmatchedSkips).toEqual(['services.Typo', 'other.Thing']);
-    expect(() =>
-      BindingVerifier.assertResolve({
+    expect(() => {
+      return BindingVerifier.assertResolve({
         container,
         namespaces: NAMESPACES,
         skip: ['services.Typo'],
         scope: 'x',
-      }),
-    ).toThrow(/skip matched no binding: services\.Typo/);
+      });
+    }).toThrow(/skip matched no binding: services\.Typo/);
   });
 
   test('K12 a value binding is still resolved when a class skip is given, and a class skip never matches it', () => {
@@ -306,7 +311,11 @@ describe('verifyBindings - the edges', () => {
 
     const result = BindingVerifier.verify({ container, namespaces: NAMESPACES });
 
-    expect(result.failures.map((failure) => failure.key)).toEqual(['services.Bare']);
+    expect(
+      result.failures.map((failure) => {
+        return failure.key;
+      }),
+    ).toEqual(['services.Bare']);
     expect(result.failures[0].message.length).toBeGreaterThan(0);
     expect(result.verified).toContain('services.Alpha');
   });
@@ -319,7 +328,9 @@ describe('verifyBindings - the edges', () => {
       ...container.findByTag({ tag: 'services' }),
       ...container.findByTag({ tag: 'repositories' }),
     ]
-      .map((binding) => binding.key)
+      .map((binding) => {
+        return binding.key;
+      })
       .sort();
 
     BindingVerifier.verify({ container, namespaces: NAMESPACES, skip: ['services.Typo'] });
@@ -328,7 +339,9 @@ describe('verifyBindings - the edges', () => {
       ...container.findByTag({ tag: 'services' }),
       ...container.findByTag({ tag: 'repositories' }),
     ]
-      .map((binding) => binding.key)
+      .map((binding) => {
+        return binding.key;
+      })
       .sort();
     expect(after).toEqual(before);
     expect(
@@ -384,7 +397,9 @@ describe('Container errors carry what is missing', () => {
 describe('the core stays portable', () => {
   test('K17 it imports only from inversion modules and reads no platform global', () => {
     const source = readFileSync(join(import.meta.dir, '../modules/container/verifier.ts'), 'utf8');
-    const specifiers = [...source.matchAll(/from '([^']+)'/g)].map((match) => match[1]);
+    const specifiers = [...source.matchAll(/from '([^']+)'/g)].map((match) => {
+      return match[1];
+    });
 
     expect(specifiers.length).toBeGreaterThan(0);
 

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ResponseFormats } from '@/base/controllers/common';
-import type { TRouteContext } from '@/base/controllers/common';
-import { BaseRestController } from '@/base/controllers/rest/base';
-import { DataRangeUtility } from '@/base/repositories/common/types';
+import { ResponseFormats } from '@/controllers/common';
+import type { TRouteContext } from '@/controllers/common';
+import { BaseRestController } from '@/controllers/rest/base';
+import { DataRangeUtility } from '@/repositories/common/types';
 
 class ItemsController extends BaseRestController {
   constructor() {
@@ -21,13 +21,19 @@ const fakeContext = (opts: { requestHeaders?: Record<string, string> } = {}) => 
   const requestHeaders = opts.requestHeaders ?? {};
   const fake = {
     req: {
-      header: (name: string) => requestHeaders[name.toLowerCase()],
-      valid: () => ({}),
+      header: (name: string) => {
+        return requestHeaders[name.toLowerCase()];
+      },
+      valid: () => {
+        return {};
+      },
     },
     header: (name: string, value: string) => {
       responseHeaders[name.toLowerCase()] = value;
     },
-    json: (body: unknown) => body,
+    json: (body: unknown) => {
+      return body;
+    },
   };
 
   return { context: fake as unknown as TRouteContext, responseHeaders };

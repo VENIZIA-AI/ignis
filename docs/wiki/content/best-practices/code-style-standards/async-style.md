@@ -133,9 +133,17 @@ ESLint `no-empty` is different: it reports only an empty block, lets a block wit
 
 The fix of the chain rule keeps behaviour, so `.catch(() => null)` becomes `catch { x = null; }`, and this rule then reports it. That is on purpose: you decide what to log.
 
+## Async by default
+
+`async` and `await` are the default for code that waits. An `async` function turns a throw into a rejection, so the caller's `.catch` or `try` sees every failure the same way, including a throw before the first `await`. Write the function `async` and do not rewrite it into a `.then` chain to save the keyword.
+
+- **Independent work starts together.** `@venizia/prefer-promise-all`: two awaited declarations in a row that do not use each other use `Promise.all`. It reports and never fixes, and it is off in test files, where setup steps keep their order.
+- **No `async` in a hook callback.** See [Hooks](#hooks); `@venizia/no-async-hook-callback` checks it.
+- **Use the Execution helpers.** For a timeout use `Execution.withTimeout`, to run many calls with a cap use `Execution.withLimit`, and for a delay use `Execution.sleep`, not a hand-written race, limiter or `setTimeout` promise (`@venizia/prefer-framework-api` reports the race and `@venizia/prefer-execution-sleep` the sleep; a hand-written limiter is caught in review).
+
 ## Hooks
 
-- Never pass an async function to a `use...` call. Pass a sync callback and handle the promise inside it with `.then`, `.catch` and `.finally`.
+- Never use `async` or `await` inside a `use...` call: not as the callback, and not in an `async function` declared inside it and called there. Use a sync callback and handle the promise inside it with `.then`, `.catch` and `.finally`.
 - An effect callback (`useEffect`, `useLayoutEffect`, `useInsertionEffect`) returns nothing on every path, or a cleanup function on every path. An early exit returns a no-op cleanup when another path returns a real one.
 - A hook method returns its promise only when a caller waits on it. Otherwise it just calls. No lint rule checks this one.
 
@@ -165,7 +173,7 @@ import { houseConfigs } from '@venizia/dev-configs/linters';
 export default houseConfigs;
 ```
 
-A project that adds its own entries spreads the array: `[...houseConfigs, { ... }]`. A React project uses `reactHouseConfigs` the same way: it carries the five async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
+A project that adds its own entries spreads the array: `[...houseConfigs, { ... }]`. A React project uses `reactHouseConfigs` the same way: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
 
 To fix an existing codebase, run the codemod. It applies the safe fixes of `no-inline-await`, `no-return-await`, `no-await-new-chain` and `no-await-promise-chain`, and lists the rest with file, line and rule, including every silent catch, which it never fixes:
 

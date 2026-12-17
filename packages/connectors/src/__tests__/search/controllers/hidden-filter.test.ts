@@ -53,11 +53,24 @@ class HiddenFilterNestedDocument extends BaseSearchEntity {
 @repository({ model: HiddenFilterNestedDocument, dataSource: HiddenFilterDataSource })
 class HiddenFilterNestedRepository extends DefaultSearchRepository {}
 
-const fakeContext = <TInput>(input: TInput) => ({
-  req: { valid: () => input, header: () => undefined },
-  header: () => undefined,
-  json: (body: unknown) => body,
-});
+const fakeContext = <TInput>(input: TInput) => {
+  return {
+    req: {
+      valid: () => {
+        return input;
+      },
+      header: () => {
+        return undefined;
+      },
+    },
+    header: () => {
+      return undefined;
+    },
+    json: (body: unknown) => {
+      return body;
+    },
+  };
+};
 
 let sequence = 0;
 
@@ -98,16 +111,32 @@ const refusal = async (task: Promise<unknown>) => {
   throw new Error('expected the request to be refused');
 };
 
-const keyword = (filter?: Record<string, unknown>) => ({
-  mode: SearchModes.KEYWORD,
-  query: 'foo',
-  queryBy: ['title'],
-  ...(filter === undefined ? {} : { filter }),
-});
+const keyword = (filter?: Record<string, unknown>) => {
+  return {
+    mode: SearchModes.KEYWORD,
+    query: 'foo',
+    queryBy: ['title'],
+    ...(filter === undefined ? {} : { filter }),
+  };
+};
 
 describe.each([
-  ['an unscoped controller', () => build()],
-  ['a scoped controller', () => build({ scope: () => ({ status: 'm-a' }) })],
+  [
+    'an unscoped controller',
+    () => {
+      return build();
+    },
+  ],
+  [
+    'a scoped controller',
+    () => {
+      return build({
+        scope: () => {
+          return { status: 'm-a' };
+        },
+      });
+    },
+  ],
 ])('%s', (_name, make) => {
   test.each([
     ['a where', { where: { secret: 'x' } }],
@@ -266,9 +295,9 @@ describe('a CRUD controller over a search repository', () => {
       new HiddenFilterNestedRepository(dataSource),
     );
 
-    expect(() =>
-      crudController.assertRequestFilter({ filter: { where: { 'meta.pin': '1111' } } }),
-    ).toThrow('NOT FOUND');
+    expect(() => {
+      return crudController.assertRequestFilter({ filter: { where: { 'meta.pin': '1111' } } });
+    }).toThrow('NOT FOUND');
     expect(dataSource.fakeConnector.searchCalls).toHaveLength(0);
   });
 });

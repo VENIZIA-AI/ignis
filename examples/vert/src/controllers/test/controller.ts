@@ -4,7 +4,12 @@ import { Environment, HTTP } from '@venizia/ignis-helpers';
 import { UuidV7Generator } from '@venizia/ignis-helpers/uuid';
 import { RouteConfigs } from './definitions';
 
-@controller({ path: '/test', when: () => !Environment.is({ name: Environment.PRODUCTION }) })
+@controller({
+  path: '/test',
+  when: () => {
+    return !Environment.is({ name: Environment.PRODUCTION });
+  },
+})
 export class TestController extends BaseRestController {
   constructor() {
     super({ scope: TestController.name });

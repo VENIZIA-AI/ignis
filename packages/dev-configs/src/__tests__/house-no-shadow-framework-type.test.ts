@@ -163,7 +163,9 @@ describe('FrameworkExports', () => {
       '{ not json',
     );
 
-    expect(() => FrameworkExports.of({ directory: join(broken.root, 'src') })).not.toThrow();
+    expect(() => {
+      return FrameworkExports.of({ directory: join(broken.root, 'src') });
+    }).not.toThrow();
     expect(FrameworkExports.of({ directory: join(installed.root, 'src') }).size).toBe(0);
   });
 
@@ -180,7 +182,9 @@ describe('FrameworkExports', () => {
       content: 'module.exports = {};',
     });
 
-    expect(() => FrameworkExports.of({ directory: join(root, 'src') })).not.toThrow();
+    expect(() => {
+      return FrameworkExports.of({ directory: join(root, 'src') });
+    }).not.toThrow();
   });
 
   test('a project that depends on no @venizia package, or whose package is not installed, has no names', () => {
@@ -294,7 +298,9 @@ describe('@venizia/no-shadow-framework-type', () => {
         filename: project.filename,
       },
     );
-    const finding = messages.find((message) => message.ruleId === NAME);
+    const finding = messages.find((message) => {
+      return message.ruleId === NAME;
+    });
 
     expect(finding?.severity).toBe(2);
   });

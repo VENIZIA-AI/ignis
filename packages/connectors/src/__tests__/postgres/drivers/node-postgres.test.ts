@@ -11,9 +11,19 @@ const build = (failOn?: string) => {
 
   return {
     driver,
-    statements: () => pool.clients.flatMap((client) => client.statements),
-    releases: () => pool.clients.flatMap((client) => client.releases),
-    ended: () => pool.ended,
+    statements: () => {
+      return pool.clients.flatMap((client) => {
+        return client.statements;
+      });
+    },
+    releases: () => {
+      return pool.clients.flatMap((client) => {
+        return client.releases;
+      });
+    },
+    ended: () => {
+      return pool.ended;
+    },
   };
 };
 

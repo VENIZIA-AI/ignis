@@ -1,4 +1,4 @@
-import { BaseApplication } from '@/base/applications/base';
+import { BaseApplication } from '@/applications/base';
 import { describe, expect, test } from 'bun:test';
 
 class ProbeApp extends BaseApplication {

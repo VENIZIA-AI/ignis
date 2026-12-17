@@ -193,7 +193,9 @@ describe('KafkaProducerHelper', () => {
         clientId: CLIENT_ID,
       });
 
-      expect(() => helper.close()).not.toThrow();
+      expect(() => {
+        return helper.close();
+      }).not.toThrow();
     });
 
     test('TC-031: close with force=true should be callable', () => {
@@ -202,7 +204,9 @@ describe('KafkaProducerHelper', () => {
         clientId: CLIENT_ID,
       });
 
-      expect(() => helper.close({ isForce: true })).not.toThrow();
+      expect(() => {
+        return helper.close({ isForce: true });
+      }).not.toThrow();
     });
   });
 });
@@ -343,7 +347,9 @@ describe('KafkaConsumerHelper', () => {
         groupId: 'test-group',
       });
 
-      expect(() => helper.close()).not.toThrow();
+      expect(() => {
+        return helper.close();
+      }).not.toThrow();
     });
 
     test('TC-061: close with force=false should be callable', () => {
@@ -353,7 +359,9 @@ describe('KafkaConsumerHelper', () => {
         groupId: 'test-group',
       });
 
-      expect(() => helper.close({ isForce: false })).not.toThrow();
+      expect(() => {
+        return helper.close({ isForce: false });
+      }).not.toThrow();
     });
   });
 });
@@ -451,7 +459,9 @@ describe('KafkaAdminHelper', () => {
         clientId: CLIENT_ID,
       });
 
-      expect(() => helper.close()).not.toThrow();
+      expect(() => {
+        return helper.close();
+      }).not.toThrow();
     });
   });
 });

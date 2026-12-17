@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import { PGlite } from '@electric-sql/pglite';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
@@ -146,7 +146,9 @@ describe('stop() closes the datasources the application configured', () => {
     const client = application.getProbeClient();
 
     Reflect.set(application, 'serverInstance', {
-      stop: () => Promise.reject(getError({ message: 'server was not running' })),
+      stop: () => {
+        return Promise.reject(getError({ message: 'server was not running' }));
+      },
     });
 
     let stopResult: unknown;

@@ -186,7 +186,7 @@ export const users = pgTable('users', {
 **Files:**
 
 - [`packages/core-server/src/components/auth/authenticate/component/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate/component/component.ts) - `AuthenticateComponent`
-- [`packages/kernel/src/base/auth/authenticate/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/types/index.ts) - all option interfaces
-- [`packages/kernel/src/base/auth/authenticate/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/keys.ts) - `AuthenticateBindingKeys`
-- [`packages/kernel/src/base/auth/authenticate/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate/common/constants/index.ts) - `Authentication`, `JOSEStandards`, `JWKSModes`, `JWKSKeyDrivers`, `JWKSKeyFormats`
+- [`packages/kernel/src/auth/authenticate/common/types/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/types/index.ts) - all option interfaces
+- [`packages/kernel/src/auth/authenticate/common/keys.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/keys.ts) - `AuthenticateBindingKeys`
+- [`packages/kernel/src/auth/authenticate/common/constants/index.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate/common/constants/index.ts) - `Authentication`, `JOSEStandards`, `JWKSModes`, `JWKSKeyDrivers`, `JWKSKeyFormats`
 - [`packages/core-server/src/components/auth/models/entities`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - `AuthModelColumns.buildUser`, `AuthModelColumns.buildRole`, `AuthModelColumns.buildPermission`, `AuthModelColumns.buildPolicyDefinition`

@@ -1,4 +1,4 @@
-import { BaseAppErrorMiddleware } from '@/base/middlewares';
+import { BaseAppErrorMiddleware } from '@/middlewares';
 import { getError } from '@venizia/ignis-helpers/core';
 import { Hono } from 'hono';
 import { requestId } from 'hono/request-id';
@@ -13,7 +13,14 @@ const UNIQUE = Object.assign(new Error('duplicate key value violates unique cons
 const answer = async (opts: { thrown: unknown }) => {
   const application = new Hono();
 
-  application.use('*', requestId({ generator: () => 'req-typed' }));
+  application.use(
+    '*',
+    requestId({
+      generator: () => {
+        return 'req-typed';
+      },
+    }),
+  );
   application.get('/x', () => {
     throw opts.thrown;
   });

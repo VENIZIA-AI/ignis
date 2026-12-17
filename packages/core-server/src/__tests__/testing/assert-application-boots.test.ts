@@ -1,11 +1,11 @@
 // Import order guard: see route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
-import { BaseApplication } from '@/base/applications';
-import { ServerBootSteps } from '@/base/applications';
-import type { IApplicationConfigs, IArtifactIndex } from '@/base/applications';
-import { BaseRestController } from '@/base/controllers';
-import { controller, get, inject, model, repository, service } from '@/base/metadata';
+import { BaseApplication } from '@/applications';
+import { ServerBootSteps } from '@/applications';
+import type { IApplicationConfigs, IArtifactIndex } from '@/applications';
+import { BaseRestController } from '@/controllers';
+import { controller, get, inject, model, repository, service } from '@/metadata';
 import { ApplicationBootAssertion } from '@/testing';
 import { z } from '@hono/zod-openapi';
 import {
@@ -44,7 +44,9 @@ const calls = {
 };
 
 beforeEach(() => {
-  for (const key of Object.keys(calls)) {
+  const callKeys = Object.keys(calls);
+
+  for (const key of callKeys) {
     calls[key as keyof typeof calls] = 0;
   }
 });
@@ -238,14 +240,16 @@ class ThrowingComponent extends BaseComponent {
 const recordLogs = (application: BaseApplication): Array<{ level: string; message: string }> => {
   const lines: Array<{ level: string; message: string }> = [];
 
-  const record =
-    (level: string) =>
-    (...args: unknown[]): void => {
+  const record = (level: string) => {
+    return (...args: unknown[]): void => {
       lines.push({ level, message: args.map(String).join(' ') });
     };
+  };
 
   const recorder: ILogger = {
-    for: () => recorder,
+    for: () => {
+      return recorder;
+    },
     log: () => {},
     debug: record('debug'),
     info: record('info'),
@@ -302,11 +306,21 @@ class PlannedApplication extends BaseApplication {
   staticConfigure(): void {}
 
   preConfigure(): void {
-    this.plan.dataSources?.forEach((target) => this.dataSource(target));
-    this.plan.repositories?.forEach((target) => this.repository(target));
-    this.plan.services?.forEach((target) => this.service(target));
-    this.plan.components?.forEach((target) => this.component(target));
-    this.plan.controllers?.forEach((target) => this.controller(target));
+    this.plan.dataSources?.forEach((target) => {
+      return this.dataSource(target);
+    });
+    this.plan.repositories?.forEach((target) => {
+      return this.repository(target);
+    });
+    this.plan.services?.forEach((target) => {
+      return this.service(target);
+    });
+    this.plan.components?.forEach((target) => {
+      return this.component(target);
+    });
+    this.plan.controllers?.forEach((target) => {
+      return this.controller(target);
+    });
   }
 
   postConfigure(): void {}
@@ -415,10 +429,14 @@ describe('ApplicationBootAssertion.assert - the boot path', () => {
 
   test('C3 a factory is accepted, sync or async', async () => {
     const sync = await ApplicationBootAssertion.assert({
-      application: () => new PlannedApplication(FULL),
+      application: () => {
+        return new PlannedApplication(FULL);
+      },
     });
     const asynchronous = await ApplicationBootAssertion.assert({
-      application: async () => new PlannedApplication(FULL),
+      application: async () => {
+        return new PlannedApplication(FULL);
+      },
     });
 
     expect(sync).toBeInstanceOf(PlannedApplication);
@@ -599,9 +617,24 @@ describe('ApplicationBootAssertion.assert - datasources and components', () => {
   });
 
   test.each([
-    ['its class', () => FailingDataSource],
-    ['its class name', () => 'FailingDataSource'],
-    ['its binding key', () => 'datasources.FailingDataSource'],
+    [
+      'its class',
+      () => {
+        return FailingDataSource;
+      },
+    ],
+    [
+      'its class name',
+      () => {
+        return 'FailingDataSource';
+      },
+    ],
+    [
+      'its binding key',
+      () => {
+        return 'datasources.FailingDataSource';
+      },
+    ],
   ])('C8 a datasource kept by %s runs its real configure()', async (_form, target) => {
     let error: unknown;
 
@@ -679,7 +712,9 @@ describe('ApplicationBootAssertion.assert - datasources and components', () => {
 });
 
 describe('ApplicationBootAssertion.assert - a failing component names the way out', () => {
-  const planned = () => new PlannedApplication({ ...FULL, components: [ThrowingComponent] });
+  const planned = () => {
+    return new PlannedApplication({ ...FULL, components: [ThrowingComponent] });
+  };
 
   test('a boot that fails inside a component logs one line naming skipComponents, and rejects with the original error', async () => {
     const application = planned();
@@ -693,7 +728,9 @@ describe('ApplicationBootAssertion.assert - a failing component names the way ou
       error = caught;
     }
 
-    const hints = lines.filter((line) => line.message.includes('skipComponents'));
+    const hints = lines.filter((line) => {
+      return line.message.includes('skipComponents');
+    });
 
     expect(error).toBe(BINDING_FAILURE);
     expect(hints).toHaveLength(1);
@@ -720,7 +757,9 @@ describe('ApplicationBootAssertion.assert - a failing component names the way ou
       error = caught;
     }
 
-    const hints = lines.filter((line) => line.message.includes('skipComponents'));
+    const hints = lines.filter((line) => {
+      return line.message.includes('skipComponents');
+    });
 
     expect(error).toBe(BINDING_FAILURE);
     expect(hints).toHaveLength(1);
@@ -741,7 +780,11 @@ describe('ApplicationBootAssertion.assert - a failing component names the way ou
       // The rejection is expected.
     }
 
-    expect(lines.filter((line) => line.message.includes('skipComponents'))).toHaveLength(0);
+    expect(
+      lines.filter((line) => {
+        return line.message.includes('skipComponents');
+      }),
+    ).toHaveLength(0);
   });
 
   test('a boot that fails outside a component logs no hint', async () => {
@@ -755,7 +798,11 @@ describe('ApplicationBootAssertion.assert - a failing component names the way ou
       // The rejection is expected.
     }
 
-    expect(lines.filter((line) => line.message.includes('skipComponents'))).toHaveLength(0);
+    expect(
+      lines.filter((line) => {
+        return line.message.includes('skipComponents');
+      }),
+    ).toHaveLength(0);
   });
 
   test('a component named in skipComponents is skipped, so the boot passes and nothing is hinted', async () => {
@@ -770,7 +817,11 @@ describe('ApplicationBootAssertion.assert - a failing component names the way ou
     });
 
     expect(booted).toBe(application);
-    expect(lines.filter((line) => line.message.includes('skipComponents'))).toHaveLength(0);
+    expect(
+      lines.filter((line) => {
+        return line.message.includes('skipComponents');
+      }),
+    ).toHaveLength(0);
   });
 });
 

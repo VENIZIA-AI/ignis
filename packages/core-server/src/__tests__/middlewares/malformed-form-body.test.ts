@@ -1,8 +1,8 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
-import type { TRouteContext } from '@/base/controllers';
-import { BaseRestController } from '@/base/controllers';
-import { controller } from '@/base/metadata';
+import { BaseApplication } from '@/applications';
+import type { TRouteContext } from '@/controllers';
+import { BaseRestController } from '@/controllers';
+import { controller } from '@/metadata';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import { RequestTrackerComponent } from '@/components/request-tracker';
 import { z } from '@hono/zod-openapi';
@@ -103,8 +103,8 @@ const boot = async (opts: { environment: string; helper: FakeStorageHelper }) =>
   return server;
 };
 
-const postMalformed = (opts: { server: OpenAPIHono; path: string }) =>
-  opts.server.request(opts.path, {
+const postMalformed = (opts: { server: OpenAPIHono; path: string }) => {
+  return opts.server.request(opts.path, {
     method: 'POST',
     headers: {
       'content-type': 'multipart/form-data; boundary=missing',
@@ -112,6 +112,7 @@ const postMalformed = (opts: { server: OpenAPIHono; path: string }) =>
     },
     body: 'not a multipart body',
   });
+};
 
 describe('a malformed multipart body is a 400 in every environment', () => {
   afterEach(() => {

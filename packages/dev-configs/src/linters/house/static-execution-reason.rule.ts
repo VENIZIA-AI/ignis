@@ -84,14 +84,15 @@ export class StaticExecutionReasonRule {
     const field = ExecutionSupport.list({
       node: AstNode.readField({ node: owner, key: 'body' }),
       key: 'body',
-    }).find(
-      (item) =>
+    }).find((item) => {
+      return (
         name !== undefined &&
         AstNode.getType({ node: item }) === AstNodeTypes.PROPERTY_DEFINITION &&
         AstNode.readField({ node: item, key: 'static' }) === true &&
         AstNode.readField({ node: item, key: 'readonly' }) === true &&
-        ExecutionSupport.keyOf({ node: item, key: 'key' }) === name,
-    );
+        ExecutionSupport.keyOf({ node: item, key: 'key' }) === name
+      );
+    });
 
     return StaticExecutionReasonRule.literalOf({
       node: ExecutionSupport.child({ node: field, key: 'value' }),
@@ -141,56 +142,58 @@ export class StaticExecutionReasonRule {
         blank: 'The reason of a system run is blank: name the work it does.',
       },
     },
-    create: (context) => ({
-      [AstNodeTypes.CALL_EXPRESSION]: (node: Rule.Node) => {
-        const callee = ExecutionSupport.unwrap({
-          node: ExecutionSupport.child({ node, key: 'callee' }),
-        });
+    create: (context) => {
+      return {
+        [AstNodeTypes.CALL_EXPRESSION]: (node: Rule.Node) => {
+          const callee = ExecutionSupport.unwrap({
+            node: ExecutionSupport.child({ node, key: 'callee' }),
+          });
 
-        if (
-          callee?.type !== AstNodeTypes.MEMBER_EXPRESSION ||
-          ExecutionSupport.keyOf({ node: callee, key: 'property' }) !== 'run' ||
-          ExecutionSupport.exportOf({
-            context,
-            node: ExecutionSupport.child({ node: callee, key: 'object' }),
-          }) !== 'Execution'
-        ) {
-          return;
-        }
+          if (
+            callee?.type !== AstNodeTypes.MEMBER_EXPRESSION ||
+            ExecutionSupport.keyOf({ node: callee, key: 'property' }) !== 'run' ||
+            ExecutionSupport.exportOf({
+              context,
+              node: ExecutionSupport.child({ node: callee, key: 'object' }),
+            }) !== 'Execution'
+          ) {
+            return;
+          }
 
-        const object = ExecutionSupport.unwrap({
-          node: ExecutionSupport.list({ node, key: 'arguments' })[0],
-        });
+          const object = ExecutionSupport.unwrap({
+            node: ExecutionSupport.list({ node, key: 'arguments' })[0],
+          });
 
-        if (
-          object?.type !== AstNodeTypes.OBJECT_EXPRESSION ||
-          !ExecutionSupport.isSystemRun({ context, object })
-        ) {
-          return;
-        }
+          if (
+            object?.type !== AstNodeTypes.OBJECT_EXPRESSION ||
+            !ExecutionSupport.isSystemRun({ context, object })
+          ) {
+            return;
+          }
 
-        const { value, isUnknown } = ExecutionSupport.optionOf({ object, name: 'reason' });
+          const { value, isUnknown } = ExecutionSupport.optionOf({ object, name: 'reason' });
 
-        // What a spread supplies or replaces is not written here.
-        if (isUnknown) {
-          context.report({ node, messageId: 'notStatic' });
+          // What a spread supplies or replaces is not written here.
+          if (isUnknown) {
+            context.report({ node, messageId: 'notStatic' });
 
-          return;
-        }
+            return;
+          }
 
-        if (value === undefined) {
-          return;
-        }
+          if (value === undefined) {
+            return;
+          }
 
-        const reason = StaticExecutionReasonRule.reasonOf({ context, node: value });
+          const reason = StaticExecutionReasonRule.reasonOf({ context, node: value });
 
-        if (reason === undefined) {
-          context.report({ node: value, messageId: 'notStatic' });
-        } else if (reason.trim() === '') {
-          context.report({ node: value, messageId: 'blank' });
-        }
-      },
-    }),
+          if (reason === undefined) {
+            context.report({ node: value, messageId: 'notStatic' });
+          } else if (reason.trim() === '') {
+            context.report({ node: value, messageId: 'blank' });
+          }
+        },
+      };
+    },
   };
 
   static build(opts: { severity?: TRuleSeverity } = {}): Linter.RuleEntry {

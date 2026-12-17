@@ -52,7 +52,7 @@ middlewares.
 
 ## Application lifecycle
 
-`BaseApplication` (`src/base/applications/base.ts`) extends `ServerApplication`, which extends the
+`BaseApplication` (`src/applications/base.ts`) extends `ServerApplication`, which extends the
 kernel's `RestApplication` and `AbstractApplication`. It runs twelve ordered phases:
 `staticConfigure`, `preConfigure`, `hydrateSecrets`, `registerDataSources`, `registerComponents`,
 `wireSecretRotatables`, `registerControllers`, `postConfigure`, `verifyBindings` (opt-in through
@@ -83,13 +83,13 @@ were deleted on 2026-09-11: they fed one log line and selected no datasource.
 
 ## Controllers
 
-`BaseRestController` (`packages/kernel/src/base/controllers/rest/`) wraps an `OpenAPIHono` router.
+`BaseRestController` (`packages/kernel/src/controllers/rest/`) wraps an `OpenAPIHono` router.
 Routes can be defined three ways in the same controller: decorator (`@get`, `@post`, `@put`,
 `@patch`, `@del`), imperative (`this.defineRoute({ configs, handler })`), or fluent
 (`this.bindRoute({ configs }).to({ handler })`). `CrudControllerFactory.build()`
-(`packages/kernel/src/base/controllers/factory/`) generates a full CRUD controller from an entity and
+(`packages/kernel/src/controllers/factory/`) generates a full CRUD controller from an entity and
 repository. gRPC controllers (ConnectRPC) are the one controller tier left in core
-(`src/base/controllers/grpc/`) and register through the same `@controller` decorator with
+(`src/controllers/grpc/`) and register through the same `@controller` decorator with
 `transport: 'grpc'`. The application port serves Connect and gRPC-Web. Native gRPC is an optional `node:http2`
 listener (`GrpcComponent` options `native: { use: true, port }`, peer `@connectrpc/connect-node`): it passes each call
 through the application's `fetch` with a `GrpcNativeCallStore` as env, and the RPC route writes the answer on the node
@@ -97,7 +97,7 @@ stream. See [Controller system](/architecture/controller-system.md) and [gRPC na
 
 ## Repository hierarchy
 
-One engine-neutral `AbstractRepository` (`packages/kernel/src/base/repositories/core/`) extends
+One engine-neutral `AbstractRepository` (`packages/kernel/src/repositories/core/`) extends
 `BaseHelper` and resolves the datasource/entity lazily; every verb is abstract. Above it sits one
 shared chain per connector paradigm, not per engine. The SQL chain lives in `src/connectors/relational`:
 `RelationalBaseRepository -> ReadableRelationalRepository -> PersistableRelationalRepository ->

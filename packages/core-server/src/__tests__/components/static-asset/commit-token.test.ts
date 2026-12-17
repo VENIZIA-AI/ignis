@@ -46,9 +46,12 @@ describe('the commit token', () => {
       JSON.stringify({ ...PAYLOAD, object: { key: 'invoices/2026/someone-elses.pdf' } }),
     ).toString('base64url');
 
-    expect(() =>
-      StaticAssetCommitTokenUtility.read({ token: `${forged}.${signature}`, secretKey: SECRET }),
-    ).toThrow();
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({
+        token: `${forged}.${signature}`,
+        secretKey: SECRET,
+      });
+    }).toThrow();
   });
 
   test('another secret cannot mint one', () => {
@@ -57,7 +60,9 @@ describe('the commit token', () => {
       secretKey: 'some-other-secret',
     });
 
-    expect(() => StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET })).toThrow();
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+    }).toThrow();
   });
 
   test('a signature of a different length is refused, not crashed on', () => {
@@ -66,15 +71,15 @@ describe('the commit token', () => {
       secretKey: SECRET,
     }).split('.');
 
-    expect(() =>
-      StaticAssetCommitTokenUtility.read({ token: `${body}.short`, secretKey: SECRET }),
-    ).toThrow(/Invalid commit token/);
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({ token: `${body}.short`, secretKey: SECRET });
+    }).toThrow(/Invalid commit token/);
   });
 
   test('a token with no signature at all is refused', () => {
-    expect(() =>
-      StaticAssetCommitTokenUtility.read({ token: 'no-dot-here', secretKey: SECRET }),
-    ).toThrow(/Invalid commit token/);
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({ token: 'no-dot-here', secretKey: SECRET });
+    }).toThrow(/Invalid commit token/);
   });
 
   test('an expired token is refused, and says so', () => {
@@ -83,9 +88,9 @@ describe('the commit token', () => {
       secretKey: SECRET,
     });
 
-    expect(() => StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET })).toThrow(
-      /expired/i,
-    );
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+    }).toThrow(/expired/i);
   });
 
   /** Expiry is read from the payload, so a clock the caller does not control decides. */
@@ -95,9 +100,13 @@ describe('the commit token', () => {
     expect(
       StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET, now: PAYLOAD.expiresAt - 1 }),
     ).toEqual(PAYLOAD);
-    expect(() =>
-      StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET, now: PAYLOAD.expiresAt + 1 }),
-    ).toThrow(/expired/i);
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({
+        token,
+        secretKey: SECRET,
+        now: PAYLOAD.expiresAt + 1,
+      });
+    }).toThrow(/expired/i);
   });
 });
 
@@ -108,18 +117,18 @@ describe('the commit token needs a secret', () => {
     const forged = `${body}.${unkeyed}`;
 
     for (const secretKey of [undefined, null, '']) {
-      expect(() =>
-        StaticAssetCommitTokenUtility.build({
+      expect(() => {
+        return StaticAssetCommitTokenUtility.build({
           payload: PAYLOAD,
           secretKey: secretKey as unknown as string,
-        }),
-      ).toThrow();
-      expect(() =>
-        StaticAssetCommitTokenUtility.read({
+        });
+      }).toThrow();
+      expect(() => {
+        return StaticAssetCommitTokenUtility.read({
           token: forged,
           secretKey: secretKey as unknown as string,
-        }),
-      ).toThrow();
+        });
+      }).toThrow();
     }
   });
 });
@@ -196,9 +205,13 @@ describe('the commit token keeps its format', () => {
     const oldShape =
       'eyJidWNrZXQiOiJiIiwia2V5Ijoiay8xIiwiZXhwaXJlc0F0Ijo0MTAyNDQ4MDAwMDAwfQ.rDqsHgFcNylg-VS8Mbq_RWkg7eKER5YsqFU8pdJprpg';
 
-    expect(() =>
-      StaticAssetCommitTokenUtility.read({ token: oldShape, secretKey: 'secret-key', now: 0 }),
-    ).toThrow(/Invalid commit token/);
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({
+        token: oldShape,
+        secretKey: 'secret-key',
+        now: 0,
+      });
+    }).toThrow(/Invalid commit token/);
   });
 
   /** The shape before stages: a good signature and the right fields, but no `stage`. A token minted then must not slip through as issued. */
@@ -206,22 +219,28 @@ describe('the commit token keeps its format', () => {
     const beforeStages =
       'eyJidWNrZXQiOnsibmFtZSI6ImIifSwib2JqZWN0Ijp7ImtleSI6ImsvMSJ9LCJleHBpcmVzQXQiOjQxMDI0NDQ4MDAwMDAsIm93bmVyIjoidXNlci03In0.msUXXcemZaj1HNI075ahpTZJa2OT-eBCxrvqiDQDG5M';
 
-    expect(() =>
-      StaticAssetCommitTokenUtility.read({ token: beforeStages, secretKey: 'secret-key', now: 0 }),
-    ).toThrow(/Invalid commit token/);
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({
+        token: beforeStages,
+        secretKey: 'secret-key',
+        now: 0,
+      });
+    }).toThrow(/Invalid commit token/);
   });
 
   test('a signed body that is not a payload at all is refused as invalid', () => {
     const token = signBody('just a string');
 
-    expect(() => StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET })).toThrow(
-      /Invalid commit token/,
-    );
+    expect(() => {
+      return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+    }).toThrow(/Invalid commit token/);
   });
 });
 
 describe('the commit token stages', () => {
-  const read = (token: string) => StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+  const read = (token: string) => {
+    return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+  };
 
   test('an issued token carries no pin, even when the signed body had one', () => {
     const token = signBody({ ...PAYLOAD, pin: PIN });
@@ -263,16 +282,23 @@ describe('the commit token stages', () => {
       { ...PAYLOAD, stage: StaticAssetTokenStages.VALIDATED, pin: '"a"' },
     ],
   ])('a signed body with %s is refused as invalid', (_label, body) => {
-    expect(() => read(signBody(body))).toThrow(/Invalid commit token/);
+    expect(() => {
+      return read(signBody(body));
+    }).toThrow(/Invalid commit token/);
   });
 });
 
 describe('the commit token is read strictly', () => {
-  const read = (token: string) => StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+  const read = (token: string) => {
+    return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+  };
+
   const valid = StaticAssetCommitTokenUtility.build({ payload: PAYLOAD, secretKey: SECRET });
 
   test('a token with a third part is refused, whatever it holds', () => {
-    expect(() => read(`${valid}.anything`)).toThrow(/Invalid commit token/);
+    expect(() => {
+      return read(`${valid}.anything`);
+    }).toThrow(/Invalid commit token/);
   });
 
   test.each([
@@ -283,7 +309,9 @@ describe('the commit token is read strictly', () => {
     ['a metadata value that is not a string', { ...PAYLOAD, metadata: { order: 42 } }],
     ['metadata that is an array', { ...PAYLOAD, metadata: ['x'] }],
   ])('a signed body with %s is refused as invalid', (_label, body) => {
-    expect(() => read(signBody(body))).toThrow(/Invalid commit token/);
+    expect(() => {
+      return read(signBody(body));
+    }).toThrow(/Invalid commit token/);
   });
 
   test('the metadata an issued token carries reads back as signed', () => {

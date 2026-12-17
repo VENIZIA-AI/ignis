@@ -1,10 +1,10 @@
-import { RestApplication } from '@/base/applications/rest';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications/common';
-import { BaseComponent } from '@/base/components';
-import type { IDataSource } from '@/base/datasources';
-import { component, provide, service } from '@/base/metadata';
-import type { IBaseRepository } from '@/base/repositories';
-import type { IService } from '@/base/services';
+import { RestApplication } from '@/applications/rest';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications/common';
+import { BaseComponent } from '@/components';
+import type { IDataSource } from '@/datasources';
+import { component, provide, service } from '@/decorators';
+import type { IBaseRepository } from '@/repositories';
+import type { IService } from '@/services';
 import { BindingNamespaces } from '@/common/bindings';
 import { BindingScopes } from '@/helpers/inversion';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -57,13 +57,17 @@ class RecordingApplication extends RestApplication {
   }
 }
 
-const buildConfigs = (): IApplicationConfigs => ({
-  host: '127.0.0.1',
-  port: 0,
-  path: { base: '/', isStrict: false },
-});
-const buildApplication = () =>
-  new RecordingApplication({ scope: RecordingApplication.name, config: buildConfigs() });
+const buildConfigs = (): IApplicationConfigs => {
+  return {
+    host: '127.0.0.1',
+    port: 0,
+    path: { base: '/', isStrict: false },
+  };
+};
+
+const buildApplication = () => {
+  return new RecordingApplication({ scope: RecordingApplication.name, config: buildConfigs() });
+};
 
 class Cmp extends BaseComponent {
   constructor() {
@@ -114,11 +118,15 @@ describe('RestApplication.registerArtifacts', () => {
 
   test('when: false skips the class; when reads the live application and may be async', async () => {
     @service<RecordingApplication>({
-      when: ({ application }) => application.runMode !== 'migrate',
+      when: ({ application }) => {
+        return application.runMode !== 'migrate';
+      },
     })
     class OnlyOutsideMigrate {}
     @service<RecordingApplication>({
-      when: async ({ application }) => application.runMode === 'migrate',
+      when: async ({ application }) => {
+        return application.runMode === 'migrate';
+      },
     })
     class OnlyInMigrate {}
     const application = buildApplication();
@@ -206,9 +214,9 @@ describe('RestApplication.registerArtifacts', () => {
     await application.registerArtifacts({ controllers: [Second, First] });
 
     expect(
-      application
-        .findByTag({ tag: BindingNamespaces.CONTROLLER })
-        .map((binding) => String(binding.key)),
+      application.findByTag({ tag: BindingNamespaces.CONTROLLER }).map((binding) => {
+        return String(binding.key);
+      }),
     ).toEqual([`${BindingNamespaces.CONTROLLER}.First`, `${BindingNamespaces.CONTROLLER}.Second`]);
   });
 });

@@ -2,7 +2,7 @@
 type: Architecture
 title: gRPC request path
 description: How one RPC travels from either port through Hono and ConnectRPC to a controller method.
-resource: packages/core-server/src/base/controllers/grpc/adapter.ts
+resource: packages/core-server/src/controllers/grpc/adapter.ts
 tags: [architecture, grpc]
 ---
 

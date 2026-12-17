@@ -64,7 +64,9 @@ describe('the port of a Redis helper', () => {
     });
 
     test(`${title}: text that is no number keeps the read's error as the cause`, () => {
-      expect(() => open('abc')).toThrow(
+      expect(() => {
+        return open('abc');
+      }).toThrow(
         expect.objectContaining({
           cause: expect.objectContaining({ message: '[toNumber] "abc" is not a number' }),
         }),
@@ -73,7 +75,9 @@ describe('the port of a Redis helper', () => {
 
     for (const port of ['abc', '6379.5', 6379.5, 0, '0', -1, 65_536, 70_000, Number.NaN]) {
       test(`${title}: ${JSON.stringify(port)} is refused, naming the option`, () => {
-        expect(() => open(port)).toThrow(`${option} must be a whole number from 1 to 65535`);
+        expect(() => {
+          return open(port);
+        }).toThrow(`${option} must be a whole number from 1 to 65535`);
       });
     }
   }

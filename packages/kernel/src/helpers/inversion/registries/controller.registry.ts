@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import type { IAuthRouteConfig } from '@/base/controllers/common/types';
-import { ControllerTransports } from '@/base/controllers/common/constants';
+import type { IAuthRouteConfig } from '@/controllers/common/types';
+import { ControllerTransports } from '@/controllers/common/constants';
 import { MetadataKeys } from '../common/keys';
 import type {
   IGrpcControllerMetadata,

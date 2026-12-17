@@ -41,9 +41,9 @@ describe('Container.get({ target })', () => {
   });
 
   test('an unregistered class throws what @inject({ target }) throws', () => {
-    expect(() => containerWithMail().get({ target: OrphanMailService })).toThrow(
-      /names 'OrphanMailService', which is not registered as an artifact/,
-    );
+    expect(() => {
+      return containerWithMail().get({ target: OrphanMailService });
+    }).toThrow(/names 'OrphanMailService', which is not registered as an artifact/);
   });
 
   test('isOptional answers undefined for an unregistered class', () => {
@@ -65,9 +65,9 @@ describe('Container.get({ target })', () => {
     });
 
     expect(registered).toBeInstanceOf(MailService);
-    expect(() => container.get({ target: LibraryMailService })).toThrow(
-      /bound to a different class named 'MailService'/,
-    );
+    expect(() => {
+      return container.get({ target: LibraryMailService });
+    }).toThrow(/bound to a different class named 'MailService'/);
   });
 
   test('a key and a target together do not compile', () => {

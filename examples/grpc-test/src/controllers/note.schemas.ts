@@ -30,6 +30,10 @@ export class NoteSchemas {
   }
 
   static describe(opts: { error: z.ZodError }) {
-    return opts.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`).join('; ');
+    return opts.error.issues
+      .map((issue) => {
+        return `${issue.path.join('.')}: ${issue.message}`;
+      })
+      .join('; ');
   }
 }

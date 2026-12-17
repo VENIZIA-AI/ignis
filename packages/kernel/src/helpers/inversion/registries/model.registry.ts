@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 
-import type { AbstractEntity } from '@/base/models';
+import type { AbstractEntity } from '@/models';
 import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { AuthorizeModelFormats, type TAuthorizeModelFormat } from '../common/constants';
@@ -18,7 +18,9 @@ import { ModelName } from './model-name';
 /** A decorator types its target as any function; a model is a class, which every function but an arrow function is. */
 const isModelClass = <Model extends AbstractEntity>(
   target: TDecoratorModelTarget<Model>,
-): target is TModelClass<Model> => typeof target === 'function' && target.prototype !== undefined;
+): target is TModelClass<Model> => {
+  return typeof target === 'function' && target.prototype !== undefined;
+};
 
 /** The authorize settings of the registered models: which model declares which principal. */
 export class ModelAuthorization {
@@ -36,7 +38,9 @@ export class ModelAuthorization {
   principals(opts: { format: TAuthorizeModelFormat }) {
     const principals: Array<{ name: string; principal: string }> = [];
 
-    for (const [name, entry] of this.models.list()) {
+    const registeredModels = this.models.list();
+
+    for (const [name, entry] of registeredModels) {
       const principal = entry.metadata.settings?.authorize?.principal;
 
       if (principal) {
@@ -46,7 +50,9 @@ export class ModelAuthorization {
 
     switch (opts.format) {
       case AuthorizeModelFormats.ARRAY: {
-        return principals.map((item) => item.principal);
+        return principals.map((item) => {
+          return item.principal;
+        });
       }
       case AuthorizeModelFormats.RECORD: {
         const record: Record<string, string> = {};
@@ -86,7 +92,9 @@ export class ModelAuthorization {
       entry: IModelRegistryEntry;
     }> = [];
 
-    for (const [name, entry] of this.models.list()) {
+    const registeredModels = this.models.list();
+
+    for (const [name, entry] of registeredModels) {
       const authorize = entry.metadata.settings?.authorize;
 
       if (authorize) {

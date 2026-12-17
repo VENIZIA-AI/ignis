@@ -1,7 +1,7 @@
 import type { Interceptor } from '@connectrpc/connect';
-import type { IConnectRpcModule, IGrpcLimits } from '@/base/controllers/grpc/common/types';
-import type { IGrpcNativeOptions } from '@/base/controllers/grpc/native/common/types';
-import type { GrpcListenerHelper } from '@/base/controllers/grpc/native/listener.helper';
+import type { IConnectRpcModule, IGrpcLimits } from '@/controllers/grpc/common/types';
+import type { IGrpcNativeOptions } from '@/controllers/grpc/native/common/types';
+import type { GrpcListenerHelper } from '@/controllers/grpc/native/listener.helper';
 import { BindingKeys } from '@venizia/ignis-inversion';
 import type { TToggle } from '@venizia/ignis-helpers/core';
 

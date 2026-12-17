@@ -1,7 +1,7 @@
-import { AbstractDataSource } from '@/base/datasources';
-import { repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
-import { RepositoryTypes } from '@/base/repositories';
+import { AbstractDataSource } from '@/datasources';
+import { repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
+import { RepositoryTypes } from '@/repositories';
 import { BindingNamespaces } from '@/common/bindings';
 import {
   ArtifactTypes,

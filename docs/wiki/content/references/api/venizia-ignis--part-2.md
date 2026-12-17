@@ -224,7 +224,7 @@ export declare class ExecutionRunner extends BaseHelper implements IExecutionRun
 }
 ```
 
-Source: `packages/core-server/src/base/execution/runner.ts`
+Source: `packages/core-server/src/execution/runner.ts`
 
 ## `GrpcHeaderUtility`
 
@@ -253,7 +253,7 @@ export declare class GrpcHeaderUtility {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/header.utility.ts`
+Source: `packages/core-server/src/controllers/grpc/native/header.utility.ts`
 
 ## `GrpcListenerHelper`
 
@@ -295,7 +295,7 @@ export declare class GrpcListenerHelper extends BaseHelper {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/listener.helper.ts`
+Source: `packages/core-server/src/controllers/grpc/native/listener.helper.ts`
 
 ## `GrpcNativeCallStore`
 
@@ -322,7 +322,7 @@ export declare class GrpcNativeCallStore {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/call.store.ts`
+Source: `packages/core-server/src/controllers/grpc/native/call.store.ts`
 
 ## `GrpcNativeWriter`
 
@@ -359,7 +359,7 @@ export declare class GrpcNativeWriter {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/native.writer.ts`
+Source: `packages/core-server/src/controllers/grpc/native/native.writer.ts`
 
 ## `GrpcRequestAdapter`
 
@@ -445,7 +445,7 @@ interface IAdapterOptions<RouteEnv extends Env, RouteSchema extends Schema, Base
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/adapter.ts`
+Source: `packages/core-server/src/controllers/grpc/adapter.ts`
 
 ## `GrpcStatusUtility`
 
@@ -465,7 +465,7 @@ export declare class GrpcStatusUtility {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/status.utility.ts`
+Source: `packages/core-server/src/controllers/grpc/native/status.utility.ts`
 
 ## `GrpcTimeoutGuard`
 
@@ -497,7 +497,7 @@ export declare class GrpcTimeoutGuard {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/timeout.guard.ts`
+Source: `packages/core-server/src/controllers/grpc/timeout.guard.ts`
 
 ## `HealthCheckBindingKeys`
 
@@ -781,7 +781,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`
 
 ## `ICasbinPolicyFilter`
 
@@ -852,7 +852,7 @@ export interface IConnectAdapterResult<RouteEnv extends Env = Env> {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IConnectNodeModule`
 
@@ -868,7 +868,7 @@ export interface IConnectNodeModule {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
 
 ## `IGetProviderParams`
 
@@ -899,7 +899,7 @@ export interface IGrpcBindRouteOptions<RouteEnv extends Env = Env> {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IGrpcController`
 
@@ -926,7 +926,7 @@ export interface IGrpcController<RouteEnv extends Env = Env, RouteSchema extends
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IGrpcControllerOptions`
 
@@ -943,7 +943,7 @@ export interface IGrpcControllerOptions {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IGrpcDefineRouteOptions`
 
@@ -957,7 +957,7 @@ export interface IGrpcDefineRouteOptions {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IGrpcListenerOptions`
 
@@ -979,7 +979,7 @@ export interface IGrpcListenerOptions {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/listener.helper.ts`
+Source: `packages/core-server/src/controllers/grpc/native/listener.helper.ts`
 
 ## `IGrpcNativeAdapterOptions`
 
@@ -994,7 +994,7 @@ export interface IGrpcNativeAdapterOptions {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IGrpcNativeAnswer`
 
@@ -1013,7 +1013,7 @@ export interface IGrpcNativeAnswer {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
 
 ## `IGrpcNativeCall`
 
@@ -1028,7 +1028,7 @@ export interface IGrpcNativeCall {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/native/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/native/common/types.ts`
 
 ## `IHealthCheckOptions`
 
@@ -1118,7 +1118,7 @@ export interface IRpcRegistration<RouteEnv extends Env = Env> {
 }
 ```
 
-Source: `packages/core-server/src/base/controllers/grpc/common/types.ts`
+Source: `packages/core-server/src/controllers/grpc/common/types.ts`
 
 ## `IRuntimeSnapshot`
 
@@ -1136,7 +1136,7 @@ export interface IRuntimeSnapshot {
 }
 ```
 
-Source: `packages/core-server/src/base/applications/server.ts`
+Source: `packages/core-server/src/applications/server.ts`
 
 ## `IScopedCasbinEntities`
 
@@ -1203,4 +1203,4 @@ export interface IServerApplication<AppEnv extends Env = Env, AppSchema extends 
 }
 ```
 
-Source: `packages/core-server/src/base/applications/common/types.ts`
+Source: `packages/core-server/src/applications/common/types.ts`

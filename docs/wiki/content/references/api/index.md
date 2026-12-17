@@ -12,7 +12,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/dev-configs`](/references/api/venizia-dev-configs) | 0 | 0 |
 | [`@venizia/dev-configs/checks`](/references/api/venizia-dev-configs-checks) | 43 | 43 |
 | [`@venizia/dev-configs/compilers`](/references/api/venizia-dev-configs-compilers) | 1 | 1 |
-| [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 45 | 45 |
+| [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters) | 47 | 47 |
 | [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint) | 30 | 30 |
 | [`@venizia/dev-configs/testing`](/references/api/venizia-dev-configs-testing) | 5 | 5 |
 | [`@venizia/ignis`](/references/api/venizia-ignis) | 122 | 122 |
@@ -59,9 +59,13 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-helpers/uuid`](/references/api/venizia-ignis-helpers-uuid) | 0 | 0 |
 | [`@venizia/ignis-helpers/winston`](/references/api/venizia-ignis-helpers-winston) | 9 | 9 |
 | [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion) | 72 | 72 |
-| [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel) | 372 | 372 |
+| [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel) | 369 | 369 |
+| [`@venizia/ignis-kernel/application`](/references/api/venizia-ignis-kernel-application) | 2 | 2 |
+| [`@venizia/ignis-kernel/component`](/references/api/venizia-ignis-kernel-component) | 1 | 1 |
 | [`@venizia/ignis-kernel/metadata`](/references/api/venizia-ignis-kernel-metadata) | 28 | 28 |
+| [`@venizia/ignis-kernel/provider`](/references/api/venizia-ignis-kernel-provider) | 1 | 1 |
 | [`@venizia/ignis-kernel/repository`](/references/api/venizia-ignis-kernel-repository) | 36 | 36 |
+| [`@venizia/ignis-kernel/service`](/references/api/venizia-ignis-kernel-service) | 2 | 2 |
 | [`@venizia/ignis-kernel/statuses`](/references/api/venizia-ignis-kernel-statuses) | 2 | 2 |
 | [`@venizia/ignis-worker`](/references/api/venizia-ignis-worker) | 18 | 18 |
 | [`@venizia/ignis/grpc`](/references/api/venizia-ignis-grpc) | 6 | 6 |

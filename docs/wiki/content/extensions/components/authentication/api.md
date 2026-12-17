@@ -12,9 +12,9 @@ Every option, binding key, class, and method the Authentication component expose
 
 - [`packages/core-server/src/components/auth/authenticate/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/authenticate) - component, services, strategies, controllers
 - [`packages/core-server/src/components/auth/models/entities/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/auth/models/entities) - entity column helpers
-- [`packages/kernel/src/base/auth/authenticate/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/authenticate) - constants, binding keys, option types, the provider and the strategy registry
-- [`packages/kernel/src/base/auth/models/requests/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/models/requests) - request schemas
-- [`packages/kernel/src/base/auth/base/abstract-auth-registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/base/auth/base/abstract-auth-registry.ts) - `AbstractAuthRegistry`
+- [`packages/kernel/src/auth/authenticate/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/authenticate) - constants, binding keys, option types, the provider and the strategy registry
+- [`packages/kernel/src/auth/models/requests/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/models/requests) - request schemas
+- [`packages/kernel/src/auth/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/kernel/src/auth/registry.ts) - `AbstractAuthRegistry`
 
 ## Find what you need
 
@@ -689,7 +689,7 @@ Both are generic. `extraVariants` declares app-owned edge kinds that live in the
 The contract lives in the kernel; the server-side wiring lives in `core-server`. Each package re-exports the other's half, so `@venizia/ignis` still resolves every name below.
 
 ```
-packages/kernel/src/base/auth/
+packages/kernel/src/auth/
 ├── authenticate/
 │   ├── common/
 │   │   ├── codecs.ts             # AuthenticationFieldCodecs (ROLES_CODEC, build() factory)
@@ -703,11 +703,10 @@ packages/kernel/src/base/auth/
 │   │   └── authentication.provider.ts   # AuthenticationProvider
 │   └── strategies/
 │       └── strategy-registry.ts         # AuthenticationStrategyRegistry
-├── base/
-│   └── abstract-auth-registry.ts        # AbstractAuthRegistry (shared by authenticate + authorize)
 ├── context-variables.ts                 # Hono ContextVariableMap augmentation
-└── models/
-    └── requests/                        # SignInRequestSchema, SignUpRequestSchema, ChangePasswordRequestSchema
+├── models/
+│   └── requests/                        # SignInRequestSchema, SignUpRequestSchema, ChangePasswordRequestSchema
+└── registry.ts                          # AbstractAuthRegistry (shared by authenticate + authorize)
 
 packages/core-server/src/components/auth/
 ├── authenticate/

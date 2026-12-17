@@ -43,20 +43,28 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
   });
   const schema = {
     part,
-    partRelations: relations(part, ({ one }: any) => ({
-      item: one(item, { fields: [part.up], references: [item.id] }),
-    })),
+    partRelations: relations(part, ({ one }: any) => {
+      return {
+        item: one(item, { fields: [part.up], references: [item.id] }),
+      };
+    }),
     shop,
     item,
     label,
-    shopRelations: relations(shop, ({ many }: any) => ({ items: many(item), labels: many(label) })),
-    itemRelations: relations(item, ({ one, many }: any) => ({
-      shop: one(shop, { fields: [item.up], references: [shop.id] }),
-      parts: many(part),
-    })),
-    labelRelations: relations(label, ({ one }: any) => ({
-      shop: one(shop, { fields: [label.up], references: [shop.id] }),
-    })),
+    shopRelations: relations(shop, ({ many }: any) => {
+      return { items: many(item), labels: many(label) };
+    }),
+    itemRelations: relations(item, ({ one, many }: any) => {
+      return {
+        shop: one(shop, { fields: [item.up], references: [shop.id] }),
+        parts: many(part),
+      };
+    }),
+    labelRelations: relations(label, ({ one }: any) => {
+      return {
+        shop: one(shop, { fields: [label.up], references: [shop.id] }),
+      };
+    }),
   };
   const setup = `create table shop (id integer primary key, name text); create table item (id integer primary key, up integer, name text, rank integer); create table label (id integer primary key, up integer, name text);
     insert into shop values (1, 's1'), (2, 's2');
@@ -74,9 +82,14 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
     afterAll(async () => {
       await opened.close();
     });
-    const read = (opts: { tableKey: string; config: TConfig }) =>
-      selectOf({ context, db: opened.db, ...opts });
-    const textOf = (opts: { tableKey: string; config: TConfig }): string => read(opts).toSQL().sql;
+
+    const read = (opts: { tableKey: string; config: TConfig }) => {
+      return selectOf({ context, db: opened.db, ...opts });
+    };
+
+    const textOf = (opts: { tableKey: string; config: TConfig }): string => {
+      return read(opts).toSQL().sql;
+    };
 
     test('values stay apart: same column names, two sibling relations, one relation twice', async () => {
       const named = { columns: { name: true }, orderBy: [asc(item.id)], limit: 1 };
@@ -134,10 +147,14 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
         const odd = {
           shop,
           item,
-          shopRelations: relations(shop, ({ many }: any) => ({ items: many(item) })),
-          itemRelations: relations(item, ({ one }: any) => ({
-            shop: one(shop, { fields: [...fields], references: [...references] }),
-          })),
+          shopRelations: relations(shop, ({ many }: any) => {
+            return { items: many(item) };
+          }),
+          itemRelations: relations(item, ({ one }: any) => {
+            return {
+              shop: one(shop, { fields: [...fields], references: [...references] }),
+            };
+          }),
         };
         const other = await context.open({ schema: odd, setup: 'select 1;' });
 
@@ -145,9 +162,14 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
           ['item', 'shop'],
           ['shop', 'items'],
         ]) {
-          expect(() =>
-            selectOf({ context, db: other.db, tableKey, config: { with: { [name]: true } } }),
-          ).toThrow('key lists');
+          expect(() => {
+            return selectOf({
+              context,
+              db: other.db,
+              tableKey,
+              config: { with: { [name]: true } },
+            });
+          }).toThrow('key lists');
         }
 
         await other.close();
@@ -163,9 +185,11 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
       });
       const odd = {
         shop,
-        shopRelations: relations(shop, ({ one }: any) => ({
-          stray: one(outsider, { fields: [shop.id], references: [outsider.up] }),
-        })),
+        shopRelations: relations(shop, ({ one }: any) => {
+          return {
+            stray: one(outsider, { fields: [shop.id], references: [outsider.up] }),
+          };
+        }),
       };
       const other = await context.open({
         schema: odd,
@@ -204,23 +228,32 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
     test('the name check keeps its answer for a schema object', () => {
       const fullSchema = { ...opened.db._.fullSchema };
       const connector = { _: { ...opened.db._, fullSchema } };
-      const build = () =>
-        IncludeStatement.build({ engine, connector, tableKey: 'shop', config: {} });
+
+      const build = () => {
+        return IncludeStatement.build({ engine, connector, tableKey: 'shop', config: {} });
+      };
+
       build();
       fullSchema.late = tableOf('__ignis_late', { id: integer('id') });
       expect(build).not.toThrow();
       const clash = { _: { ...opened.db._, fullSchema: { ...fullSchema } } };
 
       for (const _ of [1, 2]) {
-        expect(() =>
-          IncludeStatement.build({ engine, connector: clash, tableKey: 'shop', config: {} }),
-        ).toThrow('reserved prefix');
+        expect(() => {
+          return IncludeStatement.build({ engine, connector: clash, tableKey: 'shop', config: {} });
+        }).toThrow('reserved prefix');
       }
     });
 
     if (isPg) {
       test("the app's JSON parser does not read a relation", async () => {
-        const other = await context.open({ schema, setup, parseJson: () => 'mangled' });
+        const other = await context.open({
+          schema,
+          setup,
+          parseJson: () => {
+            return 'mangled';
+          },
+        });
         const config = { orderBy: [asc(shop.id)], limit: 1, with: { labels: true } };
         const result6 = await selectOf({ context, db: other.db, tableKey: 'shop', config });
         expectExact({
@@ -238,10 +271,13 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
           config: { columns: {}, with: { labels: { columns: { name: true } } } },
         });
         const [labels] = built.fields;
-        const decode =
-          ({ value }: { value: string }) =>
-          () =>
-            labels.decoder.mapFromDriverValue(JSON.stringify([[value]]));
+
+        const decode = ({ value }: { value: string }) => {
+          return () => {
+            return labels.decoder.mapFromDriverValue(JSON.stringify([[value]]));
+          };
+        };
+
         expect(decode({ value: 'qabc' })).toThrow('[IncludeStatement]');
         expect(decode({ value: '' })).toThrow('[IncludeStatement]');
         expect(decode({ value: 'rfoo' })).toThrow('[IncludeStatement]');
@@ -250,14 +286,24 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
       });
     }
 
-    const ordered = ({ table, order }: { table: any; order: string[] }) =>
-      dialect.toOrderBy({ tableName: 'any', schema: table, order });
-    const ids = ({ rows }: { rows: any[] }) => rows.map((row) => row.id);
-    const items = (config: TConfig) => ({
-      columns: { id: true },
-      where: eq(shop.id, 1),
-      with: { items: { columns: { id: true }, ...config } },
-    });
+    const ordered = ({ table, order }: { table: any; order: string[] }) => {
+      return dialect.toOrderBy({ tableName: 'any', schema: table, order });
+    };
+
+    const ids = ({ rows }: { rows: any[] }) => {
+      return rows.map((row) => {
+        return row.id;
+      });
+    };
+
+    const items = (config: TConfig) => {
+      return {
+        columns: { id: true },
+        where: eq(shop.id, 1),
+        with: { items: { columns: { id: true }, ...config } },
+      };
+    };
+
     const outer = /"__ignis_o\d+_\d+"/;
 
     for (const order of [
@@ -305,14 +351,18 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
             orderBy: ordered({ table: item, order: ['name ASC'] }),
           }),
         });
-        const decoder: any = built.fields.find(({ property }) => property === 'items')?.decoder;
+        const decoder: any = built.fields.find(({ property }) => {
+          return property === 'items';
+        })?.decoder;
         const arrived = JSON.stringify([
           [3, 14],
           [1, 13],
           [2, 11],
         ]);
         expect(decoder.mapFromDriverValue(arrived)).toEqual([{ id: 13 }, { id: 11 }, { id: 14 }]);
-        expect(() => decoder.mapFromDriverValue(JSON.stringify([14]))).toThrow('with its number');
+        expect(() => {
+          return decoder.mapFromDriverValue(JSON.stringify([14]));
+        }).toThrow('with its number');
       });
 
       test('ascending, descending, nulls and NOCASE two levels down, by hand', async () => {
@@ -361,11 +411,23 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
     });
 
     const unrecorded: Array<[string, () => unknown[]]> = [
-      ['raw SQL', () => [sql`${item.rank} desc`, sql`${item.id} asc`]],
-      ["the app's own asc()", () => [asc(item.id)]],
+      [
+        'raw SQL',
+        () => {
+          return [sql`${item.rank} desc`, sql`${item.id} asc`];
+        },
+      ],
+      [
+        "the app's own asc()",
+        () => {
+          return [asc(item.id)];
+        },
+      ],
       [
         'a mixed list',
-        () => [...ordered({ table: item, order: ['rank DESC'] }), sql`${item.name}`],
+        () => {
+          return [...ordered({ table: item, order: ['rank DESC'] }), sql`${item.name}`];
+        },
       ],
     ];
 
@@ -382,7 +444,9 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
     test('a recorded column of another table object, of an alias or of another table adds no outer order', () => {
       const twin = tableOf('item', { id: integer('id').primaryKey(), rank: integer('rank') });
 
-      for (const table of [twin, core.alias(item, 'other'), label]) {
+      const otherTables = [twin, core.alias(item, 'other'), label];
+
+      for (const table of otherTables) {
         expect(
           textOf({ tableKey: 'item', config: { orderBy: ordered({ table, order: ['id ASC'] }) } }),
         ).not.toMatch(outer);

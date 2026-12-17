@@ -166,20 +166,32 @@ class RouteContextFile {
     this.fixDeclarations();
     let output = source;
 
-    for (const edit of [...this.edits.values()].sort((a, b) => b.start - a.start)) {
+    const sortedEdits = [...this.edits.values()].sort((a, b) => {
+      return b.start - a.start;
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
     // An edit before a position moves it by what the edit adds or takes away.
-    const moved = (position: number) =>
-      [...this.edits.values()]
-        .filter((edit) => edit.end <= position)
-        .reduce((total, edit) => total + edit.text.length - (edit.end - edit.start), position);
-    const dropped = this.droppedAt.map(({ call, method }) => ({
-      source: call,
-      output: moved(call),
-      method: { start: moved(method.getStart(this.file)), end: moved(method.getEnd()) },
-    }));
+    const moved = (position: number) => {
+      return [...this.edits.values()]
+        .filter((edit) => {
+          return edit.end <= position;
+        })
+        .reduce((total, edit) => {
+          return total + edit.text.length - (edit.end - edit.start);
+        }, position);
+    };
+
+    const dropped = this.droppedAt.map(({ call, method }) => {
+      return {
+        source: call,
+        output: moved(call),
+        method: { start: moved(method.getStart(this.file)), end: moved(method.getEnd()) },
+      };
+    });
 
     return { output, changed: output !== source, rewritten, dropped };
   }
@@ -197,27 +209,13 @@ class RouteContextFile {
 
     for (const statement of this.file.statements) {
       if (ts.isVariableStatement(statement)) {
-        for (const declaration of statement.declarationList.declarations) {
-          const name = declaration.name.getText(this.file);
-          this.topLevel.add(name);
-
-          if (this.isWideDeclaration(declaration)) {
-            this.wide.add(name);
-          }
-
-          this.readWideMembers({ owner: name, value: declaration.initializer });
-        }
+        this.readVariables(statement);
       }
 
       if (ts.isClassDeclaration(statement) && statement.name) {
         const owner = statement.name.text;
         this.topLevel.add(owner);
-
-        for (const member of statement.members) {
-          if (ts.isPropertyDeclaration(member) && this.isWideDeclaration(member)) {
-            this.wide.add(`${owner}.${member.name.getText(this.file)}`);
-          }
-        }
+        this.readClassMembers({ owner, members: statement.members });
       }
 
       if (!ts.isImportDeclaration(statement)) {
@@ -241,9 +239,9 @@ class RouteContextFile {
         continue;
       }
 
-      const isFramework = PACKAGES.some(
-        (name) => specifier === name || specifier.startsWith(`${name}/`),
-      );
+      const isFramework = PACKAGES.some((name) => {
+        return specifier === name || specifier.startsWith(`${name}/`);
+      });
 
       for (const element of bindings.elements) {
         this.topLevel.add(element.name.text);
@@ -252,6 +250,33 @@ class RouteContextFile {
         if (isFramework && [CONTEXT, HANDLER, TYPED, RESPONSE].includes(imported)) {
           this.locals.set(element.name.text, imported);
         }
+      }
+    }
+  }
+
+  /** The names a variable statement declares at the top level, and which of them are wide. */
+  private readVariables(statement: TypeScript.VariableStatement) {
+    for (const declaration of statement.declarationList.declarations) {
+      const name = declaration.name.getText(this.file);
+      this.topLevel.add(name);
+
+      if (this.isWideDeclaration(declaration)) {
+        this.wide.add(name);
+      }
+
+      this.readWideMembers({ owner: name, value: declaration.initializer });
+    }
+  }
+
+  private readClassMembers(opts: {
+    owner: string;
+    members: TypeScript.NodeArray<TypeScript.ClassElement>;
+  }) {
+    const { typescript: ts } = this.options;
+
+    for (const member of opts.members) {
+      if (ts.isPropertyDeclaration(member) && this.isWideDeclaration(member)) {
+        this.wide.add(`${opts.owner}.${member.name.getText(this.file)}`);
       }
     }
   }
@@ -333,7 +358,9 @@ class RouteContextFile {
       return undefined;
     }
 
-    const property = options.properties.find((item) => item.name?.getText(this.file) === 'configs');
+    const property = options.properties.find((item) => {
+      return item.name?.getText(this.file) === 'configs';
+    });
 
     if (!property || !ts.isPropertyAssignment(property)) {
       return undefined;
@@ -362,7 +389,9 @@ class RouteContextFile {
       return undefined;
     }
 
-    const firstQuoted = keys.findIndex((key) => !RouteContextFile.IDENTIFIER.test(key));
+    const firstQuoted = keys.findIndex((key) => {
+      return !RouteContextFile.IDENTIFIER.test(key);
+    });
     const dotted = firstQuoted === -1 ? keys : keys.slice(0, firstQuoted);
     const query = `typeof ${[current.text, ...dotted].join('.')}`;
 
@@ -370,9 +399,9 @@ class RouteContextFile {
       return query;
     }
 
-    const indexed = keys
-      .slice(firstQuoted)
-      .map((key) => `['${key.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}']`);
+    const indexed = keys.slice(firstQuoted).map((key) => {
+      return `['${key.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}']`;
+    });
 
     return `(${query})${indexed.join('')}`;
   }
@@ -396,8 +425,9 @@ class RouteContextFile {
       });
       const isPrivate =
         ts.isPrivateIdentifier(member.name) ||
-        member.modifiers?.some((modifier) => modifier.kind === ts.SyntaxKind.PrivateKeyword) ===
-          true;
+        member.modifiers?.some((modifier) => {
+          return modifier.kind === ts.SyntaxKind.PrivateKeyword;
+        }) === true;
 
       // Only a private method is known to be reached from this class alone.
       if (decorated.length === 0 && !isPrivate) {
@@ -407,7 +437,12 @@ class RouteContextFile {
       const routes = [...decorated, ...(forwarded.get(member.name.getText(this.file)) ?? [])];
       const [config] = routes;
 
-      if (config !== undefined && routes.every((route) => route === config)) {
+      if (
+        config !== undefined &&
+        routes.every((route) => {
+          return route === config;
+        })
+      ) {
         this.typeMethod({ method: member, config });
       }
     }
@@ -480,7 +515,9 @@ class RouteContextFile {
       return undefined;
     }
 
-    const handler = options.properties.find((item) => item.name?.getText(this.file) === 'handler');
+    const handler = options.properties.find((item) => {
+      return item.name?.getText(this.file) === 'handler';
+    });
 
     if (!handler || !ts.isPropertyAssignment(handler) || !ts.isArrowFunction(handler.initializer)) {
       return undefined;
@@ -515,13 +552,14 @@ class RouteContextFile {
         return argument.getText(this.file) === context;
       }
 
-      return argument.properties.some(
-        (item) =>
+      return argument.properties.some((item) => {
+        return (
           item.name?.getText(this.file) === 'context' &&
           (ts.isShorthandPropertyAssignment(item)
             ? context === 'context'
-            : ts.isPropertyAssignment(item) && item.initializer.getText(this.file) === context),
-      );
+            : ts.isPropertyAssignment(item) && item.initializer.getText(this.file) === context)
+        );
+      });
     });
 
     return passes
@@ -545,7 +583,9 @@ class RouteContextFile {
       let path = parameter.name.getText(this.file);
 
       if (type && ts.isTypeLiteralNode(type)) {
-        const member = type.members.find((item) => item.name?.getText(this.file) === 'context');
+        const member = type.members.find((item) => {
+          return item.name?.getText(this.file) === 'context';
+        });
         type = member && ts.isPropertySignature(member) ? member.type : undefined;
         path = ts.isIdentifier(parameter.name) ? `${path}.context` : 'context';
       }
@@ -618,7 +658,9 @@ class RouteContextFile {
         let path = parameter.name.getText(this.file);
 
         if (type && ts.isTypeLiteralNode(type)) {
-          const member = type.members.find((item) => item.name?.getText(this.file) === 'context');
+          const member = type.members.find((item) => {
+            return item.name?.getText(this.file) === 'context';
+          });
           type = member && ts.isPropertySignature(member) ? member.type : undefined;
           path = ts.isIdentifier(parameter.name) ? `${path}.context` : 'context';
         }
@@ -646,7 +688,9 @@ class RouteContextFile {
       }
     }
 
-    ts.forEachChild(node, (child) => this.keepBodyChecks(child));
+    ts.forEachChild(node, (child) => {
+      return this.keepBodyChecks(child);
+    });
   }
 
   /** The body argument a `TRouteContext<Env, Body>` or `TRouteHandler<Body, Env>` names, unless it says nothing. */
@@ -768,22 +812,29 @@ class RouteContextFile {
       }
     }
 
-    ts.forEachChild(node, (child) => this.dropRemovedArguments(child));
+    ts.forEachChild(node, (child) => {
+      return this.dropRemovedArguments(child);
+    });
   }
 
   /** The local name of a framework type, or its own name when the file does not import it yet. */
   private localName(type: string): string {
-    return [...this.locals].find(([, imported]) => imported === type)?.[0] ?? type;
+    return (
+      [...this.locals].find(([, imported]) => {
+        return imported === type;
+      })?.[0] ?? type
+    );
   }
 
   /** Whether an edit takes this node away: one that writes the name back (`TRouteContext<Env>`) does not. */
   private isRemoved(node: TypeScript.Node, name: string): boolean {
-    return [...this.edits.values()].some(
-      (edit) =>
+    return [...this.edits.values()].some((edit) => {
+      return (
         edit.start <= node.getStart(this.file) &&
         edit.end >= node.getEnd() &&
-        !edit.text.split(/[^\w$]+/).includes(name),
-    );
+        !edit.text.split(/[^\w$]+/).includes(name)
+      );
+    });
   }
 
   /** Whether the edits take away every read of a name that was read: it is unused now, and was not before. */
@@ -793,7 +844,11 @@ class RouteContextFile {
     let removed = 0;
 
     // An edit that writes the name keeps it read.
-    if ([...this.edits.values()].some((edit) => edit.text.split(/[^\w$]+/).includes(name))) {
+    if (
+      [...this.edits.values()].some((edit) => {
+        return edit.text.split(/[^\w$]+/).includes(name);
+      })
+    ) {
       return false;
     }
 
@@ -852,9 +907,9 @@ class RouteContextFile {
         // Its own text and its JSDoc: a comment above that belongs to the file or to a section stays.
         const start = statement.getStart(this.file, true);
         const end = this.pastLineBreak(statement.getEnd());
-        const isExported = statement.modifiers?.some(
-          (modifier) => modifier.kind === ts.SyntaxKind.ExportKeyword,
-        );
+        const isExported = statement.modifiers?.some((modifier) => {
+          return modifier.kind === ts.SyntaxKind.ExportKeyword;
+        });
 
         const isDropped = this.edits.has(`${start}:${end}`);
 
@@ -871,7 +926,9 @@ class RouteContextFile {
   /** The position after the line break at `position`, or `position` when none is there. */
   private pastLineBreak(position: number): number {
     const { source } = this.options;
-    const found = ['\r\n', '\n'].find((lineBreak) => source.startsWith(lineBreak, position));
+    const found = ['\r\n', '\n'].find((lineBreak) => {
+      return source.startsWith(lineBreak, position);
+    });
 
     return position + (found?.length ?? 0);
   }
@@ -883,9 +940,9 @@ class RouteContextFile {
     const { typescript: ts, source } = this.options;
     this.dropUnusedTypes();
     const contextName = this.localName(CONTEXT);
-    const usesTyped = [...this.edits.values()].some((edit) =>
-      edit.text.startsWith(`${this.localName(TYPED)}<`),
-    );
+    const usesTyped = [...this.edits.values()].some((edit) => {
+      return edit.text.startsWith(`${this.localName(TYPED)}<`);
+    });
     let needsImport = usesTyped && ![...this.locals.values()].includes(TYPED);
 
     for (const statement of this.file.statements) {
@@ -969,13 +1026,19 @@ export class TypedRouteContext {
     root: string;
     results: ReadonlyMap<string, ITypedRouteContextResult>;
   }): Map<string, Set<number>> {
-    const asked = [...opts.results].filter(([, result]) => result.dropped.length > 0);
+    const asked = [...opts.results].filter(([, result]) => {
+      return result.dropped.length > 0;
+    });
     const kept = new Map<string, Set<number>>();
 
-    for (const { file, program } of TypedRouteContext.check({
+    const checkedResults = TypedRouteContext.check({
       ...opts,
-      files: asked.map(([path]) => path),
-    })) {
+      files: asked.map(([path]) => {
+        return path;
+      }),
+    });
+
+    for (const { file, program } of checkedResults) {
       const found = TypedRouteContext.keptIn({
         typescript: opts.typescript,
         program,
@@ -999,10 +1062,12 @@ export class TypedRouteContext {
   }): Map<string, string[]> {
     const remaining = new Map<string, string[]>();
 
-    for (const { file, program } of TypedRouteContext.check({
+    const checkedResults = TypedRouteContext.check({
       ...opts,
       files: [...opts.results.keys()],
-    })) {
+    });
+
+    for (const { file, program } of checkedResults) {
       const sourceFile = program.getSourceFile(file);
       const found = sourceFile
         ? program.getSemanticDiagnostics(sourceFile).map((error) => {
@@ -1031,7 +1096,9 @@ export class TypedRouteContext {
     const projects = new Map<string, string[]>();
 
     for (const file of files) {
-      const config = ts.findConfigFile(dirname(file), (path) => ts.sys.fileExists(path));
+      const config = ts.findConfigFile(dirname(file), (path) => {
+        return ts.sys.fileExists(path);
+      });
       const project = config === undefined ? root : dirname(config);
       projects.set(project, [...(projects.get(project) ?? []), file]);
     }
@@ -1057,11 +1124,17 @@ export class TypedRouteContext {
     files: string[];
   }): Array<{ file: string; program: TypeScript.Program }> {
     const { results } = opts;
-    const contents = new Map([...results].map(([file, result]) => [file, result.output]));
-
-    return TypedRouteContext.programs({ ...opts, contents }).flatMap(({ program, owned }) =>
-      owned.map((file) => ({ file, program })),
+    const contents = new Map(
+      [...results].map(([file, result]) => {
+        return [file, result.output];
+      }),
     );
+
+    return TypedRouteContext.programs({ ...opts, contents }).flatMap(({ program, owned }) => {
+      return owned.map((file) => {
+        return { file, program };
+      });
+    });
   }
 
   private static keptIn(opts: {
@@ -1075,12 +1148,22 @@ export class TypedRouteContext {
     const kept = new Set<number>();
 
     if (!sourceFile) {
-      return new Set(dropped.map((call) => call.source));
+      return new Set(
+        dropped.map((call) => {
+          return call.source;
+        }),
+      );
     }
 
     const checker = program.getTypeChecker();
-    const errors = program.getSemanticDiagnostics(sourceFile).map((error) => error.start ?? 0);
-    const positions = new Map(dropped.map((call) => [call.output, call]));
+    const errors = program.getSemanticDiagnostics(sourceFile).map((error) => {
+      return error.start ?? 0;
+    });
+    const positions = new Map(
+      dropped.map((call) => {
+        return [call.output, call];
+      }),
+    );
 
     const visit = (node: TypeScript.Node): void => {
       const call = positions.get(node.getStart(sourceFile));
@@ -1088,9 +1171,9 @@ export class TypedRouteContext {
       if (call && ts.isCallExpression(node)) {
         const isUntyped =
           checker.getTypeAtLocation(node).flags & (ts.TypeFlags.Unknown | ts.TypeFlags.Any);
-        const isBroken = errors.some(
-          (error) => error >= call.method.start && error < call.method.end,
-        );
+        const isBroken = errors.some((error) => {
+          return error >= call.method.start && error < call.method.end;
+        });
 
         if (isUntyped || isBroken) {
           kept.add(call.source);
@@ -1132,11 +1215,13 @@ export class TypedRouteContextCommand {
     roundLimit: number;
   } {
     const { typescript, root, sources, dirtyFiles, refused } = opts;
-    const scanned = [...sources].map(([fileName, source]) =>
-      SatisfiesRewrite.scan({ typescript, fileName, source }),
-    );
+    const scanned = [...sources].map(([fileName, source]) => {
+      return SatisfiesRewrite.scan({ typescript, fileName, source });
+    });
     const candidates = scanned
-      .flatMap((item) => item.candidates)
+      .flatMap((item) => {
+        return item.candidates;
+      })
       .filter(({ file }) => {
         const isDirty = dirtyFiles.has(file);
 
@@ -1160,10 +1245,18 @@ export class TypedRouteContextCommand {
           root,
           files: proving,
           contents,
-        }).filter(({ program }) => candidates.some(({ file }) => program.getSourceFile(file)));
-        proving = holding.flatMap(({ owned }) => owned);
+        }).filter(({ program }) => {
+          return candidates.some(({ file }) => {
+            return program.getSourceFile(file);
+          });
+        });
+        proving = holding.flatMap(({ owned }) => {
+          return owned;
+        });
 
-        return holding.map(({ program }) => program);
+        return holding.map(({ program }) => {
+          return program;
+        });
       },
       onRound: ({ round, limit, inDoubt }) => {
         CliOutput.log(`proving  round ${round}/${limit}, ${inDoubt} config(s) in doubt`);
@@ -1173,20 +1266,31 @@ export class TypedRouteContextCommand {
     const { contents } = TextEdits.writeAll({ sources, candidates: proof.accepted });
     const files = new Map(
       [...contents].map(([file, output]) => {
-        const rewritten = proof.accepted.filter((candidate) => candidate.file === file).length;
+        const rewritten = proof.accepted.filter((candidate) => {
+          return candidate.file === file;
+        }).length;
 
         return [file, { output, rewritten }];
       }),
     );
-    const left = [...scanned.flatMap((item) => item.left), ...proof.left].sort(
-      (a, b) => a.file.localeCompare(b.file) || a.line - b.line,
-    );
+    const left = [
+      ...scanned.flatMap((item) => {
+        return item.left;
+      }),
+      ...proof.left,
+    ].sort((a, b) => {
+      return a.file.localeCompare(b.file) || a.line - b.line;
+    });
 
     // A declaration with several assertions is one config.
     const exported = new Set(
       proof.accepted
-        .filter((candidate) => candidate.isExported)
-        .map(({ file, binding, start }) => `${file}:${binding ?? start}`),
+        .filter((candidate) => {
+          return candidate.isExported;
+        })
+        .map(({ file, binding, start }) => {
+          return `${file}:${binding ?? start}`;
+        }),
     ).size;
 
     return { files, left, exported, untried: proof.untried, roundLimit };
@@ -1204,13 +1308,23 @@ export class TypedRouteContextCommand {
       return 0;
     }
 
-    const flags = args.filter((argument) => argument.startsWith('-'));
-    const paths = args.filter((argument) => !argument.startsWith('-'));
-    const unknown = flags.filter((flag) => !TypedRouteContextFlags.isValid(flag));
+    const flags = args.filter((argument) => {
+      return argument.startsWith('-');
+    });
+    const paths = args.filter((argument) => {
+      return !argument.startsWith('-');
+    });
+    const unknown = flags.filter((flag) => {
+      return !TypedRouteContextFlags.isValid(flag);
+    });
 
     if (unknown.length > 0) {
       CliOutput.error(
-        `devz codemod: unknown option ${unknown.map((flag) => `"${flag}"`).join(', ')}\n${USAGE}`,
+        `devz codemod: unknown option ${unknown
+          .map((flag) => {
+            return `"${flag}"`;
+          })
+          .join(', ')}\n${USAGE}`,
       );
 
       return USAGE_ERROR_CODE;
@@ -1251,7 +1365,9 @@ export class TypedRouteContextCommand {
       return 1;
     }
 
-    const targets = (paths.length > 0 ? paths : ['.']).map((path) => resolve(root, path));
+    const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
+      return resolve(root, path);
+    });
     const sources = new Map<string, string>();
     const dirtyFiles = new Set<string>();
 
@@ -1328,7 +1444,11 @@ export class TypedRouteContextCommand {
     }
 
     const remaining = TypedRouteContext.remainingErrors({ typescript, root, results: finals });
-    const show = (file: string) => relative(root, file).split('\\').join('/') || file;
+
+    const show = (file: string) => {
+      return relative(root, file).split('\\').join('/') || file;
+    };
+
     let changedCount = 0;
     let rewrittenCount = 0;
 
@@ -1353,7 +1473,9 @@ export class TypedRouteContextCommand {
         );
       }
 
-      for (const error of remaining.get(file) ?? []) {
+      const pendingErrors = remaining.get(file) ?? [];
+
+      for (const error of pendingErrors) {
         const [line, code] = error.split(' ');
         CliOutput.warn(`check by hand  ${shown}:${line}  ${code}`);
       }
@@ -1368,7 +1490,13 @@ export class TypedRouteContextCommand {
     }
 
     if (satisfied.untried.length > 0) {
-      const files = [...new Set(satisfied.untried.map(({ file }) => show(file)))];
+      const files = [
+        ...new Set(
+          satisfied.untried.map(({ file }) => {
+            return show(file);
+          }),
+        ),
+      ];
       const next = isWrite
         ? '"git add" or commit what it wrote'
         : 'Run with --write, "git add" or commit what it writes';

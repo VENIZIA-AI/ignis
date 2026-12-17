@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/naming-convention -- postgres-js spells its error fields in snake_case (`table_name`), and the fixtures copy the driver exactly */
 import { describe, expect, test } from 'bun:test';
-import { PostgresErrors } from '@/base/middlewares/app-error/postgres-errors';
+import { PostgresErrors } from '@/middlewares/app-error/postgres-errors';
 import * as kernel from '@/index';
 
 /** The error a node-postgres `DatabaseError` is: every protocol field is set, the unused ones as `undefined` (pg-protocol parser.js `parseErrorMessage`). */
@@ -157,7 +157,14 @@ describe('PostgresErrors.find - a value is a Postgres error only with a SQLSTATE
     ['empty', ''],
     ['padded', ' 23505'],
     ['null', null],
-    ['an object', { toString: () => '23505' }],
+    [
+      'an object',
+      {
+        toString: () => {
+          return '23505';
+        },
+      },
+    ],
   ])('code %s is not a Postgres error', (_label, code) => {
     expect(PostgresErrors.find({ error: Object.assign(new Error('x'), { code }) })).toBe(undefined);
   });
@@ -225,7 +232,12 @@ describe('PostgresErrors.find - hostile and non-error input', () => {
     ['a boolean', true],
     ['a bigint', BigInt(5)],
     ['a symbol', Symbol('x')],
-    ['a function', () => '23505'],
+    [
+      'a function',
+      () => {
+        return '23505';
+      },
+    ],
   ])('%s is not a Postgres error', (_label, error) => {
     expect(PostgresErrors.find({ error })).toBe(undefined);
   });

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { BaseApplication } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
+import { BaseApplication } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { AppEnvs } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -31,7 +31,9 @@ const EMPTY_KEY = 'APP_ENV_VALIDATE_PROBE_EMPTY';
 const validate = () => {
   const application = new EnvApplication({ scope: 'EnvApp', config: TEST_CONFIGS });
 
-  return () => application['validateEnvs']();
+  return () => {
+    return application['validateEnvs']();
+  };
 };
 
 describe('validateEnvs and the ALLOW_EMPTY_ENV_VALUE default', () => {

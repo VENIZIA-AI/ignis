@@ -67,8 +67,14 @@ export class ZodNameExports {
     }
 
     const passing = [unit.file, ...this.exportersOf({ unit })];
-    const owners = new Set(passing.flatMap((file) => this.packageOf(dirname(file)) ?? []));
-    const installable = [...owners].find(({ isInstallable }) => isInstallable);
+    const owners = new Set(
+      passing.flatMap((file) => {
+        return this.packageOf(dirname(file)) ?? [];
+      }),
+    );
+    const installable = [...owners].find(({ isInstallable }) => {
+      return isInstallable;
+    });
 
     if (installable) {
       return `exported by ${installable.name ?? this.opts.shown(installable.directory)}, a package others can install: code outside this repository may import the name (set "private": true when nothing does)`;
@@ -76,12 +82,18 @@ export class ZodNameExports {
 
     const packages = [...owners];
 
-    for (const file of [...this.opts.files, ...this.otherFiles()]) {
+    const candidateFiles = [...this.opts.files, ...this.otherFiles()];
+
+    for (const file of candidateFiles) {
       const reason = TEMPLATE_PATTERN.test(file)
         ? this.templateRefusal({ unit, file, packages })
         : this.usesOf(file)
-            .map((use) => this.useRefusal({ unit, file, use, packages }))
-            .find((found) => found !== undefined);
+            .map((use) => {
+              return this.useRefusal({ unit, file, use, packages });
+            })
+            .find((found) => {
+              return found !== undefined;
+            });
 
       if (reason !== undefined) {
         return reason;
@@ -95,8 +107,8 @@ export class ZodNameExports {
   private exportersOf(opts: { unit: IZodPlannedUnit }): string[] {
     const { unit } = opts;
 
-    return [...this.opts.files].filter((file) =>
-      this.usesOf(file).some((use) => {
+    return [...this.opts.files].filter((file) => {
+      return this.usesOf(file).some((use) => {
         const isReexport =
           use.type === ModuleUseTypes.STAR ||
           (this.opts.typescript.isExportDeclaration(use.node) && use.names.includes(unit.oldName));
@@ -108,8 +120,8 @@ export class ZodNameExports {
         const target = this.resolve({ specifier: use.specifier, file, unit });
 
         return target !== undefined && this.isExporting({ file: target, unit });
-      }),
-    );
+      });
+    });
   }
 
   private useRefusal(opts: {
@@ -141,14 +153,15 @@ export class ZodNameExports {
         : undefined;
     }
 
-    const isTheirs = packages.some(
-      (owner) =>
+    const isTheirs = packages.some((owner) => {
+      return (
         (owner.name !== undefined &&
           (use.specifier === owner.name || use.specifier.startsWith(`${owner.name}/`))) ||
         (target !== undefined &&
           !target.includes('/node_modules/') &&
-          this.packageOf(dirname(target))?.directory === owner.directory),
-    );
+          this.packageOf(dirname(target))?.directory === owner.directory)
+      );
+    });
     const mentions = isNamed || (isWhole && this.mentions({ file, name: unit.oldName }));
 
     return (isTheirs && mentions) || (target === undefined && isNamed)
@@ -174,7 +187,14 @@ export class ZodNameExports {
     const isMentioned =
       this.mentions({ file, name: unit.oldName }) &&
       /\bimport\b/.test(text) &&
-      [module, ...packages.flatMap(({ name }) => name ?? [])].some((part) => text.includes(part));
+      [
+        module,
+        ...packages.flatMap(({ name }) => {
+          return name ?? [];
+        }),
+      ].some((part) => {
+        return text.includes(part);
+      });
 
     return isMentioned
       ? `${this.opts.shown(file)} may import it, and a template file is not rewritten`
@@ -203,7 +223,9 @@ export class ZodNameExports {
     return (
       ts.isVariableDeclaration(node) &&
       ts.isObjectBindingPattern(node.name) &&
-      node.name.elements.every((element) => element.dotDotDotToken === undefined)
+      node.name.elements.every((element) => {
+        return element.dotDotDotToken === undefined;
+      })
     );
   }
 
@@ -233,10 +255,13 @@ export class ZodNameExports {
 
     // The tree the use was read from is not the program's: find the same namespace import there.
     const start = opts.use.node.getStart();
-    const findBinding = (node: TypeScript.Node): TypeScript.Identifier | undefined =>
-      ts.isNamespaceImport(node) && node.getStart(source) === start
+
+    const findBinding = (node: TypeScript.Node): TypeScript.Identifier | undefined => {
+      return ts.isNamespaceImport(node) && node.getStart(source) === start
         ? node.name
         : ts.forEachChild(node, findBinding);
+    };
+
     const name = findBinding(source);
 
     if (!name) {
@@ -281,7 +306,9 @@ export class ZodNameExports {
   private isExporting(opts: { file: string; unit: IZodPlannedUnit }): boolean {
     const keys = this.exportedBy(opts.file);
 
-    return [...opts.unit.declarations].some((key) => keys.has(key));
+    return [...opts.unit.declarations].some((key) => {
+      return keys.has(key);
+    });
   }
 
   /** The declarations of everything the module `file` exports. */
@@ -299,13 +326,13 @@ export class ZodNameExports {
     const module = source && checker?.getSymbolAtLocation(source);
     const found = new Set(
       checker && module
-        ? checker.getExportsOfModule(module).flatMap((symbol) =>
-            ZodNameLocator.keysOf({
+        ? checker.getExportsOfModule(module).flatMap((symbol) => {
+            return ZodNameLocator.keysOf({
               typescript: ts,
               symbol:
                 symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
-            }),
-          )
+            });
+          })
         : [],
     );
     this.exported.set(file, found);
@@ -363,7 +390,9 @@ export class ZodNameExports {
             node: bindings,
           });
         } else if (bindings) {
-          const names = bindings.elements.map((each) => (each.propertyName ?? each.name).text);
+          const names = bindings.elements.map((each) => {
+            return (each.propertyName ?? each.name).text;
+          });
           add(node.moduleSpecifier, { type: ModuleUseTypes.NAMED, names, node });
         }
       } else if (ts.isExportDeclaration(node)) {
@@ -374,7 +403,9 @@ export class ZodNameExports {
         } else if (ts.isNamespaceExport(clause)) {
           add(node.moduleSpecifier, { type: ModuleUseTypes.NAMESPACE_EXPORT, names: [], node });
         } else {
-          const names = clause.elements.map((each) => (each.propertyName ?? each.name).text);
+          const names = clause.elements.map((each) => {
+            return (each.propertyName ?? each.name).text;
+          });
           add(node.moduleSpecifier, { type: ModuleUseTypes.NAMED, names, node });
         }
       } else if (ts.isExternalModuleReference(node)) {
@@ -412,9 +443,9 @@ export class ZodNameExports {
         typeof manifest === 'object' && manifest !== null ? Object.entries(manifest) : [],
       );
       const name: unknown = fields.get('name');
-      const hasEntry = ['exports', 'main', 'module', 'types', 'typings'].some((key) =>
-        fields.has(key),
-      );
+      const hasEntry = ['exports', 'main', 'module', 'types', 'typings'].some((key) => {
+        return fields.has(key);
+      });
       found = {
         directory,
         name: typeof name === 'string' ? name : undefined,

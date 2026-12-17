@@ -11,7 +11,11 @@ import {
 } from '@venizia/ignis-helpers/socket-io';
 import { SocketIOBindingKeys } from '@/components/socket-io/common/keys';
 
-const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const wait = (ms: number) => {
+  return new Promise((resolve) => {
+    return setTimeout(resolve, ms);
+  });
+};
 
 const waitFor = async (
   condition: () => boolean,
@@ -122,7 +126,9 @@ describe('SocketIOClientHelper', () => {
     httpServer = createServer();
 
     await new Promise<void>((resolve) => {
-      httpServer.listen(port, () => resolve());
+      httpServer.listen(port, () => {
+        return resolve();
+      });
     });
 
     ioServer = new IOServer(httpServer, {
@@ -150,7 +156,9 @@ describe('SocketIOClientHelper', () => {
 
     await Promise.race([
       new Promise<void>((resolve) => {
-        httpServer.close(() => resolve());
+        httpServer.close(() => {
+          return resolve();
+        });
       }),
       wait(1000).then(() => {}),
     ]);
@@ -216,7 +224,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => isConnected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return isConnected;
+        },
+        { timeout: 3000 },
+      );
       expect(client.getSocketClient().connected).toBe(true);
 
       client.shutdown();
@@ -235,7 +248,12 @@ describe('SocketIOClientHelper', () => {
         onConnected: onConnectedMock,
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
       await wait(50);
 
       expect(onConnectedMock).toHaveBeenCalled();
@@ -258,11 +276,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.disconnect();
 
-      await waitFor(() => disconnectReason !== '', { timeout: 3000 });
+      await waitFor(
+        () => {
+          return disconnectReason !== '';
+        },
+        { timeout: 3000 },
+      );
       expect(disconnectReason).toBeDefined();
 
       client.shutdown();
@@ -278,11 +306,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.disconnect();
 
-      await waitFor(() => !client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return !client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
       expect(client.getState()).toBe(SocketIOClientStates.UNAUTHORIZED);
 
       client.shutdown();
@@ -317,7 +355,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.authenticate();
 
@@ -344,11 +387,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.authenticate();
 
-      await waitFor(() => didServerReceiveAuth, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return didServerReceiveAuth;
+        },
+        { timeout: 3000 },
+      );
       expect(didServerReceiveAuth).toBe(true);
 
       client.shutdown();
@@ -375,11 +428,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.authenticate();
 
-      await waitFor(() => isAuthenticated, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return isAuthenticated;
+        },
+        { timeout: 3000 },
+      );
       expect(client.getState()).toBe(SocketIOClientStates.AUTHENTICATED);
 
       client.shutdown();
@@ -406,11 +469,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.authenticate();
 
-      await waitFor(() => unauthMessage !== '', { timeout: 3000 });
+      await waitFor(
+        () => {
+          return unauthMessage !== '';
+        },
+        { timeout: 3000 },
+      );
       expect(client.getState()).toBe(SocketIOClientStates.UNAUTHORIZED);
       expect(unauthMessage).toBe('Invalid token');
 
@@ -433,13 +506,23 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.authenticate();
 
-      await waitFor(() => client.getState() === SocketIOClientStates.AUTHENTICATED, {
-        timeout: 3000,
-      });
+      await waitFor(
+        () => {
+          return client.getState() === SocketIOClientStates.AUTHENTICATED;
+        },
+        {
+          timeout: 3000,
+        },
+      );
 
       client.authenticate();
 
@@ -462,7 +545,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribe({
         event: 'test-event',
@@ -474,7 +562,12 @@ describe('SocketIOClientHelper', () => {
       const clientSocket = Array.from(ioServer.sockets.sockets.values())[0];
       clientSocket.emit('test-event', { message: 'Hello' });
 
-      await waitFor(() => receivedData !== null, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return receivedData !== null;
+        },
+        { timeout: 3000 },
+      );
       expect(receivedData.message).toBe('Hello');
 
       client.shutdown();
@@ -492,7 +585,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       const handler = () => {
         callCount++;
@@ -523,7 +621,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       const handler = () => {
         callCount++;
@@ -554,7 +657,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribe({
         event: 'test-event',
@@ -587,7 +695,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribeMany({
         events: {
@@ -629,7 +742,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribeMany({
         events: {
@@ -675,14 +793,24 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.emit({
         topic: 'client-message',
         data: { content: 'Hello from client' },
       });
 
-      await waitFor(() => serverReceived !== null, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return serverReceived !== null;
+        },
+        { timeout: 3000 },
+      );
       expect(serverReceived.content).toBe('Hello from client');
 
       client.shutdown();
@@ -718,7 +846,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       expect(() => {
         client.emit({
@@ -742,7 +875,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.emit({
         topic: 'test',
@@ -778,11 +916,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.joinRooms({ rooms: ['room-1', 'room-2'] });
 
-      await waitFor(() => joinedRooms.length > 0, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return joinedRooms.length > 0;
+        },
+        { timeout: 3000 },
+      );
       expect(joinedRooms).toContain('room-1');
       expect(joinedRooms).toContain('room-2');
 
@@ -807,11 +955,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.leaveRooms({ rooms: ['room-1'] });
 
-      await waitFor(() => leftRooms.length > 0, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return leftRooms.length > 0;
+        },
+        { timeout: 3000 },
+      );
       expect(leftRooms).toContain('room-1');
 
       client.shutdown();
@@ -859,7 +1017,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.shutdown();
 
@@ -882,13 +1045,23 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.authenticate();
 
-      await waitFor(() => client.getState() === SocketIOClientStates.AUTHENTICATED, {
-        timeout: 3000,
-      });
+      await waitFor(
+        () => {
+          return client.getState() === SocketIOClientStates.AUTHENTICATED;
+        },
+        {
+          timeout: 3000,
+        },
+      );
 
       client.shutdown();
 
@@ -905,7 +1078,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribe({ event: 'test-1', handler: () => {} });
       client.subscribe({ event: 'test-2', handler: () => {} });
@@ -930,7 +1108,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribe({
         event: SocketIOConstants.EVENT_PING,
@@ -943,7 +1126,12 @@ describe('SocketIOClientHelper', () => {
       const clientSocket = Array.from(ioServer.sockets.sockets.values())[0];
       clientSocket.emit(SocketIOConstants.EVENT_PING, { time: new Date().toISOString() });
 
-      await waitFor(() => didReceivePing, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return didReceivePing;
+        },
+        { timeout: 3000 },
+      );
       expect(didReceivePing).toBe(true);
 
       client.shutdown();
@@ -968,7 +1156,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => errorReceived !== null, { timeout: 5000 });
+      await waitFor(
+        () => {
+          return errorReceived !== null;
+        },
+        { timeout: 5000 },
+      );
       expect(errorReceived).toBeInstanceOf(Error);
 
       client.shutdown();
@@ -984,7 +1177,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribe({
         event: 'error-event',
@@ -1013,7 +1211,12 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.subscribe({
         event: 'async-error-event',
@@ -1050,7 +1253,12 @@ describe('SocketIOClientHelper', () => {
 
       client.connect();
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
       expect(client.getSocketClient().connected).toBe(true);
 
       client.shutdown();
@@ -1066,11 +1274,21 @@ describe('SocketIOClientHelper', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
 
       client.disconnect();
 
-      await waitFor(() => !client.getSocketClient().connected, { timeout: 3000 });
+      await waitFor(
+        () => {
+          return !client.getSocketClient().connected;
+        },
+        { timeout: 3000 },
+      );
       expect(client.getSocketClient().connected).toBe(false);
 
       client.shutdown();
@@ -1091,7 +1309,9 @@ describe('SocketIOClientHelper - Edge Cases', () => {
     httpServer = createServer();
 
     await new Promise<void>((resolve) => {
-      httpServer.listen(port, () => resolve());
+      httpServer.listen(port, () => {
+        return resolve();
+      });
     });
 
     ioServer = new IOServer(httpServer, {
@@ -1119,7 +1339,9 @@ describe('SocketIOClientHelper - Edge Cases', () => {
 
     await Promise.race([
       new Promise<void>((resolve) => {
-        httpServer.close(() => resolve());
+        httpServer.close(() => {
+          return resolve();
+        });
       }),
       wait(1000).then(() => {}),
     ]);
@@ -1136,9 +1358,19 @@ describe('SocketIOClientHelper - Edge Cases', () => {
         },
       });
 
-      await waitFor(() => client.getSocketClient().connected, { timeout: 5000 });
+      await waitFor(
+        () => {
+          return client.getSocketClient().connected;
+        },
+        { timeout: 5000 },
+      );
       client.shutdown();
-      await waitFor(() => ioServer.sockets.sockets.size === 0, { timeout: 5000 });
+      await waitFor(
+        () => {
+          return ioServer.sockets.sockets.size === 0;
+        },
+        { timeout: 5000 },
+      );
     }
 
     expect(ioServer.sockets.sockets.size).toBe(0);
@@ -1160,11 +1392,20 @@ describe('SocketIOClientHelper - Edge Cases', () => {
       clients.push(client);
     }
 
-    await waitFor(() => clients.every((c) => c.getSocketClient().connected), { timeout: 5000 });
+    await waitFor(
+      () => {
+        return clients.every((c) => {
+          return c.getSocketClient().connected;
+        });
+      },
+      { timeout: 5000 },
+    );
 
     expect(ioServer.sockets.sockets.size).toBe(clientCount);
 
-    clients.forEach((c) => c.shutdown());
+    clients.forEach((c) => {
+      return c.shutdown();
+    });
   });
 
   test('should handle receiving messages with empty/null handlers gracefully', async () => {
@@ -1177,7 +1418,12 @@ describe('SocketIOClientHelper - Edge Cases', () => {
       },
     });
 
-    await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+    await waitFor(
+      () => {
+        return client.getSocketClient().connected;
+      },
+      { timeout: 3000 },
+    );
 
     client.subscribe({
       event: 'test-event',
@@ -1204,7 +1450,12 @@ describe('SocketIOClientHelper - Edge Cases', () => {
       },
     });
 
-    await waitFor(() => client.getSocketClient().connected, { timeout: 3000 });
+    await waitFor(
+      () => {
+        return client.getSocketClient().connected;
+      },
+      { timeout: 3000 },
+    );
 
     client.unsubscribe({ event: 'non-existent-event' });
 

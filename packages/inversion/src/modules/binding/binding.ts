@@ -91,7 +91,9 @@ export class Binding<T = unknown> extends BaseHelper implements IBinding<T> {
   }
 
   setTags(...tags: string[]): this {
-    tags.forEach((t) => this.tags.add(t));
+    tags.forEach((t) => {
+      return this.tags.add(t);
+    });
 
     return this;
   }

@@ -1,6 +1,6 @@
-import { type BaseApplication } from '@/base/applications';
+import { type BaseApplication } from '@/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import { Binding } from '@venizia/ignis-kernel';
 import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -40,7 +40,9 @@ export class StaticAssetComponent<
         key: StaticAssetBindingKeys.STATIC_ASSET_OPTIONS,
       });
 
-    for (const [key, entry] of Object.entries(componentOptions)) {
+    const componentEntries = Object.entries(componentOptions);
+
+    for (const [key, entry] of componentEntries) {
       const resolved = StaticAssetEntryUtility.resolve({ key, entry });
       const services = this.bindDirectUploadServices({ key, resolved });
 

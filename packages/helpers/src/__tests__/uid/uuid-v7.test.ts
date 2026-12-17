@@ -3,8 +3,9 @@ import { UuidV7Generator } from '@/modules/uid';
 
 const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
-const timestampOf = (opts: { id: string }): number =>
-  Number.parseInt(opts.id.slice(0, 8) + opts.id.slice(9, 13), 16);
+const timestampOf = (opts: { id: string }): number => {
+  return Number.parseInt(opts.id.slice(0, 8) + opts.id.slice(9, 13), 16);
+};
 
 const firstUnordered = (opts: { ids: string[] }): number => {
   const { ids } = opts;
@@ -18,22 +19,32 @@ const firstUnordered = (opts: { ids: string[] }): number => {
   return -1;
 };
 
-const generateMany = (opts: { generator: () => string; count: number }): string[] =>
-  Array.from({ length: opts.count }, () => opts.generator());
+const generateMany = (opts: { generator: () => string; count: number }): string[] => {
+  return Array.from({ length: opts.count }, () => {
+    return opts.generator();
+  });
+};
 
 afterEach(() => {
   spyOn(Date, 'now').mockRestore();
 });
 
 test('one shared sequence per realm, so every caller draws from the same counter', () => {
-  const ids = Array.from({ length: 2_000 }, () => UuidV7Generator.generate());
+  const ids = Array.from({ length: 2_000 }, () => {
+    return UuidV7Generator.generate();
+  });
 
   expect(ids).toEqual([...ids].sort());
   expect(new Set(ids).size).toBe(ids.length);
 });
 
 const paths = [
-  { name: 'shared UuidV7Generator.generate', build: () => UuidV7Generator.generate },
+  {
+    name: 'shared UuidV7Generator.generate',
+    build: () => {
+      return UuidV7Generator.generate;
+    },
+  },
   { name: 'UuidV7Generator.create()', build: UuidV7Generator.create },
 ];
 
@@ -42,7 +53,11 @@ for (const path of paths) {
     test('RFC 9562 version 7 shape: version nibble 7, variant 10xx, lowercase hex', () => {
       const ids = generateMany({ generator: path.build(), count: 1000 });
 
-      expect(ids.filter((id) => !UUID_V7.test(id))).toEqual([]);
+      expect(
+        ids.filter((id) => {
+          return !UUID_V7.test(id);
+        }),
+      ).toEqual([]);
     });
 
     // A burst borrows the next millisecond when the 4096-step counter runs out, so an id minted

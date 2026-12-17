@@ -96,8 +96,12 @@ export class LibSqlDriver<
       acquireTimeoutMs: acquireTimeoutMs ?? LibSqlDriver.DEFAULT_ACQUIRE_TIMEOUT_MS,
       maxWaitingClients,
       scope: scope ?? LibSqlDriver.name,
-      create: () => this.client,
-      destroy: (resource) => this.scrubSession({ resource }),
+      create: () => {
+        return this.client;
+      },
+      destroy: (resource) => {
+        return this.scrubSession({ resource });
+      },
     });
   }
 

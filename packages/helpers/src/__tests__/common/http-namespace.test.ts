@@ -35,7 +35,9 @@ describe('HTTP', () => {
   });
 
   test('exports no group beside the namespace', () => {
-    for (const group of Object.keys(HTTP)) {
+    const fieldKeys = Object.keys(HTTP);
+
+    for (const group of fieldKeys) {
       expect(Object.keys(common)).not.toContain(group);
     }
   });

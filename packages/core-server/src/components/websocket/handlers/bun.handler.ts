@@ -1,4 +1,5 @@
-import type { TBunServerInstance } from '@/base/applications';
+import type { TBunServerInstance } from '@/applications';
+import { HTTP } from '@venizia/ignis-helpers/common';
 import { UuidHelper } from '@venizia/ignis-helpers/core';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 
@@ -26,7 +27,9 @@ export class WebSocketBunHandler {
       });
 
       if (!isUpgraded) {
-        return new Response('WebSocket upgrade failed', { status: 500 });
+        return new Response('WebSocket upgrade failed', {
+          status: HTTP.ResultCodes.RS_5.InternalServerError,
+        });
       }
 
       return undefined;

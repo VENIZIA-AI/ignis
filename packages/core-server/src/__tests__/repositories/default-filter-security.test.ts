@@ -1,7 +1,7 @@
 import { describe, test, expect, beforeEach } from 'bun:test';
 import { pgTable, serial, varchar, boolean } from 'drizzle-orm/pg-core';
 
-import { model, repository } from '@/base/metadata';
+import { model, repository } from '@/metadata';
 import {
   BasePostgresDataSource,
   BasePostgresEntity,
@@ -173,9 +173,9 @@ describe('FilterBuilder.mergeFilter - adversarial input handling', () => {
       };
 
       // The key names no column: it is refused, and nothing reaches Object.prototype.
-      expect(() => filterBuilder.mergeFilter({ defaultFilter, userFilter })).toThrow(
-        /Column NOT FOUND/,
-      );
+      expect(() => {
+        return filterBuilder.mergeFilter({ defaultFilter, userFilter });
+      }).toThrow(/Column NOT FOUND/);
       expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     });
 

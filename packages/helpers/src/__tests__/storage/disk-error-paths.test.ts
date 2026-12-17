@@ -37,7 +37,9 @@ const refusal = async (task: Promise<unknown>): Promise<Error> => {
 };
 
 afterEach(() => {
-  for (const base of roots.splice(0)) {
+  const drainedBases = roots.splice(0);
+
+  for (const base of drainedBases) {
     const locked = join(base, 'root', 'docs', 'locked');
 
     if (existsSync(locked)) {

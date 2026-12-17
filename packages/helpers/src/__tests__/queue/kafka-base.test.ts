@@ -214,7 +214,7 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
     return Reflect.get(holder, 'value');
   };
 
-  for (const shutdownTimeout of [
+  const invalidTimeouts = [
     0,
     -1,
     Number.NaN,
@@ -222,11 +222,13 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
     2_147_483_648,
     untyped('50'),
     untyped(true),
-  ]) {
+  ];
+
+  for (const shutdownTimeout of invalidTimeouts) {
     test(`shutdownTimeout ${JSON.stringify(shutdownTimeout)} is refused as the helper is built`, () => {
-      expect(() => new TestKafkaHelper({ client: new FakeKafkaClient(), shutdownTimeout })).toThrow(
-        'shutdownTimeout',
-      );
+      expect(() => {
+        return new TestKafkaHelper({ client: new FakeKafkaClient(), shutdownTimeout });
+      }).toThrow('shutdownTimeout');
     });
   }
 
@@ -305,7 +307,9 @@ class ExtendingKafkaHelper extends BaseKafkaHelper<Base<BaseOptions>> {
         HookUtility.invoke({
           logger: this.logger,
           scope: 'configureBrokerConnect',
-          execution: () => this.onBrokerConnect?.({ broker: payload.broker }),
+          execution: () => {
+            return this.onBrokerConnect?.({ broker: payload.broker });
+          },
         });
       },
     );

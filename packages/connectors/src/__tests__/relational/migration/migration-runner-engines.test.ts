@@ -26,7 +26,9 @@ const MIGRATIONS: ReadonlyArray<IMigration> = [
 const closers: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
-  for (const close of closers.splice(0)) {
+  const pendingClosers = closers.splice(0);
+
+  for (const close of pendingClosers) {
     await close();
   }
 });
@@ -53,7 +55,11 @@ const openLibsql = () => {
   return { client, driver };
 };
 
-const namesOf = (rows: Array<{ name: string }>) => rows.map((row) => row.name);
+const namesOf = (rows: Array<{ name: string }>) => {
+  return rows.map((row) => {
+    return row.name;
+  });
+};
 
 describe('the ledger on Postgres (PGlite)', () => {
   test('the default ledger is the table ignis_migrations in the default schema', async () => {
@@ -227,9 +233,9 @@ describe('the ledger on SQLite (libsql)', () => {
     (schema) => {
       const { driver } = openLibsql();
 
-      expect(() => new RelationalMigrationRunner({ driver, ledger: { schema } })).toThrow(
-        /SQLite has only the schema "main"/,
-      );
+      expect(() => {
+        return new RelationalMigrationRunner({ driver, ledger: { schema } });
+      }).toThrow(/SQLite has only the schema "main"/);
     },
   );
 });

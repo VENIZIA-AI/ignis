@@ -19,11 +19,13 @@ import { CliOutput } from '../common/cli-output';
 // The tests of this file run a compiler or a linter: over bun's 5 s default in a parallel run on a small CI runner.
 setDefaultTimeout(30_000);
 
-const rewrite = (source: string, fileName = 'file.ts') =>
-  AnyAliases.rewrite({ typescript: ts, fileName, source });
+const rewrite = (source: string, fileName = 'file.ts') => {
+  return AnyAliases.rewrite({ typescript: ts, fileName, source });
+};
 
-const rewriteStrict = (source: string, fileName = 'file.ts') =>
-  AnyAliases.rewrite({ typescript: ts, fileName, source, isStrict: true });
+const rewriteStrict = (source: string, fileName = 'file.ts') => {
+  return AnyAliases.rewrite({ typescript: ts, fileName, source, isStrict: true });
+};
 
 const HERITAGE_REASON =
   'in a heritage clause: extends any, extends unknown and implements are not valid, name the members you mean';
@@ -154,7 +156,11 @@ describe('devz codemod any-aliases: the rewrite', () => {
     const result = rewrite(source);
 
     expect(result.changed).toBe(false);
-    expect(result.manual.map((item) => item.line)).toEqual([1, 3]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([1, 3]);
   });
 
   test('an import("...") type is manual', () => {
@@ -167,7 +173,11 @@ describe('devz codemod any-aliases: the rewrite', () => {
       ].join('\n'),
     );
 
-    expect(result.manual.map((item) => item.line)).toEqual([2]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([2]);
     expect(result.output).toContain(`type A = import('@venizia/ignis-helpers').AnyObject;`);
     expect(result.output).toContain(`export const a: any = 1;`);
   });
@@ -193,7 +203,11 @@ describe('devz codemod any-aliases: the rewrite', () => {
       ].join('\n'),
     );
     expect(result.rewritten).toBe(1);
-    expect(result.local.map((item) => item.line)).toEqual([2, 3, 4]);
+    expect(
+      result.local.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([2, 3, 4]);
     expect(rewrite(result.output).changed).toBe(false);
   });
 
@@ -295,7 +309,11 @@ describe('devz codemod any-aliases: the rewrite', () => {
       `export interface IBag extends Record<string | symbol | number, any> { id: string }`,
     );
     expect(result.output).toContain(`export interface ILoose extends AnyType {}`);
-    expect(result.manual.map((item) => item.line)).toEqual([3, 4]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([3, 4]);
   });
 
   test('a namespace-qualified heritage clause is followed: AnyObject is rewritten, AnyType is manual', () => {
@@ -312,7 +330,11 @@ describe('devz codemod any-aliases: the rewrite', () => {
       `export interface IBag extends Record<string | symbol | number, any> { id: string }`,
     );
     expect(result.output).toContain(`export interface ILoose extends H.AnyType {}`);
-    expect(result.manual.map((item) => item.line)).toEqual([3]);
+    expect(
+      result.manual.map((item) => {
+        return item.line;
+      }),
+    ).toEqual([3]);
   });
 
   test('an aliased name that the file re-exports is manual with both names, and a re-export of a same-file type is only local', () => {
@@ -508,13 +530,23 @@ describe('devz codemod any-aliases: the rewrite', () => {
       '',
     ].join('\n');
 
-    for (const result of [rewrite(source), rewriteStrict(source)]) {
+    const results = [rewrite(source), rewriteStrict(source)];
+
+    for (const result of results) {
       expect(result.output).toContain(`import type { AnyType } from '@venizia/ignis-helpers';`);
       expect(result.output).toContain(`export interface ILoose extends AnyType {}`);
       expect(result.output).toContain(`export class Impl implements AnyType {}`);
       expect(result.output).toContain(`export interface IQualified extends H.AnyType {}`);
-      expect(result.manual.map((item) => item.line)).toEqual([4, 5, 6]);
-      expect(result.manual.map((item) => item.reason)).toEqual([
+      expect(
+        result.manual.map((item) => {
+          return item.line;
+        }),
+      ).toEqual([4, 5, 6]);
+      expect(
+        result.manual.map((item) => {
+          return item.reason;
+        }),
+      ).toEqual([
         `AnyType ${HERITAGE_REASON}`,
         `AnyType ${HERITAGE_REASON}`,
         `H.AnyType ${HERITAGE_REASON}`,
@@ -551,17 +583,26 @@ describe('devz codemod any-aliases: the rewrite', () => {
       const host = ts.createCompilerHost(options);
       const getSourceFile = host.getSourceFile.bind(host);
 
-      host.getSourceFile = (name, languageVersion, ...rest) =>
-        name === fileName
+      host.getSourceFile = (name, languageVersion, ...rest) => {
+        return name === fileName
           ? ts.createSourceFile(name, output, languageVersion, true)
           : getSourceFile(name, languageVersion, ...rest);
-      host.fileExists = (name) => name === fileName || ts.sys.fileExists(name);
-      host.readFile = (name) => (name === fileName ? output : ts.sys.readFile(name));
+      };
+
+      host.fileExists = (name) => {
+        return name === fileName || ts.sys.fileExists(name);
+      };
+
+      host.readFile = (name) => {
+        return name === fileName ? output : ts.sys.readFile(name);
+      };
 
       const program = ts.createProgram([fileName], options, host);
 
       return [...program.getSyntacticDiagnostics(), ...program.getSemanticDiagnostics()].map(
-        (item) => ts.flattenDiagnosticMessageText(item.messageText, ' '),
+        (item) => {
+          return ts.flattenDiagnosticMessageText(item.messageText, ' ');
+        },
       );
     };
 
@@ -633,7 +674,9 @@ describe('devz codemod any-aliases: the command', () => {
   });
 
   const commit = (files: Record<string, string>) => {
-    for (const [path, content] of Object.entries(files)) {
+    const fileEntries = Object.entries(files);
+
+    for (const [path, content] of fileEntries) {
       writeFileSync(join(root, path), content);
     }
 
@@ -654,7 +697,10 @@ describe('devz codemod any-aliases: the command', () => {
     );
   };
 
-  const read = (path: string) => readFileSync(join(root, path), 'utf8');
+  const read = (path: string) => {
+    return readFileSync(join(root, path), 'utf8');
+  };
+
   const OLD = `import type { AnyType } from '@venizia/ignis-helpers';\nexport const a: AnyType = 1;\n`;
   const NEW = `export const a: any = 1;\n`;
 

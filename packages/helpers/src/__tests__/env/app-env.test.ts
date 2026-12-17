@@ -20,7 +20,9 @@ describe('ApplicationEnvironment.get - options form', () => {
   test('transform runs on the raw value', () => {
     const environment = makeEnvironment({ APP_ENV_NODES: ' a:1 , b:2 ,, c:3 ' });
     const nodes = environment.get<string[]>('APP_ENV_NODES', {
-      transform: (value) => Parser.toDelimitedArray({ input: value }),
+      transform: (value) => {
+        return Parser.toDelimitedArray({ input: value });
+      },
     });
     expect(nodes).toEqual(['a:1', 'b:2', 'c:3']);
   });
@@ -29,7 +31,9 @@ describe('ApplicationEnvironment.get - options form', () => {
     const environment = makeEnvironment({});
     const value = environment.get<string | undefined>('APP_ENV_MISSING_2', {
       defaultValue: 'after-transform-fallback',
-      transform: () => undefined,
+      transform: () => {
+        return undefined;
+      },
     });
     expect(value).toBe('after-transform-fallback');
   });
@@ -108,14 +112,20 @@ describe('ApplicationEnvironment.getRequired', () => {
   test('throws an error naming the key when the variable is unset', () => {
     const environment = makeEnvironment({});
 
-    expect(() => environment.getRequired('APP_ENV_MISSING_KEY')).toThrow('APP_ENV_MISSING_KEY');
+    expect(() => {
+      return environment.getRequired('APP_ENV_MISSING_KEY');
+    }).toThrow('APP_ENV_MISSING_KEY');
   });
 
   test('throws for an empty and for a whitespace-only value, the blank rule of get', () => {
     const environment = makeEnvironment({ APP_ENV_EMPTY_REQ: '', APP_ENV_BLANK_REQ: '   ' });
 
-    expect(() => environment.getRequired('APP_ENV_EMPTY_REQ')).toThrow('APP_ENV_EMPTY_REQ');
-    expect(() => environment.getRequired('APP_ENV_BLANK_REQ')).toThrow('APP_ENV_BLANK_REQ');
+    expect(() => {
+      return environment.getRequired('APP_ENV_EMPTY_REQ');
+    }).toThrow('APP_ENV_EMPTY_REQ');
+    expect(() => {
+      return environment.getRequired('APP_ENV_BLANK_REQ');
+    }).toThrow('APP_ENV_BLANK_REQ');
   });
 
   test('answers a value set after construction', () => {
@@ -141,20 +151,32 @@ describe('ApplicationEnvironment.getRequired', () => {
       return raw;
     };
 
-    expect(() => environment.getRequired('APP_ENV_BLANK_T', { transform })).toThrow('is not set');
-    expect(() => environment.getRequired('APP_ENV_NONE_T', { transform })).toThrow('is not set');
+    expect(() => {
+      return environment.getRequired('APP_ENV_BLANK_T', { transform });
+    }).toThrow('is not set');
+    expect(() => {
+      return environment.getRequired('APP_ENV_NONE_T', { transform });
+    }).toThrow('is not set');
     expect(calls).toBe(0);
   });
 
   test('a transform that answers undefined or null throws "is not valid"', () => {
     const environment = makeEnvironment({ APP_ENV_MODE_REQ: 'weird' });
 
-    expect(() =>
-      environment.getRequired('APP_ENV_MODE_REQ', { transform: () => undefined }),
-    ).toThrow('APP_ENV_MODE_REQ is not valid');
-    expect(() => environment.getRequired('APP_ENV_MODE_REQ', { transform: () => null })).toThrow(
-      'is not valid',
-    );
+    expect(() => {
+      return environment.getRequired('APP_ENV_MODE_REQ', {
+        transform: () => {
+          return undefined;
+        },
+      });
+    }).toThrow('APP_ENV_MODE_REQ is not valid');
+    expect(() => {
+      return environment.getRequired('APP_ENV_MODE_REQ', {
+        transform: () => {
+          return null;
+        },
+      });
+    }).toThrow('is not valid');
   });
 });
 
@@ -183,13 +205,28 @@ describe('ApplicationEnvironment.get - a defaultValue answers for an unset or bl
     test(`${title}: the transform is not called, whatever the default`, () => {
       const environment = makeEnvironment(envs);
       const { seen, transform } = counted();
-      const answers = [5, 0, -1].map((defaultValue) =>
-        environment.get('APP_ENV_N', { transform, defaultValue }),
-      );
+      const answers = [5, 0, -1].map((defaultValue) => {
+        return environment.get('APP_ENV_N', { transform, defaultValue });
+      });
       const others = [
-        environment.get('APP_ENV_N', { transform: () => true, defaultValue: false }),
-        environment.get('APP_ENV_N', { transform: () => 'x', defaultValue: '' }),
-        environment.get<string | null>('APP_ENV_N', { transform: () => 'x', defaultValue: null }),
+        environment.get('APP_ENV_N', {
+          transform: () => {
+            return true;
+          },
+          defaultValue: false,
+        }),
+        environment.get('APP_ENV_N', {
+          transform: () => {
+            return 'x';
+          },
+          defaultValue: '',
+        }),
+        environment.get<string | null>('APP_ENV_N', {
+          transform: () => {
+            return 'x';
+          },
+          defaultValue: null,
+        }),
       ];
 
       expect(answers).toStrictEqual([5, 0, -1]);
@@ -224,17 +261,22 @@ describe('ApplicationEnvironment.get - a defaultValue answers for an unset or bl
     const environment = makeEnvironment({ APP_ENV_N: 'abc' });
     const { seen, transform } = counted();
 
-    expect(() => environment.get('APP_ENV_N', { transform, defaultValue: 5 })).toThrow(
-      'is not a number',
-    );
+    expect(() => {
+      return environment.get('APP_ENV_N', { transform, defaultValue: 5 });
+    }).toThrow('is not a number');
     expect(seen).toStrictEqual(['abc']);
   });
 
   test('a set value the transform answers nothing for gets the default', () => {
     const environment = makeEnvironment({ APP_ENV_N: 'abc' });
-    const answers = [undefined, null].map((nothing) =>
-      environment.get('APP_ENV_N', { transform: () => nothing, defaultValue: 5 }),
-    );
+    const answers = [undefined, null].map((nothing) => {
+      return environment.get('APP_ENV_N', {
+        transform: () => {
+          return nothing;
+        },
+        defaultValue: 5,
+      });
+    });
 
     expect(answers).toEqual([5, 5]);
   });

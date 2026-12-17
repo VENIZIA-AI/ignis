@@ -7,7 +7,9 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-const ok = () => Response.json([], { status: 200 });
+const ok = () => {
+  return Response.json([], { status: 200 });
+};
 
 describe('the sender of an HttpDataSource', () => {
   test('without one, the platform fetch is used, looked up per call', async () => {
@@ -60,7 +62,9 @@ describe('the sender of an HttpDataSource', () => {
     let attempt = 0;
     const dataSource = new HttpDataSource({
       baseUrl: 'https://api.example.com/v1',
-      onUnauthorized: () => true,
+      onUnauthorized: () => {
+        return true;
+      },
       fetch: async () => {
         attempt += 1;
 

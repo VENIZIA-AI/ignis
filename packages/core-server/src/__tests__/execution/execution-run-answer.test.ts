@@ -1,4 +1,4 @@
-import { ExecutionRunner } from '@/base/execution';
+import { ExecutionRunner } from '@/execution';
 import { Execution, ExecutionModes } from '@/helpers';
 import { beforeAll, describe, expect, test } from 'bun:test';
 
@@ -10,14 +10,17 @@ declare module '@venizia/ignis' {
 }
 
 /** The values the frame of the caller carries. */
-const valuesNow = () => ({ ...Execution.current()?.values });
+const valuesNow = () => {
+  return { ...Execution.current()?.values };
+};
 
-const scoped = <Result>(opts: { task: () => Result; values?: { toolCallId?: string } }) =>
-  Execution.run({
+const scoped = <Result>(opts: { task: () => Result; values?: { toolCallId?: string } }) => {
+  return Execution.run({
     mode: ExecutionModes.SCOPED,
     values: { requestCorrelationId: 'req-1', ...opts.values },
     task: opts.task,
   });
+};
 
 describe('Execution.run answers what its task answers', () => {
   beforeAll(() => {
@@ -25,13 +28,21 @@ describe('Execution.run answers what its task answers', () => {
   });
 
   test('answers the value of a synchronous task, not a promise', () => {
-    const answer = scoped({ task: () => 42 });
+    const answer = scoped({
+      task: () => {
+        return 42;
+      },
+    });
 
     expect(answer).toBe(42);
   });
 
   test('answers the promise of an async task, and its rejection is a rejection', async () => {
-    const pending = scoped({ task: async () => 7 });
+    const pending = scoped({
+      task: async () => {
+        return 7;
+      },
+    });
 
     expect(pending).toBeInstanceOf(Promise);
 
@@ -50,13 +61,13 @@ describe('Execution.run answers what its task answers', () => {
   test('throws the throw of a synchronous task synchronously', () => {
     const failure = new Error('gate refused');
 
-    expect(() =>
-      scoped({
+    expect(() => {
+      return scoped({
         task: () => {
           throw failure;
         },
-      }),
-    ).toThrow(failure);
+      });
+    }).toThrow(failure);
   });
 
   test('the task sees the values and the mode, and none is left outside', () => {
@@ -75,7 +86,9 @@ describe('Execution.run answers what its task answers', () => {
         const inner = Execution.run({
           mode: ExecutionModes.SCOPED,
           values: { toolCallId: 'inner-call' },
-          task: () => ({ ...valuesNow(), userId: Execution.current()?.userId }),
+          task: () => {
+            return { ...valuesNow(), userId: Execution.current()?.userId };
+          },
         });
 
         expect(inner).toEqual({
@@ -97,7 +110,9 @@ describe('Execution.run answers what its task answers', () => {
         const inner = Execution.run({
           mode: ExecutionModes.SCOPED,
           isRoot: true,
-          task: () => ({ ...valuesNow(), userId: Execution.current()?.userId }),
+          task: () => {
+            return { ...valuesNow(), userId: Execution.current()?.userId };
+          },
         });
 
         expect(inner).toEqual({ userId: undefined });
@@ -106,26 +121,39 @@ describe('Execution.run answers what its task answers', () => {
   });
 
   test('a system run needs a reason', () => {
-    expect(() =>
-      Execution.run({ mode: ExecutionModes.SYSTEM, reason: ' ', task: () => 1 }),
-    ).toThrow('a system run needs a reason');
+    expect(() => {
+      return Execution.run({
+        mode: ExecutionModes.SYSTEM,
+        reason: ' ',
+        task: () => {
+          return 1;
+        },
+      });
+    }).toThrow('a system run needs a reason');
     expect(
-      Execution.run({ mode: ExecutionModes.SYSTEM, reason: 'test: read', task: () => 1 }),
+      Execution.run({
+        mode: ExecutionModes.SYSTEM,
+        reason: 'test: read',
+        task: () => {
+          return 1;
+        },
+      }),
     ).toBe(1);
   });
 
   test('a nested Execution.run inside the task inherits its values', async () => {
     const nested = await scoped({
       values: { toolCallId: 'call-1' },
-      task: () =>
-        Execution.run({
+      task: () => {
+        return Execution.run({
           mode: ExecutionModes.SCOPED,
           task: async () => {
             await Execution.sleep({ ms: 1 });
 
             return valuesNow();
           },
-        }),
+        });
+      },
     });
 
     expect(nested).toEqual({ requestCorrelationId: 'req-1', toolCallId: 'call-1' });
@@ -164,21 +192,38 @@ describe('Execution.run answers what its task answers', () => {
       }
     }
 
-    const within = <Result>(task: () => Result) =>
-      scoped({ values: { toolCallId: 'call-3' }, task });
+    const within = <Result>(task: () => Result) => {
+      return scoped({ values: { toolCallId: 'call-3' }, task });
+    };
 
-    const returned = within(() => stream()[Symbol.asyncIterator]());
-    const first = await within(() => returned.next());
-    const second = await within(() => returned.next());
-    const closed = await within(() => returned.return(undefined));
+    const returned = within(() => {
+      return stream()[Symbol.asyncIterator]();
+    });
+    const first = await within(() => {
+      return returned.next();
+    });
+    const second = await within(() => {
+      return returned.next();
+    });
+    const closed = await within(() => {
+      return returned.return(undefined);
+    });
 
     expect(first).toEqual({ done: false, value: 1 });
     expect(second).toEqual({ done: false, value: 2 });
     expect(closed).toEqual({ done: true, value: undefined });
 
-    const thrown = within(() => stream()[Symbol.asyncIterator]());
-    await within(() => thrown.next());
-    expect(within(() => thrown.throw(new Error('stop')))).rejects.toThrow('stop');
+    const thrown = within(() => {
+      return stream()[Symbol.asyncIterator]();
+    });
+    await within(() => {
+      return thrown.next();
+    });
+    expect(
+      within(() => {
+        return thrown.throw(new Error('stop'));
+      }),
+    ).rejects.toThrow('stop');
 
     expect(seen).toEqual(['call-3', 'call-3', 'call-3']);
     expect(cleaned).toEqual(['call-3', 'call-3']);
@@ -189,12 +234,22 @@ describe('Execution.run answers what its task answers', () => {
     globalThis.ignisExecutionRunner = undefined;
 
     try {
-      expect(() => Execution.run({ mode: ExecutionModes.SCOPED, task: () => 1 })).toThrow(
-        'ExecutionRunner.install()',
-      );
-      expect(() => Execution.run({ mode: ExecutionModes.SCOPED, task: async () => 1 })).toThrow(
-        'ExecutionRunner.install()',
-      );
+      expect(() => {
+        return Execution.run({
+          mode: ExecutionModes.SCOPED,
+          task: () => {
+            return 1;
+          },
+        });
+      }).toThrow('ExecutionRunner.install()');
+      expect(() => {
+        return Execution.run({
+          mode: ExecutionModes.SCOPED,
+          task: async () => {
+            return 1;
+          },
+        });
+      }).toThrow('ExecutionRunner.install()');
     } finally {
       globalThis.ignisExecutionRunner = runner;
     }

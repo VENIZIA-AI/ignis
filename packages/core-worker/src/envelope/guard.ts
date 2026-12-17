@@ -52,13 +52,14 @@ export class BffEnvelopeGuard {
   private static isHeaders(value: unknown): value is TEnvelopeHeaders {
     return (
       Array.isArray(value) &&
-      value.every(
-        (entry) =>
+      value.every((entry) => {
+        return (
           Array.isArray(entry) &&
           entry.length === 2 &&
           typeof entry[0] === 'string' &&
-          typeof entry[1] === 'string',
-      )
+          typeof entry[1] === 'string'
+        );
+      })
     );
   }
 

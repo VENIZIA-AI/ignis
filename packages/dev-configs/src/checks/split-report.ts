@@ -37,39 +37,57 @@ export class SplitReport {
       return;
     }
 
-    const facts = SplitReport.walk({ dir: src }).map((file) => SplitReport.facts({ file }));
-    const rel = (file: string) => relative(opts.packageDir, file);
+    const facts = SplitReport.walk({ dir: src }).map((file) => {
+      return SplitReport.facts({ file });
+    });
 
-    const hubs = facts.filter(
-      (f) => ['types.ts', 'constants.ts'].includes(basename(f.file)) && f.exports > HUB_EXPORT_MARK,
-    );
-    const multiClass = facts.filter(
-      (f) => f.classes.length >= 2 && !SplitReport.isAbstractBasePair({ facts: f }),
-    );
-    const strayTypes = facts.filter(
-      (f) =>
-        ['types.ts', 'constants.ts'].includes(basename(f.file)) && !f.file.includes('/common/'),
-    );
-    const long = facts.filter((f) => f.lines > SOFT_LINE_MARK);
+    const rel = (file: string) => {
+      return relative(opts.packageDir, file);
+    };
+
+    const hubs = facts.filter((f) => {
+      return ['types.ts', 'constants.ts'].includes(basename(f.file)) && f.exports > HUB_EXPORT_MARK;
+    });
+    const multiClass = facts.filter((f) => {
+      return f.classes.length >= 2 && !SplitReport.isAbstractBasePair({ facts: f });
+    });
+    const strayTypes = facts.filter((f) => {
+      return (
+        ['types.ts', 'constants.ts'].includes(basename(f.file)) && !f.file.includes('/common/')
+      );
+    });
+    const long = facts.filter((f) => {
+      return f.lines > SOFT_LINE_MARK;
+    });
     const noBarrel = SplitReport.foldersWithoutIndex({ dir: src });
     const esm = join(opts.packageDir, distDir);
     const cycles = existsSync(esm) ? ModuleGraph.fromDirectory({ dir: esm }).cycles().length : -1;
 
     print(`\n## ${basename(opts.packageDir)} - ${facts.length} files`);
     const hubTitle = `hub candidates (> ${HUB_EXPORT_MARK} exports)`;
-    const hubRows = hubs.map((f) => `${rel(f.file)} (${f.exports})`);
+    const hubRows = hubs.map((f) => {
+      return `${rel(f.file)} (${f.exports})`;
+    });
     SplitReport.section({ title: hubTitle, rows: hubRows, print });
     const classTitle = 'files with 2+ exported classes';
-    const classRows = multiClass.map((f) => `${rel(f.file)} (${f.classes.join(', ')})`);
+    const classRows = multiClass.map((f) => {
+      return `${rel(f.file)} (${f.classes.join(', ')})`;
+    });
     SplitReport.section({ title: classTitle, rows: classRows, print });
     const strayTitle = 'types/constants outside common/';
-    const strayRows = strayTypes.map((f) => rel(f.file));
+    const strayRows = strayTypes.map((f) => {
+      return rel(f.file);
+    });
     SplitReport.section({ title: strayTitle, rows: strayRows, print });
     const barrelTitle = 'scope folders without index.ts';
-    const barrelRows = noBarrel.map((d) => relative(opts.packageDir, d));
+    const barrelRows = noBarrel.map((d) => {
+      return relative(opts.packageDir, d);
+    });
     SplitReport.section({ title: barrelTitle, rows: barrelRows, print });
     const longTitle = `over ${SOFT_LINE_MARK} lines (a prompt to explain, not a defect)`;
-    const longRows = long.map((f) => `${rel(f.file)} (${f.lines})`);
+    const longRows = long.map((f) => {
+      return `${rel(f.file)} (${f.lines})`;
+    });
     SplitReport.section({ title: longTitle, rows: longRows, print });
     const cycleMsg = cycles < 0 ? 'no dist' : cycles;
     print(`- import cycles in ${distDir}: ${cycleMsg}`);
@@ -78,12 +96,18 @@ export class SplitReport {
   /** Every packages/* and examples/* directory that has a src/ folder. */
   static defaultTargets(opts: { root?: string } = {}): string[] {
     const root = opts.root ?? process.cwd();
-    const withSource = (folder: string): string[] =>
-      existsSync(resolve(root, folder))
+
+    const withSource = (folder: string): string[] => {
+      return existsSync(resolve(root, folder))
         ? readdirSync(resolve(root, folder))
-            .map((name) => resolve(root, folder, name))
-            .filter((dir) => existsSync(join(dir, 'src')))
+            .map((name) => {
+              return resolve(root, folder, name);
+            })
+            .filter((dir) => {
+              return existsSync(join(dir, 'src'));
+            })
         : [];
+    };
 
     return [...withSource('packages'), ...withSource('examples')];
   }
@@ -107,7 +131,9 @@ export class SplitReport {
       file: opts.file,
       lines: text.split('\n').length,
       exports: [...text.matchAll(DECLARATION)].length,
-      classes: [...text.matchAll(EXPORTED_CLASS)].map((match) => match[1]),
+      classes: [...text.matchAll(EXPORTED_CLASS)].map((match) => {
+        return match[1];
+      }),
     };
   }
 
@@ -154,9 +180,9 @@ export class SplitReport {
         continue;
       }
 
-      const hasTs = readdirSync(full).some(
-        (entry) => entry.endsWith('.ts') && entry !== 'index.ts',
-      );
+      const hasTs = readdirSync(full).some((entry) => {
+        return entry.endsWith('.ts') && entry !== 'index.ts';
+      });
 
       if (hasTs && !existsSync(join(full, 'index.ts'))) {
         out.push(full);

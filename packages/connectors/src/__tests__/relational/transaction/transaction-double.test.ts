@@ -44,7 +44,9 @@ describe('TransactionStates', () => {
   });
 
   test('isValid() accepts every state and refuses anything else', () => {
-    for (const state of TransactionStates.values()) {
+    const states = TransactionStates.values();
+
+    for (const state of states) {
       expect(TransactionStates.isValid(state)).toBe(true);
     }
 
@@ -120,7 +122,10 @@ describe('TransactionDouble', () => {
 
   test('reading connector throws an application error that names the fix', () => {
     const double = new TransactionDouble();
-    const readConnector = (): unknown => double.connector;
+
+    const readConnector = (): unknown => {
+      return double.connector;
+    };
 
     let caught: unknown;
 

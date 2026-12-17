@@ -80,7 +80,9 @@ describe('AxiosFetcher - the pipeline', () => {
 
     const accepted = await fetcher.get({
       url: `${base}/404`,
-      acceptStatus: (status) => status === 404,
+      acceptStatus: (status) => {
+        return status === 404;
+      },
     });
     expect(accepted.status).toBe(404);
   });
@@ -163,7 +165,11 @@ describe('AxiosFetcher - the pipeline', () => {
     expect(hits[hits.length - 1].headers.get('x-attempt')).toBe('3');
 
     await RejectionUtility.rejectionOf({ task: fetcher.get({ url: `${base}/404` }) });
-    expect(events.filter((event) => event === 'error')).toHaveLength(1);
+    expect(
+      events.filter((event) => {
+        return event === 'error';
+      }),
+    ).toHaveLength(1);
   });
 
   test('maxRedirects: 0 hands back the 3xx as a UrlFetchError, a positive one walks by hand', async () => {
@@ -190,9 +196,13 @@ describe('AxiosFetcher - the pipeline', () => {
 
   test('a caller agent is refused with a guard: it could connect elsewhere than the vetted address', async () => {
     const engine = {
-      createRoute: () => ({
-        vet: async () => ({ url: new URL(`${base}/user`), addresses: ['127.0.0.1'] }),
-      }),
+      createRoute: () => {
+        return {
+          vet: async () => {
+            return { url: new URL(`${base}/user`), addresses: ['127.0.0.1'] };
+          },
+        };
+      },
     };
     const fetcher = new AxiosFetcher({ name: 'a', guardEngine: engine });
     const error = await RejectionUtility.rejectionOf({
@@ -251,13 +261,21 @@ describe('AxiosNetworkRequest and AxiosFetcher - data is not an option anywhere'
     const call: IAxiosRequestOptions = {
       url: 'http://127.0.0.1/user',
       // @ts-expect-error - which statuses throw is acceptStatus
-      validateStatus: () => true,
+      validateStatus: () => {
+        return true;
+      },
       // @ts-expect-error - params are written into the url by the pipeline
-      paramsSerializer: { serialize: () => '' },
+      paramsSerializer: {
+        serialize: () => {
+          return '';
+        },
+      },
     };
     const networkOptions: IAxiosNetworkRequestOptions['networkOptions'] = {
       // @ts-expect-error - which statuses throw is acceptStatus
-      validateStatus: () => true,
+      validateStatus: () => {
+        return true;
+      },
     };
 
     expect([call, networkOptions]).toHaveLength(2);

@@ -6,8 +6,9 @@ const DEFAULT_COMPILE_TARGET = 'bun-linux-x64';
 const COMPILE_TARGET_PATTERN =
   /^bun-(darwin-(x64|arm64|aarch64)(-(baseline|modern))?|linux-(x64|arm64|aarch64)(-(baseline|modern))?(-(glibc|musl))?|windows-(x64|arm64|aarch64)|windows-x64-(baseline|modern))$/;
 
-const isCompileTarget = (value: string): value is Bun.Build.CompileTarget =>
-  COMPILE_TARGET_PATTERN.test(value);
+const isCompileTarget = (value: string): value is Bun.Build.CompileTarget => {
+  return COMPILE_TARGET_PATTERN.test(value);
+};
 
 /** Bundles and compiles a single Bun executable: minified, linked sourcemaps, target read from `BUN_TARGET`. */
 export class BunCompiler {
@@ -69,7 +70,9 @@ export class BunCompiler {
       throw new Error(
         [
           `[BunCompiler] compile failed for entrypoint "${entrypoint}":`,
-          ...built.logs.map((log) => `[${log.level}] ${log.message}`),
+          ...built.logs.map((log) => {
+            return `[${log.level}] ${log.message}`;
+          }),
         ].join('\n'),
       );
     }

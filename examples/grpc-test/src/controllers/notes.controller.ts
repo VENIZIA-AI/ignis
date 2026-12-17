@@ -85,7 +85,9 @@ export class NotesController extends BaseGrpcController {
     const { follow } = request;
     let sent = 0;
 
-    for await (const note of this.noteService.watch({ follow, signal: rpc.signal })) {
+    const notes = this.noteService.watch({ follow, signal: rpc.signal });
+
+    for await (const note of notes) {
       yield create(WatchNotesResponseSchema, { note: this.toMessage({ note }) });
       sent += 1;
     }
@@ -121,7 +123,11 @@ export class NotesController extends BaseGrpcController {
 
     const notes = await this.noteService.create({ drafts });
 
-    return create(ImportNotesResponseSchema, { ids: notes.map((note) => note.id) });
+    return create(ImportNotesResponseSchema, {
+      ids: notes.map((note) => {
+        return note.id;
+      }),
+    });
   }
 
   @bidiStream({ configs: { name: 'syncNotes', ...MAY_CREATE } })

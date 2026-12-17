@@ -24,7 +24,12 @@ const mergeWhere = (defaultWhere: TWhere, userWhere: TWhere): TWhere => {
 const conjuncts = (merged: TWhere): TWhere[] => {
   const { and: andGroup, ...rest } = merged;
 
-  return [...Object.entries(rest).map(([key, value]) => ({ [key]: value })), ...(andGroup ?? [])];
+  return [
+    ...Object.entries(rest).map(([key, value]) => {
+      return { [key]: value };
+    }),
+    ...(andGroup ?? []),
+  ];
 };
 
 describe('mergeWhere - a default AND-group survives a caller AND-group', () => {
@@ -64,7 +69,9 @@ describe('mergeWhere - a default OR-group survives a caller OR-group', () => {
     expect(flat).toContain('status');
 
     // Both groups must end up as separate conjuncts - either one alone would widen the query.
-    const composed = conjuncts(merged).filter((entry) => 'or' in entry);
+    const composed = conjuncts(merged).filter((entry) => {
+      return 'or' in entry;
+    });
     expect(composed).toHaveLength(2);
   });
 });

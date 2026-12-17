@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { BaseApplication } from '@/base/applications';
+import { BaseApplication } from '@/applications';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports } from '@venizia/ignis-kernel';
 import { ApiReferenceComponent } from '@/components/api-reference';
@@ -16,12 +16,14 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 import { readJson, wrongShape } from '../../helpers/json-shape';
 
-const buildConfigs = (opts?: { port?: number }): IApplicationConfigs => ({
-  host: '0.0.0.0',
-  port: opts?.port ?? 3000,
-  path: { base: '/', isStrict: false },
-  transports: [ControllerTransports.REST],
-});
+const buildConfigs = (opts?: { port?: number }): IApplicationConfigs => {
+  return {
+    host: '0.0.0.0',
+    port: opts?.port ?? 3000,
+    path: { base: '/', isStrict: false },
+    transports: [ControllerTransports.REST],
+  };
+};
 
 class TestApplication extends BaseApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
@@ -168,7 +170,9 @@ describe('UIProviderFactory — pluggability', () => {
 
   test('an unknown provider type throws a descriptive error', () => {
     const factory = UIProviderFactory.getInstance();
-    expect(() => factory.getProvider({ type: 'redoc' })).toThrow(/Unknown UI Provider/);
+    expect(() => {
+      return factory.getProvider({ type: 'redoc' });
+    }).toThrow(/Unknown UI Provider/);
   });
 
   test('a custom registered provider is used by the component instead of being rejected', async () => {

@@ -87,8 +87,9 @@ afterAll(() => {
   client.close();
 });
 
-const find = (where: object): Promise<Array<{ id: number }>> =>
-  repository.find({ filter: { where } });
+const find = (where: object): Promise<Array<{ id: number }>> => {
+  return repository.find({ filter: { where } });
+};
 
 TimestampWhereCases.register({ engine: 'SQLite', columns: ['at', 'atSeconds'], find });
 
@@ -96,7 +97,11 @@ describe('SQLite - a seconds-resolution column', () => {
   test('compares an instant inside the second at the second', async () => {
     const rows = await find({ atSeconds: '2026-11-07T00:00:00.999Z' });
 
-    expect(rows.map((row) => row.id)).toEqual([2]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([2]);
   });
 });
 
@@ -104,7 +109,11 @@ describe('SQLite - a column that takes a string natively', () => {
   test('keeps accepting a string, unconverted', async () => {
     const rows = await find({ atIso: { gt: '2026-11-07T00:00:00.000Z' } });
 
-    expect(rows.map((row) => row.id)).toEqual([3]);
+    expect(
+      rows.map((row) => {
+        return row.id;
+      }),
+    ).toEqual([3]);
   });
 
   test('keeps a plain text column out of the conversion', async () => {

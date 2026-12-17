@@ -10,10 +10,19 @@ const LINE_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z \[(\w+)\] (\S
 /** Drains the shared ring first - bun runs all test files in one process, so earlier tests' lines would otherwise leak into `lines()`. */
 const collectingFlusher = async () => {
   const batches: Array<THfSinkBatch> = [];
-  const flusher = new HfLogFlusher({ sink: (batch) => batches.push(batch) });
+  const flusher = new HfLogFlusher({
+    sink: (batch) => {
+      return batches.push(batch);
+    },
+  });
   await flusher.flush();
   batches.length = 0;
-  const lines = () => batches.flatMap((batch) => batch.lines);
+
+  const lines = () => {
+    return batches.flatMap((batch) => {
+      return batch.lines;
+    });
+  };
 
   return { flusher, batches, lines };
 };
@@ -81,7 +90,9 @@ describe('HfLogger ring semantics', () => {
 
     await flusher.flush();
 
-    const droppedTotal = batches.reduce((sum, batch) => sum + batch.dropped, 0);
+    const droppedTotal = batches.reduce((sum, batch) => {
+      return sum + batch.dropped;
+    }, 0);
     expect(droppedTotal).toBe(4464);
     expect(lines().length).toBe(65536);
   });
@@ -224,7 +235,11 @@ describe('HfLogFlusher lifecycle and sinks', () => {
     HfLogger.get('SinkFail').log('info', HfLogger.encodeMessage('x'));
     await flusher.flush();
     console.error = originalError;
-    expect(errors.some((entry) => entry.includes('[HfLogFlusher]'))).toBe(true);
+    expect(
+      errors.some((entry) => {
+        return entry.includes('[HfLogFlusher]');
+      }),
+    ).toBe(true);
   });
 
   test('invalid batchSize falls back with a warning', () => {
@@ -238,7 +253,11 @@ describe('HfLogFlusher lifecycle and sinks', () => {
     const flusher = new HfLogFlusher({ sink: () => {}, batchSize: 0 });
     console.warn = originalWarn;
     expect(flusher['batchSize']).toBe(1024);
-    expect(warnings.some((entry) => entry.includes('Invalid batchSize'))).toBe(true);
+    expect(
+      warnings.some((entry) => {
+        return entry.includes('Invalid batchSize');
+      }),
+    ).toBe(true);
   });
 });
 

@@ -35,10 +35,16 @@ export class SeedService extends BaseService {
       AppEnvs.getRequired(EnvKeys.APP_ENV_DEMO_PASSWORD),
     );
     const { data } = await this.userRepository.createAll({
-      data: DEMO_USERS.map((user) => ({ ...user, passwordHash })),
+      data: DEMO_USERS.map((user) => {
+        return { ...user, passwordHash };
+      }),
     });
 
-    for (const user of data.filter(({ role }) => role === Roles.VIEWER)) {
+    const viewers = data.filter(({ role }) => {
+      return role === Roles.VIEWER;
+    });
+
+    for (const user of viewers) {
       await this.noteRepository.create({
         data: { ownerId: user.id, title: 'Welcome', body: 'This note belongs to bob.' },
       });

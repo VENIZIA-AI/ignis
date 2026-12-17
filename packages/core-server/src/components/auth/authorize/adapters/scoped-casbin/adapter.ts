@@ -1,4 +1,4 @@
-import type { IdType } from '@/base';
+import type { IdType } from '@venizia/ignis-kernel';
 import { type Model } from 'casbin';
 import { sql, type SQL } from 'drizzle-orm';
 import { GrantBuilder } from '@venizia/ignis-kernel';
@@ -199,10 +199,9 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
       return [];
     }
 
-    return edges.map(
-      (edge) =>
-        `${AuthorizationPolicyVariants.DOMAIN_INHERITS.rule}, ${edge.child}, ${edge.parent}`,
-    );
+    return edges.map((edge) => {
+      return `${AuthorizationPolicyVariants.DOMAIN_INHERITS.rule}, ${edge.child}, ${edge.parent}`;
+    });
   }
 
   /** Schema for a table, defaulting to `public`. */
@@ -212,7 +211,10 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
 
   /** The casbin domain token, built from the stored pair - one expression for every SELECT so they cannot drift. NULL reaches `buildGrantLines` as `ANY_MEMBER`. The alias is emitted raw for the same reason as in `softDeleteClause`: quoting folds it to a different case than the unquoted FROM alias. */
   protected domainTokenSelection(opts: { alias: string }): SQL {
-    const column = (name: string) => sql`${sql.raw(opts.alias)}.${sql.identifier(name)}`;
+    const column = (name: string) => {
+      return sql`${sql.raw(opts.alias)}.${sql.identifier(name)}`;
+    };
+
     const domainType = column('domain_type');
     const domainId = column('domain_id');
 
@@ -255,7 +257,9 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
     const metadataNull = metadataColumnName ? sql`, NULL::jsonb AS "metadata"` : sql.empty();
 
     const domainTypeList = sql.join(
-      domainTypes.map((domainType) => sql`${domainType}`),
+      domainTypes.map((domainType) => {
+        return sql`${domainType}`;
+      }),
       sql`, `,
     );
 
@@ -510,6 +514,8 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
     `,
     });
 
-    return rows.map((row) => `${row.rel}, ${row.child}, ${row.parent}`);
+    return rows.map((row) => {
+      return `${row.rel}, ${row.child}, ${row.parent}`;
+    });
   }
 }

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
-import { BaseApplication, ServerBootSteps } from '@/base/applications';
-import type { IApplicationConfigs, IApplicationInfo } from '@/base/applications';
+import { BaseApplication, ServerBootSteps } from '@/applications';
+import type { IApplicationConfigs, IApplicationInfo } from '@/applications';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { RequestTrackerComponent } from '@/components';
 import { BindingKeys, BindingScopes } from '@venizia/ignis-kernel';
@@ -137,10 +137,16 @@ describe('BaseApplication - getBootSequence()', () => {
       config: buildConfigs(),
     });
 
-    const stepNames = application['getBootSequence']().map((step) => step.name);
+    const stepNames = application['getBootSequence']().map((step) => {
+      return step.name;
+    });
 
     expect(ServerBootSteps.values()).toHaveLength(16);
-    expect(stepNames.every((name) => ServerBootSteps.isValid(name))).toBe(true);
+    expect(
+      stepNames.every((name) => {
+        return ServerBootSteps.isValid(name);
+      }),
+    ).toBe(true);
     expect(ServerBootSteps.isValid('not-a-step')).toBe(false);
   });
 
@@ -150,7 +156,9 @@ describe('BaseApplication - getBootSequence()', () => {
       config: buildConfigs(),
     });
 
-    const stepNames = application['getBootSequence']().map((step) => step.name);
+    const stepNames = application['getBootSequence']().map((step) => {
+      return step.name;
+    });
 
     expect(stepNames).toEqual([
       'printStartUpInfo',
@@ -264,13 +272,14 @@ describe('BaseApplication - stop()', () => {
 
     let isStopped = false;
     const instance = {
-      stop: () =>
-        new Promise<void>((resolve) => {
+      stop: () => {
+        return new Promise<void>((resolve) => {
           setTimeout(() => {
             isStopped = true;
             resolve();
           }, 10);
-        }),
+        });
+      },
     };
 
     Reflect.set(application, 'serverInstance', instance);
@@ -288,7 +297,9 @@ describe('BaseApplication - stop()', () => {
     });
 
     Reflect.set(application, 'serverInstance', {
-      stop: () => Promise.reject(getError({ message: 'server was not running' })),
+      stop: () => {
+        return Promise.reject(getError({ message: 'server was not running' }));
+      },
     });
 
     let stopResult: unknown;

@@ -28,11 +28,33 @@ const capitalize = (word: string): string => {
   return `${first.toUpperCase()}${rest.join('').toLowerCase()}`;
 };
 
-const joinCamel: TJoin = (words) =>
-  words.map((word, index) => (index === 0 ? word.toLowerCase() : capitalize(word))).join('');
-const joinPascal: TJoin = (words) => words.map(capitalize).join('');
-const joinSnake: TJoin = (words) => words.map((word) => word.toLowerCase()).join('_');
-const joinKebab: TJoin = (words) => words.map((word) => word.toLowerCase()).join('-');
+const joinCamel: TJoin = (words) => {
+  return words
+    .map((word, index) => {
+      return index === 0 ? word.toLowerCase() : capitalize(word);
+    })
+    .join('');
+};
+
+const joinPascal: TJoin = (words) => {
+  return words.map(capitalize).join('');
+};
+
+const joinSnake: TJoin = (words) => {
+  return words
+    .map((word) => {
+      return word.toLowerCase();
+    })
+    .join('_');
+};
+
+const joinKebab: TJoin = (words) => {
+  return words
+    .map((word) => {
+      return word.toLowerCase();
+    })
+    .join('-');
+};
 
 /** Each run keeps its leading `_`; a run of separators alone, without one, stays as it is. */
 const convertText = (opts: { text: string; join: TJoin }): string => {
@@ -50,7 +72,9 @@ const convertText = (opts: { text: string; join: TJoin }): string => {
   });
 };
 
-const isList = (value: unknown): value is readonly unknown[] => Array.isArray(value);
+const isList = (value: unknown): value is readonly unknown[] => {
+  return Array.isArray(value);
+};
 
 interface IWalk {
   join: TJoin;
@@ -81,7 +105,9 @@ class CaseWalk {
     const sources = new Map<string, string>();
     const entries: Array<[string, unknown]> = [];
 
-    for (const [key, entry] of Object.entries(value)) {
+    const fieldEntries = Object.entries(value);
+
+    for (const [key, entry] of fieldEntries) {
       const name = convertText({ text: key, join: walk.join });
       const taken = sources.get(name);
 

@@ -20,12 +20,20 @@ export class NoNewErrorRule {
       },
     },
     create: (context) => {
-      const report = (opts: { node: Rule.Node; form: string }) =>
-        context.report({ node: opts.node, messageId: 'newError', data: { form: opts.form } });
+      const report = (opts: { node: Rule.Node; form: string }) => {
+        return context.report({
+          node: opts.node,
+          messageId: 'newError',
+          data: { form: opts.form },
+        });
+      };
 
-      const isErrorIdentifier = (callee: unknown) =>
-        AstNode.getType({ node: callee }) === AstNodeTypes.IDENTIFIER &&
-        AstNode.readField({ node: callee, key: 'name' }) === 'Error';
+      const isErrorIdentifier = (callee: unknown) => {
+        return (
+          AstNode.getType({ node: callee }) === AstNodeTypes.IDENTIFIER &&
+          AstNode.readField({ node: callee, key: 'name' }) === 'Error'
+        );
+      };
 
       return {
         [AstNodeTypes.NEW_EXPRESSION]: (node: Rule.Node) => {

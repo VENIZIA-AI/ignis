@@ -2,8 +2,8 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import { OpenAPIHono } from '@hono/zod-openapi';
 import { LoggerFactory } from '@venizia/ignis-helpers';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { AppErrorMiddleware } from '@/base/middlewares/app-error/app-error.middleware';
-import { RequestSpyMiddleware } from '@/base/middlewares/request-spy/request-spy.middleware';
+import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
+import { RequestSpyMiddleware } from '@/middlewares/request-spy/request-spy.middleware';
 
 /**
  * A form body is parsed by the spy only where it is logged. Parsing it anywhere else buffers a whole
@@ -20,18 +20,21 @@ const buildServer = (opts: { environment: string }) => {
 
   server.use('*', new RequestSpyMiddleware().value());
   // Answers without reading, so the status says whether the spy read the body first.
-  server.post('/echo', (context) => context.json({ bodyUsed: context.req.raw.bodyUsed }));
+  server.post('/echo', (context) => {
+    return context.json({ bodyUsed: context.req.raw.bodyUsed });
+  });
   server.onError(new AppErrorMiddleware({ logger: LoggerFactory.getLogger(['spy-form']) }).value());
 
   return server;
 };
 
-const post = (opts: { server: OpenAPIHono; contentType: string; body: string | FormData }) =>
-  opts.server.request('/echo', {
+const post = (opts: { server: OpenAPIHono; contentType: string; body: string | FormData }) => {
+  return opts.server.request('/echo', {
     method: 'POST',
     headers: opts.contentType ? { [HTTP.Headers.CONTENT_TYPE]: opts.contentType } : {},
     body: opts.body,
   });
+};
 
 describe('RequestSpyMiddleware - form bodies are parsed only where they are logged', () => {
   afterEach(() => {

@@ -13,10 +13,14 @@ defineIncludeVirtualCases({
     tableOf: pgTable,
     integer,
     text,
-    custom: ({ name, fromDriver }) =>
-      customType<{ data: unknown; driverData: unknown }>({ dataType: () => 'text', fromDriver })(
-        name,
-      ),
+    custom: ({ name, fromDriver }) => {
+      return customType<{ data: unknown; driverData: unknown }>({
+        dataType: () => {
+          return 'text';
+        },
+        fromDriver,
+      })(name);
+    },
     Entity: BasePostgresEntity,
     DataSource: BasePostgresDataSource,
     driver: PGliteDriver,
@@ -28,7 +32,12 @@ defineIncludeVirtualCases({
         await client.exec(statement);
       }
 
-      return { client, close: () => client.close() };
+      return {
+        client,
+        close: () => {
+          return client.close();
+        },
+      };
     },
   },
 });

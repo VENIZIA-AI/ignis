@@ -1,7 +1,7 @@
-import { CrudControllerFactory } from '@/base/controllers/factory/controller';
-import type { TRepositoryDataObject, TRepositoryPersistObject } from '@/base/controllers/common';
-import { controller, repository } from '@/base/metadata';
-import { AbstractEntity } from '@/base/models';
+import { CrudControllerFactory } from '@/controllers/factory/controller';
+import type { TRepositoryDataObject, TRepositoryPersistObject } from '@/controllers/common';
+import { controller, repository } from '@/decorators';
+import { AbstractEntity } from '@/models';
 import { z } from '@hono/zod-openapi';
 import { describe, expect, test } from 'bun:test';
 import { untyped } from '../support/untyped';
@@ -11,7 +11,9 @@ type TEqual<A, B> =
   (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 
 /** Fails to compile unless `Condition` is `true`. */
-const assertType = <Condition extends true>(): Condition | undefined => undefined;
+const assertType = <Condition extends true>(): Condition | undefined => {
+  return undefined;
+};
 
 interface IWidget {
   id: string;

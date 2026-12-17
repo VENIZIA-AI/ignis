@@ -1,10 +1,10 @@
 // Import order guard: see controllers/route-registration.test.ts.
-import '@/base/applications';
+import '@/applications';
 
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
-import { inject, model, repository } from '@/base/metadata';
+import { inject, model, repository } from '@/metadata';
 import { BasePostgresDataSource, BasePostgresEntity } from '@venizia/ignis-connectors/postgres';
 import { MetadataRegistry, BindingKeys, type TBindingKey } from '@venizia/ignis-kernel';
 
@@ -79,9 +79,14 @@ describe('@repository - datasource auto-injection at param[0]', () => {
   test('resolver-form model and dataSource are resolved into the binding', () => {
     class ResolvedRepository {}
 
-    repository({ model: () => InjectorAccount, dataSource: () => InjectorPrimaryDataSource })(
-      ResolvedRepository,
-    );
+    repository({
+      model: () => {
+        return InjectorAccount;
+      },
+      dataSource: () => {
+        return InjectorPrimaryDataSource;
+      },
+    })(ResolvedRepository);
 
     const binding = registry.repositories.binding({ name: ResolvedRepository.name });
     expect(binding?.model).toBe(InjectorAccount);

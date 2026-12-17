@@ -23,12 +23,19 @@ import {
 } from '@/relational/sqlite/repositories';
 
 const tagged = customType<{ data: { tag: string }; driverData: string }>({
-  dataType: () => 'text',
-  fromDriver: (value) => ({ tag: value }),
-  toDriver: (value) => value.tag,
+  dataType: () => {
+    return 'text';
+  },
+  fromDriver: (value) => {
+    return { tag: value };
+  },
+  toDriver: (value) => {
+    return value.tag;
+  },
 });
-const tableOf = () =>
-  sqliteTable('fields_read_item', {
+
+const tableOf = () => {
+  return sqliteTable('fields_read_item', {
     id: integer('id').primaryKey(),
     name: text('name'),
     secret: text('secret'),
@@ -45,6 +52,8 @@ const tableOf = () =>
     blobDoc: blob('blob_doc', { mode: 'json' }),
     label: tagged('label'),
   });
+};
+
 const table = tableOf();
 const partTable = sqliteTable('fields_read_part', {
   id: integer('id').primaryKey(),
@@ -87,7 +96,9 @@ class FieldsHiddenDefault extends BaseSqliteEntity<typeof table> {
 @model({ type: 'entity' })
 class FieldsExtended extends BaseSqliteEntity<typeof table> {
   static override schema = tables.FieldsExtended;
-  static override relations = () => [partsRelation];
+  static override relations = () => {
+    return [partsRelation];
+  };
 }
 @model({ type: 'entity', settings: { query: { filter: { where: { deletedAt: null } } } } })
 class FieldsSoft extends BaseSqliteEntity<typeof table> {
@@ -253,29 +264,31 @@ const statementsOf = async (task: () => Promise<unknown>) => {
   }
 };
 
-defineFieldsReadCases(() => ({
-  row,
-  plain,
-  hidden,
-  defaulted,
-  hiddenDefault,
-  soft,
-  narrowed,
-  unregistered,
-  moved,
-  withoutColumns,
-  overrideSelected,
-  shaped,
-  setShape: (next: Record<string, unknown>) => {
-    shape = next;
-  },
-  overrideColumns,
-  setColumns: (columns: Record<string, unknown>) => {
-    overridden = columns;
-  },
-  extended,
-  setExtras: (value: unknown) => {
-    extras = value;
-  },
-  statementsOf,
-}));
+defineFieldsReadCases(() => {
+  return {
+    row,
+    plain,
+    hidden,
+    defaulted,
+    hiddenDefault,
+    soft,
+    narrowed,
+    unregistered,
+    moved,
+    withoutColumns,
+    overrideSelected,
+    shaped,
+    setShape: (next: Record<string, unknown>) => {
+      shape = next;
+    },
+    overrideColumns,
+    setColumns: (columns: Record<string, unknown>) => {
+      overridden = columns;
+    },
+    extended,
+    setExtras: (value: unknown) => {
+      extras = value;
+    },
+    statementsOf,
+  };
+});

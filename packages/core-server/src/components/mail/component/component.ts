@@ -1,6 +1,6 @@
-import { type BaseApplication } from '@/base/applications';
+import { type BaseApplication } from '@/applications';
 import { BaseComponent } from '@venizia/ignis-kernel';
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import { CoreBindings } from '@/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { HTTP } from '@venizia/ignis-helpers/common';
@@ -186,11 +186,15 @@ export class MailComponent extends BaseComponent<TMailOptions> {
     // Workers, timers and SMTP pools outlive the application unless something closes them. Executor first, so a job in flight finishes against a live transport.
     this.application.registerPostStopHook({
       identifier: 'mail.queue-executor.close',
-      hook: () => queueExecutorInstance.close?.(),
+      hook: () => {
+        return queueExecutorInstance.close?.();
+      },
     });
     this.application.registerPostStopHook({
       identifier: 'mail.transport.close',
-      hook: () => mailTransportInstance.close?.(),
+      hook: () => {
+        return mailTransportInstance.close?.();
+      },
     });
   }
 }

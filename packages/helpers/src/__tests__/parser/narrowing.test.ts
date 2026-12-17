@@ -29,6 +29,8 @@ describe('Parser guards', () => {
     ];
 
     expect(answers).toEqual([true, ['a', 'b'], undefined]);
-    expect(() => Parser.toBoolean({ input: 'maybe', name: 'FLAG' })).toThrow('FLAG');
+    expect(() => {
+      return Parser.toBoolean({ input: 'maybe', name: 'FLAG' });
+    }).toThrow('FLAG');
   });
 });

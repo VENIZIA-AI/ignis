@@ -64,14 +64,18 @@ export class TypesenseConnector extends BaseSearchConnector {
       identifier: opts.identifier ?? opts.name,
     });
 
-    const build = (clientOpts: { connectionTimeoutSeconds: number }) =>
-      new Client({
+    const build = (clientOpts: { connectionTimeoutSeconds: number }) => {
+      return new Client({
         apiKey: opts.apiKey,
         // NodeConfiguration.protocol is required upstream though ITypesenseNode.protocol is optional; default 'http', cloud users pass 'https'.
-        nodes: opts.nodes.map((node) => ({ ...node, protocol: node.protocol ?? 'http' })),
+        nodes: opts.nodes.map((node) => {
+          return { ...node, protocol: node.protocol ?? 'http' };
+        }),
         connectionTimeoutSeconds: clientOpts.connectionTimeoutSeconds,
         numRetries: opts.numRetries,
       });
+    };
+
     this.createClient = opts.createClient ?? build;
     this.canBuildCallClient = opts.client === undefined || opts.createClient !== undefined;
 
@@ -135,52 +139,103 @@ export class TypesenseConnector extends BaseSearchConnector {
     TCollectionSchema,
     TCollectionFieldSchema
   > = {
-    create: (opts) => this.createCollection(opts),
-    ensure: (opts) => this.ensureCollection(opts),
-    get: (opts) => this.getCollection(opts),
-    list: () => this.listCollections(),
-    exists: (opts) => this.collectionExists(opts),
-    patchSchema: (opts) => this.patchCollectionSchema(opts),
-    delete: (opts) => this.deleteCollection(opts),
+    create: (opts) => {
+      return this.createCollection(opts);
+    },
+    ensure: (opts) => {
+      return this.ensureCollection(opts);
+    },
+    get: (opts) => {
+      return this.getCollection(opts);
+    },
+    list: () => {
+      return this.listCollections();
+    },
+    exists: (opts) => {
+      return this.collectionExists(opts);
+    },
+    patchSchema: (opts) => {
+      return this.patchCollectionSchema(opts);
+    },
+    delete: (opts) => {
+      return this.deleteCollection(opts);
+    },
   };
 
   readonly alias: ISearchAliasScoped = {
-    upsert: (opts) => this.upsertAlias(opts),
-    get: (opts) => this.getAlias(opts),
+    upsert: (opts) => {
+      return this.upsertAlias(opts);
+    },
+    get: (opts) => {
+      return this.getAlias(opts);
+    },
   };
 
   readonly synonymSet: ISearchSynonymSetScoped = {
-    upsert: (opts) => this.upsertSynonymSet(opts),
-    get: (opts) => this.getSynonymSet(opts),
-    list: () => this.listSynonymSets(),
-    delete: (opts) => this.deleteSynonymSet(opts),
-    link: (opts) => this.linkSynonymSets(opts),
+    upsert: (opts) => {
+      return this.upsertSynonymSet(opts);
+    },
+    get: (opts) => {
+      return this.getSynonymSet(opts);
+    },
+    list: () => {
+      return this.listSynonymSets();
+    },
+    delete: (opts) => {
+      return this.deleteSynonymSet(opts);
+    },
+    link: (opts) => {
+      return this.linkSynonymSets(opts);
+    },
   };
 
   readonly document: ISearchDocumentScoped & {
     find: <T extends object>(opts: { collection: string; id: string }) => Promise<T | null>;
   } = {
-    find: <T extends object>(opts: { collection: string; id: string }) =>
-      this.findDocument<T>(opts),
-    create: <T extends object>(opts: { collection: string; document: T }) =>
-      this.createDocument(opts),
-    get: <T extends object>(opts: { collection: string; id: string }) => this.getDocument<T>(opts),
-    count: (opts) => this.countDocuments(opts),
-    upsert: <T extends object>(opts: { collection: string; document: T }) =>
-      this.upsertDocument(opts),
-    update: <T extends object>(opts: { collection: string; id: string; document: Partial<T> }) =>
-      this.updateDocument(opts),
-    delete: (opts) => this.deleteDocument(opts),
-    import: <T extends object>(opts: { collection: string; documents: T[]; batchSize?: number }) =>
-      this.importDocuments(opts),
+    find: <T extends object>(opts: { collection: string; id: string }) => {
+      return this.findDocument<T>(opts);
+    },
+    create: <T extends object>(opts: { collection: string; document: T }) => {
+      return this.createDocument(opts);
+    },
+    get: <T extends object>(opts: { collection: string; id: string }) => {
+      return this.getDocument<T>(opts);
+    },
+    count: (opts) => {
+      return this.countDocuments(opts);
+    },
+    upsert: <T extends object>(opts: { collection: string; document: T }) => {
+      return this.upsertDocument(opts);
+    },
+    update: <T extends object>(opts: { collection: string; id: string; document: Partial<T> }) => {
+      return this.updateDocument(opts);
+    },
+    delete: (opts) => {
+      return this.deleteDocument(opts);
+    },
+    import: <T extends object>(opts: {
+      collection: string;
+      documents: T[];
+      batchSize?: number;
+    }) => {
+      return this.importDocuments(opts);
+    },
     updateBy: <T extends object>(opts: {
       collection: string;
       document: Partial<T>;
       filterBy: string;
-    }) => this.updateByFilter(opts),
-    deleteBy: (opts) => this.deleteByFilter(opts),
-    deleteAll: (opts) => this.deleteAllDocuments(opts),
-    export: (opts) => this.exportDocuments(opts),
+    }) => {
+      return this.updateByFilter(opts);
+    },
+    deleteBy: (opts) => {
+      return this.deleteByFilter(opts);
+    },
+    deleteAll: (opts) => {
+      return this.deleteAllDocuments(opts);
+    },
+    export: (opts) => {
+      return this.exportDocuments(opts);
+    },
   };
 
   async getHealth(): Promise<{ ok: boolean }> {
@@ -213,7 +268,9 @@ export class TypesenseConnector extends BaseSearchConnector {
         return created;
       },
       tolerate: {
-        when: (error) => TypesenseInternal.isAlreadyExistsError({ error }),
+        when: (error) => {
+          return TypesenseInternal.isAlreadyExistsError({ error });
+        },
         handle: () => {
           logger.info('Collection already exists, skipping | name: %s', schema.name);
         },
@@ -288,7 +345,9 @@ export class TypesenseConnector extends BaseSearchConnector {
     // ensureCollection reads false as "create it", so a failure must surface, not read as absence.
     const rs = await this.runEngineCall({
       method: this.collectionExists.name,
-      run: () => this.client.collections(name).exists(),
+      run: () => {
+        return this.client.collections(name).exists();
+      },
     });
 
     return rs;
@@ -409,11 +468,11 @@ export class TypesenseConnector extends BaseSearchConnector {
     await this.runEngineCall({
       method: this.upsertSynonymSet.name,
       run: async () => {
-        const payload = items.map((item) =>
-          item.root
+        const payload = items.map((item) => {
+          return item.root
             ? { id: item.id, synonyms: item.synonyms, root: item.root }
-            : { id: item.id, synonyms: item.synonyms },
-        );
+            : { id: item.id, synonyms: item.synonyms };
+        });
         await this.client.synonymSets(name).upsert({ items: payload });
         logger.info('Upserted synonym set | name: %s | items: %s', name, items.length);
       },
@@ -430,9 +489,9 @@ export class TypesenseConnector extends BaseSearchConnector {
         const result = await this.client.synonymSets(name).retrieve();
         const items = Parser.isRecord(result) && Array.isArray(result.items) ? result.items : [];
 
-        return items
-          .filter(TypesenseMapper.isSynonymResponse)
-          .map((value) => TypesenseMapper.toSynonym({ value }));
+        return items.filter(TypesenseMapper.isSynonymResponse).map((value) => {
+          return TypesenseMapper.toSynonym({ value });
+        });
       },
       tolerate: this.notFoundFallback({
         method: this.getSynonymSet.name,
@@ -454,8 +513,12 @@ export class TypesenseConnector extends BaseSearchConnector {
 
         return sets
           .filter(Parser.isRecord)
-          .map((set) => set.name)
-          .filter((setName): setName is string => typeof setName === 'string');
+          .map((set) => {
+            return set.name;
+          })
+          .filter((setName): setName is string => {
+            return typeof setName === 'string';
+          });
       },
     });
 
@@ -529,7 +592,9 @@ export class TypesenseConnector extends BaseSearchConnector {
       },
       // Typesense rejects a duplicate id with 409; surfaced as the neutral already_exists conflict rather than the generic sanitized 503 - same contract Meilisearch's createDocument throws.
       tolerate: {
-        when: (error) => TypesenseInternal.isAlreadyExistsError({ error }),
+        when: (error) => {
+          return TypesenseInternal.isAlreadyExistsError({ error });
+        },
         handle: () => {
           throw getError({
             error: SearchErrors.ALREADY_EXISTS,
@@ -1083,11 +1148,12 @@ export class TypesenseConnector extends BaseSearchConnector {
 
     const source = await this.runEngineCall({
       method,
-      run: () =>
-        client
+      run: () => {
+        return client
           .collections(collection)
           .documents()
-          .exportStream(TypesenseInternal.toExportParams(opts)),
+          .exportStream(TypesenseInternal.toExportParams(opts));
+      },
     });
 
     try {
@@ -1171,7 +1237,9 @@ export class TypesenseConnector extends BaseSearchConnector {
         : windows.map((window) => {
             // Each window carries its own offset/limit, so the caller's page keys are left out.
             const rest = Object.fromEntries(
-              Object.entries(paramsRecord).filter(([key]) => key !== 'page' && key !== 'per_page'),
+              Object.entries(paramsRecord).filter(([key]) => {
+                return key !== 'page' && key !== 'per_page';
+              }),
             );
             const entry = {
               ...rest,

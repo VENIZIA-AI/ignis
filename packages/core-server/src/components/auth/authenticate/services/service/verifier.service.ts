@@ -1,4 +1,4 @@
-import { inject } from '@/base/metadata';
+import { inject } from '@/metadata';
 import {
   AuthenticateBindingKeys,
   AuthenticationErrors,
