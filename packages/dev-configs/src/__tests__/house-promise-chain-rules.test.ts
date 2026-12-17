@@ -571,6 +571,23 @@ describe('@venizia/no-useless-async', () => {
     expect(count(implementing, { allowOverridingPromise: false })).toBe(1);
   });
 
+  test('leaves a function with a direct throw alone: async turns it into a rejection', () => {
+    expect(count('async function f(x) { if (!x) { throw new Error("bad"); } return g(x); }')).toBe(
+      0,
+    );
+    expect(count('const f = async () => { throw new Error("no"); };')).toBe(0);
+    expect(
+      count('class A { static async run(x) { if (!x) { throw new Error("bad"); } return g(x); } }'),
+    ).toBe(0);
+  });
+
+  test('a throw in a nested function, or a call that throws, is not a direct throw', () => {
+    expect(
+      count('async function f() { const h = () => { throw new Error("x"); }; return h; }'),
+    ).toBe(1);
+    expect(count('async function f() { return Errors.throwBad(); }')).toBe(1);
+  });
+
   test('counts an await using as an await: dropping async there does not parse', () => {
     expect(count('async function f() { await using r = open(); return r.x; }')).toBe(0);
   });
@@ -718,6 +735,22 @@ describe('@venizia/prefer-promise-tail', () => {
   test('leaves a using declaration alone: the rewrite would drop the disposal', () => {
     expect(count('async function f() { using r = await open(); return r.read(); }')).toBe(0);
     expect(count('async function f() { await using r = open(); return r.read(); }')).toBe(0);
+  });
+
+  test('leaves a function with a direct throw alone, the codemod included: async turns it into a rejection', () => {
+    const code =
+      'async function f(x) {\n  if (!x) {\n    throw new Error("bad");\n  }\n  const r = await g(x);\n  return h(r);\n}';
+
+    expect(count(code)).toBe(0);
+    expect(fixed(code)).toBe(code);
+  });
+
+  test('a throw in a nested function does not keep the tail rule quiet', () => {
+    expect(
+      count(
+        'async function f() { const r = await g(); return h(r, () => { throw new Error("x"); }); }',
+      ),
+    ).toBe(1);
   });
 
   test('never fixes without the isFixing option: houseConfigs and --fix leave the code as written', () => {
