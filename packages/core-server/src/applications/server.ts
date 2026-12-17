@@ -290,7 +290,10 @@ export abstract class ServerApplication<
     this.logger.for(this.start.name).info('Server STARTED | Address: %s', this.getServerAddress());
     this.logger
       .for(this.start.name)
-      .info('Log folder: %s', path.resolve(process.env.APP_ENV_LOGGER_FOLDER_PATH ?? '').toString());
+      .info(
+        'Log folder: %s',
+        path.resolve(process.env.APP_ENV_LOGGER_FOLDER_PATH ?? '').toString(),
+      );
 
     return rs;
   }
