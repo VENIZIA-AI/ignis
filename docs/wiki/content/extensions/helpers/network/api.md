@@ -16,7 +16,7 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 | Axios-backed HTTP client | [AxiosFetcher](#axiosfetcher) / [AxiosNetworkRequest](#axiosnetworkrequest) |
 | Native-`fetch`-backed HTTP client | [NativeFetcher](#nativefetcher) / [NativeFetchNetworkRequest](#nativefetchnetworkrequest) |
 | Schema, retry, hooks, status check on every call | [AbstractNetworkFetchableHelper](#abstractnetworkfetchablehelper) |
-| One signal out of several, also without `AbortSignal.any` | [Cancellation](#abortsignals) |
+| One signal out of several, also without `AbortSignal.any` | [Cancellation](#cancellation) |
 | Why the `QUERY` method must reach the wire uppercase | [HTTP.Methods](#http-methods) |
 | Secret redaction in request logs | [Request Logging and Redaction](#request-logging-and-redaction) |
 | Plain TCP or TLS server, client tracking, authentication | [BaseNetworkTcpServer](#basenetworktcpserver) |
