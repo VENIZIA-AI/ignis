@@ -31,10 +31,10 @@ const buildApp = () => {
   });
   const [limit] = middleware;
 
-  app.post('/upload', limit, async (context) => {
-    const text = await context.req.text();
-
-    return context.json({ length: text.length });
+  app.post('/upload', limit, (context) => {
+    return context.req.text().then((text) => {
+      return context.json({ length: text.length });
+    });
   });
 
   return app;

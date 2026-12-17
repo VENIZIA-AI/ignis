@@ -184,6 +184,6 @@ bun run devz codemod async-style packages/my-package          # dry run
 bun run devz codemod async-style packages/my-package --write  # commit your work first; --write needs a path, or --all for the whole tree
 ```
 
-Add `--tail` to also apply `@venizia/prefer-promise-tail`. It is off by default because it rewrites the function and drops its `async`, with the gap above: it rewrites only a function whose first statement is the await of a call, collapses `return result` to `return load()` only when the return type is written down, and lists every rewritten site so you read each one before you commit.
+Add `--tail` to also apply `@venizia/prefer-promise-tail`. It is off by default because it rewrites the function and drops its `async`, with the gap above: it rewrites only a function whose first statement is the await of a call, collapses `return result` to `return load()` only when the return type is written down, and lists every rewritten site so you read each one before you commit. The operand must be a promise: a call that may return a plain value (`Response | Promise<Response>`) has no `.then`, and the type check catches it.
 
 The ESLint setup these rules extend is in [Tooling](./tooling).

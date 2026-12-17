@@ -48,17 +48,19 @@ function poolEnforcer(adapter: FilteredAdapter, poolSize = 4) {
   });
 }
 
-async function decide(e: CasbinAuthorizationEnforcer, userId: string, obj: string) {
-  const rules = await e.buildRules({
-    user: { principalType: 'User', userId },
-    context: ContextUtility.asTypedContext({ context: {} }),
-  });
-
-  return e.evaluate({
-    rules,
-    request: { resource: obj, action: 'read', domain: 'SYSTEM_WIDE' },
-    context: ContextUtility.asTypedContext({ context: {} }),
-  });
+function decide(e: CasbinAuthorizationEnforcer, userId: string, obj: string) {
+  return e
+    .buildRules({
+      user: { principalType: 'User', userId },
+      context: ContextUtility.asTypedContext({ context: {} }),
+    })
+    .then((rules) => {
+      return e.evaluate({
+        rules,
+        request: { resource: obj, action: 'read', domain: 'SYSTEM_WIDE' },
+        context: ContextUtility.asTypedContext({ context: {} }),
+      });
+    });
 }
 
 describe('CasbinAuthorizationEnforcer — pool isolation (§9 race fix)', () => {

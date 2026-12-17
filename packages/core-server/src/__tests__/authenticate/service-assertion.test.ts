@@ -89,10 +89,10 @@ beforeAll(async () => {
   // would skip is exactly the part shared between two services.
   jwksServer = Bun.serve({
     port: 0,
-    fetch: async () => {
-      const jwks = await signer.getPublicJWKS();
-
-      return Response.json(jwks);
+    fetch: () => {
+      return signer.getPublicJWKS().then((jwks) => {
+        return Response.json(jwks);
+      });
     },
   });
   jwksUrl = `http://localhost:${jwksServer.port}/svc-certs`;
@@ -173,44 +173,44 @@ describe('a callee accepts what was minted for it', () => {
 });
 
 describe('a callee refuses everything else', () => {
-  test('an assertion minted for another service', async () => {
-    const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: 'invoice' });
-
-    return expect(
-      buildVerifier(calleeOptions()).verify({ token, method: 'GET', path: '/v1/api/x' }),
-    ).rejects.toThrow();
+  test('an assertion minted for another service', () => {
+    return signer.sign({ method: 'GET', path: '/v1/api/x', audience: 'invoice' }).then((token) => {
+      return expect(
+        buildVerifier(calleeOptions()).verify({ token, method: 'GET', path: '/v1/api/x' }),
+      ).rejects.toThrow();
+    });
   });
 
-  test('a capture replayed against another path', async () => {
-    const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
-
-    return expect(
-      buildVerifier(calleeOptions()).verify({ token, method: 'GET', path: '/v1/api/elsewhere' }),
-    ).rejects.toThrow(/does not match this request/);
+  test('a capture replayed against another path', () => {
+    return signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE }).then((token) => {
+      return expect(
+        buildVerifier(calleeOptions()).verify({ token, method: 'GET', path: '/v1/api/elsewhere' }),
+      ).rejects.toThrow(/does not match this request/);
+    });
   });
 
-  test('a capture replayed with another method', async () => {
-    const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
-
-    return expect(
-      buildVerifier(calleeOptions()).verify({ token, method: 'DELETE', path: '/v1/api/x' }),
-    ).rejects.toThrow(/does not match this request/);
+  test('a capture replayed with another method', () => {
+    return signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE }).then((token) => {
+      return expect(
+        buildVerifier(calleeOptions()).verify({ token, method: 'DELETE', path: '/v1/api/x' }),
+      ).rejects.toThrow(/does not match this request/);
+    });
   });
 
-  test('a caller absent from the allowlist', async () => {
-    const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
-
-    return expect(
-      buildVerifier(calleeOptions({ callers: {} })).verify({
-        token,
-        method: 'GET',
-        path: '/v1/api/x',
-      }),
-    ).rejects.toThrow(/not allowed/);
+  test('a caller absent from the allowlist', () => {
+    return signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE }).then((token) => {
+      return expect(
+        buildVerifier(calleeOptions({ callers: {} })).verify({
+          token,
+          method: 'GET',
+          path: '/v1/api/x',
+        }),
+      ).rejects.toThrow(/not allowed/);
+    });
   });
 
   /** `iss: 'constructor'` walks a prototype-chain lookup straight past the allowlist. */
-  test('a caller named after an Object.prototype member', async () => {
+  test('a caller named after an Object.prototype member', () => {
     const prototypeIssuer = buildSigner({
       name: 'constructor',
       keys: signer['options'].keys,
@@ -219,15 +219,17 @@ describe('a callee refuses everything else', () => {
       },
     });
 
-    const token = await prototypeIssuer.sign({
-      method: 'GET',
-      path: '/v1/api/x',
-      audience: CALLEE,
-    });
-
-    return expect(
-      buildVerifier(calleeOptions()).verify({ token, method: 'GET', path: '/v1/api/x' }),
-    ).rejects.toThrow(/not allowed/);
+    return prototypeIssuer
+      .sign({
+        method: 'GET',
+        path: '/v1/api/x',
+        audience: CALLEE,
+      })
+      .then((token) => {
+        return expect(
+          buildVerifier(calleeOptions()).verify({ token, method: 'GET', path: '/v1/api/x' }),
+        ).rejects.toThrow(/not allowed/);
+      });
   });
 
   test('an assertion older than the window', async () => {
@@ -329,14 +331,14 @@ describe('the callee decides the window, per caller', () => {
   });
 
   /** The object form must not weaken the allowlist: an absent name is still refused. */
-  test('the object caller form is still an allowlist', async () => {
-    const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
-
-    return expect(
-      buildVerifier(
-        calleeOptions({ callers: { someoneElse: { jwksUrl, acceptMaxAgeSeconds: 600 } } }),
-      ).verify({ token, method: 'GET', path: '/v1/api/x' }),
-    ).rejects.toThrow(/not allowed/);
+  test('the object caller form is still an allowlist', () => {
+    return signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE }).then((token) => {
+      return expect(
+        buildVerifier(
+          calleeOptions({ callers: { someoneElse: { jwksUrl, acceptMaxAgeSeconds: 600 } } }),
+        ).verify({ token, method: 'GET', path: '/v1/api/x' }),
+      ).rejects.toThrow(/not allowed/);
+    });
   });
 });
 
@@ -351,22 +353,23 @@ describe('the callee decides the window, per caller', () => {
 describe('the clock tolerance window', () => {
   freezeClock();
 
-  const mint = async (opts: { iatOffsetSeconds: number }) => {
+  const mint = (opts: { iatOffsetSeconds: number }) => {
     const iat = FROZEN_NOW_SECONDS + opts.iatOffsetSeconds;
-    const privateKey = await signer['resolvePrivateKey']();
 
-    return new SignJWT({ htm: 'GET', htu: '/v1/api/x' })
-      .setProtectedHeader({
-        alg: ServiceAssertion.ALGORITHM,
-        typ: ServiceAssertion.TYP,
-        kid: signer.getKeyId(),
-      })
-      .setIssuer(CALLER)
-      .setAudience(CALLEE)
-      .setJti(`skew-${opts.iatOffsetSeconds}`)
-      .setIssuedAt(iat)
-      .setExpirationTime(iat + 60)
-      .sign(privateKey);
+    return signer['resolvePrivateKey']().then((privateKey) => {
+      return new SignJWT({ htm: 'GET', htu: '/v1/api/x' })
+        .setProtectedHeader({
+          alg: ServiceAssertion.ALGORITHM,
+          typ: ServiceAssertion.TYP,
+          kid: signer.getKeyId(),
+        })
+        .setIssuer(CALLER)
+        .setAudience(CALLEE)
+        .setJti(`skew-${opts.iatOffsetSeconds}`)
+        .setIssuedAt(iat)
+        .setExpirationTime(iat + 60)
+        .sign(privateKey);
+    });
   };
 
   const verifier = () => {
@@ -431,22 +434,23 @@ describe('the clock tolerance window', () => {
 describe('the replay window is wider than the acceptance window', () => {
   freezeClock();
 
-  const mintSkewed = async (opts: { mintedAgoOnOurClock: number; callerSkewSeconds: number }) => {
+  const mintSkewed = (opts: { mintedAgoOnOurClock: number; callerSkewSeconds: number }) => {
     const iat = FROZEN_NOW_SECONDS - opts.mintedAgoOnOurClock + opts.callerSkewSeconds;
-    const privateKey = await signer['resolvePrivateKey']();
 
-    return new SignJWT({ htm: 'GET', htu: '/v1/api/x' })
-      .setProtectedHeader({
-        alg: ServiceAssertion.ALGORITHM,
-        typ: ServiceAssertion.TYP,
-        kid: signer.getKeyId(),
-      })
-      .setIssuer(CALLER)
-      .setAudience(CALLEE)
-      .setJti(`replay-${opts.mintedAgoOnOurClock}-${opts.callerSkewSeconds}`)
-      .setIssuedAt(iat)
-      .setExpirationTime(iat + 60)
-      .sign(privateKey);
+    return signer['resolvePrivateKey']().then((privateKey) => {
+      return new SignJWT({ htm: 'GET', htu: '/v1/api/x' })
+        .setProtectedHeader({
+          alg: ServiceAssertion.ALGORITHM,
+          typ: ServiceAssertion.TYP,
+          kid: signer.getKeyId(),
+        })
+        .setIssuer(CALLER)
+        .setAudience(CALLEE)
+        .setJti(`replay-${opts.mintedAgoOnOurClock}-${opts.callerSkewSeconds}`)
+        .setIssuedAt(iat)
+        .setExpirationTime(iat + 60)
+        .sign(privateKey);
+    });
   };
 
   const accepts = async (token: string) => {
