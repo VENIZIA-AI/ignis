@@ -611,6 +611,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisconcurrency)
 
+## `RedisConnection`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisconnection)
+
 ## `RedisDefaults`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisdefaults)
@@ -634,10 +638,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `RedisSingleHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redissinglehelper)
-
-## `RedisUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisutility)
 
 ## `RSA`
 
@@ -1047,10 +1047,10 @@ The declarations are on 4 pages; each export below links to its own.
 - `ObjectUtility` from [`@venizia/ignis-inversion`](/references/api/venizia-ignis-inversion)
 - `OpaqueUidHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `Parser` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `QueryString` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNestedModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringNullishModes` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `QueryStringSeparators` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
-- `QueryStringUtility` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `REDACTED` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `RedactUtility` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `RequestIdGenerator` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)

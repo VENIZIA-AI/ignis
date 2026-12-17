@@ -1,8 +1,5 @@
 import { HTTP } from '@/common/constants/http';
-import {
-  UrlFetchError,
-  UrlSafetyRefusals,
-} from '@/modules/network/utilities/url-safety/common/errors';
+import { UrlFetchError, UrlSafetyRefusals } from '@/modules/network/url/safety/common/errors';
 import { FetchSchemaError } from './errors';
 import type { THttpHeaders } from './types';
 import type { TNullable } from '@/common/types';

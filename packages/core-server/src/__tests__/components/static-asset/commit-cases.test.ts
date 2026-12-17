@@ -4,7 +4,7 @@ import { AppErrorMiddleware } from '@/middlewares';
 import { StaticAssetValidation, type TStaticAssetEntry } from '@/components/static-asset/common';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
 import type { StaticAssetUploadCommitService } from '@/components/static-asset/services';
-import { StaticAssetEntryUtility } from '@/components/static-asset/utilities/entry.utility';
+import { StaticAssetEntry } from '@/components/static-asset/component/entry';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { z } from '@hono/zod-openapi';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
@@ -80,8 +80,8 @@ const mount = async (opts: { isValidated: boolean; hasCommitRoute: boolean }) =>
     routes: opts.hasCommitRoute ? undefined : { uploadCommit: { use: false } },
     helper: helper as never,
   };
-  const services = StaticAssetEntryUtility.buildDirectUploadServices({
-    resolved: StaticAssetEntryUtility.resolve({ key: 'cases', entry }),
+  const services = StaticAssetEntry.buildDirectUploadServices({
+    resolved: StaticAssetEntry.resolve({ key: 'cases', entry }),
   });
 
   if (!services) {

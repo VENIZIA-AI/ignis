@@ -10,7 +10,7 @@ export class QueryStringSeparators {
   static readonly ASSIGN = '=';
 }
 
-/** How {@link QueryStringUtility.toQueryString} treats the values `node:querystring` has no answer for. */
+/** How {@link QueryString.toQueryString} treats the values `node:querystring` has no answer for. */
 export interface IQueryStringOptions {
   /**
    * What a `null` or `undefined` value becomes.
@@ -27,7 +27,7 @@ export interface IQueryStringOptions {
 }
 
 /** Builds a query string without a node builtin, so the network layer stays browser-safe. */
-export class QueryStringUtility {
+export class QueryString {
   /**
    * `node:querystring`'s `stringify`, written out so nothing on the HTTP path carries a node builtin -
    * that one import is what kept the whole network layer out of a browser bundle.

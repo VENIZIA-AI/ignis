@@ -12,10 +12,9 @@ import { MailDefaults, MailErrorCodes, MailErrors, MailKeys, MailTemplateFormats
 import { inject } from '@/metadata';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Execution, Parser } from '@venizia/ignis-helpers';
-import { MailAttachment } from '../utilities/attachment';
-import { MailBodyUtility } from '../utilities/body.utility';
-import { MailHeaderUtility } from '../utilities/header.utility';
-import { MailMimeUtility } from '../utilities/mime.utility';
+import { MailAttachment } from '../message/attachment';
+import { MailMessage } from '../message/message';
+import { MailMime } from '../message/mime';
 
 /** Sends mail through the bound transport. `send` validates the message, applies the attachment policy and defaults `from`; failures are thrown as application errors with a mail message code, except `sendBatch`, which reports each failure in its result. */
 export class MailService extends BaseService implements IMailService {
@@ -227,8 +226,8 @@ export class MailService extends BaseService implements IMailService {
       });
     }
 
-    MailBodyUtility.assertIsText({ message });
-    MailHeaderUtility.assert({ message });
+    MailMessage.assertText({ message });
+    MailMessage.assertHeaders({ message });
   }
 
   protected getDefaultFrom(): string {
@@ -243,6 +242,6 @@ export class MailService extends BaseService implements IMailService {
       return from;
     }
 
-    return `"${MailMimeUtility.escapeQuotedString({ value: fromName })}" <${from}>`;
+    return `"${MailMime.escapeQuotedString({ value: fromName })}" <${from}>`;
   }
 }

@@ -9,7 +9,7 @@ import {
   type TMetaLinkConfig,
   type TStaticAssetComponentOptions,
 } from '@/components/static-asset/common';
-import { StaticAssetCommitTokenUtility } from '@/components/static-asset/utilities';
+import { StaticAssetCommitToken } from '@/components/static-asset/commit/commit-token';
 import {
   StaticAssetUploadCommitService,
   StaticAssetUploadPolicyService,
@@ -324,7 +324,7 @@ describe('commit', () => {
   test('an expired token is refused before any storage call', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper });
-    const commitToken = StaticAssetCommitTokenUtility.build({
+    const commitToken = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/files/x/a.png' },
@@ -348,7 +348,7 @@ describe('commit', () => {
   test('a key outside keyPrefix is refused, and nothing is copied', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper, keyPrefix: 'tenant-a' });
-    const commitToken = StaticAssetCommitTokenUtility.build({
+    const commitToken = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/tenant-b/x/a.png' },
@@ -466,7 +466,7 @@ describe('verify', () => {
   test('refuses an expired token', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper });
-    const token = StaticAssetCommitTokenUtility.build({
+    const token = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/files/x/a.png' },
@@ -507,7 +507,7 @@ describe('verify', () => {
   test('refuses a key outside keyPrefix', async () => {
     const helper = new FakeStorageHelper();
     const { commitService } = await boot({ helper, keyPrefix: 'tenant-a' });
-    const token = StaticAssetCommitTokenUtility.build({
+    const token = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: 'pending/tenant-b/x/a.png' },
@@ -559,7 +559,7 @@ describe('validate', () => {
     helper.seedObject({ bucket: 'uploads', key: policy.objectName });
 
     const answer = await commitService.validate({ token: policy.commitToken, owner: OWNER });
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: answer.commitToken ?? '',
       secretKey: SECRET,
     });
@@ -650,7 +650,7 @@ const bootValidated = async (opts: {
 };
 
 const readToken = (token: string | undefined) => {
-  return StaticAssetCommitTokenUtility.read({ token: token ?? '', secretKey: SECRET });
+  return StaticAssetCommitToken.read({ token: token ?? '', secretKey: SECRET });
 };
 
 describe('a validation that pins the content', () => {
@@ -756,7 +756,7 @@ describe('a validation that pins the content', () => {
     const helper = new FakeStorageHelper();
     const calls: IHandlerCall[] = [];
     const { commitService, policy } = await bootValidated({ helper, calls });
-    const expired = StaticAssetCommitTokenUtility.build({
+    const expired = StaticAssetCommitToken.build({
       payload: {
         bucket: { name: 'uploads' },
         object: { key: policy.objectName },
@@ -1044,7 +1044,7 @@ describe('expires.commit', () => {
       files: [{ fileName: 'a.png' }],
       owner: OWNER,
     });
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: policy.commitToken,
       secretKey: SECRET,
     });
@@ -1061,7 +1061,7 @@ describe('expires.commit', () => {
       files: [{ fileName: 'a.png' }],
       owner: OWNER,
     });
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: policy.commitToken,
       secretKey: SECRET,
     });
@@ -1086,7 +1086,7 @@ describe('expires.commit', () => {
 });
 
 const signToken = (opts: { key: string; bucket?: string; owner?: string }) => {
-  return StaticAssetCommitTokenUtility.build({
+  return StaticAssetCommitToken.build({
     payload: {
       bucket: { name: opts.bucket ?? 'uploads' },
       object: { key: opts.key },

@@ -25,7 +25,7 @@ Every binding key, configuration variant, interface, and internal mechanism of `
 - [`packages/core-server/src/components/mail/helpers/executors/direct-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/direct-executor.helper.ts)
 - [`packages/core-server/src/components/mail/helpers/executors/internal-queue-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/internal-queue-executor.helper.ts)
 - [`packages/core-server/src/components/mail/helpers/executors/bull-mq-executor.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/helpers/executors/bull-mq-executor.helper.ts)
-- [`packages/core-server/src/components/mail/utilities/type.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/utilities/type.utility.ts)
+- [`packages/core-server/src/components/mail/common/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/common/guard.ts)
 
 ## Quick reference
 
@@ -548,7 +548,7 @@ Delegates to `transport.verify()`. If the transport throws, wraps it as `MailErr
 
 The header check fails when an address, the subject or a header value holds a line break, CR or NUL, or is not a string, or when a header name is not printable ASCII without a colon.
 
-`MailHeaderUtility.assert({ message })` is the one header check. It runs here, so Nodemailer, Mailgun and SES all get it. A transport called directly, without `MailService`, skips it.
+`MailMessage.assertHeaders({ message })` is the one header check. It runs here, so Nodemailer, Mailgun and SES all get it. A transport called directly, without `MailService`, skips it.
 
 **`getDefaultFrom()`**
 
@@ -694,7 +694,7 @@ private isCustomOptions(options: TMailOptions): options is ICustomMailOptions
 
 A guard that does not match throws `Invalid <Provider> configuration` (`INVALID_CONFIGURATION`, 500) - `Invalid Amazon SES configuration` for this one.
 
-For `custom`, an additional `MailTypeUtility.isTransport()` check reports specifically which of `send`/`verify` is missing.
+For `custom`, an additional `MailGuard.isTransport()` check reports specifically which of `send`/`verify` is missing.
 
 ```typescript
 interface IMailTransport {
@@ -910,25 +910,24 @@ interface IInternalQueueMailExecutorOpts {
 
 **Source:** [`common/types/`](https://github.com/VENIZIA-AI/ignis/tree/main/packages/core-server/src/components/mail/common/types)
 
-## Utility functions
+## Mail classes
 
 <!-- docs-code: off -->
 ```typescript
-// type.utility.ts
-class MailTypeUtility {
+// common/guard.ts
+class MailGuard {
   static isTransport(value: unknown): value is IMailTransport;
   static isValidOptions(options: unknown): options is TMailOptions;
 }
 
-// address.utility.ts, header.utility.ts, mime.utility.ts
-class MailAddressUtility {
-  static splitList(opts: { value: string | string[] }): string[];
+// message/message.ts, message/mime.ts
+class MailMessage {
+  static splitAddresses(opts: { value: string | string[] }): string[];
+  static assertHeaders(opts: { message: IMailMessage }): void;   // the one header-injection check; MailService.validateMessage calls it
+  static assertHeaderValue(opts: { field: string; value: unknown }): void;
+  static assertText(opts: { message: IMailMessage }): void;
 }
-class MailHeaderUtility {
-  static assert(opts: { message: IMailMessage }): void;   // the one header-injection check; MailService.validateMessage calls it
-  static assertValue(opts: { field: string; value: unknown }): void;
-}
-class MailMimeUtility {
+class MailMime {
   static escapeQuotedString(opts: { value: string }): string;
   static formatAddressHeader(opts: { value: string | string[] }): string;
   static buildRawMessage(opts: { message: IMailMessage }): Promise<Buffer>;
@@ -936,12 +935,12 @@ class MailMimeUtility {
 ```
 <!-- docs-code: on -->
 
-`MailTypeUtility.isTransport` and `MailTypeUtility.isValidOptions` keep a positional parameter, because a type guard narrows its own parameter.
+`MailGuard.isTransport` and `MailGuard.isValidOptions` keep a positional parameter, because a type guard narrows its own parameter.
 
-- `MailTypeUtility.isTransport()` checks that `send` and `verify` are functions, and that `close` is either a function or `undefined`.
-- `MailTypeUtility.isValidOptions()` checks that `provider` is a string and `config` is truthy. It does not validate the shape of `config` against the specific provider.
+- `MailGuard.isTransport()` checks that `send` and `verify` are functions, and that `close` is either a function or `undefined`.
+- `MailGuard.isValidOptions()` checks that `provider` is a string and `config` is truthy. It does not validate the shape of `config` against the specific provider.
 
-**Source:** [`utilities/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/utilities)
+**Source:** [`message/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/mail/message)
 
 ## See also
 

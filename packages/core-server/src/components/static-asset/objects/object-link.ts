@@ -1,7 +1,7 @@
 import type { IObjectLocation } from '@venizia/ignis-helpers';
 
 /** Builds the URL of an object in the shape its controller serves. */
-export class StaticAssetObjectLinkUtility {
+export class StaticAssetObjectLink {
   /** The mount path may be declared with or without a leading slash; a link must carry exactly one. */
   static normalizeBasePath(opts: { basePath: string }): string {
     return opts.basePath.startsWith('/') ? opts.basePath : `/${opts.basePath}`;
@@ -17,7 +17,7 @@ export class StaticAssetObjectLinkUtility {
     const { basePath, object, rawObjectPath = false } = opts;
     const objectSegment = rawObjectPath
       ? object.key
-      : StaticAssetObjectLinkUtility.encodeObjectPath({ objectPath: object.key });
+      : StaticAssetObjectLink.encodeObjectPath({ objectPath: object.key });
 
     return `${basePath}/objects/${objectSegment}`;
   }

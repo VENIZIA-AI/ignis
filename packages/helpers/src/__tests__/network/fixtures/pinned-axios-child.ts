@@ -14,9 +14,9 @@ await mock.module('node:dns/promises', () => {
   };
 });
 
-const { UrlGuard } = await import('@/modules/network/utilities/url-safety/guard');
-const { UrlPolicy } = await import('@/modules/network/utilities/url-safety/policy');
-const { UrlSchemes } = await import('@/modules/network/utilities/url-safety/common/constants');
+const { UrlGuard } = await import('@/modules/network/url/safety/guard');
+const { UrlPolicy } = await import('@/modules/network/url/safety/policy');
+const { UrlSchemes } = await import('@/modules/network/url/safety/common/constants');
 const { AxiosFetcher } = await import('@/modules/network/http-request/fetcher/axios-fetcher');
 
 const original = UrlPolicy.isNonPublicAddress.bind(UrlPolicy);

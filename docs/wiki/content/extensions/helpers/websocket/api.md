@@ -287,7 +287,7 @@ Must be called after construction and before accepting connections.
 
 1. Registers `error` listeners on `redisPub` and `redisSub`.
 2. Connects both duplicated clients if their status is `'wait'` (`lazyConnect` mode).
-3. `await Promise.all([RedisUtility.waitForReady({ client: redisPub }), RedisUtility.waitForReady({ client: redisSub })])`.
+3. `await Promise.all([RedisConnection.waitForReady({ client: redisPub }), RedisConnection.waitForReady({ client: redisSub })])`.
 4. Subscribes: `subscribe('ws:broadcast')`, `psubscribe('ws:room:*')`, `psubscribe('ws:client:*')`, `psubscribe('ws:user:*')` - awaited together before proceeding.
 5. Starts the heartbeat timer: `setInterval(heartbeatAll, heartbeatInterval)`.
 

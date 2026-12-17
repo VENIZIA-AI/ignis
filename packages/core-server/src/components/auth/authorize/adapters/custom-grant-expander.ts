@@ -1,5 +1,5 @@
 import type { IdType } from '@venizia/ignis-kernel';
-import { DrizzleResultUtility } from '@/utilities';
+import { DrizzleResult } from './drizzle-result';
 import { BaseHelper } from '@venizia/ignis-helpers/core';
 import {
   AuthorizationActions,
@@ -183,7 +183,7 @@ export class CustomGrantExpander extends BaseHelper {
         )}
     `);
 
-    return DrizzleResultUtility.readResultRows<{
+    return DrizzleResult.rows<{
       subject: string;
       method: string;
       code: string;

@@ -1,8 +1,7 @@
 import { TokenUidHelper, UidTokenEncodings } from '@venizia/ignis-helpers/core';
 import type { IMailAttachment, IMailMessage } from '../common';
-import { MailAddressUtility } from './address.utility';
+import { MailMessage } from './message';
 import { MailAttachment } from './attachment';
-import { MailHeaderUtility } from './header.utility';
 
 const CRLF = '\r\n';
 const BASE64_LINE_LENGTH = 76;
@@ -97,9 +96,9 @@ const encodeAddress = (address: string): string => {
   return `${encodeWord(name)} <${addr}>`;
 };
 
-/** The body of `MailMimeUtility.formatAddressHeader`, callable from the header builder. */
+/** The body of `MailMime.formatAddressHeader`, callable from the header builder. */
 const formatAddressList = (value: string | string[]): string => {
-  return MailAddressUtility.splitList({ value }).map(encodeAddress).join(', ');
+  return MailMessage.splitAddresses({ value }).map(encodeAddress).join(', ');
 };
 
 /**
@@ -271,14 +270,14 @@ const attachmentPart = async (attachment: IMailAttachment, boundary: string): Pr
   // No root here: a `path` that did not go through `MailAttachment.resolve` is refused, never read.
   const content = await MailAttachment.readContent({ attachment });
   const contentType = attachment.contentType ?? 'application/octet-stream';
-  MailHeaderUtility.assertValue({ field: 'attachment.contentType', value: contentType });
+  MailMessage.assertHeaderValue({ field: 'attachment.contentType', value: contentType });
 
   if (attachment.filename) {
-    MailHeaderUtility.assertValue({ field: 'attachment.filename', value: attachment.filename });
+    MailMessage.assertHeaderValue({ field: 'attachment.filename', value: attachment.filename });
   }
 
   if (attachment.cid) {
-    MailHeaderUtility.assertValue({ field: 'attachment.cid', value: attachment.cid });
+    MailMessage.assertHeaderValue({ field: 'attachment.cid', value: attachment.cid });
   }
 
   const nameAttribute = attachment.filename
@@ -309,7 +308,7 @@ const newBoundary = (label: string): string => {
 };
 
 /** Builds the MIME pieces the Amazon SES transport sends: the raw message and RFC 5322 address headers. */
-export class MailMimeUtility {
+export class MailMime {
   /** Escapes `\` and `"` so a value can sit inside a quoted string: a display name, a MIME parameter. */
   static escapeQuotedString(opts: { value: string }): string {
     return escapeQuotedString(opts.value);

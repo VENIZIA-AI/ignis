@@ -7,10 +7,7 @@ import { type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { StaticAssetBindingKeys, type TStaticAssetComponentOptions } from '../common';
 import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
 import { StaticAssetControllerFactory } from '../controller';
-import {
-  StaticAssetEntryUtility,
-  type IStaticAssetResolvedEntry,
-} from '../utilities/entry.utility';
+import { StaticAssetEntry, type IStaticAssetResolvedEntry } from './entry';
 
 /** `Schema` is the MetaLink table the application binds. It has to live on the CLASS, not only on the options: `component(Ctor, { options })` infers the options from the class, so a class pinned to the shipped table can only carry options for that table. */
 export class StaticAssetComponent<
@@ -43,7 +40,7 @@ export class StaticAssetComponent<
     const componentEntries = Object.entries(componentOptions);
 
     for (const [key, entry] of componentEntries) {
-      const resolved = StaticAssetEntryUtility.resolve({ key, entry });
+      const resolved = StaticAssetEntry.resolve({ key, entry });
       const services = this.bindDirectUploadServices({ key, resolved });
 
       this.application.controller(
@@ -67,7 +64,7 @@ export class StaticAssetComponent<
     resolved: IStaticAssetResolvedEntry<Schema>;
   }) {
     const { key, resolved } = opts;
-    const services = StaticAssetEntryUtility.buildDirectUploadServices({ resolved });
+    const services = StaticAssetEntry.buildDirectUploadServices({ resolved });
 
     if (!services) {
       return undefined;

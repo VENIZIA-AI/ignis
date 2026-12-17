@@ -263,63 +263,14 @@ export declare class ProjectRootRegistry {
 
 Source: `packages/helpers/src/registries/project-root.registry.ts`
 
-## `QueryStringNestedModes`
-
-*class*
-
-What `IQueryStringOptions.nested` does with an object or an array value.
-
-```ts
-export declare class QueryStringNestedModes {
-    static readonly DROP = "drop";
-    static readonly JSON = "json";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
-
-## `QueryStringNullishModes`
-
-*class*
-
-What `IQueryStringOptions.nullish` does with a nullish value.
-
-```ts
-export declare class QueryStringNullishModes {
-    static readonly EMPTY = "empty";
-    static readonly SKIP = "skip";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
-
-## `QueryStringSeparators`
-
-*class*
-
-The punctuation of a query string, named so a reader sees the role rather than the character.
-
-```ts
-export declare class QueryStringSeparators {
-    /** Between the path and the first pair. */
-    static readonly START = "?";
-    /** Between two pairs. */
-    static readonly PAIR = "&";
-    /** Between a name and its value. */
-    static readonly ASSIGN = "=";
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
-
-## `QueryStringUtility`
+## `QueryString`
 
 *class*
 
 Builds a query string without a node builtin, so the network layer stays browser-safe.
 
 ```ts
-export declare class QueryStringUtility {
+export declare class QueryString {
     /**
      * `node:querystring`'s `stringify`, written out so nothing on the HTTP path carries a node builtin -
      * that one import is what kept the whole network layer out of a browser bundle.
@@ -341,7 +292,56 @@ export declare class QueryStringUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.ts`
+
+## `QueryStringNestedModes`
+
+*class*
+
+What `IQueryStringOptions.nested` does with an object or an array value.
+
+```ts
+export declare class QueryStringNestedModes {
+    static readonly DROP = "drop";
+    static readonly JSON = "json";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
+
+## `QueryStringNullishModes`
+
+*class*
+
+What `IQueryStringOptions.nullish` does with a nullish value.
+
+```ts
+export declare class QueryStringNullishModes {
+    static readonly EMPTY = "empty";
+    static readonly SKIP = "skip";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
+
+## `QueryStringSeparators`
+
+*class*
+
+The punctuation of a query string, named so a reader sees the role rather than the character.
+
+```ts
+export declare class QueryStringSeparators {
+    /** Between the path and the first pair. */
+    static readonly START = "?";
+    /** Between two pairs. */
+    static readonly PAIR = "&";
+    /** Between a name and its value. */
+    static readonly ASSIGN = "=";
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/query-string.ts`
 
 ## `RequestBodyErrors`
 
@@ -905,7 +905,7 @@ One of `QueryStringNestedModes`.
 export type TQueryStringNestedMode = TConstValue<typeof QueryStringNestedModes>;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
 
 ## `TQueryStringNullishMode`
 
@@ -917,7 +917,7 @@ One of `QueryStringNullishModes`.
 export type TQueryStringNullishMode = TConstValue<typeof QueryStringNullishModes>;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.constant.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.constant.ts`
 
 ## `TreeBuilder`
 
@@ -1020,7 +1020,7 @@ An origin written the way `new URL(origin).origin` writes it: scheme, host and a
 export type TTrustedOrigin = `${TConstValue<typeof UrlSchemes>}//${string}`;
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/types.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/types.ts`
 
 ## `TUidCaseForm`
 
@@ -1170,4 +1170,42 @@ export declare class UrlBuilder {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`
+Source: `packages/helpers/src/modules/network/url/url-builder.ts`
+
+## `UrlFetchError`
+
+*class*
+
+The upstream answered, and the answer is not one a fetcher returns: a status `acceptStatus` refuses (a 4xx or 5xx
+by default), or a redirect it was not allowed to follow (`maxRedirects: 0`, or a `Location` that is not a url).
+`status` is the upstream's; `statusCode` (inherited) is the one this server answers with, and stays 400. `response` carries the first 64 KiB
+of the body, still readable, and the socket is free.
+
+```ts
+export declare class UrlFetchError<R = Response> extends ApplicationError {
+    /** How much of a refused answer's body stays readable on `response`. */
+    static readonly MAX_BODY_BYTES: number;
+    /** The status the upstream answered with. */
+    readonly status: number;
+    /** The url the caller asked for (the first hop, not a redirect's target). */
+    readonly url: string;
+    /** The upstream's headers. */
+    readonly headers: Headers;
+    /** The upstream's answer as the fetcher's client has it, with up to `MAX_BODY_BYTES` of its body readable. */
+    readonly response?: R;
+    /** The raw `Location` header of a redirect, as sent; unset for a non-redirect or when the header was missing. */
+    readonly location?: string;
+    constructor(opts: {
+        message: string;
+        status: number;
+        url: string;
+        headers?: Headers;
+        response?: R;
+        location?: string;
+    });
+    /** Whether `error` is a `UrlFetchError`: the shape a caller narrows on before it reads `status`. */
+    static is(error: unknown): error is UrlFetchError<unknown>;
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/safety/common/errors.ts`

@@ -12,7 +12,7 @@ Automatic request logging middleware that assigns a UUID request ID to every req
 | **Package** | `@venizia/ignis` |
 | **Component** | `RequestTrackerComponent` |
 | **Middleware** | `RequestSpyMiddleware` |
-| **Utility** | `NetworkUtility.getIncomingIp()` |
+| **Incoming IP** | `getIncomingIp()`, private to `request-spy.middleware.ts` |
 | **Runtime** | Bun |
 
 #### Import Paths
@@ -80,7 +80,7 @@ async parseBody(opts: { req: TContext['req'] }): Promise<unknown>
 ### Understand the client IP resolution order
 | Priority | Source | Notes |
 |----------|--------|-------|
-| 1 | `NetworkUtility.getIncomingIp(context)` | Native connection info - `hono/bun` |
+| 1 | `getIncomingIp(context)` | Native connection info - `hono/bun` |
 | 2 | `x-real-ip` header | Set by reverse proxies (e.g., Nginx `proxy_set_header X-Real-IP`) |
 | 3 | `x-forwarded-for` header | Standard proxy header |
 | 4 | `'unknown'` | Logged when none of the above resolve - the request still proceeds |
@@ -162,4 +162,4 @@ this.isDebugMode = !!env && EnvironmentNames.DEVELOPMENT_ENVS.has(env);
 
 - [`packages/core-server/src/components/request-tracker/component.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/request-tracker/component.ts) - `RequestTrackerComponent`
 - [`packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts) - `RequestSpyMiddleware`
-- [`packages/core-server/src/utilities/network.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/utilities/network.utility.ts) - `NetworkUtility.getIncomingIp()`
+- [`packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/middlewares/request-spy/request-spy.middleware.ts) - `getIncomingIp()`

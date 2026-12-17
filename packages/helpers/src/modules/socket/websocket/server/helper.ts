@@ -3,7 +3,7 @@ import { HTTP } from '@/common';
 import { type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
-import { RedisUtility, type TRedisClient } from '@/modules/redis';
+import { RedisConnection, type TRedisClient } from '@/modules/redis';
 import { UuidHelper } from '@/modules/uid';
 import { Execution, ExecutionFrames } from '@/modules/execution';
 import {
@@ -275,15 +275,15 @@ export class WebSocketServerHelper<
       logger.error('Redis sub error | error: %s', error);
     });
 
-    RedisUtility.ensureConnecting({
+    RedisConnection.ensureConnecting({
       clients: [this.redisPub, this.redisSub],
       logger: this.logger,
       scope: this.configure.name,
     });
 
     await Promise.all([
-      RedisUtility.waitForReady({ client: this.redisPub }),
-      RedisUtility.waitForReady({ client: this.redisSub }),
+      RedisConnection.waitForReady({ client: this.redisPub }),
+      RedisConnection.waitForReady({ client: this.redisSub }),
     ]);
     logger.info('All Redis connections ready');
 

@@ -20,7 +20,6 @@ retry-class-renamed:
     steps:
       - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives RetryUtility back, with the old member names; put runWithTimeout calls back by hand)."
   data: Nothing stored changes.
-
 utilities-renamed:
   symbols: [AbortSignals, Cancellation, EchoUtility, FormBodyUtility, RequestUtility, ModuleUtility, PerformanceUtility, ModuleUtility.preload, PerformanceUtility.getCheckpoint, PerformanceUtility.getExecuted, RequestUtility.encodeRfc5987, SecretsHelperFactory, AbstractSecretsHelper, ISecretsHelper, ISecretsHelperOptions, IDotenvSecretsRegistration, IHashiCorpSecretsRegistration, ISystemEnvsSecretsRegistration, TSecretsRegistration, SystemEnvsHelper]
   upgrade:
@@ -42,4 +41,33 @@ utilities-renamed:
   downgrade:
     steps:
       - "Pin @venizia/ignis-helpers and @venizia/ignis to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the old class, member and type names back; put the removed getCheckpoint, getExecuted, preload and encodeRfc5987 calls back by hand)."
+  data: Nothing stored changes.
+
+utilities-renamed-2:
+  symbols: [MailMimeUtility, MailMime, MailTypeUtility, MailGuard, DrizzleResultUtility, DrizzleResult, DrizzleResultUtility.readResultRows, DrizzleResult.rows, StaticAssetCommitTokenUtility, StaticAssetCommitToken, StaticAssetIngestUtility, StaticAssetIngest, StaticAssetObjectLinkUtility, StaticAssetObjectLink, QueryStringUtility, QueryString, RedisUtility, RedisConnection, MailAddressUtility.splitList, MailHeaderUtility.assert, MailHeaderUtility.assertValue, MailBodyUtility.assertIsText, MailMessage]
+  upgrade:
+    before: |-
+      import { MailTypeUtility } from '@venizia/ignis/mail';
+      import { DrizzleResultUtility } from '@venizia/ignis';
+      import { QueryStringUtility, RedisUtility } from '@venizia/ignis-helpers';
+
+      const isTransport = MailTypeUtility.isTransport(value);
+      const rows = DrizzleResultUtility.readResultRows({ result });
+      const query = QueryStringUtility.toQueryString({ params });
+      await RedisUtility.waitForReady({ client });
+    after: |-
+      import { MailGuard } from '@venizia/ignis/mail';
+      import { DrizzleResult } from '@venizia/ignis';
+      import { QueryString, RedisConnection } from '@venizia/ignis-helpers';
+
+      const isTransport = MailGuard.isTransport(value);
+      const rows = DrizzleResult.rows({ result });
+      const query = QueryString.toQueryString({ params });
+      await RedisConnection.waitForReady({ client });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames MailMimeUtility to MailMime, MailTypeUtility to MailGuard, DrizzleResultUtility to DrizzleResult (readResultRows to rows), StaticAssetCommitTokenUtility to StaticAssetCommitToken, StaticAssetIngestUtility to StaticAssetIngest, StaticAssetObjectLinkUtility to StaticAssetObjectLink, QueryStringUtility to QueryString and RedisUtility to RedisConnection, at the import and every use."
+      - "MailAddressUtility, MailHeaderUtility and MailBodyUtility are removed. Run bun node_modules/.bin/devz codemod public-names to list their uses; it rewrites none. Call MailMessage.splitAddresses (was MailAddressUtility.splitList), MailMessage.assertHeaders (was MailHeaderUtility.assert), MailMessage.assertHeaderValue (was MailHeaderUtility.assertValue) and MailMessage.assertText (was MailBodyUtility.assertIsText) instead; the options are the same."
+  downgrade:
+    steps:
+      - "Pin @venizia/ignis and @venizia/ignis-helpers to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the eight old class names back, with readResultRows; put the MailMessage calls back by hand)."
   data: Nothing stored changes.

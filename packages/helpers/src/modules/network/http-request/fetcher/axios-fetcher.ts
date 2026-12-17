@@ -3,9 +3,9 @@ import axios, { type AxiosInstance, type AxiosRequestConfig, type AxiosResponse 
 import http from 'node:http';
 import https from 'node:https';
 import { isIP } from 'node:net';
-import { QueryStringUtility } from '../../utilities/query-string';
+import { QueryString } from '../../url/query-string';
 import { getError } from '@/modules/error';
-import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
+import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import { BaseNetworkRequest } from '../base-network-request';
 import type { ILogger } from '@/modules/logger/common/types';
 import {
@@ -225,7 +225,7 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
 
   protected override buildUrl(opts: { url: string; params?: Record<string, unknown> }): string {
     const { url, params } = opts;
-    const query = params ? QueryStringUtility.toQueryString({ params }) : '';
+    const query = params ? QueryString.toQueryString({ params }) : '';
 
     return query ? `${url}${url.includes('?') ? '&' : '?'}${query}` : url;
   }

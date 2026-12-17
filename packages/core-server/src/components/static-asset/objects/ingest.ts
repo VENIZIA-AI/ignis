@@ -66,7 +66,7 @@ const readKeyFromUrl = (opts: { url: URL; folderPath?: string }): string => {
 };
 
 /** Storing an object that came from somewhere else. */
-export class StaticAssetIngestUtility {
+export class StaticAssetIngest {
   /**
    * Fetches an untrusted url and stores what comes back, without the bytes passing through this
    * process: the guarded body is capped and handed to `writeStream` as a stream.
@@ -85,7 +85,7 @@ export class StaticAssetIngestUtility {
 
     const maxBytes = policy?.maxBytes ?? UrlSafetyDefaults.MAX_BYTES;
     const fetcher = new NativeFetcher({
-      name: StaticAssetIngestUtility.name,
+      name: StaticAssetIngest.name,
       guardEngine: UrlGuard,
     });
     // The fetcher refuses a declared size over the cap before anything is read, and hands back a body that fails the moment the bytes cross it.
@@ -102,13 +102,13 @@ export class StaticAssetIngestUtility {
     if (!helper.isValidObjectKey({ object: { key }, maxDepth: opts.maxFolderDepth })) {
       await response.body?.cancel();
       throw getError({
-        message: `[StaticAssetIngestUtility.fromUrl] Invalid object key | key: ${key}`,
+        message: `[StaticAssetIngest.fromUrl] Invalid object key | key: ${key}`,
       });
     }
 
     if (!response.body) {
       throw getError({
-        message: `[StaticAssetIngestUtility.fromUrl] Response carried no body | url: ${url}`,
+        message: `[StaticAssetIngest.fromUrl] Response carried no body | url: ${url}`,
       });
     }
 
@@ -128,7 +128,7 @@ export class StaticAssetIngestUtility {
 
     if (!link) {
       throw getError({
-        message: `[StaticAssetIngestUtility.fromUrl] normalizeLinkFn returned an empty link | key: ${key}`,
+        message: `[StaticAssetIngest.fromUrl] normalizeLinkFn returned an empty link | key: ${key}`,
       });
     }
 

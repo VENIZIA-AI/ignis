@@ -785,7 +785,7 @@ Source: `packages/helpers/src/modules/tree/common/types.ts`
 
 *interface*
 
-How {@link QueryStringUtility.toQueryString} treats the values `node:querystring` has no answer for.
+How {@link QueryString.toQueryString} treats the values `node:querystring` has no answer for.
 
 ```ts
 export interface IQueryStringOptions {
@@ -804,7 +804,7 @@ export interface IQueryStringOptions {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/query-string.ts`
+Source: `packages/helpers/src/modules/network/url/query-string.ts`
 
 ## `IRedisHelper`
 
@@ -1055,7 +1055,7 @@ export interface IUrlSafetyPolicy {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/types.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/types.ts`
 
 ## `IUrlTrustedHosts`
 
@@ -1080,7 +1080,7 @@ export interface IUrlTrustedHosts {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/types.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/types.ts`
 
 ## `IUuidInspection`
 

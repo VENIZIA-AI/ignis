@@ -3,13 +3,10 @@ import { getError } from '@/modules/error';
 // The leaf file, never the logger BARREL: that barrel reaches `node:module` and would drag this
 // browser-pure fetcher contract with it.
 import type { ILogger } from '@/modules/logger/common/types';
-import { UrlSafetyDefaults } from '@/modules/network/utilities/url-safety/common/constants';
-import {
-  UrlFetchError,
-  UrlSafetyErrors,
-} from '@/modules/network/utilities/url-safety/common/errors';
-import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
-import { UrlBuilder } from '@/modules/network/utilities/url-builder';
+import { UrlSafetyDefaults } from '@/modules/network/url/safety/common/constants';
+import { UrlFetchError, UrlSafetyErrors } from '@/modules/network/url/safety/common/errors';
+import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
+import { UrlBuilder } from '@/modules/network/url/url-builder';
 import { Cancellation } from '@/modules/execution/cancellation';
 import { Retry } from '@/modules/retry/retry';
 import type { z } from 'zod';

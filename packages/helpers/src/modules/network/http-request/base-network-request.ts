@@ -2,7 +2,7 @@ import { HTTP } from '@/common/constants/http';
 import { ObjectUtility } from '@venizia/ignis-inversion';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
-import { UrlBuilder } from '../utilities/url-builder';
+import { UrlBuilder } from '../url/url-builder';
 import { type TFetcherVariant } from './common';
 import { type IFetchable, type IRequestOptions } from './fetcher/base-fetcher';
 import { type TFetcherResponse, type TFetcherWorker } from './fetcher/common';

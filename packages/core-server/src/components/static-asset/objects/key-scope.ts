@@ -2,7 +2,7 @@ import { StorageErrors, type IStorageHelper } from '@venizia/ignis-helpers';
 import { getError } from '@venizia/ignis-helpers/core';
 import { StaticAssetDefaults } from '../common';
 
-export class StaticAssetKeyScopeUtility {
+export class StaticAssetKeyScope {
   /** `tenant-a`, `/tenant-a` and `tenant-a/` all become `tenant-a/`: without the slash, `tenant-a` would also own `tenant-ab/`. */
   static normalizePrefix(opts: { keyPrefix: string; helper: IStorageHelper; scope: string }): {
     keyPrefix: string;
@@ -42,7 +42,7 @@ export class StaticAssetKeyScopeUtility {
     scope: string;
   }): { keyPrefix: string; pendingPrefix: string; policyKeyPrefix: string } {
     const { helper, scope } = opts;
-    const { keyPrefix } = StaticAssetKeyScopeUtility.normalizePrefix({
+    const { keyPrefix } = StaticAssetKeyScope.normalizePrefix({
       keyPrefix: opts.keyPrefix,
       helper,
       scope,
@@ -77,7 +77,7 @@ export class StaticAssetKeyScopeUtility {
 
   /** A key outside the scope answers as a missing object does, so a caller learns nothing about keys it does not own. */
   static assertInScope(opts: { key: string; keyPrefix?: string }): void {
-    if (StaticAssetKeyScopeUtility.isInScope(opts)) {
+    if (StaticAssetKeyScope.isInScope(opts)) {
       return;
     }
 

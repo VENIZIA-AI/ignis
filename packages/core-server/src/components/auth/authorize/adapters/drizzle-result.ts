@@ -1,9 +1,9 @@
 import { getError } from '@venizia/ignis-helpers/core';
 
 /** Normalizes the result of a raw Drizzle `execute()` call across the postgres-js and node-postgres drivers. */
-export class DrizzleResultUtility {
+export class DrizzleResult {
   /** Rows returned by `connector.execute(...)`. */
-  static readResultRows<TRow>(opts: { result: unknown }): TRow[] {
+  static rows<TRow>(opts: { result: unknown }): TRow[] {
     const { result } = opts;
 
     if (result === null || result === undefined) {
@@ -18,7 +18,7 @@ export class DrizzleResultUtility {
 
     if (typeof result !== 'object') {
       throw getError({
-        message: `[DrizzleResultUtility.readResultRows] Unrecognized driver result | expected pg.QueryResult or postgres-js RowList | got: ${typeof result}`,
+        message: `[DrizzleResult.rows] Unrecognized driver result | expected pg.QueryResult or postgres-js RowList | got: ${typeof result}`,
       });
     }
 
@@ -31,7 +31,7 @@ export class DrizzleResultUtility {
     }
 
     throw getError({
-      message: `[DrizzleResultUtility.readResultRows] Unrecognized driver result | expected an array (postgres-js) or a 'rows' array (node-postgres) | got keys: ${Object.keys(result).join(', ')}`,
+      message: `[DrizzleResult.rows] Unrecognized driver result | expected an array (postgres-js) or a 'rows' array (node-postgres) | got keys: ${Object.keys(result).join(', ')}`,
     });
   }
 }

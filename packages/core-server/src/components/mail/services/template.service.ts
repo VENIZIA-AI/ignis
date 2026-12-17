@@ -6,7 +6,7 @@ import type {
   TMailTemplateMissing,
 } from '../common';
 import { MailErrors } from '../common';
-import { MailTemplateRenderer } from '../utilities';
+import { MailTemplateRenderer } from '../template/renderer';
 import { getError } from '@venizia/ignis-helpers/core';
 
 /** In-memory template store and renderer. Templates registered here are lost on restart. */

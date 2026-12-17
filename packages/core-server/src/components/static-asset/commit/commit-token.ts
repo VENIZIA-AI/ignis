@@ -9,7 +9,7 @@ import type {
 } from '../common/types';
 
 /** Signs and reads the token the commit route trusts instead of a key a caller names. */
-export class StaticAssetCommitTokenUtility {
+export class StaticAssetCommitToken {
   private static encode(payload: IStaticAssetCommitTokenPayload): string {
     return Buffer.from(JSON.stringify(payload)).toString('base64url');
   }
@@ -55,7 +55,7 @@ export class StaticAssetCommitTokenUtility {
       typeof object.key !== 'string' ||
       typeof expiresAt !== 'number' ||
       typeof owner !== 'string' ||
-      !StaticAssetCommitTokenUtility.isStringRecord(metadata)
+      !StaticAssetCommitToken.isStringRecord(metadata)
     ) {
       throw getError(StaticAssetErrors.INVALID_COMMIT_TOKEN);
     }
@@ -83,7 +83,7 @@ export class StaticAssetCommitTokenUtility {
       owner,
       metadata,
       stage,
-      pin: StaticAssetCommitTokenUtility.parsePin({ pin }),
+      pin: StaticAssetCommitToken.parsePin({ pin }),
     };
   }
 
@@ -103,9 +103,9 @@ export class StaticAssetCommitTokenUtility {
 
   /** Signs the payload so the commit route can trust the key it is handed. */
   static build(opts: { payload: IStaticAssetCommitTokenPayload; secretKey: string }): string {
-    const body = StaticAssetCommitTokenUtility.encode(opts.payload);
+    const body = StaticAssetCommitToken.encode(opts.payload);
 
-    return `${body}.${StaticAssetCommitTokenUtility.sign({ body, secretKey: opts.secretKey })}`;
+    return `${body}.${StaticAssetCommitToken.sign({ body, secretKey: opts.secretKey })}`;
   }
 
   /**
@@ -130,13 +130,13 @@ export class StaticAssetCommitTokenUtility {
     if (
       !Hash.equals({
         value: signature,
-        expected: StaticAssetCommitTokenUtility.sign({ body, secretKey }),
+        expected: StaticAssetCommitToken.sign({ body, secretKey }),
       })
     ) {
       throw getError(StaticAssetErrors.INVALID_COMMIT_TOKEN);
     }
 
-    const payload = StaticAssetCommitTokenUtility.parse({ body });
+    const payload = StaticAssetCommitToken.parse({ body });
 
     if (payload.expiresAt <= now) {
       throw getError(StaticAssetErrors.EXPIRED_COMMIT_TOKEN);

@@ -75,6 +75,40 @@ describe('devz codemod class-renames: the rewrite', () => {
     );
   });
 
+  test('the core-server classes become their role names, from the package and from a sub-path', () => {
+    const result = rewrite(
+      [
+        `import { DrizzleResultUtility, MailTypeUtility } from '@venizia/ignis';`,
+        `import { StaticAssetCommitTokenUtility } from '@venizia/ignis/static-asset';`,
+        `const rows = DrizzleResultUtility.readResultRows({ result });`,
+        `MailTypeUtility.isTransport(transport);`,
+        `StaticAssetCommitTokenUtility.build({ claims });`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toBe(
+      [
+        `import { DrizzleResult, MailGuard } from '@venizia/ignis';`,
+        `import { StaticAssetCommitToken } from '@venizia/ignis/static-asset';`,
+        `const rows = DrizzleResult.rows({ result });`,
+        `MailGuard.isTransport(transport);`,
+        `StaticAssetCommitToken.build({ claims });`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('QueryStringUtility and RedisUtility come from the helpers', () => {
+    const result = rewrite(
+      `import { QueryStringUtility, RedisUtility } from '@venizia/ignis-helpers';\nQueryStringUtility.toQueryString({ params });\nRedisUtility.waitForReady({ client });\n`,
+    );
+
+    expect(result.output).toBe(
+      `import { QueryString, RedisConnection } from '@venizia/ignis-helpers';\nQueryString.toQueryString({ params });\nRedisConnection.waitForReady({ client });\n`,
+    );
+  });
+
   test('the utility classes become Echo, RequestReader, Multipart, Modular and Timing with their members', () => {
     const result = rewrite(
       [
