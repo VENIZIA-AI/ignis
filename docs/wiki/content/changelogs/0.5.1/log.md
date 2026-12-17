@@ -1,16 +1,16 @@
 ---
 title: 0.5.1
 version: 0.5.1
-packages: ['@venizia/ignis', '@venizia/ignis-kernel', '@venizia/dev-configs']
-summary: "IGNIS 0.5.1 lets a browser app import the kernel base classes without hono or drizzle-orm, types component and datasource options, and adds five lint rows and three lint rules."
+packages: ['@venizia/ignis', '@venizia/ignis-kernel', '@venizia/ignis-helpers', '@venizia/dev-configs']
+summary: "IGNIS 0.5.1 lets a browser app use the kernel base classes and declare an IPC controller without hono or drizzle-orm, types component options, and adds lint rules."
 highlights:
   - "Kernel subpaths and ArtifactApplication carry no hono or drizzle-orm"
+  - "ControllerTransports.IPC: a server ignores an IPC controller; /metadata exports controller"
   - "application.component() and application.dataSource() check their options literal"
-  - "bootChecks.allowHotReload lets a hot-reloading setup re-register the same declaration"
-  - "A when that throws names its class and keeps the cause"
-  - "houseConfigs turns on no-call-in-loop-head, max-depth 3 and arrow-body-style"
+  - "executeWithMeasure logs DONE when the task throws synchronously"
+  - "allowHotReload, a when error that names its class, and new lint rules in dev-configs"
 ---
-IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `ArtifactApplication` come from their own subpaths with no hono, `@hono` or drizzle-orm in the bundle. It also type-checks the options of `application.component()` and `application.dataSource()`, names the class of a `when` that throws, and adds lint rules to `@venizia/dev-configs`. Nothing in this release is breaking at run time; one metadata type narrows (see the IPC item).
+IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `ArtifactApplication` come from their own subpaths with no hono, `@hono` or drizzle-orm in the bundle. It also type-checks the options of `application.component()` and `application.dataSource()`, names the class of a `when` that throws, logs `DONE` when a measured task throws synchronously, adds a third controller transport, `IPC`, for ARDOR, and adds lint rules to `@venizia/dev-configs`. Nothing in this release is breaking at run time; one metadata type narrows (see the IPC item).
 
 ## Added
 - **A third controller transport for IPC** `controller-transport-ipc` (`@venizia/ignis-kernel`, `@venizia/ignis`): `ControllerTransports.IPC` (`'ipc'`) and `IIPCControllerMetadata<ContractType>` (`transport` and `contract`, no `path`) describe a controller that ARDOR's `IPCComponent` serves. A server ignores an IPC controller: it mounts no route and does not throw, on the default transports and on `['rest', 'ipc']`. `ControllerTransports` now extends `ConstClass` (it gains `values()`). `path` moved from the shared base metadata to the REST and gRPC metadata, which still require it: code that reads `path` from `controllers.metadata(...)` reads `controllers.rest.metadata(...)` or `controllers.grpc.metadata(...)` instead, and an exhaustive switch on `TControllerTransport` needs an `ipc` case. The `contract` type is a draft and may change when ARDOR's frame design lands.
