@@ -33,14 +33,15 @@ Technical reference for REST controller classes - the foundation for creating HT
 
 ## Controller Transport System
 
-IGNIS supports multiple controller transports. The `@controller` decorator accepts a `transport` field to distinguish between REST and gRPC controllers.
+IGNIS supports multiple controller transports. The `@controller` decorator accepts a `transport` field to distinguish between REST, gRPC and IPC controllers. A server serves REST and gRPC; an IPC controller is served by ARDOR's `IPCComponent`, and a server ignores it.
 
 ### `ControllerTransports`
 
 ```typescript
-class ControllerTransports {
+class ControllerTransports extends ConstClass {
   static readonly REST = 'rest';
   static readonly GRPC = 'grpc';
+  static readonly IPC = 'ipc';
 }
 
 type TControllerTransport = TConstValue<typeof ControllerTransports>;
@@ -52,21 +53,30 @@ The `@controller` decorator metadata is a union type:
 
 ```typescript
 interface IBaseControllerMetadata {
-  path: string;
   tags?: string[];
   description?: string;
 }
 
 interface IRestControllerMetadata extends IBaseControllerMetadata {
+  path: string;
   transport?: typeof ControllerTransports.REST; // Optional - defaults to REST
 }
 
 interface IGrpcControllerMetadata<ServiceType = unknown> extends IBaseControllerMetadata {
+  path: string;
   transport: typeof ControllerTransports.GRPC; // Required for gRPC
   service: ServiceType;
 }
 
-type TControllerMetadata = IRestControllerMetadata | IGrpcControllerMetadata;
+interface IIPCControllerMetadata<ContractType = unknown> extends IBaseControllerMetadata {
+  transport: typeof ControllerTransports.IPC; // Required for IPC; there is no `path`
+  contract: ContractType;
+}
+
+type TControllerMetadata =
+  | IRestControllerMetadata
+  | IGrpcControllerMetadata
+  | IIPCControllerMetadata;
 ```
 
 REST controllers do not need to specify `transport` explicitly - it defaults to REST when omitted.
@@ -102,7 +112,7 @@ The `RestComponent` is responsible for discovering, configuring, and mounting al
 ### Behavior
 
 1. Finds all bindings tagged with the `controllers` namespace
-2. Skips any controller whose metadata has `transport: 'grpc'`
+2. Skips any controller whose metadata has `transport: 'grpc'` or `'ipc'`
 3. Validates that each remaining controller has a `path` in its metadata
 4. Resolves each controller instance from the IoC container
 5. Calls `configure()` on the controller (which runs `binding()` + `registerRoutesFromRegistry()`)

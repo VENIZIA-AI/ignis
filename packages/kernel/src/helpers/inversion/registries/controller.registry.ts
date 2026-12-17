@@ -18,11 +18,15 @@ export class RestControllerRegistry {
     this.controllers = opts.controllers;
   }
 
-  /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC controller. */
+  /** The metadata of a REST controller, or of one that names no transport; `undefined` for a gRPC or an IPC controller. */
   metadata(opts: { target: object }): IRestControllerMetadata | undefined {
     const metadata = this.controllers.metadata(opts);
 
-    if (!metadata || metadata.transport === ControllerTransports.GRPC) {
+    if (
+      !metadata ||
+      metadata.transport === ControllerTransports.GRPC ||
+      metadata.transport === ControllerTransports.IPC
+    ) {
       return undefined;
     }
 

@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-122 exports, 122 with TSDoc. 1040 more are re-exported from other entries (listed at the end).
+122 exports, 122 with TSDoc. 1041 more are re-exported from other entries (listed at the end).
 
 The declarations are on 4 pages; each export below links to its own.
 
@@ -839,6 +839,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `IHfQueueNode` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IHttpRetryOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `IIdGeneratorOptions` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `IIPCControllerMetadata` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IJWKSIssuerOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IJWKSVerifierOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)
 - `IJWKSVerifierVerifyOptions` from [`@venizia/ignis-kernel`](/references/api/venizia-ignis-kernel)

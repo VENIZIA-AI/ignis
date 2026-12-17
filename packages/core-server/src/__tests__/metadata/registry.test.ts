@@ -186,7 +186,7 @@ describe('MetadataRegistry - routes', () => {
 
 describe('MetadataRegistry - controller metadata', () => {
   test('controllers.setMetadata round-trips path + transport', () => {
-    const metadata = registry.controllers.metadata({ target: RegistryAccountController });
+    const metadata = registry.controllers.rest.metadata({ target: RegistryAccountController });
 
     expect(metadata?.path).toBe('/registry-accounts');
     expect(registry.controllers.rest.metadata({ target: RegistryAccountController })).toBeDefined();

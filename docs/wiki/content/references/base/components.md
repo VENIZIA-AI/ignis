@@ -358,9 +358,10 @@ super({
 The `ControllerTransports` constants:
 
 ```typescript
-export class ControllerTransports {
+export class ControllerTransports extends ConstClass {
   static readonly REST = 'rest';
   static readonly GRPC = 'grpc';
+  static readonly IPC = 'ipc';
 }
 ```
 
@@ -390,7 +391,7 @@ await super.registerControllers();
 const transports = this.configs.transports ?? [ControllerTransports.REST];
 
 for (const transport of transports) {
-  if (transport === ControllerTransports.REST) {
+  if (transport === ControllerTransports.REST || transport === ControllerTransports.IPC) {
     continue;
   }
 
@@ -403,13 +404,13 @@ for (const transport of transports) {
 }
 ```
 
-An unsupported transport throws rather than being skipped. If gRPC controllers are discovered but the `'grpc'` transport is not in the `transports` config, the application logs an error for each one and leaves it unmounted.
+A transport that is none of `'rest'`, `'grpc'` and `'ipc'` throws rather than being skipped; `'ipc'` is skipped because ARDOR's `IPCComponent` serves it. If gRPC controllers are discovered but the `'grpc'` transport is not in the `transports` config, the application logs an error for each one and leaves it unmounted.
 
 ### `RestComponent`
 
 **File:** `packages/kernel/src/controllers/rest/component.ts`
 
-Discovers all controller bindings tagged with `BindingNamespaces.CONTROLLER`, skips any whose metadata has `transport === ControllerTransports.GRPC`, and configures the rest as REST controllers.
+Discovers all controller bindings tagged with `BindingNamespaces.CONTROLLER`, skips any whose metadata has `transport === ControllerTransports.GRPC` or `ControllerTransports.IPC`, and configures the rest as REST controllers.
 
 ```typescript
 export class RestComponent<
@@ -439,7 +440,7 @@ It is generic over the same Hono `Env`, `Schema` and base path `RestApplication`
 
 1. Fetches all controller bindings not yet configured (tracked via a `Set<string>`).
 2. For each binding, reads controller metadata from `MetadataRegistry`.
-3. Skips bindings with `transport === ControllerTransports.GRPC`.
+3. Skips bindings with `transport === ControllerTransports.GRPC` or `ControllerTransports.IPC`.
 4. Validates that `metadata.path` is present (throws if missing).
 5. Resolves the controller instance from the DI container, calls `instance.configure()`, and mounts it: `router.route(metadata.path, instance.getRouter())`.
 6. Re-fetches bindings once the whole batch is drained, then repeats until a pass finds nothing new.

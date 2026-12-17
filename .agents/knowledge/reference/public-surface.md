@@ -1427,7 +1427,7 @@ generated:
 
 ## kernel
 
-### `@venizia/ignis-kernel` (470)
+### `@venizia/ignis-kernel` (471)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -1601,6 +1601,7 @@ generated:
 - `IEventHandlerRetryOptions` interface
 - `IExtraOptions` interface
 - `IGrpcControllerMetadata` interface
+- `IIPCControllerMetadata` interface
 - `IJWKSIssuerOptions` interface
 - `IJWKSVerifierOptions` interface
 - `IJWKSVerifierVerifyOptions` interface
@@ -2727,7 +2728,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1164)
+### `@venizia/ignis` (1165)
 
 - `AbortSignals` class
 - `AbstractApplication` class
@@ -3124,6 +3125,7 @@ generated:
 - `IHfQueueNode` interface
 - `IHttpRetryOptions` interface
 - `IIdGeneratorOptions` interface
+- `IIPCControllerMetadata` interface
 - `IJWKSIssuerOptions` interface
 - `IJWKSVerifierOptions` interface
 - `IJWKSVerifierVerifyOptions` interface

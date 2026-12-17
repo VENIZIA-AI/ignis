@@ -119,7 +119,7 @@ rely on; the auth controller leaves `authenticate` out of a public sign-up.
 ## Mounting
 
 `RestComponent.binding()` scans `controllers.*` bindings, skips anything whose metadata says the
-transport is gRPC, requires a non-empty `path` (throwing by binding key if absent), resolves the
+transport is gRPC or IPC, requires a non-empty `path` (throwing by binding key if absent), resolves the
 instance, awaits `instance.configure()`, then `router.route(metadata.path, instance.getRouter())`.
 Like the rest of the lifecycle it re-scans excluding what it already configured, so a controller
 bound by another controller's configuration still gets mounted.

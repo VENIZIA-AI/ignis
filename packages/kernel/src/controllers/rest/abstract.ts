@@ -58,7 +58,7 @@ export abstract class AbstractRestController<
     super(opts);
     const { isStrict = true } = opts;
 
-    const decoratorMetadata = MetadataRegistry.getInstance().controllers.metadata({
+    const decoratorMetadata = MetadataRegistry.getInstance().controllers.rest.metadata({
       target: new.target,
     });
     const resolvedPath = decoratorMetadata?.path ?? opts.path;

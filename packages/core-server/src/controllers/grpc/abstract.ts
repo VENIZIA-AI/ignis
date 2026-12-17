@@ -7,7 +7,6 @@ import {
   AuthenticationModes,
   AuthenticationStrategyRegistry,
   authorize as authorizeFn,
-  ControllerTransports,
   MetadataRegistry,
 } from '@venizia/ignis-kernel';
 import type { Env, Schema } from 'hono';
@@ -65,7 +64,7 @@ export abstract class AbstractGrpcController<
   constructor(opts: IGrpcControllerOptions) {
     super(opts);
 
-    const decoratorMetadata = MetadataRegistry.getInstance().controllers.metadata({
+    const decoratorMetadata = MetadataRegistry.getInstance().controllers.grpc.metadata({
       target: new.target,
     });
 
@@ -81,7 +80,7 @@ export abstract class AbstractGrpcController<
 
     this.router = new Hono<RouteEnv, RouteSchema, BasePath>();
 
-    if (decoratorMetadata?.transport === ControllerTransports.GRPC && decoratorMetadata.service) {
+    if (decoratorMetadata?.service) {
       // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- decorator metadata keeps `service` as `unknown`; `ServiceType` is this class's generic, tied to it only at the decorator
       this.service = decoratorMetadata.service as ServiceType;
     } else {

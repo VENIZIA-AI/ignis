@@ -159,7 +159,7 @@ state - reading an instance field from one silently yields `undefined`.
 `registerControllers()` reads `configs.transports` (defaulting to `[ControllerTransports.REST]`) and
 configures `RestComponent` and/or `GrpcComponent` accordingly. It also warns loudly when a gRPC
 controller was discovered but the gRPC transport was never enabled - otherwise those endpoints just
-silently do not exist.
+silently do not exist. An `ipc` controller or transport is ignored: ARDOR's `IPCComponent` serves it, never a server.
 
 ## Starting and stopping
 
