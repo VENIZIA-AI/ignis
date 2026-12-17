@@ -681,6 +681,8 @@ Running work: who it runs for (`run`, `current`), waiting, a time limit, bounded
 export declare class Execution {
     /** The longest delay a timer takes (a signed 32-bit integer of milliseconds); a larger one fires after 1 ms. */
     private static readonly MAX_TIMER_MS;
+    /** `HTTP.ResultCodes.RS_5.GatewayTimeout`, written out: reading it would pull the whole status-code tree into a browser bundle. */
+    private static readonly GATEWAY_TIMEOUT;
     /** True for a value with a callable `then`: a promise, or anything that is awaited like one. A type guard, so it keeps its positional `value`. */
     static isPromiseLike<T>(value: T | PromiseLike<T>): value is PromiseLike<T>;
     /**
@@ -1135,22 +1137,3 @@ export declare class HttpStatus {
 ```
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
-
-## `IBuildInfo`
-
-*interface*
-
-What a build stamps about itself. Every field optional: a host that never ran the generator still
-answers, with the fields it does know.
-
-```ts
-export interface IBuildInfo {
-    service?: string;
-    version?: string;
-    commit?: string;
-    branch?: string;
-    builtAt?: string;
-}
-```
-
-Source: `packages/helpers/src/registries/build-info.registry.ts`
