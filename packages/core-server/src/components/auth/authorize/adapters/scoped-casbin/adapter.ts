@@ -384,8 +384,6 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
                              AND policyDefinition.subject_id = domain_closure.dom_id
         WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.DOMAIN_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
       `,
-      }).then((rows) => {
-        return rows;
       });
     });
   }

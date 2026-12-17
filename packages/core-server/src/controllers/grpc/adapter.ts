@@ -276,8 +276,6 @@ export class GrpcRequestAdapter<
         context: this.readContext({ rpc: opts.rpc }),
         connect: this.peers.connect,
         handle: this.handleError,
-      }).then((answer) => {
-        return answer;
       });
     });
   }
