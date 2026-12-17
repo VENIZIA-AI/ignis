@@ -41,6 +41,7 @@ export class StaticAssetComponent<
       });
 
     const componentEntries = Object.entries(componentOptions);
+
     for (const [key, entry] of componentEntries) {
       const resolved = StaticAssetEntryUtility.resolve({ key, entry });
       const services = this.bindDirectUploadServices({ key, resolved });

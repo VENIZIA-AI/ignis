@@ -166,6 +166,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
   const controllerBindings = application.findByTag<AbstractRestController>({
     tag: BindingNamespaces.CONTROLLER,
   });
+
   for (const binding of controllerBindings) {
     const target = binding.getBindingMeta({ type: BindingValueTypes.CLASS });
     const metadata = target
@@ -189,6 +190,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     // Hono's `routes` has one entry PER HANDLER (a validator, an authenticate and the handler of one route are three
     // entries with the same method and path), so an entry is not a declaration: a controller counts once per signature.
     const routerRoutes = instance?.getRouter().routes ?? [];
+
     for (const route of routerRoutes) {
       if (route.method === NON_ROUTE_METHOD) {
         continue;
@@ -205,6 +207,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
       MetadataRegistry.getInstance()
         .controllers.rest.routes({ target: target.prototype })
         ?.values() ?? [];
+
     for (const route of decoratedRoutes) {
       const signature = `${String(route.method).toUpperCase()} ${normalizePath(`${metadata.path}/${route.path}`)}`;
       declared.set(signature, (declared.get(signature) ?? 0) + 1);
@@ -492,6 +495,7 @@ export class ApplicationBootAssertion {
       throw error;
     } finally {
       const reversedPatches = patches.reverse();
+
       for (const patch of reversedPatches) {
         patch.restore();
       }

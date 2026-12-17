@@ -327,6 +327,7 @@ export class GrpcRequestAdapter<
     const { constructor, definitions } = this.options.controller;
 
     const definitionEntries = Object.entries(definitions);
+
     for (const [name, definition] of definitionEntries) {
       if (!kinds.has(name)) {
         throw getError({

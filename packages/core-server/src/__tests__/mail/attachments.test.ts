@@ -511,6 +511,7 @@ describe('Mail attachments - every transport', () => {
   };
 
   const noRootCases = noRootTransports();
+
   for (const { name } of noRootCases) {
     test(`${name}: the service refuses a path with no root, and the transport never sees it`, async () => {
       const underTest = noRootTransports().find((candidate) => {
@@ -634,6 +635,7 @@ describe('Mail body - only strings reach a transport', () => {
   });
 
   const objectBodyCases = buildTransports({});
+
   for (const { name } of objectBodyCases) {
     test(`${name}: the service refuses an object body, and the transport never sees it`, async () => {
       const underTest = buildTransports({}).find((candidate) => {

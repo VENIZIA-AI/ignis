@@ -31,6 +31,7 @@ export class MailTemplateRenderer {
     let cursor = 0;
 
     const matches = template.matchAll(TAG);
+
     for (const match of matches) {
       const [source, rawKey, sigil, key] = match;
 
@@ -213,6 +214,7 @@ export class MailTemplateRenderer {
 
         // A list repeats per item, anything else truthy renders once; `{{.}}` is the item, and its keys come before the outer ones.
         const items = Array.isArray(value) ? value : [value];
+
         for (const item of items) {
           out += MailTemplateRenderer.renderNodes({
             nodes: node.children,

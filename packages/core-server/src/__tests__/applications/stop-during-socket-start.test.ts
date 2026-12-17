@@ -84,6 +84,7 @@ const restores: Array<() => void> = [];
 
 afterEach(() => {
   const pendingRestores = restores.splice(0);
+
   for (const restore of pendingRestores) {
     restore();
   }

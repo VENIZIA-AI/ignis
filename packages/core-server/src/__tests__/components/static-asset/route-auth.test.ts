@@ -59,6 +59,7 @@ const securityOfRoutes = (router: OpenAPIHono): Record<string, TOperationSecurit
   const result: Record<string, TOperationSecurity> = {};
 
   const pathEntries = Object.entries(document.paths ?? {});
+
   for (const [path, item] of pathEntries) {
     for (const method of ['get', 'post', 'put', 'delete'] as const) {
       const operation = item[method];
@@ -175,6 +176,7 @@ describe('an entry-level auth reaches every built-in route', () => {
     expect(Object.keys(security)).toHaveLength(6);
 
     const securityEntries = Object.entries(security);
+
     for (const [route, declared] of securityEntries) {
       expect({ route, declared }).toEqual({ route, declared: JWT });
     }
@@ -194,6 +196,7 @@ describe('an entry-level auth reaches every built-in route', () => {
     );
 
     const securityEntries = Object.entries(security);
+
     for (const [route, declared] of securityEntries) {
       expect({ route, declared }).toEqual({ route, declared: JWT });
     }
@@ -203,6 +206,7 @@ describe('an entry-level auth reaches every built-in route', () => {
     const router = await mount({});
 
     const declaredSecurities = Object.values(securityOfRoutes(router));
+
     for (const declared of declaredSecurities) {
       expect(declared).toEqual([]);
     }

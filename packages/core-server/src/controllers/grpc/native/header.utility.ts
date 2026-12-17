@@ -7,12 +7,14 @@ export class GrpcHeaderUtility {
     const headers = new Headers();
 
     const headerEntries = Object.entries(opts.headers);
+
     for (const [name, value] of headerEntries) {
       if (name.startsWith(':') || value === undefined) {
         continue;
       }
 
       const valueEntries = Array.isArray(value) ? value : [value];
+
       for (const entry of valueEntries) {
         headers.append(name, entry);
       }

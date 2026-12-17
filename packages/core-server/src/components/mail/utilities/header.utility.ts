@@ -29,12 +29,14 @@ export class MailHeaderUtility {
     const addresses = { from, to, cc, bcc, replyTo };
 
     const addressEntries = Object.entries(addresses);
+
     for (const [field, value] of addressEntries) {
       if (value === undefined || value === null) {
         continue;
       }
 
       const valueItems = Array.isArray(value) ? value : [value];
+
       for (const item of valueItems) {
         MailHeaderUtility.assertValue({ field, value: item });
       }
@@ -43,6 +45,7 @@ export class MailHeaderUtility {
     MailHeaderUtility.assertValue({ field: 'subject', value: subject });
 
     const headerEntries = Object.entries(headers ?? {});
+
     for (const [name, value] of headerEntries) {
       if (!HEADER_NAME_PATTERN.test(name)) {
         throw getError({

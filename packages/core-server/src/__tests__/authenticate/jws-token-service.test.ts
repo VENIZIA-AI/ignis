@@ -275,6 +275,7 @@ describe('JWSTokenService - payload encryption', () => {
 describe('JWSTokenService - a payload without roles', () => {
   test('generate signs a token with no roles claim, in the clear and encrypted', async () => {
     const services = [buildService(), buildService({ applicationSecret: APPLICATION_SECRET })];
+
     for (const service of services) {
       const token = await service.generate({ payload: { userId: 42 } });
       const verified = await service.verify({ type: 'Bearer', token });
