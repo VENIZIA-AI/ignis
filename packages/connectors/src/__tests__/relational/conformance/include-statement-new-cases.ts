@@ -444,7 +444,9 @@ export const defineIncludeStatementNewCases = (context: IIncludeContext) => {
     test('a recorded column of another table object, of an alias or of another table adds no outer order', () => {
       const twin = tableOf('item', { id: integer('id').primaryKey(), rank: integer('rank') });
 
-      for (const table of [twin, core.alias(item, 'other'), label]) {
+      const otherTables = [twin, core.alias(item, 'other'), label];
+
+      for (const table of otherTables) {
         expect(
           textOf({ tableKey: 'item', config: { orderBy: ordered({ table, order: ['id ASC'] }) } }),
         ).not.toMatch(outer);

@@ -269,7 +269,9 @@ describe('Hash - bytes and several parts', () => {
     });
 
     test('an empty key is refused in every form', () => {
-      for (const secret of ['', new Uint8Array(0), Buffer.alloc(0)]) {
+      const emptySecrets = ['', new Uint8Array(0), Buffer.alloc(0)];
+
+      for (const secret of emptySecrets) {
         expect(() => {
           return sha256.hmac({ message: MESSAGE, secret });
         }).toThrow(/Missing secret/);
@@ -376,7 +378,9 @@ describe('Hash.verify - constant-time comparison', () => {
   test('different length: false, never a throw', () => {
     const real = C.createHash('sha256').update(MESSAGE).digest('hex');
 
-    for (const expected of ['', 'a', real.slice(0, -2), `${real}00`]) {
+    const mismatchedDigests = ['', 'a', real.slice(0, -2), `${real}00`];
+
+    for (const expected of mismatchedDigests) {
       expect(() => {
         return sha256.verify({ value: MESSAGE, expected });
       }).not.toThrow();
@@ -450,7 +454,9 @@ describe('Hash.equals - two strings in constant time', () => {
   });
 
   test('a different length is false and never a throw, in either order', () => {
-    for (const other of ['', 'a', DIGEST.slice(0, -1), `${DIGEST}0`]) {
+    const mismatchedLengths = ['', 'a', DIGEST.slice(0, -1), `${DIGEST}0`];
+
+    for (const other of mismatchedLengths) {
       expect(() => {
         return Hash.equals({ value: DIGEST, expected: other });
       }).not.toThrow();
@@ -467,7 +473,9 @@ describe('Hash.equals - two strings in constant time', () => {
   });
 
   test('a value that is not a string is false, not a throw', () => {
-    for (const bad of [undefined, null, 1, {}, [DIGEST], Buffer.from(DIGEST)]) {
+    const nonStringValues = [undefined, null, 1, {}, [DIGEST], Buffer.from(DIGEST)];
+
+    for (const bad of nonStringValues) {
       const input = bad as unknown as string;
 
       expect(() => {

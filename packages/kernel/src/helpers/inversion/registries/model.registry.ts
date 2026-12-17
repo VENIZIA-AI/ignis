@@ -38,7 +38,9 @@ export class ModelAuthorization {
   principals(opts: { format: TAuthorizeModelFormat }) {
     const principals: Array<{ name: string; principal: string }> = [];
 
-    for (const [name, entry] of this.models.list()) {
+    const registeredModels = this.models.list();
+
+    for (const [name, entry] of registeredModels) {
       const principal = entry.metadata.settings?.authorize?.principal;
 
       if (principal) {
@@ -90,7 +92,9 @@ export class ModelAuthorization {
       entry: IModelRegistryEntry;
     }> = [];
 
-    for (const [name, entry] of this.models.list()) {
+    const registeredModels = this.models.list();
+
+    for (const [name, entry] of registeredModels) {
       const authorize = entry.metadata.settings?.authorize;
 
       if (authorize) {

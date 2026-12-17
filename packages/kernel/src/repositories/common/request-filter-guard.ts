@@ -168,7 +168,9 @@ export class RequestFilterGuard {
 
     walk.refusal ??= judge.filterRefusal?.({ filter, tableName });
 
-    for (const part of judge.readOrder?.({ filter }) ?? DEFAULT_READ_ORDER) {
+    const readOrder = judge.readOrder?.({ filter }) ?? DEFAULT_READ_ORDER;
+
+    for (const part of readOrder) {
       switch (part) {
         case RequestFilterParts.WHERE: {
           RequestFilterGuard.walkWhere({ where: filter.where, judge, tableName, walk });
@@ -201,11 +203,15 @@ export class RequestFilterGuard {
       return;
     }
 
-    for (const key of Object.keys(where)) {
+    const keys = Object.keys(where);
+
+    for (const key of keys) {
       const value = where[key];
 
       if (QueryOperators.LOGICAL_GROUP_OPERATORS.has(key)) {
-        for (const branch of Array.isArray(value) ? value : [value]) {
+        const branches = Array.isArray(value) ? value : [value];
+
+        for (const branch of branches) {
           RequestFilterGuard.walkWhere({ where: branch, judge, tableName, walk });
         }
 
@@ -234,7 +240,9 @@ export class RequestFilterGuard {
       return;
     }
 
-    for (const entry of Array.isArray(order) ? order : [order]) {
+    const orderEntries = Array.isArray(order) ? order : [order];
+
+    for (const entry of orderEntries) {
       if (typeof entry !== 'string') {
         continue;
       }

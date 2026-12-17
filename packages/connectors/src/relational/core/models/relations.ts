@@ -31,7 +31,9 @@ export class RelationDeclarations {
     const { relations } = opts;
     const configs: Array<TRelationConfig> = [];
 
-    for (const [name, relation] of Object.entries(relations)) {
+    const entries = Object.entries(relations);
+
+    for (const [name, relation] of entries) {
       configs.push(
         relation.type === RelationTypes.MANY
           ? { name, type: RelationTypes.MANY, schema: relation.schema, metadata: relation.metadata }

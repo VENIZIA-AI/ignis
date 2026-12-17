@@ -289,7 +289,9 @@ export class NamespaceFunctions {
       return { output: source, changed: false, rewritten: 0, reports };
     }
 
-    for (const declaration of new Set([...additions.keys(), ...trimmed])) {
+    const changedDeclarations = new Set([...additions.keys(), ...trimmed]);
+
+    for (const declaration of changedDeclarations) {
       edits.push(
         ...NamespaceFunctions.planImport({
           typescript,
@@ -316,9 +318,11 @@ export class NamespaceFunctions {
     // inserted key of an outer call lands in front of the rewritten callee of an inner one.
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start || b.end - a.end;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -345,18 +349,20 @@ export class NamespaceFunctions {
       ) {
         const candidates = byModule.get(statement.moduleSpecifier.text) ?? [];
 
-        for (const element of statement.exportClause.elements) {
+        const reexports = statement.exportClause.elements.flatMap((element) => {
           const name = (element.propertyName ?? element.name).text;
           const mapping = candidates.find((candidate) => {
             return candidate.oldName === name;
           });
 
-          if (mapping) {
-            report({
-              node: element,
-              reason: `re-exports \`${name}\`; re-export ${mapping.className} as well, by hand`,
-            });
-          }
+          return mapping ? [{ element, name, mapping }] : [];
+        });
+
+        for (const { element, name, mapping } of reexports) {
+          report({
+            node: element,
+            reason: `re-exports \`${name}\`; re-export ${mapping.className} as well, by hand`,
+          });
         }
 
         continue;
@@ -459,7 +465,9 @@ export class NamespaceFunctions {
     const { typescript, binding, identifiers } = opts;
     const uses: IUses = { calls: [], values: [] };
 
-    for (const identifier of identifiers.get(binding.local) ?? []) {
+    const bindingIdentifiers = identifiers.get(binding.local) ?? [];
+
+    for (const identifier of bindingIdentifiers) {
       if (
         identifier === binding.declarationName ||
         !NamespaceFunctions.isReference({ typescript, identifier })
@@ -474,15 +482,17 @@ export class NamespaceFunctions {
           parent.expression === identifier &&
           parent.name.text === binding.mapping.oldName;
 
+        if (
+          isMember &&
+          typescript.isCallExpression(parent.parent) &&
+          parent.parent.expression === parent
+        ) {
+          uses.calls.push(parent.parent);
+          continue;
+        }
+
         if (isMember) {
-          const call = parent.parent;
-
-          if (typescript.isCallExpression(call) && call.expression === parent) {
-            uses.calls.push(call);
-          } else {
-            uses.values.push(parent);
-          }
-
+          uses.values.push(parent);
           continue;
         }
 
@@ -877,9 +887,11 @@ export class NamespaceFunctions {
     };
 
     if (/\/\*|\/\//.test(braces)) {
-      for (const element of elements.filter((candidate) => {
+      const removedElements = elements.filter((candidate) => {
         return removals.has(candidate);
-      })) {
+      });
+
+      for (const element of removedElements) {
         report({
           node: element,
           reason: `the braces of this import hold a comment, so \`${element.name.text}\` stays imported; remove it by hand`,

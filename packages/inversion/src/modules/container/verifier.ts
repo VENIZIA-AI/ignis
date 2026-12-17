@@ -113,7 +113,9 @@ export class BindingVerifier {
     const enumerated = new Map<string, IBinding>();
 
     for (const namespace of namespaces) {
-      for (const binding of container.findByTag({ tag: namespace })) {
+      const taggedBindings = container.findByTag({ tag: namespace });
+
+      for (const binding of taggedBindings) {
         if (!enumerated.has(binding.key)) {
           enumerated.set(binding.key, binding);
         }
@@ -124,7 +126,9 @@ export class BindingVerifier {
     const verified: string[] = [];
     const failures: IBindingFailure[] = [];
 
-    for (const binding of enumerated.values()) {
+    const enumeratedBindings = enumerated.values();
+
+    for (const binding of enumeratedBindings) {
       const skipped = skip.filter((candidate) => {
         return BindingVerifier.matchesSkip({ skip: candidate, binding });
       });

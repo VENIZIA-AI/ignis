@@ -40,7 +40,9 @@ export class NoAsyncHookCallbackRule {
           }
 
           for (const argument of args) {
-            for (const found of HookSupport.asyncFunctionsIn({ node: argument })) {
+            const asyncFunctions = HookSupport.asyncFunctionsIn({ node: argument });
+
+            for (const found of asyncFunctions) {
               if (AwaitSupport.isNode(found)) {
                 context.report({ node: found, messageId: 'asyncCallback', data: { hook } });
               }

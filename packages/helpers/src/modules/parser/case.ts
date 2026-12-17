@@ -105,7 +105,9 @@ class CaseWalk {
     const sources = new Map<string, string>();
     const entries: Array<[string, unknown]> = [];
 
-    for (const [key, entry] of Object.entries(value)) {
+    const fieldEntries = Object.entries(value);
+
+    for (const [key, entry] of fieldEntries) {
       const name = convertText({ text: key, join: walk.join });
       const taken = sources.get(name);
 

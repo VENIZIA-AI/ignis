@@ -55,7 +55,9 @@ const socket = () => {
 const helpers: Array<{ shutdown(): Promise<void> }> = [];
 
 afterEach(async () => {
-  for (const helper of helpers.splice(0)) {
+  const drainedHelpers = helpers.splice(0);
+
+  for (const helper of drainedHelpers) {
     await helper.shutdown();
   }
 });

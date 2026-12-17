@@ -43,8 +43,10 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
 
     const { name = 'http', ...settings } = opts;
 
+    const removedSettings = Object.entries(RemovedSettings);
+
     // Refused, not ignored: ignored, a request would go out without the token or the headers the hook gave.
-    for (const [removed, replacement] of Object.entries(RemovedSettings)) {
+    for (const [removed, replacement] of removedSettings) {
       if (removed in settings) {
         throw getError({
           message: `[${name}] The ${removed} setting was removed | Pass it as ${replacement}`,
@@ -214,7 +216,9 @@ export class HttpDataSource extends DataSourceRoot<IHttpDataSourceSettings> {
             isFormDataBody: isFormData,
           });
 
-          for (const name of [...headers.keys()]) {
+          const headerNames = [...headers.keys()];
+
+          for (const name of headerNames) {
             headers.delete(name);
           }
 

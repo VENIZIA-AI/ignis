@@ -436,14 +436,18 @@ const unframedRegistrations = async () => {
   for (const name of ['core-server', 'helpers', 'kernel']) {
     const source = join(PACKAGES, name, 'src');
 
-    for await (const path of new Bun.Glob('**/*.{ts,tsx}').scan({ cwd: source })) {
+    const sourcePaths = new Bun.Glob('**/*.{ts,tsx}').scan({ cwd: source });
+
+    for await (const path of sourcePaths) {
       if (path.startsWith('__tests__') || path.includes('socket-io/client')) {
         continue;
       }
 
       const text = await Bun.file(join(source, path)).text();
 
-      for (const key of scan({ path: `${name}/${path}`, text })) {
+      const registrationKeys = scan({ path: `${name}/${path}`, text });
+
+      for (const key of registrationKeys) {
         counts[key] = (counts[key] ?? 0) + 1;
       }
     }

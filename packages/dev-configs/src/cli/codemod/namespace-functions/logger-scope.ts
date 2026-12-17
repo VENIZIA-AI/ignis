@@ -138,9 +138,11 @@ export class LoggerScopeRewriter {
 
     let output = source;
 
-    for (const edit of [...edits].sort((first, second) => {
+    const sortedEdits = [...edits].sort((first, second) => {
       return second.start - first.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -420,6 +422,31 @@ export class LoggerScopeRewriter {
     }
   }
 
+  private static recordFactoryImports(opts: {
+    typescript: TTypeScript;
+    statement: ts.ImportDeclaration;
+    bindings: ts.NamedImports;
+    found: { local?: string; collision?: ts.Node };
+  }): void {
+    const { typescript, statement, bindings, found } = opts;
+
+    for (const element of bindings.elements) {
+      if ((element.propertyName ?? element.name).text !== LoggerScopeRewriter.TARGET_NAME) {
+        continue;
+      }
+
+      const isListed =
+        typescript.isStringLiteral(statement.moduleSpecifier) &&
+        LoggerScopeRewriter.MODULES.includes(statement.moduleSpecifier.text);
+
+      if (isListed) {
+        found.local = element.name.text;
+      } else {
+        found.collision = element;
+      }
+    }
+  }
+
   /** Where `LoggerFactory` stands in the file: imported from a listed module (under which local name), or a name clash. */
   private static findFactory(opts: { typescript: TTypeScript; sourceFile: ts.SourceFile }): {
     local?: string;
@@ -436,21 +463,7 @@ export class LoggerScopeRewriter {
           continue;
         }
 
-        for (const element of bindings.elements) {
-          if ((element.propertyName ?? element.name).text !== LoggerScopeRewriter.TARGET_NAME) {
-            continue;
-          }
-
-          const isListed =
-            typescript.isStringLiteral(statement.moduleSpecifier) &&
-            LoggerScopeRewriter.MODULES.includes(statement.moduleSpecifier.text);
-
-          if (isListed) {
-            found.local = element.name.text;
-          } else {
-            found.collision = element;
-          }
-        }
+        LoggerScopeRewriter.recordFactoryImports({ typescript, statement, bindings, found });
 
         continue;
       }

@@ -138,7 +138,9 @@ describe('TokenUidHelper - BASE62 sampling is unbiased', () => {
     const tokens = 3_000;
 
     for (let i = 0; i < tokens; i++) {
-      for (const character of helper.nextId()) {
+      const characters = helper.nextId();
+
+      for (const character of characters) {
         counts.set(character, (counts.get(character) ?? 0) + 1);
       }
     }
@@ -532,7 +534,9 @@ describe('TokenUidHelper - isWellFormed', () => {
   test('garbage never throws: it is false', () => {
     const helper = new TokenUidHelper({ checksum: true });
 
-    for (const value of ['', ' ', 'sk_', '💥'.repeat(30), null, undefined, 42, {}, []]) {
+    const malformedKeys = ['', ' ', 'sk_', '💥'.repeat(30), null, undefined, 42, {}, []];
+
+    for (const value of malformedKeys) {
       expect(helper.isWellFormed({ key: value as unknown as string })).toBe(false);
     }
   });

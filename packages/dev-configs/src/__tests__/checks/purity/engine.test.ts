@@ -15,7 +15,9 @@ const makeRepository = (opts: {
   mkdirSync(SCRATCH, { recursive: true });
   const root = mkdtempSync(join(SCRATCH, 'purity-engine-'));
 
-  for (const [name, definition] of Object.entries(opts.packages)) {
+  const packageEntries = Object.entries(opts.packages);
+
+  for (const [name, definition] of packageEntries) {
     const directory = join(root, 'packages', name);
     mkdirSync(directory, { recursive: true });
     writeFileSync(
@@ -23,7 +25,9 @@ const makeRepository = (opts: {
       JSON.stringify({ name: `@scope/${name}`, exports: definition.exports }),
     );
 
-    for (const [file, content] of Object.entries(definition.files ?? {})) {
+    const fileEntries = Object.entries(definition.files ?? {});
+
+    for (const [file, content] of fileEntries) {
       mkdirSync(join(directory, file, '..'), { recursive: true });
       writeFileSync(join(directory, file), content);
     }

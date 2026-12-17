@@ -10,7 +10,9 @@ const ERROR_REFERENCE = { $ref: '#/components/schemas/ErrorResponse' };
 const toDocument = (opts: { routes: Record<string, TRouteResponses> }) => {
   const application = new OpenAPIHono();
 
-  for (const [path, responses] of Object.entries(opts.routes)) {
+  const routeEntries = Object.entries(opts.routes);
+
+  for (const [path, responses] of routeEntries) {
     application.openapi(createRoute({ method: 'get', path, responses }), (context) => {
       return context.text('ok');
     });
@@ -34,7 +36,9 @@ describe('error responses use the OpenAPI range keys', () => {
 
     expect(Object.keys(responses).sort()).toEqual(['4XX', '5XX']);
 
-    for (const response of Object.values(responses)) {
+    const responseList = Object.values(responses);
+
+    for (const response of responseList) {
       expect(response.description).toBe('Error Response');
       expect(response.content['application/json'].schema).toBe(ErrorSchema);
     }

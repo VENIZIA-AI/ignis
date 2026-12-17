@@ -3,13 +3,15 @@ import { StorageUtility } from '@/modules/storage/common/utility';
 
 describe('StorageUtility error predicates', () => {
   test('isNotFoundError reads the status, the code or the name', () => {
-    for (const error of [
+    const notFoundErrors = [
       { statusCode: 404 },
       { status: 404 },
       { code: 'NoSuchKey' },
       { name: 'NotFound' },
       Object.assign(new Error('gone'), { code: 'NoSuchBucket' }),
-    ]) {
+    ];
+
+    for (const error of notFoundErrors) {
       expect(StorageUtility.isNotFoundError({ error })).toBe(true);
     }
 

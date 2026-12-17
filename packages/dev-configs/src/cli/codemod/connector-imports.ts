@@ -190,9 +190,11 @@ export class ConnectorImports {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -383,7 +385,9 @@ export class ConnectorImportsCommand {
         (refusedCount > 0 ? `, ${refusedCount} refused` : ''),
     );
 
-    for (const manifestPath of [...missing].sort()) {
+    const sortedMissing = [...missing].sort();
+
+    for (const manifestPath of sortedMissing) {
       CliOutput.warn(
         `${manifestPath}  does not list ${CONNECTORS_PACKAGE}: add it as a dependency, because the imports now come from it`,
       );

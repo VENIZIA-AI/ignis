@@ -28,7 +28,9 @@ const refusal = async (task: Promise<unknown>): Promise<string> => {
 };
 
 afterEach(() => {
-  for (const root of roots.splice(0)) {
+  const drainedRoots = roots.splice(0);
+
+  for (const root of drainedRoots) {
     rmSync(root, { recursive: true, force: true });
   }
 });

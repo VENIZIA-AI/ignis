@@ -414,7 +414,9 @@ export class TemporalHelper extends AbstractTemporalHelper {
 
     const next: ITemporalParts = { ...wall };
 
-    for (const [field, [min, max]] of Object.entries(FIELD_RANGES)) {
+    const fieldEntries = Object.entries(FIELD_RANGES);
+
+    for (const [field, [min, max]] of fieldEntries) {
       const given: unknown = Reflect.get(opts, field);
 
       if (given === undefined) {

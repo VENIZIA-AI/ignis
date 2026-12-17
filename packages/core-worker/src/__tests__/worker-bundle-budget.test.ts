@@ -52,7 +52,9 @@ const bundle = async (entrypoint: string) => {
   const bytes = new Uint8Array(buffer);
   const packages = new Set<string>();
 
-  for (const input of Object.keys(built.metafile?.inputs ?? {})) {
+  const inputPaths = Object.keys(built.metafile?.inputs ?? {});
+
+  for (const input of inputPaths) {
     const match = NODE_MODULES_PACKAGE.exec(input);
 
     if (match?.[1]) {

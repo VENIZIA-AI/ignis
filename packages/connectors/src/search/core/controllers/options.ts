@@ -132,7 +132,9 @@ export class SearchControllerOptionsUtility {
 
     const isMap = typeof inject === 'object' && inject !== null && !Array.isArray(inject);
 
-    for (const [name, dependency] of isMap ? Object.entries(inject) : [['inject', inject]]) {
+    const dependencies = isMap ? Object.entries(inject) : [['inject', inject]];
+
+    for (const [name, dependency] of dependencies) {
       if (!ResolverUtility.isClass(dependency)) {
         throw SearchControllerOptionsUtility.fail({
           scope,

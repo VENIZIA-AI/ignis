@@ -49,7 +49,9 @@ export class DerivedKeyCache {
     const derived = derive();
     this.entries.set(key, derived);
 
-    for (const oldest of this.entries.keys()) {
+    const entryKeys = this.entries.keys();
+
+    for (const oldest of entryKeys) {
       if (this.entries.size <= DerivedKeyCache.MAX_ENTRIES) {
         break;
       }
