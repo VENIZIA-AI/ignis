@@ -84,11 +84,13 @@ const named = (id: string | number, identifier: string) => {
 };
 
 describe('ROLES_CODEC - the separator', () => {
-  for (const { title, field, role } of [
+  const separatorCases = [
     { title: 'in an id', field: 'id', role: named('zq|7', 'zzz-name') },
     { title: 'in an identifier', field: 'identifier', role: named('zzz-id', 'zq|name') },
     { title: 'before digits', field: 'identifier', role: named('zzz-id', 'zq|999') },
-  ]) {
+  ];
+
+  for (const { title, field, role } of separatorCases) {
     test(`serialize refuses it ${title}, naming the field and no value`, () => {
       const failure = failureOf(() => {
         return AuthenticationFieldCodecs.ROLES_CODEC.serialize({ value: [role] });

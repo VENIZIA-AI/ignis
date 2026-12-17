@@ -47,7 +47,9 @@ export class ArtifactIndexHelper extends BaseHelper {
     const index: Record<string, TClass<unknown>[]> = {};
     const custom: Record<string, TClass<unknown>[]> = {};
 
-    for (const target of artifacts.list()) {
+    const targets = artifacts.list();
+
+    for (const target of targets) {
       if (!ResolverUtility.isClass<unknown>(target)) {
         continue;
       }
@@ -213,7 +215,9 @@ export class ArtifactIndexHelper extends BaseHelper {
       const current = available.shift()!;
       sorted.push(current);
 
-      for (const dependent of adjacency.get(current) ?? []) {
+      const dependents = adjacency.get(current) ?? [];
+
+      for (const dependent of dependents) {
         const newDeg = inDegree.get(dependent)! - 1;
         inDegree.set(dependent, newDeg);
 
@@ -306,11 +310,14 @@ export class ArtifactIndexHelper extends BaseHelper {
     const { custom = {}, ...lists } = content;
 
     // One element type for the six categories, so `.map` is callable on every member of the union.
-    for (const [field, classes] of Object.entries(lists)) {
+    const listEntries = Object.entries(lists);
+    const customEntries = Object.entries(custom);
+
+    for (const [field, classes] of listEntries) {
       this.assertClasses({ field, classes });
     }
 
-    for (const [type, classes] of Object.entries(custom)) {
+    for (const [type, classes] of customEntries) {
       this.assertClasses({ field: `custom.${type}`, classes });
     }
 
