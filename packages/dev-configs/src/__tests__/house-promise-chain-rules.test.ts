@@ -720,6 +720,13 @@ describe('@venizia/prefer-promise-tail', () => {
     expect(count('async function f() { await using r = open(); return r.read(); }')).toBe(0);
   });
 
+  test('leaves a function with an earlier using declaration alone: it is disposed when the function ends', () => {
+    expect(count('async function f() { using a = g(); const r = await h(); return r.x; }')).toBe(0);
+    expect(
+      count('async function f() { await using a = g(); const r = await h(); return r.x; }'),
+    ).toBe(0);
+  });
+
   test('never fixes without the isFixing option: houseConfigs and --fix leave the code as written', () => {
     const code = 'async function f() {\n  const r = await g();\n  return h(r);\n}';
     const output = new Linter().verifyAndFix(code, [TS_PARSER, ...houseConfigs], {

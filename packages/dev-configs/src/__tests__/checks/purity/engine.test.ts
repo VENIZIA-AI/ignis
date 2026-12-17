@@ -51,7 +51,7 @@ afterAll(() => {
   }
 });
 
-const run = async (opts: {
+const run = (opts: {
   root: string;
   claims: IPurityClaim[];
   filter?: string;
@@ -62,7 +62,8 @@ const run = async (opts: {
 }> => {
   const out: string[] = [];
   const err: string[] = [];
-  const report = await PurityCheck.run({
+
+  return PurityCheck.run({
     root: opts.root,
     claims: opts.claims,
     filter: opts.filter,
@@ -73,9 +74,9 @@ const run = async (opts: {
     printError: (line) => {
       return err.push(line);
     },
+  }).then((report) => {
+    return { report, out, err };
   });
-
-  return { report, out, err };
 };
 
 describe('PurityManifest.assertNoWorkspaceExternal', () => {

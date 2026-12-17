@@ -18,10 +18,10 @@ export class BuildInfoStamp {
   static readonly GLOBAL_NAME = 'IGNIS_BUILD_INFO';
 
   /** The `define` record for a compile: resolves the stamp now and returns it under {@link BuildInfoStamp.GLOBAL_NAME}. */
-  static async define(opts?: { root?: string }): Promise<Record<string, string>> {
-    const stamp = await BuildInfoResolver.getInstance().resolve(opts);
-
-    return { [BuildInfoStamp.GLOBAL_NAME]: JSON.stringify(stamp) };
+  static define(opts?: { root?: string }): Promise<Record<string, string>> {
+    return BuildInfoResolver.getInstance().resolve(opts).then((stamp) => {
+      return { [BuildInfoStamp.GLOBAL_NAME]: JSON.stringify(stamp) };
+    });
   }
 
   /**

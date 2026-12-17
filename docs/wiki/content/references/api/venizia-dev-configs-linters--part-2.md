@@ -169,7 +169,7 @@ Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`
 `@venizia/prefer-promise-tail`. A function whose only `await` is its last step returns the promise:
 `const user = await load(); return format(user);` is
 `return load().then((user) => { return format(user); })`. Not reported: two or more awaits, an await inside
-`try` or a loop, a `using` declaration (the rewrite would drop its disposal), and any shape other than the await
+`try` or a loop, a `using` declaration anywhere in the body (the rewrite would dispose it before the promise settles), and any shape other than the await
 being the statement right before the final `return`.
 
 It reports, and fixes nothing by default: `houseConfigs`, `devz lint --fix` and fix-on-save never touch a file.

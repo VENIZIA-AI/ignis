@@ -4,7 +4,6 @@ import { houseConfigs } from '@venizia/dev-configs/linters';
 const UNTIL_FIXED = {
   rules: {
     '@venizia/no-useless-async': 'off',
-    '@venizia/prefer-promise-tail': 'off',
     '@venizia/prefer-promise-all': 'off',
   },
 };

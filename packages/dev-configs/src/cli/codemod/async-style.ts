@@ -139,26 +139,26 @@ export class AsyncStyle {
    * declared once, shadow nothing, be used after it is declared and be used at all; when the fixers break one of these
    * the count of that rule goes up, and the file is left as it was.
    */
-  static async createChecks(): Promise<Linter.Config[]> {
-    const { default: tseslint } = await import('typescript-eslint');
-
-    return [
-      {
-        files: ['**/*.{ts,tsx,mts,cts}'],
-        languageOptions: { parser: tseslint.parser },
-        linterOptions: { reportUnusedDisableDirectives: 'off' },
-        plugins: { '@typescript-eslint': tseslint.plugin },
-        rules: {
-          '@typescript-eslint/no-redeclare': 'error',
-          '@typescript-eslint/no-shadow': 'error',
-          '@typescript-eslint/no-use-before-define': [
-            'error',
-            { functions: false, classes: false },
-          ],
-          '@typescript-eslint/no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
+  static createChecks(): Promise<Linter.Config[]> {
+    return import('typescript-eslint').then(({ default: tseslint }) => {
+      return [
+        {
+          files: ['**/*.{ts,tsx,mts,cts}'],
+          languageOptions: { parser: tseslint.parser },
+          linterOptions: { reportUnusedDisableDirectives: 'off' },
+          plugins: { '@typescript-eslint': tseslint.plugin },
+          rules: {
+            '@typescript-eslint/no-redeclare': 'error',
+            '@typescript-eslint/no-shadow': 'error',
+            '@typescript-eslint/no-use-before-define': [
+              'error',
+              { functions: false, classes: false },
+            ],
+            '@typescript-eslint/no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
+          },
         },
-      },
-    ];
+      ];
+    });
   }
 
   /** What got worse between `source` and `output` by the self-check's rules: empty when nothing did. */

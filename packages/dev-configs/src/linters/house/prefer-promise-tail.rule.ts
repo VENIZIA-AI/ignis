@@ -8,7 +8,7 @@ import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
  * `@venizia/prefer-promise-tail`. A function whose only `await` is its last step returns the promise:
  * `const user = await load(); return format(user);` is
  * `return load().then((user) => { return format(user); })`. Not reported: two or more awaits, an await inside
- * `try` or a loop, a `using` declaration (the rewrite would drop its disposal), and any shape other than the await
+ * `try` or a loop, a `using` declaration anywhere in the body (the rewrite would dispose it before the promise settles), and any shape other than the await
  * being the statement right before the final `return`.
  *
  * It reports, and fixes nothing by default: `houseConfigs`, `devz lint --fix` and fix-on-save never touch a file.
@@ -60,6 +60,16 @@ export class PreferPromiseTailRule {
         }
 
         const statements = AstNode.readField({ node: body, key: 'body' });
+        const hasUsing =
+          Array.isArray(statements) &&
+          statements.some((statement: unknown) => {
+            return String(AstNode.readField({ node: statement, key: 'kind' })).includes('using');
+          });
+
+        if (hasUsing) {
+          return;
+        }
+
         const last: unknown = Array.isArray(statements) ? statements.at(-1) : undefined;
         const declaration: unknown = Array.isArray(statements) ? statements.at(-2) : undefined;
         const declarator = PreferPromiseTailRule.awaitedDeclarator({ declaration });
