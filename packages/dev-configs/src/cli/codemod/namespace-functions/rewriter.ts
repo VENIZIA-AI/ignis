@@ -1,6 +1,5 @@
 import type ts from 'typescript';
 import type { INamespaceMapping } from './mapping';
-import { ImportClauses } from '../import-clauses';
 
 type TTypeScript = typeof ts;
 
@@ -387,7 +386,7 @@ export class NamespaceFunctions {
       }
 
       if (typescript.isNamespaceImport(named)) {
-        if (ImportClauses.isTypeOnly(clause)) {
+        if (clause.phaseModifier === typescript.SyntaxKind.TypeKeyword) {
           continue;
         }
 
@@ -414,7 +413,7 @@ export class NamespaceFunctions {
           continue;
         }
 
-        if (ImportClauses.isTypeOnly(clause) || element.isTypeOnly) {
+        if (clause.phaseModifier === typescript.SyntaxKind.TypeKeyword || element.isTypeOnly) {
           report({
             node: element,
             reason: `\`${imported}\` is imported as a type only; change it by hand to \`typeof ${mapping.className}.${mapping.method}\``,
@@ -785,7 +784,7 @@ export class NamespaceFunctions {
         continue;
       }
 
-      const isWholeImport = ImportClauses.isTypeOnly(clause);
+      const isWholeImport = clause.phaseModifier === typescript.SyntaxKind.TypeKeyword;
       const specifier = named.elements.find((candidate) => {
         return isWholeImport
           ? !candidate.propertyName && candidate.name.text === className
@@ -839,7 +838,7 @@ export class NamespaceFunctions {
       typescript.isStringLiteral(statement.moduleSpecifier) &&
       modules.includes(statement.moduleSpecifier.text) &&
       statement.importClause &&
-      !ImportClauses.isTypeOnly(statement.importClause)
+      statement.importClause?.phaseModifier !== typescript.SyntaxKind.TypeKeyword
     ) {
       return statement;
     }

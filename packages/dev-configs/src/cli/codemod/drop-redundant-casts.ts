@@ -4,7 +4,6 @@ import type ts from 'typescript';
 import type { TConstValue } from '../../linters/rules/common';
 import { CodemodFiles } from './files';
 import { CliOutput } from '../../common/cli-output';
-import { ImportClauses } from './import-clauses';
 
 type TTypeScript = typeof ts;
 
@@ -862,7 +861,8 @@ export class RedundantCasts {
           continue;
         }
 
-        const typeKeyword = ImportClauses.isTypeOnly(clause) ? 'type ' : '';
+        const typeKeyword =
+          clause.phaseModifier === typescript.SyntaxKind.TypeKeyword ? 'type ' : '';
         const names = remaining.map((element) => {
           return after.slice(element.getStart(sourceFile), element.end);
         });

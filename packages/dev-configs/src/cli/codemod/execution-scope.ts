@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import { relative, resolve } from 'node:path';
 import { ClassRenamesCommand, type ICodemodRewrite } from './class-renames';
 import { CliOutput } from '../../common/cli-output';
-import { ImportClauses } from './import-clauses';
 
 const USAGE = `Usage: devz codemod execution-scope --map <file.json> [paths...] [--write [--all] | --check] [--rewrite-nested]
 
@@ -597,7 +596,7 @@ export class ExecutionScopeRewrite {
 
         if (!isIgnis(statement)) {
           bind({ node: statement, local: element.name.text, imported });
-        } else if (!ImportClauses.isTypeOnly(clause) && !element.isTypeOnly) {
+        } else if (clause.phaseModifier !== ts.SyntaxKind.TypeKeyword && !element.isTypeOnly) {
           framework.set(imported, element.name.text);
         }
       }
@@ -913,7 +912,7 @@ export class ExecutionScopeRewrite {
 
       return (
         moduleOf(statement) === IGNIS_MODULE &&
-        !ImportClauses.isTypeOnly(clause) &&
+        clause?.phaseModifier !== ts.SyntaxKind.TypeKeyword &&
         clause?.namedBindings &&
         ts.isNamedImports(clause.namedBindings)
       );
@@ -979,7 +978,7 @@ export class ExecutionScopeRewrite {
       });
       const braces = names.length > 0 ? `{ ${names.join(', ')} }` : undefined;
       const rest = namespace ? clause.namedBindings?.getText(file) : braces;
-      const type = ImportClauses.isTypeOnly(clause) ? 'type ' : '';
+      const type = clause.phaseModifier === ts.SyntaxKind.TypeKeyword ? 'type ' : '';
 
       edits.push({
         start: clause.getStart(file),

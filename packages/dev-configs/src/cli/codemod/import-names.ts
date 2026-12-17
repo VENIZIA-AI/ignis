@@ -1,20 +1,23 @@
 import type ts from 'typescript';
 import { ALIAS_PREFIX } from './class-renames';
 import { NamespaceFunctions } from './namespace-functions/rewriter';
-import { ImportClauses } from './import-clauses';
 
 type TTypeScript = typeof ts;
 
 /** The name a file uses for an export a codemod needs. */
 export class ImportNames {
   /** Whether the import brings a value in: not a `type` import, and from one of `modules`. */
-  static isValue(opts: { specifier: ts.ImportSpecifier; modules: ReadonlyArray<string> }): boolean {
-    const { specifier, modules } = opts;
+  static isValue(opts: {
+    typescript: TTypeScript;
+    specifier: ts.ImportSpecifier;
+    modules: ReadonlyArray<string>;
+  }): boolean {
+    const { typescript, specifier, modules } = opts;
     const clause = specifier.parent.parent;
 
     return (
       !specifier.isTypeOnly &&
-      !ImportClauses.isTypeOnly(clause) &&
+      clause.phaseModifier !== typescript.SyntaxKind.TypeKeyword &&
       modules.includes(NamespaceFunctions.moduleOf({ declaration: clause.parent }))
     );
   }
@@ -46,7 +49,7 @@ export class ImportNames {
       }
 
       const isServing =
-        ImportNames.isValue({ specifier: parent, modules }) ||
+        ImportNames.isValue({ typescript, specifier: parent, modules }) ||
         typeModules.includes(
           NamespaceFunctions.moduleOf({ declaration: parent.parent.parent.parent }),
         );

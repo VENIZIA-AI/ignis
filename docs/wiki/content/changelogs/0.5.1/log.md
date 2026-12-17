@@ -1,7 +1,7 @@
 ---
 title: 0.5.1
 version: 0.5.1
-packages: ['@venizia/ignis', '@venizia/ignis-kernel', '@venizia/ignis-helpers', '@venizia/dev-configs']
+packages: ['@venizia/ignis', '@venizia/ignis-kernel', '@venizia/ignis-helpers', '@venizia/dev-configs', '@venizia/ignis-boot']
 summary: "IGNIS 0.5.1 lets a browser app use the kernel base classes and declare an IPC controller without hono or drizzle-orm, types component options, and adds lint rules."
 highlights:
   - "Kernel subpaths and ArtifactApplication carry no hono or drizzle-orm"
@@ -10,10 +10,11 @@ highlights:
   - "executeWithMeasure logs DONE when the task throws synchronously"
   - "allowHotReload, a when error that names its class, and new lint rules in dev-configs"
 ---
-IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `ArtifactApplication` come from their own subpaths with no hono, `@hono` or drizzle-orm in the bundle. It also type-checks the options of `application.component()` and `application.dataSource()`, names the class of a `when` that throws, logs `DONE` when a measured task throws synchronously, adds a third controller transport, `IPC`, for ARDOR, and adds lint rules to `@venizia/dev-configs`. Two items are breaking: `RetryUtility` is renamed `Retry`, with a codemod, and `path` leaves the shared controller metadata type (see the IPC item).
+IGNIS 0.5.1 makes the kernel usable from a browser app: the base classes and `ArtifactApplication` come from their own subpaths with no hono, `@hono` or drizzle-orm in the bundle. It also type-checks the options of `application.component()` and `application.dataSource()`, names the class of a `when` that throws, logs `DONE` when a measured task throws synchronously, adds a third controller transport, `IPC`, for ARDOR, and adds lint rules to `@venizia/dev-configs`. Three items are breaking: `RetryUtility` is renamed `Retry`, with a codemod, `path` leaves the shared controller metadata type (see the IPC item), and TypeScript 6 is required.
 
 ## Breaking
 - **RetryUtility is now Retry** `retry-class-renamed` (`@venizia/ignis-helpers`, `@venizia/ignis`): the class is `Retry` with `Retry.run` (was `executeWithRetry`), `Retry.until` (was `executeWithRetryUntil`), `Retry.delayOf` (was `computeBackoffDelayMs`) and `Retry.isTimeout` (was `isRetryTimeoutError`); the options and the answers are the same. `runWithTimeout` is removed from the public surface: call `Execution.withTimeout`. No alias keeps the old names. The error messages of the class now start with `[Retry.run]`, `[Retry.until]` or `[Retry.delayOf]`. `devz codemod class-renames` renames the class and its four members, and `devz codemod public-names` lists every `runWithTimeout` use. The logger scopes of the class are `Retry.run` and `Retry.until` now. A browser bundle that reads `Execution`, `Retry.run` and a logger is about 0.5 KB smaller (16.1 KB to 15.6 KB minified), with `Execution` and the logger debug gate already 1.3 KB lighter.
+- **TypeScript 6 is required** `typescript-6-required` (`@venizia/ignis-boot`, `@venizia/dev-configs`): the `typescript` peer range is `^6.0.0`, where it was `^5.0.0 || ^6.0.0`. The `devz codemod` commands read an import as `import type` through `ImportClause.phaseModifier`, which TypeScript 5 does not have, so they no longer run on TypeScript 5. Upgrade `typescript` to `^6.0.0` before you update.
 
 ## Added
 - **A browser app declares an IPC controller from the metadata subpath** `kernel-metadata-controller` (`@venizia/ignis-kernel`): `@venizia/ignis-kernel/metadata` exports `controller`, `ControllerTransports`, `TControllerTransport`, `IIPCControllerMetadata` and `TControllerMetadata`, with no hono, `@hono` or drizzle-orm in the bundle.

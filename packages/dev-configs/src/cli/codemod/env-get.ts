@@ -5,7 +5,6 @@ import { ImportNames } from './import-names';
 import { MemberMoveTable } from './member-moves';
 import { NamespaceFunctions } from './namespace-functions/rewriter';
 import { CliOutput } from '../../common/cli-output';
-import { ImportClauses } from './import-clauses';
 
 const USAGE = `Usage: devz codemod env-get [paths...] [--write [--all] | --check]
 
@@ -443,7 +442,7 @@ export class EnvGet {
       const module = NamespaceFunctions.moduleOf({ declaration });
       const isExported = MemberMoveTable.VALUE_MODULES.includes(module);
 
-      if (ImportClauses.isTypeOnly(declaration.importClause) || !isExported) {
+      if (declaration.importClause?.phaseModifier === ts.SyntaxKind.TypeKeyword || !isExported) {
         const quote = declaration.moduleSpecifier.getText(file).charAt(0);
 
         edits.push({

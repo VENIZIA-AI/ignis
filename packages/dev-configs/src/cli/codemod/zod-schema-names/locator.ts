@@ -8,7 +8,6 @@ import type {
   IZodRenameUnit,
   TTypeScript,
 } from './types';
-import { ImportClauses } from '../import-clauses';
 
 interface ILocatorContext {
   typescript: TTypeScript;
@@ -240,7 +239,11 @@ export class ZodNameLocator {
       isString: false,
       isScoped: ZodNameSyntax.isScoped({ typescript: ts, node }),
       isAliased: specifier?.propertyName !== undefined,
-      isTypeOnlyClause: ImportClauses.isTypeOnly(declaration),
+      isTypeOnlyClause:
+        declaration !== undefined &&
+        (ts.isImportClause(declaration)
+          ? declaration.phaseModifier === ts.SyntaxKind.TypeKeyword
+          : declaration.isTypeOnly),
       isTypeOnlySpecifier: specifier?.isTypeOnly ?? false,
       isLocalExport:
         declaration !== undefined &&

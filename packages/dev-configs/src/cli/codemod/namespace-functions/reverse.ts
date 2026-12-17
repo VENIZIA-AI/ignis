@@ -1,7 +1,6 @@
 import type ts from 'typescript';
 import type { INamespaceMapping } from './mapping';
 import { type INamespaceFunctionsReport, NamespaceFunctions } from './rewriter';
-import { ImportClauses } from '../import-clauses';
 
 type TTypeScript = typeof ts;
 
@@ -201,7 +200,7 @@ export class NamespaceFunctionsReverse {
       if (
         !t.isImportDeclaration(statement) ||
         !t.isStringLiteral(statement.moduleSpecifier) ||
-        ImportClauses.isTypeOnly(statement.importClause) ||
+        statement.importClause?.phaseModifier === t.SyntaxKind.TypeKeyword ||
         !named ||
         !t.isNamedImports(named)
       ) {
@@ -460,7 +459,7 @@ export class NamespaceFunctionsReverse {
         !t.isImportDeclaration(statement) ||
         !named ||
         !t.isNamedImports(named) ||
-        ImportClauses.isTypeOnly(statement.importClause)
+        statement.importClause?.phaseModifier === t.SyntaxKind.TypeKeyword
       ) {
         continue;
       }
