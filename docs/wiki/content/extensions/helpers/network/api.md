@@ -16,7 +16,7 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 | Axios-backed HTTP client | [AxiosFetcher](#axiosfetcher) / [AxiosNetworkRequest](#axiosnetworkrequest) |
 | Native-`fetch`-backed HTTP client | [NativeFetcher](#nativefetcher) / [NativeFetchNetworkRequest](#nativefetchnetworkrequest) |
 | Schema, retry, hooks, status check on every call | [AbstractNetworkFetchableHelper](#abstractnetworkfetchablehelper) |
-| One signal out of several, also without `AbortSignal.any` | [AbortSignals](#abortsignals) |
+| One signal out of several, also without `AbortSignal.any` | [Cancellation](#abortsignals) |
 | Why the `QUERY` method must reach the wire uppercase | [HTTP.Methods](#http-methods) |
 | Secret redaction in request logs | [Request Logging and Redaction](#request-logging-and-redaction) |
 | Plain TCP or TLS server, client tracking, authentication | [BaseNetworkTcpServer](#basenetworktcpserver) |
@@ -41,7 +41,7 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 - [`packages/helpers/src/modules/network/url/safety/policy.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/policy.ts) - `UrlPolicy`
 - [`packages/helpers/src/modules/network/url/safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/guard.ts) - `UrlGuard`
 - [`packages/helpers/src/modules/network/url/safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/url/safety/common) - `IUrlSafetyPolicy`, `UrlSafetyDefaults`, `UrlSchemes`, `UrlSafetyErrors`
-- [`packages/helpers/src/utilities/abort-signals.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/abort-signals.ts) - `AbortSignals`
+- [`packages/helpers/src/modules/execution/cancellation.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/cancellation.ts) - `Cancellation`
 - [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `RedactUtility.redactSecrets`, `RedactUtility.redactUrlCredentials`
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THttpMethod`
 
@@ -214,20 +214,20 @@ Every field is per call, and wins over the fetcher's `defaults`.
 | `maxBytes` | `number` | Cap on the response body |
 | `maxRedirects` | `number` | `0` returns a 3xx as a `UrlFetchError`; a positive number walks the redirects by hand |
 
-### AbortSignals
+### Cancellation
 
-`AbortSignals.any` gives one signal out of several. iOS before 17.4 has no `AbortSignal.any`, so use this where code must run there.
+`Cancellation.any` gives one signal out of several. iOS before 17.4 has no `AbortSignal.any`, so use this where code must run there.
 
 ```typescript
-import { AbortSignals } from '@venizia/ignis-helpers/core';
+import { Cancellation } from '@venizia/ignis-helpers/core';
 
 const caller = new AbortController();
-const signal = AbortSignals.any({ signals: [caller.signal, AbortSignal.timeout(10_000)] });
+const signal = Cancellation.any({ signals: [caller.signal, AbortSignal.timeout(10_000)] });
 ```
 
 - Import the value from `@venizia/ignis-helpers/core` or `@venizia/ignis-helpers`. `@venizia/ignis` exposes only the type.
 - The result aborts with the first input that aborts, with that input's `reason`. It is already aborted when an input is.
-- Where `AbortSignal.any` exists, it is called. The fetchers use `AbortSignals.any` for a call with a signal and a timeout.
+- Where `AbortSignal.any` exists, it is called. The fetchers use `Cancellation.any` for a call with a signal and a timeout.
 
 > [!WARNING]
 > Without `AbortSignal.any`, the listeners stay on every input until one input aborts, also after the work has ended. With a timeout among the inputs, they stay at the longest until it fires. Many requests that share one long-lived signal hold memory for that long, with no cap.

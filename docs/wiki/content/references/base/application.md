@@ -166,7 +166,7 @@ These must be implemented by subclasses:
 | `start()` | `Promise<void>` | Runs `initialize()`, `setupMiddlewares()`, mounts root router, starts the server, then runs post-start hooks. [Throws after `stop()`](/guides/core-concepts/application/#start-after-stop) |
 | `stop()` | `Promise<void>` | Stops taking requests, runs the post-stop hooks, waits for the requests in flight, then closes every datasource. A request still running `server.shutdownTimeout` plus 1 second into the stop (16 seconds by default) has its connection closed |
 
-`getProjectRoot()` also hands the root to `ModuleUtility` so optional peers resolve under it.
+`getProjectRoot()` also hands the root to `Modular` so optional peers resolve under it.
 
 `stop()` calls `close()` on every datasource the boot configured, even when the server fails to close, and it is safe to call twice. Each `close()` gets at most `dataSourceCloseTimeoutMs` (default `10_000`, `0` waits without limit); past it, the datasource is logged as timed out and skipped, because a client that was never released used to hold `stop()` forever. A failed `close()` is logged and does not stop the others.
 

@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { FormBodyUtility } from '@venizia/ignis-helpers/core';
+import { RequestReader } from '@venizia/ignis-helpers/core';
 import type { Context, Next } from 'hono';
 
 export class FormBodyMiddleware {
@@ -34,7 +34,7 @@ export class FormBodyMiddleware {
         return contentType.includes(formType);
       })
     ) {
-      await FormBodyUtility.readFormBody({ req: context.req });
+      await RequestReader.readForm({ req: context.req });
     }
 
     await next();

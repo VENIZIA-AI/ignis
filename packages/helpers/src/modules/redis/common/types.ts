@@ -30,7 +30,7 @@ export interface IRedisHelperCallbacks {
 /**
  * `ioredis` is an optional peer, loaded when a client is built. A `bun build --compile` binary
  * carries no `node_modules` to load it from: pass the module here, or register it once with
- * `ModuleUtility.register({ modules: { ioredis } })` at the entry.
+ * `Modular.register({ modules: { ioredis } })` at the entry.
  */
 export interface IRedisModuleOption {
   module?: typeof import('ioredis');

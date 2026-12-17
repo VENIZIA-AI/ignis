@@ -268,7 +268,7 @@ Stores the callbacks and calls `configure()` internally. The client starts conne
 
 Creates the `socket.io-client` connection (`io(host, options)`) and registers the internal lifecycle handlers below. Called automatically by the constructor. A second call is a no-op if a client instance already exists.
 
-`socket.io-client` is loaded here, through `ModuleUtility.loadSync`, not when the subpath is imported. A server that only uses `SocketIOServerHelper` never needs the client package installed. A `bun build --compile` binary has no `node_modules` for that lookup: pass the module as the `module` option.
+`socket.io-client` is loaded here, through `Modular.loadSync`, not when the subpath is imported. A server that only uses `SocketIOServerHelper` never needs the client package installed. A `bun build --compile` binary has no `node_modules` for that lookup: pass the module as the `module` option.
 
 #### Browser entry: `@venizia/ignis-helpers/socket-io/client`
 

@@ -545,8 +545,8 @@ describe('NamespaceMappings - the table', () => {
 
     expect(result.output).toBe(
       lines(
-        "import { PerformanceUtility, Parser, int } from '@venizia/ignis-helpers';",
-        'export const all = [Parser.toBoolean({ input: a }), Parser.toError({ error: b }), PerformanceUtility.getSeconds(), int(c)];',
+        "import { Timing, Parser, int } from '@venizia/ignis-helpers';",
+        'export const all = [Parser.toBoolean({ input: a }), Parser.toError({ error: b }), Timing.seconds(), int(c)];',
       ),
     );
   });

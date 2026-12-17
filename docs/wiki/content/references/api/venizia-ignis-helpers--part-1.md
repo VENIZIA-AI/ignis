@@ -291,14 +291,14 @@ export declare class AbstractRedisHelper<ClientType extends TRedisClient = TRedi
 
 Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
 
-## `AbstractSecretsHelper`
+## `AbstractSecretHelper`
 
 *class*
 
 Base for secrets providers: caches bundles for `cacheTtlSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1].
 
 ```ts
-export declare abstract class AbstractSecretsHelper extends BaseHelper implements ISecretsHelper {
+export declare abstract class AbstractSecretHelper extends BaseHelper implements ISecretHelper {
     protected readonly clock: IClock;
     protected readonly timers: ITimerAdapter;
     protected readonly cacheTtlSeconds: number;
@@ -311,7 +311,7 @@ export declare abstract class AbstractSecretsHelper extends BaseHelper implement
     private readonly rotateHandlers;
     private readonly backoffAttempts;
     private closed;
-    constructor(opts: ISecretsHelperOptions);
+    constructor(opts: ISecretHelperOptions);
     protected abstract fetchRaw(opts: {
         path: string;
     }): Promise<IRawFetchResult>;
@@ -374,7 +374,7 @@ interface IRawFetchResult {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/abstract.helper.ts`
+Source: `packages/helpers/src/modules/secret/abstract.helper.ts`
 
 ## `AbstractWorkerBusHelper`
 

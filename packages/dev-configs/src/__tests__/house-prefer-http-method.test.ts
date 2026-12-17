@@ -83,7 +83,7 @@ describe('prefer-http-method: where a method is written', () => {
   test('a table of method names, another word and another key are left alone', () => {
     const { found } = run({
       code: [
-        "const mapping = { method: 'get', className: 'RequestUtility' };",
+        "const mapping = { method: 'get', className: 'Multipart' };",
         "const route = { method: 'connect', path: '/' };",
         "const other = { kind: 'get', path: '/' };",
         "const method = 'findOne';",

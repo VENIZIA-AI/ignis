@@ -580,7 +580,7 @@ export interface IClock {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/timer.ts`
+Source: `packages/helpers/src/modules/secret/common/types/timer.ts`
 
 ## `ICopyObjectOptions`
 
@@ -641,20 +641,20 @@ export interface IDiskHelperOptions extends IStorageHelperOptions {
 
 Source: `packages/helpers/src/modules/storage/disk/helper.ts`
 
-## `IDotenvSecretsRegistration`
+## `IDotenvSecretRegistration`
 
 *interface*
 
 Registers a dotenv vault file; `config` is optional.
 
 ```ts
-export interface IDotenvSecretsRegistration extends IBaseSecretsRegistration {
+export interface IDotenvSecretRegistration extends IBaseSecretRegistration {
     provider: typeof SecretProviders.DOTENV_VAULT;
     config?: TRegistrationConfig<IDotenvVaultHelperOptions>;
 }
 
 /** What every registration carries, whatever its provider. */
-interface IBaseSecretsRegistration {
+interface IBaseSecretRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
@@ -675,7 +675,7 @@ interface IBaseSecretsRegistration {
 type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ## `IErrorSummary`
 
@@ -741,22 +741,22 @@ export interface IGetSecretOptions {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/helper.ts`
+Source: `packages/helpers/src/modules/secret/common/types/helper.ts`
 
-## `IHashiCorpSecretsRegistration`
+## `IHashiCorpSecretRegistration`
 
 *interface*
 
 Registers HashiCorp Vault; `config` carries the endpoint and the auth.
 
 ```ts
-export interface IHashiCorpSecretsRegistration extends IBaseSecretsRegistration {
+export interface IHashiCorpSecretRegistration extends IBaseSecretRegistration {
     provider: typeof SecretProviders.HASHICORP_VAULT;
     config: TRegistrationConfig<IHashiCorpVaultHelperOptions>;
 }
 
 /** What every registration carries, whatever its provider. */
-interface IBaseSecretsRegistration {
+interface IBaseSecretRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
@@ -777,7 +777,7 @@ interface IBaseSecretsRegistration {
 type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ## `IHfLogFlusherOptions`
 
@@ -949,7 +949,7 @@ interface IParsedFile {
 }
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
 ## `IPostPolicy`
 
@@ -1420,7 +1420,7 @@ Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
 
 `ioredis` is an optional peer, loaded when a client is built. A `bun build --compile` binary
 carries no `node_modules` to load it from: pass the module here, or register it once with
-`ModuleUtility.register({ modules: { ioredis } })` at the entry.
+`Modular.register({ modules: { ioredis } })` at the entry.
 
 ```ts
 export interface IRedisModuleOption {

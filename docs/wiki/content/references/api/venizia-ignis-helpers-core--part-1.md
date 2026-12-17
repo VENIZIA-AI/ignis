@@ -9,27 +9,6 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 1 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
-## `AbortSignals`
-
-*class*
-
-One signal out of several, also where `AbortSignal.any` is missing (iOS before 17.4).
-
-```ts
-export declare class AbortSignals {
-    /**
-     * A signal that aborts with the first input that does, passing on its `reason`; already aborted if an input is.
-     * Without `AbortSignal.any`, it listens to every input until one of them aborts.
-     */
-    static any(opts: {
-        signals: AbortSignal[];
-    }): AbortSignal;
-    private static follow;
-}
-```
-
-Source: `packages/helpers/src/utilities/abort-signals.ts`
-
 ## `AbstractCryptoAlgorithm`
 
 *class*
@@ -429,6 +408,27 @@ export declare class BuildInfoRegistry {
 
 Source: `packages/helpers/src/registries/build-info.registry.ts`
 
+## `Cancellation`
+
+*class*
+
+One signal out of several, also where `AbortSignal.any` is missing (iOS before 17.4).
+
+```ts
+export declare class Cancellation {
+    /**
+     * A signal that aborts with the first input that does, passing on its `reason`; already aborted if an input is.
+     * Without `AbortSignal.any`, it listens to every input until one of them aborts.
+     */
+    static any(opts: {
+        signals: AbortSignal[];
+    }): AbortSignal;
+    private static follow;
+}
+```
+
+Source: `packages/helpers/src/modules/execution/cancellation.ts`
+
 ## `ConsoleLogger`
 
 *class*
@@ -598,14 +598,14 @@ export type ECDHAlgorithmType = 'ecdh-p256';
 
 Source: `packages/helpers/src/modules/crypto/algorithms/ecdh.algorithm.ts`
 
-## `EchoUtility`
+## `Echo`
 
 *class*
 
 A caller's value made safe to put inside a log line or an error message. Pure string work, no node import, so it ships on `/core`.
 
 ```ts
-export declare class EchoUtility {
+export declare class Echo {
     /**
      * What can forge or hide part of a line: C0 controls (a line break, an escape sequence), DEL and C1 controls
      * (U+0085 is a line break to some viewers), lone surrogates, the soft hyphen, the Arabic letter mark, the
@@ -625,22 +625,22 @@ export declare class EchoUtility {
      * Use it for every caller-chosen value that reaches a log line (a key, a bucket, a file name, a path): hand the
      * result to a `%s`, never to a template that then adds the quotes again.
      */
-    static toSafeEcho(opts: {
+    static safe(opts: {
         value: unknown;
     }): string;
     /**
      * The value with every unsafe character escaped and nothing else changed: no quotes, and `"` and `\` stay.
      * For a caller's value inside a message that is read as text (a thrown error's message, which reaches the
      * caller and the error log), where an ordinary name must read unchanged. A value that is not a
-     * string is written as `toSafeEcho` writes it.
+     * string is written as `safe` writes it.
      */
-    static toSafeText(opts: {
+    static text(opts: {
         value: unknown;
     }): string;
 }
 ```
 
-Source: `packages/helpers/src/utilities/echo.utility.ts`
+Source: `packages/helpers/src/modules/parser/echo.ts`
 
 ## `EnvironmentNames`
 
@@ -805,29 +805,6 @@ export declare class FetchSchemaError extends ApplicationError {
 ```
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/errors.ts`
-
-## `FormBodyUtility`
-
-*class*
-
-Reads request form bodies so that a malformed body is a 400.
-
-```ts
-export declare class FormBodyUtility {
-    /**
-     * Reads a form body through the request's own cache, so every later reader gets the same
-     * `FormData`. A body the runtime cannot parse is the caller's fault: it becomes a 400 here, where
-     * the runtime's own error would be a 500 - Bun's carries only a code, Node's carries nothing.
-     */
-    static readFormBody(opts: {
-        req: {
-            formData: () => Promise<FormData>;
-        };
-    }): Promise<FormData>;
-}
-```
-
-Source: `packages/helpers/src/utilities/form-body.utility.ts`
 
 ## `HfQueueHelper`
 
@@ -1078,7 +1055,7 @@ export declare class HttpResponseReader {
      * Splitting on `filename=` alone returns the percent-encoded bytes for any non-ASCII name, which in
      * a product with non-English filenames is most of them.
      *
-     * The pair of `RequestUtility.buildContentDispositionHeader`: one writes the header, this one reads it.
+     * The pair of `Multipart.contentDisposition`: one writes the header, this one reads it.
      */
     static parseContentDisposition(opts: {
         header: TNullable<string>;
@@ -1137,3 +1114,42 @@ export declare class HttpStatus {
 ```
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/utilities.ts`
+
+## `IBuildInfo`
+
+*interface*
+
+What a build stamps about itself. Every field optional: a host that never ran the generator still
+answers, with the fields it does know.
+
+```ts
+export interface IBuildInfo {
+    service?: string;
+    version?: string;
+    commit?: string;
+    branch?: string;
+    builtAt?: string;
+}
+```
+
+Source: `packages/helpers/src/registries/build-info.registry.ts`
+
+## `IBuildOptions`
+
+*interface*
+
+Options for building a tree from `rootValue` by repeatedly calling `getChildren`.
+
+```ts
+export interface IBuildOptions<T> {
+    rootValue: T;
+    getChildren: (value: T) => TValueOrPromise<T[]>;
+    /**
+     * Identity for detecting repeats across the whole build, not just the current branch. A repeated
+     * key skips that branch without throwing - legitimate diamonds (shared descendants) are not cycles.
+     */
+    getKey: (value: T) => unknown;
+}
+```
+
+Source: `packages/helpers/src/modules/tree/common/types.ts`

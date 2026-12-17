@@ -307,7 +307,7 @@ export class HttpResponseReader {
    * Splitting on `filename=` alone returns the percent-encoded bytes for any non-ASCII name, which in
    * a product with non-English filenames is most of them.
    *
-   * The pair of `RequestUtility.buildContentDispositionHeader`: one writes the header, this one reads it.
+   * The pair of `Multipart.contentDisposition`: one writes the header, this one reads it.
    */
   static parseContentDisposition(opts: { header: TNullable<string> }): {
     type?: string;

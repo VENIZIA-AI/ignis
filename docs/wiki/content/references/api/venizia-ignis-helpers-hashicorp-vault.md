@@ -16,7 +16,7 @@ description: "Every export of @venizia/ignis-helpers/hashicorp-vault, from the b
 Secrets provider backed by HashiCorp Vault via `node-vault`. `configure()` must run before use; it logs in and schedules renewal of the Vault token when the token is renewable.
 
 ```ts
-export declare class HashiCorpVaultHelper extends AbstractSecretsHelper {
+export declare class HashiCorpVaultHelper extends AbstractSecretHelper {
     private static readonly TOKEN_RENEWAL_RETRY_BASE_MS;
     private static readonly TOKEN_RENEWAL_RETRY_CAP_MS;
     private readonly endpoint;
@@ -61,7 +61,7 @@ export declare class HashiCorpVaultHelper extends AbstractSecretsHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/hashicorp.helper.ts`
 
 ## `IHashiCorpVaultHelperOptions`
 
@@ -94,7 +94,7 @@ interface IVaultClient {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/hashicorp.helper.ts`
 
 ## `TVaultAuth`
 
@@ -106,7 +106,7 @@ A validated Vault login config, discriminated by `method`.
 export type TVaultAuth = z.infer<typeof VaultAuthSchema>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/auth.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/auth.ts`
 
 ## `VaultAuthSchema`
 
@@ -131,4 +131,4 @@ export declare const VaultAuthSchema: z.ZodDiscriminatedUnion<[z.ZodObject<{
 }, z.core.$strip>], "method">;
 ```
 
-Source: `packages/helpers/src/modules/secrets/hashicorp/auth.ts`
+Source: `packages/helpers/src/modules/secret/hashicorp/auth.ts`

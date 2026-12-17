@@ -8,8 +8,8 @@ Complete reference of all environment variables used by the IGNIS framework, gro
 - [`packages/helpers/src/modules/env/app-env.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/env/app-env.ts) - `AppEnvs`, `Environment`
 - [`packages/core-server/src/applications/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/applications/base.ts) - `validateEnvs()`, `registerSecrets()`, `hydrateSecrets()`
 - [`packages/core-server/src/applications/server.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/applications/server.ts) - host/port resolution priority
-- [`packages/helpers/src/modules/secrets/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/secrets/common/constants.ts) - `SecretProviders`, `VaultAuthMethods`
-- [`packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/secrets/hashicorp/hashicorp.helper.ts) - HashiCorp Vault helper
+- [`packages/helpers/src/modules/secret/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/secret/common/constants.ts) - `SecretProviders`, `VaultAuthMethods`
+- [`packages/helpers/src/modules/secret/hashicorp/hashicorp.helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/secret/hashicorp/hashicorp.helper.ts) - HashiCorp Vault helper
 
 ## Overview
 

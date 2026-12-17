@@ -9,69 +9,6 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 3 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
-## `OpaqueUidHelper`
-
-*class*
-
-Fixed-length opaque ids, optionally prefixed - the counterpart to `SnowflakeUidHelper`.
-
-OPAQUE is the difference that matters, not the randomness. A Snowflake id is TRANSPARENT: its own
-`parseId()` reads back the exact millisecond it was minted and the worker that minted it. That is
-what you want in a log and not what you want on an invoice. Nothing can be read out of an id from
-here. The cost is the ordering, which a Snowflake gives an index for free.
-
-`length` counts the BODY only. A prefix and a delimiter sit in front of it, so the finished string
-is `prefix + delimiter + length` characters.
-
-Read {@link DEFAULT_UID_LENGTH} before accepting the default: six characters is an airline record
-locator, and it needs the same scoping and retry that airlines give one.
-
-```ts
-export declare class OpaqueUidHelper extends BaseHelper {
-    private readonly alphabet;
-    private readonly length;
-    private readonly prefix;
-    private readonly delimiter;
-    constructor(opts?: IOpaqueUidOptions);
-    /**
-     * `prefix` replaces the configured value for this call and turns the prefix on for it; the
-     * delimiter follows its own switch.
-     *
-     * `isAvailable` redraws until it accepts an id, up to `maxAttempts`. It LOWERS the collision rate,
-     * it does not remove it: against a database the check and the insert are two statements, and
-     * another request can take the id in between. The column still needs a unique index, and the
-     * insert still needs to regenerate on violation.
-     */
-    nextId(opts?: INextOpaqueUidOptions<boolean>): string;
-    nextId(opts: INextOpaqueUidOptions<Promise<boolean>>): Promise<string>;
-    nextId(opts: INextOpaqueUidOptions): TValueOrPromise<string>;
-    /** Entered only once a verdict came back pending; every later draw is awaited from here. */
-    private continueAsync;
-    private resolveHead;
-    private static resolveMaxAttempts;
-    /** Bounded rather than endless: repeated rejection means the space is full, and a caller waiting forever learns that far later than a caller holding this error. */
-    private buildExhaustedError;
-    /** The alphabet actually in use, after the case fold and every exclusion - what `length` is measured against. */
-    getAlphabet(): string;
-    private randomBody;
-    private static hasBothCases;
-    private static assertKnownCaseForm;
-    /**
-     * Folds case FIRST, then excludes, then de-duplicates - folding after sampling would misreport the
-     * entropy and undo the alphabet's own exclusions.
-     *
-     * Refuses to fold a two-case alphabet at all, because folding one puts back exactly what it took
-     * out: uppercasing `BASE58` turns its lowercase letters into `I` and `O`, the two it drops to keep
-     * `1` and `0` unambiguous, and lowercasing it brings back `l`. Measured - the result is 35
-     * characters, not the 33 an entropy calculation would predict. A single-case alphabet folds
-     * cleanly because there is nothing to collide with.
-     */
-    private static resolveAlphabet;
-}
-```
-
-Source: `packages/helpers/src/modules/uid/opaque.ts`
-
 ## `Parser`
 
 *namespace*
@@ -302,41 +239,13 @@ export declare namespace Parser {
 
 Source: `packages/helpers/src/modules/parser/members.ts`
 
-## `PerformanceUtility`
-
-*class*
-
-Timing helpers on `performance.now()`: checkpoints, elapsed milliseconds and a measured task runner.
-
-```ts
-export declare class PerformanceUtility {
-    static getCheckpoint(): number;
-    static getExecuted(opts: {
-        from: number;
-        digit?: number;
-    }): number;
-    /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
-    static getSeconds(): number;
-    static executeWithMeasure<R>(opts: {
-        logger?: ILogger;
-        level?: string;
-        description?: string;
-        args?: unknown;
-        scope: string;
-        task: () => R | Promise<R>;
-    }): Promise<R>;
-}
-```
-
-Source: `packages/helpers/src/utilities/performance.utility.ts`
-
 ## `ProjectRootRegistry`
 
 *class*
 
 The `globalThis` slot an application's project root lives in, shared across every copy of this
 package - a process (or a compiled bundle) can carry two, and a root set through one copy must be
-found by the other. No Node import here on purpose: `ModuleUtility` delegates to this file, and so
+found by the other. No Node import here on purpose: `Modular` delegates to this file, and so
 does a browser Worker host through the `/core` sub-path - either would bundle a module-level Node
 specifier straight into a host that cannot resolve it.
 
@@ -461,7 +370,7 @@ export declare const RequestBodyErrors: {
 };
 ```
 
-Source: `packages/helpers/src/utilities/form-body.utility.ts`
+Source: `packages/helpers/src/modules/request/request-reader.ts`
 
 ## `RequestIdGenerator`
 
@@ -490,6 +399,29 @@ export declare class RequestIdGenerator extends BaseHelper {
 ```
 
 Source: `packages/helpers/src/modules/uid/request-id.ts`
+
+## `RequestReader`
+
+*class*
+
+Reads request form bodies so that a malformed body is a 400.
+
+```ts
+export declare class RequestReader {
+    /**
+     * Reads a form body through the request's own cache, so every later reader gets the same
+     * `FormData`. A body the runtime cannot parse is the caller's fault: it becomes a 400 here, where
+     * the runtime's own error would be a 500 - Bun's carries only a code, Node's carries nothing.
+     */
+    static readForm(opts: {
+        req: {
+            formData: () => Promise<FormData>;
+        };
+    }): Promise<FormData>;
+}
+```
+
+Source: `packages/helpers/src/modules/request/request-reader.ts`
 
 ## `Retry`
 
@@ -772,6 +704,29 @@ export type THttpHeaders = Headers | Array<[string, string]> | Record<string, TN
 
 Source: `packages/helpers/src/modules/network/http-request/fetcher/common/types.ts`
 
+## `Timing`
+
+*class*
+
+Timing on `performance.now()`: the clock in seconds and a measured task runner.
+
+```ts
+export declare class Timing {
+    /** Seconds on the clock of `performance.now()`, to nine decimals: for measuring, not for dates. A worker thread has its own. */
+    static seconds(): number;
+    static measure<R>(opts: {
+        logger?: ILogger;
+        level?: string;
+        description?: string;
+        args?: unknown;
+        scope: string;
+        task: () => R | Promise<R>;
+    }): Promise<R>;
+}
+```
+
+Source: `packages/helpers/src/modules/timing/timing.ts`
+
 ## `TLogLevel`
 
 *type*
@@ -852,7 +807,7 @@ export declare class Toggle {
 }
 ```
 
-Source: `packages/helpers/src/utilities/toggle.ts`
+Source: `packages/helpers/src/modules/parser/toggle.ts`
 
 ## `TokenUidHelper`
 
@@ -1158,3 +1113,99 @@ export declare class UidTokenEncodings extends ConstClass {
 ```
 
 Source: `packages/helpers/src/modules/uid/common/constants.ts`
+
+## `UrlBuilder`
+
+*class*
+
+Building the url of a request from a base and path segments, so a segment cannot leave the base.
+
+```ts
+export declare class UrlBuilder {
+    /** The origin of the page or Web Worker that runs this, or `undefined` on a server: the browser global `location` is not declared for a server build, so it is probed. */
+    static readLocationOrigin(): string | undefined;
+    /** The base is an absolute url or a path from the origin (`/api`), and carries no query or fragment. */
+    static assertBase(opts: {
+        baseUrl: string;
+        scope: string;
+    }): void;
+    /** The request paths name a place under the base path, so none may be a dot segment, hide one, or carry a separator the URL parser would read differently from a server. */
+    static assertPaths(opts: {
+        paths: ReadonlyArray<string>;
+        scope: string;
+    }): void;
+    /** `baseUrl` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
+    static toText(opts: {
+        baseUrl: string;
+        paths: ReadonlyArray<string>;
+    }): string;
+    /**
+     * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseUrl` by `join`, with its refusals.
+     * Only the path part is checked, as `join` checks a path: the query and the fragment pass as they were written. An empty
+     * path is the base itself, and a `//host/x` is a path under the base, never another host.
+     */
+    static resolve(opts: {
+        baseUrl: string;
+        url: string;
+        scope: string;
+    }): string;
+    /**
+     * The url of a request: the base and the paths, checked. A path may not be a dot segment, hide one, or carry a backslash
+     * or a control character; a relative base (`/api`) is resolved against `origin` (the page's, by default); and the result
+     * must be on the base's origin and under its path.
+     */
+    static join(opts: {
+        baseUrl: string;
+        paths: ReadonlyArray<string>;
+        scope: string;
+        origin?: string;
+    }): URL;
+    /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
+    static assertUnderBase(opts: {
+        url: URL;
+        baseUrl: string;
+        origin?: string;
+        scope: string;
+    }): void;
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/url-builder.ts`
+
+## `UrlFetchError`
+
+*class*
+
+The upstream answered, and the answer is not one a fetcher returns: a status `acceptStatus` refuses (a 4xx or 5xx
+by default), or a redirect it was not allowed to follow (`maxRedirects: 0`, or a `Location` that is not a url).
+`status` is the upstream's; `statusCode` (inherited) is the one this server answers with, and stays 400. `response` carries the first 64 KiB
+of the body, still readable, and the socket is free.
+
+```ts
+export declare class UrlFetchError<R = Response> extends ApplicationError {
+    /** How much of a refused answer's body stays readable on `response`. */
+    static readonly MAX_BODY_BYTES: number;
+    /** The status the upstream answered with. */
+    readonly status: number;
+    /** The url the caller asked for (the first hop, not a redirect's target). */
+    readonly url: string;
+    /** The upstream's headers. */
+    readonly headers: Headers;
+    /** The upstream's answer as the fetcher's client has it, with up to `MAX_BODY_BYTES` of its body readable. */
+    readonly response?: R;
+    /** The raw `Location` header of a redirect, as sent; unset for a non-redirect or when the header was missing. */
+    readonly location?: string;
+    constructor(opts: {
+        message: string;
+        status: number;
+        url: string;
+        headers?: Headers;
+        response?: R;
+        location?: string;
+    });
+    /** Whether `error` is a `UrlFetchError`: the shape a caller narrows on before it reads `status`. */
+    static is(error: unknown): error is UrlFetchError<unknown>;
+}
+```
+
+Source: `packages/helpers/src/modules/network/url/safety/common/errors.ts`

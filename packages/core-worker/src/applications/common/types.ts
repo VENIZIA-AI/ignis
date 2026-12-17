@@ -6,7 +6,7 @@ import type { IApplicationConfigs } from '@venizia/ignis-kernel';
  */
 export interface IWorkerApplicationConfigs extends IApplicationConfigs {
   /**
-   * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` when `getProjectRoot()` resolves it, and shared with `ModuleUtility`.
+   * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` when `getProjectRoot()` resolves it, and shared with `Modular`.
    *
    * @default the host's working directory (`process.cwd()`) when one exists, else `''`
    */

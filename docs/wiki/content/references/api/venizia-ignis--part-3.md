@@ -22,7 +22,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
     host?: string;
     port?: number;
     /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
      *
      * @default process.cwd()
      */
@@ -764,7 +764,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     }): OpenAPIHono<AppEnv, AppSchema, BasePath>;
     getServer(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
     getRootRouter(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `ModuleUtility`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
+    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `Modular`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
     getProjectRoot(): string;
     getProjectConfigs(): IServerApplicationConfigs;
     getServerHost(): string;

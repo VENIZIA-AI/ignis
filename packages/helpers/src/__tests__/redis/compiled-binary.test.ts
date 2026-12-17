@@ -10,7 +10,7 @@ import { PACKAGE_ROOT } from '../package/package-root';
  * binary here is built and run for real, in an empty directory, the way a consumer's production image runs.
  */
 const PROBE = `
-import { LoggerFactory, ModuleUtility, RedisSingleHelper } from '${PACKAGE_ROOT}/dist/esm/index.js';
+import { LoggerFactory, Modular, RedisSingleHelper } from '${PACKAGE_ROOT}/dist/esm/index.js';
 import { BullMQHelper } from '${PACKAGE_ROOT}/dist/esm/modules/queue/bullmq/index.js';
 import * as ioredis from 'ioredis';
 import * as bullmq from 'bullmq';
@@ -20,7 +20,7 @@ LoggerFactory.use({ provider: { get: () => silent } });
 
 const mode = process.argv[2];
 if (mode === 'register') {
-  ModuleUtility.register({ modules: { ioredis } });
+  Modular.register({ modules: { ioredis } });
 }
 
 try {

@@ -29,7 +29,7 @@ required peers.
 `jose` is required but never loaded at import: the token services reach it through `JoseLoader`
 (`components/auth/authenticate/services/jose-loader.ts`, internal, not exported), a string-literal
 `import()` cached once per process, so `jose` loads on first use, not at import. The literal keeps `jose` in a compiled binary;
-`ModuleUtility.load` would not. A failed load is not cached. `AuthenticateComponent` preloads `jose`
+`Modular.load` would not. A failed load is not cached. `AuthenticateComponent` preloads `jose`
 at boot when JWT or service options are set, so a missing `jose` fails the boot instead of turning
 every token check into a 401. Tests reach the private `importer` seam by bracket
 access.
@@ -64,7 +64,7 @@ full contract.
 `IServerApplicationConfigs` adds `host`, `port`, `projectRoot` and `server` on top of the kernel's shape.
 `projectRoot` is read by `getProjectRoot()` inside the base constructor (before `preConfigure`), default
 `process.cwd()`; an override of the method still wins. The value has real readers since 0.2.0-21:
-`getProjectRoot()` calls `ModuleUtility.setProjectRoot()`, so optional-peer lookups and the gRPC
+`getProjectRoot()` calls `Modular.setRoot()`, so optional-peer lookups and the gRPC
 adapter's `@connectrpc/connect` resolution happen under `<projectRoot>/node_modules`.
 `configs.server` (`idleTimeout` in seconds, `maxRequestBodySize` in bytes) is spread into
 `Bun.serve` by `startBunModule`; unset keys keep Bun's defaults. Override `getServerRuntimeOptions()` for anything beyond those two
@@ -146,7 +146,7 @@ and - through the wholesale kernel re-export, not from `src/components/` - `Rest
 The mail template engine is a SELF-WRITTEN renderer (`MailTemplateRenderer`, `components/mail/template/renderer.ts`), not Mustache: Mustache resolves keys with `in` (it reaches the prototype), and its partials, lambdas and delimiter changes are attack surface. It reads own properties only, refuses a function value, an object or a list in a text slot (`core.mail.template_invalid`, never `[object Object]`), a malformed template and any partial/comment/delimiter/`&` tag; it has the sections `{{#list}}`, `{{#flag}}`, `{{^flag}}` (item keys resolve against the item, then the outer data) and `missing: 'empty' | 'keep' | 'throw'` (default `'empty'`). `requireValidate` checks the keys outside the sections and names them all; a section key is reported by `validateTemplateData` but never missing. `/mail` needs `bullmq` only when its BullMQ queue executor is used: `BullMQHelper` loads the peer
 when it builds a queue or worker, not at import. A compiled binary using that executor passes both
 peers - `module` (bullmq) in `IBullMQMailExecutorOpts` and `module` (ioredis) in the Redis helper's own
-options - or registers them with `ModuleUtility.register({ modules: { ioredis, bullmq } })`. The
+options - or registers them with `Modular.register({ modules: { ioredis, bullmq } })`. The
 executor's `redis` is a READY `IRedisHelper` (single, sentinel or cluster, never options): `BullMQHelper`
 duplicates its client per queue and worker and wraps a cluster queue name in a `{hash tag}`, and the
 executor never constructs, disconnects or closes the helper - the application owns it. The in-process

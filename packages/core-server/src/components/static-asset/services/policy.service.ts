@@ -1,4 +1,4 @@
-import { EchoUtility, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
+import { Echo, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, ResolverUtility } from '@venizia/ignis-helpers/common';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
@@ -102,7 +102,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
       if (!helper.isValidSegment({ segment: file.fileName })) {
         throw getError({
           error: StaticAssetErrors.OBJECT_NAME_INVALID,
-          message: `File name is not one valid key segment | fileName: ${EchoUtility.toSafeEcho({ value: file.fileName })}`,
+          message: `File name is not one valid key segment | fileName: ${Echo.safe({ value: file.fileName })}`,
         });
       }
 
