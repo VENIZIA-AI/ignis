@@ -271,39 +271,31 @@ export abstract class ServerApplication<
     return this.serverInstance as T | undefined;
   }
 
-  protected startBunModule() {
-    return new Promise((resolve, reject) => {
-      const port = this.getServerPort();
-      const host = this.getServerHost();
-      const server = this.getServer();
+  protected async startBunModule() {
+    const port = this.getServerPort();
+    const host = this.getServerHost();
+    const server = this.getServer();
 
-      Promise.resolve(
-        Bun.serve({
-          port,
-          hostname: host,
-          fetch: server.fetch,
-          ...this.getServerRuntimeOptions(),
-        }),
-      )
-        .then((rs) => {
-          this.serverInstance = rs;
-          this.configs.port = rs.port;
-          this.inspectRoutes();
-
-          this.logger
-            .for(this.start.name)
-            .info('Server STARTED | Address: %s', this.getServerAddress());
-          this.logger
-            .for(this.start.name)
-            .info(
-              'Log folder: %s',
-              path.resolve(process.env.APP_ENV_LOGGER_FOLDER_PATH ?? '').toString(),
-            );
-
-          resolve(rs);
-        })
-        .catch(reject);
+    const rs = Bun.serve({
+      port,
+      hostname: host,
+      fetch: server.fetch,
+      ...this.getServerRuntimeOptions(),
     });
+
+    this.serverInstance = rs;
+    this.configs.port = rs.port;
+    this.inspectRoutes();
+
+    this.logger.for(this.start.name).info('Server STARTED | Address: %s', this.getServerAddress());
+    this.logger
+      .for(this.start.name)
+      .info(
+        'Log folder: %s',
+        path.resolve(process.env.APP_ENV_LOGGER_FOLDER_PATH ?? '').toString(),
+      );
+
+    return rs;
   }
 
   /** A post-start hook that has not begun when `stop()` is called does not run. */

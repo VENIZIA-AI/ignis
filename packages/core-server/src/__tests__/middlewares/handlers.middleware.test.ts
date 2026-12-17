@@ -20,10 +20,10 @@ logger.info = () => {
   return undefined;
 };
 
-const readJson = (response: Response): Promise<Record<string, any>> => {
-  return response.json().then((result) => {
-    return result as Record<string, any>;
-  });
+const readJson = async (response: Response): Promise<Record<string, any>> => {
+  const result = await response.json();
+
+  return result as Record<string, any>;
 };
 
 describe('notFoundHandler', () => {

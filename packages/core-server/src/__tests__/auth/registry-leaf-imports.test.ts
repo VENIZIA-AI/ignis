@@ -10,14 +10,14 @@ const readSource = async (opts: { relative: string }): Promise<string> => {
   return Bun.file(join(AUTH_ROOT, opts.relative)).text();
 };
 
-const listTypeScriptFiles = (opts: { relative: string }): Promise<string[]> => {
-  return readdir(join(AUTH_ROOT, opts.relative)).then((entries) => {
-    return entries
-      .filter((entry) => {
-        return entry.endsWith('.ts') && entry !== 'index.ts';
-      })
-      .sort();
-  });
+const listTypeScriptFiles = async (opts: { relative: string }): Promise<string[]> => {
+  const entries = await readdir(join(AUTH_ROOT, opts.relative));
+
+  return entries
+    .filter((entry) => {
+      return entry.endsWith('.ts') && entry !== 'index.ts';
+    })
+    .sort();
 };
 
 describe('auth providers import registry leaves, not barrels', () => {

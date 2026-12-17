@@ -15,21 +15,20 @@ const CHILD = join(import.meta.dir, 'fixtures', 'pinned-axios-child.ts');
 const PACKAGE_DIR = join(import.meta.dir, '..', '..', '..');
 const hasOpenSsl = Bun.which('openssl') !== null;
 
-const runChild = (env: Record<string, string>) => {
+const runChild = async (env: Record<string, string>) => {
   const child = Bun.spawn(['bun', 'test', '--max-concurrency=6', CHILD], {
     cwd: PACKAGE_DIR,
     env: { ...process.env, ...env },
     stdout: 'pipe',
     stderr: 'pipe',
   });
-
-  return Promise.all([
+  const [stdout, stderr, exitCode] = await Promise.all([
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
     child.exited,
-  ]).then(([stdout, stderr, exitCode]) => {
-    return { output: `${stdout}\n${stderr}`, exitCode };
-  });
+  ]);
+
+  return { output: `${stdout}\n${stderr}`, exitCode };
 };
 
 describe('pinned axios https keeps SNI and certificate verification', () => {

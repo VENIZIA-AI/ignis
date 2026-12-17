@@ -73,10 +73,10 @@ afterAll(async () => {
   await server.stop(true);
 });
 
-const refusal = (task: Promise<unknown>): Promise<string> => {
-  return RejectionUtility.rejectionOf({ task }).then((error) => {
-    return error instanceof Error ? error.message : String(error);
-  });
+const refusal = async (task: Promise<unknown>): Promise<string> => {
+  const error = await RejectionUtility.rejectionOf({ task });
+
+  return error instanceof Error ? error.message : String(error);
 };
 
 describe('a guard refuses every option that chooses the connection', () => {

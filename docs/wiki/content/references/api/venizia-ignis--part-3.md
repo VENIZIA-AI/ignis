@@ -775,7 +775,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     /** What `start()` checks. A seam for the guard's test: the `Bun` global cannot be hidden from inside Bun. */
     protected getRuntimeSnapshot(): IRuntimeSnapshot;
     getServerInstance<T extends TBunServerInstance = TBunServerInstance>(): T | undefined;
-    protected startBunModule(): Promise<unknown>;
+    protected startBunModule(): Promise<Bun.Server<undefined>>;
     /** A post-start hook that has not begun when `stop()` is called does not run. */
     registerPostStartHook(opts: {
         identifier: string;

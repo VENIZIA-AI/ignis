@@ -74,12 +74,10 @@ const open = async <Repository extends object>(opts: {
   return container.resolve(opts.controllerClass).configure();
 };
 
-const statusOf = (opts: { router: OpenAPIHono; method: string; path: string }) => {
-  return Promise.resolve(opts.router.request(opts.path, { method: opts.method })).then(
-    (response) => {
-      return response.status;
-    },
-  );
+const statusOf = async (opts: { router: OpenAPIHono; method: string; path: string }) => {
+  const response = await opts.router.request(opts.path, { method: opts.method });
+
+  return response.status;
 };
 
 describe('CrudControllerFactory.build - a route exists only when it is listed', () => {

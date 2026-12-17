@@ -179,7 +179,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.client.status === 'ready';
   }
 
-  disconnect() {
+  async disconnect() {
     const invalidStatuses: (typeof this.client.status)[] = ['end', 'close'];
 
     if (invalidStatuses.includes(this.client.status)) {
@@ -187,12 +187,12 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
         .for(this.disconnect.name)
         .info('status: %s | Invalid redis status to invoke disconnect', this.client.status);
 
-      return Promise.resolve(false);
+      return false;
     }
 
-    return this.client.quit().then((reply) => {
-      return reply === 'OK';
-    });
+    const reply = await this.client.quit();
+
+    return reply === 'OK';
   }
 
   // --- Key lifecycle + counters (IRedisKey) ---
@@ -207,20 +207,18 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.client.exists(...keys);
   }
 
-  expire(opts: { key: string; seconds: number }): Promise<boolean> {
+  async expire(opts: { key: string; seconds: number }): Promise<boolean> {
     const { key, seconds } = opts;
+    const result = await this.client.expire(key, seconds);
 
-    return this.client.expire(key, seconds).then((result) => {
-      return result === 1;
-    });
+    return result === 1;
   }
 
-  expireAt(opts: { key: string; atEpochSeconds: number }): Promise<boolean> {
+  async expireAt(opts: { key: string; atEpochSeconds: number }): Promise<boolean> {
     const { key, atEpochSeconds } = opts;
+    const result = await this.client.expireat(key, atEpochSeconds);
 
-    return this.client.expireat(key, atEpochSeconds).then((result) => {
-      return result === 1;
-    });
+    return result === 1;
   }
 
   ttl(opts: { key: string }): Promise<number> {
@@ -229,12 +227,11 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.client.ttl(key);
   }
 
-  persist(opts: { key: string }): Promise<boolean> {
+  async persist(opts: { key: string }): Promise<boolean> {
     const { key } = opts;
+    const result = await this.client.persist(key);
 
-    return this.client.persist(key).then((result) => {
-      return result === 1;
-    });
+    return result === 1;
   }
 
   incr(opts: { key: string }): Promise<number> {
@@ -441,12 +438,11 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.client.hdel(key, ...fields);
   }
 
-  hExists(opts: { key: string; field: string }): Promise<boolean> {
+  async hExists(opts: { key: string; field: string }): Promise<boolean> {
     const { key, field } = opts;
+    const result = await this.client.hexists(key, field);
 
-    return this.client.hexists(key, field).then((result) => {
-      return result === 1;
-    });
+    return result === 1;
   }
 
   hKeys(opts: { key: string }): Promise<string[]> {
@@ -501,12 +497,11 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     return this.client.smembers(key);
   }
 
-  sIsMember(opts: { key: string; member: string | number }): Promise<boolean> {
+  async sIsMember(opts: { key: string; member: string | number }): Promise<boolean> {
     const { key, member } = opts;
+    const result = await this.client.sismember(key, member);
 
-    return this.client.sismember(key, member).then((result) => {
-      return result === 1;
-    });
+    return result === 1;
   }
 
   sCard(opts: { key: string }): Promise<number> {

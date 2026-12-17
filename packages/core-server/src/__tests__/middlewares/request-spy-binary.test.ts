@@ -59,15 +59,15 @@ const buildServer = (opts: {
 
     return context.json({ bytes: Array.from(bytes) });
   });
-  server.post('/text', (context) => {
-    return context.req.raw.text().then((text) => {
-      return context.json({ text });
-    });
+  server.post('/text', async (context) => {
+    const text = await context.req.raw.text();
+
+    return context.json({ text });
   });
-  server.post('/signed', (context) => {
-    return context.req.text().then((text) => {
-      return context.json({ text });
-    });
+  server.post('/signed', async (context) => {
+    const text = await context.req.text();
+
+    return context.json({ text });
   });
 
   return server;

@@ -77,34 +77,29 @@ export interface IAsyncStyleResult {
 /** Runs the async-style rules, and only those, over source text with ESLint's own fixer loop. */
 export class AsyncStyle {
   /** The `Linter` config: the TypeScript parser and the rules of `asyncRuleConfigs`, at error. */
-  static createConfig(): Promise<Linter.Config[]> {
-    return Promise.all([
-      import('typescript-eslint'),
-      import('../../linters/house/async-rules.js'),
-      import('../../linters/house/prefer-promise-all.rule.js'),
-    ]).then(
-      ([
-        { default: tseslint },
-        { asyncRuleConfigs },
-        { PreferPromiseAllRule: preferPromiseAll },
-      ]) => {
-        return [
-          {
-            files: ['**/*.{ts,tsx,mts,cts}'],
-            languageOptions: { parser: tseslint.parser },
-            // Only the async-style rules run here, so a `// eslint-disable-next-line` for any other rule looks unused and
-            // ESLint's fixer would delete it. A codemod never touches a directive.
-            linterOptions: { reportUnusedDisableDirectives: 'off' },
-          },
-          ...asyncRuleConfigs,
-          // This one reports and never fixes, so the codemod has nothing to do with it.
-          {
-            files: ['**/*.{ts,tsx,mts,cts}'],
-            rules: { [preferPromiseAll.NAME]: 'off' },
-          },
-        ];
+  static async createConfig(): Promise<Linter.Config[]> {
+    const [{ default: tseslint }, { asyncRuleConfigs }, { PreferPromiseAllRule }] =
+      await Promise.all([
+        import('typescript-eslint'),
+        import('../../linters/house/async-rules.js'),
+        import('../../linters/house/prefer-promise-all.rule.js'),
+      ]);
+
+    return [
+      {
+        files: ['**/*.{ts,tsx,mts,cts}'],
+        languageOptions: { parser: tseslint.parser },
+        // Only the async-style rules run here, so a `// eslint-disable-next-line` for any other rule looks unused and
+        // ESLint's fixer would delete it. A codemod never touches a directive.
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
       },
-    );
+      ...asyncRuleConfigs,
+      // This one reports and never fixes, so the codemod has nothing to do with it.
+      {
+        files: ['**/*.{ts,tsx,mts,cts}'],
+        rules: { [PreferPromiseAllRule.NAME]: 'off' },
+      },
+    ];
   }
 
   /**
@@ -112,26 +107,26 @@ export class AsyncStyle {
    * declared once, shadow nothing, be used after it is declared and be used at all; when the fixers break one of these
    * the count of that rule goes up, and the file is left as it was.
    */
-  static createChecks(): Promise<Linter.Config[]> {
-    return import('typescript-eslint').then(({ default: tseslint }) => {
-      return [
-        {
-          files: ['**/*.{ts,tsx,mts,cts}'],
-          languageOptions: { parser: tseslint.parser },
-          linterOptions: { reportUnusedDisableDirectives: 'off' },
-          plugins: { '@typescript-eslint': tseslint.plugin },
-          rules: {
-            '@typescript-eslint/no-redeclare': 'error',
-            '@typescript-eslint/no-shadow': 'error',
-            '@typescript-eslint/no-use-before-define': [
-              'error',
-              { functions: false, classes: false },
-            ],
-            '@typescript-eslint/no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
-          },
+  static async createChecks(): Promise<Linter.Config[]> {
+    const { default: tseslint } = await import('typescript-eslint');
+
+    return [
+      {
+        files: ['**/*.{ts,tsx,mts,cts}'],
+        languageOptions: { parser: tseslint.parser },
+        linterOptions: { reportUnusedDisableDirectives: 'off' },
+        plugins: { '@typescript-eslint': tseslint.plugin },
+        rules: {
+          '@typescript-eslint/no-redeclare': 'error',
+          '@typescript-eslint/no-shadow': 'error',
+          '@typescript-eslint/no-use-before-define': [
+            'error',
+            { functions: false, classes: false },
+          ],
+          '@typescript-eslint/no-unused-vars': ['error', { args: 'none', caughtErrors: 'none' }],
         },
-      ];
-    });
+      },
+    ];
   }
 
   /** What got worse between `source` and `output` by the self-check's rules: empty when nothing did. */

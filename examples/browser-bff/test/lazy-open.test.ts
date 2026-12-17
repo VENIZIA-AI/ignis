@@ -45,10 +45,10 @@ describe('browser-bff opens PGlite on first use', () => {
   test('the application boots and the datasource is not open: no PGlite is built', async () => {
     const { application, dataSource } = await boot();
 
-    stop = () => {
-      return dataSource.close().then(() => {
-        return application.stop();
-      });
+    stop = async () => {
+      await dataSource.close();
+
+      return application.stop();
     };
 
     expect(dataSource.isOpenDeferred()).toBe(true);
@@ -61,10 +61,10 @@ describe('browser-bff opens PGlite on first use', () => {
   test('the first repository call opens it, runs the migrations inside the open, and answers', async () => {
     const { application, dataSource, notes } = await boot();
 
-    stop = () => {
-      return dataSource.close().then(() => {
-        return application.stop();
-      });
+    stop = async () => {
+      await dataSource.close();
+
+      return application.stop();
     };
 
     const created = await notes.create({ data: { title: 'opened on first use' } });
@@ -76,10 +76,10 @@ describe('browser-bff opens PGlite on first use', () => {
   test('concurrent first calls share the one open: the migrations run once and every row is written', async () => {
     const { application, dataSource, notes } = await boot();
 
-    stop = () => {
-      return dataSource.close().then(() => {
-        return application.stop();
-      });
+    stop = async () => {
+      await dataSource.close();
+
+      return application.stop();
     };
 
     expect(dataSource.isOpen()).toBe(false);

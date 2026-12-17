@@ -147,10 +147,8 @@ export abstract class DataSourceRoot<
       getClient: () => {
         return refuse('getClient');
       },
-      beginTransaction: () => {
-        return Promise.resolve().then(() => {
-          return refuse('beginTransaction');
-        });
+      beginTransaction: async () => {
+        return refuse('beginTransaction');
       },
     };
   }

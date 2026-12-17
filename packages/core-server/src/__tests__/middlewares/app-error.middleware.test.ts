@@ -18,10 +18,10 @@ logger.log = () => {
 };
 
 /** Reads a Hono Response body as a loosely-typed JSON object (Response.json() is `unknown`). */
-const readJson = (res: Response): Promise<Record<string, any>> => {
-  return res.json().then((result) => {
-    return result as Record<string, any>;
-  });
+const readJson = async (res: Response): Promise<Record<string, any>> => {
+  const result = await res.json();
+
+  return result as Record<string, any>;
 };
 
 /** Mounts a Hono app whose single route runs `thrower()` (which always throws). */
@@ -479,14 +479,12 @@ describe('AppErrorMiddleware — the NODE_ENV leak boundary', () => {
     throw error;
   };
 
-  const requestUnder = (nodeEnv: string) => {
-    return Promise.resolve(
-      mount({ thrower: leakyDatabaseThrower }).request('/x', undefined, {
-        NODE_ENV: nodeEnv,
-      }),
-    ).then((res) => {
-      return readJson(res);
+  const requestUnder = async (nodeEnv: string) => {
+    const res = await mount({ thrower: leakyDatabaseThrower }).request('/x', undefined, {
+      NODE_ENV: nodeEnv,
     });
+
+    return readJson(res);
   };
 
   // `dev` is the abbreviation deployments actually write; it means `development`.

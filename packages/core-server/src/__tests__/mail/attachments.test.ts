@@ -867,18 +867,18 @@ describe('Mail attachments - review fixes', () => {
     await handle.close();
     const originalStat = prototype.stat;
     // Reports a 1-byte file, as if the file grew between fstat and the read.
-    const statSpy = spyOn(prototype, 'stat').mockImplementation(function (
+    const statSpy = spyOn(prototype, 'stat').mockImplementation(async function (
       this: unknown,
       ...args: unknown[]
     ) {
-      return originalStat.apply(this, args).then((stats: { isFile: () => boolean }) => {
-        return {
-          isFile: () => {
-            return stats.isFile();
-          },
-          size: 1,
-        };
-      });
+      const stats = await originalStat.apply(this, args);
+
+      return {
+        isFile: () => {
+          return stats.isFile();
+        },
+        size: 1,
+      };
     });
 
     try {

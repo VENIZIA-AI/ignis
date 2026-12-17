@@ -116,12 +116,11 @@ describe('BasePoolHelper — concurrency invariants (white-box)', () => {
     // Queue many more than capacity.
     const waiterCount = 20;
     const resolvedOrder: number[] = [];
-    const waiters = Array.from({ length: waiterCount }, (_, i) => {
-      return pool.acquire().then((r) => {
-        resolvedOrder.push(i);
+    const waiters = Array.from({ length: waiterCount }, async (_, i) => {
+      const r = await pool.acquire();
+      resolvedOrder.push(i);
 
-        return r;
-      });
+      return r;
     });
     await tick(5);
     expect(pool.getStats().pending).toBe(waiterCount);
@@ -202,12 +201,11 @@ describe('BasePoolHelper — concurrency invariants (white-box)', () => {
     const only = await pool.acquire();
     const order: number[] = [];
     const count = 8;
-    const waiters = Array.from({ length: count }, (_, i) => {
-      return pool.acquire().then((r) => {
-        order.push(i);
+    const waiters = Array.from({ length: count }, async (_, i) => {
+      const r = await pool.acquire();
+      order.push(i);
 
-        return r;
-      });
+      return r;
     });
     await tick(5);
     // Release one at a time; each frees the single resource for the next FIFO waiter.
@@ -922,12 +920,11 @@ describe('BasePoolHelper — waiter queue (head-index) correctness', () => {
     const only = await pool.acquire(); // hold the single resource
     const count = 300; // > WAITERS_COMPACT_THRESHOLD (256) → the consumed prefix compacts mid-drain
     const order: number[] = [];
-    const waiters = Array.from({ length: count }, (_, i) => {
-      return pool.acquire().then((r) => {
-        order.push(i);
+    const waiters = Array.from({ length: count }, async (_, i) => {
+      const r = await pool.acquire();
+      order.push(i);
 
-        return r;
-      });
+      return r;
     });
     await tick(5);
     expect(pool.getStats().pending).toBe(count);

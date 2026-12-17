@@ -279,10 +279,10 @@ describe('the first use opens the datasource once', () => {
 
     const dataSource = lazyOf(application);
     const settled: Array<number> = [];
-    const calls = Array.from({ length: 12 }, (_unused, index) => {
-      return dataSource.ensureOpen().then(() => {
-        return settled.push(index);
-      });
+    const calls = Array.from({ length: 12 }, async (_unused, index) => {
+      await dataSource.ensureOpen();
+
+      return settled.push(index);
     });
 
     await Promise.resolve();
@@ -310,15 +310,14 @@ describe('a failed open', () => {
     const waiting = Array.from({ length: 5 }, () => {
       return dataSource.ensureOpen();
     });
-    const outcomes = waiting.map((call) => {
-      return call.then(
-        () => {
-          return 'opened';
-        },
-        (error: Error) => {
-          return error.message;
-        },
-      );
+    const outcomes = waiting.map(async (call) => {
+      try {
+        await call;
+
+        return 'opened';
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
     });
 
     OpenControl.hold.release();
@@ -637,15 +636,14 @@ describe('the timeout of the open', () => {
     });
     OpenControl.hold = gate();
 
-    const outcomes = Array.from({ length: 3 }, () => {
-      return dataSource.ensureOpen().then(
-        () => {
-          return 'opened';
-        },
-        (error: Error) => {
-          return error.message;
-        },
-      );
+    const outcomes = Array.from({ length: 3 }, async () => {
+      try {
+        await dataSource.ensureOpen();
+
+        return 'opened';
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
     });
     const results = await Promise.all(outcomes);
 

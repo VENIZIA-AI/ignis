@@ -135,9 +135,9 @@ export class NoteController extends BaseRestController {
 
   /** No authentication, no auth context, no RLS. Deliberately - it is the control group. */
   @get({ configs: RouteConfigs['/unscoped'] })
-  findUnscoped(context: TContextOf<(typeof RouteConfigs)['/unscoped']>) {
-    return this.noteService.findUnscoped().then((data) => {
-      return context.json({ data, count: data.length }, HTTP.ResultCodes.RS_2.Ok);
-    });
+  async findUnscoped(context: TContextOf<(typeof RouteConfigs)['/unscoped']>) {
+    const data = await this.noteService.findUnscoped();
+
+    return context.json({ data, count: data.length }, HTTP.ResultCodes.RS_2.Ok);
   }
 }

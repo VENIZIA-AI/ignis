@@ -37,10 +37,9 @@ class ExtrasController extends BaseRestController {
 
   override binding(): TValueOrPromise<void> {
     this.bindRoute({ configs: { method: HTTP.Methods.GET, path: '/products', responses: {} } }).to({
-      handler: (context: TRouteContext) => {
+      handler: async (context: TRouteContext) => {
         const data = ROWS.slice(0, readLimit(context));
-
-        return this.respond({
+        const body = await this.respond({
           context,
           format: 'array',
           payload: { count: data.length, data },
@@ -76,15 +75,15 @@ class ExtrasController extends BaseRestController {
               },
             },
           },
-        }).then((body) => {
-          return context.json(body, 200);
         });
+
+        return context.json(body, 200);
       },
     });
 
     this.bindRoute({ configs: { method: HTTP.Methods.GET, path: '/failing', responses: {} } }).to({
-      handler: (context: TRouteContext) => {
-        return this.respond({
+      handler: async (context: TRouteContext) => {
+        const body = await this.respond({
           context,
           format: 'array',
           payload: { count: ROWS.length, data: ROWS },
@@ -97,15 +96,15 @@ class ExtrasController extends BaseRestController {
               throw getError({ statusCode: 409, message: 'The figures are being rebuilt' });
             },
           },
-        }).then((body) => {
-          return context.json(body, 200);
         });
+
+        return context.json(body, 200);
       },
     });
 
     this.bindRoute({ configs: { method: HTTP.Methods.POST, path: '/bulk', responses: {} } }).to({
-      handler: (context: TRouteContext) => {
-        return this.respond({
+      handler: async (context: TRouteContext) => {
+        const body = await this.respond({
           context,
           format: 'array',
           payload: { count: ROWS.length, data: ROWS },
@@ -117,9 +116,9 @@ class ExtrasController extends BaseRestController {
               },
             },
           },
-        }).then((body) => {
-          return context.json(body, 200);
         });
+
+        return context.json(body, 200);
       },
     });
   }

@@ -273,10 +273,10 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
   }
 
   /** Hand a popped idle resource to a waiter; false when no waiter took it. A bad idle resource is discarded and counts as true, so the loop tries the next one. */
-  private handIdleResource(opts: { resource: T }): Promise<boolean> {
-    return this.takeIdleResource(opts).then((resource) => {
-      return resource === null || this.handToWaiter({ resource });
-    });
+  private async handIdleResource(opts: { resource: T }): Promise<boolean> {
+    const resource = await this.takeIdleResource(opts);
+
+    return resource === null || this.handToWaiter({ resource });
   }
 
   /** Validate and reset a resource just popped from the idle list; on ANY failure destroy it and return null (caller retries). */

@@ -98,10 +98,10 @@ export class BodyLimit {
   }
 
   /** `readBytes`, decoded as UTF-8 text. */
-  static readText(opts: { response: Response; maxBytes?: number }): Promise<string> {
-    return BodyLimit.readBytes(opts).then((bytes) => {
-      return new TextDecoder().decode(bytes);
-    });
+  static async readText(opts: { response: Response; maxBytes?: number }): Promise<string> {
+    const bytes = await BodyLimit.readBytes(opts);
+
+    return new TextDecoder().decode(bytes);
   }
 
   /**

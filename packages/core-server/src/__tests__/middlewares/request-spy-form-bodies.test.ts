@@ -109,10 +109,10 @@ describe('RequestSpyMiddleware - form bodies are parsed only where they are logg
     process.env.NODE_ENV = 'production';
     const spy = new RequestSpyMiddleware();
     const server = new OpenAPIHono();
-    server.post('/parse', (context) => {
-      return spy.parseBody({ req: context.req }).then((parsed) => {
-        return context.json(parsed);
-      });
+    server.post('/parse', async (context) => {
+      const parsed = await spy.parseBody({ req: context.req });
+
+      return context.json(parsed);
     });
 
     const response = await server.request('/parse', {

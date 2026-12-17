@@ -25,16 +25,16 @@ import { UrlBuilder } from '@/modules/network/utilities/url-builder';
 const server = Bun.serve({
   port: 0,
   hostname: '127.0.0.1',
-  fetch: (request) => {
+  fetch: async (request) => {
     const { pathname } = new URL(request.url);
 
     if (pathname === '/big') {
       return new Response('x'.repeat(5000));
     }
 
-    return request.text().then((text) => {
-      return Response.json({ contentType: request.headers.get('content-type'), size: text.length });
-    });
+    const text = await request.text();
+
+    return Response.json({ contentType: request.headers.get('content-type'), size: text.length });
   },
 });
 

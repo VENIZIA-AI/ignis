@@ -356,15 +356,14 @@ describe('a failed open', () => {
     Probe.failAfterClient = 1;
     const gate = Probe.gate();
 
-    const outcomes = Array.from({ length: 4 }, () => {
-      return repository.find({ filter: {} }).then(
-        () => {
-          return 'opened';
-        },
-        (error: Error) => {
-          return error.message;
-        },
-      );
+    const outcomes = Array.from({ length: 4 }, async () => {
+      try {
+        await repository.find({ filter: {} });
+
+        return 'opened';
+      } catch (error) {
+        return error instanceof Error ? error.message : String(error);
+      }
     });
 
     gate.release();

@@ -80,10 +80,10 @@ export class ArtifactGroup implements IArtifactGroup {
       folder: group.folder,
       site: group.site,
       content: group.content ? slice(group.content) : undefined,
-      resolve: () => {
-        return ArtifactGroup.resolveContent({ group }).then((content) => {
-          return slice(content);
-        });
+      resolve: async () => {
+        const content = await ArtifactGroup.resolveContent({ group });
+
+        return slice(content);
       },
       categories,
       ignore: group.ignore,

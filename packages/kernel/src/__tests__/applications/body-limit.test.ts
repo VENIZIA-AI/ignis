@@ -28,15 +28,15 @@ const buildServer = async (opts: { middlewares?: IApplicationConfigs['middleware
   await application['registerDefaultMiddlewares']();
 
   const server = application.getServer();
-  server.post('/echo', (context) => {
-    return context.req.text().then((text) => {
-      return context.json({ length: text.length });
-    });
+  server.post('/echo', async (context) => {
+    const text = await context.req.text();
+
+    return context.json({ length: text.length });
   });
-  server.post('/upload/file', (context) => {
-    return context.req.text().then((text) => {
-      return context.json({ length: text.length });
-    });
+  server.post('/upload/file', async (context) => {
+    const text = await context.req.text();
+
+    return context.json({ length: text.length });
   });
 
   return server;
@@ -218,24 +218,23 @@ const bootApplication = async (opts: {
   await application.initialize();
 
   const server = application.getServer();
-  server.post('/echo', (context) => {
-    return context.req.text().then((text) => {
-      return context.json({ length: text.length });
-    });
+  server.post('/echo', async (context) => {
+    const text = await context.req.text();
+
+    return context.json({ length: text.length });
   });
 
   return server;
 };
 
-const toRefusal = (promise: Promise<unknown>): Promise<unknown> => {
-  return promise.then(
-    () => {
-      return undefined;
-    },
-    (error: unknown) => {
-      return error;
-    },
-  );
+const toRefusal = async (promise: Promise<unknown>): Promise<unknown> => {
+  try {
+    await promise;
+
+    return undefined;
+  } catch (error) {
+    return error;
+  }
 };
 
 describe('configs.middlewares.bodyLimit is read once, before staticConfigure()', () => {
@@ -340,10 +339,10 @@ const buildRouteServer = async (opts: { middlewares?: IApplicationConfigs['middl
 
   const server = application.getServer();
 
-  const read = (context: import('hono').Context) => {
-    return context.req.text().then((text) => {
-      return context.json({ length: text.length });
-    });
+  const read = async (context: import('hono').Context) => {
+    const text = await context.req.text();
+
+    return context.json({ length: text.length });
   };
 
   server.post('/plain', read);

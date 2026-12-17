@@ -55,10 +55,10 @@ const buildStack = async (opts: { resolvePrincipal: IServiceAuthOptions['resolve
 
   const server = Bun.serve({
     port: 0,
-    fetch: () => {
-      return signer.getPublicJWKS().then((jwks) => {
-        return Response.json(jwks);
-      });
+    fetch: async () => {
+      const jwks = await signer.getPublicJWKS();
+
+      return Response.json(jwks);
     },
   });
 

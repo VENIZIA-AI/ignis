@@ -99,24 +99,21 @@ const buildScopedAdapter = (opts: {
   });
 };
 
-const decide = (opts: {
+const decide = async (opts: {
   enforcer: CasbinAuthorizationEnforcer;
   domain: string;
 }): Promise<string> => {
   const { enforcer, domain } = opts;
+  const rules = await enforcer.buildRules({
+    user: { principalType: 'User', userId: 1 },
+    context: ContextUtility.asTypedContext({ context: {} }),
+  });
 
-  return enforcer
-    .buildRules({
-      user: { principalType: 'User', userId: 1 },
-      context: ContextUtility.asTypedContext({ context: {} }),
-    })
-    .then((rules) => {
-      return enforcer.evaluate({
-        rules,
-        request: { resource: 'Activation', action: 'read', domain },
-        context: ContextUtility.asTypedContext({ context: {} }),
-      });
-    });
+  return enforcer.evaluate({
+    rules,
+    request: { resource: 'Activation', action: 'read', domain },
+    context: ContextUtility.asTypedContext({ context: {} }),
+  });
 };
 
 // The g-axis domain-hierarchy addon and the shared overlay Map are wired unconditionally for every
