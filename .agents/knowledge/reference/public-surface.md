@@ -393,7 +393,7 @@ generated:
 - `AbstractNetworkFetchableHelper` class
 - `AbstractPoolHelper` class
 - `AbstractRedisHelper` class
-- `AbstractSecretsHelper` class
+- `AbstractSecretHelper` class
 - `AbstractTemporalHelper` class
 - `AbstractWorkerBusHelper` class
 - `AbstractWorkerHelper` class
@@ -458,7 +458,7 @@ generated:
 - `DurationUnits` class
 - `ECDH` class
 - `ECDHAlgorithmType` type
-- `EchoUtility` class
+- `Echo` class
 - `Environment` class
 - `EnvironmentNames` class
 - `ErrorLogLevels` class
@@ -472,7 +472,6 @@ generated:
 - `FetchSchemaError` class
 - `FieldMappingDataTypes` class
 - `FileExtensions` class
-- `FormBodyUtility` class
 - `fromError` const
 - `getError` const
 - `GRPC` class
@@ -511,7 +510,7 @@ generated:
 - `IDayjsFactory` interface
 - `IDayjsInstance` interface
 - `IDiskHelperOptions` interface
-- `IDotenvSecretsRegistration` interface
+- `IDotenvSecretRegistration` interface
 - `IDuration` interface
 - `IECDHEncryptedPayload` interface
 - `IECDHExtraOptions` interface
@@ -534,7 +533,7 @@ generated:
 - `IFieldMapping` interface
 - `IFileStat` interface
 - `IGetSecretOptions` interface
-- `IHashiCorpSecretsRegistration` interface
+- `IHashiCorpSecretRegistration` interface
 - `IHeightWhereOptions` interface
 - `IHfLogFlusherOptions` interface
 - `IHfQueueNode` interface
@@ -597,18 +596,18 @@ generated:
 - `IRequestOptions` interface
 - `IRetryBackoffOptions` interface
 - `IRetryContext` interface
+- `ISecretHelper` interface
+- `ISecretHelperOptions` interface
 - `ISecretHydrateEntry` interface
 - `ISecretLease` interface
 - `ISecretLeaseEntry` interface
 - `ISecretRotatable` interface
 - `ISecretRotationEvent` interface
-- `ISecretsHelper` interface
-- `ISecretsHelperOptions` interface
 - `ISnowflakeParsedId` interface
 - `IStorageHelper` interface
 - `IStorageHelperOptions` interface
 - `IStorageReadCondition` interface
-- `ISystemEnvsSecretsRegistration` interface
+- `ISystemEnvSecretRegistration` interface
 - `ITcpSocketClient` interface
 - `ITcpSocketServerOptions` interface
 - `ITemporalAdapter` interface
@@ -660,7 +659,7 @@ generated:
 - `MIN_UID_ALPHABET_SIZE` const
 - `MINIMUM_KDF_SALT_BYTES` const
 - `MINIMUM_RSA_MODULUS_BITS` const
-- `ModuleUtility` class
+- `Modular` class
 - `MultipartStorages` class
 - `NativeFetcher` class
 - `NativeFetchNetworkRequest` class
@@ -675,7 +674,6 @@ generated:
 - `ObjectUtility` class
 - `OpaqueUidHelper` class
 - `Parser` namespace
-- `PerformanceUtility` class
 - `PropsWithChildren` type
 - `QueryStringNestedModes` class
 - `QueryStringNullishModes` class
@@ -694,8 +692,9 @@ generated:
 - `RedisSentinelRoles` class
 - `RedisSingleHelper` class
 - `RedisUtility` class
+- `RequestFiles` class
 - `RequestIdGenerator` class
-- `RequestUtility` class
+- `RequestReader` class
 - `ResolverUtility` class
 - `Retry` class
 - `RetryBackoffStrategies` class
@@ -707,8 +706,8 @@ generated:
 - `S3Defaults` class
 - `S3Headers` class
 - `S3Signing` class
+- `SecretHelperFactory` class
 - `SecretProviders` class
-- `SecretsHelperFactory` class
 - `SequentialQueueHelper` class
 - `SlugHelper` class
 - `SnowflakeConfig` class
@@ -720,7 +719,7 @@ generated:
 - `StoragePresignLimits` class
 - `StorageTypes` class
 - `StorageUtility` class
-- `SystemEnvsHelper` class
+- `SystemEnvHelper` class
 - `TAbstractClass` type
 - `TAbstractMixinConstructor` type
 - `TAbstractMixinTarget` type
@@ -774,6 +773,7 @@ generated:
 - `THttpMethod` type
 - `THttpProtocol` type
 - `THttpResultCode` type
+- `Timing` class
 - `TInjectionGetter` type
 - `TJsonPrimitive` type
 - `TJsonValue` type
@@ -813,8 +813,8 @@ generated:
 - `TRuntimeModule` type
 - `TS3Audience` type
 - `TSecretProvider` type
+- `TSecretRegistration` type
 - `TSecretRotationHandler` type
-- `TSecretsRegistration` type
 - `TStorageType` type
 - `TStringConstValue` type
 - `TTask` type
@@ -972,7 +972,7 @@ generated:
 - `DEFAULT_UID_MAX_ATTEMPTS` const
 - `ECDH` class
 - `ECDHAlgorithmType` type
-- `EchoUtility` class
+- `Echo` class
 - `EnvironmentNames` class
 - `ErrorLogLevels` class
 - `ErrorScopes` class
@@ -981,7 +981,6 @@ generated:
 - `ExecutionModes` class
 - `FetchRequestContext` class
 - `FetchSchemaError` class
-- `FormBodyUtility` class
 - `fromError` const
 - `getError` const
 - `HfQueueHelper` class
@@ -1070,7 +1069,6 @@ generated:
 - `NumericUidHelper` class
 - `OpaqueUidHelper` class
 - `Parser` namespace
-- `PerformanceUtility` class
 - `ProjectRootRegistry` class
 - `QueryStringNestedModes` class
 - `QueryStringNullishModes` class
@@ -1078,6 +1076,7 @@ generated:
 - `QueryStringUtility` class
 - `RequestBodyErrors` const
 - `RequestIdGenerator` class
+- `RequestReader` class
 - `Retry` class
 - `RetryBackoffStrategies` class
 - `RetryJitterModes` class
@@ -1111,6 +1110,7 @@ generated:
 - `TFetcherResponse` type
 - `TFetcherWorker` type
 - `THttpHeaders` type
+- `Timing` class
 - `TLogLevel` type
 - `TNativeFetchSender` type
 - `TNativeRequestInit` type
@@ -2752,7 +2752,7 @@ generated:
 - `AbstractRedisHelper` class
 - `AbstractRepository` class
 - `AbstractRestController` class
-- `AbstractSecretsHelper` class
+- `AbstractSecretHelper` class
 - `AbstractTemporalHelper` class
 - `AbstractWorkerBusHelper` class
 - `AbstractWorkerHelper` class
@@ -2931,7 +2931,7 @@ generated:
 - `DurationUnits` class
 - `ECDH` class
 - `ECDHAlgorithmType` type
-- `EchoUtility` class
+- `Echo` class
 - `EmojiFaviconMiddleware` class
 - `Environment` class
 - `EnvironmentKeys` class
@@ -2958,7 +2958,6 @@ generated:
 - `FilterQuerySchema` const
 - `FilterSchema` const
 - `findResponseHeaders` const
-- `FormBodyUtility` class
 - `fromError` const
 - `get` const
 - `getDroppedRouteDecorators` const
@@ -3079,7 +3078,7 @@ generated:
 - `IDeletableRepository` interface
 - `IDiskHelperOptions` interface
 - `IDomainEvent` interface
-- `IDotenvSecretsRegistration` interface
+- `IDotenvSecretRegistration` interface
 - `IdSchemaTypes` class
 - `IdType` type
 - `IDuration` interface
@@ -3123,7 +3122,7 @@ generated:
 - `IGrpcNativeAnswer` interface
 - `IGrpcNativeCall` interface
 - `IGrpcNativeOptions` interface
-- `IHashiCorpSecretsRegistration` interface
+- `IHashiCorpSecretRegistration` interface
 - `IHealthCheckOptions` interface
 - `IHeightWhereOptions` interface
 - `IHfLogFlusherOptions` interface
@@ -3249,13 +3248,13 @@ generated:
 - `IScopedCasbinEntities` interface
 - `IScopedCasbinTable` interface
 - `ISearchableDataSourceCapabilities` interface
+- `ISecretHelper` interface
+- `ISecretHelperOptions` interface
 - `ISecretHydrateEntry` interface
 - `ISecretLease` interface
 - `ISecretLeaseEntry` interface
 - `ISecretRotatable` interface
 - `ISecretRotationEvent` interface
-- `ISecretsHelper` interface
-- `ISecretsHelperOptions` interface
 - `IServerApplication` interface
 - `IServerApplicationConfigs` interface
 - `IServerConfigMixin` interface
@@ -3275,7 +3274,7 @@ generated:
 - `IStorageHelper` interface
 - `IStorageHelperOptions` interface
 - `IStorageReadCondition` interface
-- `ISystemEnvsSecretsRegistration` interface
+- `ISystemEnvSecretRegistration` interface
 - `ITcpSocketClient` interface
 - `ITcpSocketServerOptions` interface
 - `ITemporalAdapter` interface
@@ -3363,7 +3362,7 @@ generated:
 - `ModelRegistry` class
 - `ModelTypes` class
 - `ModelUtility` class
-- `ModuleUtility` class
+- `Modular` class
 - `MultipartStorages` class
 - `NativeFetcher` class
 - `NativeFetchNetworkRequest` class
@@ -3387,7 +3386,6 @@ generated:
 - `OrderBySchema` const
 - `Parser` namespace
 - `patch` const
-- `PerformanceUtility` class
 - `PersistableCrudController` class
 - `PersistableRepository` class
 - `PGliteCRUDRepository` type
@@ -3448,12 +3446,13 @@ generated:
 - `RequestContextRegistry` class
 - `RequestDomainResolver` class
 - `RequestErrors` const
+- `RequestFiles` class
 - `RequestFilterGuard` class
 - `RequestFilterParts` class
 - `RequestFrameMiddleware` class
 - `RequestIdGenerator` class
+- `RequestReader` class
 - `RequestTrackerComponent` class
-- `RequestUtility` class
 - `ResolverUtility` class
 - `ResourceRoleManager` class
 - `ResponseExtras` class
@@ -3487,8 +3486,8 @@ generated:
 - `ScopeWriteGuards` class
 - `SearchErrorCodes` class
 - `SecFetchSiteValues` const
+- `SecretHelperFactory` class
 - `SecretProviders` class
-- `SecretsHelperFactory` class
 - `SequentialQueueHelper` class
 - `ServerApplication` class
 - `ServerBootSteps` class
@@ -3525,7 +3524,7 @@ generated:
 - `StorageUtility` class
 - `StringIdType` type
 - `SwaggerUIProvider` class
-- `SystemEnvsHelper` class
+- `SystemEnvHelper` class
 - `TableColumnCache` class
 - `TAbstractClass` type
 - `TAbstractMixinConstructor` type
@@ -3672,6 +3671,7 @@ generated:
 - `TIdEnricherOptions` type
 - `TIdEnricherResult` type
 - `TIdSchemaType` type
+- `Timing` class
 - `TInclusion` type
 - `TInferSchema` type
 - `TInjected` type
@@ -3801,8 +3801,8 @@ generated:
 - `TSearchErrorCode` type
 - `TSecFetchSite` type
 - `TSecretProvider` type
+- `TSecretRegistration` type
 - `TSecretRotationHandler` type
-- `TSecretsRegistration` type
 - `TSelectedRow` type
 - `TServerBootStep` type
 - `TServiceCallerEntry` type

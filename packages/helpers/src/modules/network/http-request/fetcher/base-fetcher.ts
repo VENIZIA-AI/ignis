@@ -10,7 +10,7 @@ import {
 } from '@/modules/network/utilities/url-safety/common/errors';
 import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
 import { UrlBuilder } from '@/modules/network/utilities/url-builder';
-import { AbortSignals } from '@/utilities/abort-signals';
+import { AbortSignals } from '@/modules/execution/abort-signals';
 import { Retry } from '@/modules/retry/retry';
 import type { z } from 'zod';
 import { type TFetcherVariant } from '../common';

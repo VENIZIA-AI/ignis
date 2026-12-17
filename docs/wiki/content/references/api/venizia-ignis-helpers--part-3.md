@@ -136,98 +136,16 @@ export interface IRequestedRemark {
 }
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/request-files.ts`
 
-## `ISecretHydrateEntry`
-
-*interface*
-
-A bundle at `path` to copy into environment variables; keys map by `prefix` or by explicit `keys`.
-
-```ts
-export interface ISecretHydrateEntry {
-    path: string;
-    prefix?: string;
-    /** Explicit vaultKey -> envKey overrides. Takes precedence over `prefix`. */
-    keys?: Record<string, string>;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
-
-## `ISecretLease`
-
-*interface*
-
-A dynamic, lease-bearing secret (e.g. Vault `database/creds/...`).
-
-```ts
-export interface ISecretLease {
-    value: Record<string, string>;
-    leaseId: string;
-    ttlSeconds: number;
-    renewable: boolean;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `ISecretLeaseEntry`
-
-*interface*
-
-A leased secret at `path`, registered under the consumer binding `key`.
-
-```ts
-export interface ISecretLeaseEntry {
-    /** Logical/binding key of the consuming datasource, e.g. 'datasources.postgres'. */
-    key: string;
-    path: string;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
-
-## `ISecretRotatable`
-
-*interface*
-
-A live consumer (pool holder) that rebuilds gracefully when its secret rotates.
-
-```ts
-export interface ISecretRotatable {
-    onSecretRotated(opts: {
-        key: string;
-        secret: Record<string, string>;
-    }): Promise<void>;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `ISecretRotationEvent`
-
-*interface*
-
-Passed to rotation handlers: the `key` that rotated and its new lease.
-
-```ts
-export interface ISecretRotationEvent {
-    key: string;
-    lease: ISecretLease;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `ISecretsHelper`
+## `ISecretHelper`
 
 *interface*
 
 Contract of a secrets provider: cached reads, dynamic leases with rotation handlers, and shutdown.
 
 ```ts
-export interface ISecretsHelper extends IConfigurable {
+export interface ISecretHelper extends IConfigurable {
     /** The string under `key`, or `undefined`. */
     get(opts: {
         path: string;
@@ -263,16 +181,16 @@ export interface ISecretsHelper extends IConfigurable {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/helper.ts`
+Source: `packages/helpers/src/modules/secret/common/types/helper.ts`
 
-## `ISecretsHelperOptions`
+## `ISecretHelperOptions`
 
 *interface*
 
 Constructor options of a secrets provider. `clock` and `timers` can be replaced in tests.
 
 ```ts
-export interface ISecretsHelperOptions {
+export interface ISecretHelperOptions {
     scope: string;
     identifier?: string;
     /**
@@ -292,7 +210,89 @@ export interface ISecretsHelperOptions {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/helper.ts`
+Source: `packages/helpers/src/modules/secret/common/types/helper.ts`
+
+## `ISecretHydrateEntry`
+
+*interface*
+
+A bundle at `path` to copy into environment variables; keys map by `prefix` or by explicit `keys`.
+
+```ts
+export interface ISecretHydrateEntry {
+    path: string;
+    prefix?: string;
+    /** Explicit vaultKey -> envKey overrides. Takes precedence over `prefix`. */
+    keys?: Record<string, string>;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
+
+## `ISecretLease`
+
+*interface*
+
+A dynamic, lease-bearing secret (e.g. Vault `database/creds/...`).
+
+```ts
+export interface ISecretLease {
+    value: Record<string, string>;
+    leaseId: string;
+    ttlSeconds: number;
+    renewable: boolean;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
+
+## `ISecretLeaseEntry`
+
+*interface*
+
+A leased secret at `path`, registered under the consumer binding `key`.
+
+```ts
+export interface ISecretLeaseEntry {
+    /** Logical/binding key of the consuming datasource, e.g. 'datasources.postgres'. */
+    key: string;
+    path: string;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
+
+## `ISecretRotatable`
+
+*interface*
+
+A live consumer (pool holder) that rebuilds gracefully when its secret rotates.
+
+```ts
+export interface ISecretRotatable {
+    onSecretRotated(opts: {
+        key: string;
+        secret: Record<string, string>;
+    }): Promise<void>;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
+
+## `ISecretRotationEvent`
+
+*interface*
+
+Passed to rotation handlers: the `key` that rotated and its new lease.
+
+```ts
+export interface ISecretRotationEvent {
+    key: string;
+    lease: ISecretLease;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
 
 ## `IStorageHelper`
 
@@ -402,20 +402,20 @@ export interface IStorageReadCondition {
 
 Source: `packages/helpers/src/modules/storage/common/types.ts`
 
-## `ISystemEnvsSecretsRegistration`
+## `ISystemEnvSecretRegistration`
 
 *interface*
 
 Registers the process environment as the provider; it takes no `config`.
 
 ```ts
-export interface ISystemEnvsSecretsRegistration extends IBaseSecretsRegistration {
+export interface ISystemEnvSecretRegistration extends IBaseSecretRegistration {
     provider: typeof SecretProviders.SYSTEM_ENVS;
     config?: undefined;
 }
 
 /** What every registration carries, whatever its provider. */
-interface IBaseSecretsRegistration {
+interface IBaseSecretRegistration {
     hydrate?: Array<ISecretHydrateEntry>;
     lease?: Array<ISecretLeaseEntry>;
     /**
@@ -433,7 +433,7 @@ interface IBaseSecretsRegistration {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ## `ITcpSocketClient`
 
@@ -523,7 +523,7 @@ export interface ITimerAdapter {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/timer.ts`
+Source: `packages/helpers/src/modules/secret/common/types/timer.ts`
 
 ## `IUploadFile`
 
@@ -1084,14 +1084,14 @@ export declare const MINIMUM_RSA_MODULUS_BITS = 2048;
 
 Source: `packages/helpers/src/modules/crypto/common/constants.ts`
 
-## `ModuleUtility`
+## `Modular`
 
 *class*
 
 Loads an optional peer without letting `Bun.build` see it: every specifier stays a parameter, so there is no literal (nor a `minify.syntax`-folded const) for the bundler to resolve.
 
 ```ts
-export declare class ModuleUtility {
+export declare class Modular {
     /**
      * Peers handed over by the application, keyed by specifier. Checked before any filesystem lookup. The map lives in a globalThis slot because a process (or a compiled bundle) can carry two copies of this module, and a peer registered through one copy must be found by the other.
      *
@@ -1100,10 +1100,10 @@ export declare class ModuleUtility {
     private static readonly registered;
     private static sharedRegistry;
     /** Called by the application once it knows its root (`configs.projectRoot` or the cwd); every peer lookup below follows it. Delegates to `ProjectRootRegistry`, which a browser Worker host reaches too through `/core` - the two must share ONE slot. */
-    static setProjectRoot(opts: {
+    static setRoot(opts: {
         projectRoot: string;
     }): void;
-    static getProjectRoot(): string;
+    static root(): string;
     /** Resolves peers against the APP's node_modules (under the project root), not this package's own `dist/` location. */
     private static appRequire;
     private static fail;
@@ -1130,25 +1130,16 @@ export declare class ModuleUtility {
      * Loads the module as an ES module, resolved from the project root: a peer that ships both builds
      * (`bullmq`, `socket.io-client`) is loaded as the copy the application's own `import` gets, not a second
      * one. A module handed over with {@link register} wins; one that does not resolve from the project root is
-     * imported by name as before. Use this everywhere except a constructor, which cannot await - see {@link preload}.
+     * imported by name as before. Use this everywhere except a constructor, which cannot await - see {@link loadSync}.
      */
     static load<T = unknown>(opts: {
         module: string;
     }): Promise<T>;
     /**
-     * The explicit register path for what a constructor needs: loads each module with {@link load} and
-     * registers it, so the synchronous {@link loadSync} returns that ES module copy afterwards. Call it once
-     * at the entrypoint, before the helpers are constructed. A module already registered is kept; every module
-     * is loaded before any is registered, so one that is missing registers nothing.
-     */
-    static preload(opts: {
-        modules: Array<string>;
-    }): Promise<void>;
-    /**
      * Sync twin of {@link load}, for a constructor or any path that cannot await. It resolves with
      * `require`, so a peer that ships both builds comes back as its CommonJS copy - a second instance next to
-     * the one an application's `import` holds, and `instanceof` across the two fails. `await preload(...)` at the
-     * entrypoint registers the ES module copy first, and this returns that.
+     * the one an application's `import` holds, and `instanceof` across the two fails. `register` at the
+     * entrypoint hands over the ES module copy first, and this returns that.
      */
     static loadSync<T = unknown>(opts: {
         module: string;
@@ -1169,13 +1160,13 @@ export declare class ModuleUtility {
 }
 ```
 
-Source: `packages/helpers/src/utilities/module.utility.ts`
+Source: `packages/helpers/src/modules/modular/modular.ts`
 
 ## `MultipartStorages`
 
 *class*
 
-Where `RequestUtility.parseMultipartBody` keeps an uploaded file: MEMORY (a buffer) or DISK (spooled to `uploadDir`).
+Where `RequestFiles.readMultipart` keeps an uploaded file: MEMORY (a buffer) or DISK (spooled to `uploadDir`).
 
 ```ts
 export declare class MultipartStorages extends ConstClass {
@@ -1184,7 +1175,7 @@ export declare class MultipartStorages extends ConstClass {
 }
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/request-files.ts`
 
 ## `NetworkTcpClient`
 
@@ -1457,3 +1448,18 @@ export declare class RedisHelperFactory {
 ```
 
 Source: `packages/helpers/src/modules/redis/factory/factory.ts`
+
+## `RedisSentinelDefaults`
+
+*class*
+
+Defaults of the Sentinel helper.
+
+```ts
+export declare class RedisSentinelDefaults {
+    /** The port of a Sentinel process when none is given. */
+    static readonly PORT = 26379;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/sentinel/constants.ts`

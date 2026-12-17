@@ -706,7 +706,7 @@ interface IMailTransport {
 
 ### Peer dependency loading
 
-Pass the peer yourself through `module`, or let the transport find it. With `module` set, the transport uses it as-is; without it, the transport falls back to `ModuleUtility.loadSync({ module })` from the client-factory seam `configure()` calls. A missing package then throws the framework's install hint - `[ModuleUtility.loadSync] nodemailer is required. Please install 'nodemailer'` - not Node's raw `Cannot find module`.
+Pass the peer yourself through `module`, or let the transport find it. With `module` set, the transport uses it as-is; without it, the transport falls back to `Modular.loadSync({ module })` from the client-factory seam `configure()` calls. A missing package then throws the framework's install hint - `[Modular.loadSync] nodemailer is required. Please install 'nodemailer'` - not Node's raw `Cannot find module`.
 
 That fallback keeps the specifier invisible to `Bun.build`. Importing `@venizia/ignis/mail` for the Nodemailer transport drags neither `mailgun.js` nor `@aws-sdk/client-sesv2` into your bundle, and the same holds for every other pairing.
 
@@ -727,7 +727,7 @@ this.bind({ key: MailKeys.MAIL_QUEUE_EXECUTOR_CONFIG }).toValue({
 });
 ```
 
-Or register both once at the entrypoint: `ModuleUtility.register({ modules: { ioredis, bullmq } })` - see [Compiled binaries](/references/utilities/module#compiled-binaries).
+Or register both once at the entrypoint: `Modular.register({ modules: { ioredis, bullmq } })` - see [Compiled binaries](/references/utilities/module#compiled-binaries).
 
 **A compiled application must pass `module`.** A `bun build --compile` binary ships without `node_modules`, so the runtime lookup has nothing to resolve against and the component throws that install hint at boot - with the peer sitting in `package.json`, which is no help because nothing put it inside the binary. The static import is what embeds it:
 
@@ -741,7 +741,7 @@ this.bind({ key: MailKeys.MAIL_OPTIONS }).toValue({
 });
 ```
 
-`module` is typed as the shape the transport calls - `createTransport` for Nodemailer, a constructor for Mailgun, and `{ SESv2Client, SendEmailCommand, GetAccountCommand }` for Amazon SES. Handing over the wrong thing is a compile error rather than a boot crash. Prefer it over [`ModuleUtility.register`](/references/utilities/module#compiled-binaries): the dependency arrives where it is used and cannot be defeated by binding order. Every IGNIS component that reaches an optional peer now takes one of these options - the [table in the module reference](/references/utilities/module#compiled-binaries) lists them.
+`module` is typed as the shape the transport calls - `createTransport` for Nodemailer, a constructor for Mailgun, and `{ SESv2Client, SendEmailCommand, GetAccountCommand }` for Amazon SES. Handing over the wrong thing is a compile error rather than a boot crash. Prefer it over [`Modular.register`](/references/utilities/module#compiled-binaries): the dependency arrives where it is used and cannot be defeated by binding order. Every IGNIS component that reaches an optional peer now takes one of these options - the [table in the module reference](/references/utilities/module#compiled-binaries) lists them.
 
 **Nodemailer (`NodemailerTransportHelper`, extends `BaseHelper`):**
 
@@ -761,7 +761,7 @@ this.bind({ key: MailKeys.MAIL_OPTIONS }).toValue({
 **Amazon SES (`AmazonSesTransportHelper`, extends `BaseHelper`):**
 
 - `configure()` calls `validateConfig()` first. `region` must be present, or it throws `Invalid Amazon SES Configuration | Missing region` (`INVALID_CONFIGURATION`, 500). `credentials` is optional - omit it and the AWS SDK falls back to its own credential chain.
-- `buildClient()` constructs `SESv2Client` from `module`, or from `ModuleUtility.loadSync({ module: '@aws-sdk/client-sesv2' })`.
+- `buildClient()` constructs `SESv2Client` from `module`, or from `Modular.loadSync({ module: '@aws-sdk/client-sesv2' })`.
 - `send()` builds a raw MIME message and issues `SendEmailCommand` with `Content.Raw`. The MIME builder reads attachments with no root, so a `path` reaching it is refused, never read. `FromEmailAddress` is RFC 2047-encoded separately, so a non-ASCII display name does not reach the API as raw UTF-8. It sets no `ReplyToAddresses` - the raw content already carries one encoded `Reply-To` header. It catches errors and returns `{ success: false, error }` - it never throws.
 - `verify()` issues `GetAccountCommand` and returns `result.SendingEnabled === true`. It catches errors and returns `false` - it never throws.
 - `close()` calls `client.destroy?.()`.

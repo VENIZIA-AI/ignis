@@ -15,16 +15,16 @@ import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type {
   ISecretHydrateEntry,
   ISecretRotatable,
-  ISecretsHelper,
-  TSecretsRegistration,
+  ISecretHelper,
+  TSecretRegistration,
 } from '@venizia/ignis-helpers';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import { DEFAULT_TEMPORAL_TZ } from '@venizia/ignis-helpers/temporal';
 import {
   AppEnvs,
-  SecretsHelperFactory,
-  PerformanceUtility,
+  SecretHelperFactory,
+  Timing,
   Environment,
   SecretProviders,
 } from '@venizia/ignis-helpers';
@@ -90,8 +90,8 @@ const selectSecretEnvKeys = (opts: {
  * ```
  */
 export abstract class BaseApplication extends ServerApplication implements IRestApplication {
-  protected secretsProvider?: ISecretsHelper;
-  protected secretsRegistration?: TSecretsRegistration;
+  protected secretsProvider?: ISecretHelper;
+  protected secretsRegistration?: TSecretRegistration;
 
   protected normalizePath(...segments: string[]): string {
     const joined = segments.join('/').replace(/\/+/g, '/').replace(/\/$/, '');
@@ -103,7 +103,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
   override async registerControllers(): Promise<void> {
     await super.registerControllers();
 
-    await PerformanceUtility.executeWithMeasure({
+    await Timing.measure({
       logger: this.logger,
       description: 'Register application gRPC controllers',
       scope: this.registerControllers.name,
@@ -159,7 +159,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     });
   }
 
-  registerSecrets(): TValueOrPromise<TSecretsRegistration> {
+  registerSecrets(): TValueOrPromise<TSecretRegistration> {
     return { provider: SecretProviders.SYSTEM_ENVS };
   }
 
@@ -167,11 +167,11 @@ export abstract class BaseApplication extends ServerApplication implements IRest
     const logger = this.logger.for(this.hydrateSecrets.name);
     const registration = await this.registerSecrets();
 
-    let provider: ISecretsHelper | undefined;
+    let provider: ISecretHelper | undefined;
     const emptyHydrations: string[] = [];
 
     try {
-      const result = await SecretsHelperFactory.create({ ...registration, identifier: 'app' });
+      const result = await SecretHelperFactory.create({ ...registration, identifier: 'app' });
       provider = result;
       await provider.configure();
 
@@ -208,7 +208,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
         }
       }
 
-      const result2 = await SecretsHelperFactory.create({
+      const result2 = await SecretHelperFactory.create({
         provider: SecretProviders.SYSTEM_ENVS,
         identifier: 'app',
       });
@@ -235,7 +235,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
       );
     }
 
-    this.bind<ISecretsHelper>({ key: CoreBindings.APPLICATION_CONFIG })
+    this.bind<ISecretHelper>({ key: CoreBindings.APPLICATION_CONFIG })
       .toProvider(() => {
         return provider;
       })
@@ -253,8 +253,8 @@ export abstract class BaseApplication extends ServerApplication implements IRest
 
   /** Applies each hydrate entry in declaration order; paths that resolve empty while declaring an expectation are collected in `emptyHydrations` rather than failing here. */
   protected async hydrateSecretEntries(opts: {
-    provider: ISecretsHelper;
-    registration: TSecretsRegistration;
+    provider: ISecretHelper;
+    registration: TSecretRegistration;
     emptyHydrations: string[];
     logger: ILogger;
   }): Promise<void> {
@@ -407,7 +407,7 @@ export abstract class BaseApplication extends ServerApplication implements IRest
 
   /** Adds what only a listening server has, on top of the kernel's three - which stay in `RestApplication` so a browser Worker answers with the same envelope. */
   protected override async registerDefaultMiddlewares() {
-    await PerformanceUtility.executeWithMeasure({
+    await Timing.measure({
       logger: this.logger,
       scope: this.registerDefaultMiddlewares.name,
       description: 'Register default application server handler',

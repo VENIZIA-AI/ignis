@@ -46,32 +46,19 @@ export const HELPERS_GUARD_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
  * `toCamel`, `keysToCamel`, `getUID`, `toTrimmed`, `getDeepProperty` and `parseArrayToMapWithKey`. Their calls are
  * changed by hand.
  *
+ * Not here, because the member is removed: `getPerformanceCheckpoint`, `getExecutedPerformance` and `encodeRFC5987`.
+ *
  * Not here, and still a function or value: `applicationLogFormatter` (a value, not a function). `ApplicationLogger` is removed: `logger-scope.ts` moves
  * its calls to `LoggerFactory.getLogger([scope])`, a call on a class that no table entry can carry.
  */
 export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   ...HELPERS_GUARD_MAPPINGS,
-  // utilities/performance.utility.ts
-  {
-    modules: [ROOT],
-    oldName: 'getPerformanceCheckpoint',
-    className: 'PerformanceUtility',
-    method: 'getCheckpoint',
-    params: [],
-  },
-  {
-    modules: [ROOT],
-    oldName: 'getExecutedPerformance',
-    className: 'PerformanceUtility',
-    method: 'getExecuted',
-    params: [],
-    keepsOptions: true,
-  },
+  // modules/timing
   {
     modules: [ROOT, CORE],
     oldName: 'executeWithPerformanceMeasure',
-    className: 'PerformanceUtility',
-    method: 'executeWithMeasure',
+    className: 'Timing',
+    method: 'measure',
     params: [],
     keepsOptions: true,
   },
@@ -79,39 +66,32 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'hrTime',
-    className: 'PerformanceUtility',
-    method: 'getSeconds',
+    className: 'Timing',
+    method: 'seconds',
     params: [],
   },
 
-  // utilities/request.utility.ts
+  // modules/request
   {
     modules: [ROOT],
     oldName: 'parseMultipartBody',
-    className: 'RequestUtility',
-    method: 'parseMultipartBody',
+    className: 'RequestFiles',
+    method: 'readMultipart',
     params: [],
     keepsOptions: true,
   },
   {
     modules: [ROOT],
     oldName: 'sanitizeFilename',
-    className: 'RequestUtility',
+    className: 'RequestFiles',
     method: 'sanitizeFilename',
     params: [{ key: 'filename' }],
   },
   {
     modules: [ROOT],
-    oldName: 'encodeRFC5987',
-    className: 'RequestUtility',
-    method: 'encodeRfc5987',
-    params: [{ key: 'filename' }],
-  },
-  {
-    modules: [ROOT],
     oldName: 'createContentDispositionHeader',
-    className: 'RequestUtility',
-    method: 'buildContentDispositionHeader',
+    className: 'RequestFiles',
+    method: 'contentDisposition',
     params: [],
     keepsOptions: true,
   },
@@ -124,12 +104,11 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     keepsOptions: true,
   },
 
-  // utilities/form-body.utility.ts
   {
     modules: [ROOT, CORE],
     oldName: 'readFormBody',
-    className: 'FormBodyUtility',
-    method: 'readFormBody',
+    className: 'RequestReader',
+    method: 'readForm',
     params: [],
     keepsOptions: true,
   },
@@ -286,11 +265,11 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     keepsOptions: true,
   },
 
-  // modules/secrets
+  // modules/secret
   {
     modules: [ROOT],
     oldName: 'createSecretsHelper',
-    className: 'SecretsHelperFactory',
+    className: 'SecretHelperFactory',
     method: 'create',
     params: [],
     keepsOptions: true,

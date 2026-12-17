@@ -2,7 +2,7 @@ import { BindingNamespaces, CoreBindings } from '@/common/bindings';
 import { BindingVerifier } from '@venizia/ignis-inversion';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { PerformanceUtility, getError, RequestIdGenerator } from '@venizia/ignis-helpers/core';
+import { Timing, getError, RequestIdGenerator } from '@venizia/ignis-helpers/core';
 import type { Env, Hono, MiddlewareHandler, Schema } from 'hono';
 import { showRoutes as showApplicationRoutes } from 'hono/dev';
 import { methodNotAllowed } from 'hono/method-not-allowed';
@@ -392,7 +392,7 @@ export abstract class RestApplication<
 
     for (const [index, step] of stepsEntries) {
       try {
-        await PerformanceUtility.executeWithMeasure({
+        await Timing.measure({
           logger: this.logger,
           scope: this.initialize.name,
           description: `Boot step ${index + 1}/${steps.length} ${step.name}`,
@@ -441,7 +441,7 @@ export abstract class RestApplication<
 
   /** REST only - the kernel has no gRPC (it reaches `node:module`). `BaseApplication` adds the gRPC branch on top. */
   async registerControllers(): Promise<void> {
-    await PerformanceUtility.executeWithMeasure({
+    await Timing.measure({
       logger: this.logger,
       description: 'Register application REST controllers',
       scope: this.registerControllers.name,

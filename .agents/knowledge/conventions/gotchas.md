@@ -303,7 +303,7 @@ Worker are separate realms and still get one registry each, which is correct - t
 applications.
 
 The same rule holds in helpers, which has no `SingletonRealm`: `LoggerFactory`'s provider and level, `AppEnvs`
-and `ModuleUtility`'s registry each live in a `globalThis` slot keyed `Symbol.for('ignis:<name>')` (2026-09-06;
+and `Modular`'s registry each live in a `globalThis` slot keyed `Symbol.for('ignis:<name>')` (2026-09-06;
 two of the three were bare module instances before, and a consumer's `AppEnvs.set()` in one copy was invisible to
 the other). A new module-level singleton in helpers follows the same shape, and its test loads the module
 twice through `require` plus `delete require.cache[path]` - a `?query` import does not give Bun a second copy.
@@ -436,7 +436,7 @@ it reaches (`BaseHelper`, the logger, `env`) into lazy `__esm` initializers, and
 barrel never calls the initializer for `env/app-env` - a bundle of
 `import { Environment } from '@venizia/ignis-helpers'` printed `undefined` for `Environment`,
 `AppEnvs` and `LoggerFactory`, and every compiled example crashed at import. Import
-our own modules statically; keep optional peers behind `ModuleUtility.load`. Guard:
+our own modules statically; keep optional peers behind `Modular.load`. Guard:
 `packages/helpers/src/__tests__/env/bundle-safe-reads.test.ts` bundles the barrel with the
 `bun build` CLI in a subprocess and reads the exports back.
 
@@ -570,8 +570,8 @@ validator, and `parseMultipartBody` maps its own parse failure - both land on
 `context.req.formData()` itself, ahead of any framework reader (an upload authorization guard, for
 example), is covered by NONE of this: a malformed body there is a raw `TypeError` outside
 development, which the error envelope renders as a `500`, not a `400`. Call helpers'
-`FormBodyUtility.readFormBody({ req: context.req })` instead - it reads through the request's own cache, so a
-route's later `formData()`/`RequestUtility.parseMultipartBody()` call gets the same result, and maps the parse
+`RequestReader.readForm({ req: context.req })` instead - it reads through the request's own cache, so a
+route's later `formData()`/`RequestFiles.readMultipart()` call gets the same result, and maps the parse
 failure itself.
 
 ## Under `path.isStrict: false`, a route declared with a trailing slash is unreachable

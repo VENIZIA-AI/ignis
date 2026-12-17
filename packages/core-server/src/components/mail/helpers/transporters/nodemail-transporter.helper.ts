@@ -1,5 +1,5 @@
 import { BaseHelper } from '@venizia/ignis-helpers/core';
-import { ModuleUtility, Parser } from '@venizia/ignis-helpers';
+import { Modular, Parser } from '@venizia/ignis-helpers';
 import type {
   IMailMessage,
   IMailSendResult,
@@ -29,8 +29,7 @@ export class NodemailerTransportHelper extends BaseHelper implements IMailTransp
 
   /** Client factory seam - overridden in tests to run the helper without a real SMTP client. */
   protected buildTransporter(config: TNodemailerConfig): INodemailerTransporter {
-    const nodemailer =
-      this.module ?? ModuleUtility.loadSync<TNodemailerModule>({ module: 'nodemailer' });
+    const nodemailer = this.module ?? Modular.loadSync<TNodemailerModule>({ module: 'nodemailer' });
 
     return nodemailer.createTransport(config);
   }

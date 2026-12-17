@@ -50,6 +50,17 @@ export class MemberMoveTable {
     { className: 'RetryHelper', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'RetryUtility', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'Retry', modules: MODULES, members: ['runWithTimeout'] },
+    // Removed with no replacement. Both names are listed, so the list works before or after `class-renames` ran.
+    {
+      className: 'PerformanceUtility',
+      modules: VALUE_MODULES,
+      members: ['getCheckpoint', 'getExecuted'],
+    },
+    { className: 'Timing', modules: VALUE_MODULES, members: ['getCheckpoint', 'getExecuted'] },
+    { className: 'ModuleUtility', modules: VALUE_MODULES, members: ['preload'] },
+    { className: 'Modular', modules: VALUE_MODULES, members: ['preload'] },
+    { className: 'RequestUtility', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
+    { className: 'RequestFiles', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
     {
       className: 'ModelUtility',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],

@@ -386,7 +386,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/secrets/abstract.helper.ts | setTimeout()': {
+  'helpers/modules/secret/abstract.helper.ts | setTimeout()': {
     count: 1,
     reason: 'the injected timer; the handler it gets is a framed listener',
   },
@@ -406,7 +406,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 2,
     reason: 'Redis errors: log only',
   },
-  'helpers/utilities/abort-signals.ts | addEventListener(abort)': {
+  'helpers/modules/execution/abort-signals.ts | addEventListener(abort)': {
     count: 1,
     reason: 'forwards the abort of any input, a timer included, as the built-in does',
   },

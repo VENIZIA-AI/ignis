@@ -9,21 +9,6 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
-## `RedisSentinelDefaults`
-
-*class*
-
-Defaults of the Sentinel helper.
-
-```ts
-export declare class RedisSentinelDefaults {
-    /** The port of a Sentinel process when none is given. */
-    static readonly PORT = 26379;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/constants.ts`
-
 ## `RedisSentinelHelper`
 
 *class*
@@ -91,29 +76,27 @@ export declare class RedisUtility {
 
 Source: `packages/helpers/src/modules/redis/utility/utility.ts`
 
-## `RequestUtility`
+## `RequestFiles`
 
 *class*
 
 Multipart body parsing and `Content-Disposition` header building and parsing for requests and uploads.
 
 ```ts
-export declare class RequestUtility {
+export declare class RequestFiles {
     /** Built on first use: a helper opens a logger, which is work an import alone should not do. */
     private static uploadTokens?;
     /** Uniqueness for a spooled filename, not a secret; the helper's 16-byte floor is the shortest it makes. */
     private static getUploadTokens;
-    static parseMultipartBody<C extends IMultipartContext = IMultipartContext>(opts: IParseMultipartOptions<C>): Promise<IParsedMultipartBody>;
+    static readMultipart<C extends IMultipartContext = IMultipartContext>(opts: IParseMultipartOptions<C>): Promise<IParsedMultipartBody>;
     private static removeSpooled;
     private static readParts;
     /** Sanitizes a filename by removing path components and dangerous characters. The result is printable ASCII. */
     static sanitizeFilename(opts: {
         filename: string;
     }): string;
-    static encodeRfc5987(opts: {
-        filename: string;
-    }): string;
-    static buildContentDispositionHeader(opts: {
+    private static encodeRfc5987;
+    static contentDisposition(opts: {
         filename: string;
         type: TContentDispositionType;
     }): string;
@@ -135,7 +118,7 @@ interface IParseMultipartOptions<C extends IMultipartContext = IMultipartContext
 }
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/request-files.ts`
 
 ## `RSA`
 
@@ -264,6 +247,22 @@ export declare class S3Signing {
 
 Source: `packages/helpers/src/modules/storage/common/constants.ts`
 
+## `SecretHelperFactory`
+
+*class*
+
+Builds the `ISecretHelper` for a registration by its `provider`. Throws when the provider is unknown, or when the provider package is neither installed, registered, nor injected through the config.
+
+```ts
+export declare class SecretHelperFactory {
+    static create(opts: TSecretRegistration & {
+        identifier?: string;
+    }): Promise<ISecretHelper>;
+}
+```
+
+Source: `packages/helpers/src/modules/secret/factory/factory.ts`
+
 ## `SecretProviders`
 
 *class*
@@ -278,23 +277,7 @@ export declare class SecretProviders extends ConstClass {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
-
-## `SecretsHelperFactory`
-
-*class*
-
-Builds the `ISecretsHelper` for a registration by its `provider`. Throws when the provider is unknown, or when the provider package is neither installed, registered, nor injected through the config.
-
-```ts
-export declare class SecretsHelperFactory {
-    static create(opts: TSecretsRegistration & {
-        identifier?: string;
-    }): Promise<ISecretsHelper>;
-}
-```
-
-Source: `packages/helpers/src/modules/secrets/factory/factory.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
 
 ## `SequentialQueueHelper`
 
@@ -521,14 +504,14 @@ export declare class StorageUtility {
 
 Source: `packages/helpers/src/modules/storage/common/utility.ts`
 
-## `SystemEnvsHelper`
+## `SystemEnvHelper`
 
 *class*
 
 Secrets provider that serves the current `process.env` entries. Dynamic leases are not supported: `lease()` throws.
 
 ```ts
-export declare class SystemEnvsHelper extends AbstractSecretsHelper {
+export declare class SystemEnvHelper extends AbstractSecretHelper {
     constructor(opts: {
         identifier?: string;
         clock?: IClock;
@@ -546,7 +529,7 @@ export declare class SystemEnvsHelper extends AbstractSecretsHelper {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/system-envs/system-envs.helper.ts`
+Source: `packages/helpers/src/modules/secret/system-env/system-env.helper.ts`
 
 ## `TAESSecret`
 
@@ -685,7 +668,7 @@ Valid multipart storage values.
 export type TMultipartStorage = TConstValue<typeof MultipartStorages>;
 ```
 
-Source: `packages/helpers/src/utilities/request.utility.ts`
+Source: `packages/helpers/src/modules/request/request-files.ts`
 
 ## `TObjectStreamOptions`
 
@@ -774,7 +757,19 @@ Union of the `SecretProviders` values.
 export type TSecretProvider = TConstValue<typeof SecretProviders>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
+
+## `TSecretRegistration`
+
+*type*
+
+Declares a secrets provider with the bundles to hydrate and the secrets to lease: the `provider` selects the shape of `config`.
+
+```ts
+export type TSecretRegistration = ISystemEnvSecretRegistration | IHashiCorpSecretRegistration | IDotenvSecretRegistration;
+```
+
+Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
 
 ## `TSecretRotationHandler`
 
@@ -786,19 +781,7 @@ Callback run when a leased secret is renewed with new values; may be async.
 export type TSecretRotationHandler = (event: ISecretRotationEvent) => TValueOrPromise<void>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/lease.ts`
-
-## `TSecretsRegistration`
-
-*type*
-
-Declares a secrets provider with the bundles to hydrate and the secrets to lease: the `provider` selects the shape of `config`.
-
-```ts
-export type TSecretsRegistration = ISystemEnvsSecretsRegistration | IHashiCorpSecretsRegistration | IDotenvSecretsRegistration;
-```
-
-Source: `packages/helpers/src/modules/secrets/common/types/registration.ts`
+Source: `packages/helpers/src/modules/secret/common/types/lease.ts`
 
 ## `TStorageType`
 
@@ -846,7 +829,7 @@ Opaque handle returned by `ITimerAdapter.set`.
 export type TTimerHandle = ReturnType<typeof setTimeout> | number | object;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/types/timer.ts`
+Source: `packages/helpers/src/modules/secret/common/types/timer.ts`
 
 ## `TUploadNaming`
 
@@ -870,7 +853,7 @@ Union of the `VaultAuthMethods` values.
 export type TVaultAuthMethod = TConstValue<typeof VaultAuthMethods>;
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
 
 ## `TWebSocketAuthenticateFn`
 
@@ -1134,7 +1117,7 @@ export declare class VaultAuthMethods extends ConstClass {
 }
 ```
 
-Source: `packages/helpers/src/modules/secrets/common/constants.ts`
+Source: `packages/helpers/src/modules/secret/common/constants.ts`
 
 ## `WebSocketChannels`
 

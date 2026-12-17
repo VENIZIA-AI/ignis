@@ -2,7 +2,7 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import fs, { mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { RequestUtility } from '@/utilities/request.utility';
+import { RequestFiles } from '@/modules/request/request-files';
 
 const directories: string[] = [];
 
@@ -41,13 +41,13 @@ const filesOf = (count: number): FormData => {
   return formData;
 };
 
-describe('RequestUtility.parseMultipartBody - maxFiles', () => {
+describe('RequestFiles.readMultipart - maxFiles', () => {
   test('more file parts than the limit is refused with 413 before anything is spooled', async () => {
     const uploadDir = spoolDir();
     let error: unknown;
 
     try {
-      await RequestUtility.parseMultipartBody({
+      await RequestFiles.readMultipart({
         context: contextOf(filesOf(4)),
         storage: 'disk',
         uploadDir,
@@ -66,7 +66,7 @@ describe('RequestUtility.parseMultipartBody - maxFiles', () => {
     formData.append('folderPath', 'a');
     formData.append('note', 'b');
 
-    const result = await RequestUtility.parseMultipartBody({
+    const result = await RequestFiles.readMultipart({
       context: contextOf(formData),
       maxFiles: 3,
     });
@@ -76,18 +76,18 @@ describe('RequestUtility.parseMultipartBody - maxFiles', () => {
   });
 
   test('no limit by default: the utility itself keeps its old behaviour', async () => {
-    const result = await RequestUtility.parseMultipartBody({ context: contextOf(filesOf(50)) });
+    const result = await RequestFiles.readMultipart({ context: contextOf(filesOf(50)) });
 
     expect(result.files).toHaveLength(50);
   });
 });
 
-describe('RequestUtility.parseMultipartBody - the refusals are specific', () => {
+describe('RequestFiles.readMultipart - the refusals are specific', () => {
   test('the part limit answers with its own code', async () => {
     let error: unknown;
 
     try {
-      await RequestUtility.parseMultipartBody({ context: contextOf(filesOf(2)), maxFiles: 1 });
+      await RequestFiles.readMultipart({ context: contextOf(filesOf(2)), maxFiles: 1 });
     } catch (caught) {
       error = caught;
     }
@@ -104,7 +104,7 @@ describe('RequestUtility.parseMultipartBody - the refusals are specific', () => 
       let message = '';
 
       try {
-        await RequestUtility.parseMultipartBody({ context: contextOf(filesOf(1)), maxFiles });
+        await RequestFiles.readMultipart({ context: contextOf(filesOf(1)), maxFiles });
       } catch (caught) {
         message = (caught as Error).message;
       }
@@ -114,7 +114,7 @@ describe('RequestUtility.parseMultipartBody - the refusals are specific', () => 
   );
 });
 
-describe('RequestUtility.parseMultipartBody - a failure part-way removes what it spooled', () => {
+describe('RequestFiles.readMultipart - a failure part-way removes what it spooled', () => {
   test('the files written before the failing part are removed', async () => {
     const uploadDir = spoolDir();
     // FormData copies a File on append, so the failing part is handed over through a form-data look-alike.
@@ -138,7 +138,7 @@ describe('RequestUtility.parseMultipartBody - a failure part-way removes what it
     let message = '';
 
     try {
-      await RequestUtility.parseMultipartBody({
+      await RequestFiles.readMultipart({
         context: contextOf(formData),
         storage: 'disk',
         uploadDir,
@@ -185,7 +185,7 @@ describe('RequestUtility.parseMultipartBody - a failure part-way removes what it
     let message = '';
 
     try {
-      await RequestUtility.parseMultipartBody({
+      await RequestFiles.readMultipart({
         context: contextOf(formData),
         storage: 'disk',
         uploadDir,
@@ -231,7 +231,7 @@ describe('RequestUtility.parseMultipartBody - a failure part-way removes what it
     let message = '';
 
     try {
-      await RequestUtility.parseMultipartBody({
+      await RequestFiles.readMultipart({
         context: contextOf(formData),
         storage: 'disk',
         uploadDir,
@@ -247,7 +247,7 @@ describe('RequestUtility.parseMultipartBody - a failure part-way removes what it
   });
 });
 
-describe('RequestUtility.parseMultipartBody - the spooled filename', () => {
+describe('RequestFiles.readMultipart - the spooled filename', () => {
   test('is `<timestamp>-<32 hex characters>-<sanitized name>`, and never reads Math.random', async () => {
     const uploadDir = spoolDir();
     const formData = new FormData();
@@ -261,7 +261,7 @@ describe('RequestUtility.parseMultipartBody - the spooled filename', () => {
     };
 
     try {
-      await RequestUtility.parseMultipartBody({
+      await RequestFiles.readMultipart({
         context: contextOf(formData),
         storage: 'disk',
         uploadDir,
@@ -288,7 +288,7 @@ describe('RequestUtility.parseMultipartBody - the spooled filename', () => {
  * memory by `formData()` before the first file is written, so spooling saves none of it. It only
  * adds a write, and the caller reads the file back.
  */
-describe('RequestUtility.parseMultipartBody - disk spool', () => {
+describe('RequestFiles.readMultipart - disk spool', () => {
   test('every file is already in memory when the first one is written to disk', async () => {
     const uploadDir = spoolDir();
     const events: string[] = [];
@@ -310,7 +310,7 @@ describe('RequestUtility.parseMultipartBody - disk spool', () => {
     });
 
     try {
-      await RequestUtility.parseMultipartBody({ context, storage: 'disk', uploadDir });
+      await RequestFiles.readMultipart({ context, storage: 'disk', uploadDir });
     } finally {
       writeSpy.mockRestore();
     }

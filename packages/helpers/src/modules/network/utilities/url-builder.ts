@@ -1,6 +1,6 @@
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
-import { EchoUtility } from '@/utilities/echo.utility';
+import { Echo } from '@/modules/parser/echo';
 
 const ABSOLUTE_URL_PATTERN = /^[a-z][a-z\d+.-]*:\/\//i;
 
@@ -69,7 +69,7 @@ export class UrlBuilder {
 
         throw getError({
           statusCode: HTTP.ResultCodes.RS_4.BadRequest,
-          message: `[${scope}] A request path must stay under the base path: no dot segment, backslash or control character | path: '${EchoUtility.toSafeText({ value: cut })}'`,
+          message: `[${scope}] A request path must stay under the base path: no dot segment, backslash or control character | path: '${Echo.text({ value: cut })}'`,
         });
       }
     }

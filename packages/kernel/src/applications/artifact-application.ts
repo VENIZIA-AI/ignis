@@ -15,7 +15,7 @@ import type { IService } from '@/services/common/types';
 import type { Binding, TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
 import { BindingScopes } from '@venizia/ignis-inversion';
 import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { Execution, PerformanceUtility, getError } from '@venizia/ignis-helpers/core';
+import { Execution, Timing, getError } from '@venizia/ignis-helpers/core';
 import { ArtifactIndexHelper } from './artifact-index';
 import type { TArtifactIndexInput } from './common/types/artifacts';
 
@@ -497,7 +497,7 @@ export abstract class ArtifactApplication extends Container {
   }
 
   async registerConfigurations(): Promise<void> {
-    await PerformanceUtility.executeWithMeasure({
+    await Timing.measure({
       logger: this.logger,
       scope: this.registerConfigurations.name,
       description: 'Register application configurations',
@@ -508,7 +508,7 @@ export abstract class ArtifactApplication extends Container {
   }
 
   async registerComponents(): Promise<void> {
-    await PerformanceUtility.executeWithMeasure({
+    await Timing.measure({
       logger: this.logger,
       scope: this.registerComponents.name,
       description: 'Register application components',
@@ -524,7 +524,7 @@ export abstract class ArtifactApplication extends Container {
    * would run twice. Runs after every component, so a component a datasource registers is never configured.
    */
   async registerContributedDataSources(): Promise<void> {
-    await PerformanceUtility.executeWithMeasure({
+    await Timing.measure({
       logger: this.logger,
       scope: this.registerContributedDataSources.name,
       description: 'Register application contributed data sources',
@@ -535,7 +535,7 @@ export abstract class ArtifactApplication extends Container {
   }
 
   async registerDataSources(): Promise<void> {
-    await PerformanceUtility.executeWithMeasure({
+    await Timing.measure({
       logger: this.logger,
       scope: this.registerDataSources.name,
       description: 'Register application data sources',

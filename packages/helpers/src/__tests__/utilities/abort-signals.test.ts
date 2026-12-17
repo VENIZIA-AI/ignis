@@ -1,5 +1,5 @@
 import { getError } from '@/modules/error';
-import { AbortSignals } from '@/utilities/abort-signals';
+import { AbortSignals } from '@/modules/execution/abort-signals';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 /** Both paths: the built-in `AbortSignal.any`, and the fallback with the built-in taken away. */

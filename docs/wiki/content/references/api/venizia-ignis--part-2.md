@@ -365,7 +365,7 @@ Source: `packages/core-server/src/controllers/grpc/native/native.writer.ts`
 
 *class*
 
-Bridges IGNIS gRPC controllers with ConnectRPC: loads the peer deps with `ModuleUtility.load` (the ES module copy an
+Bridges IGNIS gRPC controllers with ConnectRPC: loads the peer deps with `Modular.load` (the ES module copy an
 application's own import gets) and registers one Hono route per RPC, which hands the request to ConnectRPC's handler
 with the Hono context in its context values. That route serves Connect and gRPC-Web; with the native port on, it
 also writes a native gRPC call on the node stream, which can send the response trailers `Bun.serve` cannot.
@@ -380,7 +380,7 @@ export declare class GrpcRequestAdapter<RouteEnv extends Env = Env, RouteSchema 
     private readonly handleError;
     private constructor();
     /**
-     * The ConnectRPC peers, loaded as ES modules from the project root (or taken from `ModuleUtility.register`,
+     * The ConnectRPC peers, loaded as ES modules from the project root (or taken from `Modular.register`,
      * which is what a compiled binary has). A missing peer rejects with the error that names what to install.
      */
     private static loadModule;
@@ -771,7 +771,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
     host?: string;
     port?: number;
     /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
      *
      * @default process.cwd()
      */

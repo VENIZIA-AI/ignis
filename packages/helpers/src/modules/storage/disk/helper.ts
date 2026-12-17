@@ -2,7 +2,7 @@ import { Parser } from '@/modules/parser';
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import { ErrorPrettier } from '@/modules/logger';
-import { EchoUtility } from '@/utilities/echo.utility';
+import { Echo } from '@/modules/parser/echo';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import type { Stats } from 'node:fs';
@@ -125,7 +125,7 @@ export class DiskHelper extends BaseStorageHelper {
       'Cannot resolve the real path of a storage target | code: %s | %s',
       code,
       // A system error quotes the path it failed on; the path is a caller's key under the storage root.
-      EchoUtility.toSafeEcho({ value: ErrorPrettier.format({ error }) }),
+      Echo.safe({ value: ErrorPrettier.format({ error }) }),
     );
 
     // A server-side fault, not the caller's: the default status of `getError` is a 400.
@@ -166,7 +166,7 @@ export class DiskHelper extends BaseStorageHelper {
 
     if (!result) {
       throw getError({
-        message: `[storage] Invalid object name | key: ${EchoUtility.toSafeText({ value: opts.object.key })}`,
+        message: `[storage] Invalid object name | key: ${Echo.text({ value: opts.object.key })}`,
       });
     }
 
@@ -179,13 +179,13 @@ export class DiskHelper extends BaseStorageHelper {
 
     if (!this.isValidBucketName({ bucket })) {
       throw getError({
-        message: `[storage] Invalid bucket name | bucket: ${EchoUtility.toSafeText({ value: bucket.name })}`,
+        message: `[storage] Invalid bucket name | bucket: ${Echo.text({ value: bucket.name })}`,
       });
     }
 
     if (!this.isValidObjectKey({ object, maxDepth: Number.MAX_SAFE_INTEGER })) {
       throw getError({
-        message: `[storage] Invalid object name | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[storage] Invalid object name | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -194,7 +194,7 @@ export class DiskHelper extends BaseStorageHelper {
 
     if (objectPath !== bucketPath && !objectPath.startsWith(`${bucketPath}${path.sep}`)) {
       throw getError({
-        message: `[storage] Invalid object name | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[storage] Invalid object name | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -213,9 +213,9 @@ export class DiskHelper extends BaseStorageHelper {
       if (DiskHelper.errnoCode({ error }) !== 'ENOENT') {
         this.logger.warn(
           '[statOrNull] Cannot determine existence, reporting missing | path: %s | %s',
-          EchoUtility.toSafeEcho({ value: target }),
+          Echo.safe({ value: target }),
           // The error's own text quotes the path, so it is escaped like the path is.
-          EchoUtility.toSafeEcho({ value: ErrorPrettier.format({ error }) }),
+          Echo.safe({ value: ErrorPrettier.format({ error }) }),
         );
       }
 
@@ -318,7 +318,7 @@ export class DiskHelper extends BaseStorageHelper {
 
     if (result) {
       throw getError({
-        message: `[createBucket] Bucket already exists | name: ${EchoUtility.toSafeText({ value: name })}`,
+        message: `[createBucket] Bucket already exists | name: ${Echo.text({ value: name })}`,
       });
     }
 
@@ -342,7 +342,7 @@ export class DiskHelper extends BaseStorageHelper {
 
     if (!result) {
       throw getError({
-        message: `[removeBucket] Bucket does not exist | name: ${EchoUtility.toSafeText({ value: name })}`,
+        message: `[removeBucket] Bucket does not exist | name: ${Echo.text({ value: name })}`,
       });
     }
 
@@ -350,7 +350,7 @@ export class DiskHelper extends BaseStorageHelper {
 
     if (files.length > 0) {
       throw getError({
-        message: `[removeBucket] Bucket is not empty | name: ${EchoUtility.toSafeText({ value: name })}`,
+        message: `[removeBucket] Bucket is not empty | name: ${Echo.text({ value: name })}`,
       });
     }
 
@@ -382,7 +382,7 @@ export class DiskHelper extends BaseStorageHelper {
     if (!result) {
       throw getError({
         error: StorageErrors.OBJECT_NOT_FOUND,
-        message: `[getObject] Object not found | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[getObject] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -400,7 +400,7 @@ export class DiskHelper extends BaseStorageHelper {
     if (!result) {
       throw getError({
         error: StorageErrors.OBJECT_NOT_FOUND,
-        message: `[getObjectStream] Object not found | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[getObjectStream] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -421,7 +421,7 @@ export class DiskHelper extends BaseStorageHelper {
     if (!stat?.isFile()) {
       throw getError({
         error: StorageErrors.OBJECT_NOT_FOUND,
-        message: `[getStat] Object not found | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[getStat] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -443,7 +443,7 @@ export class DiskHelper extends BaseStorageHelper {
     if (!result) {
       throw getError({
         error: StorageErrors.OBJECT_NOT_FOUND,
-        message: `[removeObject] Object not found | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[removeObject] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -467,7 +467,7 @@ export class DiskHelper extends BaseStorageHelper {
 
     if (!this.isValidBucketName({ bucket })) {
       throw getError({
-        message: `[listObjects] Invalid bucket name | bucket: ${EchoUtility.toSafeText({ value: bucket.name })}`,
+        message: `[listObjects] Invalid bucket name | bucket: ${Echo.text({ value: bucket.name })}`,
       });
     }
 

@@ -1,7 +1,7 @@
 import type { TRouteContext } from '@/controllers';
 import {
   ContentDispositionTypes,
-  RequestUtility,
+  RequestFiles,
   type IFileStat,
   type IObjectRef,
   type IStorageHelper,
@@ -170,7 +170,7 @@ const serve = async (opts: {
   if (attach || !served.isRenderable) {
     ctx.header(
       HTTP.Headers.CONTENT_DISPOSITION,
-      RequestUtility.buildContentDispositionHeader({
+      RequestFiles.contentDisposition({
         filename: object.key.split('/').pop() ?? object.key,
         type: ContentDispositionTypes.ATTACHMENT,
       }),

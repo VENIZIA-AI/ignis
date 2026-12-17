@@ -1,4 +1,4 @@
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '@/modules/modular';
 import type { Cluster, ClusterOptions } from 'ioredis';
 import { AbstractRedisHelper } from '../abstract.helper';
 import { RedisDefaults } from './../common';
@@ -54,7 +54,7 @@ export class RedisClusterHelper extends AbstractRedisHelper<Cluster> {
     clusterOpts.redisOptions.password = opts.password ?? clusterOpts.redisOptions.password;
 
     const ioredis =
-      opts.module ?? ModuleUtility.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
+      opts.module ?? Modular.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
 
     super({
       ...opts,

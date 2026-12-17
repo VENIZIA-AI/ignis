@@ -1,0 +1,51 @@
+import type { IConfigurable } from '@/common/types';
+import type { ISecretLease, ISecretRotatable, TSecretRotationHandler } from './lease';
+import type { IClock, ITimerAdapter } from './timer';
+
+/** Selects a secret: the `path` of a bundle and optionally one `key` in it. `defaultValue` is returned when the key is absent. */
+export interface IGetSecretOptions {
+  path: string;
+  key?: string;
+  defaultValue?: unknown;
+}
+
+/** Contract of a secrets provider: cached reads, dynamic leases with rotation handlers, and shutdown. */
+export interface ISecretHelper extends IConfigurable {
+  /** The string under `key`, or `undefined`. */
+  get(opts: { path: string; key: string; defaultValue?: undefined }): Promise<string | undefined>;
+  /** The string under `key`, or `defaultValue`. */
+  get<TDefault>(opts: {
+    path: string;
+    key: string;
+    defaultValue: TDefault;
+  }): Promise<string | TDefault>;
+  /** The whole bundle at `path`. */
+  get(opts: { path: string; key?: undefined }): Promise<Record<string, string>>;
+  /** Where the key may or may not be given: check what you read. */
+  get(opts: IGetSecretOptions): Promise<unknown>;
+  getBundle(opts: { path: string }): Promise<Record<string, string>>;
+  lease(opts: { path: string; key: string }): Promise<ISecretLease>;
+  onRotate(handler: TSecretRotationHandler): void;
+  registerRotatable(opts: { key: string; target: ISecretRotatable }): void;
+  shutdown(): Promise<void>;
+}
+
+/** Constructor options of a secrets provider. `clock` and `timers` can be replaced in tests. */
+export interface ISecretHelperOptions {
+  scope: string;
+  identifier?: string;
+  /**
+   * TTL in seconds of the get/getBundle cache.
+   *
+   * @default 300
+   */
+  cacheTtlSeconds?: number;
+  /**
+   * Renew a lease at ttl * ratio; must be within (0, 1].
+   *
+   * @default 0.66
+   */
+  renewBeforeRatio?: number;
+  clock?: IClock;
+  timers?: ITimerAdapter;
+}

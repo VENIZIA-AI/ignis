@@ -1,6 +1,5 @@
-import { EchoUtility } from '@/common/internal';
 import { FilterKeys } from '@venizia/ignis-filter';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
 
 /** Regex for validating JSON path components (identifiers, kebab-case, array indices). */
 export const JSON_PATH_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_-]*$|^\d+$/;
@@ -27,7 +26,7 @@ export class JsonPathUtility {
     for (const part of path) {
       if (!JSON_PATH_PATTERN.test(part)) {
         throw getError({
-          message: `[${methodName}] Table: ${tableName} | Invalid JSON path component: '${EchoUtility.toSafeEcho({ value: part })}'`,
+          message: `[${methodName}] Table: ${tableName} | Invalid JSON path component: '${Echo.text({ value: part })}'`,
         });
       }
     }

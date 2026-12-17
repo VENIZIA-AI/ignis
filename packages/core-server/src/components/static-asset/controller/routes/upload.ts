@@ -2,7 +2,7 @@ import type { TRouteContext } from '@/controllers';
 import { z } from '@hono/zod-openapi';
 import {
   BaseStorageHelper,
-  RequestUtility,
+  RequestFiles,
   type IUploadFile,
   type IUploadResult,
   type TUploadNaming,
@@ -144,7 +144,7 @@ class StaticAssetUploadHandler {
     const { bucket } = await StaticAssetRouteUtility.resolveTarget({ ctx, env });
 
     // eslint-disable-next-line @venizia/prefer-promise-all -- the target is validated before the request body is read: an upload for a rejected target is never buffered
-    const { files, fields } = await RequestUtility.parseMultipartBody({
+    const { files, fields } = await RequestFiles.readMultipart({
       context: ctx,
       maxFiles: serverUpload.maxFiles,
     });

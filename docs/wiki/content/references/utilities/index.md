@@ -9,17 +9,17 @@ The helpers utilities used to be bare functions (`int`, `sleep`, `executePromise
 | Utility | Package | Purpose | Key Functions |
 |---------|---------|---------|---------------|
 | **Duration** | `ignis-helpers` | Duration units and conversion | `DurationUnits`, `DurationMultipliers.toMilliseconds()`, `.parseToMilliseconds()` |
-| **Echo** | `ignis-helpers` | A caller's value made safe for a log line | `EchoUtility.toSafeEcho()`, `.toSafeText()` |
+| **Echo** | `ignis-helpers` | A caller's value made safe for a log line | `Echo.safe()`, `.text()` |
 | **JSX** | `ignis` | HTML/JSX responses | `OpenApiResponses.htmlContent()`, `OpenApiResponses.htmlResponse()` |
-| **Module** | `ignis-helpers` | Optional peer loading | `ModuleUtility` |
+| **Modular** | `ignis-helpers` | Optional peer loading | `Modular.load()`, `.loadSync()` |
 | **Parser** | `ignis-helpers` | Reading and rewriting untyped values | `Parser.toInteger()`, `.toFloat()`, `.toBoolean()`, `.toCamelCase()` |
-| **Performance** | `ignis-helpers` | Execution timing | `PerformanceUtility.executeWithMeasure()`, `.getCheckpoint()` |
+| **Timing** | `ignis-helpers` | Execution timing | `Timing.measure()`, `.seconds()` |
 | **Promise** | `ignis-helpers` | Promise helpers | `Execution.withLimit()`, `.withTimeout()`, `Execution.isPromiseLike()`, `Parser.toError()` |
-| **Request** | `ignis-helpers` | HTTP utilities | `RequestUtility.parseMultipartBody()`, `.sanitizeFilename()`, `.buildContentDispositionHeader()` |
+| **Request** | `ignis-helpers` | HTTP utilities | `RequestFiles.readMultipart()`, `.sanitizeFilename()`, `.contentDisposition()` |
 | **Retry** | `ignis-helpers` | Backoff-driven retries | `Retry` |
 | **Schema** | `ignis` | Zod schema helpers | `OpenApiResponses.jsonContent()`, `.jsonResponse()`; `OpenApiSchemas.requiredString()`, `.idParams()` |
 | **Statuses** | `ignis` | Status code constants | `Statuses`, `CommonStatuses`, `UserStatuses`, `RoleStatuses` |
-| **Timing** | `ignis-helpers` | Pause and measure | `Execution.sleep()`, `.withTimeout()`, `PerformanceUtility.getSeconds()` |
+| **Timing** | `ignis-helpers` | Pause and measure | `Execution.sleep()`, `.withTimeout()`, `Timing.seconds()` |
 
 Calendar dates - parsing, formatting, adding a month in a time zone - live in [`TemporalHelper`](/extensions/helpers/temporal/).
 
@@ -33,9 +33,9 @@ Calendar dates - parsing, formatting, adding a month in a time zone - live in [`
 
 ### Time & Performance
 
-- [**Timing**](#timing) - `Execution.sleep()` to pause, `PerformanceUtility.getSeconds()` to read a high-resolution clock
+- [**Timing**](#timing) - `Execution.sleep()` to pause, `Timing.seconds()` to read a high-resolution clock
 - [**Duration**](./duration.md) - A unit vocabulary, written-duration parsing, and conversion between units and milliseconds
-- [**Performance**](./performance.md) - Utilities for measuring code execution time and performance profiling
+- [**Measure**](./performance.md) - `Timing.measure()` logs how long a task takes
 
 ### Async & HTTP
 
@@ -46,7 +46,7 @@ Calendar dates - parsing, formatting, adding a month in a time zone - live in [`
 
 ### Runtime
 
-- [**Module**](./module.md) - Utility for loading an optional peer dependency with a clear install error
+- [**Modular**](./module.md) - Loading an optional peer dependency with a clear install error
 
 ## Usage Pattern
 
@@ -54,7 +54,7 @@ Utilities are imported from `@venizia/ignis` (schema, JSX, and status helpers) o
 
 ```typescript
 import { OpenApiResponses, OpenApiSchemas, Statuses } from '@venizia/ignis';
-import { Execution, Parser, PerformanceUtility } from '@venizia/ignis-helpers';
+import { Execution, Parser, Timing } from '@venizia/ignis-helpers';
 
 // Timing
 await Execution.sleep({ ms: 1000 });
@@ -89,19 +89,19 @@ Two small methods with no page of their own. Both ship from the root of `@venizi
 | Method | Signature | What it does |
 |---|---|---|
 | `Execution.sleep` | `sleep({ ms: number }): Promise<void>` | Resolves after `ms` milliseconds, through `setTimeout` |
-| `PerformanceUtility.getSeconds` | `getSeconds(): number` | Seconds from `performance.now()`, to nine decimals - for measuring, not for dates. Starts at zero in each worker thread |
+| `Timing.seconds` | `getSeconds(): number` | Seconds from `performance.now()`, to nine decimals - for measuring, not for dates. Starts at zero in each worker thread |
 
 ```typescript
-import { Execution, PerformanceUtility } from '@venizia/ignis-helpers';
+import { Execution, Timing } from '@venizia/ignis-helpers';
 
-const startedAt = PerformanceUtility.getSeconds();
+const startedAt = Timing.seconds();
 await Execution.sleep({ ms: 250 });
-const elapsedSeconds = PerformanceUtility.getSeconds() - startedAt; // about 0.25
+const elapsedSeconds = Timing.seconds() - startedAt; // about 0.25
 ```
 
 **Files:**
 
 - [`packages/helpers/src/modules/execution/execution.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/execution/execution.ts) - `Execution.sleep`
-- [`packages/helpers/src/utilities/performance.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/performance.utility.ts) - `PerformanceUtility.getSeconds`
+- [`packages/helpers/src/modules/timing/timing.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/timing/timing.ts) - `Timing.seconds`
 
 > **Related:** [Helpers Reference](/extensions/helpers/) | [Core Concepts Guide](../../guides/core-concepts/application/)

@@ -59,7 +59,7 @@ A helper that imports an optional peer as a value lives only on its own sub-path
 
 | Sub-path | What it gives | Extra peers |
 |---|---|---|
-| `.` | Everything peer-free: `LoggerFactory`, `ILogger`, `HfLogger`, Redis helpers (`RedisHelperFactory`), `SequentialQueueHelper`, disk and in-memory storage, `AES` / `RSA` / `ECDH`, fetch and TCP / TLS / UDP helpers, Bun WebSocket server, `SecretsHelperFactory`, `ApplicationEnvironment`, `WorkerPoolHelper`, `Retry`, `TemporalHelper`, `UuidHelper`, `SnowflakeUidHelper`, `ModuleUtility`, `getError` | none to load. `ioredis` to use Redis; `hono` for the JSX types |
+| `.` | Everything peer-free: `LoggerFactory`, `ILogger`, `HfLogger`, Redis helpers (`RedisHelperFactory`), `SequentialQueueHelper`, disk and in-memory storage, `AES` / `RSA` / `ECDH`, fetch and TCP / TLS / UDP helpers, Bun WebSocket server, `SecretHelperFactory`, `ApplicationEnvironment`, `WorkerPoolHelper`, `Retry`, `TemporalHelper`, `UuidHelper`, `SnowflakeUidHelper`, `Modular`, `getError` | none to load. `ioredis` to use Redis; `hono` for the JSX types |
 | `./core` | Browser-safe runtime classes: `BaseHelper`, the error module, `Retry`, `TemporalHelper`, `UuidHelper`, `TreeBuilder`, `TreeWalker`, `SlugHelper`, `UrlPolicy`, parse utilities | none |
 | `./common` | Constants, types, redaction and resolvers | none |
 | `./uuid` | `UuidHelper` and the standalone `UuidV4Generator`, `UuidV5Generator`, `UuidV7Generator` | none |
@@ -85,12 +85,12 @@ Every entry ships as ES modules.
 
 ```typescript
 import * as ioredis from 'ioredis';
-import { ModuleUtility } from '@venizia/ignis-helpers';
+import { Modular } from '@venizia/ignis-helpers';
 
-ModuleUtility.register({ modules: { ioredis } });
+Modular.register({ modules: { ioredis } });
 ```
 
-A binary needs no `LoggerFactory.use()`: the console is the default logger. Details: [Module Utility](https://ignis.venizia.ai/references/utilities/module).
+A binary needs no `LoggerFactory.use()`: the console is the default logger. Details: [Modular](https://ignis.venizia.ai/references/utilities/module).
 
 ## Where it sits
 

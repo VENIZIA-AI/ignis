@@ -1,5 +1,4 @@
 import type { IVirtualColumn, TRequestFilterClause } from '@venizia/ignis-kernel';
-import { EchoUtility } from '@/common/internal';
 import { ScopeThroughLink } from '@/relational/core/scope/through';
 import { ScopeWriteGuard } from '@/relational/core/scope/write-guard';
 import { OrderRecords } from './order-records';
@@ -35,7 +34,7 @@ import type {
 } from '@/relational/core/models/common';
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
+import { BaseHelper, Echo, getError, Parser } from '@venizia/ignis-helpers/core';
 import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
 import {
   and,
@@ -223,7 +222,7 @@ export abstract class FilterBuilder extends BaseHelper {
       // `merged[key] = ...` with one of these would change the merged object's prototype, not set a condition.
       if (UNSAFE_WHERE_KEYS.has(key)) {
         throw getError({
-          message: `[FilterBuilder][mergeWhere] Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: key })}'`,
+          message: `[FilterBuilder][mergeWhere] Column NOT FOUND | key: '${Echo.text({ value: key })}'`,
         });
       }
 
@@ -764,7 +763,7 @@ export abstract class FilterBuilder extends BaseHelper {
     }
 
     throw getError({
-      message: `[FilterBuilder][toWhere] Unknown query operator | operator: '${EchoUtility.toSafeEcho({ value: unknown })}' | column: '${EchoUtility.toSafeEcho({ value: key })}'`,
+      message: `[FilterBuilder][toWhere] Unknown query operator | operator: '${Echo.text({ value: unknown })}' | column: '${Echo.text({ value: key })}'`,
     });
   }
 
@@ -975,7 +974,7 @@ export abstract class FilterBuilder extends BaseHelper {
 
     if (!relationConfig) {
       throw getError({
-        message: `[FilterBuilder][toInclude] Relation NOT FOUND | relation: '${EchoUtility.toSafeEcho({ value: relationName })}'`,
+        message: `[FilterBuilder][toInclude] Relation NOT FOUND | relation: '${Echo.text({ value: relationName })}'`,
       });
     }
 
@@ -1274,7 +1273,7 @@ export abstract class FilterBuilder extends BaseHelper {
   /** The refusal of a key that names no column, as the query words it. One builder, so a refusal made before the query (a request guard) is the very same text. */
   protected columnNotFoundMessage(opts: { method: string; tableName: string; key: string }): Error {
     return getError({
-      message: `[FilterBuilder][${opts.method}] Table: ${opts.tableName} | Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: opts.key })}'`,
+      message: `[FilterBuilder][${opts.method}] Table: ${opts.tableName} | Column NOT FOUND | key: '${Echo.text({ value: opts.key })}'`,
     });
   }
 

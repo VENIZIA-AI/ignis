@@ -1,5 +1,5 @@
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { ModuleUtility, Parser } from '@venizia/ignis-helpers';
+import { Modular, Parser } from '@venizia/ignis-helpers';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import {
   MailErrors,
@@ -134,7 +134,7 @@ export class AmazonSesTransportHelper extends BaseHelper implements IMailTranspo
   // ------------------------------------------------------------------------------------
   protected buildClient(config: TAmazonSesConfig): TAmazonSesClient {
     const sesModule =
-      this.module ?? ModuleUtility.loadSync<TAmazonSesModule>({ module: '@aws-sdk/client-sesv2' });
+      this.module ?? Modular.loadSync<TAmazonSesModule>({ module: '@aws-sdk/client-sesv2' });
 
     const client = new sesModule.SESv2Client({
       region: config.region,

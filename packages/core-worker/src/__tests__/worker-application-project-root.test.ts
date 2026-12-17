@@ -4,7 +4,7 @@ import type { IWorkerApplicationConfigs } from '@/applications/common';
 import { WorkerApplication } from '@/applications/worker';
 import { CoreBindings } from '@venizia/ignis-kernel';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { ModuleUtility } from '@venizia/ignis-helpers';
+import { Modular } from '@venizia/ignis-helpers';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
@@ -44,7 +44,7 @@ const buildConfigs = (opts?: Partial<IWorkerApplicationConfigs>): IWorkerApplica
 
 describe('WorkerApplication - configs.projectRoot', () => {
   afterEach(() => {
-    ModuleUtility.setProjectRoot({ projectRoot: process.cwd() });
+    Modular.setRoot({ projectRoot: process.cwd() });
   });
 
   test('absent: the project root is the process cwd, bound under APPLICATION_PROJECT_ROOT', () => {
@@ -72,14 +72,14 @@ describe('WorkerApplication - configs.projectRoot', () => {
     );
   });
 
-  test('the configured root reaches ModuleUtility, so peer lookups resolve under it', () => {
+  test('the configured root reaches Modular, so peer lookups resolve under it', () => {
     const projectRoot = join('/srv', 'finance');
     new ProjectRootWorkerApplication({
       scope: 'shared-root',
       config: buildConfigs({ projectRoot }),
     });
 
-    expect(ModuleUtility.getProjectRoot()).toBe(projectRoot);
+    expect(Modular.root()).toBe(projectRoot);
   });
 
   test('an override still wins over the config', () => {
