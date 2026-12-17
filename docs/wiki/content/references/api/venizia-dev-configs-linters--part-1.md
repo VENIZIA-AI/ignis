@@ -99,6 +99,7 @@ export declare class AstNodeTypes {
     static readonly TEMPLATE_LITERAL = "TemplateLiteral";
     static readonly THIS_EXPRESSION = "ThisExpression";
     static readonly TRY_STATEMENT = "TryStatement";
+    static readonly THROW_STATEMENT = "ThrowStatement";
     static readonly TYPE_ALIAS_DECLARATION = "TSTypeAliasDeclaration";
     static readonly TYPE_ASSERTION = "TSTypeAssertion";
     static readonly TYPE_PARAMETER_INSTANTIATION = "TSTypeParameterInstantiation";
@@ -964,7 +965,9 @@ Source: `packages/dev-configs/src/linters/house/no-unbraced-case.rule.ts`
 already has, or `Promise.resolve(value)`. `async` on a function with no `await` only changes a throw into a
 rejection, and that is rarely what the author meant. It reports and never fixes: dropping `async` is only
 safe when the function already returns a promise and cannot throw before it. `for await` and `await using`
-count as awaits.
+count as awaits. A function with a `throw` statement in its own body is left alone (a nested function's throw is
+not): `async` is what turns that throw into a rejection. A throw that comes from a callee or an argument is not
+seen; wrap that work in `Promise.try(() => ...)` instead.
 
 `allowOverridingPromise` (default `true`, the owner's decision of 17 December 2026) leaves a class member alone
 when it overrides or implements a member that returns a promise: it keeps the rejection semantics of the
