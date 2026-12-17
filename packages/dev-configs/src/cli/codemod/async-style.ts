@@ -82,41 +82,43 @@ export interface IAsyncStyleResult {
 /** Runs the async-style rules, and only those, over source text with ESLint's own fixer loop. */
 export class AsyncStyle {
   /** The `Linter` config: the TypeScript parser and the rules of `asyncRuleConfigs`, at error. */
-  static async createConfig(): Promise<Linter.Config[]> {
-    const [
-      { default: tseslint },
-      { asyncRuleConfigs },
-      { NoUselessAsyncRule },
-      { PreferPromiseAllRule },
-      { PreferPromiseTailRule },
-    ] = await Promise.all([
+  static createConfig(): Promise<Linter.Config[]> {
+    return Promise.all([
       import('typescript-eslint'),
       import('../../linters/house/async-rules.js'),
       import('../../linters/house/no-useless-async.rule.js'),
       import('../../linters/house/prefer-promise-all.rule.js'),
       import('../../linters/house/prefer-promise-tail.rule.js'),
-    ]);
-
-    return [
-      {
-        files: ['**/*.{ts,tsx,mts,cts}'],
-        languageOptions: { parser: tseslint.parser },
-        // Only the async-style rules run here, so a `// eslint-disable-next-line` for any other rule looks unused and
-        // ESLint's fixer would delete it. A codemod never touches a directive.
-        linterOptions: { reportUnusedDisableDirectives: 'off' },
+    ]).then(
+      ([
+        { default: tseslint },
+        { asyncRuleConfigs },
+        { NoUselessAsyncRule: noUselessAsync },
+        { PreferPromiseAllRule: preferPromiseAll },
+        { PreferPromiseTailRule: preferPromiseTail },
+      ]) => {
+        return [
+          {
+            files: ['**/*.{ts,tsx,mts,cts}'],
+            languageOptions: { parser: tseslint.parser },
+            // Only the async-style rules run here, so a `// eslint-disable-next-line` for any other rule looks unused and
+            // ESLint's fixer would delete it. A codemod never touches a directive.
+            linterOptions: { reportUnusedDisableDirectives: 'off' },
+          },
+          ...asyncRuleConfigs,
+          // These two report and never fix, so the codemod has nothing to do with them. `prefer-promise-tail` rewrites
+          // a function and drops its `async`: `createTailConfig` runs it, after these fixers, when `--tail` asks for it.
+          {
+            files: ['**/*.{ts,tsx,mts,cts}'],
+            rules: {
+              [noUselessAsync.NAME]: 'off',
+              [preferPromiseAll.NAME]: 'off',
+              [preferPromiseTail.NAME]: 'off',
+            },
+          },
+        ];
       },
-      ...asyncRuleConfigs,
-      // These two report and never fix, so the codemod has nothing to do with them. `prefer-promise-tail` rewrites
-      // a function and drops its `async`: `createTailConfig` runs it, after these fixers, when `--tail` asks for it.
-      {
-        files: ['**/*.{ts,tsx,mts,cts}'],
-        rules: {
-          [NoUselessAsyncRule.NAME]: 'off',
-          [PreferPromiseAllRule.NAME]: 'off',
-          [PreferPromiseTailRule.NAME]: 'off',
-        },
-      },
-    ];
+    );
   }
 
   /**
@@ -124,23 +126,28 @@ export class AsyncStyle {
    * on the text the other fixers left, so a function that one of them made a tail (`return f(await g())`) is found,
    * and the sites it lists are the ones this stage rewrites.
    */
-  static async createTailConfig(): Promise<Linter.Config[]> {
-    const [{ default: tseslint }, { houseEslintPlugin }, { PreferPromiseTailRule }] =
-      await Promise.all([
-        import('typescript-eslint'),
-        import('../../linters/house/plugin.js'),
-        import('../../linters/house/prefer-promise-tail.rule.js'),
-      ]);
-
-    return [
-      {
-        files: ['**/*.{ts,tsx,mts,cts}'],
-        languageOptions: { parser: tseslint.parser },
-        linterOptions: { reportUnusedDisableDirectives: 'off' },
-        plugins: { '@venizia': houseEslintPlugin },
-        rules: { [PreferPromiseTailRule.NAME]: PreferPromiseTailRule.build({ isFixing: true }) },
+  static createTailConfig(): Promise<Linter.Config[]> {
+    return Promise.all([
+      import('typescript-eslint'),
+      import('../../linters/house/plugin.js'),
+      import('../../linters/house/prefer-promise-tail.rule.js'),
+    ]).then(
+      ([
+        { default: tseslint },
+        { houseEslintPlugin },
+        { PreferPromiseTailRule: preferPromiseTail },
+      ]) => {
+        return [
+          {
+            files: ['**/*.{ts,tsx,mts,cts}'],
+            languageOptions: { parser: tseslint.parser },
+            linterOptions: { reportUnusedDisableDirectives: 'off' },
+            plugins: { '@venizia': houseEslintPlugin },
+            rules: { [preferPromiseTail.NAME]: preferPromiseTail.build({ isFixing: true }) },
+          },
+        ];
       },
-    ];
+    );
   }
 
   /**
