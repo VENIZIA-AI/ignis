@@ -351,7 +351,8 @@ Source: `packages/kernel/src/decorators/injectable.ts`
 
 *const*
 
-Class decorator that registers the class as a controller artifact and stores its `path`, tags and transport (REST by default, or gRPC with a `service`).
+Class decorator that registers the class as a controller artifact and stores its tags, transport and, for REST and gRPC, its `path`.
+The transport is REST by default, gRPC with a `service`, or IPC with a `contract` (no `path`; a server ignores it).
 
 **Example**
 ```typescript
