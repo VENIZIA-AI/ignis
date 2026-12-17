@@ -46,7 +46,10 @@ export class MemberMoveTable {
       members: ['getSeconds'],
     },
     // `Retry.run` and `Retry.until` keep one private timeout: a caller of the removed `runWithTimeout` moves to `Execution.withTimeout`.
+    // Every name the class has had, so the list works before or after `class-renames` ran.
+    { className: 'RetryHelper', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'RetryUtility', modules: MODULES, members: ['runWithTimeout'] },
+    { className: 'Retry', modules: MODULES, members: ['runWithTimeout'] },
     {
       className: 'ModelUtility',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],

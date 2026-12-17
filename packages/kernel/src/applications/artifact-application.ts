@@ -19,6 +19,9 @@ import { Execution, PerformanceUtility, getError } from '@venizia/ignis-helpers/
 import { ArtifactIndexHelper } from './artifact-index';
 import type { TArtifactIndexInput } from './common/types/artifacts';
 
+/** The longest delay a timer takes: a larger one fires at once. The same limit `Execution.withTimeout` enforces. */
+const MAX_TIMER_MS = 2_147_483_647;
+
 interface IRegisterDynamicBindingsOptions<T extends IConfigurable = IConfigurable> {
   namespace: TBindingNamespace;
 
@@ -565,8 +568,8 @@ export abstract class ArtifactApplication extends Container {
 
         const closing = dataSource.close();
 
-        // No limit when `timeoutMs` is not positive; `Execution.withTimeout` refuses such a value.
-        await (timeoutMs > 0
+        // No limit when `timeoutMs` is not a positive finite number up to the longest timer: `Execution.withTimeout` refuses the rest, and `closing` must still be awaited.
+        await (Number.isFinite(timeoutMs) && timeoutMs > 0 && timeoutMs <= MAX_TIMER_MS
           ? Execution.withTimeout({
               call: () => {
                 return closing;

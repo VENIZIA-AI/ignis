@@ -154,6 +154,32 @@ describe('RestApplication.closeDataSources', () => {
     expect(result).toBeUndefined();
   });
 
+  test.each([Infinity, 2 ** 31, 0, -1])(
+    'a timeout of %p waits for close() without a limit and logs no failure',
+    async (dataSourceCloseTimeoutMs) => {
+      const application = buildApplication({ dataSourceCloseTimeoutMs });
+      const logger = new RecordingLogger();
+      application.logger = logger;
+      application.dataSource(OrdersDataSource);
+      await application.registerDataSources();
+
+      await application.stop();
+
+      expect(
+        logger.calls.filter((call) => {
+          return call.message.startsWith('Closed datasource');
+        }),
+      ).toHaveLength(1);
+      expect(
+        logger.calls.filter((call) => {
+          return (
+            call.message.startsWith('Failed to close') || call.message.startsWith('Close timed out')
+          );
+        }),
+      ).toEqual([]);
+    },
+  );
+
   test('a close() that never settles is given up on, and the next datasource still closes', async () => {
     const application = buildApplication({ dataSourceCloseTimeoutMs: 50 });
     const logger = new RecordingLogger();

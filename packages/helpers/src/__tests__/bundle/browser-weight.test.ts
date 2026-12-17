@@ -9,8 +9,8 @@ import { brotliCompressSync } from 'node:zlib';
  */
 // Relative to the package root: `import.meta` is unavailable in the CJS half of the dual build.
 const PROBE_ENTRY = join(process.cwd(), 'src/__tests__/bundle/probe.ts');
-const CEILING_BYTES = 16_500;
-const CEILING_BROTLI_BYTES = 5_400;
+const CEILING_BYTES = 16_000;
+const CEILING_BROTLI_BYTES = 5_300;
 
 const bundle = async () => {
   const built = await Bun.build({

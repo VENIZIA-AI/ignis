@@ -229,7 +229,7 @@ describe('devz codemod class-renames: SlugHelper keeps its name', () => {
   test('--reverse renames the classes beside it and leaves it', () => {
     expect(
       rewrite(`import { Retry, SlugHelper } from '@venizia/ignis-helpers';\n`, true).output,
-    ).toBe(`import { RetryHelper, SlugHelper } from '@venizia/ignis-helpers';\n`);
+    ).toBe(`import { RetryUtility, SlugHelper } from '@venizia/ignis-helpers';\n`);
   });
 });
 

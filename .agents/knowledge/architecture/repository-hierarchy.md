@@ -127,7 +127,7 @@ Runtime (`AbstractRepository.executeReadWithRetry`, the shared orchestration poi
 - No `retry` -> direct execution, zero overhead.
 - Inside a transaction -> skipped with a debug log; pools route transactions to the primary.
   Locked reads require a transaction, so they never retry either.
-- Otherwise -> helpers' `executeWithRetryUntil` (see [helpers](/packages/helpers.md)) with a
+- Otherwise -> helpers' `Retry.until` (see [helpers](/packages/helpers.md)) with a
   read-tuned default backoff (EXPONENTIAL, 50ms initial, 500ms cap, EQUAL jitter) and a per-verb
   default `until`: `findOne`/`findById` retry while `null`/`undefined`, `find` while empty.
 - `maxTotalMs` only gates NEW attempts - an in-flight read is never interrupted; non-positive means
