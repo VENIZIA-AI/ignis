@@ -87,7 +87,8 @@ export const oxlintConfigs: OxlintConfig = {
     'no-unsafe-negation': 'error',
     'no-unsafe-optional-chaining': 'error',
     'no-unused-labels': 'error',
-    'no-unused-private-class-members': 'error',
+    // Off while oxlint 1.98 reports used TypeScript `private` members (oxc #31360, #31547, #31538); tsc `noUnusedLocals` covers unused private members. Turn it on again when those issues close.
+    'no-unused-private-class-members': 'off',
     'no-useless-backreference': 'error',
     'no-useless-catch': 'error',
     'no-with': 'error',
