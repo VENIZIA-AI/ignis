@@ -303,7 +303,9 @@ export class ArtifactScanner extends BaseHelper {
         continue;
       }
 
-      for (const decorator of ts.getDecorators(statement) ?? []) {
+      const decorators = ts.getDecorators(statement) ?? [];
+
+      for (const decorator of decorators) {
         const expression = decorator.expression;
 
         if (ts.isCallExpression(expression) && ts.isIdentifier(expression.expression)) {
@@ -347,7 +349,9 @@ export class ArtifactScanner extends BaseHelper {
       }
     }
 
-    for (const local of this.collectClassDecoratorNames({ source })) {
+    const decoratorNames = this.collectClassDecoratorNames({ source });
+
+    for (const local of decoratorNames) {
       if (excluded.has(local)) {
         continue;
       }

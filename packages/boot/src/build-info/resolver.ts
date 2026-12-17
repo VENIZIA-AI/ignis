@@ -149,7 +149,9 @@ export class BuildInfoResolver extends BaseHelper {
 
     const frameworks: Record<string, string> = {};
 
-    for (const name of [...names].sort()) {
+    const sortedNames = [...names].sort();
+
+    for (const name of sortedNames) {
       const version = this.findInstalledVersion({ root, name });
 
       if (version === undefined) {
