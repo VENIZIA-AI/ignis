@@ -56,7 +56,9 @@ export class PerformanceUtility {
         log('[%s] START | %s ...', scope, description);
       }
 
-      Promise.resolve(task())
+      new Promise<R>((settle) => {
+        settle(task());
+      })
         .then(resolve)
         .catch(reject)
         .finally(() => {

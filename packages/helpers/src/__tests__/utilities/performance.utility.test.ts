@@ -177,4 +177,22 @@ describe('executeWithPerformanceMeasure', () => {
     const rejection = await captureRejection(execution);
     expect(rejection.message).toBe('sync-failed');
   });
+
+  test('a synchronously throwing task still logs DONE', async () => {
+    const { logger, lines } = buildLogger();
+
+    const execution = PerformanceUtility.executeWithMeasure({
+      logger,
+      scope: 'SyncBoomDone',
+      task: () => {
+        throw getError({ message: 'sync-failed' });
+      },
+    });
+
+    await captureRejection(execution);
+    await flushPendingLogs();
+
+    expect(lines).toHaveLength(2);
+    expect(lines[1].args[0]).toContain('DONE');
+  });
 });
