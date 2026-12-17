@@ -68,25 +68,31 @@ const NoteRows = () => {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {notes.map((note) => (
-            <TableRow key={String(note.id)}>
-              <TableCell className="font-medium">{note.title}</TableCell>
-              <TableCell className="text-muted-foreground max-w-md truncate">
-                {note.body ?? ''}
-              </TableCell>
-              <TableCell className="text-muted-foreground tabular-nums">{note.createdAt}</TableCell>
-              <TableCell>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={`Delete ${note.title}`}
-                  onClick={() => onDelete(note)}
-                >
-                  <Trash2 />
-                </Button>
-              </TableCell>
-            </TableRow>
-          ))}
+          {notes.map((note) => {
+            return (
+              <TableRow key={String(note.id)}>
+                <TableCell className="font-medium">{note.title}</TableCell>
+                <TableCell className="text-muted-foreground max-w-md truncate">
+                  {note.body ?? ''}
+                </TableCell>
+                <TableCell className="text-muted-foreground tabular-nums">
+                  {note.createdAt}
+                </TableCell>
+                <TableCell>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete ${note.title}`}
+                    onClick={() => {
+                      return onDelete(note);
+                    }}
+                  >
+                    <Trash2 />
+                  </Button>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
     </div>

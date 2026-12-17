@@ -35,33 +35,35 @@ export const noteTable = ignisExample.table(
     content: text('content'),
     isPrivate: boolean('is_private').notNull().default(true),
   },
-  (table) => [
-    index('IDX_note_owner_id').on(table.ownerId),
+  (table) => {
+    return [
+      index('IDX_note_owner_id').on(table.ownerId),
 
-    // `authUid` compiles to `(select auth.uid())`, which reads `request.jwt.claims` - the setting
-    // `SupabaseRls.withAuthContext` writes with `set_config(..., true)`. No auth context, no rows.
-    pgPolicy('note_select_own', {
-      for: 'select',
-      to: authenticatedRole,
-      using: sql`${authUid} = ${table.ownerId}`,
-    }),
-    pgPolicy('note_insert_own', {
-      for: 'insert',
-      to: authenticatedRole,
-      withCheck: sql`${authUid} = ${table.ownerId}`,
-    }),
-    pgPolicy('note_update_own', {
-      for: 'update',
-      to: authenticatedRole,
-      using: sql`${authUid} = ${table.ownerId}`,
-      withCheck: sql`${authUid} = ${table.ownerId}`,
-    }),
-    pgPolicy('note_delete_own', {
-      for: 'delete',
-      to: authenticatedRole,
-      using: sql`${authUid} = ${table.ownerId}`,
-    }),
-  ],
+      // `authUid` compiles to `(select auth.uid())`, which reads `request.jwt.claims` - the setting
+      // `SupabaseRls.withAuthContext` writes with `set_config(..., true)`. No auth context, no rows.
+      pgPolicy('note_select_own', {
+        for: 'select',
+        to: authenticatedRole,
+        using: sql`${authUid} = ${table.ownerId}`,
+      }),
+      pgPolicy('note_insert_own', {
+        for: 'insert',
+        to: authenticatedRole,
+        withCheck: sql`${authUid} = ${table.ownerId}`,
+      }),
+      pgPolicy('note_update_own', {
+        for: 'update',
+        to: authenticatedRole,
+        using: sql`${authUid} = ${table.ownerId}`,
+        withCheck: sql`${authUid} = ${table.ownerId}`,
+      }),
+      pgPolicy('note_delete_own', {
+        for: 'delete',
+        to: authenticatedRole,
+        using: sql`${authUid} = ${table.ownerId}`,
+      }),
+    ];
+  },
 );
 
 @model()

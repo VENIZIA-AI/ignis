@@ -28,14 +28,18 @@ export class GrpcNativeSettings {
 
   private static readNumber(opts: { key: string; fallback: number }) {
     return AppEnvs.get(opts.key, {
-      transform: (raw) => Parser.toNumber({ input: raw }),
+      transform: (raw) => {
+        return Parser.toNumber({ input: raw });
+      },
       defaultValue: opts.fallback,
     });
   }
 
   private static readTls(): TToggle<{ key: Buffer; cert: Buffer }> {
     const isUsed = AppEnvs.get(EnvKeys.APP_ENV_GRPC_TLS, {
-      transform: (raw) => Parser.toBoolean({ input: raw, name: EnvKeys.APP_ENV_GRPC_TLS }),
+      transform: (raw) => {
+        return Parser.toBoolean({ input: raw, name: EnvKeys.APP_ENV_GRPC_TLS });
+      },
     });
 
     if (!isUsed) {

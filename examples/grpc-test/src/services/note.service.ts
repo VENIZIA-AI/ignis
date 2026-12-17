@@ -45,7 +45,9 @@ export class NoteService extends BaseService {
   async create(opts: { drafts: INoteDraft[] }): Promise<TNote[]> {
     const ownerId = CurrentUser.requireId();
     const { data } = await this.noteRepository.createAll({
-      data: opts.drafts.map((draft) => ({ ...draft, ownerId })),
+      data: opts.drafts.map((draft) => {
+        return { ...draft, ownerId };
+      }),
     });
 
     for (const watcher of this.watchers) {
@@ -72,7 +74,11 @@ export class NoteService extends BaseService {
       const listed = await this.noteRepository.find({
         filter: { order: ['id ASC'], limit: MAX_LISTED },
       });
-      const sent = new Set(listed.map((note) => note.id));
+      const sent = new Set(
+        listed.map((note) => {
+          return note.id;
+        }),
+      );
       yield* listed;
 
       while (watcher) {

@@ -42,7 +42,9 @@ export class Application extends BaseApplication {
       name: 'websocket-redis',
       host: AppEnvs.get('APP_ENV_REDIS_HOST', { defaultValue: 'localhost' }),
       port: AppEnvs.get('APP_ENV_REDIS_PORT', {
-        transform: (raw) => Parser.toNumber({ input: raw }),
+        transform: (raw) => {
+          return Parser.toNumber({ input: raw });
+        },
         defaultValue: 16381,
       }),
       password: AppEnvs.get('APP_ENV_REDIS_PASSWORD', { defaultValue: '' }),

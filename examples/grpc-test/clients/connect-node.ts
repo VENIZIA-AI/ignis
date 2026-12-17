@@ -24,7 +24,13 @@ const apiUrl = `http://127.0.0.1:${apiPort}/api/grpc`;
 const nativeUrl = `${isTls ? 'https' : 'http'}://127.0.0.1:${grpcPort}`;
 
 const transport = (opts: { token?: string }): Transport => {
-  const interceptors = [BearerToken.interceptor({ read: () => opts.token })];
+  const interceptors = [
+    BearerToken.interceptor({
+      read: () => {
+        return opts.token;
+      },
+    }),
+  ];
 
   if (isNative) {
     return createGrpcTransport({
@@ -45,6 +51,8 @@ await NotesTour.run({
   transport,
   password: ClientSettings.readPassword(),
   isBidi: isNative,
-  log: (line) => process.stdout.write(`${line}\n`),
+  log: (line) => {
+    return process.stdout.write(`${line}\n`);
+  },
 });
 process.exit(0);

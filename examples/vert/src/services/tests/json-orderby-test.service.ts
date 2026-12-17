@@ -116,8 +116,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const ascPriorities = ascResult.map((r) => (r.jValue as any)?.priority);
+      const ascPriorities = ascResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.priority;
+      });
       this.logger.info('[CASE 2] ASC priorities: %j', ascPriorities);
 
       // Priorities should be: 1, 2, 3, 4, 5
@@ -142,8 +144,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const descPriorities = descResult.map((r) => (r.jValue as any)?.priority);
+      const descPriorities = descResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.priority;
+      });
       this.logger.info('[CASE 2] DESC priorities: %j', descPriorities);
 
       // Priorities should be: 5, 4, 3, 2, 1
@@ -182,8 +186,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const ascScores = ascResult.map((r) => (r.jValue as any)?.metadata?.score);
+      const ascScores = ascResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.metadata?.score;
+      });
       this.logger.info('[CASE 3] ASC scores: %j', ascScores);
 
       // Scores should be: 45, 70, 85, 95, 100
@@ -208,8 +214,10 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const descScores = descResult.map((r) => (r.jValue as any)?.metadata?.score);
+      const descScores = descResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.metadata?.score;
+      });
       this.logger.info('[CASE 3] DESC scores: %j', descScores);
 
       const isDescCorrect =
@@ -247,13 +255,17 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const ascTags = ascResult.map((r) => (r.jValue as any)?.tags?.[0]);
+      const ascTags = ascResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.tags?.[0];
+      });
       this.logger.info('[CASE 4] ASC tags[0]: %j', ascTags);
 
       // Check alphabetical order
       const sortedTags = [...ascTags].sort();
-      const isAscCorrect = ascTags.every((tag: string, i: number) => tag === sortedTags[i]);
+      const isAscCorrect = ascTags.every((tag: string, i: number) => {
+        return tag === sortedTags[i];
+      });
 
       if (isAscCorrect) {
         this.logger.info('[CASE 4] PASSED | Array index ASC order correct');
@@ -269,12 +281,16 @@ export class JsonOrderByTestService extends BaseTestService {
         },
       });
 
-      // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
-      const descTags = descResult.map((r) => (r.jValue as any)?.tags?.[0]);
+      const descTags = descResult.map((r) => {
+        // eslint-disable-next-line @typescript-eslint/consistent-type-assertions -- `jValue` is a JSON column whose keys the model does not describe
+        return (r.jValue as any)?.tags?.[0];
+      });
       this.logger.info('[CASE 4] DESC tags[0]: %j', descTags);
 
       const sortedTagsDesc = [...descTags].sort().reverse();
-      const isDescCorrect = descTags.every((tag: string, i: number) => tag === sortedTagsDesc[i]);
+      const isDescCorrect = descTags.every((tag: string, i: number) => {
+        return tag === sortedTagsDesc[i];
+      });
 
       if (isDescCorrect) {
         this.logger.info('[CASE 4] PASSED | Array index DESC order correct');

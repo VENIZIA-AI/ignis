@@ -50,12 +50,14 @@ export class CreateCases extends BaseTestCases {
 
     try {
       const result = await repo.createAll({
-        data: codes.map((code, idx) => ({
-          code,
-          group: 'REPO_BATCH_TEST',
-          dataType: DataTypes.NUMBER,
-          nValue: (idx + 1) * 100,
-        })),
+        data: codes.map((code, idx) => {
+          return {
+            code,
+            group: 'REPO_BATCH_TEST',
+            dataType: DataTypes.NUMBER,
+            nValue: (idx + 1) * 100,
+          };
+        }),
       });
 
       if (result.count === 3 && result.data?.length === 3) {
@@ -163,19 +165,21 @@ export class CreateCases extends BaseTestCases {
 
     try {
       // Test 1: Launch multiple creates concurrently with unique codes
-      const promises = Array.from({ length: concurrentCount }, (_, i) =>
-        repo.create({
+      const promises = Array.from({ length: concurrentCount }, (_, i) => {
+        return repo.create({
           data: {
             code: `${group}_${i}_${UuidHelper.getInstance().v4()}`,
             group,
             dataType: DataTypes.NUMBER,
             nValue: i * 100,
           },
-        }),
-      );
+        });
+      });
 
       const results = await Promise.all(promises);
-      const successCount = results.filter((r) => r.count === 1).length;
+      const successCount = results.filter((r) => {
+        return r.count === 1;
+      }).length;
 
       if (successCount === concurrentCount) {
         this.context.logger.info(
@@ -210,8 +214,8 @@ export class CreateCases extends BaseTestCases {
 
       // Test 2: Race condition with duplicate codes (tests unique constraint handling)
       const duplicateCode = `RACE_DUP_${UuidHelper.getInstance().v4()}`;
-      const racePromises = Array.from({ length: 5 }, () =>
-        repo
+      const racePromises = Array.from({ length: 5 }, () => {
+        return repo
           .create({
             data: {
               code: duplicateCode,
@@ -220,12 +224,18 @@ export class CreateCases extends BaseTestCases {
               nValue: 100,
             },
           })
-          .catch((err) => ({ error: err, count: 0 })),
-      );
+          .catch((err) => {
+            return { error: err, count: 0 };
+          });
+      });
 
       const raceResults = await Promise.all(racePromises);
-      const raceSuccessCount = raceResults.filter((r) => !('error' in r) && r.count === 1).length;
-      const raceErrorCount = raceResults.filter((r) => 'error' in r).length;
+      const raceSuccessCount = raceResults.filter((r) => {
+        return !('error' in r) && r.count === 1;
+      }).length;
+      const raceErrorCount = raceResults.filter((r) => {
+        return 'error' in r;
+      }).length;
 
       // Only 1 should succeed (first to acquire the code), others should fail
       if (raceSuccessCount === 1 && raceErrorCount === 4) {

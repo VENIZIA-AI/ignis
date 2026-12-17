@@ -44,11 +44,13 @@ const MessageResponse = z.object({ sent: z.boolean(), room: z.string() });
 const WireMessageSchema = z.object({ event: z.string(), data: z.unknown().optional() });
 const ChatMessageDataSchema = z.object({ message: z.string() });
 
-const parseMessage = (raw: unknown) => WireMessageSchema.parse(JSON.parse(String(raw)));
+const parseMessage = (raw: unknown) => {
+  return WireMessageSchema.parse(JSON.parse(String(raw)));
+};
 
 /** Connects and authenticates; resolves the socket once the server confirms it with `connected`. */
-const connectAuthenticated = (opts: { wsUrl: string; token: string }) =>
-  new Promise<WebSocket>((resolve, reject) => {
+const connectAuthenticated = (opts: { wsUrl: string; token: string }) => {
+  return new Promise<WebSocket>((resolve, reject) => {
     const socket = new WebSocket(opts.wsUrl);
 
     socket.addEventListener('open', () => {
@@ -61,12 +63,15 @@ const connectAuthenticated = (opts: { wsUrl: string; token: string }) =>
         resolve(socket);
       }
     });
-    socket.addEventListener('error', () => reject(new Error('WebSocket connection error')));
+    socket.addEventListener('error', () => {
+      return reject(new Error('WebSocket connection error'));
+    });
   });
+};
 
 /** Connects with no valid token and resolves with the close code the server sent. */
-const connectRejected = (opts: { wsUrl: string }) =>
-  new Promise<number>((resolve, reject) => {
+const connectRejected = (opts: { wsUrl: string }) => {
+  return new Promise<number>((resolve, reject) => {
     const socket = new WebSocket(opts.wsUrl);
 
     socket.addEventListener('open', () => {
@@ -79,9 +84,14 @@ const connectRejected = (opts: { wsUrl: string }) =>
         reject(new Error('expected authentication to fail'));
       }
     });
-    socket.addEventListener('close', (event) => resolve(event.code));
-    socket.addEventListener('error', () => reject(new Error('WebSocket connection error')));
+    socket.addEventListener('close', (event) => {
+      return resolve(event.code);
+    });
+    socket.addEventListener('error', () => {
+      return reject(new Error('WebSocket connection error'));
+    });
   });
+};
 
 describe('websocket-test', () => {
   let application: Application;

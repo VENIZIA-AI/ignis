@@ -63,8 +63,9 @@ export class NoteService extends BaseService {
   find(opts: { claims: Record<string, unknown> }): Promise<Array<TNote>> {
     return this.runAsUser({
       claims: opts.claims,
-      handler: (transaction) =>
-        this.noteRepository.find<TNote>({ filter: {}, options: { transaction } }),
+      handler: (transaction) => {
+        return this.noteRepository.find<TNote>({ filter: {}, options: { transaction } });
+      },
     });
   }
 

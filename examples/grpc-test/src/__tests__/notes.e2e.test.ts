@@ -47,7 +47,15 @@ let apiUrl = '';
 let nativeAddress = '';
 
 const transportOf = (opts: { kind: TTransportKind; token?: string }): Transport => {
-  const interceptors = opts.token ? [BearerToken.interceptor({ read: () => opts.token })] : [];
+  const interceptors = opts.token
+    ? [
+        BearerToken.interceptor({
+          read: () => {
+            return opts.token;
+          },
+        }),
+      ]
+    : [];
 
   switch (opts.kind) {
     case TransportKinds.CONNECT: {
@@ -160,24 +168,37 @@ for (const kind of TransportKinds.ALL) {
       expect(answer.token.split('.')).toHaveLength(3);
       await expectCode({
         code: Code.Unauthenticated,
-        call: () => client.signIn({ username: 'alice', password: 'no' }),
+        call: () => {
+          return client.signIn({ username: 'alice', password: 'no' });
+        },
       });
       await expectCode({
         code: Code.Unauthenticated,
-        call: () => client.signIn({ username: 'nobody', password: PASSWORD }),
+        call: () => {
+          return client.signIn({ username: 'nobody', password: PASSWORD });
+        },
       });
     });
 
     test('every other RPC refuses a call without a token, or with a forged one', async () => {
       for (const client of [clientOf({ kind }), clientOf({ kind, token: 'a.b.c' })]) {
-        await expectCode({ code: Code.Unauthenticated, call: () => client.getNote({ id: 'x' }) });
         await expectCode({
           code: Code.Unauthenticated,
-          call: () => collect(client.watchNotes({})),
+          call: () => {
+            return client.getNote({ id: 'x' });
+          },
         });
         await expectCode({
           code: Code.Unauthenticated,
-          call: () => client.importNotes(messages({ title: 't' })),
+          call: () => {
+            return collect(client.watchNotes({}));
+          },
+        });
+        await expectCode({
+          code: Code.Unauthenticated,
+          call: () => {
+            return client.importNotes(messages({ title: 't' }));
+          },
         });
       }
     });
@@ -187,7 +208,9 @@ for (const kind of TransportKinds.ALL) {
 
       await expectCode({
         code: Code.PermissionDenied,
-        call: () => bob.importNotes(messages({ title: 't' })),
+        call: () => {
+          return bob.importNotes(messages({ title: 't' }));
+        },
       });
     });
 
@@ -222,13 +245,22 @@ for (const kind of TransportKinds.ALL) {
 
       await expectCode({
         code: Code.InvalidArgument,
-        call: () => alice.importNotes(messages({ title: 'kept?' }, { title: '' })),
+        call: () => {
+          return alice.importNotes(messages({ title: 'kept?' }, { title: '' }));
+        },
       });
       await expectCode({
         code: Code.InvalidArgument,
-        call: () => alice.importNotes(messages<{ title: string }>()),
+        call: () => {
+          return alice.importNotes(messages<{ title: string }>());
+        },
       });
-      await expectCode({ code: Code.InvalidArgument, call: () => alice.getNote({ id: '' }) });
+      await expectCode({
+        code: Code.InvalidArgument,
+        call: () => {
+          return alice.getNote({ id: '' });
+        },
+      });
 
       const after = await collect(alice.watchNotes({}));
       expect(after).toHaveLength(before.length);
@@ -239,10 +271,19 @@ for (const kind of TransportKinds.ALL) {
       const bob = await signIn({ kind, username: 'bob' });
       const { ids } = await alice.importNotes(messages({ title: 'private' }));
 
-      await expectCode({ code: Code.NotFound, call: () => bob.getNote({ id: ids[0] }) });
+      await expectCode({
+        code: Code.NotFound,
+        call: () => {
+          return bob.getNote({ id: ids[0] });
+        },
+      });
 
       const seen = await collect(bob.watchNotes({}));
-      expect(seen.map((answer) => answer.note?.title)).toEqual([SEEDED_TITLE]);
+      expect(
+        seen.map((answer) => {
+          return answer.note?.title;
+        }),
+      ).toEqual([SEEDED_TITLE]);
     });
 
     test('server stream answers the notes and a trailer', async () => {
@@ -280,13 +321,17 @@ for (const kind of TransportKinds.ALL) {
         }
       });
 
-      await until(() => noteService.countWatchers() === 1);
+      await until(() => {
+        return noteService.countWatchers() === 1;
+      });
       await alice.importNotes(messages({ title }));
 
       const outcome = await code;
       expect(outcome).toBe(Code.Canceled);
       expect(seen).toContain(title);
-      await until(() => noteService.countWatchers() === 0);
+      await until(() => {
+        return noteService.countWatchers() === 0;
+      });
     });
 
     test('a deadline ends a followed stream, and releases it on the server', async () => {
@@ -294,9 +339,13 @@ for (const kind of TransportKinds.ALL) {
 
       await expectCode({
         code: Code.DeadlineExceeded,
-        call: () => collect(alice.watchNotes({ follow: true }, { timeoutMs: 500 })),
+        call: () => {
+          return collect(alice.watchNotes({ follow: true }, { timeoutMs: 500 }));
+        },
       });
-      await until(() => noteService.countWatchers() === 0);
+      await until(() => {
+        return noteService.countWatchers() === 0;
+      });
     });
   });
 }
@@ -315,7 +364,11 @@ describe('bidirectional stream', () => {
       ),
     );
 
-    expect(answers.map((answer) => [answer.clientRef, answer.result.case])).toEqual([
+    expect(
+      answers.map((answer) => {
+        return [answer.clientRef, answer.result.case];
+      }),
+    ).toEqual([
       ['a', 'saved'],
       ['b', 'rejected'],
       ['c', 'saved'],
@@ -325,13 +378,23 @@ describe('bidirectional stream', () => {
   test('the native port refuses it without a token, and from a viewer', async () => {
     const anonymous = clientOf({ kind: TransportKinds.NATIVE });
     const bob = await signIn({ kind: TransportKinds.NATIVE, username: 'bob' });
-    const send = () => messages({ clientRef: 'a', title: 't' });
+
+    const send = () => {
+      return messages({ clientRef: 'a', title: 't' });
+    };
 
     await expectCode({
       code: Code.Unauthenticated,
-      call: () => collect(anonymous.syncNotes(send())),
+      call: () => {
+        return collect(anonymous.syncNotes(send()));
+      },
     });
-    await expectCode({ code: Code.PermissionDenied, call: () => collect(bob.syncNotes(send())) });
+    await expectCode({
+      code: Code.PermissionDenied,
+      call: () => {
+        return collect(bob.syncNotes(send()));
+      },
+    });
   });
 
   test('a cancel and a deadline end it', async () => {
@@ -344,7 +407,9 @@ describe('bidirectional stream', () => {
 
     await expectCode({
       code: Code.DeadlineExceeded,
-      call: () => collect(alice.syncNotes(quiet(), { timeoutMs: 300 })),
+      call: () => {
+        return collect(alice.syncNotes(quiet(), { timeoutMs: 300 }));
+      },
     });
 
     const cancel = new AbortController();
@@ -375,10 +440,14 @@ describe('the example clients', () => {
       const lines: string[] = [];
 
       await NotesTour.run({
-        transport: (opts) => transportOf({ kind, ...opts }),
+        transport: (opts) => {
+          return transportOf({ kind, ...opts });
+        },
         password: PASSWORD,
         isBidi: kind === TransportKinds.NATIVE,
-        log: (line) => lines.push(line),
+        log: (line) => {
+          return lines.push(line);
+        },
       });
 
       expect(lines.at(-1)).toBe('tour done');
@@ -390,7 +459,11 @@ describe('the example clients', () => {
     await web.signIn({ username: 'bob', password: PASSWORD });
 
     const notes = await collect(web.watchNotes({ follow: false }));
-    expect(notes.map((note) => note.title)).toEqual([SEEDED_TITLE]);
+    expect(
+      notes.map((note) => {
+        return note.title;
+      }),
+    ).toEqual([SEEDED_TITLE]);
 
     const note = await web.getNote({ id: notes[0].id });
     expect(note.title).toBe(SEEDED_TITLE);
@@ -408,10 +481,18 @@ describe('the example clients', () => {
       expect(note.note?.title).toBe('from grpc-js');
 
       const watched = await client.watchNotes({ follow: false });
-      expect(watched.map((answer) => answer.note?.id)).toContain(imported.ids[0]);
+      expect(
+        watched.map((answer) => {
+          return answer.note?.id;
+        }),
+      ).toContain(imported.ids[0]);
 
       const synced = await client.syncNotes({ notes: [{ clientRef: 'a', title: 'synced' }] });
-      expect(synced.map((answer) => answer.result.case)).toEqual(['saved']);
+      expect(
+        synced.map((answer) => {
+          return answer.result.case;
+        }),
+      ).toEqual(['saved']);
     } finally {
       client.close();
     }
@@ -446,14 +527,24 @@ describe('shutdown', () => {
 
     for (const kind of TransportKinds.ALL) {
       const alice = await signIn({ kind, username: 'alice' });
-      codes.push(codeOf(() => collect(alice.watchNotes({ follow: true }))));
+      codes.push(
+        codeOf(() => {
+          return collect(alice.watchNotes({ follow: true }));
+        }),
+      );
     }
 
-    await until(() => noteService.countWatchers() === codes.length);
+    await until(() => {
+      return noteService.countWatchers() === codes.length;
+    });
     await application.stop();
 
     const outcomes = await Promise.all(codes);
-    expect(outcomes).toEqual(codes.map(() => Code.Unavailable));
+    expect(outcomes).toEqual(
+      codes.map(() => {
+        return Code.Unavailable;
+      }),
+    );
     expect(noteService.countWatchers()).toBe(0);
   });
 });

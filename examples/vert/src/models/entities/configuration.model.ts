@@ -25,15 +25,17 @@ export const configurationTable = pgTable(
     description: text('description'),
     group: text('group').notNull(),
   },
-  (table) => [
-    unique('UQ_Configuration_code').on(table.code),
-    index('IDX_Configuration_group').on(table.group),
-    foreignKey({
-      columns: [table.createdBy],
-      foreignColumns: [userTable.id],
-      name: 'FK_Configuration_createdBy_User_id',
-    }),
-  ],
+  (table) => {
+    return [
+      unique('UQ_Configuration_code').on(table.code),
+      index('IDX_Configuration_group').on(table.group),
+      foreignKey({
+        columns: [table.createdBy],
+        foreignColumns: [userTable.id],
+        name: 'FK_Configuration_createdBy_User_id',
+      }),
+    ];
+  },
 );
 
 /**
@@ -43,13 +45,15 @@ export const configurationTable = pgTable(
 @model()
 export class Configuration extends ModelFactory.defineEntity({
   table: configurationTable,
-  relations: () => ({
-    creator: one(userTable),
-    modifier: one(userTable, {
-      fields: [configurationTable.modifiedBy],
-      references: [userTable.id],
-    }),
-  }),
+  relations: () => {
+    return {
+      creator: one(userTable),
+      modifier: one(userTable, {
+        fields: [configurationTable.modifiedBy],
+        references: [userTable.id],
+      }),
+    };
+  },
 }) {}
 
 export type TConfiguration = TEntityObject<typeof Configuration>;

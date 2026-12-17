@@ -32,7 +32,9 @@ export class NotesTour {
       {
         timeoutMs: 5_000,
         headers: { 'x-client-name': 'tour' },
-        onHeader: (headers) => log(`request id: ${headers.get('x-request-id')}`),
+        onHeader: (headers) => {
+          return log(`request id: ${headers.get('x-request-id')}`);
+        },
       },
     );
     log(`read: ${note?.title}`);
@@ -42,7 +44,11 @@ export class NotesTour {
 
     for await (const answer of client.watchNotes(
       {},
-      { onTrailer: (trailers) => log(`trailer x-notes-sent: ${trailers.get('x-notes-sent')}`) },
+      {
+        onTrailer: (trailers) => {
+          return log(`trailer x-notes-sent: ${trailers.get('x-notes-sent')}`);
+        },
+      },
     )) {
       listed += answer.note ? 1 : 0;
     }
@@ -74,7 +80,9 @@ export class NotesTour {
     // 6. A coded error.
     await NotesTour.expectCode({
       code: Code.InvalidArgument,
-      call: () => client.getNote({ id: 'not-an-id' }),
+      call: () => {
+        return client.getNote({ id: 'not-an-id' });
+      },
     });
     log('an invalid id is invalid_argument');
 

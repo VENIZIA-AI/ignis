@@ -195,7 +195,11 @@ export class CreatedByCases extends UserAuditCases {
       let allCorrect = true;
 
       for (const record of records) {
-        if (!expectedUsers.some((user) => user === record.createdBy)) {
+        if (
+          !expectedUsers.some((user) => {
+            return user === record.createdBy;
+          })
+        ) {
           allCorrect = false;
           this.context.logger.error(
             '[CASE 3] FAILED | Unexpected createdBy | code: %s | createdBy: %s',

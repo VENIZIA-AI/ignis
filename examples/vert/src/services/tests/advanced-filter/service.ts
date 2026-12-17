@@ -151,7 +151,13 @@ export class AdvancedFilterQueryTestService extends BaseTestService {
       filter: { where: { code: { like: 'P_ADV_%' } } },
     });
     await this.saleChannelProductRepository.deleteBy({
-      where: { productId: { inq: products.map((product) => product.id) } },
+      where: {
+        productId: {
+          inq: products.map((product) => {
+            return product.id;
+          }),
+        },
+      },
     });
     await this.saleChannelRepository.deleteBy({ where: { name: 'AdvChannel' } });
     await this.productRepository.deleteBy({ where: { code: { like: 'P_ADV_%' } } });

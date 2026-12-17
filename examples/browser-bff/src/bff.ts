@@ -12,7 +12,9 @@ import { SharedBffTransport } from '@venizia/ignis-worker';
  * missing file at runtime. A variable defeats the analysis silently.
  */
 export const bff = new SharedBffTransport({
-  createWorker: () => new Worker(new URL('./worker/index.ts', import.meta.url), { type: 'module' }),
+  createWorker: () => {
+    return new Worker(new URL('./worker/index.ts', import.meta.url), { type: 'module' });
+  },
   channelName: 'browser-bff',
 });
 

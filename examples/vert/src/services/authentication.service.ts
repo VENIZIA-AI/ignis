@@ -131,7 +131,9 @@ export class AuthenticationService
 
     return {
       userId: user.id,
-      roles: roles.map((role) => role.identifier),
+      roles: roles.map((role) => {
+        return role.identifier;
+      }),
       token: { value: token, type: 'Bearer' },
     };
   }
@@ -141,9 +143,9 @@ export class AuthenticationService
     opts: ChangePasswordRequestType,
   ): Promise<ChangePasswordResponseType> {
     const currentUser = context.get(Authentication.CURRENT_USER);
-    const isAlwaysAllowed = currentUser?.roles?.some(
-      (role) => (typeof role === 'string' ? role : role.identifier) === ALWAYS_ALLOWED_ROLE,
-    );
+    const isAlwaysAllowed = currentUser?.roles?.some((role) => {
+      return (typeof role === 'string' ? role : role.identifier) === ALWAYS_ALLOWED_ROLE;
+    });
 
     if (!isAlwaysAllowed && currentUser?.userId !== opts.userId) {
       throw getError({

@@ -49,12 +49,13 @@ describe('typesense-search', () => {
   const typescriptId = UuidV4Generator.generate();
   const draftId = UuidV4Generator.generate();
 
-  const post = (opts: { path: string; body: object }) =>
-    fetch(`${baseUrl}${opts.path}`, {
+  const post = (opts: { path: string; body: object }) => {
+    return fetch(`${baseUrl}${opts.path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(opts.body),
     });
+  };
 
   // Typesense indexes a write before returning, but polling briefly keeps the assertion from ever
   // being coupled to that timing guarantee.
@@ -149,10 +150,18 @@ describe('typesense-search', () => {
     async () => {
       const result = await searchUntil({
         body: { mode: 'keyword', query: 'TypeScript', queryBy: ['title', 'content'] },
-        predicate: (rs) => rs.hits.some((hit) => hit.document.id === typescriptId),
+        predicate: (rs) => {
+          return rs.hits.some((hit) => {
+            return hit.document.id === typescriptId;
+          });
+        },
       });
 
-      expect(result.hits.map((hit) => hit.document.id)).not.toContain(draftId);
+      expect(
+        result.hits.map((hit) => {
+          return hit.document.id;
+        }),
+      ).not.toContain(draftId);
     },
   );
 
@@ -166,10 +175,18 @@ describe('typesense-search', () => {
           queryBy: ['title'],
           filter: { where: { category: 'company' } },
         },
-        predicate: (rs) => rs.hits.some((hit) => hit.document.id === draftId),
+        predicate: (rs) => {
+          return rs.hits.some((hit) => {
+            return hit.document.id === draftId;
+          });
+        },
       });
 
-      expect(result.hits.map((hit) => hit.document.id)).not.toContain(typescriptId);
+      expect(
+        result.hits.map((hit) => {
+          return hit.document.id;
+        }),
+      ).not.toContain(typescriptId);
     },
   );
 
