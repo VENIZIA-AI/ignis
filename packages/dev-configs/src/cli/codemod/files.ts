@@ -114,7 +114,9 @@ export class CodemodFiles {
         return undefined;
       }
 
-      for (const path of output.split('\0')) {
+      const outputPaths = output.split('\0');
+
+      for (const path of outputPaths) {
         if (path !== '') {
           paths.add(join(cwd, path));
         }
@@ -129,7 +131,9 @@ export class CodemodFiles {
     const { target, pattern } = opts;
     const files: string[] = [];
 
-    for (const entry of readdirSync(target, { withFileTypes: true })) {
+    const directoryEntries = readdirSync(target, { withFileTypes: true });
+
+    for (const entry of directoryEntries) {
       if (entry.isDirectory()) {
         if (!SKIPPED_DIRECTORIES.has(entry.name) && !entry.name.startsWith('.')) {
           files.push(...CodemodFiles.fromWalk({ target: join(target, entry.name), pattern }));

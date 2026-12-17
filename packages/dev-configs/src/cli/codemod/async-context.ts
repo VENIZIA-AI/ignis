@@ -135,9 +135,11 @@ export class AsyncContextRemoval {
 
     let output = source;
 
-    for (const removal of removals.sort((a, b) => {
+    const sortedRemovals = removals.sort((a, b) => {
       return b.start - a.start;
-    })) {
+    });
+
+    for (const removal of sortedRemovals) {
       output = output.slice(0, removal.start) + output.slice(removal.end);
     }
 

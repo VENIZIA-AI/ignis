@@ -172,9 +172,11 @@ export class NamespaceFunctionsReverse {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 
@@ -212,26 +214,36 @@ export class NamespaceFunctionsReverse {
           continue;
         }
 
-        const className = (element.propertyName ?? element.name).text;
-
-        for (const mapping of mappings) {
-          if (
-            mapping.className !== className ||
-            !(mapping.newModules ?? mapping.modules).includes(module)
-          ) {
-            continue;
-          }
-
-          const key = `${element.name.text}.${mapping.method}`;
-
-          if (!bindings.has(key)) {
-            bindings.set(key, { mapping, local: element.name.text });
-          }
-        }
+        NamespaceFunctionsReverse.bindElement({ element, module, mappings, bindings });
       }
     }
 
     return bindings;
+  }
+
+  private static bindElement(opts: {
+    element: ts.ImportSpecifier;
+    module: string;
+    mappings: ReadonlyArray<INamespaceMapping>;
+    bindings: Map<string, IBinding>;
+  }): void {
+    const { element, module, mappings, bindings } = opts;
+    const className = (element.propertyName ?? element.name).text;
+
+    for (const mapping of mappings) {
+      if (
+        mapping.className !== className ||
+        !(mapping.newModules ?? mapping.modules).includes(module)
+      ) {
+        continue;
+      }
+
+      const key = `${element.name.text}.${mapping.method}`;
+
+      if (!bindings.has(key)) {
+        bindings.set(key, { mapping, local: element.name.text });
+      }
+    }
   }
 
   /** The text of the old call, or `undefined` (reported) when the argument is not what the entry wrote. */
@@ -458,12 +470,18 @@ export class NamespaceFunctionsReverse {
           return candidate.className === className;
         });
 
-        if (moved.length > 0 && !element.isTypeOnly && (counts.get(element.name.text) ?? 0) === 1) {
-          removals.set(statement, (removals.get(statement) ?? new Set()).add(element));
+        if (
+          moved.length === 0 ||
+          element.isTypeOnly ||
+          (counts.get(element.name.text) ?? 0) !== 1
+        ) {
+          continue;
+        }
 
-          for (const mapping of moved) {
-            home.set(mapping.oldName, statement);
-          }
+        removals.set(statement, (removals.get(statement) ?? new Set()).add(element));
+
+        for (const mapping of moved) {
+          home.set(mapping.oldName, statement);
         }
       }
     }
@@ -510,7 +528,9 @@ export class NamespaceFunctionsReverse {
       orphans.push(`import { ${mapping.oldName} } from '${mapping.modules[0]}';`);
     }
 
-    for (const declaration of new Set([...additions.keys(), ...removals.keys()])) {
+    const changedDeclarations = new Set([...additions.keys(), ...removals.keys()]);
+
+    for (const declaration of changedDeclarations) {
       edits.push(
         ...NamespaceFunctions.planImport({
           typescript: t,
@@ -538,9 +558,11 @@ export class NamespaceFunctionsReverse {
 
     let output = source;
 
-    for (const edit of edits.sort((a, b) => {
+    const sortedEdits = edits.sort((a, b) => {
       return b.start - a.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

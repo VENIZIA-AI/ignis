@@ -171,10 +171,12 @@ export class CheckCommand {
 
     const top = parsed.values.top?.[0] === undefined ? undefined : Number(parsed.values.top[0]);
 
-    for (const line of TestWeightCheck.formatReport({
+    const reportLines = TestWeightCheck.formatReport({
       report: TestWeightCheck.analyseJunit({ reports }),
       top,
-    })) {
+    });
+
+    for (const line of reportLines) {
       CliOutput.log(line);
     }
 
@@ -238,7 +240,9 @@ export class CheckCommand {
 
     const results = TestMutateCheck.replayLedger({ root: opts.root, ledger });
 
-    for (const line of TestMutateCheck.formatLedgerResults({ results })) {
+    const resultLines = TestMutateCheck.formatLedgerResults({ results });
+
+    for (const line of resultLines) {
       CliOutput.log(line);
     }
 

@@ -69,7 +69,9 @@ class Project {
       all[join(folder, 'tsconfig.json')] = config;
     }
 
-    for (const [path, lines] of Object.entries(all)) {
+    const fileEntries = Object.entries(all);
+
+    for (const [path, lines] of fileEntries) {
       mkdirSync(dirname(join(root, path)), { recursive: true });
       writeFileSync(join(root, path), lines.join('\n'));
     }
@@ -542,7 +544,7 @@ describe('devz codemod typed-route-context: an error away from the config that c
     expect(project.errors()).toEqual([]);
   });
 
-  for (const [shape, group, read] of [
+  const shapes = [
     ['a shorthand group', `{ ${NAMES.join(', ')} }`, 'ALL.c4.authenticate'],
     [
       'a group under other keys',
@@ -551,7 +553,9 @@ describe('devz codemod typed-route-context: an error away from the config that c
       }).join(', ')} }`,
       'ALL.K_c4.authenticate',
     ],
-  ]) {
+  ];
+
+  for (const [shape, group, read] of shapes) {
     test(`a member read through ${shape}: only that config is left`, async () => {
       using project = Project.create({
         files: {

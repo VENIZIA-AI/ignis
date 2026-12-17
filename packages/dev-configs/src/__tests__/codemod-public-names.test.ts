@@ -1036,7 +1036,9 @@ describe('devz codemod public-names: members that moved to Parser', () => {
 
     const local = specifier.split(' ').at(-1);
 
-    for (const output of [envGet(rewrite(source).output), rewrite(envGet(source)).output]) {
+    const outputs = [envGet(rewrite(source).output), rewrite(envGet(source)).output];
+
+    for (const output of outputs) {
       expect(output.match(/\bParser\b.* from /g)).toHaveLength(1);
       expect(output).toContain(specifier);
       expect(output).toContain(`=> ${local}.toNumber({ input: raw, orElse: ({ result }) =>`);
