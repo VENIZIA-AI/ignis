@@ -67,7 +67,7 @@ interface IProcessResult {
   output: string;
 }
 
-const run = async ({
+const run = ({
   command,
   stdin,
 }: {
@@ -81,13 +81,13 @@ const run = async ({
     stderr: 'pipe',
   });
 
-  const [stdout, stderr, exitCode] = await Promise.all([
+  return Promise.all([
     new Response(child.stdout).text(),
     new Response(child.stderr).text(),
     child.exited,
-  ]);
-
-  return { exitCode, output: `${stdout}${stderr}` };
+  ]).then(([stdout, stderr, exitCode]) => {
+    return { exitCode, output: `${stdout}${stderr}` };
+  });
 };
 
 /**
@@ -147,13 +147,13 @@ const purityFindingsFrom = ({ output }: { output: string }): string[] => {
     });
 };
 
-const lintAs = async ({ path, source }: { path: string; source: string }): Promise<string[]> => {
-  const { output } = await run({
+const lintAs = ({ path, source }: { path: string; source: string }): Promise<string[]> => {
+  return run({
     command: [ESLINT, '-c', ESLINT_CONFIG, '--stdin', '--stdin-filename', path, '--format', 'json'],
     stdin: source,
+  }).then(({ output }) => {
+    return purityFindingsFrom({ output });
   });
-
-  return purityFindingsFrom({ output });
 };
 
 /** For the `.tsx` case only, which ESLint's project service will not accept over `--stdin`. */

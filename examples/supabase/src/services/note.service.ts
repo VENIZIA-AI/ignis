@@ -79,13 +79,15 @@ export class NoteService extends BaseService {
   }): Promise<TNote> {
     return this.runAsUser({
       claims: opts.claims,
-      handler: async (transaction) => {
-        const rs = await this.noteRepository.create<TNote>({
-          data: opts.data,
-          options: { transaction },
-        });
-
-        return rs.data;
+      handler: (transaction) => {
+        return this.noteRepository
+          .create<TNote>({
+            data: opts.data,
+            options: { transaction },
+          })
+          .then((rs) => {
+            return rs.data;
+          });
       },
     });
   }
@@ -96,13 +98,15 @@ export class NoteService extends BaseService {
   }> {
     return this.runAsUser({
       claims: opts.claims,
-      handler: async (transaction) => {
-        const rs = await this.noteRepository.deleteById<TNote>({
-          id: opts.id,
-          options: { transaction },
-        });
-
-        return { count: rs.count };
+      handler: (transaction) => {
+        return this.noteRepository
+          .deleteById<TNote>({
+            id: opts.id,
+            options: { transaction },
+          })
+          .then((rs) => {
+            return { count: rs.count };
+          });
       },
     });
   }

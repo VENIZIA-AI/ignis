@@ -737,6 +737,13 @@ describe('@venizia/prefer-promise-tail', () => {
     expect(count('async function f() { await using r = open(); return r.read(); }')).toBe(0);
   });
 
+  test('leaves a function with an earlier using declaration alone: it is disposed when the function ends', () => {
+    expect(count('async function f() { using a = g(); const r = await h(); return r.x; }')).toBe(0);
+    expect(
+      count('async function f() { await using a = g(); const r = await h(); return r.x; }'),
+    ).toBe(0);
+  });
+
   test('leaves a function with a direct throw alone, the codemod included: async turns it into a rejection', () => {
     const code =
       'async function f(x) {\n  if (!x) {\n    throw new Error("bad");\n  }\n  const r = await g(x);\n  return h(r);\n}';
