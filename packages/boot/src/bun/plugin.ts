@@ -415,7 +415,10 @@ export class IgnisArtifactsPlugin {
   }
 
   /** The `src` folder of the workspace dependency `name`, found by walking up the `node_modules` chain from `start`; undefined when the nearest copy is not a workspace link with a `src`. */
-  static findLinkedWorkspaceSource(opts: { start: string; name: string }): string | undefined {
+  private static findLinkedWorkspaceSource(opts: {
+    start: string;
+    name: string;
+  }): string | undefined {
     let directory = opts.start;
 
     while (true) {

@@ -236,10 +236,7 @@ export declare class IgnisArtifactsPlugin {
         root: string;
     }): string[];
     /** The `src` folder of the workspace dependency `name`, found by walking up the `node_modules` chain from `start`; undefined when the nearest copy is not a workspace link with a `src`. */
-    static findLinkedWorkspaceSource(opts: {
-        start: string;
-        name: string;
-    }): string | undefined;
+    private static findLinkedWorkspaceSource;
     /** The source files of the application and of each workspace dependency (a dependency whose real path is outside every `node_modules`), found by walking up the `node_modules` chain as Node resolution does - plus the compiled trees beside each `src`, for a package that runs from `dist`. Tests excluded. */
     static workspaceSourceFiles(opts: {
         root: string;
