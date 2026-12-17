@@ -254,7 +254,7 @@ class RouteContextFile {
     }
   }
 
-  /** The members of an object literal asserted wide one by one: `{ A: { ... } as IAuthRouteConfig }`. */
+  /** The names a variable statement declares at the top level, and which of them are wide. */
   private readVariables(statement: TypeScript.VariableStatement) {
     for (const declaration of statement.declarationList.declarations) {
       const name = declaration.name.getText(this.file);
@@ -281,6 +281,7 @@ class RouteContextFile {
     }
   }
 
+  /** The members of an object literal asserted wide one by one: `{ A: { ... } as IAuthRouteConfig }`. */
   private readWideMembers(opts: { owner: string; value: TypeScript.Expression | undefined }) {
     const { typescript: ts } = this.options;
     let { value } = opts;

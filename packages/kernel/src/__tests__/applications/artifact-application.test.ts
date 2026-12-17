@@ -467,6 +467,46 @@ describe('ArtifactApplication - bootChecks.allowHotReload', () => {
     }).not.toThrow();
   });
 
+  test('on: the parent registering again after a child pinned its key (a reload, or a second pass) does not throw', () => {
+    class Parent {}
+    class Child extends Parent {}
+    const application = hotReload();
+    application.service(Parent, pin('Shared'));
+    application.service(Child, pin('Shared'));
+
+    expect(() => {
+      return application.service(Parent, pin('Shared'));
+    }).not.toThrow();
+    expect(() => {
+      return application.service(Child, pin('Shared'));
+    }).not.toThrow();
+  });
+
+  test('on: the parent arriving after its child pinned the key is a no-op: the child stays the owner and stays bound', () => {
+    class Parent {}
+    class Child extends Parent {}
+    const application = hotReload();
+    const sharedKey = BindingKeys.build<unknown>({ key: `${BindingNamespaces.SERVICE}.Shared` });
+    application.service(Child, pin('Shared'));
+    application.service(Parent, pin('Shared'));
+
+    expect(application.getBinding({ key: sharedKey })?.boundClass()).toBe(Child);
+  });
+
+  test('on: a refused class is not recorded as the owner, so the holder registering again still passes', () => {
+    class Holder {}
+    class Intruder {}
+    const application = hotReload();
+    application.service(Holder, pin('Shared'));
+
+    expect(() => {
+      return application.service(Intruder, pin('Shared'));
+    }).toThrow('both end on');
+    expect(() => {
+      return application.service(Holder, pin('Shared'));
+    }).not.toThrow();
+  });
+
   test('on: a decorated child and its decorated parent, each under its own class-name key, register together', async () => {
     @service()
     class ParentService {}
