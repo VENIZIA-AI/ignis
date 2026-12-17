@@ -95,7 +95,9 @@ export class RequestUtility {
 
       let fileParts = 0;
 
-      for (const [, value] of formData.entries()) {
+      const formEntries = formData.entries();
+
+      for (const [, value] of formEntries) {
         if (typeof value !== 'string') {
           fileParts += 1;
         }

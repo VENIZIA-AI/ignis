@@ -128,6 +128,47 @@ export class EnvGet {
       });
     };
 
+    const inStatement = (
+      statement: import('typescript').Statement,
+    ): import('typescript').Node | undefined => {
+      if (ts.isVariableStatement(statement)) {
+        return inDeclarations(statement.declarationList.declarations);
+      }
+
+      if (
+        (ts.isFunctionDeclaration(statement) ||
+          ts.isClassDeclaration(statement) ||
+          ts.isEnumDeclaration(statement)) &&
+        statement.name?.text === name
+      ) {
+        return statement;
+      }
+
+      if (!ts.isImportDeclaration(statement) || statement.importClause === undefined) {
+        return undefined;
+      }
+
+      const clause = statement.importClause;
+
+      if (clause.name?.text === name) {
+        return clause;
+      }
+
+      const bindings = clause.namedBindings;
+
+      if (bindings !== undefined && ts.isNamespaceImport(bindings) && bindings.name.text === name) {
+        return bindings;
+      }
+
+      if (bindings !== undefined && ts.isNamedImports(bindings)) {
+        return bindings.elements.find((candidate) => {
+          return candidate.name.text === name;
+        });
+      }
+
+      return undefined;
+    };
+
     if (
       ts.isSourceFile(scope) ||
       ts.isBlock(scope) ||
@@ -136,45 +177,10 @@ export class EnvGet {
       ts.isDefaultClause(scope)
     ) {
       for (const statement of scope.statements) {
-        if (ts.isVariableStatement(statement)) {
-          const found = inDeclarations(statement.declarationList.declarations);
+        const found = inStatement(statement);
 
-          if (found !== undefined) {
-            return found;
-          }
-        } else if (
-          (ts.isFunctionDeclaration(statement) ||
-            ts.isClassDeclaration(statement) ||
-            ts.isEnumDeclaration(statement)) &&
-          statement.name?.text === name
-        ) {
-          return statement;
-        } else if (ts.isImportDeclaration(statement) && statement.importClause !== undefined) {
-          const clause = statement.importClause;
-
-          if (clause.name?.text === name) {
-            return clause;
-          }
-
-          const bindings = clause.namedBindings;
-
-          if (
-            bindings !== undefined &&
-            ts.isNamespaceImport(bindings) &&
-            bindings.name.text === name
-          ) {
-            return bindings;
-          }
-
-          if (bindings !== undefined && ts.isNamedImports(bindings)) {
-            const element = bindings.elements.find((candidate) => {
-              return candidate.name.text === name;
-            });
-
-            if (element !== undefined) {
-              return element;
-            }
-          }
+        if (found !== undefined) {
+          return found;
         }
       }
 
@@ -509,6 +515,44 @@ export class EnvGet {
       });
     };
 
+    const rewriteNumberRead = (args: {
+      node: import('typescript').CallExpression;
+      storeImport: import('typescript').ImportSpecifier;
+      first: import('typescript').TypeNode;
+      options: import('typescript').Expression | undefined;
+      start: number;
+      end: number;
+    }): void => {
+      const { node, storeImport, first, options, start, end } = args;
+
+      if (hasNonNumericDefault(options)) {
+        manual.push({
+          line: lineOf(node),
+          type: first.getText(file),
+          reason:
+            'the defaultValue is a literal that is not a number: the rewritten call matches no overload (and would return that value as it is), so give it a number or convert it where you use it',
+        });
+      } else {
+        addParserImport(storeImport);
+
+        const reader = hasNumberDefault(options) ? '' : `, ${MISSING_IS_UNDEFINED}`;
+        const transform = `transform: (raw) => ${parser.local}.toNumber({ input: raw${reader} })`;
+
+        edits.push({ start, end, text: '' });
+
+        if (options !== undefined && ts.isObjectLiteralExpression(options)) {
+          insertTransform(options, transform);
+        } else {
+          const insertAt = node.arguments[0].getEnd();
+
+          edits.push({ start: insertAt, end: insertAt, text: `, { ${transform} }` });
+        }
+
+        numbered.push(lineOf(node));
+        rewrittenCalls += 1;
+      }
+    };
+
     const visit = (node: import('typescript').Node): void => {
       if (
         ts.isCallExpression(node) &&
@@ -558,32 +602,7 @@ export class EnvGet {
               reason: `the options are not an object literal, so the codemod cannot see whether they hold a transform: put the number transform in them by hand, for example { ...options, transform: (raw) => Parser.toNumber({ input: raw, ${MISSING_IS_UNDEFINED} }) }`,
             });
           } else if (isNumberRead) {
-            if (hasNonNumericDefault(options)) {
-              manual.push({
-                line: lineOf(node),
-                type: first.getText(file),
-                reason:
-                  'the defaultValue is a literal that is not a number: the rewritten call matches no overload (and would return that value as it is), so give it a number or convert it where you use it',
-              });
-            } else {
-              addParserImport(storeImport);
-
-              const reader = hasNumberDefault(options) ? '' : `, ${MISSING_IS_UNDEFINED}`;
-              const transform = `transform: (raw) => ${parser.local}.toNumber({ input: raw${reader} })`;
-
-              edits.push({ start, end, text: '' });
-
-              if (options !== undefined && ts.isObjectLiteralExpression(options)) {
-                insertTransform(options, transform);
-              } else {
-                const insertAt = node.arguments[0].getEnd();
-
-                edits.push({ start: insertAt, end: insertAt, text: `, { ${transform} }` });
-              }
-
-              numbered.push(lineOf(node));
-              rewrittenCalls += 1;
-            }
+            rewriteNumberRead({ node, storeImport, first, options, start, end });
           } else if (isTwo && options !== undefined && !ts.isObjectLiteralExpression(options)) {
             // `get<R, B>(key, options)` with options in a variable: the codemod cannot see whether they hold a
             // transform or a default of the right type, and `get<R>(key, options)` may not compile with them.
@@ -634,9 +653,11 @@ export class EnvGet {
 
     let output = source;
 
-    for (const edit of [...edits].sort((left, right) => {
+    const sortedEdits = [...edits].sort((left, right) => {
       return right.start - left.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

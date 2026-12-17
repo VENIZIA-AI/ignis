@@ -509,7 +509,9 @@ describe('the handles exist only as the argument of configure()', () => {
       level && level !== Object.prototype;
       level = Object.getPrototypeOf(level)
     ) {
-      for (const key of Object.getOwnPropertyNames(level)) {
+      const ownNames = Object.getOwnPropertyNames(level);
+
+      for (const key of ownNames) {
         strings.add(key);
       }
 

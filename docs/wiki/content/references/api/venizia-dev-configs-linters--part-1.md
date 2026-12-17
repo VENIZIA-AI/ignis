@@ -337,6 +337,8 @@ export declare class FrameworkExports {
      * where it is declared; `export type { X }` is a type whatever the target says.
      */
     private static namesOf;
+    private static addVariableNames;
+    private static addExportNames;
     /** Type name to the specifier that exports it (`@venizia/ignis-helpers/common`), for one installed package. */
     private static readPackage;
     /**
@@ -817,6 +819,8 @@ export declare class NoParentImportRule {
     private static readonly maps;
     /** A parsed JSON file (a package.json or a tsconfig without comments), or `undefined` when it cannot be read: a broken file never stops a lint run, the import is reported without a fix. */
     private static readManifest;
+    /** The extensions the `#src/*<ext>` keys of an `imports` field name. */
+    private static extensionsOf;
     /** The import map of the package that owns `directory`, or `undefined` when it has none for `#src/*`. */
     private static mapOf;
     /**

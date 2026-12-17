@@ -133,7 +133,9 @@ export class AsyncStyle {
     const count = (text: string): Map<string, number> => {
       const found = new Map<string, number>();
 
-      for (const message of linter.verify(text, checks, { filename })) {
+      const lintMessages = linter.verify(text, checks, { filename });
+
+      for (const message of lintMessages) {
         const key = message.ruleId ?? 'parse error';
         found.set(key, (found.get(key) ?? 0) + 1);
       }

@@ -170,6 +170,24 @@ export class AnyAliases {
         );
       };
 
+      const declaresName = (statement: import('typescript').Node): boolean => {
+        let declared: import('typescript').Node | undefined;
+
+        if (
+          ts.isTypeAliasDeclaration(statement) ||
+          ts.isInterfaceDeclaration(statement) ||
+          ts.isClassDeclaration(statement)
+        ) {
+          declared = !isNamespace ? statement.name : undefined;
+        } else if (ts.isEnumDeclaration(statement) || ts.isImportEqualsDeclaration(statement)) {
+          declared = statement.name;
+        } else if (ts.isModuleDeclaration(statement)) {
+          declared = isNamespace ? statement.name : undefined;
+        }
+
+        return declared !== undefined && ts.isIdentifier(declared) && declared.text === name;
+      };
+
       // `child` is the node the walk came from: an `infer` name is bound in the true branch of its conditional type only.
       let child: import('typescript').Node = node;
 
@@ -205,30 +223,15 @@ export class AnyAliases {
         }
 
         if (
-          ts.isBlock(scope) ||
-          ts.isModuleBlock(scope) ||
-          ts.isCaseClause(scope) ||
-          ts.isDefaultClause(scope)
+          (ts.isBlock(scope) ||
+            ts.isModuleBlock(scope) ||
+            ts.isCaseClause(scope) ||
+            ts.isDefaultClause(scope)) &&
+          scope.statements.some((statement) => {
+            return declaresName(statement);
+          })
         ) {
-          for (const statement of scope.statements) {
-            let declared: import('typescript').Node | undefined;
-
-            if (
-              ts.isTypeAliasDeclaration(statement) ||
-              ts.isInterfaceDeclaration(statement) ||
-              ts.isClassDeclaration(statement)
-            ) {
-              declared = !isNamespace ? statement.name : undefined;
-            } else if (ts.isEnumDeclaration(statement) || ts.isImportEqualsDeclaration(statement)) {
-              declared = statement.name;
-            } else if (ts.isModuleDeclaration(statement)) {
-              declared = isNamespace ? statement.name : undefined;
-            }
-
-            if (declared !== undefined && ts.isIdentifier(declared) && declared.text === name) {
-              return true;
-            }
-          }
+          return true;
         }
 
         child = scope;
@@ -259,18 +262,22 @@ export class AnyAliases {
 
     for (const statement of file.statements) {
       if (
-        ts.isImportDeclaration(statement) &&
-        ts.isStringLiteral(statement.moduleSpecifier) &&
-        ALIAS_MODULE.test(statement.moduleSpecifier.text) &&
-        statement.importClause?.namedBindings !== undefined &&
-        ts.isNamedImports(statement.importClause.namedBindings)
+        !(
+          ts.isImportDeclaration(statement) &&
+          ts.isStringLiteral(statement.moduleSpecifier) &&
+          ALIAS_MODULE.test(statement.moduleSpecifier.text) &&
+          statement.importClause?.namedBindings !== undefined &&
+          ts.isNamedImports(statement.importClause.namedBindings)
+        )
       ) {
-        for (const element of statement.importClause.namedBindings.elements) {
-          const replacement = replacements.get((element.propertyName ?? element.name).text);
+        continue;
+      }
 
-          if (replacement !== undefined) {
-            importedReplacement.set(element.name.text, replacement);
-          }
+      for (const element of statement.importClause.namedBindings.elements) {
+        const replacement = replacements.get((element.propertyName ?? element.name).text);
+
+        if (replacement !== undefined) {
+          importedReplacement.set(element.name.text, replacement);
         }
       }
     }
@@ -350,7 +357,9 @@ export class AnyAliases {
 
       let removed = 0;
 
-      for (const [index, element] of named.elements.entries()) {
+      const indexedElements = named.elements.entries();
+
+      for (const [index, element] of indexedElements) {
         const imported = (element.propertyName ?? element.name).text;
         const localName = element.name.text;
         const replacement = replacements.get(imported);
@@ -407,7 +416,9 @@ export class AnyAliases {
         // must not start with a blank line.
         let before = source.slice(0, start);
 
-        for (const range of [...removedRanges].reverse()) {
+        const reversedRanges = [...removedRanges].reverse();
+
+        for (const range of reversedRanges) {
           before = before.slice(0, range.start) + before.slice(range.end);
         }
 
@@ -588,9 +599,11 @@ export class AnyAliases {
 
     let output = source;
 
-    for (const edit of [...edits].sort((left, right) => {
+    const sortedEdits = [...edits].sort((left, right) => {
       return right.start - left.start;
-    })) {
+    });
+
+    for (const edit of sortedEdits) {
       output = output.slice(0, edit.start) + edit.text + output.slice(edit.end);
     }
 

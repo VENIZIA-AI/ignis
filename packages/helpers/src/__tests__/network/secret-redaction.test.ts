@@ -141,7 +141,9 @@ describe('redactSecrets - the Vault wire spellings the key list must now cover',
       },
     }) as Record<string, unknown>;
 
-    for (const key of Object.keys(redacted)) {
+    const fieldKeys = Object.keys(redacted);
+
+    for (const key of fieldKeys) {
       expect(redacted[key]).toBe(REDACTED);
     }
   });

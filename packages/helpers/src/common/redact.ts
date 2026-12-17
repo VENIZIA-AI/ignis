@@ -180,7 +180,9 @@ const deepSanitize = (value: unknown, context: TSanitizeContext): unknown => {
       stack: doRedact && value.stack ? scrubString(value.stack) : value.stack,
     };
 
-    for (const [key, entry] of Object.entries(source)) {
+    const sourceEntries = Object.entries(source);
+
+    for (const [key, entry] of sourceEntries) {
       result[key] =
         doRedact && SECRET_KEY_PATTERN.test(key)
           ? REDACTED
@@ -199,7 +201,9 @@ const deepSanitize = (value: unknown, context: TSanitizeContext): unknown => {
   const source = value;
   const result: Record<string, unknown> = {};
 
-  for (const [key, entry] of Object.entries(source)) {
+  const fieldEntries = Object.entries(source);
+
+  for (const [key, entry] of fieldEntries) {
     if (doRedact && SECRET_KEY_PATTERN.test(key)) {
       result[key] = REDACTED;
       continue;

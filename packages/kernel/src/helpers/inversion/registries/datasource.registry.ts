@@ -69,7 +69,9 @@ export class DatasourceRegistry {
   }> {
     const rs: Array<{ name: string; schema: unknown; relations?: unknown }> = [];
 
-    for (const modelClass of this.modelClasses(opts)) {
+    const modelClasses = this.modelClasses(opts);
+
+    for (const modelClass of modelClasses) {
       // Read straight off the class: a class -> name -> registry round-trip collapses two
       // same-named models onto one entry, silently swapping schemas.
       const statics: TStaticReadableModelClass = modelClass;
@@ -102,7 +104,9 @@ export class DatasourceRegistry {
       relations: {},
     };
 
-    for (const model of this.models(opts)) {
+    const models = this.models(opts);
+
+    for (const model of models) {
       if (model.schema) {
         // A key is one table: a second schema under it would replace the first, and a read would use the other model's table.
         if (Object.hasOwn(rs.schema, model.name) && rs.schema[model.name] !== model.schema) {

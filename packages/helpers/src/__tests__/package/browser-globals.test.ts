@@ -38,7 +38,9 @@ const buildBrowserText = async (opts: { entry: string; files?: Record<string, st
 const createBrowserContext = () => {
   const sandbox: Record<string, unknown> = {};
 
-  for (const name of Object.getOwnPropertyNames(globalThis)) {
+  const globalNames = Object.getOwnPropertyNames(globalThis);
+
+  for (const name of globalNames) {
     if (!NODE_ONLY_GLOBALS.has(name)) {
       sandbox[name] = Reflect.get(globalThis, name);
     }

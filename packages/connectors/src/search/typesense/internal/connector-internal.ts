@@ -13,7 +13,9 @@ export class TypesenseInternal {
     const common: Record<string, unknown> = {};
     const body: Record<string, unknown> = {};
 
-    for (const [key, value] of Object.entries(opts.params)) {
+    const paramEntries = Object.entries(opts.params);
+
+    for (const [key, value] of paramEntries) {
       if (TypesenseInternal.CACHE_PARAMS.has(key)) {
         common[key] = value;
         continue;

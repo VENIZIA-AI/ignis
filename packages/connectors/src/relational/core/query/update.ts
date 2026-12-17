@@ -41,7 +41,9 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
     const jsonExpressions: Record<string, SQL> = {};
 
     // Own entries only: `for...in` would also walk keys inherited through a replaced prototype.
-    for (const [key, value] of Object.entries(data)) {
+    const entries = Object.entries(data);
+
+    for (const [key, value] of entries) {
       if (value === undefined) {
         continue;
       }

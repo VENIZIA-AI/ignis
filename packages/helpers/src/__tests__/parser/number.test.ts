@@ -107,14 +107,16 @@ describe('Parser numbers', () => {
 
   for (const digits of [0, 15, 20, 100, 400]) {
     test(`round at ${digits} digits stays finite, stable and positive at zero`, () => {
-      for (const value of [
+      const probeValues = [
         ...LARGE,
         ...LARGE.map((large) => {
           return -large;
         }),
         0,
         -0,
-      ]) {
+      ];
+
+      for (const value of probeValues) {
         const once = round({ value, digits });
 
         expect(Number.isFinite(once)).toBe(true);

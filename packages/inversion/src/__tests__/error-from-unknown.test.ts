@@ -332,7 +332,9 @@ describe('ApplicationError.fromUnknown - never throws, for any input', () => {
   });
 
   test('a value that is not an Error has the generic message and a 500', () => {
-    for (const value of [undefined, null, 'boom', 42, Symbol('x'), 9n, true, circular]) {
+    const nonErrorValues = [undefined, null, 'boom', 42, Symbol('x'), 9n, true, circular];
+
+    for (const value of nonErrorValues) {
       const wrapped = wrap(value);
 
       expect(wrapped.message).toBe(GENERIC_MESSAGE);

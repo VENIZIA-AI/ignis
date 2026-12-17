@@ -126,7 +126,9 @@ export class UniqueKeyReader {
       });
     }
 
-    for (const column of Object.values(UniqueKeyReader.columnsOf({ table }))) {
+    const columns = Object.values(UniqueKeyReader.columnsOf({ table }));
+
+    for (const column of columns) {
       if (column.isUnique && column.uniqueName) {
         keys.push({
           name: column.uniqueName,

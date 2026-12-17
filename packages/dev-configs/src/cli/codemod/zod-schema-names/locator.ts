@@ -122,7 +122,9 @@ export class ZodNameLocator {
     });
 
     for (const { file: from, position } of queue) {
-      for (const { entry } of project.holding(from)) {
+      const holdings = project.holding(from);
+
+      for (const { entry } of holdings) {
         const locations = entry.service.findRenameLocations(from, position, false, false, {
           providePrefixAndSuffixTextForRename: true,
         });
@@ -131,28 +133,7 @@ export class ZodNameLocator {
           return undefined;
         }
 
-        for (const location of locations) {
-          const { fileName: file, textSpan, prefixText = '', suffixText = '' } = location;
-          const key = `${file}:${textSpan.start}`;
-
-          if (found.has(key)) {
-            continue;
-          }
-
-          const syntax = ZodNameLocator.syntaxAt({ ...opts, file, position: textSpan.start });
-          found.set(key, {
-            file,
-            start: textSpan.start,
-            length: textSpan.length,
-            prefix: prefixText,
-            suffix: suffixText,
-            ...syntax,
-          });
-
-          if (syntax.role === ZodNameRoles.EXPORT && suffixText.startsWith(' as ')) {
-            queue.push({ file, position: textSpan.start });
-          }
-        }
+        ZodNameLocator.collect({ ...opts, locations, found, queue });
       }
     }
 
@@ -192,6 +173,40 @@ export class ZodNameLocator {
         })
       );
     });
+  }
+
+  /** Records each location not seen yet; a re-export that would keep the old name is queued to be asked at in turn. */
+  private static collect(
+    opts: ILocatorContext & {
+      locations: readonly TypeScript.RenameLocation[];
+      found: Map<string, IZodNameLocation>;
+      queue: Array<{ file: string; position: number }>;
+    },
+  ): void {
+    const { locations, found, queue } = opts;
+
+    for (const location of locations) {
+      const { fileName: file, textSpan, prefixText = '', suffixText = '' } = location;
+      const key = `${file}:${textSpan.start}`;
+
+      if (found.has(key)) {
+        continue;
+      }
+
+      const syntax = ZodNameLocator.syntaxAt({ ...opts, file, position: textSpan.start });
+      found.set(key, {
+        file,
+        start: textSpan.start,
+        length: textSpan.length,
+        prefix: prefixText,
+        suffix: suffixText,
+        ...syntax,
+      });
+
+      if (syntax.role === ZodNameRoles.EXPORT && suffixText.startsWith(' as ')) {
+        queue.push({ file, position: textSpan.start });
+      }
+    }
   }
 
   private static syntaxAt(opts: ILocatorContext & { file: string; position: number }) {

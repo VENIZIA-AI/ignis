@@ -70,7 +70,9 @@ const projectCycleSafe = (opts: {
 
   const projected: Record<string, unknown> = {};
 
-  for (const [key, entry] of Object.entries(value)) {
+  const entries = Object.entries(value);
+
+  for (const [key, entry] of entries) {
     projected[key] = projectCycleSafe({ value: entry, depth: depth + 1, seen });
   }
 
