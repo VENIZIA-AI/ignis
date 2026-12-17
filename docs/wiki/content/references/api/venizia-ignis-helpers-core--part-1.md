@@ -9,27 +9,6 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 1 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
-## `AbortSignals`
-
-*class*
-
-One signal out of several, also where `AbortSignal.any` is missing (iOS before 17.4).
-
-```ts
-export declare class AbortSignals {
-    /**
-     * A signal that aborts with the first input that does, passing on its `reason`; already aborted if an input is.
-     * Without `AbortSignal.any`, it listens to every input until one of them aborts.
-     */
-    static any(opts: {
-        signals: AbortSignal[];
-    }): AbortSignal;
-    private static follow;
-}
-```
-
-Source: `packages/helpers/src/modules/execution/abort-signals.ts`
-
 ## `AbstractCryptoAlgorithm`
 
 *class*
@@ -428,6 +407,27 @@ export declare class BuildInfoRegistry {
 ```
 
 Source: `packages/helpers/src/registries/build-info.registry.ts`
+
+## `Cancellation`
+
+*class*
+
+One signal out of several, also where `AbortSignal.any` is missing (iOS before 17.4).
+
+```ts
+export declare class Cancellation {
+    /**
+     * A signal that aborts with the first input that does, passing on its `reason`; already aborted if an input is.
+     * Without `AbortSignal.any`, it listens to every input until one of them aborts.
+     */
+    static any(opts: {
+        signals: AbortSignal[];
+    }): AbortSignal;
+    private static follow;
+}
+```
+
+Source: `packages/helpers/src/modules/execution/cancellation.ts`
 
 ## `ConsoleLogger`
 
@@ -1055,7 +1055,7 @@ export declare class HttpResponseReader {
      * Splitting on `filename=` alone returns the percent-encoded bytes for any non-ASCII name, which in
      * a product with non-English filenames is most of them.
      *
-     * The pair of `RequestFiles.contentDisposition`: one writes the header, this one reads it.
+     * The pair of `Multipart.contentDisposition`: one writes the header, this one reads it.
      */
     static parseContentDisposition(opts: {
         header: TNullable<string>;

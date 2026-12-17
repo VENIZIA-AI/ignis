@@ -10,7 +10,7 @@ import { RequestTrackerComponent } from '@/components/request-tracker';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { RequestFiles } from '@venizia/ignis-helpers';
+import { Multipart } from '@venizia/ignis-helpers';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { readJson } from '../../helpers/json-shape';
 
@@ -77,7 +77,7 @@ class EchoController extends BaseRestController {
       },
     }).to({
       handler: async (context: TRouteContext) => {
-        const { files } = await RequestFiles.readMultipart({ context });
+        const { files } = await Multipart.read({ context });
 
         return context.json(
           {

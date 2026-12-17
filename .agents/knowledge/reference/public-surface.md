@@ -387,7 +387,6 @@ generated:
 
 ### `@venizia/ignis-helpers` (491)
 
-- `AbortSignals` class
 - `AbstractCryptoAlgorithm` class
 - `AbstractLogger` class
 - `AbstractNetworkFetchableHelper` class
@@ -422,6 +421,7 @@ generated:
 - `BuildInfoRegistry` class
 - `BullMQDefaults` class
 - `BullQueueRoles` class
+- `Cancellation` class
 - `Child` type
 - `ClassResolver` class
 - `COMBINING_MARKS_PATTERN` const
@@ -660,6 +660,7 @@ generated:
 - `MINIMUM_KDF_SALT_BYTES` const
 - `MINIMUM_RSA_MODULUS_BITS` const
 - `Modular` class
+- `Multipart` class
 - `MultipartStorages` class
 - `NativeFetcher` class
 - `NativeFetchNetworkRequest` class
@@ -692,7 +693,6 @@ generated:
 - `RedisSentinelRoles` class
 - `RedisSingleHelper` class
 - `RedisUtility` class
-- `RequestFiles` class
 - `RequestIdGenerator` class
 - `RequestReader` class
 - `ResolverUtility` class
@@ -946,7 +946,6 @@ generated:
 
 ### `@venizia/ignis-helpers/core` (209)
 
-- `AbortSignals` class
 - `AbstractCryptoAlgorithm` class
 - `AbstractNetworkFetchableHelper` class
 - `AbstractPoolHelper` class
@@ -959,6 +958,7 @@ generated:
 - `BasePoolHelper` class
 - `BodyLimit` class
 - `BuildInfoRegistry` class
+- `Cancellation` class
 - `ConsoleLogger` class
 - `CoreErrorCodes` class
 - `DayjsTemporalAdapter` class
@@ -2735,7 +2735,6 @@ generated:
 
 ### `@venizia/ignis` (1165)
 
-- `AbortSignals` class
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
 - `AbstractBearerTokenService` class
@@ -2853,6 +2852,7 @@ generated:
 - `BullMQDefaults` class
 - `BullQueueRoles` class
 - `BunRuntimeGuard` class
+- `Cancellation` class
 - `CASBIN_RBAC_DOMAIN_SCOPED_MODEL` const
 - `CasbinAuthorizationEnforcer` class
 - `CasbinDomainMatchingFunctions` class
@@ -3363,6 +3363,7 @@ generated:
 - `ModelTypes` class
 - `ModelUtility` class
 - `Modular` class
+- `Multipart` class
 - `MultipartStorages` class
 - `NativeFetcher` class
 - `NativeFetchNetworkRequest` class
@@ -3446,7 +3447,6 @@ generated:
 - `RequestContextRegistry` class
 - `RequestDomainResolver` class
 - `RequestErrors` const
-- `RequestFiles` class
 - `RequestFilterGuard` class
 - `RequestFilterParts` class
 - `RequestFrameMiddleware` class

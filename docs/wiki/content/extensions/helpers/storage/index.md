@@ -165,7 +165,7 @@ cache.unset('counter'); // true - it was bound
 
 - [Full reference](./api) - every class, method signature, validation rule, and error message
 - [Static Asset Component](/extensions/components/static-asset/) - serving stored files over HTTP
-- [Request](/references/utilities/request) - `RequestFiles.readMultipart` for file uploads
+- [Request](/references/utilities/request) - `Multipart.read` for file uploads
 - [Helpers Index](../index) - all available helpers
 - [Queue Helper](../queue/) - message queue processing
 

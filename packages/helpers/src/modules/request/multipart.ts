@@ -15,7 +15,7 @@ export interface IRequestedRemark {
   [extra: string | symbol]: unknown;
 }
 
-/** Where `RequestFiles.readMultipart` keeps an uploaded file: MEMORY (a buffer) or DISK (spooled to `uploadDir`). */
+/** Where `Multipart.read` keeps an uploaded file: MEMORY (a buffer) or DISK (spooled to `uploadDir`). */
 export class MultipartStorages extends ConstClass {
   static readonly MEMORY = 'memory';
   static readonly DISK = 'disk';
@@ -59,21 +59,21 @@ const UNENCODABLE_FILENAME_CHARACTERS = /(?![‌‍])[\p{Cc}\p{Cf}\p{Cs}]/gu;
 const LEADING_DOTS = /^\.+/;
 
 /** Multipart body parsing and `Content-Disposition` header building and parsing for requests and uploads. */
-export class RequestFiles {
+export class Multipart {
   /** Built on first use: a helper opens a logger, which is work an import alone should not do. */
   private static uploadTokens?: TokenUidHelper;
 
   /** Uniqueness for a spooled filename, not a secret; the helper's 16-byte floor is the shortest it makes. */
   private static getUploadTokens(): TokenUidHelper {
-    RequestFiles.uploadTokens ??= new TokenUidHelper({
+    Multipart.uploadTokens ??= new TokenUidHelper({
       bytes: MIN_TOKEN_BYTES,
       encoding: UidTokenEncodings.HEX,
     });
 
-    return RequestFiles.uploadTokens;
+    return Multipart.uploadTokens;
   }
 
-  static async readMultipart<C extends IMultipartContext = IMultipartContext>(
+  static async read<C extends IMultipartContext = IMultipartContext>(
     opts: IParseMultipartOptions<C>,
   ): Promise<IParsedMultipartBody> {
     const { storage = MultipartStorages.MEMORY, uploadDir = './uploads', context, maxFiles } = opts;
@@ -89,7 +89,7 @@ export class RequestFiles {
     if (maxFiles !== undefined) {
       if (!Number.isInteger(maxFiles) || maxFiles < 0) {
         throw getError({
-          message: `[readMultipart] maxFiles must be a non-negative integer | received: ${maxFiles}`,
+          message: `[Multipart.read] maxFiles must be a non-negative integer | received: ${maxFiles}`,
         });
       }
 
@@ -106,16 +106,16 @@ export class RequestFiles {
       if (fileParts > maxFiles) {
         throw getError({
           error: RequestBodyErrors.TOO_MANY_FILES,
-          message: `[readMultipart] Too many files in one request | received: ${fileParts} | max: ${maxFiles}`,
+          message: `[Multipart.read] Too many files in one request | received: ${fileParts} | max: ${maxFiles}`,
         });
       }
     }
 
     try {
-      await RequestFiles.readParts({ formData, storage, uploadDir, files, fields });
+      await Multipart.readParts({ formData, storage, uploadDir, files, fields });
     } catch (error) {
       // Files already written to disk belong to a request that failed; nothing else knows their names.
-      RequestFiles.removeSpooled({ files });
+      Multipart.removeSpooled({ files });
 
       throw error;
     }
@@ -174,7 +174,7 @@ export class RequestFiles {
         }
         case MultipartStorages.DISK: {
           const timestamp = Date.now();
-          const randomString = RequestFiles.getUploadTokens().nextId();
+          const randomString = Multipart.getUploadTokens().nextId();
           // Sanitize filename to prevent path traversal
           const sanitizedName = path.basename(file.name).replace(/[^a-zA-Z0-9._-]/g, '_');
           const filename = `${timestamp}-${randomString}-${sanitizedName}`;
@@ -184,7 +184,7 @@ export class RequestFiles {
             fs.writeFileSync(filepath, buffer);
           } catch (error) {
             // A write that dies midway (a full disk) leaves a partial file this part never got to list.
-            RequestFiles.removeSpooled({ files: [{ ...parsedFile, path: filepath }] });
+            Multipart.removeSpooled({ files: [{ ...parsedFile, path: filepath }] });
 
             throw error;
           }
@@ -195,7 +195,7 @@ export class RequestFiles {
         }
         default: {
           throw getError({
-            message: `[readMultipart] storage: ${storage} | Invalid storage type | Valids: ['memory', 'disk']`,
+            message: `[Multipart.read] storage: ${storage} | Invalid storage type | Valids: ['memory', 'disk']`,
           });
         }
       }
@@ -229,12 +229,12 @@ export class RequestFiles {
 
   static contentDisposition(opts: { filename: string; type: TContentDispositionType }): string {
     const { filename, type } = opts;
-    const sanitized = RequestFiles.sanitizeFilename({ filename });
+    const sanitized = Multipart.sanitizeFilename({ filename });
     const extendedName = path
       .basename(filename)
       .replace(UNENCODABLE_FILENAME_CHARACTERS, '_')
       .replace(LEADING_DOTS, '');
-    const encoded = RequestFiles.encodeRfc5987({ filename: extendedName || sanitized });
+    const encoded = Multipart.encodeRfc5987({ filename: extendedName || sanitized });
 
     // filename= is the ASCII fallback for old browsers, filename*= the UTF-8 form for modern ones.
     return `${type}; filename="${sanitized}"; filename*=UTF-8''${encoded}`;

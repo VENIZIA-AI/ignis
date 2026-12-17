@@ -1,5 +1,5 @@
 import { getError } from '@/modules/error';
-import { AbortSignals } from '@/modules/execution/abort-signals';
+import { Cancellation } from '@/modules/execution/cancellation';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 
 /** Both paths: the built-in `AbortSignal.any`, and the fallback with the built-in taken away. */
@@ -26,19 +26,19 @@ const pair = () => {
   return [new AbortController(), new AbortController()] as const;
 };
 
-describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
+describe.each(PATHS)('Cancellation.any (%s)', (path) => {
   usePath(path);
 
   test('takes this path', () => {
     if (path === 'fallback') {
       expect(AbortSignal.any).toBeUndefined();
-      expect(AbortSignals.any({ signals: [] }).aborted).toBe(false);
+      expect(Cancellation.any({ signals: [] }).aborted).toBe(false);
 
       return;
     }
 
     const native = spyOn(AbortSignal, 'any');
-    AbortSignals.any({ signals: [] });
+    Cancellation.any({ signals: [] });
     expect(native).toHaveBeenCalledTimes(1);
     native.mockRestore();
   });
@@ -48,7 +48,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
     second.abort('earlier in time');
     first.abort('earlier in the list');
 
-    const result = AbortSignals.any({
+    const result = Cancellation.any({
       signals: [new AbortController().signal, first.signal, second.signal],
     });
 
@@ -58,7 +58,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('takes the reason of the input that aborts first, once', () => {
     const [first, second] = pair();
-    const result = AbortSignals.any({ signals: [first.signal, second.signal] });
+    const result = Cancellation.any({ signals: [first.signal, second.signal] });
     const reason = { why: 'second' };
     let events = 0;
     result.addEventListener('abort', () => {
@@ -78,10 +78,10 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
     (reason) => {
       const input = new AbortController();
       const other = new AbortController();
-      const later = AbortSignals.any({ signals: [input.signal, other.signal] });
+      const later = Cancellation.any({ signals: [input.signal, other.signal] });
 
       input.abort(reason);
-      const already = AbortSignals.any({ signals: [input.signal, other.signal] });
+      const already = Cancellation.any({ signals: [input.signal, other.signal] });
 
       expect(later.aborted).toBe(true);
       expect(later.reason).toBe(input.signal.reason);
@@ -91,9 +91,9 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('takes one input, a duplicated input and an empty list', () => {
     const input = new AbortController();
-    const one = AbortSignals.any({ signals: [input.signal] });
-    const twice = AbortSignals.any({ signals: [input.signal, input.signal] });
-    const none = AbortSignals.any({ signals: [] });
+    const one = Cancellation.any({ signals: [input.signal] });
+    const twice = Cancellation.any({ signals: [input.signal, input.signal] });
+    const none = Cancellation.any({ signals: [] });
     let events = 0;
     twice.addEventListener('abort', () => {
       events += 1;
@@ -108,7 +108,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('keeps its reason when its own listener aborts another input', () => {
     const [first, second] = pair();
-    const result = AbortSignals.any({ signals: [first.signal, second.signal] });
+    const result = Cancellation.any({ signals: [first.signal, second.signal] });
     result.addEventListener('abort', () => {
       return second.abort('from the handler');
     });
@@ -125,7 +125,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
       heard.reason = heard.result?.reason;
       second.abort('from the handler');
     });
-    heard.result = AbortSignals.any({ signals: [first.signal, second.signal] });
+    heard.result = Cancellation.any({ signals: [first.signal, second.signal] });
 
     first.abort('first');
 
@@ -138,7 +138,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
     input.signal.addEventListener('abort', (event) => {
       return event.stopImmediatePropagation();
     });
-    const result = AbortSignals.any({ signals: [input.signal] });
+    const result = Cancellation.any({ signals: [input.signal] });
 
     input.abort('stopped');
 
@@ -147,7 +147,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('ignores an abort event on an input that is not aborted', () => {
     const [first, second] = pair();
-    const result = AbortSignals.any({ signals: [first.signal, second.signal] });
+    const result = Cancellation.any({ signals: [first.signal, second.signal] });
 
     first.signal.dispatchEvent(new Event('abort'));
 
@@ -160,8 +160,8 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('follows a result that is itself an input', () => {
     const [first, second] = pair();
-    const inner = AbortSignals.any({ signals: [first.signal] });
-    const outer = AbortSignals.any({ signals: [inner, second.signal] });
+    const inner = Cancellation.any({ signals: [first.signal] });
+    const outer = Cancellation.any({ signals: [inner, second.signal] });
 
     first.abort('deep');
 
@@ -171,7 +171,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
   test('aborts by a timeout that only the result still refers to, also after a collection', async () => {
     const caller = new AbortController();
     const results = Array.from({ length: 200 }, () => {
-      return AbortSignals.any({ signals: [caller.signal, AbortSignal.timeout(60)] });
+      return Cancellation.any({ signals: [caller.signal, AbortSignal.timeout(60)] });
     });
 
     for (let round = 0; round < 5; round += 1) {
@@ -216,7 +216,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
       const start = () => {
         const signals = [AbortSignal.timeout(40), ...(callers.get(shape)?.() ?? [])];
-        AbortSignals.any({ signals }).addEventListener('abort', () => {
+        Cancellation.any({ signals }).addEventListener('abort', () => {
           heard += 1;
         });
       };
@@ -234,7 +234,7 @@ describe.each(PATHS)('AbortSignals.any (%s)', (path) => {
 
   test('stays as it ended when a long-lived input aborts after the timeout', async () => {
     const caller = new AbortController();
-    const result = AbortSignals.any({ signals: [caller.signal, AbortSignal.timeout(20)] });
+    const result = Cancellation.any({ signals: [caller.signal, AbortSignal.timeout(20)] });
     let events = 0;
     result.addEventListener('abort', () => {
       events += 1;

@@ -9,6 +9,63 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `RedisDefaults`
+
+*class*
+
+Reconnect defaults of a Redis helper.
+
+```ts
+export declare class RedisDefaults {
+    /** The port of a data node when none is given. */
+    static readonly PORT = 6379;
+    /** Reconnect attempts before the helper gives up: `0` never reconnects, `RETRY_FOREVER` never stops. */
+    static readonly MAX_RETRY = 5;
+    static readonly RETRY_FOREVER = -1;
+    /** The wait before reconnect attempt N, computed by `Retry.delayOf`. */
+    static readonly RECONNECT_BACKOFF: {
+        strategy: "exponential";
+        initialDelayMs: number;
+        multiplier: number;
+        maxDelayMs: number;
+        jitter: "equal";
+    };
+}
+```
+
+Source: `packages/helpers/src/modules/redis/common/constants.ts`
+
+## `RedisHelperFactory`
+
+*class*
+
+Creates the Redis helper of one topology: `single`, `cluster` or `sentinel`. Each returns its concrete helper type.
+
+```ts
+export declare class RedisHelperFactory {
+    static single(opts: IRedisSingleHelperOptions): RedisSingleHelper;
+    static cluster(opts: IRedisClusterHelperOptions): RedisClusterHelper;
+    static sentinel(opts: IRedisSentinelHelperOptions): RedisSentinelHelper;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/factory/factory.ts`
+
+## `RedisSentinelDefaults`
+
+*class*
+
+Defaults of the Sentinel helper.
+
+```ts
+export declare class RedisSentinelDefaults {
+    /** The port of a Sentinel process when none is given. */
+    static readonly PORT = 26379;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/sentinel/constants.ts`
+
 ## `RedisSentinelHelper`
 
 *class*
@@ -75,50 +132,6 @@ export declare class RedisUtility {
 ```
 
 Source: `packages/helpers/src/modules/redis/utility/utility.ts`
-
-## `RequestFiles`
-
-*class*
-
-Multipart body parsing and `Content-Disposition` header building and parsing for requests and uploads.
-
-```ts
-export declare class RequestFiles {
-    /** Built on first use: a helper opens a logger, which is work an import alone should not do. */
-    private static uploadTokens?;
-    /** Uniqueness for a spooled filename, not a secret; the helper's 16-byte floor is the shortest it makes. */
-    private static getUploadTokens;
-    static readMultipart<C extends IMultipartContext = IMultipartContext>(opts: IParseMultipartOptions<C>): Promise<IParsedMultipartBody>;
-    private static removeSpooled;
-    private static readParts;
-    /** Sanitizes a filename by removing path components and dangerous characters. The result is printable ASCII. */
-    static sanitizeFilename(opts: {
-        filename: string;
-    }): string;
-    private static encodeRfc5987;
-    static contentDisposition(opts: {
-        filename: string;
-        type: TContentDispositionType;
-    }): string;
-}
-
-/** The part of a request context a multipart body is read from: its `formData()`. A Hono context satisfies it. */
-interface IMultipartContext {
-    req: {
-        formData: () => Promise<FormData>;
-    };
-}
-
-interface IParseMultipartOptions<C extends IMultipartContext = IMultipartContext> {
-    storage?: TMultipartStorage;
-    uploadDir?: string;
-    /** The most file parts one request may carry; more is refused (413) before anything is spooled. Unset: no limit. */
-    maxFiles?: number;
-    context: C;
-}
-```
-
-Source: `packages/helpers/src/modules/request/request-files.ts`
 
 ## `RSA`
 
@@ -668,7 +681,7 @@ Valid multipart storage values.
 export type TMultipartStorage = TConstValue<typeof MultipartStorages>;
 ```
 
-Source: `packages/helpers/src/modules/request/request-files.ts`
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
 ## `TObjectStreamOptions`
 

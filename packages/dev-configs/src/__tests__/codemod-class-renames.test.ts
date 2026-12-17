@@ -75,7 +75,7 @@ describe('devz codemod class-renames: the rewrite', () => {
     );
   });
 
-  test('the utility classes become Echo, RequestReader, RequestFiles, Modular and Timing with their members', () => {
+  test('the utility classes become Echo, RequestReader, Multipart, Modular and Timing with their members', () => {
     const result = rewrite(
       [
         `import { EchoUtility, FormBodyUtility, RequestUtility, ModuleUtility, PerformanceUtility } from '@venizia/ignis-helpers';`,
@@ -94,16 +94,41 @@ describe('devz codemod class-renames: the rewrite', () => {
 
     expect(result.output).toBe(
       [
-        `import { Echo, RequestReader, RequestFiles, Modular, Timing } from '@venizia/ignis-helpers';`,
+        `import { Echo, RequestReader, Multipart, Modular, Timing } from '@venizia/ignis-helpers';`,
         `Echo.safe({ value });`,
         `Echo.text({ value });`,
         `await RequestReader.readForm({ req });`,
-        `await RequestFiles.readMultipart({ context });`,
-        `RequestFiles.contentDisposition({ filename, type });`,
+        `await Multipart.read({ context });`,
+        `Multipart.contentDisposition({ filename, type });`,
         `Modular.setRoot({ projectRoot });`,
         `Modular.root();`,
         `await Timing.measure({ scope, task });`,
         `Timing.seconds();`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('--reverse gives back the names 0.5.0 exports, not an older one', () => {
+    const result = rewrite(
+      [
+        `import { Echo, Multipart, Cancellation, Timing, TSecretRegistration } from '@venizia/ignis-helpers';`,
+        `Echo.safe({ value });`,
+        `await Multipart.read({ context });`,
+        `Timing.measure({ scope, task });`,
+        `type A = TSecretRegistration;`,
+        '',
+      ].join('\n'),
+      true,
+    );
+
+    expect(result.output).toBe(
+      [
+        `import { EchoUtility, RequestUtility, AbortSignals, PerformanceUtility, TSecretsRegistration } from '@venizia/ignis-helpers';`,
+        `EchoUtility.toSafeEcho({ value });`,
+        `await RequestUtility.parseMultipartBody({ context });`,
+        `PerformanceUtility.executeWithMeasure({ scope, task });`,
+        `type A = TSecretsRegistration;`,
         '',
       ].join('\n'),
     );

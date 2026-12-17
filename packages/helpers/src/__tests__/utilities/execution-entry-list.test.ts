@@ -406,7 +406,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 2,
     reason: 'Redis errors: log only',
   },
-  'helpers/modules/execution/abort-signals.ts | addEventListener(abort)': {
+  'helpers/modules/execution/cancellation.ts | addEventListener(abort)': {
     count: 1,
     reason: 'forwards the abort of any input, a timer included, as the built-in does',
   },

@@ -76,8 +76,8 @@ const RETRY_MEMBERS = {
 
 /** The members each class lost its `Utility` name with: a member keeps its meaning, only the word changes. */
 const ECHO_MEMBERS = { toSafeEcho: 'safe', toSafeText: 'text' };
-const REQUEST_FILES_MEMBERS = {
-  parseMultipartBody: 'readMultipart',
+const MULTIPART_MEMBERS = {
+  parseMultipartBody: 'read',
   buildContentDispositionHeader: 'contentDisposition',
 };
 const MODULAR_MEMBERS = { setProjectRoot: 'setRoot', getProjectRoot: 'root' };
@@ -101,9 +101,10 @@ export class ClassRenameTable {
       newName: 'VaultAuthSchema',
       packages: ['@venizia/ignis-helpers'],
     },
-    // ISecretsRegistration first: `--reverse` takes the first row for `TSecretRegistration`, and 0.4 exports ISecretsRegistration.
-    { oldName: 'ISecretsRegistration', newName: 'TSecretRegistration', packages: HELPERS },
+    // TSecretsRegistration first: `--reverse` takes the first row for `TSecretRegistration`, and 0.5.0 exports TSecretsRegistration.
     { oldName: 'TSecretsRegistration', newName: 'TSecretRegistration', packages: HELPERS },
+    { oldName: 'ISecretsRegistration', newName: 'TSecretRegistration', packages: HELPERS },
+    { oldName: 'AbortSignals', newName: 'Cancellation', packages: HELPERS },
     { oldName: 'EchoUtility', newName: 'Echo', packages: HELPERS, members: ECHO_MEMBERS },
     {
       oldName: 'FormBodyUtility',
@@ -113,9 +114,9 @@ export class ClassRenameTable {
     },
     {
       oldName: 'RequestUtility',
-      newName: 'RequestFiles',
+      newName: 'Multipart',
       packages: HELPERS,
-      members: REQUEST_FILES_MEMBERS,
+      members: MULTIPART_MEMBERS,
     },
     { oldName: 'ModuleUtility', newName: 'Modular', packages: HELPERS, members: MODULAR_MEMBERS },
     {
@@ -128,7 +129,6 @@ export class ClassRenameTable {
     { oldName: 'AbstractSecretsHelper', newName: 'AbstractSecretHelper', packages: HELPERS },
     { oldName: 'ISecretsHelper', newName: 'ISecretHelper', packages: HELPERS },
     { oldName: 'ISecretsHelperOptions', newName: 'ISecretHelperOptions', packages: HELPERS },
-    { oldName: 'IBaseSecretsRegistration', newName: 'IBaseSecretRegistration', packages: HELPERS },
     {
       oldName: 'IDotenvSecretsRegistration',
       newName: 'IDotenvSecretRegistration',

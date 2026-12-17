@@ -187,7 +187,7 @@ What changed besides names:
 - `directUpload.authorize` is left out because `auth` already authenticates every route.
 - `resolveObjectName: ({ defaultKey }) => defaultKey` did nothing, so `objectKey` is left out.
 - `storage` is gone: the helper is an S3 helper, so MetaLink rows record `bun-s3`.
-- `RequestFiles.readMultipart` is gone: the body is held in memory, so `maxBytes` is the guard.
+- `Multipart.read` is gone: the body is held in memory, so `maxBytes` is the guard.
 - `keyPrefix` gained a trailing slash. Both spellings work, because the component normalizes it.
 
 ## Direct upload entries

@@ -1,5 +1,5 @@
 /** One signal out of several, also where `AbortSignal.any` is missing (iOS before 17.4). */
-export class AbortSignals {
+export class Cancellation {
   /**
    * A signal that aborts with the first input that does, passing on its `reason`; already aborted if an input is.
    * Without `AbortSignal.any`, it listens to every input until one of them aborts.
@@ -12,7 +12,7 @@ export class AbortSignals {
       return AbortSignal.any(signals);
     }
 
-    return AbortSignals.follow({ signals });
+    return Cancellation.follow({ signals });
   }
 
   private static follow(opts: { signals: AbortSignal[] }): AbortSignal {

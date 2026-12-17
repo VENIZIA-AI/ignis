@@ -11,10 +11,6 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 The declarations are on 4 pages; each export below links to its own.
 
-## `AbortSignals`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#abortsignals)
-
 ## `AbstractCryptoAlgorithm`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#abstractcryptoalgorithm)
@@ -54,6 +50,10 @@ The declarations are on 4 pages; each export below links to its own.
 ## `BuildInfoRegistry`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#buildinforegistry)
+
+## `Cancellation`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers-core--part-1#cancellation)
 
 ## `ConsoleLogger`
 

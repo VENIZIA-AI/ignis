@@ -949,7 +949,7 @@ interface IParsedFile {
 }
 ```
 
-Source: `packages/helpers/src/modules/request/request-files.ts`
+Source: `packages/helpers/src/modules/request/multipart.ts`
 
 ## `IPostPolicy`
 

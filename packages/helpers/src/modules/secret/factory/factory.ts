@@ -49,7 +49,7 @@ export class SecretHelperFactory {
       }
       default: {
         throw getError({
-          message: `[createSecretHelper] Unsupported secret provider: ${provider}`,
+          message: `[SecretHelperFactory.create] Unsupported secret provider: ${provider}`,
         });
       }
     }

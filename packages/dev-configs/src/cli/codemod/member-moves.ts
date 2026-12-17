@@ -17,7 +17,7 @@ export interface IMemberMove {
   members: ReadonlyArray<string>;
 }
 
-/** The entries of the helpers package that export `Parser` and `PerformanceUtility` as values. */
+/** The entries of the helpers package that export `Parser` and `PerformanceUtility` (before `class-renames` runs) as values. */
 const VALUE_MODULES = ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core'];
 /** `@venizia/ignis` re-exports the helpers as types only. */
 const MODULES = [...VALUE_MODULES, '@venizia/ignis'];
@@ -60,7 +60,7 @@ export class MemberMoveTable {
     { className: 'ModuleUtility', modules: VALUE_MODULES, members: ['preload'] },
     { className: 'Modular', modules: VALUE_MODULES, members: ['preload'] },
     { className: 'RequestUtility', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
-    { className: 'RequestFiles', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
+    { className: 'Multipart', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
     {
       className: 'ModelUtility',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],

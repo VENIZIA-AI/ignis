@@ -41,7 +41,7 @@ export { RetryBackoffStrategies, RetryJitterModes } from './modules/retry/common
 export type { TRetryBackoffStrategy, TRetryJitterMode } from './modules/retry/common/constants';
 export type { IRetryBackoffOptions, IRetryContext } from './modules/retry/common/types';
 export { Retry } from './modules/retry/retry';
-export { AbortSignals } from './modules/execution/abort-signals';
+export { Cancellation } from './modules/execution/cancellation';
 export type { TToggle } from './common/types/toggle';
 export { Toggle } from './modules/parser/toggle';
 export { SlugHelper } from './modules/slug/helper';

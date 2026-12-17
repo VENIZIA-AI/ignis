@@ -7,7 +7,7 @@ import { StaticAssetControllerFactory } from '@/components/static-asset/controll
 import { RequestTrackerComponent } from '@/components/request-tracker';
 import { z } from '@hono/zod-openapi';
 import type { OpenAPIHono } from '@hono/zod-openapi';
-import { RequestFiles } from '@venizia/ignis-helpers';
+import { Multipart } from '@venizia/ignis-helpers';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 import { ControllerTransports, OpenApiResponses, MetadataRegistry } from '@venizia/ignis-kernel';
@@ -48,7 +48,7 @@ class HandParsedController extends BaseRestController {
       },
     }).to({
       handler: async (context: TRouteContext) => {
-        const { files } = await RequestFiles.readMultipart({ context });
+        const { files } = await Multipart.read({ context });
 
         return context.json({ count: files.length }, 200);
       },

@@ -559,6 +559,10 @@ The declarations are on 4 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#modular)
 
+## `Multipart`
+
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#multipart)
+
 ## `MultipartStorages`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#multipartstorages)
@@ -609,15 +613,15 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## `RedisDefaults`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redisdefaults)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisdefaults)
 
 ## `RedisHelperFactory`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redishelperfactory)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redishelperfactory)
 
 ## `RedisSentinelDefaults`
 
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-3#redissentineldefaults)
+*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redissentineldefaults)
 
 ## `RedisSentinelHelper`
 
@@ -634,10 +638,6 @@ The declarations are on 4 pages; each export below links to its own.
 ## `RedisUtility`
 
 *class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#redisutility)
-
-## `RequestFiles`
-
-*class* - [Declaration](/references/api/venizia-ignis-helpers--part-4#requestfiles)
 
 ## `RSA`
 
@@ -905,7 +905,6 @@ The declarations are on 4 pages; each export below links to its own.
 
 ## Re-exported
 
-- `AbortSignals` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `AbstractCryptoAlgorithm` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `AbstractNetworkFetchableHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `AbstractPoolHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
@@ -918,6 +917,7 @@ The declarations are on 4 pages; each export below links to its own.
 - `BasePoolHelper` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `BodyLimit` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `BuildInfoRegistry` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
+- `Cancellation` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ClassResolver` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)
 - `ConsoleLogger` from [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core)
 - `ConstClass` from [`@venizia/ignis-helpers/common`](/references/api/venizia-ignis-helpers-common)

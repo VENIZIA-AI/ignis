@@ -174,21 +174,21 @@ When handling file uploads, prevent **path traversal attacks** and ensure safe f
 
 **Problem:** Malicious filenames like `../../../etc/passwd` can write files outside intended directories.
 
-**Solution:** Use `RequestFiles.sanitizeFilename()` to strip dangerous patterns:
+**Solution:** Use `Multipart.sanitizeFilename()` to strip dangerous patterns:
 
 ```typescript
-import { RequestFiles } from '@venizia/ignis-helpers';
+import { Multipart } from '@venizia/ignis-helpers';
 
 // ❌ DANGEROUS - User-controlled filename
 const unsafeFilename = req.body.filename; // Could be "../../../etc/passwd"
 fs.writeFileSync(`./uploads/${unsafeFilename}`, data);
 
 // ✅ SAFE - Sanitized filename
-const safeFilename = RequestFiles.sanitizeFilename({ filename: req.body.filename });
+const safeFilename = Multipart.sanitizeFilename({ filename: req.body.filename });
 fs.writeFileSync(`./uploads/${safeFilename}`, data);
 ```
 
-**What `RequestFiles.sanitizeFilename()` does:**
+**What `Multipart.sanitizeFilename()` does:**
 - Extracts basename (removes directory paths)
 - Removes dangerous characters (`../`, special chars)
 - Replaces consecutive dots with single dot
@@ -196,12 +196,12 @@ fs.writeFileSync(`./uploads/${safeFilename}`, data);
 
 ### Safe File Download Headers
 
-Use `RequestFiles.contentDisposition()` for secure download responses:
+Use `Multipart.contentDisposition()` for secure download responses:
 
 ```typescript
 import { z } from '@hono/zod-openapi';
 import { get, type TRouteContext } from '@venizia/ignis';
-import { HTTP, RequestFiles } from '@venizia/ignis-helpers';
+import { HTTP, Multipart } from '@venizia/ignis-helpers';
 
 @get({
   configs: {
@@ -213,13 +213,13 @@ import { HTTP, RequestFiles } from '@venizia/ignis-helpers';
 })
 async downloadFile(context: TRouteContext) {
   const { filename } = context.req.valid<{ filename: string }>('param');
-  const safeFilename = RequestFiles.sanitizeFilename({ filename });
+  const safeFilename = Multipart.sanitizeFilename({ filename });
   const fileBuffer = await fs.readFile(`./uploads/${safeFilename}`);
 
   return new Response(fileBuffer, {
     headers: {
       [HTTP.Headers.CONTENT_TYPE]: 'application/octet-stream',
-      [HTTP.Headers.CONTENT_DISPOSITION]: RequestFiles.contentDisposition({
+      [HTTP.Headers.CONTENT_DISPOSITION]: Multipart.contentDisposition({
         filename: safeFilename,
         type: 'attachment',
       }),
@@ -230,15 +230,15 @@ async downloadFile(context: TRouteContext) {
 
 ### Built-in Multipart Parsing
 
-Use `RequestFiles.readMultipart()` for safe file uploads with automatic sanitization:
+Use `Multipart.read()` for safe file uploads with automatic sanitization:
 
 ```typescript
 import { post, type TRouteContext } from '@venizia/ignis';
-import { HTTP, RequestFiles } from '@venizia/ignis-helpers';
+import { HTTP, Multipart } from '@venizia/ignis-helpers';
 
 @post({ configs: { path: '/upload' } })
 async uploadFile(context: TRouteContext) {
-  const { files } = await RequestFiles.readMultipart({
+  const { files } = await Multipart.read({
     context,
     storage: 'disk',        // or 'memory' for buffer
     uploadDir: './uploads', // Target directory

@@ -15,7 +15,7 @@ The helpers utilities used to be bare functions (`int`, `sleep`, `executePromise
 | **Parser** | `ignis-helpers` | Reading and rewriting untyped values | `Parser.toInteger()`, `.toFloat()`, `.toBoolean()`, `.toCamelCase()` |
 | **Timing** | `ignis-helpers` | Execution timing | `Timing.measure()`, `.seconds()` |
 | **Promise** | `ignis-helpers` | Promise helpers | `Execution.withLimit()`, `.withTimeout()`, `Execution.isPromiseLike()`, `Parser.toError()` |
-| **Request** | `ignis-helpers` | HTTP utilities | `RequestFiles.readMultipart()`, `.sanitizeFilename()`, `.contentDisposition()` |
+| **Request** | `ignis-helpers` | HTTP utilities | `Multipart.read()`, `.sanitizeFilename()`, `.contentDisposition()` |
 | **Retry** | `ignis-helpers` | Backoff-driven retries | `Retry` |
 | **Schema** | `ignis` | Zod schema helpers | `OpenApiResponses.jsonContent()`, `.jsonResponse()`; `OpenApiSchemas.requiredString()`, `.idParams()` |
 | **Statuses** | `ignis` | Status code constants | `Statuses`, `CommonStatuses`, `UserStatuses`, `RoleStatuses` |
@@ -89,7 +89,7 @@ Two small methods with no page of their own. Both ship from the root of `@venizi
 | Method | Signature | What it does |
 |---|---|---|
 | `Execution.sleep` | `sleep({ ms: number }): Promise<void>` | Resolves after `ms` milliseconds, through `setTimeout` |
-| `Timing.seconds` | `getSeconds(): number` | Seconds from `performance.now()`, to nine decimals - for measuring, not for dates. Starts at zero in each worker thread |
+| `Timing.seconds` | `seconds(): number` | Seconds from `performance.now()`, to nine decimals - for measuring, not for dates. Starts at zero in each worker thread |
 
 ```typescript
 import { Execution, Timing } from '@venizia/ignis-helpers';

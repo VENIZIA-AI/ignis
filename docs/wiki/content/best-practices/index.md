@@ -136,7 +136,7 @@ throw new Error('User not found'); // Use getError()
 | Input | Validate with Zod schemas at API boundaries |
 | Auth | Protect routes with `authenticate: { strategies: [Authentication.STRATEGY_JWT] }` |
 | Sensitive data | Use `properties.hidden` in model settings |
-| File uploads | Use `RequestFiles.sanitizeFilename()` for all user-provided filenames |
+| File uploads | Use `Multipart.sanitizeFilename()` for all user-provided filenames |
 | CORS | Configure allowed origins explicitly |
 
 ### Performance Checklist

@@ -565,13 +565,13 @@ earlier middleware already read cannot be cloned (`req.raw.bodyUsed`): read it t
 environment, and for `application/json` only elsewhere - its own malformed-JSON `400` is a contract,
 the rest is unread. A route whose `request.body.content` declares a form type gets its own
 `FormBodyMiddleware.read` middleware, appended after every application middleware and just ahead of the
-validator, and `parseMultipartBody` maps its own parse failure - both land on
+validator, and `Multipart.read` maps its own parse failure - both land on
 `400 core.request.body_malformed`, the same object as the spy's. Application middleware that calls
 `context.req.formData()` itself, ahead of any framework reader (an upload authorization guard, for
 example), is covered by NONE of this: a malformed body there is a raw `TypeError` outside
 development, which the error envelope renders as a `500`, not a `400`. Call helpers'
 `RequestReader.readForm({ req: context.req })` instead - it reads through the request's own cache, so a
-route's later `formData()`/`RequestFiles.readMultipart()` call gets the same result, and maps the parse
+route's later `formData()`/`Multipart.read()` call gets the same result, and maps the parse
 failure itself.
 
 ## Under `path.isStrict: false`, a route declared with a trailing slash is unreachable

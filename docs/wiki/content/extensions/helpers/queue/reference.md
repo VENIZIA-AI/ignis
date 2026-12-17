@@ -58,7 +58,7 @@ import { BullMQHelper } from '@venizia/ignis-helpers/bullmq';
 import { MQTTClientHelper, type IMQTTClientOptions } from '@venizia/ignis-helpers/mqtt';
 ```
 
-Importing `@venizia/ignis-helpers/bullmq` does not load `bullmq`. The helper loads it through `Modular.loadSync` when it builds its queue or worker, in the constructor; that read returns the CommonJS copy, so call `await Modular.preload({ modules: ['bullmq'] })` at the entrypoint (or pass `module`) when your own code imports `bullmq` and compares classes with `instanceof` - see [one copy of a peer](/references/utilities/module#one-copy-of-a-peer-that-ships-two-builds). A module that imports the helper but never constructs one runs without `bullmq` installed.
+Importing `@venizia/ignis-helpers/bullmq` does not load `bullmq`. The helper loads it through `Modular.loadSync` when it builds its queue or worker, in the constructor; that read returns the CommonJS copy, so load it with `Modular.load`, hand it over with `Modular.register` at the entrypoint (or pass `module`) when your own code imports `bullmq` and compares classes with `instanceof` - see [one copy of a peer](/references/utilities/module#one-copy-of-a-peer-that-ships-two-builds). A module that imports the helper but never constructs one runs without `bullmq` installed.
 
 A `bun build --compile` binary has no `node_modules` for that lookup, and without help its first queue throws `[Modular.loadSync] bullmq is required`. Pass the module through `module`, as in [Run it in a compiled binary](#run-it-in-a-compiled-binary).
 
