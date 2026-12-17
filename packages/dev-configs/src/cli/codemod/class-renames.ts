@@ -203,7 +203,11 @@ export class ClassRenameTable {
     { oldName: 'SystemEnvsHelper', newName: 'SystemEnvHelper', packages: HELPERS },
     { oldName: 'IWebSocketServerOptions', newName: 'TWebSocketServerOptions', packages: HELPERS },
     { oldName: 'ObjectUtility', newName: 'Value', packages: INVERSION },
-    { oldName: 'ResolverUtility', newName: 'Resolver', packages: INVERSION },
+    {
+      oldName: 'ResolverUtility',
+      newName: 'Resolver',
+      packages: ['@venizia/ignis-kernel', ...INVERSION],
+    },
     {
       oldName: 'DataRangeUtility',
       newName: 'DataRange',

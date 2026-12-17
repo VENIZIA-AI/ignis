@@ -69,6 +69,11 @@ export class MemberMoveTable {
     { className: 'RequestUtility', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
     { className: 'Multipart', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
     {
+      className: 'ModelUtility',
+      modules: ['@venizia/ignis-kernel', '@venizia/ignis'],
+      members: ['snakeToCamel'],
+    },
+    {
       className: 'EntityId',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],
       members: ['snakeToCamel'],
