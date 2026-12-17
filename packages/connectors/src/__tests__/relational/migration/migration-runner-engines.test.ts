@@ -26,7 +26,9 @@ const MIGRATIONS: ReadonlyArray<IMigration> = [
 const closers: Array<() => Promise<void>> = [];
 
 afterEach(async () => {
-  for (const close of closers.splice(0)) {
+  const pendingClosers = closers.splice(0);
+
+  for (const close of pendingClosers) {
     await close();
   }
 });

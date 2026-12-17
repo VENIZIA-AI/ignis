@@ -55,7 +55,9 @@ export class SoftDeletableRelationalRepository<
 
     // Each own entry is DEFINED, never assigned: an own `__proto__` key from a JSON body stays a plain
     // key (the update path then refuses it as an unknown column) instead of replacing the patch's prototype.
-    for (const [key, value] of Object.entries(opts.data ?? {})) {
+    const entries = Object.entries(opts.data ?? {});
+
+    for (const [key, value] of entries) {
       Reflect.defineProperty(patch, key, {
         value,
         enumerable: true,
