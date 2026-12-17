@@ -30,14 +30,16 @@ function makeAdapter(
   let executeCalls = 0;
   const connector = {
     execute: (query: SQL) => {
-      return Promise.try(() => {
+      return new Promise<{ rows: unknown[] }>((settle) => {
         executeCalls += 1;
         const { sql: text, params } = dialect.sqlToQuery(query);
         captured.push(text);
 
-        return Promise.resolve(rowsFor(text, params)).then((rows) => {
-          return { rows };
-        });
+        settle(
+          Promise.resolve(rowsFor(text, params)).then((rows) => {
+            return { rows };
+          }),
+        );
       });
     },
   };

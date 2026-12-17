@@ -17,7 +17,7 @@ import {
 import type { TNote } from '@/models/note.model';
 import { AuthService } from '@/services/auth.service';
 import { NoteService, type INoteDraft } from '@/services/note.service';
-import { create } from '@bufbuild/protobuf';
+import { create, type MessageShape } from '@bufbuild/protobuf';
 import type { HandlerContext } from '@connectrpc/connect';
 import {
   Authentication,
@@ -57,18 +57,20 @@ export class NotesController extends BaseGrpcController {
   /** Public: no `authenticate`. A public call also keeps the server's idle timeout. */
   @unary({ configs: { name: 'signIn' } })
   signIn(opts: { request: SignInRequest }) {
-    return Promise.try(() => {
+    return new Promise<MessageShape<typeof SignInResponseSchema>>((resolve) => {
       const credentials = NoteSchemas.parse({ schema: NoteSchemas.SIGN_IN, value: opts.request });
 
-      return this.authService.signIn(credentials).then(({ token }) => {
-        return create(SignInResponseSchema, { token });
-      });
+      resolve(
+        this.authService.signIn(credentials).then(({ token }) => {
+          return create(SignInResponseSchema, { token });
+        }),
+      );
     });
   }
 
   @unary({ configs: { name: 'getNote', ...MAY_READ } })
   getNote(opts: { request: GetNoteRequest; rpc: HandlerContext }) {
-    return Promise.try(() => {
+    return new Promise<MessageShape<typeof GetNoteResponseSchema>>((resolve) => {
       const { request, rpc } = opts;
       const { id } = NoteSchemas.parse({ schema: NoteSchemas.ID, value: request });
 
@@ -78,9 +80,11 @@ export class NotesController extends BaseGrpcController {
       // A deadline or a cancel does not stop a handler: check before work worth skipping.
       rpc.signal.throwIfAborted();
 
-      return this.noteService.get({ id }).then((note) => {
-        return create(GetNoteResponseSchema, { note: this.toMessage({ note }) });
-      });
+      resolve(
+        this.noteService.get({ id }).then((note) => {
+          return create(GetNoteResponseSchema, { note: this.toMessage({ note }) });
+        }),
+      );
     });
   }
 

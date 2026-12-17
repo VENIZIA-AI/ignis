@@ -270,13 +270,15 @@ export class GrpcRequestAdapter<
   }
 
   private toAnswer(opts: { error: unknown; rpc: HandlerContext }) {
-    return Promise.try(() => {
-      return GrpcErrors.toAnswer({
-        error: opts.error,
-        context: this.readContext({ rpc: opts.rpc }),
-        connect: this.peers.connect,
-        handle: this.handleError,
-      });
+    return new Promise<unknown>((resolve) => {
+      resolve(
+        GrpcErrors.toAnswer({
+          error: opts.error,
+          context: this.readContext({ rpc: opts.rpc }),
+          connect: this.peers.connect,
+          handle: this.handleError,
+        }),
+      );
     });
   }
 

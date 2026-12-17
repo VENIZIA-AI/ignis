@@ -112,34 +112,38 @@ export class NoteController extends BaseRestController {
 
   @get({ configs: RouteConfigs['/'] })
   find(context: TContextOf<(typeof RouteConfigs)['/']>) {
-    return Promise.try(() => {
-      return this.noteService.find({ claims: this.getClaims(context) }).then((data) => {
-        return context.json({ data, count: data.length }, HTTP.ResultCodes.RS_2.Ok);
-      });
+    return new Promise<Response>((resolve) => {
+      resolve(
+        this.noteService.find({ claims: this.getClaims(context) }).then((data) => {
+          return context.json({ data, count: data.length }, HTTP.ResultCodes.RS_2.Ok);
+        }),
+      );
     });
   }
 
   @post({ configs: RouteConfigs['/create'] })
   create(context: TContextOf<(typeof RouteConfigs)['/create']>) {
-    return Promise.try(() => {
+    return new Promise<Response>((resolve) => {
       const body = context.req.valid('json');
 
-      return this.noteService
-        .create({ claims: this.getClaims(context), data: body })
-        .then((data) => {
+      resolve(
+        this.noteService.create({ claims: this.getClaims(context), data: body }).then((data) => {
           return context.json(data, HTTP.ResultCodes.RS_2.Ok);
-        });
+        }),
+      );
     });
   }
 
   @del({ configs: RouteConfigs['/delete'] })
   deleteById(context: TContextOf<(typeof RouteConfigs)['/delete']>) {
-    return Promise.try(() => {
+    return new Promise<Response>((resolve) => {
       const { id } = context.req.valid('param');
 
-      return this.noteService.deleteById({ claims: this.getClaims(context), id }).then((rs) => {
-        return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
-      });
+      resolve(
+        this.noteService.deleteById({ claims: this.getClaims(context), id }).then((rs) => {
+          return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+        }),
+      );
     });
   }
 

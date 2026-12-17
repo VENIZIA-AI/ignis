@@ -274,7 +274,19 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
   }
 
   protected override exchange(opts: IFetchExchangeRequest): Promise<IFetchExchange<Response>> {
-    return Promise.try(() => {
+    return new Promise<
+      | IFetchExchange<Response>
+      | {
+          response: Response;
+          status: number;
+          statusText: string;
+          headers: Bun.__internal.BunHeadersOverride;
+          discard: () => Promise<void>;
+          keepBody: ({ maxBytes }: { maxBytes: number }) => Promise<Response>;
+          readJson: ({ maxBytes }: { maxBytes?: number }) => Promise<any>;
+          capped: ({ maxBytes }: { maxBytes: number }) => Response;
+        }
+    >((resolve) => {
       const {
         method,
         url,
@@ -298,41 +310,43 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
         ...(proxy ? { proxy } : {}),
       };
 
-      return this.dispatch({ url, addresses, tlsServerName, proxy, init }).then((response) => {
-        return {
-          response,
-          status: response.status,
-          statusText: response.statusText,
-          headers: response.headers,
-          discard: async () => {
-            await response.body?.cancel();
-          },
-          keepBody: ({ maxBytes }) => {
-            return BodyLimit.readPrefix({ response, maxBytes }).then((bytes) => {
-              // A status without a body (204, 205, 304) cannot carry one in a `Response`.
-              return new Response(bytes.length > 0 ? bytes : null, {
-                status: response.status,
-                statusText: response.statusText,
-                headers: response.headers,
-              });
-            });
-          },
-          readJson: ({ maxBytes }) => {
-            return HttpResponseReader.readText({ response, maxBytes }).then((text) => {
-              return JSON.parse(text);
-            });
-          },
-          capped: ({ maxBytes }) => {
-            return response.body
-              ? new Response(BodyLimit.capStream({ source: response.body, maxBytes }), {
+      resolve(
+        this.dispatch({ url, addresses, tlsServerName, proxy, init }).then((response) => {
+          return {
+            response,
+            status: response.status,
+            statusText: response.statusText,
+            headers: response.headers,
+            discard: async () => {
+              await response.body?.cancel();
+            },
+            keepBody: ({ maxBytes }) => {
+              return BodyLimit.readPrefix({ response, maxBytes }).then((bytes) => {
+                // A status without a body (204, 205, 304) cannot carry one in a `Response`.
+                return new Response(bytes.length > 0 ? bytes : null, {
                   status: response.status,
                   statusText: response.statusText,
                   headers: response.headers,
-                })
-              : response;
-          },
-        };
-      });
+                });
+              });
+            },
+            readJson: ({ maxBytes }) => {
+              return HttpResponseReader.readText({ response, maxBytes }).then((text) => {
+                return JSON.parse(text);
+              });
+            },
+            capped: ({ maxBytes }) => {
+              return response.body
+                ? new Response(BodyLimit.capStream({ source: response.body, maxBytes }), {
+                    status: response.status,
+                    statusText: response.statusText,
+                    headers: response.headers,
+                  })
+                : response;
+            },
+          };
+        }),
+      );
     });
   }
 }

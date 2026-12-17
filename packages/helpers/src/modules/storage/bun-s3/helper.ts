@@ -298,7 +298,9 @@ export class BunS3Helper extends BaseStorageHelper {
   }
 
   override presignPost(opts: IPresignPostOptions): Promise<IPostPolicy> {
-    return Promise.try(() => {
+    return new Promise<
+      IPostPolicy | { postURL: string; formData: Record<string, string>; expiresAt: string }
+    >((resolve) => {
       const {
         bucket,
         object,
@@ -315,19 +317,21 @@ export class BunS3Helper extends BaseStorageHelper {
         audience: S3Audiences.BROWSER,
       });
 
-      return S3SignatureUtility.buildPostPolicy({
-        bucket: bucket.name,
-        key: object.key,
-        maxBytes,
-        expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
-        accessKey,
-        secretKey,
-        region,
-        sessionToken,
-        contentType,
-      }).then(({ formData, expiresAt }) => {
-        return { postURL: `${endpoint.replace(/\/$/, '')}${pathPrefix}`, formData, expiresAt };
-      });
+      resolve(
+        S3SignatureUtility.buildPostPolicy({
+          bucket: bucket.name,
+          key: object.key,
+          maxBytes,
+          expiresInSeconds: StorageUtility.toExpirySeconds({ expiresIn, operation: 'presignPost' }),
+          accessKey,
+          secretKey,
+          region,
+          sessionToken,
+          contentType,
+        }).then(({ formData, expiresAt }) => {
+          return { postURL: `${endpoint.replace(/\/$/, '')}${pathPrefix}`, formData, expiresAt };
+        }),
+      );
     });
   }
 

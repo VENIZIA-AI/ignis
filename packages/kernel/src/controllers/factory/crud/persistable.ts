@@ -88,39 +88,43 @@ export abstract class PersistableCrudController<
 
   /** PATCH /:id */
   updateById(opts: { context: TRouteContext<RouteEnv> }) {
-    return Promise.try(() => {
+    return new Promise<Response>((resolve) => {
       const { context } = opts;
       const { id } = context.req.valid<{ id: IdType }>('param');
       const data = context.req.valid<Partial<TPersistObject>>('json');
       this.assertNonEmptyUpdate({ scope: 'updateById', data });
 
-      return this.measure({
-        scope: 'updateById',
-        args: { id, data },
-        task: () => {
-          return this.repository.updateById({ id, data }).then((payload) => {
-            return this.respond<TDataObject>({
-              context,
-              format: ResponseFormats.OBJECT,
-              payload,
+      resolve(
+        this.measure({
+          scope: 'updateById',
+          args: { id, data },
+          task: () => {
+            return this.repository.updateById({ id, data }).then((payload) => {
+              return this.respond<TDataObject>({
+                context,
+                format: ResponseFormats.OBJECT,
+                payload,
+              });
             });
-          });
-        },
-      }).then((rs) => {
-        return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
-      });
+          },
+        }).then((rs) => {
+          return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+        }),
+      );
     });
   }
 
   /** PATCH / */
   updateBy(opts: { context: TRouteContext<RouteEnv> }) {
-    return Promise.try(() => {
+    return new Promise<Response>((resolve) => {
       const { context } = opts;
       const { where: queryWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('query');
       const { where: bodyWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('json');
       // A COPY: `where` selects rows and is never written, and hono hands the same validated object to
       // an override that calls this through `super`.
-      const data: Partial<TPersistObject> = { ...context.req.valid<Partial<TPersistObject>>('json') };
+      const data: Partial<TPersistObject> = {
+        ...context.req.valid<Partial<TPersistObject>>('json'),
+      };
       Reflect.deleteProperty(data, 'where');
       this.assertNonEmptyUpdate({ scope: 'updateBy', data });
 
@@ -130,28 +134,32 @@ export abstract class PersistableCrudController<
       });
 
       if (resolved.error !== undefined) {
-        return resolved.error;
+        resolve(resolved.error);
+
+        return;
       }
 
       const { where } = resolved;
 
       this.assertRequestFilter({ filter: { where } });
 
-      return this.measure({
-        scope: 'updateBy',
-        args: { where, data },
-        task: () => {
-          return this.repository.updateBy({ where, data }).then((payload) => {
-            return this.respond<Array<TDataObject>>({
-              context,
-              format: ResponseFormats.ARRAY,
-              payload,
+      resolve(
+        this.measure({
+          scope: 'updateBy',
+          args: { where, data },
+          task: () => {
+            return this.repository.updateBy({ where, data }).then((payload) => {
+              return this.respond<Array<TDataObject>>({
+                context,
+                format: ResponseFormats.ARRAY,
+                payload,
+              });
             });
-          });
-        },
-      }).then((rs) => {
-        return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
-      });
+          },
+        }).then((rs) => {
+          return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+        }),
+      );
     });
   }
 
@@ -235,7 +243,7 @@ export abstract class PersistableCrudController<
 
   /** POST /:id/restore */
   restoreById(opts: { context: TRouteContext<RouteEnv> }) {
-    return Promise.try(() => {
+    return new Promise<Response>((resolve) => {
       const { context } = opts;
       const { id } = context.req.valid<{ id: IdType }>('param');
       const repository = restorableOf<TDataObject>({
@@ -243,27 +251,29 @@ export abstract class PersistableCrudController<
         scope: this.constructor.name,
       });
 
-      return this.measure({
-        scope: 'restoreById',
-        args: { id },
-        task: () => {
-          return repository.restoreById<TDataObject>({ id }).then((payload) => {
-            return this.respond<TDataObject>({
-              context,
-              format: ResponseFormats.OBJECT,
-              payload,
+      resolve(
+        this.measure({
+          scope: 'restoreById',
+          args: { id },
+          task: () => {
+            return repository.restoreById<TDataObject>({ id }).then((payload) => {
+              return this.respond<TDataObject>({
+                context,
+                format: ResponseFormats.OBJECT,
+                payload,
+              });
             });
-          });
-        },
-      }).then((rs) => {
-        return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
-      });
+          },
+        }).then((rs) => {
+          return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+        }),
+      );
     });
   }
 
   /** POST /restore */
   restoreBy(opts: { context: TRouteContext<RouteEnv> }) {
-    return Promise.try(() => {
+    return new Promise<Response>((resolve) => {
       const { context } = opts;
       const { where: queryWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('query');
       const repository = restorableOf<TDataObject>({
@@ -274,28 +284,32 @@ export abstract class PersistableCrudController<
       const resolved = this.resolveBulkWhere({ context, where: { fromQuery: queryWhere } });
 
       if (resolved.error !== undefined) {
-        return resolved.error;
+        resolve(resolved.error);
+
+        return;
       }
 
       const { where } = resolved;
 
       this.assertRequestFilter({ filter: { where } });
 
-      return this.measure({
-        scope: 'restoreBy',
-        args: { where },
-        task: () => {
-          return repository.restoreBy<TDataObject>({ where }).then((payload) => {
-            return this.respond<Array<TDataObject>>({
-              context,
-              format: ResponseFormats.ARRAY,
-              payload,
+      resolve(
+        this.measure({
+          scope: 'restoreBy',
+          args: { where },
+          task: () => {
+            return repository.restoreBy<TDataObject>({ where }).then((payload) => {
+              return this.respond<Array<TDataObject>>({
+                context,
+                format: ResponseFormats.ARRAY,
+                payload,
+              });
             });
-          });
-        },
-      }).then((rs) => {
-        return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
-      });
+          },
+        }).then((rs) => {
+          return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
+        }),
+      );
     });
   }
 }

@@ -120,12 +120,14 @@ describe('ScopedCasbinAdapter domain token, built in SQL from the stored pair', 
 
     connector = {
       execute: (query: SQL) => {
-        return Promise.try(() => {
+        return new Promise<{ rows: unknown[] } | { rows: unknown[] }>((resolve) => {
           const { sql: text, params } = dialect.sqlToQuery(query);
 
-          return db.query(text, params as unknown[]).then((result) => {
-            return { rows: result.rows };
-          });
+          resolve(
+            db.query(text, params as unknown[]).then((result) => {
+              return { rows: result.rows };
+            }),
+          );
         });
       },
     };
@@ -266,12 +268,14 @@ describe('the domain closure handed to resolveDomainEdges', () => {
   const buildAdapter = (capture: string[][]) => {
     const connector = {
       execute: (query: SQL) => {
-        return Promise.try(() => {
+        return new Promise<{ rows: unknown[] }>((resolve) => {
           const { sql: text, params } = dialect.sqlToQuery(query);
 
-          return db.query(text, params as unknown[]).then((result) => {
-            return { rows: result.rows };
-          });
+          resolve(
+            db.query(text, params as unknown[]).then((result) => {
+              return { rows: result.rows };
+            }),
+          );
         });
       },
     };

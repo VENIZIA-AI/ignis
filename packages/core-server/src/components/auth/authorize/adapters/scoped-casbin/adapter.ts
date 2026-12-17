@@ -245,7 +245,7 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
   protected queryPrincipalPolicies(opts: {
     principal: { type: string; id: IdType };
   }): Promise<TPrincipalPolicyRow[]> {
-    return Promise.try(() => {
+    return new Promise<TPrincipalPolicyRow[]>((resolve) => {
       const { policyDefinition, permission, principals, domainTypes } = this.entities;
       const policyDefinitionTable = this.qualifiedTable({ table: policyDefinition });
       const permissionTable = this.qualifiedTable({ table: permission });
@@ -264,8 +264,9 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
         sql`, `,
       );
 
-      return this.query<TPrincipalPolicyRow>({
-        statement: sql`
+      resolve(
+        this.query<TPrincipalPolicyRow>({
+          statement: sql`
         WITH RECURSIVE role_closure AS (
           SELECT policyDefinition.target_id AS role_id
           FROM ${policyDefinitionTable} policyDefinition
@@ -384,7 +385,8 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
                              AND policyDefinition.subject_id = domain_closure.dom_id
         WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.DOMAIN_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
       `,
-      });
+        }),
+      );
     });
   }
 
@@ -488,13 +490,14 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
 
   /** The two code-fixed structural trees only (`g4` resource, `g5` action) - constant regardless of tenant count. Domain edges (`g3`) grow with the domain count, so they are principal-scoped in {@link queryPrincipalPolicies} instead. */
   protected queryEdgePolicies(): Promise<string[]> {
-    return Promise.try(() => {
+    return new Promise<string[]>((resolve) => {
       const { policyDefinition, permission } = this.entities;
       const policyDefinitionTable = this.qualifiedTable({ table: policyDefinition });
       const permissionTable = this.qualifiedTable({ table: permission });
 
-      return this.query<{ rel: string; child: string; parent: string }>({
-        statement: sql`
+      resolve(
+        this.query<{ rel: string; child: string; parent: string }>({
+          statement: sql`
         SELECT
           ${AuthorizationPolicyVariants.RESOURCE_INHERITS.rule} AS "rel",
           child_permission.code AS "child",
@@ -513,11 +516,12 @@ export class ScopedCasbinAdapter extends BaseFilteredAdapter<ICasbinPolicyFilter
         FROM ${policyDefinitionTable} policyDefinition
         WHERE policyDefinition.variant = ${AuthorizationPolicyVariants.ACTION_INHERITS.action}${this.softDeleteClause({ alias: 'policyDefinition' })}
       `,
-      }).then((rows) => {
-        return rows.map((row) => {
-          return `${row.rel}, ${row.child}, ${row.parent}`;
-        });
-      });
+        }).then((rows) => {
+          return rows.map((row) => {
+            return `${row.rel}, ${row.child}, ${row.parent}`;
+          });
+        }),
+      );
     });
   }
 }

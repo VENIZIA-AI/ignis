@@ -133,25 +133,27 @@ export class ECDH extends AbstractCryptoAlgorithm<
     secret: CryptoKey;
     opts?: IECDHExtraOptions;
   }): Promise<string> {
-    return Promise.try(() => {
+    return new Promise<string>((resolve) => {
       const { message: payload, secret: key, opts: extra } = opts;
 
-      return crypto.subtle
-        .decrypt(
-          {
-            name: CIPHER,
-            iv: new Uint8Array(ECDH.fromBase64(payload.iv)),
-            tagLength: TAG_BITS,
-            ...(extra?.additionalData && {
-              additionalData: ECDH.encoder.encode(extra.additionalData),
-            }),
-          },
-          key,
-          ECDH.fromBase64(payload.ct),
-        )
-        .then((decrypted) => {
-          return ECDH.decoder.decode(decrypted);
-        });
+      resolve(
+        crypto.subtle
+          .decrypt(
+            {
+              name: CIPHER,
+              iv: new Uint8Array(ECDH.fromBase64(payload.iv)),
+              tagLength: TAG_BITS,
+              ...(extra?.additionalData && {
+                additionalData: ECDH.encoder.encode(extra.additionalData),
+              }),
+            },
+            key,
+            ECDH.fromBase64(payload.ct),
+          )
+          .then((decrypted) => {
+            return ECDH.decoder.decode(decrypted);
+          }),
+      );
     });
   }
 
