@@ -45,10 +45,10 @@ beforeAll(async () => {
 
   jwksServer = Bun.serve({
     port: 0,
-    fetch: async () => {
-      const jwks = await signer.getPublicJWKS();
-
-      return Response.json(jwks);
+    fetch: () => {
+      return signer.getPublicJWKS().then((jwks) => {
+        return Response.json(jwks);
+      });
     },
   });
 

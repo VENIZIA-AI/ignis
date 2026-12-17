@@ -174,7 +174,7 @@ export class ResponseExtras {
   }
 
   /** Runs the plan in parallel; each value under its name. */
-  static async compute(opts: {
+  static compute(opts: {
     plan: Map<string, Array<string> | undefined>;
     offered: Record<string, TResponseExtra>;
   }): Promise<Record<string, unknown>> {
@@ -183,7 +183,7 @@ export class ResponseExtras {
 
     // Async, so an extra that throws synchronously becomes a rejection Promise.all owns, never an
     // unhandled one left behind by a sibling already running.
-    const values = await Promise.all(
+    return Promise.all(
       names.map(async (name) => {
         const definition = offered[name];
 
@@ -197,13 +197,13 @@ export class ResponseExtras {
 
         return definition.compute();
       }),
-    );
-
-    return Object.fromEntries(
-      names.map((name, index) => {
-        return [name, values[index]];
-      }),
-    );
+    ).then((values) => {
+      return Object.fromEntries(
+        names.map((name, index) => {
+          return [name, values[index]];
+        }),
+      );
+    });
   }
 
   /** Commas inside `( )` belong to the keys, not to the list of extras. */

@@ -115,8 +115,10 @@ export class AuthenticationService
       });
     }
 
-    const roles = await this.getUserRoles({ userId: user.id });
-    const organizationId = await this.getUserOrganizationId({ userId: user.id });
+    const [roles, organizationId] = await Promise.all([
+      this.getUserRoles({ userId: user.id }),
+      this.getUserOrganizationId({ userId: user.id }),
+    ]);
 
     const token = await this.tokenService.generate({
       payload: {

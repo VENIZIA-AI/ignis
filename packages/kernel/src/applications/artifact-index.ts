@@ -87,6 +87,8 @@ export class ArtifactIndexHelper extends BaseHelper {
       classes: rawConfigurations,
     });
 
+    // Fields are chosen one after another: a `when` that throws stops the boot before a later field's `when` runs, and the error names the first field that failed.
+    /* eslint-disable @venizia/prefer-promise-all */
     const dataSources = await this.select({
       indexes,
       field: ArtifactIndexFields.DATA_SOURCES,
@@ -114,6 +116,7 @@ export class ArtifactIndexHelper extends BaseHelper {
     });
 
     const custom = await this.selectCustom({ indexes, application });
+    /* eslint-enable @venizia/prefer-promise-all */
 
     return { configurations, dataSources, components, repositories, services, controllers, custom };
   }

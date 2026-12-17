@@ -49,25 +49,25 @@ export abstract class PersistableCrudController<
   TPersistObject
 > {
   /** POST / */
-  async create(opts: { context: TRouteContext<RouteEnv> }) {
+  create(opts: { context: TRouteContext<RouteEnv> }) {
     const { context } = opts;
     const data = context.req.valid<TPersistObject>('json');
 
-    const rs = await this.measure({
+    return this.measure({
       scope: 'create',
       args: data,
-      task: async () => {
-        const payload = await this.repository.create({ data });
-
-        return this.respond<TDataObject>({
-          context,
-          format: ResponseFormats.OBJECT,
-          payload,
+      task: () => {
+        return this.repository.create({ data }).then((payload) => {
+          return this.respond<TDataObject>({
+            context,
+            format: ResponseFormats.OBJECT,
+            payload,
+          });
         });
       },
+    }).then((rs) => {
+      return context.json(rs, HTTP.ResultCodes.RS_2.Created);
     });
-
-    return context.json(rs, HTTP.ResultCodes.RS_2.Created);
   }
 
   /**
@@ -96,13 +96,13 @@ export abstract class PersistableCrudController<
     const rs = await this.measure({
       scope: 'updateById',
       args: { id, data },
-      task: async () => {
-        const payload = await this.repository.updateById({ id, data });
-
-        return this.respond<TDataObject>({
-          context,
-          format: ResponseFormats.OBJECT,
-          payload,
+      task: () => {
+        return this.repository.updateById({ id, data }).then((payload) => {
+          return this.respond<TDataObject>({
+            context,
+            format: ResponseFormats.OBJECT,
+            payload,
+          });
         });
       },
     });
@@ -137,13 +137,13 @@ export abstract class PersistableCrudController<
     const rs = await this.measure({
       scope: 'updateBy',
       args: { where, data },
-      task: async () => {
-        const payload = await this.repository.updateBy({ where, data });
-
-        return this.respond<Array<TDataObject>>({
-          context,
-          format: ResponseFormats.ARRAY,
-          payload,
+      task: () => {
+        return this.repository.updateBy({ where, data }).then((payload) => {
+          return this.respond<Array<TDataObject>>({
+            context,
+            format: ResponseFormats.ARRAY,
+            payload,
+          });
         });
       },
     });
@@ -152,25 +152,25 @@ export abstract class PersistableCrudController<
   }
 
   /** DELETE /:id */
-  async deleteById(opts: { context: TRouteContext<RouteEnv> }) {
+  deleteById(opts: { context: TRouteContext<RouteEnv> }) {
     const { context } = opts;
     const { id } = context.req.valid<{ id: IdType }>('param');
 
-    const rs = await this.measure({
+    return this.measure({
       scope: 'deleteById',
       args: { id },
-      task: async () => {
-        const payload = await this.repository.deleteById({ id });
-
-        return this.respond<TDataObject>({
-          context,
-          format: ResponseFormats.OBJECT,
-          payload,
+      task: () => {
+        return this.repository.deleteById({ id }).then((payload) => {
+          return this.respond<TDataObject>({
+            context,
+            format: ResponseFormats.OBJECT,
+            payload,
+          });
         });
       },
+    }).then((rs) => {
+      return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
     });
-
-    return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
   }
 
   /** DELETE / */
@@ -215,13 +215,13 @@ export abstract class PersistableCrudController<
     const rs = await this.measure({
       scope: 'deleteBy',
       args: { where },
-      task: async () => {
-        const payload = await this.repository.deleteBy({ where });
-
-        return this.respond<Array<TDataObject>>({
-          context,
-          format: ResponseFormats.ARRAY,
-          payload,
+      task: () => {
+        return this.repository.deleteBy({ where }).then((payload) => {
+          return this.respond<Array<TDataObject>>({
+            context,
+            format: ResponseFormats.ARRAY,
+            payload,
+          });
         });
       },
     });
@@ -241,13 +241,13 @@ export abstract class PersistableCrudController<
     const rs = await this.measure({
       scope: 'restoreById',
       args: { id },
-      task: async () => {
-        const payload = await repository.restoreById<TDataObject>({ id });
-
-        return this.respond<TDataObject>({
-          context,
-          format: ResponseFormats.OBJECT,
-          payload,
+      task: () => {
+        return repository.restoreById<TDataObject>({ id }).then((payload) => {
+          return this.respond<TDataObject>({
+            context,
+            format: ResponseFormats.OBJECT,
+            payload,
+          });
         });
       },
     });
@@ -277,13 +277,13 @@ export abstract class PersistableCrudController<
     const rs = await this.measure({
       scope: 'restoreBy',
       args: { where },
-      task: async () => {
-        const payload = await repository.restoreBy<TDataObject>({ where });
-
-        return this.respond<Array<TDataObject>>({
-          context,
-          format: ResponseFormats.ARRAY,
-          payload,
+      task: () => {
+        return repository.restoreBy<TDataObject>({ where }).then((payload) => {
+          return this.respond<Array<TDataObject>>({
+            context,
+            format: ResponseFormats.ARRAY,
+            payload,
+          });
         });
       },
     });

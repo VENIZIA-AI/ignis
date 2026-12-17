@@ -91,9 +91,10 @@ export class JWSTokenService<E extends Env = Env> extends AbstractBearerTokenSer
   }) {
     const { SignJWT } = await JoseLoader.load();
     const now = Math.floor(Date.now() / 1000);
-    const expiresIn = await opts.getTokenExpiresFn();
-
-    const encryptedPayload = await this.encryptPayload(opts.payload);
+    const [expiresIn, encryptedPayload] = await Promise.all([
+      opts.getTokenExpiresFn(),
+      this.encryptPayload(opts.payload),
+    ]);
 
     const signer = new SignJWT(Object.assign({}, encryptedPayload))
       .setProtectedHeader({ alg: this.options.headerAlgorithm ?? 'HS256' })

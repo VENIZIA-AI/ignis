@@ -26,7 +26,7 @@ fixes: what to log is your decision.
   --check    dry run that exits 1 when anything would change or is left unfixed (for CI)
   --tail     also apply @venizia/prefer-promise-tail: \`const r = await f(); return g(r)\` becomes \`return f().then(...)\` and
              \`async\` goes. Only when the await is the first statement and the operand is a call. It lists every site it
-             rewrites (the line is in the file after the other fixes): read them, because a call that throws before it returns a promise now throws instead of rejecting
+             rewrites (the line is in the file after the other fixes): read them, because a call that throws before it returns a promise now throws instead of rejecting. The operand must be a promise: a call that returns a plain value has no \`.then\`, and the type check (bun check) catches it
   --all      with --write and no path: rewrite every source file under the working directory (--write needs a path or --all)
   --help     print this text and exit
 
@@ -83,12 +83,19 @@ export interface IAsyncStyleResult {
 export class AsyncStyle {
   /** The `Linter` config: the TypeScript parser and the rules of `asyncRuleConfigs`, at error. */
   static async createConfig(): Promise<Linter.Config[]> {
-    const { default: tseslint } = await import('typescript-eslint');
-    const { asyncRuleConfigs } = await import('../../linters/house/async-rules.js');
-    const { NoUselessAsyncRule } = await import('../../linters/house/no-useless-async.rule.js');
-    const { PreferPromiseAllRule } = await import('../../linters/house/prefer-promise-all.rule.js');
-    const { PreferPromiseTailRule } =
-      await import('../../linters/house/prefer-promise-tail.rule.js');
+    const [
+      { default: tseslint },
+      { asyncRuleConfigs },
+      { NoUselessAsyncRule },
+      { PreferPromiseAllRule },
+      { PreferPromiseTailRule },
+    ] = await Promise.all([
+      import('typescript-eslint'),
+      import('../../linters/house/async-rules.js'),
+      import('../../linters/house/no-useless-async.rule.js'),
+      import('../../linters/house/prefer-promise-all.rule.js'),
+      import('../../linters/house/prefer-promise-tail.rule.js'),
+    ]);
 
     return [
       {
@@ -118,10 +125,12 @@ export class AsyncStyle {
    * and the sites it lists are the ones this stage rewrites.
    */
   static async createTailConfig(): Promise<Linter.Config[]> {
-    const { default: tseslint } = await import('typescript-eslint');
-    const { houseEslintPlugin } = await import('../../linters/house/plugin.js');
-    const { PreferPromiseTailRule } =
-      await import('../../linters/house/prefer-promise-tail.rule.js');
+    const [{ default: tseslint }, { houseEslintPlugin }, { PreferPromiseTailRule }] =
+      await Promise.all([
+        import('typescript-eslint'),
+        import('../../linters/house/plugin.js'),
+        import('../../linters/house/prefer-promise-tail.rule.js'),
+      ]);
 
     return [
       {
@@ -346,10 +355,11 @@ export class AsyncStyleCommand {
     }
 
     const isTail = flags.includes(AsyncStyleFlags.TAIL);
-    const config = await AsyncStyle.createConfig();
-    const createdTail = await AsyncStyle.createTailConfig();
-    const tailConfig = isTail ? createdTail : undefined;
-    const checks = await AsyncStyle.createChecks();
+    const [config, tailConfig, checks] = await Promise.all([
+      AsyncStyle.createConfig(),
+      isTail ? AsyncStyle.createTailConfig() : undefined,
+      AsyncStyle.createChecks(),
+    ]);
     const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
       return resolve(root, path);
     });

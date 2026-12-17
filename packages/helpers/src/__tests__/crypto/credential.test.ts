@@ -63,14 +63,14 @@ describe('CredentialUtility.hash - argon2id by default', () => {
     ]);
   });
 
-  test('a password over 72 bytes is read in full: argon2id has no 72-byte limit', async () => {
-    const hash = await CredentialUtility.hash({ password: LONG });
-
-    return expectVerify([
-      { password: LONG, hash, expected: true },
-      { password: LONG.slice(0, 72), hash, expected: false },
-      { password: `${LONG}x`, hash, expected: false },
-    ]);
+  test('a password over 72 bytes is read in full: argon2id has no 72-byte limit', () => {
+    return CredentialUtility.hash({ password: LONG }).then((hash) => {
+      return expectVerify([
+        { password: LONG, hash, expected: true },
+        { password: LONG.slice(0, 72), hash, expected: false },
+        { password: `${LONG}x`, hash, expected: false },
+      ]);
+    });
   });
 
   test('a cost with argon2id is refused, by default or by name, and the message says how to keep bcrypt', async () => {
@@ -162,14 +162,14 @@ describe('CredentialUtility.hash - bcrypt on request', () => {
     expect(message).toContain('Invalid cost');
   });
 
-  test('a bcrypt hash written on request is read back, over 72 bytes too', async () => {
-    const hash = await CredentialUtility.hash({
+  test('a bcrypt hash written on request is read back, over 72 bytes too', () => {
+    return CredentialUtility.hash({
       password: LONG,
       algorithm: 'bcrypt',
       cost: 4,
+    }).then((hash) => {
+      return expectVerify([{ password: LONG, hash, expected: true }]);
     });
-
-    return expectVerify([{ password: LONG, hash, expected: true }]);
   });
 });
 
