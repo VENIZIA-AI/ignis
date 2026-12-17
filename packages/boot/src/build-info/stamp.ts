@@ -19,9 +19,11 @@ export class BuildInfoStamp {
 
   /** The `define` record for a compile: resolves the stamp now and returns it under {@link BuildInfoStamp.GLOBAL_NAME}. */
   static define(opts?: { root?: string }): Promise<Record<string, string>> {
-    return BuildInfoResolver.getInstance().resolve(opts).then((stamp) => {
-      return { [BuildInfoStamp.GLOBAL_NAME]: JSON.stringify(stamp) };
-    });
+    return BuildInfoResolver.getInstance()
+      .resolve(opts)
+      .then((stamp) => {
+        return { [BuildInfoStamp.GLOBAL_NAME]: JSON.stringify(stamp) };
+      });
   }
 
   /**
