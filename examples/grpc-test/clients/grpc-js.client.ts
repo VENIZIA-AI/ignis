@@ -59,7 +59,9 @@ export class NotesGrpcJsClient {
       method: NotesService.method.signIn.name,
       schema: SignInRequestSchema,
       request: opts,
-      decode: (bytes) => fromBinary(SignInResponseSchema, bytes),
+      decode: (bytes) => {
+        return fromBinary(SignInResponseSchema, bytes);
+      },
     });
     this.metadata.set('authorization', `Bearer ${response.token}`);
 
@@ -71,7 +73,9 @@ export class NotesGrpcJsClient {
       method: NotesService.method.getNote.name,
       schema: GetNoteRequestSchema,
       request: opts,
-      decode: (bytes) => fromBinary(GetNoteResponseSchema, bytes),
+      decode: (bytes) => {
+        return fromBinary(GetNoteResponseSchema, bytes);
+      },
     });
   }
 
@@ -80,7 +84,9 @@ export class NotesGrpcJsClient {
     const stream = this.client.makeServerStreamRequest(
       this.pathOf({ method: NotesService.method.watchNotes.name }),
       this.encoder({ schema: WatchNotesRequestSchema }),
-      (bytes: Buffer): WatchNotesResponse => fromBinary(WatchNotesResponseSchema, bytes),
+      (bytes: Buffer): WatchNotesResponse => {
+        return fromBinary(WatchNotesResponseSchema, bytes);
+      },
       create(WatchNotesRequestSchema, opts),
       this.metadata,
       this.callOptions(),
@@ -100,7 +106,9 @@ export class NotesGrpcJsClient {
       const stream = this.client.makeClientStreamRequest(
         this.pathOf({ method: NotesService.method.importNotes.name }),
         this.encoder({ schema: ImportNotesRequestSchema }),
-        (bytes: Buffer): ImportNotesResponse => fromBinary(ImportNotesResponseSchema, bytes),
+        (bytes: Buffer): ImportNotesResponse => {
+          return fromBinary(ImportNotesResponseSchema, bytes);
+        },
         this.metadata,
         this.callOptions(),
         (error, response) => {
@@ -127,7 +135,9 @@ export class NotesGrpcJsClient {
     const stream = this.client.makeBidiStreamRequest(
       this.pathOf({ method: NotesService.method.syncNotes.name }),
       this.encoder({ schema: SyncNotesRequestSchema }),
-      (bytes: Buffer): SyncNotesResponse => fromBinary(SyncNotesResponseSchema, bytes),
+      (bytes: Buffer): SyncNotesResponse => {
+        return fromBinary(SyncNotesResponseSchema, bytes);
+      },
       this.metadata,
       this.callOptions(),
     );
@@ -178,7 +188,9 @@ export class NotesGrpcJsClient {
   }
 
   private encoder<Schema extends DescMessage>(opts: { schema: Schema }) {
-    return (message: MessageShape<Schema>) => Buffer.from(toBinary(opts.schema, message));
+    return (message: MessageShape<Schema>) => {
+      return Buffer.from(toBinary(opts.schema, message));
+    };
   }
 
   /** Always send a deadline: a signed-in call has no idle bound on the server. */

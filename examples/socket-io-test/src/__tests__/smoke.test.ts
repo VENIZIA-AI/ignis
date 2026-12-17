@@ -43,8 +43,8 @@ const redisReachable = isRedisReachable({ host: REDIS_HOST, port: REDIS_PORT });
 const MessageResponse = z.object({ sent: z.boolean(), room: z.string() });
 
 /** Connects, authenticates, and resolves the client once the server confirms it. */
-const connectAuthenticated = (opts: { baseUrl: string; token?: string }) =>
-  new Promise<SocketIOClientHelper>((resolve, reject) => {
+const connectAuthenticated = (opts: { baseUrl: string; token?: string }) => {
+  return new Promise<SocketIOClientHelper>((resolve, reject) => {
     const client: SocketIOClientHelper = new SocketIOClientHelper({
       identifier: 'smoke-authenticated',
       host: opts.baseUrl,
@@ -52,32 +52,50 @@ const connectAuthenticated = (opts: { baseUrl: string; token?: string }) =>
         path: '/io',
         extraHeaders: opts.token ? { authorization: `Bearer ${opts.token}` } : {},
       },
-      onConnected: () => client.authenticate(),
-      onAuthenticated: () => resolve(client),
-      onUnauthenticated: (message) => reject(new Error(message)),
-      onError: (error) => reject(error),
+      onConnected: () => {
+        return client.authenticate();
+      },
+      onAuthenticated: () => {
+        return resolve(client);
+      },
+      onUnauthenticated: (message) => {
+        return reject(new Error(message));
+      },
+      onError: (error) => {
+        return reject(error);
+      },
     });
   });
+};
 
 /** Connects with no valid token and resolves with the client, every notice received before the disconnect, and its reason. */
-const connectRejected = (opts: { baseUrl: string }) =>
-  new Promise<{ client: SocketIOClientHelper; notices: string[]; reason: string }>(
+const connectRejected = (opts: { baseUrl: string }) => {
+  return new Promise<{ client: SocketIOClientHelper; notices: string[]; reason: string }>(
     (resolve, reject) => {
       const notices: string[] = [];
       const client: SocketIOClientHelper = new SocketIOClientHelper({
         identifier: 'smoke-rejected',
         host: opts.baseUrl,
         options: { path: '/io', extraHeaders: {} },
-        onConnected: () => client.authenticate(),
-        onAuthenticated: () => reject(new Error('expected authentication to fail')),
+        onConnected: () => {
+          return client.authenticate();
+        },
+        onAuthenticated: () => {
+          return reject(new Error('expected authentication to fail'));
+        },
         onUnauthenticated: (message) => {
           notices.push(message);
         },
-        onDisconnected: (reason) => resolve({ client, notices, reason }),
-        onError: (error) => reject(error),
+        onDisconnected: (reason) => {
+          return resolve({ client, notices, reason });
+        },
+        onError: (error) => {
+          return reject(error);
+        },
       });
     },
   );
+};
 
 describe('socket-io-test', () => {
   let application: Application;

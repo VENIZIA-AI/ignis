@@ -25,14 +25,15 @@ describe('browser-bff', () => {
   let transport: WorkerBffTransport;
   let noteId = '';
 
-  const call = (opts: { path: string; method?: string; body?: object }) =>
-    transport.fetch({
+  const call = (opts: { path: string; method?: string; body?: object }) => {
+    return transport.fetch({
       request: new Request(`${BASE_URL}${opts.path}`, {
         method: opts.method ?? 'GET',
         headers: { 'content-type': 'application/json' },
         body: opts.body ? JSON.stringify(opts.body) : undefined,
       }),
     });
+  };
 
   beforeAll(() => {
     // Unset means an in-memory database; the Worker inherits this environment.
@@ -78,9 +79,11 @@ describe('browser-bff', () => {
 
     const payload = await response.json();
     const { data } = NoteListResponse.parse(payload);
-    expect(data.find((note) => note.id === noteId)?.comments).toEqual([
-      expect.objectContaining({ noteId, text: 'A comment' }),
-    ]);
+    expect(
+      data.find((note) => {
+        return note.id === noteId;
+      })?.comments,
+    ).toEqual([expect.objectContaining({ noteId, text: 'A comment' })]);
   });
 
   test('DELETE /notes/:id removes the note', async () => {

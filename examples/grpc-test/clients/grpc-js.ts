@@ -8,7 +8,10 @@ const client = new NotesGrpcJsClient({
   address: `127.0.0.1:${port}`,
   ca: ClientSettings.hasFlag({ name: 'tls' }) ? ClientSettings.readCertificate() : undefined,
 });
-const log = (line: string) => process.stdout.write(`${line}\n`);
+
+const log = (line: string) => {
+  return process.stdout.write(`${line}\n`);
+};
 
 await client.signIn({ username: 'alice', password: ClientSettings.readPassword() });
 log('signed in as alice');
@@ -29,7 +32,11 @@ const synced = await client.syncNotes({
   ],
 });
 log(
-  `bidi stream: ${synced.map((answer) => `${answer.clientRef}=${answer.result.case}`).join(' ')}`,
+  `bidi stream: ${synced
+    .map((answer) => {
+      return `${answer.clientRef}=${answer.result.case}`;
+    })
+    .join(' ')}`,
 );
 
 client.close();

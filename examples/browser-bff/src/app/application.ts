@@ -39,14 +39,30 @@ const APPLICATION_KEYS = {
  * catalogue that answer questions the example never asks.
  */
 const NO_AUTH_PROVIDER: IAuthProvider = {
-  login: async () => undefined,
-  logout: async () => undefined,
-  checkAuth: async () => undefined,
-  checkError: async () => undefined,
-  getIdentity: async () => ({ id: 'anonymous' }),
-  getPermissions: async () => undefined,
-  getRoles: async () => new Set<string>(),
-  refreshToken: async () => undefined,
+  login: async () => {
+    return undefined;
+  },
+  logout: async () => {
+    return undefined;
+  },
+  checkAuth: async () => {
+    return undefined;
+  },
+  checkError: async () => {
+    return undefined;
+  },
+  getIdentity: async () => {
+    return { id: 'anonymous' };
+  },
+  getPermissions: async () => {
+    return undefined;
+  },
+  getRoles: async () => {
+    return new Set<string>();
+  },
+  refreshToken: async () => {
+    return undefined;
+  },
 };
 
 /** `options._` is ra-core's own convention for the default text of a missing key. */
@@ -56,8 +72,12 @@ const PASSTHROUGH_I18N_PROVIDER: I18nProvider = {
 
     return typeof fallback === 'string' ? fallback : key;
   },
-  changeLocale: async () => undefined,
-  getLocale: () => 'en',
+  changeLocale: async () => {
+    return undefined;
+  },
+  getLocale: () => {
+    return 'en';
+  },
 };
 
 /**

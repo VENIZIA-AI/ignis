@@ -4,5 +4,7 @@ import { guidePaths } from '../../../site/.vitepress/theme/shared/changelog-guid
 // One upgrade page per version folder that has a migration block; the blocks are the params of the page.
 export default {
   watch: ['../*/migration.yaml'],
-  paths: () => guidePaths({ directory: fileURLToPath(new URL('..', import.meta.url)) }),
+  paths: () => {
+    return guidePaths({ directory: fileURLToPath(new URL('..', import.meta.url)) });
+  },
 };

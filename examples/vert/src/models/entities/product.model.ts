@@ -20,7 +20,9 @@ export const productTable = pgTable(
     price: integer('price').notNull().default(0),
     tags: varchar('tags', { length: 100 }).array(),
   },
-  (table) => [unique('UQ_Product_code').on(table.code), index('IDX_Product_name').on(table.name)],
+  (table) => {
+    return [unique('UQ_Product_code').on(table.code), index('IDX_Product_name').on(table.name)];
+  },
 );
 
 /**
@@ -32,9 +34,11 @@ export const productTable = pgTable(
 })
 export class Product extends ModelFactory.defineEntity({
   table: productTable,
-  relations: () => ({
-    saleChannelProducts: many(saleChannelProductTable, { relationName: 'product' }),
-  }),
+  relations: () => {
+    return {
+      saleChannelProducts: many(saleChannelProductTable, { relationName: 'product' }),
+    };
+  },
 }) {}
 
 export type TProduct = TEntityObject<typeof Product>;

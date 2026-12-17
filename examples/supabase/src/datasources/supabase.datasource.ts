@@ -37,8 +37,9 @@ export class SupabaseDataSource extends BasePostgresDataSource<
       config: {
         url: AppEnvs.getRequired(EnvironmentKeys.APP_ENV_SUPABASE_DATABASE_URL),
         mode: AppEnvs.get<TPoolerMode>(EnvironmentKeys.APP_ENV_SUPABASE_POOLER_MODE, {
-          transform: (raw) =>
-            raw !== undefined && PoolerModes.isValid(raw) ? raw : PoolerModes.DIRECT,
+          transform: (raw) => {
+            return raw !== undefined && PoolerModes.isValid(raw) ? raw : PoolerModes.DIRECT;
+          },
         }),
         max: AppEnvs.get(EnvironmentKeys.APP_ENV_SUPABASE_POOL_MAX, {
           transform: (raw) => {

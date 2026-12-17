@@ -110,12 +110,14 @@ export class CommitCases extends BaseTestCases {
     const transaction = await repo.beginTransaction();
 
     try {
-      const batchData = codes.map((code, idx) => ({
-        code,
-        group: 'TX_BATCH_TEST',
-        dataType: DataTypes.NUMBER,
-        nValue: (idx + 1) * 100,
-      }));
+      const batchData = codes.map((code, idx) => {
+        return {
+          code,
+          group: 'TX_BATCH_TEST',
+          dataType: DataTypes.NUMBER,
+          nValue: (idx + 1) * 100,
+        };
+      });
 
       await repo.createAll({
         data: batchData,

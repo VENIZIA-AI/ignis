@@ -64,7 +64,9 @@ export class Application extends BaseApplication {
     await Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'seed the demo users and their note',
-      task: () => seedService.seed(),
+      task: () => {
+        return seedService.seed();
+      },
     });
   }
 
@@ -79,11 +81,14 @@ export class Application extends BaseApplication {
       options: {
         jwtSecret: AppEnvs.getRequired(EnvKeys.APP_ENV_JWT_SECRET),
         claims: { issuer: appInfo.name, audience: appInfo.name },
-        getTokenExpiresFn: () =>
-          AppEnvs.get(EnvKeys.APP_ENV_JWT_EXPIRES_IN, {
-            transform: (raw) => Parser.toNumber({ input: raw }),
+        getTokenExpiresFn: () => {
+          return AppEnvs.get(EnvKeys.APP_ENV_JWT_EXPIRES_IN, {
+            transform: (raw) => {
+              return Parser.toNumber({ input: raw });
+            },
             defaultValue: ONE_HOUR_IN_SECONDS,
-          }),
+          });
+        },
       },
     });
     this.component(AuthenticateComponent);

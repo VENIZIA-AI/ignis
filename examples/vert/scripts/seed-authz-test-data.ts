@@ -35,6 +35,7 @@ const pool = new Pool({
 
 const seed = async () => {
   const client = await pool.connect();
+
   try {
     await client.query('BEGIN');
 

@@ -56,8 +56,13 @@ describe('supabase-example', async () => {
     let noteAId = '';
     let noteBId = '';
 
-    const authedFetch = (opts: { path: string; token?: string; method?: string; body?: object }) =>
-      fetch(`${baseUrl}${opts.path}`, {
+    const authedFetch = (opts: {
+      path: string;
+      token?: string;
+      method?: string;
+      body?: object;
+    }) => {
+      return fetch(`${baseUrl}${opts.path}`, {
         method: opts.method ?? 'GET',
         headers: {
           'content-type': 'application/json',
@@ -65,6 +70,7 @@ describe('supabase-example', async () => {
         },
         body: opts.body ? JSON.stringify(opts.body) : undefined,
       });
+    };
 
     beforeAll(async () => {
       // `AppEnvs` snapshots `process.env` once at import time (it is a singleton
@@ -141,16 +147,40 @@ describe('supabase-example', async () => {
       const responseA = await authedFetch({ path: '/notes', token: tokenA });
       const payloadA = await responseA.json();
       const { data: notesA } = NoteListResponse.parse(payloadA);
-      expect(notesA.every((note) => note.ownerId === userAId)).toBe(true);
-      expect(notesA.some((note) => note.id === noteAId)).toBe(true);
-      expect(notesA.some((note) => note.id === noteBId)).toBe(false);
+      expect(
+        notesA.every((note) => {
+          return note.ownerId === userAId;
+        }),
+      ).toBe(true);
+      expect(
+        notesA.some((note) => {
+          return note.id === noteAId;
+        }),
+      ).toBe(true);
+      expect(
+        notesA.some((note) => {
+          return note.id === noteBId;
+        }),
+      ).toBe(false);
 
       const responseB = await authedFetch({ path: '/notes', token: tokenB });
       const payloadB = await responseB.json();
       const { data: notesB } = NoteListResponse.parse(payloadB);
-      expect(notesB.every((note) => note.ownerId === userBId)).toBe(true);
-      expect(notesB.some((note) => note.id === noteBId)).toBe(true);
-      expect(notesB.some((note) => note.id === noteAId)).toBe(false);
+      expect(
+        notesB.every((note) => {
+          return note.ownerId === userBId;
+        }),
+      ).toBe(true);
+      expect(
+        notesB.some((note) => {
+          return note.id === noteBId;
+        }),
+      ).toBe(true);
+      expect(
+        notesB.some((note) => {
+          return note.id === noteAId;
+        }),
+      ).toBe(false);
     });
 
     test('GET /notes/unscoped sees every row - the control group with no auth context', async () => {
@@ -159,8 +189,16 @@ describe('supabase-example', async () => {
 
       const payload = await response.json();
       const { data } = NoteListResponse.parse(payload);
-      expect(data.some((note) => note.id === noteAId)).toBe(true);
-      expect(data.some((note) => note.id === noteBId)).toBe(true);
+      expect(
+        data.some((note) => {
+          return note.id === noteAId;
+        }),
+      ).toBe(true);
+      expect(
+        data.some((note) => {
+          return note.id === noteBId;
+        }),
+      ).toBe(true);
     });
 
     test("DELETE someone else's note matches nothing - RLS, not a permission error", async () => {

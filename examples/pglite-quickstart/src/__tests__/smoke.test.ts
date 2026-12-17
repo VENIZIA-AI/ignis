@@ -26,12 +26,13 @@ describe('pglite-quickstart', () => {
   let baseUrl = '';
   let noteId = '';
 
-  const post = (opts: { path: string; body: object }) =>
-    fetch(`${baseUrl}${opts.path}`, {
+  const post = (opts: { path: string; body: object }) => {
+    return fetch(`${baseUrl}${opts.path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(opts.body),
     });
+  };
 
   beforeAll(async () => {
     // Unset means an in-memory database, so the test never touches app_data/.
@@ -88,9 +89,11 @@ describe('pglite-quickstart', () => {
 
     const payload = await response.json();
     const { data } = NoteListResponse.parse(payload);
-    expect(data.find((note) => note.id === noteId)?.comments).toEqual([
-      expect.objectContaining({ noteId, text: 'A comment' }),
-    ]);
+    expect(
+      data.find((note) => {
+        return note.id === noteId;
+      })?.comments,
+    ).toEqual([expect.objectContaining({ noteId, text: 'A comment' })]);
   });
 
   test('DELETE /notes/:id removes the note', async () => {

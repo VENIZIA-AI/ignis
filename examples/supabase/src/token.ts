@@ -20,13 +20,17 @@ export const mintToken = async (opts: { subject: string; role?: string }): Promi
 
   const jwtSecret = AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET);
   const expiresIn = AppEnvs.get(EnvironmentKeys.APP_ENV_JWT_EXPIRES_IN, {
-    transform: (raw) => Parser.toNumber({ input: raw }),
+    transform: (raw) => {
+      return Parser.toNumber({ input: raw });
+    },
     defaultValue: 3600,
   });
 
   const service = new JWSTokenService({
     jwtSecret,
-    getTokenExpiresFn: () => expiresIn,
+    getTokenExpiresFn: () => {
+      return expiresIn;
+    },
     claims: getJwtClaims(),
   });
 

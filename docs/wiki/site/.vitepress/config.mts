@@ -24,13 +24,13 @@ const apiReferenceItems = (): DefaultTheme.SidebarItem[] => {
   }
 
   return readdirSync(directory)
-    .filter((file) => file.endsWith('.md') && file !== 'index.md')
+    .filter((file) => {return file.endsWith('.md') && file !== 'index.md'})
     .map((file) => {
       const title = readFileSync(join(directory, file), 'utf8').match(/^title: "?([^"\n]+)"?$/m)?.[1];
 
       return { text: title ?? file.replace(/\.md$/, ''), link: `/references/api/${file.replace(/\.md$/, '')}` };
     })
-    .sort((a, b) => a.text.localeCompare(b.text));
+    .sort((a, b) => {return a.text.localeCompare(b.text)});
 };
 
 // ── Sidebar: Core API ──
@@ -387,7 +387,7 @@ const config = defineConfig({
     'changelogs/:version/log.md': 'changelogs/:version.md',
     'changelogs/upgrade/:version.md': 'changelogs/:version/upgrade.md',
   },
-  transformPageData: (pageData) => changelogPageData({ pageData }),
+  transformPageData: (pageData) => {return changelogPageData({ pageData })},
   markdown: {
     // The code windows are dark in both themes (theme/shared/tokens.css), so one dark theme serves both: the
     // shared theme built from the accent on dark of the manifest theme (the value of --accent-on-dark).

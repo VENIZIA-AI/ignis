@@ -64,7 +64,9 @@ export class EdgeCases extends BaseTestCases {
   async testMassiveArrayInOperator(): Promise<void> {
     this.context.logCase('[STRESS] Massive IN Array (1000+ items)');
 
-    const massiveArray = Array.from({ length: 2000 }, (_, i) => i);
+    const massiveArray = Array.from({ length: 2000 }, (_, i) => {
+      return i;
+    });
     // Add the real value 100 in the middle
     massiveArray.push(100);
 

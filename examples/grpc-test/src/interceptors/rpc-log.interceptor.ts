@@ -8,38 +8,40 @@ import { LoggerFactory } from '@venizia/ignis-helpers';
  */
 export class RpcLogInterceptor {
   static create(): Interceptor {
-    return (next) => async (request) => {
-      const startedAt = performance.now();
-      const rpc = `${request.service.typeName}/${request.method.name}`;
-      const requestId: unknown = useRequestContext()?.get('requestId');
+    return (next) => {
+      return async (request) => {
+        const startedAt = performance.now();
+        const rpc = `${request.service.typeName}/${request.method.name}`;
+        const requestId: unknown = useRequestContext()?.get('requestId');
 
-      const done = (opts: { outcome: string }) => {
-        LoggerFactory.getLogger(['rpc']).info(
-          'RPC | %s | outcome: %s | took: %s ms | requestId: %s',
-          rpc,
-          opts.outcome,
-          Math.round(performance.now() - startedAt),
-          requestId,
-        );
-      };
+        const done = (opts: { outcome: string }) => {
+          LoggerFactory.getLogger(['rpc']).info(
+            'RPC | %s | outcome: %s | took: %s ms | requestId: %s',
+            rpc,
+            opts.outcome,
+            Math.round(performance.now() - startedAt),
+            requestId,
+          );
+        };
 
-      try {
-        const response = await next(request);
+        try {
+          const response = await next(request);
 
-        if (response.stream) {
-          return {
-            ...response,
-            message: RpcLogInterceptor.observe({ source: response.message, done }),
-          };
+          if (response.stream) {
+            return {
+              ...response,
+              message: RpcLogInterceptor.observe({ source: response.message, done }),
+            };
+          }
+
+          done({ outcome: 'ok' });
+
+          return response;
+        } catch (error) {
+          done({ outcome: RpcLogInterceptor.outcomeOf({ error }) });
+          throw error;
         }
-
-        done({ outcome: 'ok' });
-
-        return response;
-      } catch (error) {
-        done({ outcome: RpcLogInterceptor.outcomeOf({ error }) });
-        throw error;
-      }
+      };
     };
   }
 

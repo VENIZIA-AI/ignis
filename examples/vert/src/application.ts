@@ -39,7 +39,9 @@ import { RepositoryTestService } from './services/repository-test.service';
 export const beConfigs: IApplicationConfigs = {
   host: AppEnvs.get('APP_ENV_SERVER_HOST'),
   port: AppEnvs.get('APP_ENV_SERVER_PORT', {
-    transform: (raw) => Parser.toNumber({ input: raw }),
+    transform: (raw) => {
+      return Parser.toNumber({ input: raw });
+    },
     defaultValue: 3000,
   }),
   path: {
@@ -54,7 +56,9 @@ export const beConfigs: IApplicationConfigs = {
   middlewares: {
     bodyLimit: {
       maxSize: 100 * 1024 * 1024,
-      onError: (context) => context.json({}, HTTP.ResultCodes.RS_4.ContentTooLarge),
+      onError: (context) => {
+        return context.json({}, HTTP.ResultCodes.RS_4.ContentTooLarge);
+      },
     },
   },
 
@@ -159,7 +163,9 @@ export class Application extends BaseApplication {
       port: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PORT),
       password: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_PASSWORD),
       database: AppEnvs.get(EnvironmentKeys.APP_ENV_AUTHORZ_REDIS_DB, {
-        transform: (raw) => Parser.toNumber({ input: raw }),
+        transform: (raw) => {
+          return Parser.toNumber({ input: raw });
+        },
         defaultValue: 8,
       }),
     });
@@ -184,7 +190,9 @@ export class Application extends BaseApplication {
               options: {
                 connection: redis,
                 expiresIn: 5 * 60 * 1000,
-                keyFn: ({ user }) => `authz:policies:${user.userId}`,
+                keyFn: ({ user }) => {
+                  return `authz:policies:${user.userId}`;
+                },
               },
             },
           },

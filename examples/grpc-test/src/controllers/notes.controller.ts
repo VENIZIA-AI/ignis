@@ -121,7 +121,11 @@ export class NotesController extends BaseGrpcController {
 
     const notes = await this.noteService.create({ drafts });
 
-    return create(ImportNotesResponseSchema, { ids: notes.map((note) => note.id) });
+    return create(ImportNotesResponseSchema, {
+      ids: notes.map((note) => {
+        return note.id;
+      }),
+    });
   }
 
   @bidiStream({ configs: { name: 'syncNotes', ...MAY_CREATE } })

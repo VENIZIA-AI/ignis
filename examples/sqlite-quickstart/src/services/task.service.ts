@@ -23,7 +23,9 @@ export class TaskService extends BaseService {
     return Execution.run({
       mode: ExecutionModes.SCOPED,
       values: { tenantId: opts.tenantId },
-      task: () => this.taskRepository.updateBy({ where: { done: false }, data: { done: true } }),
+      task: () => {
+        return this.taskRepository.updateBy({ where: { done: false }, data: { done: true } });
+      },
     });
   }
 
@@ -32,7 +34,9 @@ export class TaskService extends BaseService {
     return Execution.run({
       mode: ExecutionModes.SYSTEM,
       reason: 'purge done tasks',
-      task: () => this.taskRepository.deleteBy({ where: { done: true } }),
+      task: () => {
+        return this.taskRepository.deleteBy({ where: { done: true } });
+      },
     });
   }
 }
