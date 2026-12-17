@@ -46,7 +46,9 @@ describe('ModuleUtility - a peer that ships an ES module and a CommonJS build', 
   afterEach(() => {
     ModuleUtility.setProjectRoot({ projectRoot: process.cwd() });
 
-    for (const root of roots.splice(0)) {
+    const drainedRoots = roots.splice(0);
+
+    for (const root of drainedRoots) {
       rmSync(root, { recursive: true, force: true });
     }
   });

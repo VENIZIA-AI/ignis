@@ -552,7 +552,9 @@ export class BullMQHelper<
       failures.push(Parser.toError({ error }).message);
     }
 
-    for (const connection of this.duplicates.splice(0)) {
+    const duplicateConnections = this.duplicates.splice(0);
+
+    for (const connection of duplicateConnections) {
       try {
         await BullMQHelper.release({ connection });
       } catch (error) {

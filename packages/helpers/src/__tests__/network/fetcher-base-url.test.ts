@@ -56,7 +56,9 @@ describe('a relative call url with a baseUrl', () => {
   for (const baseUrl of [`${origin}/v1/api`, `${origin}/v1/api/`]) {
     for (const url of ['/users', 'users', '/users?active=1']) {
       test(`${baseUrl} + ${url}, on both fetchers`, async () => {
-        for (const client of clients(baseUrl)) {
+        const fetcherClients = clients(baseUrl);
+
+        for (const client of fetcherClients) {
           const { data } = await client.call(url);
 
           expect(data.target).toBe(`/v1/api/users${url.includes('?') ? '?active=1' : ''}`);
@@ -66,7 +68,9 @@ describe('a relative call url with a baseUrl', () => {
   }
 
   test('an absolute call url is sent as it is', async () => {
-    for (const client of clients(`${origin}/v1/api`)) {
+    const fetcherClients = clients(`${origin}/v1/api`);
+
+    for (const client of fetcherClients) {
       const { data } = await client.call(`${origin}/other`);
 
       expect(data.target).toBe('/other');
@@ -74,7 +78,9 @@ describe('a relative call url with a baseUrl', () => {
   });
 
   test('a dot segment in the path is refused, as getRequestUrl refuses it', async () => {
-    for (const client of clients(`${origin}/v1/api`)) {
+    const fetcherClients = clients(`${origin}/v1/api`);
+
+    for (const client of fetcherClients) {
       await RejectionUtility.expectRejection({
         task: client.call('/../admin'),
         message: 'must stay under the base path',
@@ -83,7 +89,9 @@ describe('a relative call url with a baseUrl', () => {
   });
 
   test('a dot segment right before the query or the fragment is still refused', async () => {
-    for (const client of clients(`${origin}/v1/api`)) {
+    const fetcherClients = clients(`${origin}/v1/api`);
+
+    for (const client of fetcherClients) {
       await RejectionUtility.expectRejection({
         task: client.call('/..?x=1'),
         message: 'must stay under the base path',
@@ -96,7 +104,9 @@ describe('a relative call url with a baseUrl', () => {
   });
 
   test('the query and the fragment pass as written, even when they look like a dot segment', async () => {
-    for (const client of clients(`${origin}/v1/api`)) {
+    const fetcherClients = clients(`${origin}/v1/api`);
+
+    for (const client of fetcherClients) {
       const next = await client.call('/a?next=/..');
       const drive = await client.call('/a?p=C:%5Cx');
 
@@ -106,7 +116,9 @@ describe('a relative call url with a baseUrl', () => {
   });
 
   test('an empty url is the base itself, as axios sent it', async () => {
-    for (const client of clients(`${origin}/v1/api`)) {
+    const fetcherClients = clients(`${origin}/v1/api`);
+
+    for (const client of fetcherClients) {
       const empty = await client.call('');
       const queryOnly = await client.call('?x=1');
 
@@ -116,7 +128,9 @@ describe('a relative call url with a baseUrl', () => {
   });
 
   test('a protocol-relative url stays under the base: it never names another host', async () => {
-    for (const client of clients(`${origin}/v1/api`)) {
+    const fetcherClients = clients(`${origin}/v1/api`);
+
+    for (const client of fetcherClients) {
       const sameName = await client.call('//users');
       const otherHost = await client.call('//evil.test/x');
 
@@ -126,7 +140,9 @@ describe('a relative call url with a baseUrl', () => {
   });
 
   test('with no baseUrl a relative url is still a clear error', async () => {
-    for (const client of clients()) {
+    const fetcherClients = clients();
+
+    for (const client of fetcherClients) {
       await RejectionUtility.expectRejection({
         task: client.call('/users'),
         message: 'Malformed url',

@@ -271,7 +271,9 @@ describe('rounding modes on a tie and around it (digit 0 from digit 1)', () => {
 
   for (const [input, expected] of table) {
     test(`${input}`, () => {
-      for (const [mode, answer] of Object.entries(expected)) {
+      const fieldEntries = Object.entries(expected);
+
+      for (const [mode, answer] of fieldEntries) {
         expect(rounded(input, mode)).toBe(answer);
       }
     });
@@ -570,7 +572,9 @@ describe('roundToStep', () => {
       input: '0.005',
     });
 
-    for (const step of [Cents.parse({ input: '0' }), Cents.parse({ input: '-0.05' }), fine]) {
+    const invalidSteps = [Cents.parse({ input: '0' }), Cents.parse({ input: '-0.05' }), fine];
+
+    for (const step of invalidSteps) {
       expect(
         failureOf(() => {
           return value.roundToStep({ step });

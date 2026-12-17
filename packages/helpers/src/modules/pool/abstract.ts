@@ -239,17 +239,20 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
         // Prefer a warm idle resource (LIFO) over creating a new one.
         const idle = this.idle.pop();
 
+        let hasIdle = false;
+        let isStalled = false;
+
         if (idle !== undefined) {
-          const resource = await this.takeIdleResource({ resource: idle });
+          const isServed = await this.handIdleResource({ resource: idle });
+          hasIdle = true;
+          isStalled = !isServed;
+        }
 
-          if (resource === null) {
-            continue; // bad idle resource was discarded → try the next one
-          }
+        if (isStalled) {
+          return;
+        }
 
-          if (!this.handToWaiter({ resource })) {
-            return;
-          }
-
+        if (hasIdle) {
           continue;
         }
 
@@ -267,6 +270,13 @@ export abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<
     } finally {
       this.isDispatching = false;
     }
+  }
+
+  /** Hand a popped idle resource to a waiter; false when no waiter took it. A bad idle resource is discarded and counts as true, so the loop tries the next one. */
+  private async handIdleResource(opts: { resource: T }): Promise<boolean> {
+    const resource = await this.takeIdleResource(opts);
+
+    return resource === null || this.handToWaiter({ resource });
   }
 
   /** Validate and reset a resource just popped from the idle list; on ANY failure destroy it and return null (caller retries). */

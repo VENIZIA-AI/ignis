@@ -79,11 +79,11 @@ export class QueryStringUtility {
 
       // An array repeats the key, which is what a server reading a list expects.
       if (Array.isArray(value)) {
-        for (const entry of value) {
-          if (isSkipped(entry)) {
-            continue;
-          }
+        const keptEntries = value.filter((entry) => {
+          return !isSkipped(entry);
+        });
 
+        for (const entry of keptEntries) {
           parts.push(`${name}${QueryStringSeparators.ASSIGN}${encode(entry)}`);
         }
 

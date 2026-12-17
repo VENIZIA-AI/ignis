@@ -291,19 +291,28 @@ describe('diff counts as dayjs does, add takes fractions of elapsed time', () =>
       const helper = new TemporalHelper({ tz });
       const mismatches: Array<string> = [];
 
+      const mismatchesOf = (opts: { value: string; unit: TTemporalUnit }): Array<string> => {
+        const { value, unit } = opts;
+        const found: Array<string> = [];
+
+        for (const other of INSTANTS) {
+          const counted = helper.diff({ value, other, unit });
+          const expected = dayjs(value).tz(tz).diff(dayjs(other).tz(tz), unit);
+
+          if (
+            counted !== expected ||
+            counted !== -helper.diff({ value: other, other: value, unit }) + 0
+          ) {
+            found.push(`${value} | ${other} | ${unit} | ${counted} vs ${expected}`);
+          }
+        }
+
+        return found;
+      };
+
       for (const unit of UNITS) {
         for (const value of INSTANTS) {
-          for (const other of INSTANTS) {
-            const counted = helper.diff({ value, other, unit });
-            const expected = dayjs(value).tz(tz).diff(dayjs(other).tz(tz), unit);
-
-            if (
-              counted !== expected ||
-              counted !== -helper.diff({ value: other, other: value, unit }) + 0
-            ) {
-              mismatches.push(`${value} | ${other} | ${unit} | ${counted} vs ${expected}`);
-            }
-          }
+          mismatches.push(...mismatchesOf({ value, unit }));
         }
       }
 
