@@ -184,7 +184,9 @@ export class ArtifactGroup implements IArtifactGroup {
 
   /** The first frame outside the kernel's own `artifact-group` file: POSIX and Windows paths, `file://` URLs (decoded, drive kept), parentheses inside a path. */
   static siteFromStack(opts: { stack: string }): string | undefined {
-    for (const raw of opts.stack.split('\n').slice(1)) {
+    const frames = opts.stack.split('\n').slice(1);
+
+    for (const raw of frames) {
       const frame = raw.trim().replace(/^at\s+/, '');
       const opening = frame.indexOf(' (');
       const location = frame.endsWith(')') && opening >= 0 ? frame.slice(opening + 2, -1) : frame;

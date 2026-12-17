@@ -45,7 +45,9 @@ export abstract class BaseComponent<ConfigurableOptions extends object = {}>
       });
     }
 
-    for (const binding of Object.values(this.bindings)) {
+    const declaredBindings = Object.values(this.bindings);
+
+    for (const binding of declaredBindings) {
       if (container.isBound({ key: binding.key })) {
         continue;
       }
