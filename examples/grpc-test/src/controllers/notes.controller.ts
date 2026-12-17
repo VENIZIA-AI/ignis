@@ -85,7 +85,9 @@ export class NotesController extends BaseGrpcController {
     const { follow } = request;
     let sent = 0;
 
-    for await (const note of this.noteService.watch({ follow, signal: rpc.signal })) {
+    const notes = this.noteService.watch({ follow, signal: rpc.signal });
+
+    for await (const note of notes) {
       yield create(WatchNotesResponseSchema, { note: this.toMessage({ note }) });
       sent += 1;
     }

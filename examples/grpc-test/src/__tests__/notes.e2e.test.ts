@@ -181,7 +181,9 @@ for (const kind of TransportKinds.ALL) {
     });
 
     test('every other RPC refuses a call without a token, or with a forged one', async () => {
-      for (const client of [clientOf({ kind }), clientOf({ kind, token: 'a.b.c' })]) {
+      const clients = [clientOf({ kind }), clientOf({ kind, token: 'a.b.c' })];
+
+      for (const client of clients) {
         await expectCode({
           code: Code.Unauthenticated,
           call: () => {
@@ -312,7 +314,9 @@ for (const kind of TransportKinds.ALL) {
       const seen: string[] = [];
 
       const code = codeOf(async () => {
-        for await (const answer of alice.watchNotes({ follow: true }, { signal: cancel.signal })) {
+        const watchStream = alice.watchNotes({ follow: true }, { signal: cancel.signal });
+
+        for await (const answer of watchStream) {
           seen.push(answer.note?.title ?? '');
 
           if (answer.note?.title === title) {
@@ -416,7 +420,9 @@ describe('bidirectional stream', () => {
     await expectCode({
       code: Code.Canceled,
       call: async () => {
-        for await (const answer of alice.syncNotes(quiet(), { signal: cancel.signal })) {
+        const syncStream = alice.syncNotes(quiet(), { signal: cancel.signal });
+
+        for await (const answer of syncStream) {
           cancel.abort(answer.clientRef);
         }
       },

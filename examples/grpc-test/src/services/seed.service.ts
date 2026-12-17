@@ -40,9 +40,11 @@ export class SeedService extends BaseService {
       }),
     });
 
-    for (const user of data.filter(({ role }) => {
+    const viewers = data.filter(({ role }) => {
       return role === Roles.VIEWER;
-    })) {
+    });
+
+    for (const user of viewers) {
       await this.noteRepository.create({
         data: { ownerId: user.id, title: 'Welcome', body: 'This note belongs to bob.' },
       });
