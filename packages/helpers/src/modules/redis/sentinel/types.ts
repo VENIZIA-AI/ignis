@@ -4,7 +4,7 @@ import type {
   IRedisHelperCallbacks,
   IRedisModuleOption,
   IRedisNode,
-} from '../common';
+} from './../common';
 import type { TRedisSentinelRole } from './constants';
 
 /** Connection settings for Redis behind Sentinel. Top-level `username` and `password` are the data nodes' (master and replica) credentials; everything Sentinel-specific is in `sentinel`. Precedence (low -> high): the helper defaults, `redisOptions`, then the first-class fields; an auth field left unset falls back to `redisOptions`. */
