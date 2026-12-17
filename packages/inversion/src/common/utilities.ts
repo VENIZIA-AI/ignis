@@ -111,10 +111,10 @@ export class ResolverUtility {
 
   /** `resolveValue` for a resolver that may answer a promise. */
   static resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T> {
-    return Promise.try(() => {
+    return new Promise<T>((resolve) => {
       const { value } = opts;
 
-      return ResolverUtility.isAsyncResolver(value) ? value() : value;
+      resolve(ResolverUtility.isAsyncResolver(value) ? value() : value);
     });
   }
 

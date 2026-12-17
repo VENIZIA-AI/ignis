@@ -1019,7 +1019,7 @@ export class ExecutionScopeCommand {
   }
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
-    return Promise.try(() => {
+    return new Promise<number>((settle) => {
       const { root, args } = opts;
       const isNestedRewritten = args.includes(NESTED_FLAG);
       const rest = args.filter((argument) => {
@@ -1031,7 +1031,9 @@ export class ExecutionScopeCommand {
 
       if (!args.includes('--help') && !args.includes('-h')) {
         if (!mapPath || mapPath.startsWith('-')) {
-          return ExecutionScopeCommand.refuse(`${MAP_FLAG} <file.json> is required`);
+          settle(ExecutionScopeCommand.refuse(`${MAP_FLAG} <file.json> is required`));
+
+          return;
         }
 
         let text: string;
@@ -1039,49 +1041,55 @@ export class ExecutionScopeCommand {
         try {
           text = readFileSync(resolve(root, mapPath), 'utf8');
         } catch (error) {
-          return ExecutionScopeCommand.refuse(`cannot read ${mapPath}: ${String(error)}`);
+          settle(ExecutionScopeCommand.refuse(`cannot read ${mapPath}: ${String(error)}`));
+
+          return;
         }
 
         const parsed = ExecutionScopeMapReader.parse({ text });
 
         if ('error' in parsed) {
-          return ExecutionScopeCommand.refuse(`${mapPath}: ${parsed.error}`);
+          settle(ExecutionScopeCommand.refuse(`${mapPath}: ${parsed.error}`));
+
+          return;
         }
 
         map = parsed.map;
       }
 
-      return ClassRenamesCommand.run({
-        root,
-        args: rest,
-        codemod: {
-          name: 'execution-scope',
-          usage: USAGE,
-          isReversible: false,
-          unit: { noun: 'call(s)', verb: 'rewritten' },
-          // The names of the helpers, and what marks a handler, a consumer or a reason still to write.
-          marks: () => {
-            return [
-              ...Object.keys(map).flatMap((key) => {
-                return key.split('.').slice(-1);
-              }),
-              'IEventHandler',
-              '.register(',
-              'onWorkerData',
-              'onMessage',
-              TODO_PREFIX,
-            ];
+      settle(
+        ClassRenamesCommand.run({
+          root,
+          args: rest,
+          codemod: {
+            name: 'execution-scope',
+            usage: USAGE,
+            isReversible: false,
+            unit: { noun: 'call(s)', verb: 'rewritten' },
+            // The names of the helpers, and what marks a handler, a consumer or a reason still to write.
+            marks: () => {
+              return [
+                ...Object.keys(map).flatMap((key) => {
+                  return key.split('.').slice(-1);
+                }),
+                'IEventHandler',
+                '.register(',
+                'onWorkerData',
+                'onMessage',
+                TODO_PREFIX,
+              ];
+            },
+            rewrite: (input) => {
+              return ExecutionScopeRewrite.rewrite({
+                ...input,
+                shownName: relative(root, input.fileName).split('\\').join('/'),
+                map,
+                isNestedRewritten,
+              });
+            },
           },
-          rewrite: (input) => {
-            return ExecutionScopeRewrite.rewrite({
-              ...input,
-              shownName: relative(root, input.fileName).split('\\').join('/'),
-              map,
-              isNestedRewritten,
-            });
-          },
-        },
-      });
+        }),
+      );
     });
   }
 }

@@ -16,7 +16,7 @@ import { AppEnvs, Parser } from '@venizia/ignis-helpers';
  * decoded payload directly, which the index signature on `IJWTTokenPayload` allows through untouched.
  */
 export const mintToken = (opts: { subject: string; role?: string }): Promise<string> => {
-  return Promise.try(() => {
+  return new Promise<string>((resolve) => {
     const { subject, role = 'authenticated' } = opts;
 
     const jwtSecret = AppEnvs.getRequired(EnvironmentKeys.APP_ENV_JWT_SECRET);
@@ -37,6 +37,6 @@ export const mintToken = (opts: { subject: string; role?: string }): Promise<str
 
     const payload: IJWTTokenPayload = { userId: subject, roles: [], role };
 
-    return service.generate({ payload, claims: { subject } });
+    resolve(service.generate({ payload, claims: { subject } }));
   });
 };

@@ -181,22 +181,26 @@ export class ResponseExtras {
     const { plan, offered } = opts;
     const names = [...plan.keys()];
 
-    // `Promise.try`, so an extra that throws synchronously becomes a rejection Promise.all owns, never an
+    // `new Promise` with the work in its executor, so an extra that throws synchronously becomes a rejection Promise.all owns, never an
     // unhandled one left behind by a sibling already running.
     return Promise.all(
       names.map((name) => {
-        return Promise.try(() => {
+        return new Promise<unknown>((resolve) => {
           const definition = offered[name];
 
           if (typeof definition === 'function') {
-            return definition();
+            resolve(definition());
+
+            return;
           }
 
           if (definition.keys !== undefined) {
-            return definition.compute({ keys: plan.get(name) ?? [] });
+            resolve(definition.compute({ keys: plan.get(name) ?? [] }));
+
+            return;
           }
 
-          return definition.compute();
+          resolve(definition.compute());
         });
       }),
     ).then((values) => {

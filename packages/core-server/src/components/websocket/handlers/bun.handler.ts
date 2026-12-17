@@ -11,13 +11,15 @@ export class WebSocketBunHandler {
     const { wsPath, honoServer } = opts;
 
     return (req: Request, server: TBunServerInstance): Promise<Response | undefined> => {
-      return Promise.try(() => {
+      return new Promise<Response | undefined>((resolve) => {
         const url = new URL(req.url);
         const isWebSocketUpgrade =
           url.pathname === wsPath && req.headers.get('upgrade')?.toLowerCase() === 'websocket';
 
         if (!isWebSocketUpgrade) {
-          return honoServer.fetch(req, server);
+          resolve(honoServer.fetch(req, server));
+
+          return;
         }
 
         // Accept connection - authentication happens post-connect via 'authenticate' event
@@ -28,12 +30,16 @@ export class WebSocketBunHandler {
         });
 
         if (!isUpgraded) {
-          return new Response('WebSocket upgrade failed', {
-            status: HTTP.ResultCodes.RS_5.InternalServerError,
-          });
+          resolve(
+            new Response('WebSocket upgrade failed', {
+              status: HTTP.ResultCodes.RS_5.InternalServerError,
+            }),
+          );
+
+          return;
         }
 
-        return undefined;
+        resolve(undefined);
       });
     };
   }

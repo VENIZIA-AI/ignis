@@ -238,16 +238,18 @@ export class NetworkUdpClient extends BaseHelper {
           Execution.fireAndForget({
             logger: this.logger,
             scope: 'bind',
-            // `Promise.try` turns a SYNCHRONOUS throw from onBind into a rejection; calling it bare would throw out of the dgram listening listener as an uncaught exception.
-            execution: Promise.try(() => {
-              return this.onBind?.({
-                identifier: this.identifier,
-                socket: this.client!,
-                host: this.host,
-                port: this.port,
-                reuseAddr: this.reuseAddr,
-                multicastAddress: this.multicastAddress,
-              });
+            // `new Promise` turns a SYNCHRONOUS throw from onBind into a rejection; calling it bare would throw out of the dgram listening listener as an uncaught exception.
+            execution: new Promise<void | undefined>((resolve) => {
+              resolve(
+                this.onBind?.({
+                  identifier: this.identifier,
+                  socket: this.client!,
+                  host: this.host,
+                  port: this.port,
+                  reuseAddr: this.reuseAddr,
+                  multicastAddress: this.multicastAddress,
+                }),
+              );
             }),
           });
         },

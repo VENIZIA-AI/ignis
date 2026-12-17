@@ -1030,7 +1030,13 @@ export class ConstClassesCommand {
     refused: number;
     changedFiles: number;
   }> {
-    return Promise.try(() => {
+    return new Promise<{
+      classes: number;
+      calls: number;
+      manual: number;
+      refused: number;
+      changedFiles: number;
+    }>((settle) => {
       const { typescript, root, targets, isWrite, includeTests, dirty, importFrom } = opts;
       const result = { classes: 0, calls: 0, manual: 0, refused: 0, changedFiles: 0 };
       const collected = targets.map((target) => {
@@ -1042,7 +1048,9 @@ export class ConstClassesCommand {
       });
 
       if (mentions.length === 0) {
-        return result;
+        settle(result);
+
+        return;
       }
 
       const program = BindingKeysCommand.createProgram({ typescript, root, files: all });
@@ -1133,7 +1141,7 @@ export class ConstClassesCommand {
         }
       }
 
-      return result;
+      settle(result);
     });
   }
 }
