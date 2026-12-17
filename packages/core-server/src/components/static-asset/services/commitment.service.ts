@@ -139,13 +139,13 @@ export class StaticAssetUploadCommitService<
    * A token this refuses is refused the same way `commit` refuses it, and every refusal says no more
    * than that the token is no good: a caller learns nothing about which keys exist.
    */
-  verify(opts: {
+  async verify(opts: {
     token: string;
     owner: string;
   }): Promise<IObjectLocation & { owner: string; metadata: TStaticAssetTokenMetadata }> {
-    return this.readPayload(opts).then(({ bucket, object, owner, metadata }) => {
-      return { bucket, object, owner, metadata };
-    });
+    const { bucket, object, owner, metadata } = await this.readPayload(opts);
+
+    return { bucket, object, owner, metadata };
   }
 
   /**

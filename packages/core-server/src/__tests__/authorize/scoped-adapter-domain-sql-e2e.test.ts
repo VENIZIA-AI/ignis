@@ -68,13 +68,13 @@ describe('ScopedCasbinAdapter domain token, built in SQL from the stored pair', 
   };
 
   /** The `domain` field as the database produced it - the exact output of `domainTokenSelection`. */
-  const loadDomains = (): Promise<Array<string | null>> => {
-    return adapter['queryPrincipalPolicies']({
+  const loadDomains = async (): Promise<Array<string | null>> => {
+    const rows = await adapter['queryPrincipalPolicies']({
       principal: { type: 'User', id: 'u1' },
-    }).then((rows) => {
-      return rows.map((row) => {
-        return row.domain ?? null;
-      });
+    });
+
+    return rows.map((row) => {
+      return row.domain ?? null;
     });
   };
 

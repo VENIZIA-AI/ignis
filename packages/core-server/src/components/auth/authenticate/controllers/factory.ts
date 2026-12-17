@@ -97,12 +97,11 @@ export class AuthControllerFactory {
               description: 'Success Response',
             }),
           },
-          handler: (context) => {
+          handler: async (context) => {
             const body = context.req.valid('json');
+            const rs = await this.service.signIn(context, body);
 
-            return this.service.signIn(context, body).then((rs) => {
-              return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
-            });
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -126,12 +125,11 @@ export class AuthControllerFactory {
               description: 'Success Response',
             }),
           },
-          handler: (context) => {
+          handler: async (context) => {
             const body = context.req.valid('json');
+            const rs = await this.service.signUp(context, body);
 
-            return this.service.signUp(context, body).then((rs) => {
-              return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
-            });
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 
@@ -153,12 +151,11 @@ export class AuthControllerFactory {
             }),
             authenticate: { strategies: [Authentication.STRATEGY_JWT] },
           },
-          handler: (context) => {
+          handler: async (context) => {
             const body = context.req.valid('json');
+            const rs = await this.service.changePassword(context, body);
 
-            return this.service.changePassword(context, body).then((rs) => {
-              return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
-            });
+            return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
           },
         });
 

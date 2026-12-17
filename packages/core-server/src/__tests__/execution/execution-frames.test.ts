@@ -5,10 +5,10 @@ import { describe, expect, test } from 'bun:test';
 
 ExecutionRunner.install();
 
-const failureOf = (call: () => Promise<unknown>) => {
-  return Promise.allSettled([call()]).then(([outcome]) => {
-    return outcome.status === 'rejected' ? String(outcome.reason) : undefined;
-  });
+const failureOf = async (call: () => Promise<unknown>) => {
+  const [outcome] = await Promise.allSettled([call()]);
+
+  return outcome.status === 'rejected' ? String(outcome.reason) : undefined;
 };
 
 describe('the frames of ExecutionRunner', () => {

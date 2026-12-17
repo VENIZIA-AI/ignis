@@ -278,12 +278,10 @@ const GreeterService = serviceDesc(
 );
 
 /** The orders with their invoices, read in the RPC handler, as the reply message. */
-const readOrdersWithInvoices = () => {
-  return orders()
-    .find({ filter: { include: [{ relation: 'invoices' }] } })
-    .then((rows) => {
-      return { message: JSON.stringify(rows) };
-    });
+const readOrdersWithInvoices = async () => {
+  const rows = await orders().find({ filter: { include: [{ relation: 'invoices' }] } });
+
+  return { message: JSON.stringify(rows) };
 };
 
 @controller({ path: '/rpc-guarded', transport: ControllerTransports.GRPC, service: GreeterService })

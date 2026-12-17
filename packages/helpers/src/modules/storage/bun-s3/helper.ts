@@ -225,20 +225,20 @@ export class BunS3Helper extends BaseStorageHelper {
   }
 
   /** S3 exposes a creation date only through `ListBuckets`, so one full listing is the cheapest correct answer. */
-  getBucket(opts: { bucket: IBucketRef }): Promise<IBucketInfo | null> {
+  async getBucket(opts: { bucket: IBucketRef }): Promise<IBucketInfo | null> {
     const { name } = opts.bucket;
 
     if (!this.isValidBucketName(opts)) {
-      return Promise.resolve(null);
+      return null;
     }
 
-    return this.getBuckets().then((buckets) => {
-      return (
-        buckets.find((bucket) => {
-          return bucket.name === name;
-        }) ?? null
-      );
-    });
+    const buckets = await this.getBuckets();
+
+    return (
+      buckets.find((bucket) => {
+        return bucket.name === name;
+      }) ?? null
+    );
   }
 
   async createBucket(opts: { bucket: IBucketRef }): Promise<IBucketInfo | null> {
@@ -506,7 +506,7 @@ export class BunS3Helper extends BaseStorageHelper {
   }
 
   /** Signs and sends one request: the one place credentials, signing and the verb's case meet. */
-  private send(opts: {
+  private async send(opts: {
     method: THttpMethod;
     endpoint: string;
     path: string;
@@ -517,15 +517,15 @@ export class BunS3Helper extends BaseStorageHelper {
     const { method, body } = opts;
     const { accessKey, secretKey, region, sessionToken } = this.credentials;
 
-    return S3SignatureUtility.buildSignedRequest({
+    const request = await S3SignatureUtility.buildSignedRequest({
       ...opts,
       accessKey,
       secretKey,
       region,
       sessionToken,
-    }).then((request) => {
-      return fetch(request.url, { method: method.toUpperCase(), headers: request.headers, body });
     });
+
+    return fetch(request.url, { method: method.toUpperCase(), headers: request.headers, body });
   }
 
   /** A bucket operation is a call this process makes, so it goes to the default host. */

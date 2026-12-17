@@ -15,7 +15,7 @@ class StrictPathApplication extends RestApplication {
 }
 
 /** Mounts the root router the way both hosts do, then answers one request. */
-const requestStatus = (opts: { config: IApplicationConfigs; path: string }) => {
+const requestStatus = async (opts: { config: IApplicationConfigs; path: string }) => {
   const application = new StrictPathApplication({
     scope: StrictPathApplication.name,
     config: opts.config,
@@ -30,9 +30,9 @@ const requestStatus = (opts: { config: IApplicationConfigs; path: string }) => {
   });
   application.getServer().route(opts.config.path.base, rootRouter);
 
-  return Promise.resolve(application.getServer().request(opts.path)).then((response) => {
-    return response.status;
-  });
+  const response = await application.getServer().request(opts.path);
+
+  return response.status;
 };
 
 describe('RestApplication - trailing-slash strictness', () => {

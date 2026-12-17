@@ -98,10 +98,10 @@ type TEnvelopeBody = TOpen<{
   normalized: TOpen<{ code?: string; args: TOpen<{ apiKey?: string }> }>;
 }>;
 
-const readEnvelope = (response: Response): Promise<TEnvelopeBody> => {
-  return response.text().then((text) => {
-    return JSON.parse(text);
-  });
+const readEnvelope = async (response: Response): Promise<TEnvelopeBody> => {
+  const text = await response.text();
+
+  return JSON.parse(text);
 };
 
 interface IProbedResponse {
@@ -352,11 +352,11 @@ describe('a Hono HTTPException keeps its client status', () => {
 });
 
 describe('the level a failed request is logged at', () => {
-  const levelsOf = (thrower: () => void) => {
-    return probe({ thrower }).then(({ logger }) => {
-      return logger.linesFrom({ sink: 'log' }).map((line) => {
-        return line.level;
-      });
+  const levelsOf = async (thrower: () => void) => {
+    const { logger } = await probe({ thrower });
+
+    return logger.linesFrom({ sink: 'log' }).map((line) => {
+      return line.level;
     });
   };
 

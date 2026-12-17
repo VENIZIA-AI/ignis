@@ -790,10 +790,10 @@ export class WebSocketServerHelper<
     );
 
     this.openAuthSession(payload)
-      .then((session) => {
-        return Promise.resolve(session?.authenticate()).then((result) => {
-          return { session, result };
-        });
+      .then(async (session) => {
+        const result = await session?.authenticate();
+
+        return { session, result };
       })
       .then(async ({ session, result }) => {
         // Re-validate client still exists (may have disconnected during async auth)

@@ -40,10 +40,10 @@ class TestApplication extends BaseApplication {
   setupMiddlewares() {}
 }
 
-const readJson = (response: Response): Promise<Record<string, any>> => {
-  return response.json().then((result) => {
-    return result as Record<string, any>;
-  });
+const readJson = async (response: Response): Promise<Record<string, any>> => {
+  const result = await response.json();
+
+  return result as Record<string, any>;
 };
 
 const UUID_SEGMENT = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\//;
@@ -770,10 +770,10 @@ describe('StaticAsset controller — extend.after hook', () => {
                 schema: z.object({ buckets: z.number() }),
               }),
             },
-            handler: (context) => {
-              return hookHelper.getBuckets().then((buckets) => {
-                return context.json({ buckets: buckets.length }, HTTP.ResultCodes.RS_2.Ok);
-              });
+            handler: async (context) => {
+              const buckets = await hookHelper.getBuckets();
+
+              return context.json({ buckets: buckets.length }, HTTP.ResultCodes.RS_2.Ok);
             },
           });
         },
@@ -1521,12 +1521,11 @@ describe('labels travel in the body, and a label in the URL is ignored', () => {
 });
 
 describe('StaticAsset controller - the folder is checked by the storage helper', () => {
-  const mountPlain = () => {
+  const mountPlain = async () => {
     const helper = new FakeStorageHelper();
+    const router = await mountAssetController({ helper });
 
-    return mountAssetController({ helper }).then((router) => {
-      return { helper, router };
-    });
+    return { helper, router };
   };
 
   test.each([

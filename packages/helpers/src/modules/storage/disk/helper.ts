@@ -223,17 +223,17 @@ export class DiskHelper extends BaseStorageHelper {
     }
   }
 
-  private exists(opts: { target: string }): Promise<boolean> {
-    return this.statOrNull(opts).then((result) => {
-      return result !== null;
-    });
+  private async exists(opts: { target: string }): Promise<boolean> {
+    const result = await this.statOrNull(opts);
+
+    return result !== null;
   }
 
   /** An object is a regular file: a directory under the same path is not one, so it reads as not found. */
-  private isFile(opts: { target: string }): Promise<boolean> {
-    return this.statOrNull(opts).then((result) => {
-      return result?.isFile() ?? false;
-    });
+  private async isFile(opts: { target: string }): Promise<boolean> {
+    const result = await this.statOrNull(opts);
+
+    return result?.isFile() ?? false;
   }
 
   /** One `stat` answers existence and type. */

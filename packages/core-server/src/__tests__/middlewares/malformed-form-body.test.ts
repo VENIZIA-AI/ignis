@@ -47,10 +47,10 @@ class HandParsedController extends BaseRestController {
         }),
       },
     }).to({
-      handler: (context: TRouteContext) => {
-        return RequestUtility.parseMultipartBody({ context }).then(({ files }) => {
-          return context.json({ count: files.length }, 200);
-        });
+      handler: async (context: TRouteContext) => {
+        const { files } = await RequestUtility.parseMultipartBody({ context });
+
+        return context.json({ count: files.length }, 200);
       },
     });
   }

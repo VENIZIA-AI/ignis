@@ -74,15 +74,13 @@ const clientOf = (opts: { kind: TTransportKind; token?: string }) => {
   return createClient(NotesService, transportOf(opts));
 };
 
-const signIn = (opts: { kind: TTransportKind; username: string }) => {
-  return clientOf({ kind: opts.kind })
-    .signIn({
-      username: opts.username,
-      password: PASSWORD,
-    })
-    .then(({ token }) => {
-      return clientOf({ kind: opts.kind, token });
-    });
+const signIn = async (opts: { kind: TTransportKind; username: string }) => {
+  const { token } = await clientOf({ kind: opts.kind }).signIn({
+    username: opts.username,
+    password: PASSWORD,
+  });
+
+  return clientOf({ kind: opts.kind, token });
 };
 
 /** The gRPC code a call fails with; a call that succeeds fails the test. */

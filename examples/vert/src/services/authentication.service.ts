@@ -200,8 +200,8 @@ export class AuthenticationService
   }
 
   /** The organization of the user's first role assignment, or null when the user has none. */
-  private getUserOrganizationId(opts: { userId: string }): Promise<string | null> {
-    return this.userRepository.connector
+  private async getUserOrganizationId(opts: { userId: string }): Promise<string | null> {
+    const [organization] = await this.userRepository.connector
       .select({ id: organizationTable.id })
       .from(policyDefinitionTable)
       .innerJoin(organizationTable, eq(policyDefinitionTable.domainId, organizationTable.id))
@@ -213,9 +213,8 @@ export class AuthenticationService
           eq(policyDefinitionTable.domainType, Organization.name),
         ),
       )
-      .limit(1)
-      .then(([organization]) => {
-        return organization?.id ?? null;
-      });
+      .limit(1);
+
+    return organization?.id ?? null;
   }
 }

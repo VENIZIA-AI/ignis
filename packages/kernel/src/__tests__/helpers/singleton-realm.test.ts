@@ -26,13 +26,15 @@ type TSingletonName =
 let copyA: TKernelModule;
 let copyB: TKernelModule;
 
-const installCopy = (opts: { name: string }): Promise<TKernelModule> => {
+const installCopy = async (opts: { name: string }): Promise<TKernelModule> => {
   const target = join(PROBE_ROOT, opts.name);
 
   rmSync(target, { recursive: true, force: true });
   cpSync(DIST_ROOT, target, { recursive: true });
 
-  return import(join(target, 'index.js'));
+  const result: TKernelModule = await import(join(target, 'index.js'));
+
+  return result;
 };
 
 /**

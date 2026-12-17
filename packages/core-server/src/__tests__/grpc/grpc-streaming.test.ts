@@ -242,14 +242,18 @@ const method = (name: string) => {
 
 const SIGNED_IN = { [KEY]: 'ok' };
 
-const listHellos = (opts: { name: string; headers?: Record<string, string>; path?: string }) => {
-  return send({
+const listHellos = async (opts: {
+  name: string;
+  headers?: Record<string, string>;
+  path?: string;
+}) => {
+  const response = await send({
     path: opts.path ?? method('ListHellos'),
     body: envelope({ name: opts.name }),
     headers: opts.headers,
-  }).then((response) => {
-    return readStream(response);
   });
+
+  return readStream(response);
 };
 
 /** A request body that sends one message, waits, and sends a second. */
