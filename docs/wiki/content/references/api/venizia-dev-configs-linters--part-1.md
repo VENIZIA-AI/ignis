@@ -375,17 +375,6 @@ export declare class HookSupport {
     static isCallback(opts: {
         node: unknown;
     }): boolean;
-    static isAsync(opts: {
-        node: unknown;
-    }): boolean;
-    /**
-     * The async functions an argument hands over: the argument itself, a property value of an object literal
-     * (`useMutation({ mutationFn: async () => {} })`, an async method too) and an element of an array literal, at any
-     * depth of literals. It does not look inside a function: what a sync callback builds is not an argument.
-     */
-    static asyncFunctionsIn(opts: {
-        node: unknown;
-    }): unknown[];
 }
 ```
 
@@ -622,17 +611,18 @@ Source: `packages/dev-configs/src/linters/eslint.ts`
 
 *class*
 
-`@venizia/no-async-hook-callback`. A hook never gets an async function: `useEffect(async () => {})` makes the
-callback return a promise where React expects a cleanup function or nothing. Pass a sync callback and handle
-the promise inside it with `.then`, `.catch` and `.finally`. Every argument of a `use[A-Z]...` call is checked,
-`React.useX` too: an async function as the argument, as the value of a property of an object literal
-(`useMutation({ mutationFn: async () => {} })`) and as an element of an array literal. A sync callback that
-builds an async function inside is not an argument and is left alone.
+`@venizia/no-async-hook-callback`. A hook callback is plain Promise style: no `async` function and no `await`
+anywhere inside a `use[A-Z]...` call (`React.useX` too). `useEffect(async () => {})` makes the callback return a
+promise where React expects a cleanup function or nothing, and an `async function load()` declared inside a sync
+callback and called there has the same shape one step down. Handle the promise with `.then`, `.catch` and
+`.finally`. An async function declared outside every hook call (a handler passed to a component) is left alone, and an async generator is not reported.
 
 ```ts
 export declare class NoAsyncHookCallbackRule {
     static readonly NAME = "@venizia/no-async-hook-callback";
     static readonly RULE: Rule.RuleModule;
+    /** The name of the nearest hook call that has `node` among its arguments, at any depth, or `undefined`. */
+    private static hookAround;
     static build(opts?: {
         severity?: TRuleSeverity;
     }): TRuleSeverity;
@@ -966,6 +956,37 @@ export declare class NoUnbracedCaseRule {
 
 Source: `packages/dev-configs/src/linters/house/no-unbraced-case.rule.ts`
 
+## `NoUselessAsyncRule`
+
+*class*
+
+`@venizia/no-useless-async`. An async function that never awaits drops `async`: it returns the promise it
+already has, or `Promise.resolve(value)`. `async` on a function with no `await` only changes a throw into a
+rejection, and that is rarely what the author meant. It reports and never fixes: dropping `async` is only
+safe when the function already returns a promise and cannot throw before it. `for await` and `await using`
+count as awaits.
+
+`allowOverridingPromise` (default `true`, the owner's decision of 17 December 2026) leaves a class member alone
+when it overrides or implements a member that returns a promise: it keeps the rejection semantics of the
+signature it fills in. With type information (a parser that has a program) that is checked against the base
+types. Without it the class heading stands in: a public instance member of a class that extends or implements
+something is left alone, which is a false negative for a member that fills in nothing. A static or private member
+is always reported. Every other async function with no `await` drops `async`; `false` makes the members report
+too. Test files are exempt (see `asyncRuleConfigs`): a stub mirrors the signature of what it replaces.
+
+```ts
+export declare class NoUselessAsyncRule {
+    static readonly NAME = "@venizia/no-useless-async";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+        allowOverridingPromise?: boolean;
+    }): Linter.RuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/no-useless-async.rule.ts`
+
 ## `paddingConfigs`
 
 *const*
@@ -985,8 +1006,9 @@ Source: `packages/dev-configs/src/linters/padding.ts`
 *class*
 
 `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
-`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). Only that exact shape is reported: a callback that
-does anything else is not a sleep.
+`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+`setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
+not a sleep.
 
 The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
 the fix off.

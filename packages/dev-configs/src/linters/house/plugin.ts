@@ -16,8 +16,11 @@ import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { NoSilentCatchRule } from './no-silent-catch.rule';
 import { NoTypedRequestJsonRule } from './no-typed-request-json.rule';
 import { NoUnbracedCaseRule } from './no-unbraced-case.rule';
+import { NoUselessAsyncRule } from './no-useless-async.rule';
 import { PreferFrameworkApiRule } from './prefer-framework-api.rule';
 import { PreferHttpMethodRule } from './prefer-http-method.rule';
+import { PreferPromiseAllRule } from './prefer-promise-all.rule';
+import { PreferPromiseTailRule } from './prefer-promise-tail.rule';
 import { PreferExecutionSleepRule } from './prefer-execution-sleep.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
 import { RestrictExecutionCallSitesRule } from './restrict-execution-call-sites.rule';
@@ -45,8 +48,11 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'no-silent-catch': NoSilentCatchRule.RULE,
     'no-typed-request-json': NoTypedRequestJsonRule.RULE,
     'no-unbraced-case': NoUnbracedCaseRule.RULE,
+    'no-useless-async': NoUselessAsyncRule.RULE,
     'prefer-framework-api': PreferFrameworkApiRule.RULE,
     'prefer-http-method': PreferHttpMethodRule.RULE,
+    'prefer-promise-all': PreferPromiseAllRule.RULE,
+    'prefer-promise-tail': PreferPromiseTailRule.RULE,
     'prefer-execution-sleep': PreferExecutionSleepRule.RULE,
     'prefer-tnullable': PreferTNullableRule.RULE,
     'restrict-execution-call-sites': RestrictExecutionCallSitesRule.RULE,

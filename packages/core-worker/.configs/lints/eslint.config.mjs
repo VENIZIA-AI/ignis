@@ -91,6 +91,15 @@ const browserPurity = {
   },
 };
 
+// Off until the fix PRs land: the three rules are on for every other project.
+const UNTIL_FIXED = {
+  rules: {
+    '@venizia/no-useless-async': 'off',
+    '@venizia/prefer-promise-tail': 'off',
+    '@venizia/prefer-promise-all': 'off',
+  },
+};
+
 // oxlint (.configs/oxlint.config.mts) owns the shared preset; this file adds what oxlint cannot run: the
 // ESQuery selector below, and the naming rule. src/__tests__/browser-purity.test.ts lints with it.
-export default [...houseConfigs, browserPurity];
+export default [...houseConfigs, browserPurity, UNTIL_FIXED];

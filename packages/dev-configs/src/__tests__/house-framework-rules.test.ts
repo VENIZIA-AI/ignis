@@ -267,6 +267,14 @@ describe('@venizia/prefer-execution-sleep', () => {
     ],
     ['a block body', `await new Promise((r) => { setTimeout(r, 50); });`],
     ['a function expression', `await new Promise(function (r) { setTimeout(r, 50); });`],
+    [
+      'a block body that returns the timer',
+      `await new Promise((r) => { return setTimeout(r, 50); });`,
+    ],
+    [
+      'a function expression that returns the timer',
+      `await new Promise(function (r) { return setTimeout(r, 50); });`,
+    ],
   ])('%s is a sleep: reported and fixed', (_name, statement) => {
     const { findings, fixed } = run({
       name: NAME,

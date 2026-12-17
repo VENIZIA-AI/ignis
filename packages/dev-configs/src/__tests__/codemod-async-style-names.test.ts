@@ -230,3 +230,26 @@ describe('async-style: the self-check', () => {
     expect(result.reports[0]?.message).toContain('no-restricted-syntax');
   });
 });
+
+describe('async-style: --tail', () => {
+  const SOURCE = 'async function f() {\n  const r = await g();\n  return h(r);\n}\n';
+  const TAILED = 'function f() {\n  return g().then((r) => {\n    return h(r);\n  });\n}\n';
+
+  test('is off by default: the tail of a function is left as written', () => {
+    expect(fix(SOURCE).output).toBe(SOURCE);
+  });
+
+  test('rewrites the tail when asked, and the result is clean', async () => {
+    const tailConfig = await AsyncStyle.createTailConfig();
+    const result = AsyncStyle.fix({
+      linter,
+      config: tailConfig,
+      checks,
+      source: SOURCE,
+      filename: 'a.ts',
+    });
+
+    expect(result.output).toBe(TAILED);
+    expect(result.reports).toEqual([]);
+  });
+});

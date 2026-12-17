@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-0 exports, 0 with TSDoc. 77 more are re-exported from other entries (listed at the end).
+0 exports, 0 with TSDoc. 80 more are re-exported from other entries (listed at the end).
 
 ## Re-exported
 
@@ -56,6 +56,7 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 - `NoTypedRequestJsonRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `NoUnbracedCaseRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `NoUnusedVarsRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
+- `NoUselessAsyncRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `oxlintConfigs` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
 - `OxlintConfigs` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
 - `paddingConfigs` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
@@ -64,6 +65,8 @@ description: "Every export of @venizia/dev-configs, from the built declarations 
 - `PreferFrameworkApiRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferHttpMethodRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferNullishCoalescingRule` from [`@venizia/dev-configs/linters/oxlint`](/references/api/venizia-dev-configs-linters-oxlint)
+- `PreferPromiseAllRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
+- `PreferPromiseTailRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PreferTNullableRule` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `PromiseChainSupport` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
 - `reactHouseConfigs` from [`@venizia/dev-configs/linters`](/references/api/venizia-dev-configs-linters)
