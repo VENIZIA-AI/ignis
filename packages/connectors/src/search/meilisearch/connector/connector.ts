@@ -640,10 +640,11 @@ export class MeilisearchConnector extends BaseSearchConnector {
     });
     this.assertNonEmpty({ value: id, name: 'document id', method: this.updateDocument.name });
 
-    const primaryKey = await this.resolvePrimaryKey({ collection });
-
     // Meilisearch's updateDocuments is add-or-update, so a missing id would silently upsert while the neutral contract (and Typesense) throws 404 - existence is checked before any write.
-    const result = await this.documentExists({ collection, id });
+    const [primaryKey, result] = await Promise.all([
+      this.resolvePrimaryKey({ collection }),
+      this.documentExists({ collection, id }),
+    ]);
 
     if (!result) {
       SearchConnectorInternal.throwNotFoundError({

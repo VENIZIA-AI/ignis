@@ -111,8 +111,10 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
     const name = registry.getDefaultEnforcerName();
     const enforcer = await registry.resolveEnforcer({ name });
     const typed = ContextUtility.asTypedContext({ context });
-    const rules = await this.rulesOf({ context, user, name, enforcer, state });
-    const domain = await this.domainOf({ context, subject, state });
+    const [rules, domain] = await Promise.all([
+      this.rulesOf({ context, user, name, enforcer, state }),
+      this.domainOf({ context, subject, state }),
+    ]);
 
     const decision = await enforcer.evaluate({
       rules,

@@ -143,6 +143,7 @@ class StaticAssetUploadHandler {
     });
     const { bucket } = await StaticAssetRouteUtility.resolveTarget({ ctx, env });
 
+    // eslint-disable-next-line @venizia/prefer-promise-all -- the target is validated before the request body is read
     const { files, fields } = await RequestUtility.parseMultipartBody({
       context: ctx,
       maxFiles: serverUpload.maxFiles,

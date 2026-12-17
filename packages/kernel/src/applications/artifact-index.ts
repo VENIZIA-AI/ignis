@@ -87,6 +87,8 @@ export class ArtifactIndexHelper extends BaseHelper {
       classes: rawConfigurations,
     });
 
+    // The `when` of each field runs in a fixed order, so one that throws or logs does so the same way every start.
+    /* eslint-disable @venizia/prefer-promise-all */
     const dataSources = await this.select({
       indexes,
       field: ArtifactIndexFields.DATA_SOURCES,
@@ -114,6 +116,7 @@ export class ArtifactIndexHelper extends BaseHelper {
     });
 
     const custom = await this.selectCustom({ indexes, application });
+    /* eslint-enable @venizia/prefer-promise-all */
 
     return { configurations, dataSources, components, repositories, services, controllers, custom };
   }
