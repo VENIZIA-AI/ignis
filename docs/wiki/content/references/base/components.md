@@ -358,9 +358,10 @@ super({
 The `ControllerTransports` constants:
 
 ```typescript
-export class ControllerTransports {
+export class ControllerTransports extends ConstClass {
   static readonly REST = 'rest';
   static readonly GRPC = 'grpc';
+  static readonly IPC = 'ipc';
 }
 ```
 

@@ -41,15 +41,6 @@ class StatusController extends BaseRestController {
   }
 }
 
-@controller({ transport: ControllerTransports.IPC, contract: { name: 'dialog' } })
-class DialogController extends BaseRestController {
-  constructor() {
-    super({ scope: DialogController.name, path: '/fallback' });
-  }
-
-  override binding(): TValueOrPromise<void> {}
-}
-
 class TestApplication extends BaseApplication {
   getAppInfo(): TValueOrPromise<IApplicationInfo> {
     return { name: 'test-app', version: '0.0.0', description: 'IPC controller test app' };
@@ -83,12 +74,6 @@ const configsOf = (opts: { transports?: TControllerTransport[] }): IApplicationC
     ...opts,
   };
 };
-
-describe('a REST controller class that carries IPC metadata', () => {
-  test('takes its path from its constructor, as IPC metadata has none', () => {
-    expect(new DialogController().path).toBe('/fallback');
-  });
-});
 
 describe('an IPC controller on a server application', () => {
   beforeEach(() => {

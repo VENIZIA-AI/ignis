@@ -490,7 +490,7 @@ Field order is registration order. A `IConditionalArtifactIndex` entry contribut
 ### `TControllerTransport`
 
 ```typescript
-class ControllerTransports {
+class ControllerTransports extends ConstClass {
   static readonly REST = 'rest';
   static readonly GRPC = 'grpc';
   static readonly IPC = 'ipc';

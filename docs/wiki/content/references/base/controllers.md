@@ -38,7 +38,7 @@ IGNIS supports multiple controller transports. The `@controller` decorator accep
 ### `ControllerTransports`
 
 ```typescript
-class ControllerTransports {
+class ControllerTransports extends ConstClass {
   static readonly REST = 'rest';
   static readonly GRPC = 'grpc';
   static readonly IPC = 'ipc';
