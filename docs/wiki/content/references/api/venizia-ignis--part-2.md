@@ -104,22 +104,22 @@ export declare class DomainHierarchyRoleManager extends BaseRoleManager implemen
 
 Source: `packages/core-server/src/components/auth/authorize/role-managers/domain-hierarchy.ts`
 
-## `DrizzleResultUtility`
+## `DrizzleResult`
 
 *class*
 
 Normalizes the result of a raw Drizzle `execute()` call across the postgres-js and node-postgres drivers.
 
 ```ts
-export declare class DrizzleResultUtility {
+export declare class DrizzleResult {
     /** Rows returned by `connector.execute(...)`. */
-    static readResultRows<TRow>(opts: {
+    static rows<TRow>(opts: {
         result: unknown;
     }): TRow[];
 }
 ```
 
-Source: `packages/core-server/src/utilities/drizzle-result.utility.ts`
+Source: `packages/core-server/src/components/auth/authorize/adapters/drizzle-result.ts`
 
 ## `EnvironmentKeys`
 
@@ -365,7 +365,7 @@ Source: `packages/core-server/src/controllers/grpc/native/native.writer.ts`
 
 *class*
 
-Bridges IGNIS gRPC controllers with ConnectRPC: loads the peer deps with `ModuleUtility.load` (the ES module copy an
+Bridges IGNIS gRPC controllers with ConnectRPC: loads the peer deps with `Modular.load` (the ES module copy an
 application's own import gets) and registers one Hono route per RPC, which hands the request to ConnectRPC's handler
 with the Hono context in its context values. That route serves Connect and gRPC-Web; with the native port on, it
 also writes a native gRPC call on the node stream, which can send the response trailers `Bun.serve` cannot.
@@ -380,7 +380,7 @@ export declare class GrpcRequestAdapter<RouteEnv extends Env = Env, RouteSchema 
     private readonly handleError;
     private constructor();
     /**
-     * The ConnectRPC peers, loaded as ES modules from the project root (or taken from `ModuleUtility.register`,
+     * The ConnectRPC peers, loaded as ES modules from the project root (or taken from `Modular.register`,
      * which is what a compiled binary has). A missing peer rejects with the error that names what to install.
      */
     private static loadModule;
@@ -771,7 +771,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
     host?: string;
     port?: number;
     /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
      *
      * @default process.cwd()
      */
@@ -1200,6 +1200,31 @@ export interface IServerApplication<AppEnv extends Env = Env, AppSchema extends 
     getServerAddress(): string;
     start(): Promise<void> | void;
     stop(): Promise<void> | void;
+}
+```
+
+Source: `packages/core-server/src/applications/common/types.ts`
+
+## `IServerApplicationConfigs`
+
+*interface*
+
+What a host with a real socket configures on top of the kernel's shape. `host` and `port` are
+meaningless to a browser Worker, which is why they are not on the kernel's own interface - see
+{@link IServerApplication}.
+
+```ts
+export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
+    host?: string;
+    port?: number;
+    /**
+     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+     *
+     * @default process.cwd()
+     */
+    projectRoot?: string;
+    /** Bun-only socket options passed straight to `Bun.serve`. Unset keys keep Bun's own defaults. */
+    server?: IServerRuntimeConfigs;
 }
 ```
 

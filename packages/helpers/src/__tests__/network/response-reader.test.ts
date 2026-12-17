@@ -8,11 +8,8 @@ import { FetchSchemaError } from '@/modules/network/http-request/fetcher/common/
 import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
 import { HttpHeaders } from '@/modules/network/http-request/fetcher/common/utilities';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import {
-  UrlSafetyErrors,
-  UrlSafetyRefusals,
-} from '@/modules/network/utilities/url-safety/common/errors';
-import { UrlPolicy } from '@/modules/network/utilities/url-safety/policy';
+import { UrlSafetyErrors, UrlSafetyRefusals } from '@/modules/network/url/safety/common/errors';
+import { UrlPolicy } from '@/modules/network/url/safety/policy';
 
 describe('HttpResponseReader.readText', () => {
   test('a 204, an empty body and no body are the empty string, capped or not', async () => {

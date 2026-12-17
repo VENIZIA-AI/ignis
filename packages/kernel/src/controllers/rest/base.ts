@@ -3,7 +3,7 @@ import { DataRange } from '@/repositories/common/types';
 import type { TDataRange } from '@/repositories/common/types';
 import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { LoggerFactory, PerformanceUtility, Parser } from '@venizia/ignis-helpers/core';
+import { LoggerFactory, Timing, Parser } from '@venizia/ignis-helpers/core';
 import type { Context, Env, Schema, TypedResponse } from 'hono';
 import { ResponseFormats } from '../common/constants';
 import type { TResponseFormat } from '../common/constants';
@@ -57,7 +57,7 @@ export abstract class BaseRestController<
 > {
   /** Runs a handler task under performance measurement (fixed logger/level/description). */
   measure<R>(opts: { scope: string; args: unknown; task: () => Promise<R> }) {
-    return PerformanceUtility.executeWithMeasure({
+    return Timing.measure({
       logger: this.logger,
       level: 'debug',
       scope: opts.scope,

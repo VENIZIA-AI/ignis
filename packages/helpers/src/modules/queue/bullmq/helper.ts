@@ -3,7 +3,7 @@ import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
 import { type IRedisHelper, RedisDefaults, type TRedisClient } from '@/modules/redis';
 import { Parser } from '@/modules/parser';
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '@/modules/modular';
 import type {
   Job,
   JobsOptions,
@@ -375,9 +375,7 @@ export class BullMQHelper<
 
   /** `bullmq` is an optional peer: loaded when a queue or worker is built, not when this module is. */
   private loadBullMQ(): typeof import('bullmq') {
-    return (
-      this.bullmqModule ?? ModuleUtility.loadSync<typeof import('bullmq')>({ module: 'bullmq' })
-    );
+    return this.bullmqModule ?? Modular.loadSync<typeof import('bullmq')>({ module: 'bullmq' });
   }
 
   /** Client factory seam - overridden in tests to run the helper without Redis. */

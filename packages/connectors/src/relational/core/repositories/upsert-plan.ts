@@ -1,9 +1,8 @@
-import { EchoUtility } from '@/common/internal';
 import type { IUniqueKey, TTableSchemaWithId } from '@/relational/core/models/common';
 import { AuditFields } from '@venizia/ignis-kernel/repository';
 import { UniqueKeyReader } from '@/relational/core/models/unique-key-reader';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
 import type { AnyColumn, SQL } from 'drizzle-orm';
 import { getTableName, sql } from 'drizzle-orm';
 
@@ -40,7 +39,7 @@ export class UpsertPlan {
     };
 
     const echo = (value: unknown) => {
-      return `'${EchoUtility.toSafeEcho({ value: String(value) })}'`;
+      return `'${Echo.text({ value: String(value) })}'`;
     };
 
     // A handle cast past the type check, or built for another table, would put another table's columns in the target.

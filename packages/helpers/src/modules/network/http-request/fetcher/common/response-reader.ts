@@ -2,7 +2,7 @@ import { HTTP } from '@/common/constants/http';
 import type { TJsonValue } from '@/common/types';
 import { getError } from '@/modules/error';
 import type { ApplicationError, TResponsedError } from '@/modules/error';
-import type { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
+import type { UrlFetchError } from '@/modules/network/url/safety/common/errors';
 import { Parser } from '@/modules/parser';
 import { BodyLimit } from './body-limit';
 import type { TNullable } from '@/common/types';
@@ -307,7 +307,7 @@ export class HttpResponseReader {
    * Splitting on `filename=` alone returns the percent-encoded bytes for any non-ASCII name, which in
    * a product with non-English filenames is most of them.
    *
-   * The pair of `RequestUtility.buildContentDispositionHeader`: one writes the header, this one reads it.
+   * The pair of `Multipart.contentDisposition`: one writes the header, this one reads it.
    */
   static parseContentDisposition(opts: { header: TNullable<string> }): {
     type?: string;

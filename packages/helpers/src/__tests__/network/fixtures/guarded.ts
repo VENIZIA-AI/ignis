@@ -6,7 +6,7 @@
 import type { THttpMethod } from '@/common/constants/http';
 import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
-import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
+import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
 
 export const createFetchGuarded = (opts: { engine: IFetchGuard }) => {
   return (call: {

@@ -2,13 +2,12 @@ import type { ConnectRouter, ContextKey, HandlerContext, Interceptor } from '@co
 import type { UniversalHandler } from '@connectrpc/connect/protocol';
 import { BaseHelper, Execution, getError, Parser } from '@venizia/ignis-helpers/core';
 import { GRPC, HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
-import { ModuleUtility } from '@venizia/ignis-helpers';
+import { Modular } from '@venizia/ignis-helpers';
 import type { Context, Env, Schema } from 'hono';
 import { Hono } from 'hono';
 import { cloneRawRequest } from 'hono/request';
 import { BodyLimits, type TRouteContext } from '@venizia/ignis-kernel';
 import { AppErrorMiddleware } from '@/middlewares/app-error/app-error.middleware';
-import { StreamUtility } from '@/utilities/stream.utility';
 import type { AbstractGrpcController } from './abstract';
 import { GrpcErrors } from './errors';
 import { GrpcTimeoutGuard } from './timeout.guard';
@@ -24,6 +23,11 @@ import type {
   IRpcRegistration,
   TRpcMiddleware,
 } from './common/types';
+
+/** A non-null object with `Symbol.asyncIterator`. A type guard, so it keeps its positional `value`. */
+const isAsyncIterable = (value: unknown): value is AsyncIterable<unknown> => {
+  return typeof value === 'object' && value !== null && Symbol.asyncIterator in value;
+};
 
 const CONNECT_RPC_MODULES = ['@connectrpc/connect'];
 const CONNECT_RPC_PROTOCOL_MODULE = '@connectrpc/connect/protocol';
@@ -68,7 +72,7 @@ interface IAdapterOptions<
 }
 
 /**
- * Bridges IGNIS gRPC controllers with ConnectRPC: loads the peer deps with `ModuleUtility.load` (the ES module copy an
+ * Bridges IGNIS gRPC controllers with ConnectRPC: loads the peer deps with `Modular.load` (the ES module copy an
  * application's own import gets) and registers one Hono route per RPC, which hands the request to ConnectRPC's handler
  * with the Hono context in its context values. That route serves Connect and gRPC-Web; with the native port on, it
  * also writes a native gRPC call on the node stream, which can send the response trailers `Bun.serve` cannot.
@@ -101,25 +105,25 @@ export class GrpcRequestAdapter<
   }
 
   /**
-   * The ConnectRPC peers, loaded as ES modules from the project root (or taken from `ModuleUtility.register`,
+   * The ConnectRPC peers, loaded as ES modules from the project root (or taken from `Modular.register`,
    * which is what a compiled binary has). A missing peer rejects with the error that names what to install.
    */
   private static async loadModule(opts: { isNative: boolean }): Promise<IConnectRpcModule> {
     const modules = opts.isNative
       ? [...CONNECT_RPC_MODULES, CONNECT_RPC_NODE_MODULE]
       : CONNECT_RPC_MODULES;
-    ModuleUtility.assertInstalled({ modules, allowRegistered: true });
+    Modular.assertInstalled({ modules, allowRegistered: true });
 
     const [connect, protocol] = await Promise.all([
-      ModuleUtility.load<IConnectRpcModule['connect']>({ module: CONNECT_RPC_MODULES[0] }),
-      ModuleUtility.load<IConnectRpcModule['protocol']>({ module: CONNECT_RPC_PROTOCOL_MODULE }),
+      Modular.load<IConnectRpcModule['connect']>({ module: CONNECT_RPC_MODULES[0] }),
+      Modular.load<IConnectRpcModule['protocol']>({ module: CONNECT_RPC_PROTOCOL_MODULE }),
     ]);
 
     if (!opts.isNative) {
       return { connect, protocol };
     }
 
-    const node = await ModuleUtility.load<IConnectNodeModule>({ module: CONNECT_RPC_NODE_MODULE });
+    const node = await Modular.load<IConnectNodeModule>({ module: CONNECT_RPC_NODE_MODULE });
 
     return { connect, protocol, node };
   }
@@ -169,7 +173,7 @@ export class GrpcRequestAdapter<
         rpc,
       });
 
-      if (!StreamUtility.isAsyncIterable(messages)) {
+      if (!isAsyncIterable(messages)) {
         throw getError({
           message: `[GrpcRequestAdapter] RPC "${name}" streams its answer: the handler must return an async iterable, such as an async generator`,
         });
@@ -200,7 +204,7 @@ export class GrpcRequestAdapter<
     const isStreamed =
       method === GRPC.Methods.CLIENT_STREAMING || method === GRPC.Methods.BIDI_STREAMING;
 
-    if (!isStreamed || !StreamUtility.isAsyncIterable(request)) {
+    if (!isStreamed || !isAsyncIterable(request)) {
       return request;
     }
 

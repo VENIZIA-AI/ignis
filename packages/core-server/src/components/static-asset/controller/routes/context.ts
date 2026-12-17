@@ -14,9 +14,9 @@ import type {
   StaticAssetUploadPolicyService,
 } from '../../services';
 import type { TMetaLinkCompatibleSchema } from '../../models';
-import type { IStaticAssetResolvedEntry } from '../../utilities/entry.utility';
-import { StaticAssetKeyScopeUtility } from '../../utilities/key-scope.utility';
-import type { TStaticAssetRouteOverride } from '../../utilities/route-options.utility';
+import type { IStaticAssetResolvedEntry } from '../../component/entry';
+import { StaticAssetKeyScope } from '../../objects/key-scope';
+import type { TStaticAssetRouteOverride } from './options';
 
 /** The part of an entry a route belongs to: a route is registered only when its feature is on. */
 export class StaticAssetFeatures {
@@ -101,7 +101,7 @@ export class StaticAssetRoute {
       throw getError({ error: StaticAssetErrors.OBJECT_NAME_INVALID });
     }
 
-    StaticAssetKeyScopeUtility.assertInScope({ key, keyPrefix: env.keyPrefix });
+    StaticAssetKeyScope.assertInScope({ key, keyPrefix: env.keyPrefix });
 
     return { bucket: { name: bucketName }, object: { key } };
   }

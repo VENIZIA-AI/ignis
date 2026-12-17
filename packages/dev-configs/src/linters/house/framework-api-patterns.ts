@@ -204,7 +204,7 @@ export class FrameworkApiPatterns {
         selector: "CallExpression[callee.object.name='AbortSignal'][callee.property.name='any']",
       },
       message:
-        "Use `AbortSignals.any({ signals })`, which also works where `AbortSignal.any` is missing (iOS before 17.4), not `AbortSignal.any`: `import { AbortSignals } from '@venizia/ignis-helpers/core';`",
+        "Use `Cancellation.any({ signals })`, which also works where `AbortSignal.any` is missing (iOS before 17.4), not `AbortSignal.any`: `import { Cancellation } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },

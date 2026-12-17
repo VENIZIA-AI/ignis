@@ -3,7 +3,7 @@ import { BaseApplication } from '@/applications';
 import { AppErrorMiddleware } from '@/middlewares';
 import type { TStaticAssetEntry } from '@/components/static-asset/common';
 import { StaticAssetControllerFactory } from '@/components/static-asset/controller';
-import { StaticAssetEntryUtility } from '@/components/static-asset/utilities/entry.utility';
+import { StaticAssetEntry } from '@/components/static-asset/component/entry';
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { DiskHelper } from '@venizia/ignis-helpers';
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
@@ -53,14 +53,14 @@ const directUpload = {
 } as const;
 
 const resolve = (entry: TStaticAssetEntry, key = 'staticAsset') => {
-  return StaticAssetEntryUtility.resolve({ key, entry });
+  return StaticAssetEntry.resolve({ key, entry });
 };
 
 /** What the component does at boot: resolve the entry, then build the services its direct upload runs. */
 const boot = (entry: TStaticAssetEntry, key = 'staticAsset') => {
   const resolved = resolve(entry, key);
 
-  return StaticAssetEntryUtility.buildDirectUploadServices({ resolved });
+  return StaticAssetEntry.buildDirectUploadServices({ resolved });
 };
 
 /** The message a call throws with, or an empty string when it does not throw. */
@@ -682,13 +682,13 @@ describe('a mounted controller keeps the pending prefix out of what it serves', 
       metaLink: { use: false },
       helper: opts.helper as never,
     };
-    const resolved = StaticAssetEntryUtility.resolve({ key: 'guarded', entry });
+    const resolved = StaticAssetEntry.resolve({ key: 'guarded', entry });
 
     application.controller(
       StaticAssetControllerFactory.build({
         key: 'guarded',
         entry,
-        ...StaticAssetEntryUtility.buildDirectUploadServices({ resolved }),
+        ...StaticAssetEntry.buildDirectUploadServices({ resolved }),
       }),
     );
     await application['registerControllers']();

@@ -75,6 +75,114 @@ describe('devz codemod class-renames: the rewrite', () => {
     );
   });
 
+  test('the core-server classes become their role names, from the package and from a sub-path', () => {
+    const result = rewrite(
+      [
+        `import { DrizzleResultUtility, MailTypeUtility } from '@venizia/ignis';`,
+        `import { StaticAssetCommitTokenUtility } from '@venizia/ignis/static-asset';`,
+        `const rows = DrizzleResultUtility.readResultRows({ result });`,
+        `MailTypeUtility.isTransport(transport);`,
+        `StaticAssetCommitTokenUtility.build({ claims });`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toBe(
+      [
+        `import { DrizzleResult, MailGuard } from '@venizia/ignis';`,
+        `import { StaticAssetCommitToken } from '@venizia/ignis/static-asset';`,
+        `const rows = DrizzleResult.rows({ result });`,
+        `MailGuard.isTransport(transport);`,
+        `StaticAssetCommitToken.build({ claims });`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('QueryStringUtility and RedisUtility come from the helpers', () => {
+    const result = rewrite(
+      `import { QueryStringUtility, RedisUtility } from '@venizia/ignis-helpers';\nQueryStringUtility.toQueryString({ params });\nRedisUtility.waitForReady({ client });\n`,
+    );
+
+    expect(result.output).toBe(
+      `import { QueryString, RedisConnection } from '@venizia/ignis-helpers';\nQueryString.toQueryString({ params });\nRedisConnection.waitForReady({ client });\n`,
+    );
+  });
+
+  test('the utility classes become Echo, RequestReader, Multipart, Modular and Timing with their members', () => {
+    const result = rewrite(
+      [
+        `import { EchoUtility, FormBodyUtility, RequestUtility, ModuleUtility, PerformanceUtility } from '@venizia/ignis-helpers';`,
+        `EchoUtility.toSafeEcho({ value });`,
+        `EchoUtility.toSafeText({ value });`,
+        `await FormBodyUtility.readFormBody({ req });`,
+        `await RequestUtility.parseMultipartBody({ context });`,
+        `RequestUtility.buildContentDispositionHeader({ filename, type });`,
+        `ModuleUtility.setProjectRoot({ projectRoot });`,
+        `ModuleUtility.getProjectRoot();`,
+        `await PerformanceUtility.executeWithMeasure({ scope, task });`,
+        `PerformanceUtility.getSeconds();`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toBe(
+      [
+        `import { Echo, RequestReader, Multipart, Modular, Timing } from '@venizia/ignis-helpers';`,
+        `Echo.safe({ value });`,
+        `Echo.text({ value });`,
+        `await RequestReader.readForm({ req });`,
+        `await Multipart.read({ context });`,
+        `Multipart.contentDisposition({ filename, type });`,
+        `Modular.setRoot({ projectRoot });`,
+        `Modular.root();`,
+        `await Timing.measure({ scope, task });`,
+        `Timing.seconds();`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('--reverse gives back the names 0.5.0 exports, not an older one', () => {
+    const result = rewrite(
+      [
+        `import { Echo, Multipart, Cancellation, Timing, TSecretRegistration } from '@venizia/ignis-helpers';`,
+        `Echo.safe({ value });`,
+        `await Multipart.read({ context });`,
+        `Timing.measure({ scope, task });`,
+        `type A = TSecretRegistration;`,
+        '',
+      ].join('\n'),
+      true,
+    );
+
+    expect(result.output).toBe(
+      [
+        `import { EchoUtility, RequestUtility, AbortSignals, PerformanceUtility, TSecretsRegistration } from '@venizia/ignis-helpers';`,
+        `EchoUtility.toSafeEcho({ value });`,
+        `await RequestUtility.parseMultipartBody({ context });`,
+        `PerformanceUtility.executeWithMeasure({ scope, task });`,
+        `type A = TSecretsRegistration;`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test('the secrets types lose the plural: ISecretsRegistration and TSecretsRegistration both become TSecretRegistration', () => {
+    const result = rewrite(
+      [
+        `import type { ISecretsRegistration, TSecretsRegistration, ISecretsHelper } from '@venizia/ignis-helpers';`,
+        `type A = ISecretsRegistration | TSecretsRegistration | ISecretsHelper;`,
+        '',
+      ].join('\n'),
+    );
+
+    expect(result.output).toContain('TSecretRegistration, TSecretRegistration, ISecretHelper');
+    expect(result.output).toContain(
+      'type A = TSecretRegistration | TSecretRegistration | ISecretHelper;',
+    );
+  });
+
   test('an aliased import keeps its alias and changes only the imported name', () => {
     const result = rewrite(
       `import { RetryHelper as Backoff } from '@venizia/ignis-helpers';\nBackoff.executeWithRetry();\n`,

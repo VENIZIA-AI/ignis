@@ -1,6 +1,5 @@
-import { EchoUtility } from '@/common/internal';
 import { QueryOperators, type TFields } from '@venizia/ignis-filter';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
 import { SearchErrors } from '@/search/core/common/errors';
 import type { ISearchCompileCapabilities, TCompiledWhere } from './types';
 import { SearchFilterOutcomes } from './types';
@@ -217,7 +216,7 @@ export class SearchDialect {
 
     return getError({
       error: SearchErrors.UNKNOWN_FIELD,
-      message: `[${engine}QueryDialect][${method}] search() Field NOT FOUND | field: '${EchoUtility.toSafeEcho({ value: field })}' | engine: '${engine}' | the collection definition declares no such field`,
+      message: `[${engine}QueryDialect][${method}] search() Field NOT FOUND | field: '${Echo.text({ value: field })}' | engine: '${engine}' | the collection definition declares no such field`,
     });
   }
 

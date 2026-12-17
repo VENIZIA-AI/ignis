@@ -993,6 +993,26 @@ describe('devz codemod public-names: members that moved to Parser', () => {
     ).toEqual([3]);
   });
 
+  test.each(['@venizia/ignis', '@venizia/ignis/mail'])(
+    'the members folded into MailMessage are listed for the three old mail classes from %s',
+    (specifier) => {
+      const source = lines(
+        `import { MailAddressUtility, MailHeaderUtility, MailBodyUtility } from '${specifier}';`,
+        `export const a = MailAddressUtility.splitList({ value });`,
+        `export const b = MailHeaderUtility.assert({ message });`,
+        `export const c = MailBodyUtility.assertIsText({ message });`,
+      );
+      const result = rewrite(source);
+
+      expect(result.output).toBe(source);
+      expect(
+        result.manual.map((entry) => {
+          return entry.line;
+        }),
+      ).toEqual([2, 3, 4]);
+    },
+  );
+
   test.each(['@venizia/ignis-kernel', '@venizia/ignis'])(
     'only snakeToCamel of EntityId from %s is listed',
     (specifier) => {

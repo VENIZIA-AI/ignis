@@ -415,7 +415,7 @@ It throws when `limits.messageSize` is not a positive integer, when an RPC name 
 
 ### Peer dependency loading
 
-By default `ModuleUtility.load` resolves the peers from the project root, so an application without gRPC does not need them: `@connectrpc/connect`, `@connectrpc/connect/protocol` and, for the native port, `@connectrpc/connect-node`. A compiled binary [passes them](/guides/core-concepts/grpc/configuration#pass-the-peers-to-a-compiled-binary).
+By default `Modular.load` resolves the peers from the project root, so an application without gRPC does not need them: `@connectrpc/connect`, `@connectrpc/connect/protocol` and, for the native port, `@connectrpc/connect-node`. A compiled binary [passes them](/guides/core-concepts/grpc/configuration#pass-the-peers-to-a-compiled-binary).
 
 ## Native gRPC listener
 

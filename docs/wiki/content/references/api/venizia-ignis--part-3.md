@@ -9,31 +9,6 @@ description: "Every export of @venizia/ignis, from the built declarations (gener
 
 Part 3 of 4 of [`@venizia/ignis`](/references/api/venizia-ignis).
 
-## `IServerApplicationConfigs`
-
-*interface*
-
-What a host with a real socket configures on top of the kernel's shape. `host` and `port` are
-meaningless to a browser Worker, which is why they are not on the kernel's own interface - see
-{@link IServerApplication}.
-
-```ts
-export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
-    host?: string;
-    port?: number;
-    /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
-     *
-     * @default process.cwd()
-     */
-    projectRoot?: string;
-    /** Bun-only socket options passed straight to `Bun.serve`. Unset keys keep Bun's own defaults. */
-    server?: IServerRuntimeConfigs;
-}
-```
-
-Source: `packages/core-server/src/applications/common/types.ts`
-
 ## `IServerInfoOptions`
 
 *interface*
@@ -764,7 +739,7 @@ export declare abstract class ServerApplication<AppEnv extends Env = Env, AppSch
     }): OpenAPIHono<AppEnv, AppSchema, BasePath>;
     getServer(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
     getRootRouter(): OpenAPIHono<AppEnv, AppSchema, BasePath>;
-    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `ModuleUtility`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
+    /** `configs.projectRoot` wins, else the process cwd. The value is bound AND handed to `Modular`, so every peer lookup (optional modules, the gRPC adapter) resolves under it - a compiled binary sets it to where its `node_modules` really is. */
     getProjectRoot(): string;
     getProjectConfigs(): IServerApplicationConfigs;
     getServerHost(): string;
@@ -1123,3 +1098,41 @@ export declare class ServiceAssertionVerifierService extends BaseService {
 ```
 
 Source: `packages/core-server/src/components/auth/authenticate/services/service/verifier.service.ts`
+
+## `ServiceAuthenticationStrategy`
+
+*class*
+
+Proves the CALLING SERVICE, from a per-request Ed25519 assertion verified against that caller's
+own JWKS. No identity round trip and no shared password.
+
+It proves which service called, never which user. `resolvePrincipal` is where the application
+turns a caller name into one of its own principals.
+
+```ts
+export declare class ServiceAuthenticationStrategy<E extends Env = Env> extends BaseHelper implements IAuthenticationStrategy<E> {
+    private readonly verifier;
+    private readonly options;
+    name: string;
+    constructor(verifier: ServiceAssertionVerifierService, options: IServiceAuthOptions<E>);
+    authenticate(context: TContext<E, string>): Promise<IAuthUser>;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/strategies/service.strategy.ts`
+
+## `ServiceCertsController`
+
+*class*
+
+Publishes this service's assertion-signing public key. Mounted only when signing keys are configured.
+
+```ts
+export declare class ServiceCertsController extends BaseRestController {
+    private readonly signer;
+    constructor(signer: ServiceAssertionSignerService, path: string);
+    binding(): TValueOrPromise<void>;
+}
+```
+
+Source: `packages/core-server/src/components/auth/authenticate/controllers/service-certs/controller.ts`

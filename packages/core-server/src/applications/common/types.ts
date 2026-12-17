@@ -13,7 +13,7 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
   host?: string;
   port?: number;
   /**
-   * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `ModuleUtility`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
+   * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
    *
    * @default process.cwd()
    */

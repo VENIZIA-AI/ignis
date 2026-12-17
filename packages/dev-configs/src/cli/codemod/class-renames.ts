@@ -69,6 +69,8 @@ const KERNEL = ['@venizia/ignis-kernel', '@venizia/ignis'];
 const INVERSION = ['@venizia/ignis-inversion', ...HELPERS];
 const CONNECTORS = ['@venizia/ignis-connectors'];
 const IGNIS = ['@venizia/ignis'];
+/** `@venizia/ignis` is core-server; its components also sit on sub-paths such as `/mail` and `/static-asset`. */
+const CORE_SERVER = ['@venizia/ignis'];
 
 /** The members `Retry` has under new names: both old class names carry them. */
 const RETRY_MEMBERS = {
@@ -81,6 +83,15 @@ const RETRY_MEMBERS = {
 const CREDENTIAL_MEMBERS = { hash: 'create' };
 const REJECTION_MEMBERS = { rejectionOf: 'of', expectRejection: 'expect' };
 const SPAWN_MEMBERS = { spawnSyncBounded: 'syncBounded' };
+
+/** The members each class lost its `Utility` name with: a member keeps its meaning, only the word changes. */
+const ECHO_MEMBERS = { toSafeEcho: 'safe', toSafeText: 'text' };
+const MULTIPART_MEMBERS = {
+  parseMultipartBody: 'read',
+  buildContentDispositionHeader: 'contentDisposition',
+};
+const MODULAR_MEMBERS = { setProjectRoot: 'setRoot', getProjectRoot: 'root' };
+const TIMING_MEMBERS = { executeWithMeasure: 'measure', getSeconds: 'seconds' };
 
 /** The renamed classes: add a row for the next rename. */
 export class ClassRenameTable {
@@ -98,6 +109,28 @@ export class ClassRenameTable {
       packages: HELPERS,
       members: CREDENTIAL_MEMBERS,
     },
+    // The core-server classes of the `utilities` folders, renamed by role. `@venizia/ignis` re-exports them.
+    { oldName: 'MailMimeUtility', newName: 'MailMime', packages: CORE_SERVER },
+    { oldName: 'MailTypeUtility', newName: 'MailGuard', packages: CORE_SERVER },
+    {
+      oldName: 'DrizzleResultUtility',
+      newName: 'DrizzleResult',
+      packages: CORE_SERVER,
+      members: { readResultRows: 'rows' },
+    },
+    {
+      oldName: 'StaticAssetCommitTokenUtility',
+      newName: 'StaticAssetCommitToken',
+      packages: CORE_SERVER,
+    },
+    { oldName: 'StaticAssetIngestUtility', newName: 'StaticAssetIngest', packages: CORE_SERVER },
+    {
+      oldName: 'StaticAssetObjectLinkUtility',
+      newName: 'StaticAssetObjectLink',
+      packages: CORE_SERVER,
+    },
+    { oldName: 'QueryStringUtility', newName: 'QueryString', packages: HELPERS },
+    { oldName: 'RedisUtility', newName: 'RedisConnection', packages: HELPERS },
     // RetryUtility first: `--reverse` takes the first row for `Retry`, and 0.5.0 exports RetryUtility, not RetryHelper.
     { oldName: 'RetryUtility', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
     { oldName: 'RetryHelper', newName: 'Retry', packages: HELPERS, members: RETRY_MEMBERS },
@@ -124,7 +157,50 @@ export class ClassRenameTable {
       newName: 'VaultAuthSchema',
       packages: ['@venizia/ignis-helpers'],
     },
-    { oldName: 'ISecretsRegistration', newName: 'TSecretsRegistration', packages: HELPERS },
+    // TSecretsRegistration first: `--reverse` takes the first row for `TSecretRegistration`, and 0.5.0 exports TSecretsRegistration.
+    { oldName: 'TSecretsRegistration', newName: 'TSecretRegistration', packages: HELPERS },
+    { oldName: 'ISecretsRegistration', newName: 'TSecretRegistration', packages: HELPERS },
+    { oldName: 'AbortSignals', newName: 'Cancellation', packages: HELPERS },
+    { oldName: 'EchoUtility', newName: 'Echo', packages: HELPERS, members: ECHO_MEMBERS },
+    {
+      oldName: 'FormBodyUtility',
+      newName: 'RequestReader',
+      packages: HELPERS,
+      members: { readFormBody: 'readForm' },
+    },
+    {
+      oldName: 'RequestUtility',
+      newName: 'Multipart',
+      packages: HELPERS,
+      members: MULTIPART_MEMBERS,
+    },
+    { oldName: 'ModuleUtility', newName: 'Modular', packages: HELPERS, members: MODULAR_MEMBERS },
+    {
+      oldName: 'PerformanceUtility',
+      newName: 'Timing',
+      packages: HELPERS,
+      members: TIMING_MEMBERS,
+    },
+    { oldName: 'SecretsHelperFactory', newName: 'SecretHelperFactory', packages: HELPERS },
+    { oldName: 'AbstractSecretsHelper', newName: 'AbstractSecretHelper', packages: HELPERS },
+    { oldName: 'ISecretsHelper', newName: 'ISecretHelper', packages: HELPERS },
+    { oldName: 'ISecretsHelperOptions', newName: 'ISecretHelperOptions', packages: HELPERS },
+    {
+      oldName: 'IDotenvSecretsRegistration',
+      newName: 'IDotenvSecretRegistration',
+      packages: HELPERS,
+    },
+    {
+      oldName: 'IHashiCorpSecretsRegistration',
+      newName: 'IHashiCorpSecretRegistration',
+      packages: HELPERS,
+    },
+    {
+      oldName: 'ISystemEnvsSecretsRegistration',
+      newName: 'ISystemEnvSecretRegistration',
+      packages: HELPERS,
+    },
+    { oldName: 'SystemEnvsHelper', newName: 'SystemEnvHelper', packages: HELPERS },
     { oldName: 'IWebSocketServerOptions', newName: 'TWebSocketServerOptions', packages: HELPERS },
     { oldName: 'ObjectUtility', newName: 'Value', packages: INVERSION },
     { oldName: 'ResolverUtility', newName: 'Resolver', packages: INVERSION },

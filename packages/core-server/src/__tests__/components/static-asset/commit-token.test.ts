@@ -6,7 +6,7 @@ import {
   StaticAssetTokenStages,
   type IStaticAssetCommitTokenPayload,
 } from '@/components/static-asset/common';
-import { StaticAssetCommitTokenUtility } from '@/components/static-asset/utilities';
+import { StaticAssetCommitToken } from '@/components/static-asset/commit/commit-token';
 
 const SECRET = 'a-secret-nobody-else-has';
 const PAYLOAD: IStaticAssetCommitTokenPayload = {
@@ -33,21 +33,21 @@ const signBody = (body: unknown): string => {
 
 describe('the commit token', () => {
   test('a token this secret signed reads back to what it signed', () => {
-    const token = StaticAssetCommitTokenUtility.build({ payload: PAYLOAD, secretKey: SECRET });
+    const token = StaticAssetCommitToken.build({ payload: PAYLOAD, secretKey: SECRET });
 
-    expect(StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET })).toEqual(PAYLOAD);
+    expect(StaticAssetCommitToken.read({ token, secretKey: SECRET })).toEqual(PAYLOAD);
   });
 
   /** The whole point: a caller cannot name an object it was never granted a policy for. */
   test('a payload edited after signing is refused', () => {
-    const token = StaticAssetCommitTokenUtility.build({ payload: PAYLOAD, secretKey: SECRET });
+    const token = StaticAssetCommitToken.build({ payload: PAYLOAD, secretKey: SECRET });
     const [, signature] = token.split('.');
     const forged = Buffer.from(
       JSON.stringify({ ...PAYLOAD, object: { key: 'invoices/2026/someone-elses.pdf' } }),
     ).toString('base64url');
 
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({
+      return StaticAssetCommitToken.read({
         token: `${forged}.${signature}`,
         secretKey: SECRET,
       });
@@ -55,53 +55,53 @@ describe('the commit token', () => {
   });
 
   test('another secret cannot mint one', () => {
-    const token = StaticAssetCommitTokenUtility.build({
+    const token = StaticAssetCommitToken.build({
       payload: PAYLOAD,
       secretKey: 'some-other-secret',
     });
 
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+      return StaticAssetCommitToken.read({ token, secretKey: SECRET });
     }).toThrow();
   });
 
   test('a signature of a different length is refused, not crashed on', () => {
-    const [body] = StaticAssetCommitTokenUtility.build({
+    const [body] = StaticAssetCommitToken.build({
       payload: PAYLOAD,
       secretKey: SECRET,
     }).split('.');
 
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({ token: `${body}.short`, secretKey: SECRET });
+      return StaticAssetCommitToken.read({ token: `${body}.short`, secretKey: SECRET });
     }).toThrow(/Invalid commit token/);
   });
 
   test('a token with no signature at all is refused', () => {
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({ token: 'no-dot-here', secretKey: SECRET });
+      return StaticAssetCommitToken.read({ token: 'no-dot-here', secretKey: SECRET });
     }).toThrow(/Invalid commit token/);
   });
 
   test('an expired token is refused, and says so', () => {
-    const token = StaticAssetCommitTokenUtility.build({
+    const token = StaticAssetCommitToken.build({
       payload: { ...PAYLOAD, expiresAt: Date.now() - 1 },
       secretKey: SECRET,
     });
 
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+      return StaticAssetCommitToken.read({ token, secretKey: SECRET });
     }).toThrow(/expired/i);
   });
 
   /** Expiry is read from the payload, so a clock the caller does not control decides. */
   test('a token valid now is refused once the clock passes its expiry', () => {
-    const token = StaticAssetCommitTokenUtility.build({ payload: PAYLOAD, secretKey: SECRET });
+    const token = StaticAssetCommitToken.build({ payload: PAYLOAD, secretKey: SECRET });
 
     expect(
-      StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET, now: PAYLOAD.expiresAt - 1 }),
+      StaticAssetCommitToken.read({ token, secretKey: SECRET, now: PAYLOAD.expiresAt - 1 }),
     ).toEqual(PAYLOAD);
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({
+      return StaticAssetCommitToken.read({
         token,
         secretKey: SECRET,
         now: PAYLOAD.expiresAt + 1,
@@ -118,13 +118,13 @@ describe('the commit token needs a secret', () => {
 
     for (const secretKey of [undefined, null, '']) {
       expect(() => {
-        return StaticAssetCommitTokenUtility.build({
+        return StaticAssetCommitToken.build({
           payload: PAYLOAD,
           secretKey: secretKey as unknown as string,
         });
       }).toThrow();
       expect(() => {
-        return StaticAssetCommitTokenUtility.read({
+        return StaticAssetCommitToken.read({
           token: forged,
           secretKey: secretKey as unknown as string,
         });
@@ -150,11 +150,11 @@ describe('the commit token keeps its format', () => {
     };
 
     expect(
-      StaticAssetCommitTokenUtility.read({ token: KNOWN.token, secretKey: 'secret-key', now: 0 }),
+      StaticAssetCommitToken.read({ token: KNOWN.token, secretKey: 'secret-key', now: 0 }),
     ).toEqual(KNOWN.payload);
-    expect(
-      StaticAssetCommitTokenUtility.build({ payload: KNOWN.payload, secretKey: 'secret-key' }),
-    ).toBe(KNOWN.token);
+    expect(StaticAssetCommitToken.build({ payload: KNOWN.payload, secretKey: 'secret-key' })).toBe(
+      KNOWN.token,
+    );
   });
 
   test('a validated token keeps its stage and its pin, and the same text comes back', () => {
@@ -169,11 +169,11 @@ describe('the commit token keeps its format', () => {
     };
 
     expect(
-      StaticAssetCommitTokenUtility.read({ token: KNOWN.token, secretKey: 'secret-key', now: 0 }),
+      StaticAssetCommitToken.read({ token: KNOWN.token, secretKey: 'secret-key', now: 0 }),
     ).toEqual(KNOWN.payload);
-    expect(
-      StaticAssetCommitTokenUtility.build({ payload: KNOWN.payload, secretKey: 'secret-key' }),
-    ).toBe(KNOWN.token);
+    expect(StaticAssetCommitToken.build({ payload: KNOWN.payload, secretKey: 'secret-key' })).toBe(
+      KNOWN.token,
+    );
   });
 
   test('a validated token pinned by ETag alone has no version id', () => {
@@ -187,7 +187,7 @@ describe('the commit token keeps its format', () => {
         'eyJidWNrZXQiOnsibmFtZSI6ImIifSwib2JqZWN0Ijp7ImtleSI6ImsvMSJ9LCJleHBpcmVzQXQiOjQxMDI0NDQ4MDAwMDAsIm93bmVyIjoidXNlci03IiwibWV0YWRhdGEiOnsib3JkZXIiOiI0MiJ9LCJzdGFnZSI6InZhbGlkYXRlZCIsInBpbiI6eyJldGFnIjoiXCJhYmNcIiJ9fQ.Lfm57Ty8wSA45ZcY8-ZdcUGKX_X-4XId_Oe2l52xpkI',
     };
 
-    const read = StaticAssetCommitTokenUtility.read({
+    const read = StaticAssetCommitToken.read({
       token: KNOWN.token,
       secretKey: 'secret-key',
       now: 0,
@@ -195,9 +195,9 @@ describe('the commit token keeps its format', () => {
 
     expect(read).toEqual(KNOWN.payload);
     expect(read.pin?.versionId).toBeUndefined();
-    expect(
-      StaticAssetCommitTokenUtility.build({ payload: KNOWN.payload, secretKey: 'secret-key' }),
-    ).toBe(KNOWN.token);
+    expect(StaticAssetCommitToken.build({ payload: KNOWN.payload, secretKey: 'secret-key' })).toBe(
+      KNOWN.token,
+    );
   });
 
   /** The shape before owners: `{ bucket: string, key, expiresAt }`. Its signature is still good, so only the shape check refuses it. */
@@ -206,7 +206,7 @@ describe('the commit token keeps its format', () => {
       'eyJidWNrZXQiOiJiIiwia2V5Ijoiay8xIiwiZXhwaXJlc0F0Ijo0MTAyNDQ4MDAwMDAwfQ.rDqsHgFcNylg-VS8Mbq_RWkg7eKER5YsqFU8pdJprpg';
 
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({
+      return StaticAssetCommitToken.read({
         token: oldShape,
         secretKey: 'secret-key',
         now: 0,
@@ -220,7 +220,7 @@ describe('the commit token keeps its format', () => {
       'eyJidWNrZXQiOnsibmFtZSI6ImIifSwib2JqZWN0Ijp7ImtleSI6ImsvMSJ9LCJleHBpcmVzQXQiOjQxMDI0NDQ4MDAwMDAsIm93bmVyIjoidXNlci03In0.msUXXcemZaj1HNI075ahpTZJa2OT-eBCxrvqiDQDG5M';
 
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({
+      return StaticAssetCommitToken.read({
         token: beforeStages,
         secretKey: 'secret-key',
         now: 0,
@@ -232,14 +232,14 @@ describe('the commit token keeps its format', () => {
     const token = signBody('just a string');
 
     expect(() => {
-      return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+      return StaticAssetCommitToken.read({ token, secretKey: SECRET });
     }).toThrow(/Invalid commit token/);
   });
 });
 
 describe('the commit token stages', () => {
   const read = (token: string) => {
-    return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+    return StaticAssetCommitToken.read({ token, secretKey: SECRET });
   };
 
   test('an issued token carries no pin, even when the signed body had one', () => {
@@ -255,7 +255,7 @@ describe('the commit token stages', () => {
       stage: StaticAssetTokenStages.VALIDATED,
       pin: PIN,
     };
-    const token = StaticAssetCommitTokenUtility.build({ payload, secretKey: SECRET });
+    const token = StaticAssetCommitToken.build({ payload, secretKey: SECRET });
 
     expect(read(token)).toEqual(payload);
   });
@@ -290,10 +290,10 @@ describe('the commit token stages', () => {
 
 describe('the commit token is read strictly', () => {
   const read = (token: string) => {
-    return StaticAssetCommitTokenUtility.read({ token, secretKey: SECRET });
+    return StaticAssetCommitToken.read({ token, secretKey: SECRET });
   };
 
-  const valid = StaticAssetCommitTokenUtility.build({ payload: PAYLOAD, secretKey: SECRET });
+  const valid = StaticAssetCommitToken.build({ payload: PAYLOAD, secretKey: SECRET });
 
   test('a token with a third part is refused, whatever it holds', () => {
     expect(() => {
@@ -316,7 +316,7 @@ describe('the commit token is read strictly', () => {
 
   test('the metadata an issued token carries reads back as signed', () => {
     const payload: IStaticAssetCommitTokenPayload = { ...PAYLOAD, metadata: { order: '42' } };
-    const token = StaticAssetCommitTokenUtility.build({ payload, secretKey: SECRET });
+    const token = StaticAssetCommitToken.build({ payload, secretKey: SECRET });
 
     expect(read(token).metadata).toEqual({ order: '42' });
   });

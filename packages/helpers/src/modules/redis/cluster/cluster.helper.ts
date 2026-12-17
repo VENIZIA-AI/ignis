@@ -1,7 +1,7 @@
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '@/modules/modular';
 import type { Cluster, ClusterOptions } from 'ioredis';
 import { AbstractRedisHelper } from '../abstract.helper';
-import { RedisDefaults } from './../common';
+import { RedisDefaults } from '../common';
 import type { IRedisClusterHelperOptions } from './types';
 
 /** Redis helper over an ioredis `Cluster`. `autoConnect: false` creates the client with `lazyConnect`; `clusterOptions` is applied last and overrides the defaults. */
@@ -54,7 +54,7 @@ export class RedisClusterHelper extends AbstractRedisHelper<Cluster> {
     clusterOpts.redisOptions.password = opts.password ?? clusterOpts.redisOptions.password;
 
     const ioredis =
-      opts.module ?? ModuleUtility.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
+      opts.module ?? Modular.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
 
     super({
       ...opts,

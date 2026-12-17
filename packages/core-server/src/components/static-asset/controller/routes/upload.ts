@@ -2,7 +2,7 @@ import type { TRouteContext } from '@/controllers';
 import { z } from '@hono/zod-openapi';
 import {
   BaseStorageHelper,
-  RequestUtility,
+  Multipart,
   type IUploadFile,
   type IUploadResult,
   type TUploadNaming,
@@ -16,9 +16,9 @@ import {
   type TStaticAssetObjectKeyResolver,
   type TStaticAssetUploadLabels,
 } from '../../common';
-import { StaticAssetKeyScopeUtility } from '../../utilities/key-scope.utility';
-import { StaticAssetMetaLinkUtility } from '../../utilities/meta-link.utility';
-import { StaticAssetRouteOptionsUtility } from '../../utilities/route-options.utility';
+import { StaticAssetKeyScope } from '../../objects/key-scope';
+import { StaticAssetMetaLink } from '../../objects/meta-link';
+import { StaticAssetRouteOptions } from './options';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
@@ -74,7 +74,7 @@ class StaticAssetUploadHandler {
         ? objectKey({ bucket: { name: bucketName }, file: naming.file, defaultKey })
         : defaultKey;
 
-      if (!StaticAssetKeyScopeUtility.isInScope({ key, keyPrefix })) {
+      if (!StaticAssetKeyScope.isInScope({ key, keyPrefix })) {
         throw getError({
           error: StaticAssetErrors.OBJECT_KEY_OUT_OF_SCOPE,
           message: `Object key is outside the key prefix of this entry | key: ${key} | keyPrefix: ${keyPrefix}`,
@@ -105,7 +105,7 @@ class StaticAssetUploadHandler {
           bucket: uploadResult.bucket,
           object: uploadResult.object,
         });
-        const data = await StaticAssetMetaLinkUtility.createRow({
+        const data = await StaticAssetMetaLink.createRow({
           metaLink,
           helper,
           storage: env.storage,
@@ -144,7 +144,7 @@ class StaticAssetUploadHandler {
     const { bucket } = await StaticAssetRoute.resolveTarget({ ctx, env });
 
     // eslint-disable-next-line @venizia/prefer-promise-all -- the target is validated before the request body is read: an upload for a rejected target is never buffered
-    const { files, fields } = await RequestUtility.parseMultipartBody({
+    const { files, fields } = await Multipart.read({
       context: ctx,
       maxFiles: serverUpload.maxFiles,
     });
@@ -225,7 +225,7 @@ export const uploadRoute: IStaticAssetRoute = {
   middleware: ({ env, own }) => {
     return env.serverUpload?.maxBytes === undefined
       ? own
-      : StaticAssetRouteOptionsUtility.appendBodyLimit({
+      : StaticAssetRouteOptions.appendBodyLimit({
           middleware: own,
           maxBytes: env.serverUpload.maxBytes,
           maxFiles: env.serverUpload.maxFiles,

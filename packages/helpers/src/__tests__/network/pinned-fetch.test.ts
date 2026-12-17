@@ -14,12 +14,12 @@ await mock.module('node:dns/promises', () => {
   return { lookup: lookupMock };
 });
 
-const { UrlGuard } = await import('@/modules/network/utilities/url-safety/guard');
+const { UrlGuard } = await import('@/modules/network/url/safety/guard');
 const { createFetchGuarded } = await import('./fixtures/guarded');
 const { NativeFetcher } = await import('@/modules/network/http-request/fetcher/native-fetcher');
 const fetchGuarded = createFetchGuarded({ engine: UrlGuard });
-const { UrlPolicy } = await import('@/modules/network/utilities/url-safety/policy');
-const { UrlSchemes } = await import('@/modules/network/utilities/url-safety/common/constants');
+const { UrlPolicy } = await import('@/modules/network/url/safety/policy');
+const { UrlSchemes } = await import('@/modules/network/url/safety/common/constants');
 
 const policy = { allowedSchemes: [UrlSchemes.HTTP, UrlSchemes.HTTPS], maxRedirects: 3 };
 const originalFetch = globalThis.fetch;

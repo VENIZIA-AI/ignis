@@ -10,7 +10,7 @@ export * from './common';
 export * from './components';
 export * from './connectors';
 export * from './helpers';
-export * from './utilities';
+export * from './components/auth/authorize/adapters/drizzle-result';
 
 /**
  * `IApplicationConfigs` from THIS package is the server flavour - the kernel's shape plus `host` and

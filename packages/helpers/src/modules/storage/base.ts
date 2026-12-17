@@ -2,7 +2,7 @@ import { Value } from '@venizia/ignis-inversion';
 import { ContentTypeTable, MimeTypes } from '@/common';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
-import { EchoUtility } from '@/utilities/echo.utility';
+import { Echo } from '@/modules/parser/echo';
 import { Execution } from '@/modules/execution';
 import type { Readable } from 'node:stream';
 import {
@@ -109,7 +109,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     this.logger
       .for(this.isValidSegment.name)
-      .error('%s | name: %s', reason, EchoUtility.toSafeEcho({ value: name }));
+      .error('%s | name: %s', reason, Echo.safe({ value: name }));
 
     return false;
   }
@@ -126,7 +126,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     if (typeof key === 'string' && key.endsWith('/')) {
       this.logger
         .for(this.isValidObjectKey.name)
-        .error('Object key ends with a slash: %s', EchoUtility.toSafeEcho({ value: key }));
+        .error('Object key ends with a slash: %s', Echo.safe({ value: key }));
 
       return false;
     }
@@ -164,10 +164,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     ) {
       this.logger
         .for(this.isValidKeyPath.name)
-        .error(
-          'Path contains empty segments (double slashes): %s',
-          EchoUtility.toSafeEcho({ value: pathStr }),
-        );
+        .error('Path contains empty segments (double slashes): %s', Echo.safe({ value: pathStr }));
 
       return false;
     }
@@ -181,7 +178,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
         .error(
           'Path exceeds max folder depth (%d): %s (depth: %d)',
           maxDepth,
-          EchoUtility.toSafeEcho({ value: pathStr }),
+          Echo.safe({ value: pathStr }),
           folderDepth,
         );
 
@@ -194,8 +191,8 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
           .for(this.isValidKeyPath.name)
           .error(
             'Path segment failed validation: %s (in path: %s)',
-            EchoUtility.toSafeEcho({ value: segment }),
-            EchoUtility.toSafeEcho({ value: pathStr }),
+            Echo.safe({ value: segment }),
+            Echo.safe({ value: pathStr }),
           );
 
         return false;
@@ -207,11 +204,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     if (byteLength > StorageLimits.MAX_KEY_BYTES) {
       this.logger
         .for(this.isValidKeyPath.name)
-        .error(
-          'Path is too long (%d bytes): %s',
-          byteLength,
-          EchoUtility.toSafeEcho({ value: pathStr }),
-        );
+        .error('Path is too long (%d bytes): %s', byteLength, Echo.safe({ value: pathStr }));
 
       return false;
     }
@@ -278,7 +271,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     ) {
       this.logger
         .for(this.isValidOriginalName.name)
-        .error('Invalid original name: %s', EchoUtility.toSafeEcho({ value: name }));
+        .error('Invalid original name: %s', Echo.safe({ value: name }));
 
       return false;
     }
@@ -288,7 +281,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
         .for(this.isValidOriginalName.name)
         .error(
           'Original name contains a control character or a lone surrogate: %s',
-          EchoUtility.toSafeEcho({ value: name }),
+          Echo.safe({ value: name }),
         );
 
       return false;
@@ -365,7 +358,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     if (!isExists) {
       throw getError({
-        message: `[upload] Bucket does not exist | name: ${EchoUtility.toSafeText({ value: bucket.name })}`,
+        message: `[upload] Bucket does not exist | name: ${Echo.text({ value: bucket.name })}`,
       });
     }
 
@@ -387,7 +380,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
       if (!this.isValidObjectKey({ object: { key }, maxDepth: maxKeyDepth })) {
         throw getError({
-          message: `[upload] Invalid normalized object name | name: ${EchoUtility.toSafeText({ value: key })}`,
+          message: `[upload] Invalid normalized object name | name: ${Echo.text({ value: key })}`,
         });
       }
 
@@ -412,7 +405,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
           .for(this.upload.name)
           .info(
             'Uploaded: %s | Took: %s (ms)',
-            EchoUtility.toSafeEcho({ value: { key, link, mimeType, encoding, size } }),
+            Echo.safe({ value: { key, link, mimeType, encoding, size } }),
             performance.now() - t,
           );
 
@@ -439,13 +432,13 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
     // The same depth rule `upload` applies, as `BunS3Helper.writeStream` does: one object, two doors, one answer.
     if (!this.isValidObjectKey({ object, maxDepth: opts.maxFolderDepth })) {
       throw getError({
-        message: `[writeStream] Invalid object name | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[writeStream] Invalid object name | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
     if (!this.isValidBucketName({ bucket })) {
       throw getError({
-        message: `[storage] Invalid bucket name | bucket: ${EchoUtility.toSafeText({ value: bucket.name })}`,
+        message: `[storage] Invalid bucket name | bucket: ${Echo.text({ value: bucket.name })}`,
       });
     }
 
@@ -454,7 +447,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     if (!isExists) {
       throw getError({
-        message: `[writeStream] Bucket does not exist | name: ${EchoUtility.toSafeText({ value: bucket.name })}`,
+        message: `[writeStream] Bucket does not exist | name: ${Echo.text({ value: bucket.name })}`,
       });
     }
 
@@ -507,7 +500,7 @@ export abstract class BaseStorageHelper extends BaseHelper implements IStorageHe
 
     return getError({
       error: StorageErrors.OBJECT_NOT_FOUND,
-      message: `[${operation}] Object not found | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+      message: `[${operation}] Object not found | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
     });
   }
 

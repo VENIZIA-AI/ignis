@@ -13,9 +13,9 @@ import {
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 import { HttpRetry } from '@/modules/network/http-request/fetcher/common/utilities';
 import type { IFetchGuard } from '@/modules/network/http-request/fetcher/common/guard';
-import { UrlFetchError } from '@/modules/network/utilities/url-safety/common/errors';
+import { UrlFetchError } from '@/modules/network/url/safety/common/errors';
 import { HTTP } from '@/common/constants/http';
-import { UrlPolicy } from '@/modules/network/utilities/url-safety/policy';
+import { UrlPolicy } from '@/modules/network/url/safety/policy';
 
 const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
 const hits: Array<{ path: string; method: string; body: string }> = [];

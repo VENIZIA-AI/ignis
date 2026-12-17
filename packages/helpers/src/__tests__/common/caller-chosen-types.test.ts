@@ -1,8 +1,8 @@
 import type { IRedisHelper } from '@/modules/redis';
-import type { ISecretsHelper } from '@/modules/secrets';
+import type { ISecretHelper } from '@/modules/secret';
 
 /** Type checks only: `bun check` fails when a caller can name a type nothing verifies. The function is never called. */
-export const callerCannotName = async (opts: { redis: IRedisHelper; secrets: ISecretsHelper }) => {
+export const callerCannotName = async (opts: { redis: IRedisHelper; secrets: ISecretHelper }) => {
   const { redis, secrets } = opts;
 
   const text: string | null = await redis.get({ key: 'k' });

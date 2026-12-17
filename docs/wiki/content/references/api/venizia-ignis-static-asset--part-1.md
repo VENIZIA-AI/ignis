@@ -742,7 +742,7 @@ export interface IStaticAssetIngestFromUrlOptions {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
 ## `IStaticAssetIngestFromUrlResult`
 
@@ -761,7 +761,7 @@ export interface IStaticAssetIngestFromUrlResult {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
 ## `IStaticAssetPin`
 
@@ -919,14 +919,14 @@ export declare class StaticAssetBindingKeys {
 
 Source: `packages/core-server/src/components/static-asset/common/keys.ts`
 
-## `StaticAssetCommitTokenUtility`
+## `StaticAssetCommitToken`
 
 *class*
 
 Signs and reads the token the commit route trusts instead of a key a caller names.
 
 ```ts
-export declare class StaticAssetCommitTokenUtility {
+export declare class StaticAssetCommitToken {
     private static encode;
     private static sign;
     private static isStringRecord;
@@ -952,7 +952,7 @@ export declare class StaticAssetCommitTokenUtility {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/commit-token.utility.ts`
+Source: `packages/core-server/src/components/static-asset/commit/commit-token.ts`
 
 ## `StaticAssetComponent`
 

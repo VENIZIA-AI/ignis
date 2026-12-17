@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:tes
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ModuleUtility } from '@venizia/ignis-helpers';
+import { Modular } from '@venizia/ignis-helpers';
 import { BodyLimits, ControllerTransports, MetadataRegistry } from '@venizia/ignis-kernel';
 import { BaseGrpcController } from '@/controllers/grpc/base';
 import type { IConnectRpcModule } from '@/controllers/grpc/common/types';
@@ -491,15 +491,15 @@ describe('BaseGrpcController - interceptors from the component options', () => {
   });
 });
 
-// The adapter loads its peers with `ModuleUtility.load`, so a peer the application registered satisfies it: the
+// The adapter loads its peers with `Modular.load`, so a peer the application registered satisfies it: the
 // same path as a compiled binary, with no `node_modules` to resolve against. The project root points at an empty
 // folder, where the old `createRequire` lookup found nothing.
-describe('BaseGrpcController - ConnectRPC peers registered through ModuleUtility', () => {
+describe('BaseGrpcController - ConnectRPC peers registered through Modular', () => {
   const PEERS = ['@connectrpc/connect', '@connectrpc/connect/protocol'];
   const root = mkdtempSync(join(tmpdir(), 'ignis-grpc-peers-'));
 
   afterEach(() => {
-    ModuleUtility.setProjectRoot({ projectRoot: process.cwd() });
+    Modular.setRoot({ projectRoot: process.cwd() });
     const registry: Map<string, unknown> = Reflect.get(
       globalThis,
       Symbol.for('ignis:module-registry'),
@@ -527,8 +527,8 @@ describe('BaseGrpcController - ConnectRPC peers registered through ModuleUtility
     }
 
     const calls: string[] = [];
-    ModuleUtility.setProjectRoot({ projectRoot: root });
-    ModuleUtility.register({
+    Modular.setRoot({ projectRoot: root });
+    Modular.register({
       modules: {
         '@connectrpc/connect': {
           createContextKey: connect.createContextKey,
@@ -556,7 +556,7 @@ describe('BaseGrpcController - ConnectRPC peers registered through ModuleUtility
       async binding() {}
     }
 
-    ModuleUtility.setProjectRoot({ projectRoot: root });
+    Modular.setRoot({ projectRoot: root });
     const ctrl = new TestCtrl({ scope: 'TestCtrl', path: '/grpc' });
     let error: unknown;
 

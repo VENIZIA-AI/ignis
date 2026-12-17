@@ -156,9 +156,9 @@ async syncData() {
 **With the helper utility:**
 
 ```typescript
-import { PerformanceUtility } from '@venizia/ignis-helpers';
+import { Timing } from '@venizia/ignis-helpers';
 
-await PerformanceUtility.executeWithMeasure({
+await Timing.measure({
   logger: this.logger,
   level: 'info',              // default: 'debug'
   scope: 'DataSync',

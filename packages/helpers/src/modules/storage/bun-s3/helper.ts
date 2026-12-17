@@ -1,7 +1,7 @@
 import { HTTP, type THttpMethod } from '@/common/constants/http';
 import { getError } from '@/modules/error';
 import { ErrorPrettier } from '@/modules/logger';
-import { EchoUtility } from '@/utilities/echo.utility';
+import { Echo } from '@/modules/parser/echo';
 import { S3Client } from 'bun';
 import { Readable } from 'node:stream';
 import { BaseStorageHelper } from '../base';
@@ -133,7 +133,7 @@ export class BunS3Helper extends BaseStorageHelper {
     // The bucket becomes a label of the host, so it must be one: anything else (a dot, a slash, an `@`, a port) would steer the request to another host.
     if (!S3_HOST_LABEL_PATTERN.test(opts.bucket)) {
       throw getError({
-        message: `[objectEndpoint] A bucket used in a host must be one lower-case DNS label (a-z, 0-9, hyphen; 1-63 characters) | bucket: '${EchoUtility.toSafeText({ value: opts.bucket })}'`,
+        message: `[objectEndpoint] A bucket used in a host must be one lower-case DNS label (a-z, 0-9, hyphen; 1-63 characters) | bucket: '${Echo.text({ value: opts.bucket })}'`,
       });
     }
 
@@ -192,7 +192,7 @@ export class BunS3Helper extends BaseStorageHelper {
       if (!StorageResult.isNotFoundError({ error })) {
         this.logger.warn(
           '[hasBucket] Cannot determine bucket existence - reporting false | bucket: %s | %s',
-          EchoUtility.toSafeEcho({ value: name }),
+          Echo.safe({ value: name }),
           ErrorPrettier.format({ error }),
         );
       }
@@ -448,7 +448,7 @@ export class BunS3Helper extends BaseStorageHelper {
     // The same depth rule `upload` applies: one object, two doors, one answer.
     if (!this.isValidObjectKey({ object, maxDepth: opts.maxFolderDepth })) {
       throw getError({
-        message: `[writeStream] Invalid object name | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[writeStream] Invalid object name | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -563,7 +563,7 @@ export class BunS3Helper extends BaseStorageHelper {
     if (response.status === HTTP.ResultCodes.RS_4.PreconditionFailed) {
       throw getError({
         error: StorageErrors.PRECONDITION_FAILED,
-        message: `[${operation}] The object changed | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[${operation}] The object changed | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })}`,
       });
     }
 
@@ -578,7 +578,7 @@ export class BunS3Helper extends BaseStorageHelper {
 
     if (!response.ok) {
       throw getError({
-        message: `[${operation}] S3 error | bucket: ${EchoUtility.toSafeText({ value: bucket.name })} | key: ${EchoUtility.toSafeText({ value: object.key })} | status: ${response.status}`,
+        message: `[${operation}] S3 error | bucket: ${Echo.text({ value: bucket.name })} | key: ${Echo.text({ value: object.key })} | status: ${response.status}`,
       });
     }
   }
@@ -605,7 +605,7 @@ export class BunS3Helper extends BaseStorageHelper {
 
     if (!response.body) {
       throw getError({
-        message: `[getObjectStream] The response has no body | key: ${EchoUtility.toSafeText({ value: object.key })}`,
+        message: `[getObjectStream] The response has no body | key: ${Echo.text({ value: object.key })}`,
       });
     }
 

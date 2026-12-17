@@ -19,19 +19,19 @@ Every option, route, binding key and mechanism of `StaticAssetComponent`. For wa
 - [`packages/core-server/src/components/static-asset/controller/routes/table.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/table.ts) - the route table
 - [`packages/core-server/src/components/static-asset/services/policy.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/policy.service.ts)
 - [`packages/core-server/src/components/static-asset/services/commitment.service.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/services/commitment.service.ts)
-- [`packages/core-server/src/components/static-asset/utilities/entry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/entry.utility.ts) - the defaults and cross-checks
-- [`packages/helpers/src/utilities/toggle.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/toggle.ts) - reading a toggle
-- [`packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/key-scope.utility.ts) - `keyPrefix`
-- [`packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/meta-link.utility.ts) - `StaticAssetMetaLinkUtility.createRow`, `StaticAssetMetaLinkUtility.refreshRows`
-- [`packages/core-server/src/components/static-asset/utilities/route-options.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/route-options.utility.ts) - `readRoute`, the `maxBytes` body limit (`appendBodyLimit`)
-- [`packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/ingest.utility.ts)
+- [`packages/core-server/src/components/static-asset/component/entry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/component/entry.ts) - the defaults and cross-checks
+- [`packages/helpers/src/modules/parser/toggle.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/parser/toggle.ts) - reading a toggle
+- [`packages/core-server/src/components/static-asset/objects/key-scope.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/key-scope.ts) - `keyPrefix`
+- [`packages/core-server/src/components/static-asset/objects/meta-link.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/meta-link.ts) - `StaticAssetMetaLink.createRow`, `StaticAssetMetaLink.refreshRows`
+- [`packages/core-server/src/components/static-asset/controller/routes/options.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/controller/routes/options.ts) - `readRoute`, the `maxBytes` body limit (`appendBodyLimit`)
+- [`packages/core-server/src/components/static-asset/objects/ingest.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/objects/ingest.ts)
 - [`packages/core-server/src/components/static-asset/common/errors.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/errors.ts)
 - [`packages/core-server/src/components/static-asset/models/base.model.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/models/base.model.ts)
 - [`packages/core-server/src/components/static-asset/repositories/base.repository.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/repositories/base.repository.ts)
 - [`packages/helpers/src/modules/storage/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/base.ts)
 - [`packages/helpers/src/modules/storage/disk/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/disk/helper.ts)
 - [`packages/helpers/src/modules/storage/bun-s3/helper.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/storage/bun-s3/helper.ts)
-- [`packages/helpers/src/utilities/request.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/request.utility.ts)
+- [`packages/helpers/src/modules/request/multipart.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/request/multipart.ts)
 
 ## Quick reference
 
@@ -54,7 +54,7 @@ import {
   StaticAssetComponent,
   StaticAssetControllerFactory,
   StaticAssetErrors,
-  StaticAssetIngestUtility,
+  StaticAssetIngest,
   StaticAssetValidation,
 } from '@venizia/ignis/static-asset';
 import type {
@@ -228,7 +228,7 @@ export const extend: TStaticAssetEntry['extend'] = {
 
 ### `keyPrefix`
 
-Splits one shared bucket between entries. `directUpload` requires it. `StaticAssetKeyScopeUtility.normalizePrefix` normalizes the value to exactly one trailing slash (`'tenant-a'`, `'/tenant-a'` and `'tenant-a/'` all become `'tenant-a/'`, so `tenant-a` never also owns `tenant-ab/`), and every segment must pass `isValidSegment()` or the entry refuses to start.
+Splits one shared bucket between entries. `directUpload` requires it. `StaticAssetKeyScope.normalizePrefix` normalizes the value to exactly one trailing slash (`'tenant-a'`, `'/tenant-a'` and `'tenant-a/'` all become `'tenant-a/'`, so `tenant-a` never also owns `tenant-ab/`), and every segment must pass `isValidSegment()` or the entry refuses to start.
 
 | Route | A key outside the prefix |
 |---|---|
@@ -624,7 +624,7 @@ To use a MinIO server, point `endpoint.default` at it (`'http://localhost:9000'`
 
 `StaticAssetControllerFactory.build({ key, entry, policyService?, commitService? })` builds one controller class per call. It resolves the entry itself, so `entry` is the object you wrote. `key` names the controller when the entry has no `name`; `policyService` and `commitService` are required for an entry with `directUpload` on, and `StaticAssetComponent` passes the ones it bound.
 
-1. Resolves the entry once (`StaticAssetEntryUtility.resolve`): reads every toggle, applies the defaults, derives the name and the link, and makes every cross-check.
+1. Resolves the entry once (`StaticAssetEntry.resolve`): reads every toggle, applies the defaults, derives the name and the link, and makes every cross-check.
 2. Creates a class extending `BaseRestController`, decorated `@controller({ path: basePath })`, and renames it to the resolved name so logs and DI bindings show it.
 3. Calls `extend.before` first, so a literal path of yours can win over the catch-all `rawObjectPath` registers.
 4. Binds every route in `binding()` with `this.bindRoute({ configs }).to({ handler })`, spread-merging each base definition with the route's overrides and its resolved auth.
@@ -635,8 +635,8 @@ To use a MinIO server, point `endpoint.default` at it (`'http://localhost:9000'`
 ```
 StaticAssetComponent.binding()
     | for each entry
-StaticAssetEntryUtility.resolve({ key, entry })      defaults, name, link, cross-checks
-StaticAssetEntryUtility.buildDirectUploadServices    the pair bound under the service keys
+StaticAssetEntry.resolve({ key, entry })      defaults, name, link, cross-checks
+StaticAssetEntry.buildDirectUploadServices    the pair bound under the service keys
 StaticAssetControllerFactory.build({ key, entry, policyService, commitService })
     | creates
 @controller({ path: basePath })
@@ -666,7 +666,7 @@ const MultipartBodySchema = z.object({
 ### Where `maxBytes` runs
 
 `serverUpload.maxBytes` sets the upload route's body limit, as route middleware built by
-`StaticAssetRouteOptionsUtility.appendBodyLimit`. It is appended AFTER your own `routes.upload`
+`StaticAssetRouteOptions.appendBodyLimit`. It is appended AFTER your own `routes.upload`
 `middleware`, so an application check of its own still answers first, and it runs before the route's
 body validator and the handler: `@hono/zod-openapi`'s form validator reads the whole multipart body
 before any handler runs.
@@ -686,7 +686,7 @@ the handler and is the one that decides each file.
 ### Upload validation order
 
 1. The body limit runs as route middleware, before the body is read. A body over `maxFiles` x `maxBytes` plus framing answers `413`.
-2. `multipart/form-data` is parsed via `RequestUtility.parseMultipartBody()`, wholly into memory. More than `maxFiles` files answers `413` before anything is written.
+2. `multipart/form-data` is parsed via `Multipart.read()`, wholly into memory. More than `maxFiles` files answers `413` before anything is written.
 3. The labels are parsed by one schema. A label of the wrong shape is the standard validation error (`422`), answered before the handler runs. Each file is checked non-empty (`400 "Empty file content | name: {originalName}"`) and its `buffer.length` against `maxBytes`, the authoritative size check - see [Where `maxBytes` runs](#where-maxbytes-runs).
 4. `helper.upload()` runs the storage-helper-level checks below, the folder path and its depth included. Under a `keyPrefix`, a key outside the scope is refused there too, with `400 core.static_asset.object_key_out_of_scope` - see [`keyPrefix`](#keyprefix).
 5. Each stored object gets its MetaLink row, when `metaLink` is on.
@@ -767,12 +767,12 @@ Hono percent-decodes a path param before the handler reads it. The controller th
 
 `isValidBucketName()`/`isValidObjectKey()` still run on the singly-decoded value, so a traversal payload is rejected exactly as before.
 
-## `StaticAssetIngestUtility`
+## `StaticAssetIngest`
 
-`StaticAssetIngestUtility.fromUrl()` fetches a remote URL and stores what comes back, without the body passing through this process. It is on the `@venizia/ignis/static-asset` barrel and works against any `IStorageHelper` - no controller involved.
+`StaticAssetIngest.fromUrl()` fetches a remote URL and stores what comes back, without the body passing through this process. It is on the `@venizia/ignis/static-asset` barrel and works against any `IStorageHelper` - no controller involved.
 
 ```typescript
-class StaticAssetIngestUtility {
+class StaticAssetIngest {
   static fromUrl(opts: IStaticAssetIngestFromUrlOptions): Promise<IStaticAssetIngestFromUrlResult>;
 }
 
@@ -794,7 +794,7 @@ interface IStaticAssetIngestFromUrlResult {
 | `maxFolderDepth` | `number` | `BaseStorageHelper.DEFAULT_MAX_FOLDER_DEPTH` (`2`) | The same depth rule the upload route applies. |
 
 ```typescript
-const { upload, stat } = await StaticAssetIngestUtility.fromUrl({
+const { upload, stat } = await StaticAssetIngest.fromUrl({
   helper,
   url: 'https://cdn.example.com/logo.png',
   bucket: { name: 'uploads' },
@@ -886,7 +886,7 @@ Both classes come from the separate `@venizia/ignis-connectors` package, importe
   |------|-----------|--------------|
   | Refresh, with `createMetaLink` | One `updateBy` of `mimetype`, `size`, `etag`, `isSynced: true` | Every row of the pair |
   | Refresh, no hook | The same `updateBy` plus `link`, then one `updateById` per row | Every row of the pair |
-  | Create | `StaticAssetMetaLinkUtility.createRow`, only when the refresh updated `0` rows | One row, no principal, no labels |
+  | Create | `StaticAssetMetaLink.createRow`, only when the refresh updated `0` rows | One row, no principal, no labels |
 
   Details of each step:
 
@@ -906,7 +906,7 @@ Both classes come from the separate `@venizia/ignis-connectors` package, importe
 ## Component lifecycle
 
 1. `binding()` reads `STATIC_ASSET_OPTIONS` from the DI container, unless options were passed directly.
-2. For each entry, resolves it (`StaticAssetEntryUtility.resolve`) and, for an entry with `directUpload` on, builds and binds the two services (`StaticAssetEntryUtility.buildDirectUploadServices`).
+2. For each entry, resolves it (`StaticAssetEntry.resolve`) and, for an entry with `directUpload` on, builds and binds the two services (`StaticAssetEntry.buildDirectUploadServices`).
 3. Calls `StaticAssetControllerFactory.build()` and registers the result with `this.application.controller()`.
 4. Logs the entry key, its mount path, and whether direct upload and MetaLink are on.
 

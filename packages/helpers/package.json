@@ -156,12 +156,12 @@
       "default": "./dist/esm/modules/queue/kafka/index.js"
     },
     "./hashicorp-vault": {
-      "types": "./dist/esm/modules/secrets/hashicorp/index.d.ts",
-      "default": "./dist/esm/modules/secrets/hashicorp/index.js"
+      "types": "./dist/esm/modules/secret/hashicorp/index.d.ts",
+      "default": "./dist/esm/modules/secret/hashicorp/index.js"
     },
     "./dotenv-vault": {
-      "types": "./dist/esm/modules/secrets/dotenv/index.d.ts",
-      "default": "./dist/esm/modules/secrets/dotenv/index.js"
+      "types": "./dist/esm/modules/secret/dotenv/index.d.ts",
+      "default": "./dist/esm/modules/secret/dotenv/index.js"
     },
     "./winston": {
       "types": "./dist/esm/modules/logger/winston/index.d.ts",

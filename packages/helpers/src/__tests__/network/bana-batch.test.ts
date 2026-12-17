@@ -15,12 +15,9 @@ import {
   NativeFetcher,
   NativeFetchNetworkRequest,
 } from '@/modules/network/http-request/fetcher/native-fetcher';
-import {
-  UrlSafetyErrors,
-  UrlSafetyRefusals,
-} from '@/modules/network/utilities/url-safety/common/errors';
+import { UrlSafetyErrors, UrlSafetyRefusals } from '@/modules/network/url/safety/common/errors';
 import { getError } from '@/modules/error';
-import { UrlBuilder } from '@/modules/network/utilities/url-builder';
+import { UrlBuilder } from '@/modules/network/url/url-builder';
 
 const server = Bun.serve({
   port: 0,

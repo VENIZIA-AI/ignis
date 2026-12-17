@@ -209,7 +209,7 @@ export class NoParentImportRule {
         const source = AstNode.readField({ node, key: 'source' });
         const value = AstNode.readField({ node: source, key: 'value' });
 
-        if (typeof value !== 'string' || (value !== '..' && !value.startsWith('../'))) {
+        if (typeof value !== 'string' || (value !== '..' && !value.startsWith('..'))) {
           return;
         }
 

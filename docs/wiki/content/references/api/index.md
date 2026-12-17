@@ -69,7 +69,7 @@ description: Every export of every package entry, from the built declarations (g
 | [`@venizia/ignis-kernel/statuses`](/references/api/venizia-ignis-kernel-statuses) | 2 | 2 |
 | [`@venizia/ignis-worker`](/references/api/venizia-ignis-worker) | 18 | 18 |
 | [`@venizia/ignis/grpc`](/references/api/venizia-ignis-grpc) | 6 | 6 |
-| [`@venizia/ignis/mail`](/references/api/venizia-ignis-mail) | 76 | 76 |
+| [`@venizia/ignis/mail`](/references/api/venizia-ignis-mail) | 75 | 75 |
 | [`@venizia/ignis/socket-io`](/references/api/venizia-ignis-socket-io) | 3 | 3 |
 | [`@venizia/ignis/static-asset`](/references/api/venizia-ignis-static-asset) | 57 | 57 |
 | [`@venizia/ignis/testing`](/references/api/venizia-ignis-testing) | 4 | 4 |

@@ -1,8 +1,8 @@
 import { getError } from '@/modules/error';
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '@/modules/modular';
 import type { Redis } from 'ioredis';
 import { AbstractRedisHelper } from '../abstract.helper';
-import { RedisDefaults } from './../common';
+import { RedisDefaults } from '../common';
 import { RedisSentinelDefaults, RedisSentinelRoles } from './constants';
 import type { IRedisSentinelHelperOptions } from './types';
 
@@ -40,7 +40,7 @@ export class RedisSentinelHelper extends AbstractRedisHelper<Redis> {
     });
 
     const ioredis =
-      opts.module ?? ModuleUtility.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
+      opts.module ?? Modular.loadSync<typeof import('ioredis')>({ module: 'ioredis' });
 
     super({
       ...opts,

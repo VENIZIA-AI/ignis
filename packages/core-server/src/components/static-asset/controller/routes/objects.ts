@@ -7,8 +7,8 @@ import {
   StaticAssetRouteKeys,
   type TMetaLinkRecreateAction,
 } from '../../common';
-import { StaticAssetKeyScopeUtility } from '../../utilities/key-scope.utility';
-import { StaticAssetMetaLinkUtility } from '../../utilities/meta-link.utility';
+import { StaticAssetKeyScope } from '../../objects/key-scope';
+import { StaticAssetMetaLink } from '../../objects/meta-link';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
@@ -124,7 +124,7 @@ const listObjects: IStaticAssetRoute = {
           maxKeys?: number;
         }>('query');
 
-        const scoped = StaticAssetKeyScopeUtility.resolveListPrefix({
+        const scoped = StaticAssetKeyScope.resolveListPrefix({
           prefix,
           keyPrefix: env.keyPrefix,
         });
@@ -179,7 +179,7 @@ const recreate = async (opts: { ctx: TRouteContext; env: IStaticAssetRouteEnv })
   const fileStat = await helper.getStat({ bucket, object });
   const link = env.link({ bucket, object });
 
-  const refreshed = await StaticAssetMetaLinkUtility.refreshRows({
+  const refreshed = await StaticAssetMetaLink.refreshRows({
     metaLink,
     helper,
     bucket,
@@ -194,11 +194,11 @@ const recreate = async (opts: { ctx: TRouteContext; env: IStaticAssetRouteEnv })
 
   // Not atomic with the refresh above: two concurrent calls may both create, which the
   // table allows - rows per pair are deliberately not unique.
-  const created = await StaticAssetMetaLinkUtility.createRow({
+  const created = await StaticAssetMetaLink.createRow({
     metaLink,
     helper,
     storage: env.storage,
-    uploadResult: StaticAssetMetaLinkUtility.buildStoredUploadResult({
+    uploadResult: StaticAssetMetaLink.buildStoredUploadResult({
       helper,
       bucket,
       object,

@@ -7,7 +7,7 @@ description: "Every export of @venizia/ignis/mail, from the built declarations (
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-76 exports, 76 with TSDoc.
+75 exports, 75 with TSDoc.
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -155,10 +155,6 @@ The declarations are on 2 pages; each export below links to its own.
 
 *interface* - [Declaration](/references/api/venizia-ignis-mail--part-1#iverificationtokengenerator)
 
-## `MailAddressUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailaddressutility)
-
 ## `MailBackoffTypes`
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailbackofftypes)
@@ -183,21 +179,25 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailexecutorerrors)
 
+## `MailGuard`
+
+*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailguard)
+
 ## `MailgunTransportHelper`
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailguntransporthelper)
-
-## `MailHeaderUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailheaderutility)
 
 ## `MailKeys`
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailkeys)
 
-## `MailMimeUtility`
+## `MailMessage`
 
-*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailmimeutility)
+*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailmessage)
+
+## `MailMime`
+
+*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailmime)
 
 ## `MailProviders`
 
@@ -234,10 +234,6 @@ The declarations are on 2 pages; each export below links to its own.
 ## `MailTransportProvider`
 
 *class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailtransportprovider)
-
-## `MailTypeUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#mailtypeutility)
 
 ## `NodemailerTransportHelper`
 

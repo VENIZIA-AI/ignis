@@ -9,102 +9,6 @@ description: "Every export of @venizia/ignis-helpers/core, from the built declar
 
 Part 4 of 4 of [`@venizia/ignis-helpers/core`](/references/api/venizia-ignis-helpers-core).
 
-## `UrlBuilder`
-
-*class*
-
-Building the url of a request from a base and path segments, so a segment cannot leave the base.
-
-```ts
-export declare class UrlBuilder {
-    /** The origin of the page or Web Worker that runs this, or `undefined` on a server: the browser global `location` is not declared for a server build, so it is probed. */
-    static readLocationOrigin(): string | undefined;
-    /** The base is an absolute url or a path from the origin (`/api`), and carries no query or fragment. */
-    static assertBase(opts: {
-        baseUrl: string;
-        scope: string;
-    }): void;
-    /** The request paths name a place under the base path, so none may be a dot segment, hide one, or carry a separator the URL parser would read differently from a server. */
-    static assertPaths(opts: {
-        paths: ReadonlyArray<string>;
-        scope: string;
-    }): void;
-    /** `baseUrl` (no trailing slash) followed by each path with one leading slash: `('/api/', ['a', '/b'])` is `/api/a/b`. */
-    static toText(opts: {
-        baseUrl: string;
-        paths: ReadonlyArray<string>;
-    }): string;
-    /**
-     * A call url as sent: an absolute one stays as it is, a relative one is joined to `baseUrl` by `join`, with its refusals.
-     * Only the path part is checked, as `join` checks a path: the query and the fragment pass as they were written. An empty
-     * path is the base itself, and a `//host/x` is a path under the base, never another host.
-     */
-    static resolve(opts: {
-        baseUrl: string;
-        url: string;
-        scope: string;
-    }): string;
-    /**
-     * The url of a request: the base and the paths, checked. A path may not be a dot segment, hide one, or carry a backslash
-     * or a control character; a relative base (`/api`) is resolved against `origin` (the page's, by default); and the result
-     * must be on the base's origin and under its path.
-     */
-    static join(opts: {
-        baseUrl: string;
-        paths: ReadonlyArray<string>;
-        scope: string;
-        origin?: string;
-    }): URL;
-    /** The resolved URL, whatever built it, is on the base's origin and under its path: the check that holds when the text checks above miss a form. */
-    static assertUnderBase(opts: {
-        url: URL;
-        baseUrl: string;
-        origin?: string;
-        scope: string;
-    }): void;
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/url-builder.ts`
-
-## `UrlFetchError`
-
-*class*
-
-The upstream answered, and the answer is not one a fetcher returns: a status `acceptStatus` refuses (a 4xx or 5xx
-by default), or a redirect it was not allowed to follow (`maxRedirects: 0`, or a `Location` that is not a url).
-`status` is the upstream's; `statusCode` (inherited) is the one this server answers with, and stays 400. `response` carries the first 64 KiB
-of the body, still readable, and the socket is free.
-
-```ts
-export declare class UrlFetchError<R = Response> extends ApplicationError {
-    /** How much of a refused answer's body stays readable on `response`. */
-    static readonly MAX_BODY_BYTES: number;
-    /** The status the upstream answered with. */
-    readonly status: number;
-    /** The url the caller asked for (the first hop, not a redirect's target). */
-    readonly url: string;
-    /** The upstream's headers. */
-    readonly headers: Headers;
-    /** The upstream's answer as the fetcher's client has it, with up to `MAX_BODY_BYTES` of its body readable. */
-    readonly response?: R;
-    /** The raw `Location` header of a redirect, as sent; unset for a non-redirect or when the header was missing. */
-    readonly location?: string;
-    constructor(opts: {
-        message: string;
-        status: number;
-        url: string;
-        headers?: Headers;
-        response?: R;
-        location?: string;
-    });
-    /** Whether `error` is a `UrlFetchError`: the shape a caller narrows on before it reads `status`. */
-    static is(error: unknown): error is UrlFetchError<unknown>;
-}
-```
-
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`
-
 ## `UrlPolicy`
 
 *class*
@@ -217,7 +121,7 @@ export declare class UrlPolicy {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/policy.ts`
+Source: `packages/helpers/src/modules/network/url/safety/policy.ts`
 
 ## `UrlSafetyDefaults`
 
@@ -235,7 +139,7 @@ export declare class UrlSafetyDefaults {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/constants.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/constants.ts`
 
 ## `UrlSafetyErrors`
 
@@ -267,7 +171,7 @@ export declare const UrlSafetyErrors: {
 };
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/errors.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/errors.ts`
 
 ## `UrlSchemes`
 
@@ -282,7 +186,7 @@ export declare class UrlSchemes {
 }
 ```
 
-Source: `packages/helpers/src/modules/network/utilities/url-safety/common/constants.ts`
+Source: `packages/helpers/src/modules/network/url/safety/common/constants.ts`
 
 ## `UUID_PATTERN`
 

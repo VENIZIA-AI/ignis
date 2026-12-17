@@ -1354,4 +1354,4 @@ try {
 - [Storage overview](/extensions/helpers/storage/) - introduction, the smallest example, and the most common tasks
 - [Helpers Index](../index) - all available helpers
 - [Static Asset Component](/extensions/components/static-asset/) - serving stored files over HTTP
-- [Request Utilities](/references/utilities/request) - `parseMultipartBody` for file uploads
+- [Request](/references/utilities/request) - `Multipart.read` for file uploads

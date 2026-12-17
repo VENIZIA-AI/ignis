@@ -7,7 +7,7 @@ import { describe, expect, test } from 'bun:test';
  * longer exported from any module the entry lists. The table is read from its source by path, not
  * through a package import.
  */
-const ROOT = resolve(import.meta.dir, '../../../..');
+const ROOT = resolve(import.meta.dir, '../../../../');
 const MAPPING_FILE = join(
   ROOT,
   'packages/dev-configs/src/cli/codemod/namespace-functions/mappings/core-worker.ts',

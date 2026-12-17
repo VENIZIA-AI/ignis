@@ -1,6 +1,6 @@
 import { Defaults } from '@/common/constants';
 import { Parser } from '@/modules/parser';
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '@/modules/modular';
 import path from 'node:path';
 import pino from 'pino';
 import { LoggerFormats, LoggerConfig } from '../common';
@@ -136,7 +136,7 @@ export class PinoDestination {
     return { type: 'stdout' };
   }
 
-  /** `pino.transport()` is SYNCHRONOUS - it returns a `ThreadStream` that BUFFERS writes until its worker thread loads, so no async gating is needed; `ModuleUtility.assertInstalled` runs first so a missing optional peer fails loudly here, not as an opaque worker-thread crash. */
+  /** `pino.transport()` is SYNCHRONOUS - it returns a `ThreadStream` that BUFFERS writes until its worker thread loads, so no async gating is needed; `Modular.assertInstalled` runs first so a missing optional peer fails loudly here, not as an opaque worker-thread crash. */
   static build(opts: { plan: TDestinationPlan }): ReturnType<typeof pino.transport> | undefined {
     const { plan } = opts;
 
@@ -145,7 +145,7 @@ export class PinoDestination {
         return undefined;
       }
       case 'pretty': {
-        ModuleUtility.assertInstalled({ scope: 'PinoLogger', modules: ['pino-pretty'] });
+        Modular.assertInstalled({ scope: 'PinoLogger', modules: ['pino-pretty'] });
 
         // Only a decision is forwarded. Left alone, pino-pretty's own `isColorSupported` still
         // suppresses color when stdout is not a terminal - a check winston has no equivalent of.
@@ -157,7 +157,7 @@ export class PinoDestination {
         });
       }
       case 'roll': {
-        ModuleUtility.assertInstalled({ scope: 'PinoLogger', modules: ['pino-roll'] });
+        Modular.assertInstalled({ scope: 'PinoLogger', modules: ['pino-roll'] });
 
         return pino.transport({ target: 'pino-roll', options: plan.options });
       }

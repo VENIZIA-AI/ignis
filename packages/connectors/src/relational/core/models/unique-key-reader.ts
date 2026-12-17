@@ -1,5 +1,4 @@
-import { EchoUtility } from '@/common/internal';
-import { getError } from '@venizia/ignis-helpers/core';
+import { Echo, getError } from '@venizia/ignis-helpers/core';
 import type { Column, SQL } from 'drizzle-orm';
 import { getTableColumns, getTableName, is, SQL as DrizzleSQL } from 'drizzle-orm';
 import { getTableConfig as getPgTableConfig, PgTable } from 'drizzle-orm/pg-core';
@@ -31,7 +30,7 @@ export class UniqueKeyReader {
 
     const refuse = (detail: string) => {
       return getError({
-        message: `[UniqueKeys][of] Table: ${getTableName(table)} | ${detail} | index: '${EchoUtility.toSafeEcho({ value: String(index) })}'`,
+        message: `[UniqueKeys][of] Table: ${getTableName(table)} | ${detail} | index: '${Echo.text({ value: String(index) })}'`,
       });
     };
 
