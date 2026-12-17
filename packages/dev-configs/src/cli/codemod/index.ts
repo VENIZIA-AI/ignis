@@ -75,20 +75,20 @@ const NOT_REVERSIBLE = new Set([
 
 /** `devz codemod <name> [args]`: hands the arguments to the codemod called `name`. */
 export class CodemodCommand {
-  static async run(opts: { root: string; args: string[] }): Promise<number> {
+  static run(opts: { root: string; args: string[] }): Promise<number> {
     const { args } = opts;
     const [name, ...rest] = args;
 
     if (name === '--list') {
       CliOutput.log(NAME_LIST.join('\n'));
 
-      return 0;
+      return Promise.resolve(0);
     }
 
     if (name !== undefined && NOT_REVERSIBLE.has(name) && rest.includes('--reverse')) {
       CliOutput.error(`devz codemod ${name}: not reversible`);
 
-      return USAGE_ERROR_CODE;
+      return Promise.resolve(USAGE_ERROR_CODE);
     }
 
     if (name === 'drop-redundant-casts') {
@@ -158,13 +158,13 @@ export class CodemodCommand {
     if (args.includes('--help') || args.includes('-h')) {
       CliOutput.log(USAGE);
 
-      return 0;
+      return Promise.resolve(0);
     }
 
     CliOutput.error(
       `devz codemod: unknown codemod "${name ?? ''}" | the codemods are: ${NAMES}\n\n${USAGE}`,
     );
 
-    return USAGE_ERROR_CODE;
+    return Promise.resolve(USAGE_ERROR_CODE);
   }
 }

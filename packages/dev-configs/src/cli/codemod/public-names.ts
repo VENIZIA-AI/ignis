@@ -206,7 +206,7 @@ const CODEMOD: IFileCodemod = {
 export class PublicNamesCommand {
   static readonly USAGE = USAGE;
 
-  static async run(opts: { root: string; args: string[] }): Promise<number> {
+  static run(opts: { root: string; args: string[] }): Promise<number> {
     return ClassRenamesCommand.run({ ...opts, codemod: CODEMOD });
   }
 }

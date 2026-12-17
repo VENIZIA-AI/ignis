@@ -14,7 +14,7 @@ import { AstNode, AstNodeTypes, HOUSE_PLUGIN_NAMESPACE } from './common';
  * It reports, and fixes nothing by default: `houseConfigs`, `devz lint --fix` and fix-on-save never touch a file.
  * The rewrite has a gap a lint rule cannot close. If the awaited call throws synchronously (a bad argument it
  * validates before it returns a promise), the original function rejects and the rewrite throws, past any `.catch`
- * of the caller; and a value that is not a promise (typed `any`) has no `.then`. `devz codemod async-style --tail`
+ * of the caller; and a value that is not a promise (typed `any`) has no `.then`. A call that can throw is wrapped first in `new Promise((resolve) => { resolve(work()); })`, which runs on every engine (`Promise.try` only where the runtime has it; see `no-useless-async`). `devz codemod async-style --tail`
  * turns the fix on (option `isFixing`) and lists every site it rewrites, so the diff gets read. It rewrites only
  * when the await is the first statement, its operand is a call, no comment sits inside and the body does not read
  * `arguments`, and it drops `async`. A `return result` collapses to `return load()` only where the return type is

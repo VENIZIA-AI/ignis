@@ -8,7 +8,7 @@ const UNROUTED_KEY = 'ignis.unrouted';
 
 /** Builds the application not-found handler: a 404 JSON body carrying the request id, path and url. It does not log; install {@link notFoundLogger}. */
 export const notFoundHandler = () => {
-  const mw: NotFoundHandler = async (context) => {
+  const mw: NotFoundHandler = (context) => {
     context.set(UNROUTED_KEY, true);
 
     return context.json(

@@ -39,29 +39,29 @@ const APPLICATION_KEYS = {
  * catalogue that answer questions the example never asks.
  */
 const NO_AUTH_PROVIDER: IAuthProvider = {
-  login: async () => {
-    return undefined;
+  login: () => {
+    return Promise.resolve(undefined);
   },
-  logout: async () => {
-    return undefined;
+  logout: () => {
+    return Promise.resolve(undefined);
   },
-  checkAuth: async () => {
-    return undefined;
+  checkAuth: () => {
+    return Promise.resolve(undefined);
   },
-  checkError: async () => {
-    return undefined;
+  checkError: () => {
+    return Promise.resolve(undefined);
   },
-  getIdentity: async () => {
-    return { id: 'anonymous' };
+  getIdentity: () => {
+    return Promise.resolve({ id: 'anonymous' });
   },
-  getPermissions: async () => {
-    return undefined;
+  getPermissions: () => {
+    return Promise.resolve(undefined);
   },
-  getRoles: async () => {
-    return new Set<string>();
+  getRoles: () => {
+    return Promise.resolve(new Set<string>());
   },
-  refreshToken: async () => {
-    return undefined;
+  refreshToken: () => {
+    return Promise.resolve(undefined);
   },
 };
 
@@ -72,8 +72,8 @@ const PASSTHROUGH_I18N_PROVIDER: I18nProvider = {
 
     return typeof fallback === 'string' ? fallback : key;
   },
-  changeLocale: async () => {
-    return undefined;
+  changeLocale: () => {
+    return Promise.resolve(undefined);
   },
   getLocale: () => {
     return 'en';

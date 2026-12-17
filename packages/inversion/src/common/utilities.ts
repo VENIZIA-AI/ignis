@@ -110,10 +110,12 @@ export class ResolverUtility {
   }
 
   /** `resolveValue` for a resolver that may answer a promise. */
-  static async resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T> {
-    const { value } = opts;
+  static resolveValueAsync<T>(opts: { value: TValueOrAsyncResolver<T> }): Promise<T> {
+    return new Promise<T>((resolve) => {
+      const { value } = opts;
 
-    return ResolverUtility.isAsyncResolver(value) ? value() : value;
+      resolve(ResolverUtility.isAsyncResolver(value) ? value() : value);
+    });
   }
 
   /** Reads what `@inject({ target })` named. The function form is called HERE, never at decoration: that is what lets a class reached through an import cycle be named at all. Answers `undefined` when the function hands back something that is not a class. The container resolves synchronously, so there is no async form. */
