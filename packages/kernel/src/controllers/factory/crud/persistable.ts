@@ -117,34 +117,32 @@ export abstract class PersistableCrudController<
   /** PATCH / */
   updateBy(opts: { context: TRouteContext<RouteEnv> }) {
     return new Promise<Response>((resolve) => {
-      const { context } = opts;
-      const { where: queryWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('query');
-      const { where: bodyWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('json');
-      // A COPY: `where` selects rows and is never written, and hono hands the same validated object to
-      // an override that calls this through `super`.
-      const data: Partial<TPersistObject> = {
-        ...context.req.valid<Partial<TPersistObject>>('json'),
-      };
-      Reflect.deleteProperty(data, 'where');
-      this.assertNonEmptyUpdate({ scope: 'updateBy', data });
+      const work = () => {
+        const { context } = opts;
+        const { where: queryWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('query');
+        const { where: bodyWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('json');
+        // A COPY: `where` selects rows and is never written, and hono hands the same validated object to
+        // an override that calls this through `super`.
+        const data: Partial<TPersistObject> = {
+          ...context.req.valid<Partial<TPersistObject>>('json'),
+        };
+        Reflect.deleteProperty(data, 'where');
+        this.assertNonEmptyUpdate({ scope: 'updateBy', data });
 
-      const resolved = this.resolveBulkWhere({
-        context,
-        where: { fromQuery: queryWhere, fromBody: bodyWhere },
-      });
+        const resolved = this.resolveBulkWhere({
+          context,
+          where: { fromQuery: queryWhere, fromBody: bodyWhere },
+        });
 
-      if (resolved.error !== undefined) {
-        resolve(resolved.error);
+        if (resolved.error !== undefined) {
+          return resolved.error;
+        }
 
-        return;
-      }
+        const { where } = resolved;
 
-      const { where } = resolved;
+        this.assertRequestFilter({ filter: { where } });
 
-      this.assertRequestFilter({ filter: { where } });
-
-      resolve(
-        this.measure({
+        return this.measure({
           scope: 'updateBy',
           args: { where, data },
           task: () => {
@@ -158,8 +156,10 @@ export abstract class PersistableCrudController<
           },
         }).then((rs) => {
           return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
-        }),
-      );
+        });
+      };
+
+      resolve(work());
     });
   }
 
@@ -274,27 +274,25 @@ export abstract class PersistableCrudController<
   /** POST /restore */
   restoreBy(opts: { context: TRouteContext<RouteEnv> }) {
     return new Promise<Response>((resolve) => {
-      const { context } = opts;
-      const { where: queryWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('query');
-      const repository = restorableOf<TDataObject>({
-        repository: this.repository,
-        scope: this.constructor.name,
-      });
+      const work = () => {
+        const { context } = opts;
+        const { where: queryWhere } = context.req.valid<{ where?: TWhere<TDataObject> }>('query');
+        const repository = restorableOf<TDataObject>({
+          repository: this.repository,
+          scope: this.constructor.name,
+        });
 
-      const resolved = this.resolveBulkWhere({ context, where: { fromQuery: queryWhere } });
+        const resolved = this.resolveBulkWhere({ context, where: { fromQuery: queryWhere } });
 
-      if (resolved.error !== undefined) {
-        resolve(resolved.error);
+        if (resolved.error !== undefined) {
+          return resolved.error;
+        }
 
-        return;
-      }
+        const { where } = resolved;
 
-      const { where } = resolved;
+        this.assertRequestFilter({ filter: { where } });
 
-      this.assertRequestFilter({ filter: { where } });
-
-      resolve(
-        this.measure({
+        return this.measure({
           scope: 'restoreBy',
           args: { where },
           task: () => {
@@ -308,8 +306,10 @@ export abstract class PersistableCrudController<
           },
         }).then((rs) => {
           return context.json(rs, HTTP.ResultCodes.RS_2.Ok);
-        }),
-      );
+        });
+      };
+
+      resolve(work());
     });
   }
 }

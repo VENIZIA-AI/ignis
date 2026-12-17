@@ -176,22 +176,20 @@ export class AuthControllerFactory {
           },
           handler: (context) => {
             return new Promise<Response>((resolve) => {
-              if (!this.service.refreshToken) {
-                resolve(
-                  ApplicationError.throwNotSupported({
+              const work = () => {
+                if (!this.service.refreshToken) {
+                  return ApplicationError.throwNotSupported({
                     scope: AuthController.name,
                     feature: 'refreshToken',
-                  }),
-                );
+                  });
+                }
 
-                return;
-              }
-
-              resolve(
-                this.service.refreshToken(context).then((rs) => {
+                return this.service.refreshToken(context).then((rs) => {
                   return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
-                }),
-              );
+                });
+              };
+
+              resolve(work());
             });
           },
         });
@@ -264,22 +262,20 @@ export class AuthControllerFactory {
           },
           handler: (context) => {
             return new Promise<Response>((resolve) => {
-              if (!this.service.getUserInformation) {
-                resolve(
-                  ApplicationError.throwNotSupported({
+              const work = () => {
+                if (!this.service.getUserInformation) {
+                  return ApplicationError.throwNotSupported({
                     scope: AuthController.name,
                     feature: 'getUserInformation',
-                  }),
-                );
+                  });
+                }
 
-                return;
-              }
-
-              resolve(
-                this.service.getUserInformation(context, {}).then((rs) => {
+                return this.service.getUserInformation(context, {}).then((rs) => {
                   return context.json(rs ?? null, HTTP.ResultCodes.RS_2.Ok);
-                }),
-              );
+                });
+              };
+
+              resolve(work());
             });
           },
         });

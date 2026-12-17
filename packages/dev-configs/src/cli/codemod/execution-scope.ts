@@ -1020,45 +1020,39 @@ export class ExecutionScopeCommand {
 
   static run(opts: { root: string; args: string[] }): Promise<number> {
     return new Promise<number>((settle) => {
-      const { root, args } = opts;
-      const isNestedRewritten = args.includes(NESTED_FLAG);
-      const rest = args.filter((argument) => {
-        return argument !== NESTED_FLAG;
-      });
-      const at = rest.indexOf(MAP_FLAG);
-      const mapPath = at < 0 ? undefined : rest.splice(at, 2)[1];
-      let map: TExecutionScopeMap = {};
+      const work = () => {
+        const { root, args } = opts;
+        const isNestedRewritten = args.includes(NESTED_FLAG);
+        const rest = args.filter((argument) => {
+          return argument !== NESTED_FLAG;
+        });
+        const at = rest.indexOf(MAP_FLAG);
+        const mapPath = at < 0 ? undefined : rest.splice(at, 2)[1];
+        let map: TExecutionScopeMap = {};
 
-      if (!args.includes('--help') && !args.includes('-h')) {
-        if (!mapPath || mapPath.startsWith('-')) {
-          settle(ExecutionScopeCommand.refuse(`${MAP_FLAG} <file.json> is required`));
+        if (!args.includes('--help') && !args.includes('-h')) {
+          if (!mapPath || mapPath.startsWith('-')) {
+            return ExecutionScopeCommand.refuse(`${MAP_FLAG} <file.json> is required`);
+          }
 
-          return;
+          let text: string;
+
+          try {
+            text = readFileSync(resolve(root, mapPath), 'utf8');
+          } catch (error) {
+            return ExecutionScopeCommand.refuse(`cannot read ${mapPath}: ${String(error)}`);
+          }
+
+          const parsed = ExecutionScopeMapReader.parse({ text });
+
+          if ('error' in parsed) {
+            return ExecutionScopeCommand.refuse(`${mapPath}: ${parsed.error}`);
+          }
+
+          map = parsed.map;
         }
 
-        let text: string;
-
-        try {
-          text = readFileSync(resolve(root, mapPath), 'utf8');
-        } catch (error) {
-          settle(ExecutionScopeCommand.refuse(`cannot read ${mapPath}: ${String(error)}`));
-
-          return;
-        }
-
-        const parsed = ExecutionScopeMapReader.parse({ text });
-
-        if ('error' in parsed) {
-          settle(ExecutionScopeCommand.refuse(`${mapPath}: ${parsed.error}`));
-
-          return;
-        }
-
-        map = parsed.map;
-      }
-
-      settle(
-        ClassRenamesCommand.run({
+        return ClassRenamesCommand.run({
           root,
           args: rest,
           codemod: {
@@ -1088,8 +1082,10 @@ export class ExecutionScopeCommand {
               });
             },
           },
-        }),
-      );
+        });
+      };
+
+      settle(work());
     });
   }
 }

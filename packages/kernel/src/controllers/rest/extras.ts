@@ -186,21 +186,21 @@ export class ResponseExtras {
     return Promise.all(
       names.map((name) => {
         return new Promise<unknown>((resolve) => {
-          const definition = offered[name];
+          const work = () => {
+            const definition = offered[name];
 
-          if (typeof definition === 'function') {
-            resolve(definition());
+            if (typeof definition === 'function') {
+              return definition();
+            }
 
-            return;
-          }
+            if (definition.keys !== undefined) {
+              return definition.compute({ keys: plan.get(name) ?? [] });
+            }
 
-          if (definition.keys !== undefined) {
-            resolve(definition.compute({ keys: plan.get(name) ?? [] }));
+            return definition.compute();
+          };
 
-            return;
-          }
-
-          resolve(definition.compute());
+          resolve(work());
         });
       }),
     ).then((values) => {

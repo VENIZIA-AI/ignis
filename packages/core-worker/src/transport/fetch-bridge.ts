@@ -126,22 +126,24 @@ export class BffFetchBridge {
 
     const bridged = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
       return new Promise<Response>((resolve) => {
-        const url = new URL(BffFetchBridge.resolveRequestUrl(input));
-        const { pathname } = url;
-        const isOwnOrigin = origins === undefined || origins.has(url.origin);
-        const isOwnPath = prefixes.some((prefix) => {
-          return pathname === prefix || pathname.startsWith(`${prefix}/`);
-        });
+        const work = () => {
+          const url = new URL(BffFetchBridge.resolveRequestUrl(input));
+          const { pathname } = url;
+          const isOwnOrigin = origins === undefined || origins.has(url.origin);
+          const isOwnPath = prefixes.some((prefix) => {
+            return pathname === prefix || pathname.startsWith(`${prefix}/`);
+          });
 
-        if (!isOwnOrigin || !isOwnPath) {
-          resolve(networkFetch(input, init));
+          if (!isOwnOrigin || !isOwnPath) {
+            return networkFetch(input, init);
+          }
 
-          return;
-        }
+          // Constructed only now, on the branch that owns the request - so the pass-through above never
+          // disturbs a body it is about to hand to the network.
+          return transport.fetch({ request: new Request(input, init) });
+        };
 
-        // Constructed only now, on the branch that owns the request - so the pass-through above never
-        // disturbs a body it is about to hand to the network.
-        resolve(transport.fetch({ request: new Request(input, init) }));
+        resolve(work());
       });
     };
 

@@ -12,34 +12,32 @@ export class WebSocketBunHandler {
 
     return (req: Request, server: TBunServerInstance): Promise<Response | undefined> => {
       return new Promise<Response | undefined>((resolve) => {
-        const url = new URL(req.url);
-        const isWebSocketUpgrade =
-          url.pathname === wsPath && req.headers.get('upgrade')?.toLowerCase() === 'websocket';
+        const work = () => {
+          const url = new URL(req.url);
+          const isWebSocketUpgrade =
+            url.pathname === wsPath && req.headers.get('upgrade')?.toLowerCase() === 'websocket';
 
-        if (!isWebSocketUpgrade) {
-          resolve(honoServer.fetch(req, server));
+          if (!isWebSocketUpgrade) {
+            return honoServer.fetch(req, server);
+          }
 
-          return;
-        }
+          // Accept connection - authentication happens post-connect via 'authenticate' event
+          const isUpgraded = server.upgrade(req, {
+            data: {
+              clientId: UuidHelper.getInstance().v4(),
+            },
+          });
 
-        // Accept connection - authentication happens post-connect via 'authenticate' event
-        const isUpgraded = server.upgrade(req, {
-          data: {
-            clientId: UuidHelper.getInstance().v4(),
-          },
-        });
-
-        if (!isUpgraded) {
-          resolve(
-            new Response('WebSocket upgrade failed', {
+          if (!isUpgraded) {
+            return new Response('WebSocket upgrade failed', {
               status: HTTP.ResultCodes.RS_5.InternalServerError,
-            }),
-          );
+            });
+          }
 
-          return;
-        }
+          return undefined;
+        };
 
-        resolve(undefined);
+        resolve(work());
       });
     };
   }
