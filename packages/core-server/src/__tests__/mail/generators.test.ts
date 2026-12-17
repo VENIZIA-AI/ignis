@@ -189,8 +189,8 @@ describe('RandomTokenGenerator', () => {
 });
 
 describe('the MIME message ids', () => {
-  const buildRaw = async () => {
-    const raw = await MailMimeUtility.buildRawMessage({
+  const buildRaw = () => {
+    return MailMimeUtility.buildRawMessage({
       message: {
         from: 'a@example.com',
         to: 'b@example.com',
@@ -198,9 +198,9 @@ describe('the MIME message ids', () => {
         text: 'plain',
         html: '<p>html</p>',
       },
+    }).then((raw) => {
+      return raw.toString('utf-8');
     });
-
-    return raw.toString('utf-8');
   };
 
   test('Message-ID is 16 random bytes in hex, and differs between messages', async () => {
