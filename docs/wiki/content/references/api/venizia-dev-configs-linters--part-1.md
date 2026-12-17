@@ -1006,8 +1006,9 @@ Source: `packages/dev-configs/src/linters/padding.ts`
 *class*
 
 `@venizia/prefer-execution-sleep`. A sleep written by hand, `new Promise((resolve) => setTimeout(resolve, ms))`, is
-`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). Only that exact shape is reported: a callback that
-does anything else is not a sleep.
+`Execution.sleep({ ms })` (`@venizia/ignis-helpers/core`). The callback may be a short arrow, or a block with the one
+`setTimeout(resolve, ms);` statement (or `return setTimeout(resolve, ms);`). A callback that does anything else is
+not a sleep.
 
 The fix replaces the expression and adds the import; `source` is where `Execution` comes from, `null` turns
 the fix off.
