@@ -1,6 +1,7 @@
 import type { VulcanConfig } from '@venizia/vulcan';
 
 export const check = {
+  layout: { maxLines: 800 },
   // Values `vulcan doctor` reads as private that are not: placeholders and examples the docs and sources show on purpose.
   doctor: {
     privateValues: {
