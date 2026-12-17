@@ -132,10 +132,10 @@ describe('vert', async () => {
       return SignInResponse.parse(signInBody).token.value;
     };
 
-    const bearer = async (opts: { username: string }) => {
-      const token = await signIn(opts);
-
-      return { authorization: `Bearer ${token}` };
+    const bearer = (opts: { username: string }) => {
+      return signIn(opts).then((token) => {
+        return { authorization: `Bearer ${token}` };
+      });
     };
 
     /** One organization, one role granted read:configuration in it, and the reader assigned to it. */

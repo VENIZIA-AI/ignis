@@ -24,10 +24,10 @@ class BodyLimitWorkerApplication extends WorkerApplication {
   postConfigure() {}
 
   setupMiddlewares() {
-    this.getServer().post('/echo', async (context) => {
-      const text = await context.req.text();
-
-      return context.json({ length: text.length });
+    this.getServer().post('/echo', (context) => {
+      return context.req.text().then((text) => {
+        return context.json({ length: text.length });
+      });
     });
   }
 }
