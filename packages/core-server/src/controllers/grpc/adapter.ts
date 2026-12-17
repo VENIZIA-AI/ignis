@@ -391,7 +391,7 @@ export class GrpcRequestAdapter<
       return Promise.resolve(raw);
     }
 
-    return Promise.resolve(cloneRawRequest(opts.context.req));
+    return cloneRawRequest(opts.context.req);
   }
 
   /**
