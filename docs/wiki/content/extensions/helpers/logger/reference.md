@@ -12,16 +12,16 @@ Several functions on this page moved into classes. The old function names are re
 
 | Old name | New form |
 |---|---|
-| `resolveLoggerLevel(opts)` | `LoggerConfigUtility.resolveLevel(opts)` |
-| `resolveLoggerColorize(opts)` | `LoggerConfigUtility.resolveColorize(opts)` |
-| `formatLogMessage(opts)` | `LogFormatUtility.formatMessage(opts)` |
+| `resolveLoggerLevel(opts)` | `LoggerConfig.resolveLevel(opts)` |
+| `resolveLoggerColorize(opts)` | `LoggerConfig.resolveColorize(opts)` |
+| `formatLogMessage(opts)` | `LogFormat.message(opts)` |
 | `defineCustomLogger(opts)` | `WinstonLoggerFactory.defineCustomLogger(opts)` |
 | `defineJsonLoggerFormatter(opts)`, `defineLogFormatter(opts)`, `definePrettyLoggerFormatter(opts)` | `WinstonFormatFactory.json(opts)`, `.log(opts)`, `.pretty(opts)` |
 | `resolveDefaultTransportOptions()` | `WinstonLoggerFactory.resolveDefaultTransportOptions()` |
 | `deepSplat()` | `WinstonFormatFactory.deepSplat()` |
 | `ApplicationLogger.get('scope')`, `.get({ scope: 'scope' })` | `LoggerFactory.getLogger(['scope'])`; `ApplicationLogger` is removed |
 
-`WinstonLoggerFactory` and `WinstonFormatFactory` are exported from `@venizia/ignis-helpers/winston`; `LoggerConfigUtility` and `LogFormatUtility` from `@venizia/ignis-helpers`. `PinoBackingLogger` and `PinoDestination` are exported from `@venizia/ignis-helpers/pino`.
+`WinstonLoggerFactory` and `WinstonFormatFactory` are exported from `@venizia/ignis-helpers/winston`; `LoggerConfig` and `LogFormat` from `@venizia/ignis-helpers`. `PinoBackingLogger` and `PinoDestination` are exported from `@venizia/ignis-helpers/pino`.
 
 The default provider is the **console** (`ConsoleLogger`). `@venizia/ignis` selects **Winston**, paired with `winston-daily-rotate-file` for file rotation, when an application starts, unless the application chose a provider. Winston and Pino packages are OPTIONAL peers. An application loads exactly ONE provider - see [single-provider loading](#architecture-and-ilogger) below.
 
@@ -31,7 +31,7 @@ The default provider is the **console** (`ConsoleLogger`). `@venizia/ignis` sele
 - [`packages/helpers/src/modules/logger/common/constants.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/common/constants.ts) - `LogLevels`, `LoggerFormats`
 - [`packages/helpers/src/modules/logger/abstract.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/abstract.ts) - `AbstractLogger`
 - [`packages/helpers/src/modules/logger/base.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/base.ts) - `BaseLogger`
-- [`packages/helpers/src/modules/logger/formatting/deep-splat.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/formatting/deep-splat.ts) - `LogFormatUtility.formatMessage`, `%s` inspection widening
+- [`packages/helpers/src/modules/logger/formatting/deep-splat.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/formatting/deep-splat.ts) - `LogFormat.message`, `%s` inspection widening
 - [`packages/helpers/src/modules/logger/winston/logger.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/winston/logger.ts) - `WinstonLogger`, `Logger` alias
 - [`packages/helpers/src/modules/logger/winston/logger-factory.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/winston/logger-factory.ts) - `WinstonLoggerFactory`
 - [`packages/helpers/src/modules/logger/winston/formats.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/logger/winston/formats.ts) - `WinstonFormatFactory` (formatters, `deepSplat`)
@@ -128,11 +128,11 @@ import { LogLevels, LoggerFormats } from '@venizia/ignis-helpers';
 import type { TLogLevel, TLoggerFormat } from '@venizia/ignis-helpers';
 
 // Error rendering - a readable block instead of a raw object dump
-import { ErrorPrettier, LogFormatUtility } from '@venizia/ignis-helpers';
+import { ErrorPrettier, LogFormat } from '@venizia/ignis-helpers';
 import type { IErrorSummary } from '@venizia/ignis-helpers';
 
 // Level resolution - provider-neutral
-import { LoggerConfigUtility } from '@venizia/ignis-helpers';
+import { LoggerConfig } from '@venizia/ignis-helpers';
 
 // Winston provider + its utilities - SUB-PATH only (winston is an optional peer)
 import {
@@ -360,7 +360,7 @@ logger.error('Failed to create user: %j', error);
 ### Object inspection depth for `%s` and `%j`
 
 - **Node hard-codes `depth: 0` for `%s`** in `util.format`. An object passed to `%s` collapses to `[Object]`, hiding the nested `extra` or `cause` a wrapped error carries.
-- **`WinstonFormatFactory.deepSplat` widens that depth.** The formatter (`LogFormatUtility.formatMessage`) pre-inspects any object bound to a `%s` placeholder before handing the message to Winston. So nested fields print instead of collapsing.
+- **`WinstonFormatFactory.deepSplat` widens that depth.** The formatter (`LogFormat.message`) pre-inspects any object bound to a `%s` placeholder before handing the message to Winston. So nested fields print instead of collapsing.
 - **`%j` is capped at the same depth**, and keeps JSON semantics. Below the cap it prints `"[Object]"`.
 
 ```typescript
@@ -739,7 +739,7 @@ flusher.stop();
 | `logger.for` | `(methodName: string) => ILogger` | Returns `HfLogger.get(`${scope}-${methodName}`)`, same dash composition as `BaseLogger` |
 
 
-With no args, `debug`/`info`/`warn`/`error`/`emerg` do a cache-lookup encode, then the bytes-path write. With args, they go through `LogFormatUtility.formatMessage` (deep inspection, redaction) and an uncached encode, the slow path. The string form of `log` follows the same cost model. The `Uint8Array` form is the legacy bytes hot path, unchanged.
+With no args, `debug`/`info`/`warn`/`error`/`emerg` do a cache-lookup encode, then the bytes-path write. With args, they go through `LogFormat.message` (deep inspection, redaction) and an uncached encode, the slow path. The string form of `log` follows the same cost model. The `Uint8Array` form is the legacy bytes hot path, unchanged.
 
 Supported levels (`TLogLevel`, full set): `debug` (0), `info` (1), `warn` (2), `error` (3), `emerg` (4).
 
@@ -912,7 +912,7 @@ Transports without their own level inherit `APP_ENV_LOGGER_LEVEL`. An invalid va
 | `WinstonFormatFactory.json` | `(opts: { label: string }) => winston.Logform.Format` | Create a JSON formatter |
 | `WinstonFormatFactory.pretty` | `(opts: { label: string; colorize?: boolean }) => winston.Logform.Format` | Create a pretty text formatter; `colorize: false` for files/aggregators |
 | `applicationLogFormatter` | `winston.Logform.Format` | Pre-built formatter using `APP_ENV_APPLICATION_NAME` label |
-| `LoggerConfigUtility.resolveLevel` | `(opts: { configured?: string }) => TLogLevel` | Validate a level string; invalid or absent falls back to `debug` |
+| `LoggerConfig.resolveLevel` | `(opts: { configured?: string }) => TLogLevel` | Validate a level string; invalid or absent falls back to `debug` |
 | `WinstonLoggerFactory.resolveDefaultTransportOptions` | `() => ICustomLoggerOptions['transports']` | Default transports from `APP_ENV_LOGGER_*`, resolved at call time |
 | `DgramTransport` | class | Custom Winston transport for UDP logging |
 | `TLogLevel` | type | Union of all log level string literals |

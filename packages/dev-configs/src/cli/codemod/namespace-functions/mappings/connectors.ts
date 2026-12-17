@@ -162,13 +162,13 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   passthrough({
     modules: [CONNECTORS],
     oldName: 'assertScopeFilterSupported',
-    className: 'ScopeFilterUtility',
-    method: 'assertScopeFilterSupported',
+    className: 'ScopeFilter',
+    method: 'assertSupported',
   }),
   passthrough({
     modules: RELATIONAL_AND_DIALECT_MODULES,
     oldName: 'getIdType',
-    className: 'RelationalEntityUtility',
+    className: 'RelationalEntity',
     method: 'getIdType',
   }),
   passthrough({
@@ -189,16 +189,19 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
     className: 'TableColumnCache',
     method: 'get',
   }),
-  ...['isJsonPath', 'parseJsonPath', 'validateJsonPathComponents', 'validateJsonColumnType'].map(
-    (oldName) => {
-      return passthrough({
-        modules: RELATIONAL_MODULES,
-        oldName,
-        className: 'JsonPathUtility',
-        method: oldName,
-      });
-    },
-  ),
+  ...Object.entries({
+    isJsonPath: 'is',
+    parseJsonPath: 'parse',
+    validateJsonPathComponents: 'validateComponents',
+    validateJsonColumnType: 'validateJsonColumnType',
+  }).map(([oldName, method]) => {
+    return passthrough({
+      modules: RELATIONAL_MODULES,
+      oldName,
+      className: 'JsonPath',
+      method,
+    });
+  }),
   passthrough({
     modules: [...RELATIONAL_MODULES, ...POSTGRES_MODULES],
     oldName: 'createRelations',
@@ -238,8 +241,8 @@ export const CONNECTORS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: SEARCH_MODULES,
     oldName: 'toSearchQueryParams',
-    className: 'SearchQueryParamsUtility',
-    method: 'toSearchQueryParams',
+    className: 'SearchQuery',
+    method: 'from',
     params: [{ key: 'input' }],
   },
   passthrough({

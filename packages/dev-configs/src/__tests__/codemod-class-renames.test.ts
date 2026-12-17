@@ -29,13 +29,13 @@ describe('devz codemod class-renames: the rewrite', () => {
 
     expect(result.output).toBe(
       [
-        `import { RejectionUtility, other } from '@venizia/dev-configs/testing';`,
-        `const error = await RejectionUtility.rejectionOf({ task });`,
-        `type T = typeof RejectionUtility;`,
+        `import { Rejection, other } from '@venizia/dev-configs/testing';`,
+        `const error = await Rejection.of({ task });`,
+        `type T = typeof Rejection;`,
         '',
       ].join('\n'),
     );
-    expect(result.rewritten).toBe(3);
+    expect(result.rewritten).toBe(4);
   });
 
   test('every row of the table renames from its own package, sub-paths included', () => {
@@ -201,12 +201,141 @@ describe('devz codemod class-renames: the rewrite', () => {
 
   test('--reverse renames the new names back', () => {
     const result = rewrite(
-      `import { SpawnUtility } from '@venizia/dev-configs/testing';\nSpawnUtility.spawnSyncBounded({ cmd: [] });\n`,
+      `import { Spawn } from '@venizia/dev-configs/testing';\nSpawn.syncBounded({ cmd: [] });\n`,
       true,
     );
 
     expect(result.output).toBe(
-      `import { SpawnHelper } from '@venizia/dev-configs/testing';\nSpawnHelper.spawnSyncBounded({ cmd: [] });\n`,
+      `import { SpawnUtility } from '@venizia/dev-configs/testing';\nSpawnUtility.spawnSyncBounded({ cmd: [] });\n`,
+    );
+  });
+});
+
+/** [old, new, package, old member, new member]: the rows that dropped the word Utility, one member each where a member was renamed. */
+const UTILITY_RENAMES: ReadonlyArray<[string, string, string, string, string]> = [
+  ['ObjectUtility', 'Value', '@venizia/ignis-inversion', 'isEmpty', 'isEmpty'],
+  ['ResolverUtility', 'Resolver', '@venizia/ignis-helpers', 'isClass', 'isClass'],
+  ['DataRangeUtility', 'DataRange', '@venizia/ignis-kernel', 'buildDataRange', 'build'],
+  ['ContextUtility', 'TypedContext', '@venizia/ignis', 'asTypedContext', 'as'],
+  ['ModelUtility', 'EntityId', '@venizia/ignis-kernel', 'toEntityId', 'from'],
+  [
+    'InjectableUtility',
+    'InjectableConfig',
+    '@venizia/ignis-kernel',
+    'pickRegistrationOptions',
+    'pickRegistrationOptions',
+  ],
+  ['RedactUtility', 'Redact', '@venizia/ignis-helpers', 'redactSecrets', 'secrets'],
+  ['RedactUtility', 'Redact', '@venizia/ignis-helpers', 'redactUrlCredentials', 'urlCredentials'],
+  ['CredentialUtility', 'CredentialHash', '@venizia/ignis-helpers', 'hash', 'create'],
+  ['CredentialHelper', 'CredentialHash', '@venizia/ignis-helpers', 'hash', 'create'],
+  ['HookUtility', 'QueueHook', '@venizia/ignis-helpers', 'invoke', 'invoke'],
+  ['LoggerConfigUtility', 'LoggerConfig', '@venizia/ignis-helpers', 'resolveLevel', 'resolveLevel'],
+  ['LogFormatUtility', 'LogFormat', '@venizia/ignis-helpers', 'formatMessage', 'message'],
+  [
+    'StorageUtility',
+    'StorageResult',
+    '@venizia/ignis-helpers',
+    'isNotFoundError',
+    'isNotFoundError',
+  ],
+  ['JsonPathUtility', 'JsonPath', '@venizia/ignis-connectors', 'isJsonPath', 'is'],
+  ['JsonPathUtility', 'JsonPath', '@venizia/ignis-connectors', 'parseJsonPath', 'parse'],
+  [
+    'JsonPathUtility',
+    'JsonPath',
+    '@venizia/ignis-connectors',
+    'validateJsonPathComponents',
+    'validateComponents',
+  ],
+  [
+    'RelationalEntityUtility',
+    'RelationalEntity',
+    '@venizia/ignis-connectors',
+    'getIdType',
+    'getIdType',
+  ],
+  [
+    'ScopeFilterUtility',
+    'ScopeFilter',
+    '@venizia/ignis-connectors',
+    'assertScopeFilterSupported',
+    'assertSupported',
+  ],
+  [
+    'SearchQueryParamsUtility',
+    'SearchQuery',
+    '@venizia/ignis-connectors',
+    'toSearchQueryParams',
+    'from',
+  ],
+  ['SearchSettingsUtility', 'SearchConfig', '@venizia/ignis-connectors', 'merge', 'merge'],
+  [
+    'SearchControllerOptionsUtility',
+    'SearchControllerConfig',
+    '@venizia/ignis-connectors',
+    'resolve',
+    'resolve',
+  ],
+  ['SearchResponseUtility', 'SearchResponse', '@venizia/ignis-connectors', 'isResponse', 'is'],
+  ['GrpcStatusUtility', 'GrpcStatus', '@venizia/ignis', 'fromHttp', 'fromHttp'],
+  ['GrpcHeaderUtility', 'GrpcHeader', '@venizia/ignis', 'fromNode', 'fromNode'],
+  ['RejectionHelper', 'Rejection', '@venizia/dev-configs/testing', 'rejectionOf', 'of'],
+  ['RejectionUtility', 'Rejection', '@venizia/dev-configs/testing', 'expectRejection', 'expect'],
+  ['SpawnUtility', 'Spawn', '@venizia/dev-configs/testing', 'spawnSyncBounded', 'syncBounded'],
+];
+
+describe('devz codemod class-renames: the classes that dropped the word Utility', () => {
+  test.each(UTILITY_RENAMES)(
+    '%s becomes %s from %s, with %s renamed %s',
+    (oldName, newName, from, oldMember, newMember) => {
+      const result = rewrite(
+        `import { ${oldName} } from '${from}';\n${oldName}.${oldMember}({ x: 1 });\n`,
+      );
+
+      expect(result.output).toBe(
+        `import { ${newName} } from '${from}';\n${newName}.${newMember}({ x: 1 });\n`,
+      );
+    },
+  );
+
+  test('--reverse gives the 0.5.0 name and member back, the Utility name where an older Helper name also maps to the class', () => {
+    const forward = rewrite(
+      [
+        `import { CredentialHash } from '@venizia/ignis-helpers';`,
+        `import { Rejection, Spawn } from '@venizia/dev-configs/testing';`,
+        `CredentialHash.create({ password });`,
+        `Rejection.of({ task });`,
+        `Spawn.syncBounded({ cmd: [] });`,
+        '',
+      ].join('\n'),
+      true,
+    );
+
+    expect(forward.output).toBe(
+      [
+        `import { CredentialUtility } from '@venizia/ignis-helpers';`,
+        `import { RejectionUtility, SpawnUtility } from '@venizia/dev-configs/testing';`,
+        `CredentialUtility.hash({ password });`,
+        `RejectionUtility.rejectionOf({ task });`,
+        `SpawnUtility.spawnSyncBounded({ cmd: [] });`,
+        '',
+      ].join('\n'),
+    );
+  });
+
+  test.each(
+    UTILITY_RENAMES.filter(([oldName]) => {
+      return oldName.endsWith('Utility');
+    }),
+  )('--reverse puts %s back for %s', (oldName, newName, from, oldMember, newMember) => {
+    const result = rewrite(
+      `import { ${newName} } from '${from}';\n${newName}.${newMember}({ x: 1 });\n`,
+      true,
+    );
+
+    expect(result.output).toBe(
+      `import { ${oldName} } from '${from}';\n${oldName}.${oldMember}({ x: 1 });\n`,
     );
   });
 });

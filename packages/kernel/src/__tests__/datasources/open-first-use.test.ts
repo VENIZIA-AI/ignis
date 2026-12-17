@@ -6,7 +6,7 @@ import { datasource } from '@/decorators';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { AbstractLogger } from '@venizia/ignis-helpers';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { beforeEach, describe, expect, test } from 'bun:test';
 import { BindingKeys } from '@/helpers/inversion';
 
@@ -225,7 +225,7 @@ describe('the application starts without opening a datasource that opens on firs
   });
 
   test('a family that cannot honour first-use refuses it at boot, naming the datasource', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: boot(UnsupportedDataSource),
       message: /UnsupportedDataSource.*first-use.*not supported/,
     });
@@ -233,7 +233,7 @@ describe('the application starts without opening a datasource that opens on firs
   });
 
   test('a DataSourceRoot family that declares first-use is refused at boot too, not started and ignored', async () => {
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: boot(RootOnlyDataSource),
       message: /RootOnlyDataSource.*first-use.*not supported/,
     });
@@ -336,7 +336,7 @@ describe('a failed open', () => {
     const dataSource = lazyOf(application);
     OpenControl.failures = 1;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /engine refused to start/,
     });
@@ -351,8 +351,8 @@ describe('a failed open', () => {
     const dataSource = lazyOf(application);
     OpenControl.failures = 2;
 
-    await RejectionUtility.expectRejection({ task: dataSource.ensureOpen(), message: /refused/ });
-    await RejectionUtility.expectRejection({ task: dataSource.ensureOpen(), message: /refused/ });
+    await Rejection.expect({ task: dataSource.ensureOpen(), message: /refused/ });
+    await Rejection.expect({ task: dataSource.ensureOpen(), message: /refused/ });
     await dataSource.ensureOpen();
 
     expect(Journal.count('configure:LazyDataSource')).toBe(3);
@@ -378,7 +378,7 @@ describe('a failed open', () => {
       }),
     });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /engine refused to start/,
     });
@@ -439,7 +439,7 @@ describe('stopping', () => {
 
     await application.stop();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /The datasource is closed/,
     });
@@ -490,7 +490,7 @@ describe('the handles configure() is given', () => {
     expect(() => {
       return opening?.getClient();
     }).toThrow(/opening.getClient/);
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: opening!.beginTransaction(),
       message: /opening.beginTransaction/,
     });
@@ -601,7 +601,7 @@ describe('isOpen() and the order of the checks', () => {
     await dataSource.ensureOpen();
     await application.stop();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /The datasource is closed/,
     });
@@ -669,14 +669,14 @@ describe('the timeout of the open', () => {
     const hold = gate();
     OpenControl.hold = hold;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /did not finish/,
     });
     expect(Journal.count('discard:ShortTimeoutDataSource')).toBe(1);
 
     // The first configure() is still waiting: a second call is refused, and no second configure() starts.
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /previous open is still running/,
     });
@@ -709,7 +709,7 @@ describe('the timeout of the open', () => {
     });
     OpenControl.hold = gate();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /did not finish/,
     });
@@ -760,7 +760,7 @@ describe('a configure() that settles after its open timed out', () => {
     OpenControl.hold = hold;
     OpenControl.failures = opts.failsLate ? 1 : 0;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /did not finish/,
     });
@@ -827,7 +827,7 @@ describe('a configure() that settles after its open timed out', () => {
     dataSource.logger = logger;
     OpenControl.failures = 1;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: dataSource.ensureOpen(),
       message: /engine refused to start/,
     });

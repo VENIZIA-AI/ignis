@@ -8,7 +8,7 @@ import {
   getError,
   Parser,
 } from '@venizia/ignis-helpers/core';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import { RelationalDialects } from '@/relational/core/drivers/driver';
 import { drizzle } from 'drizzle-orm/libsql';
 import type { TSqliteConnection, TSqliteConnector, TSqliteDriver } from './driver';
@@ -70,7 +70,7 @@ export class LibSqlDriver<
 
     // A `bun:sqlite` / better-sqlite3 Database leads with prepare()/exec() and has none
     // of these, so the wrong driver class fails here rather than at the first query.
-    const isLibSqlClient = DuckTypingUtility.hasMembers({
+    const isLibSqlClient = DuckTyping.hasMembers({
       value: client,
       members: {
         execute: 'function',

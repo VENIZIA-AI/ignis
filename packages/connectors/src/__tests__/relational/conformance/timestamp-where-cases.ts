@@ -1,6 +1,6 @@
 import type { TWhere } from '@venizia/ignis-kernel';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 
 /**
@@ -503,7 +503,7 @@ export class TimestampWhereCases {
 
     describe.each(columns)(`${engine} - a timestamp column ($0): refused with a 400`, (column) => {
       test.each(REFUSED)('$name', async (item) => {
-        const error = await RejectionUtility.rejectionOf({ task: find(item.where(column)) });
+        const error = await Rejection.of({ task: find(item.where(column)) });
 
         expect(ApplicationError.isApplicationError(error) && error.statusCode).toBe(400);
 

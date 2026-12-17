@@ -42,7 +42,7 @@ Exhaustive reference for `BaseNetworkRequest` and its fetchers, the TCP/TLS clie
 - [`packages/helpers/src/modules/network/utilities/url-safety/guard.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/guard.ts) - `UrlGuard`
 - [`packages/helpers/src/modules/network/utilities/url-safety/common/`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/modules/network/utilities/url-safety/common) - `IUrlSafetyPolicy`, `UrlSafetyDefaults`, `UrlSchemes`, `UrlSafetyErrors`
 - [`packages/helpers/src/utilities/abort-signals.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/utilities/abort-signals.ts) - `AbortSignals`
-- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `RedactUtility.redactSecrets`, `RedactUtility.redactUrlCredentials`
+- [`packages/helpers/src/common/redact.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/redact.ts) - `Redact.secrets`, `Redact.urlCredentials`
 - [`packages/helpers/src/common/constants/http.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/helpers/src/common/constants/http.ts) - `HTTP.Methods`, `THttpMethod`
 
 ## Architecture
@@ -769,7 +769,7 @@ Does **not** call `connect()` automatically. Construction only stores options - 
 protected getLoggableOptions(): unknown
 ```
 
-Returns `RedactUtility.redactSecrets({ value: this.options })`. A TLS client's `options` **is** its private key material - `key`/`cert`/`passphrase`. Every internal log call uses this method instead of logging `this.options` directly, or the key would be written to every log file and aggregator downstream.
+Returns `Redact.secrets({ value: this.options })`. A TLS client's `options` **is** its private key material - `key`/`cert`/`passphrase`. Every internal log call uses this method instead of logging `this.options` directly, or the key would be written to every log file and aggregator downstream.
 
 #### Methods
 

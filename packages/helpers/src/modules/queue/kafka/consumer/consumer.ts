@@ -10,7 +10,7 @@ import type {
   Offsets,
 } from '@platformatic/kafka';
 import { Consumer } from '@platformatic/kafka';
-import { HookUtility } from '../../common';
+import { QueueHook } from '../../common';
 import { BaseKafkaHelper } from '../base';
 import {
   KafkaBrokersDownReasons,
@@ -313,7 +313,7 @@ export class KafkaConsumerHelper<
           '[startConsumeLoop] Message processing error: %s',
           normalizedError.message,
         );
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'startConsumeLoop',
           execution: () => {
@@ -391,7 +391,7 @@ export class KafkaConsumerHelper<
       return;
     }
 
-    HookUtility.invoke({
+    QueueHook.invoke({
       logger: this.logger,
       scope: opts.scope,
       execution: () => {
@@ -424,7 +424,7 @@ export class KafkaConsumerHelper<
         normalizedError.message,
         this.consumeStartOptions?.topics,
       );
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'drainStream',
         execution: () => {
@@ -486,7 +486,7 @@ export class KafkaConsumerHelper<
           normalizedError.message,
           this.consumeStartOptions?.topics,
         );
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'attemptReconnect',
           execution: () => {
@@ -541,7 +541,7 @@ export class KafkaConsumerHelper<
         this.consumeStartOptions?.topics,
         this.getConnectedBrokerCount(),
       );
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'attemptReconnect',
         execution: () => {
@@ -670,7 +670,7 @@ export class KafkaConsumerHelper<
         payload.memberId,
         payload.generationId,
       );
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
         execution: () => {
@@ -689,7 +689,7 @@ export class KafkaConsumerHelper<
         payload.groupId,
         payload.memberId,
       );
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
         execution: () => {
@@ -708,7 +708,7 @@ export class KafkaConsumerHelper<
           '[configureConsumerEvents] Group REBALANCE | GroupId: %s',
           payload.groupId,
         );
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'configureBrokerEvents',
           execution: () => {
@@ -727,7 +727,7 @@ export class KafkaConsumerHelper<
           payload.memberId,
           payload.error,
         );
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'configureBrokerEvents',
           execution: () => {
@@ -742,7 +742,7 @@ export class KafkaConsumerHelper<
     );
 
     this.client.on(KafkaClientEvents.CONSUMER_LAG, (lag: Offsets) => {
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
         execution: () => {
@@ -753,7 +753,7 @@ export class KafkaConsumerHelper<
 
     this.client.on(KafkaClientEvents.CONSUMER_LAG_ERROR, (error: Error) => {
       this.logger.error('[configureConsumerEvents] Lag monitoring ERROR: %s', error);
-      HookUtility.invoke({
+      QueueHook.invoke({
         logger: this.logger,
         scope: 'configureBrokerEvents',
         execution: () => {

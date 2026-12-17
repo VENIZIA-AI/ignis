@@ -9,7 +9,7 @@ import {
   MessageTemplate,
   Parser,
 } from '@venizia/ignis-helpers/core';
-import { HTTP, RedactUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Redact } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
 import type { Context } from 'hono';
 import type { ErrorHandler, HTTPResponseError } from 'hono/types';
@@ -77,7 +77,7 @@ const renderValue = (opts: { value: unknown }): string => {
     return value;
   }
 
-  const safe = RedactUtility.toJsonSafe({ value });
+  const safe = Redact.toJsonSafe({ value });
 
   try {
     return JSON.stringify(safe) ?? String(value);
@@ -542,7 +542,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       return this.pickCorrelationIds({ extra: error.extra });
     }
 
-    const safe = RedactUtility.toJsonSafe({ value: error.extra, force: isProduction });
+    const safe = Redact.toJsonSafe({ value: error.extra, force: isProduction });
 
     // A value `context.json` would refuse (a BigInt) becomes text here, so the authored status survives it.
     try {
@@ -604,7 +604,7 @@ export class BaseAppErrorMiddleware extends BaseHelper implements IProvider<Erro
       return normalized;
     }
 
-    const args = RedactUtility.redactSecrets({ value: normalized.args, force: true });
+    const args = Redact.secrets({ value: normalized.args, force: true });
 
     return { ...normalized, args: Parser.isRecord(args) ? args : {} };
   }

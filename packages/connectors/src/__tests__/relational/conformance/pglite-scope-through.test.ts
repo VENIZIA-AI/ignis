@@ -10,7 +10,7 @@ import {
   type TScopeOperation,
   type TAnyDataSourceSchema,
 } from '@venizia/ignis-kernel';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
@@ -597,7 +597,7 @@ describe('upsert on a through model', () => {
 
   const expectDenied = async (task: () => Promise<unknown>) => {
     const before = await variantRows();
-    const error = await RejectionUtility.rejectionOf({ task: task() });
+    const error = await Rejection.of({ task: task() });
     const after = await variantRows();
 
     expect(ApplicationError.isApplicationError(error) ? error.statusCode : undefined).toBe(403);

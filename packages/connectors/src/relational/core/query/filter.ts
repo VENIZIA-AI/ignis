@@ -36,7 +36,7 @@ import type {
 import { MetadataRegistry } from '@venizia/ignis-kernel';
 import type { TConstValue, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Value } from '@venizia/ignis-helpers/common';
 import {
   and,
   asc,
@@ -60,8 +60,8 @@ import {
 } from 'drizzle-orm';
 import { ScopeFilterDenial, ScopeResolution } from '@/relational/core/scope/resolution';
 import { TableColumnCache } from '@/relational/core/models/column-cache';
-import { DateOperandUtility } from './date-operand';
-import { JsonPathUtility } from './json-path';
+import { DateOperand } from './date-operand';
+import { JsonPath } from './json-path';
 
 /** Operators whose scalar operand determines the JSON numeric-cast need in jsonNeedsNumericCast. */
 /** What one registry lookup yields - named so the three setting readers can accept an already-resolved entry instead of each repeating the lookup. */
@@ -643,7 +643,7 @@ export abstract class FilterBuilder extends BaseHelper {
     const { tableName, schema, where } = opts;
     const columns = this.getColumns(schema);
 
-    if (!columns || ObjectUtility.isEmpty({ value: columns })) {
+    if (!columns || Value.isEmpty({ value: columns })) {
       throw getError({
         message: `[FilterBuilder][toWhere] Table: ${tableName} | Failed to get table columns`,
       });
@@ -687,7 +687,7 @@ export abstract class FilterBuilder extends BaseHelper {
       return condition ? [condition] : [];
     }
 
-    if (JsonPathUtility.isJsonPath({ key })) {
+    if (JsonPath.is({ key })) {
       this.assertKnownOperators({ value, key });
 
       return this.buildJsonWhereCondition({ key, value, columns, tableName });
@@ -706,7 +706,7 @@ export abstract class FilterBuilder extends BaseHelper {
       );
     }
 
-    const isDateColumn = DateOperandUtility.isDateColumn({ column });
+    const isDateColumn = DateOperand.isColumn({ column });
 
     // A date column refuses every such object itself, naming the forms it reads.
     if (!isDateColumn) {
@@ -786,7 +786,7 @@ export abstract class FilterBuilder extends BaseHelper {
     const operators = this.toOperatorObject({ value });
 
     if (!operators) {
-      return DateOperandUtility.toDate({ value, key, tableName });
+      return DateOperand.toDate({ value, key, tableName });
     }
 
     const result: Record<string, unknown> = {};
@@ -801,7 +801,7 @@ export abstract class FilterBuilder extends BaseHelper {
 
       if (DATE_SCALAR_OPERATORS.has(op)) {
         result[op] =
-          operand === null ? null : DateOperandUtility.toDate({ value: operand, key, tableName });
+          operand === null ? null : DateOperand.toDate({ value: operand, key, tableName });
         continue;
       }
 
@@ -823,7 +823,7 @@ export abstract class FilterBuilder extends BaseHelper {
 
     // A `null` element is passed on as the SQL NULL it is, which compares as UNKNOWN, as it does for any column.
     return values.map((value) => {
-      return value === null ? null : DateOperandUtility.toDate({ value, key, tableName });
+      return value === null ? null : DateOperand.toDate({ value, key, tableName });
     });
   }
 
@@ -840,7 +840,7 @@ export abstract class FilterBuilder extends BaseHelper {
       return operand;
     }
 
-    return DateOperandUtility.toDate({ value: operand, key, tableName });
+    return DateOperand.toDate({ value: operand, key, tableName });
   }
 
   /**
@@ -874,7 +874,7 @@ export abstract class FilterBuilder extends BaseHelper {
         continue;
       }
 
-      if (JsonPathUtility.isJsonPath({ key })) {
+      if (JsonPath.is({ key })) {
         const node = this.buildJsonOrderBy({ key, direction, columns, tableName });
         const extraction = this.buildJsonOrderValue({ key, columns, tableName });
 
@@ -1038,7 +1038,7 @@ export abstract class FilterBuilder extends BaseHelper {
           : mergedScope;
 
       const hasNoEffectiveFilter =
-        ObjectUtility.isEmpty({ value: scopedFilter }) || Object.keys(scopedFilter).length === 0;
+        Value.isEmpty({ value: scopedFilter }) || Object.keys(scopedFilter).length === 0;
 
       if (hasNoEffectiveFilter && hiddenProps.size === 0) {
         result[relationName] = true;
@@ -1289,7 +1289,7 @@ export abstract class FilterBuilder extends BaseHelper {
     tableName: string;
   }): Error {
     const { clause, key, tableName } = opts;
-    const isJson = JsonPathUtility.isJsonPath({ key });
+    const isJson = JsonPath.is({ key });
     const method = isJson
       ? clause === 'where'
         ? 'buildJsonWhereCondition'
@@ -1301,7 +1301,7 @@ export abstract class FilterBuilder extends BaseHelper {
     return this.columnNotFoundMessage({
       method,
       tableName,
-      key: isJson ? JsonPathUtility.parseJsonPath({ key }).columnName : key,
+      key: isJson ? JsonPath.parse({ key }).columnName : key,
     });
   }
 
@@ -1313,7 +1313,7 @@ export abstract class FilterBuilder extends BaseHelper {
   }): { column: TTableColumns[string]; path: string[] } {
     const { key, columns, tableName, methodName } = opts;
 
-    const parsed = JsonPathUtility.parseJsonPath({ key });
+    const parsed = JsonPath.parse({ key });
 
     const column = Object.hasOwn(columns, parsed.columnName)
       ? columns[parsed.columnName]
@@ -1323,14 +1323,14 @@ export abstract class FilterBuilder extends BaseHelper {
       throw this.columnNotFoundMessage({ method: methodName, tableName, key: parsed.columnName });
     }
 
-    JsonPathUtility.validateJsonColumnType({
+    JsonPath.validateJsonColumnType({
       column,
       columnName: parsed.columnName,
       tableName,
       methodName: `FilterBuilder.${methodName}`,
     });
 
-    JsonPathUtility.validateJsonPathComponents({
+    JsonPath.validateComponents({
       path: parsed.path,
       tableName,
       methodName: `FilterBuilder.${methodName}`,

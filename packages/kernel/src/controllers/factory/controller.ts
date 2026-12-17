@@ -9,7 +9,7 @@ import { BindingNamespaces } from '@/common/bindings';
 import { BindingKeys, MetadataRegistry } from '@/helpers/inversion';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { ResolverUtility } from '@venizia/ignis-inversion';
+import { Resolver } from '@venizia/ignis-inversion';
 import type { Env, Schema } from 'hono';
 import type {
   ICrudControllerOptions,
@@ -99,7 +99,7 @@ export class CrudControllerFactory extends BaseHelper {
       });
     }
 
-    const entityClass = ResolverUtility.isClass(model) ? model : model();
+    const entityClass = Resolver.isClass(model) ? model : model();
     const entityInstance = new entityClass();
     const settings = MetadataRegistry.getInstance().models.metadata({
       target: entityClass,

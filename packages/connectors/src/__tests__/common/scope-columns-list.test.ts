@@ -5,7 +5,7 @@ import { afterAll, describe, expect, spyOn, test } from 'bun:test';
 import { MetadataRegistry, model } from '@venizia/ignis-kernel';
 import { ExecutionFrames } from '@venizia/ignis-helpers/core';
 import { integer, pgTable, text } from 'drizzle-orm/pg-core';
-import { ScopeFilterUtility } from '@/common/scope-filter';
+import { ScopeFilter } from '@/common/scope-filter';
 import { BasePostgresEntity } from '@/relational/postgres/models';
 
 const table = pgTable('columns_list_things', {
@@ -41,7 +41,7 @@ describe('a wrong access column list', () => {
 
     try {
       expect(() => {
-        return ScopeFilterUtility.assertScopeFilterSupported({});
+        return ScopeFilter.assertSupported({});
       }).toThrow('columns must be a non-empty list');
     } finally {
       spy.mockRestore();

@@ -143,13 +143,9 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-ignis-inversion--part-1#metadataregistry-1)
 
-## `ObjectUtility`
+## `Resolver`
 
-*class* - [Declaration](/references/api/venizia-ignis-inversion--part-1#objectutility)
-
-## `ResolverUtility`
-
-*class* - [Declaration](/references/api/venizia-ignis-inversion--part-1#resolverutility)
+*class* - [Declaration](/references/api/venizia-ignis-inversion--part-1#resolver)
 
 ## `TAbstractClass`
 
@@ -277,24 +273,28 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `TResponsedError`
 
-*type* - [Declaration](/references/api/venizia-ignis-inversion--part-2#tresponsederror)
+*type* - [Declaration](/references/api/venizia-ignis-inversion--part-1#tresponsederror)
 
 ## `TTypeArgumentRequired`
 
-*type* - [Declaration](/references/api/venizia-ignis-inversion--part-2#ttypeargumentrequired)
+*type* - [Declaration](/references/api/venizia-ignis-inversion--part-1#ttypeargumentrequired)
 
 ## `TValueOf`
 
-*type* - [Declaration](/references/api/venizia-ignis-inversion--part-2#tvalueof)
+*type* - [Declaration](/references/api/venizia-ignis-inversion--part-1#tvalueof)
 
 ## `TValueOrAsyncResolver`
 
-*type* - [Declaration](/references/api/venizia-ignis-inversion--part-2#tvalueorasyncresolver)
+*type* - [Declaration](/references/api/venizia-ignis-inversion--part-1#tvalueorasyncresolver)
 
 ## `TValueOrPromise`
 
-*type* - [Declaration](/references/api/venizia-ignis-inversion--part-2#tvalueorpromise)
+*type* - [Declaration](/references/api/venizia-ignis-inversion--part-1#tvalueorpromise)
 
 ## `TValueOrResolver`
 
 *type* - [Declaration](/references/api/venizia-ignis-inversion--part-2#tvalueorresolver)
+
+## `Value`
+
+*class* - [Declaration](/references/api/venizia-ignis-inversion--part-2#value)

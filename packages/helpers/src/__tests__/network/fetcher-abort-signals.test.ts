@@ -1,7 +1,7 @@
 /** The attempt signal of a fetch call that has both a caller signal and a timeout, over a real server on loopback. */
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { getError } from '@/modules/error';
 import { NativeFetcher } from '@/modules/network/http-request/fetcher/native-fetcher';
 import type { TNullable } from '@/common/types';
@@ -118,7 +118,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
       return controller.abort(reason);
     }, 20);
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/slow`, timeout: 2000, signal: controller.signal }),
     });
 
@@ -137,7 +137,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
       },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: recording.get({ url: `${base}/ok`, timeout: 2000, signal: AbortSignal.abort(reason) }),
     });
 
@@ -148,7 +148,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   });
 
   test('times out with a TimeoutError', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/slow`, timeout: 30, signal: newController().signal }),
     });
 
@@ -167,7 +167,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
       return controller.abort(reason);
     }, 20);
 
-    const error = await RejectionUtility.rejectionOf({ task: response.text() });
+    const error = await Rejection.of({ task: response.text() });
 
     expect(error).toBe(reason);
   });
@@ -179,7 +179,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
       signal: newController().signal,
     });
 
-    const error = await RejectionUtility.rejectionOf({ task: response.text() });
+    const error = await Rejection.of({ task: response.text() });
 
     expect(error).toMatchObject({ name: 'TimeoutError' });
   });

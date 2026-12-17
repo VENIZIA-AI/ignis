@@ -17,7 +17,7 @@ export type TLoggerFormat = TConstValue<typeof LoggerFormats>;
 
 // -------------------------------------------------------------
 /** Resolves logger settings (level, color) from configured values and the environment. */
-export class LoggerConfigUtility {
+export class LoggerConfig {
   /** The logger's own level, below which a line never reaches ANY transport. Defaults to `debug` - level gating belongs to the wrapper and each transport, and a stricter default here would silently drop lines the wrapper already let through. */
   static resolveLevel(opts: { configured?: string }): TLogLevel {
     const { configured } = opts;

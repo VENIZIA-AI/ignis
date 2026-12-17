@@ -43,7 +43,7 @@ const TO_INT: INamespaceMapping = {
 const IS_EMPTY: INamespaceMapping = {
   modules: ['@venizia/ignis-helpers'],
   oldName: 'isEmptyValue',
-  className: 'ObjectUtility',
+  className: 'Value',
   method: 'isEmpty',
   params: [],
   keepsOptions: true,

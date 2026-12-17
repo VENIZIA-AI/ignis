@@ -40,7 +40,7 @@ const SERVER_TYPE_RENAMES = [['IScopedCasbinPolicyFilter', 'ICasbinPolicyFilter'
 const GUARDS: Array<[string, string, string[]]> = [
   [
     'isClass',
-    'ResolverUtility',
+    'Resolver',
     [
       '@venizia/ignis-inversion',
       '@venizia/ignis-kernel',
@@ -267,8 +267,8 @@ describe('devz codemod public-names: type guards', () => {
 
     expect(result.output).toBe(
       lines(
-        `import { ResolverUtility } from '@venizia/ignis-inversion';`,
-        `export const is = (value: unknown) => ResolverUtility.isClass<Foo>(value);`,
+        `import { Resolver } from '@venizia/ignis-inversion';`,
+        `export const is = (value: unknown) => Resolver.isClass<Foo>(value);`,
       ),
     );
   });
@@ -345,7 +345,7 @@ describe('devz codemod public-names: type guards', () => {
       '@venizia/ignis-helpers',
       '@venizia/ignis-helpers/core',
     ],
-    ['isClass', 'ResolverUtility', '@venizia/ignis-kernel', '@venizia/ignis-inversion'],
+    ['isClass', 'Resolver', '@venizia/ignis-kernel', '@venizia/ignis-inversion'],
   ])(
     '%s imported from two entry points: both imports go, one class stays',
     (name, owner, one, two) => {
@@ -445,7 +445,7 @@ describe('devz codemod public-names: type guards', () => {
       mappings: GUARD_MAPPINGS,
     });
 
-    expect(result.output).toContain('ResolverUtility.isClass(1);');
+    expect(result.output).toContain('Resolver.isClass(1);');
   });
 });
 
@@ -994,16 +994,16 @@ describe('devz codemod public-names: members that moved to Parser', () => {
   });
 
   test.each(['@venizia/ignis-kernel', '@venizia/ignis'])(
-    'only snakeToCamel of ModelUtility from %s is listed',
+    'only snakeToCamel of EntityId from %s is listed',
     (specifier) => {
       const source = lines(
-        `import { ModelUtility } from '${specifier}';`,
+        `import { EntityId } from '${specifier}';`,
         `import * as ignis from '${specifier}';`,
-        `export const a = ModelUtility.toEntityId({ id });`,
-        `export const b = ModelUtility.snakeToCamel({ shape });`,
-        `export const c = ignis.ModelUtility.snakeToCamel({ shape });`,
-        `export class Mine extends ModelUtility {}`,
-        `export { ModelUtility } from '${specifier}';`,
+        `export const a = EntityId.from({ id });`,
+        `export const b = EntityId.snakeToCamel({ shape });`,
+        `export const c = ignis.EntityId.snakeToCamel({ shape });`,
+        `export class Mine extends EntityId {}`,
+        `export { EntityId } from '${specifier}';`,
       );
       const result = rewrite(source);
 
@@ -1121,7 +1121,7 @@ describe('devz codemod public-names: the command', () => {
 
   test.each([
     ['ParseUtility', '@venizia/ignis-helpers', 'toInt'],
-    ['ModelUtility', '@venizia/ignis-kernel', 'snakeToCamel'],
+    ['EntityId', '@venizia/ignis-kernel', 'snakeToCamel'],
   ])(
     'a listed %s from %s keeps --check at 1, and the same line is printed',
     async (owner, from, member) => {
@@ -1175,9 +1175,9 @@ describe('devz codemod public-names: members, further shapes', () => {
       `const { ParseUtility } = ignis;`,
     ],
     [
-      'snakeToCamel taken out of ModelUtility',
-      `import { ModelUtility } from '@venizia/ignis-kernel';`,
-      `const { snakeToCamel } = ModelUtility;`,
+      'snakeToCamel taken out of EntityId',
+      `import { EntityId } from '@venizia/ignis-kernel';`,
+      `const { snakeToCamel } = EntityId;`,
     ],
   ])('%s is listed', (_title, first, second) => {
     const source = lines(first, second);
@@ -1226,8 +1226,8 @@ describe('devz codemod public-names: members, further shapes', () => {
   test.each([
     ['a namespace import', `import * as ignis from '@venizia/ignis';`, 'file.ts'],
     ['an import = require', `import ignis = require('@venizia/ignis');`, 'file.cts'],
-  ])('ModelUtility.toEntityId through %s is not listed as removed', (_title, first, fileName) => {
-    const source = lines(first, `export const a = ignis.ModelUtility.toEntityId({ id });`);
+  ])('EntityId.from through %s is not listed as removed', (_title, first, fileName) => {
+    const source = lines(first, `export const a = ignis.EntityId.from({ id });`);
     const result = PublicNames.rewrite({ typescript: ts, fileName, source });
 
     expect(result.output).toBe(source);
@@ -1238,8 +1238,8 @@ describe('devz codemod public-names: members, further shapes', () => {
     ).toEqual([]);
   });
 
-  test('a ModelUtility import that nothing uses is left alone', () => {
-    const source = `import { ModelUtility } from '@venizia/ignis-kernel';`;
+  test('a EntityId import that nothing uses is left alone', () => {
+    const source = `import { EntityId } from '@venizia/ignis-kernel';`;
     const result = rewrite(source);
 
     expect([result.output, result.manual]).toEqual([source, []]);

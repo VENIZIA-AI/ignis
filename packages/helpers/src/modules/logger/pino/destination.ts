@@ -3,7 +3,7 @@ import { Parser } from '@/modules/parser';
 import { ModuleUtility } from '@/utilities/module.utility';
 import path from 'node:path';
 import pino from 'pino';
-import { LoggerFormats, LoggerConfigUtility } from '../common';
+import { LoggerFormats, LoggerConfig } from '../common';
 
 import { PinoFrequencies, type TFrequency } from './common';
 
@@ -149,7 +149,7 @@ export class PinoDestination {
 
         // Only a decision is forwarded. Left alone, pino-pretty's own `isColorSupported` still
         // suppresses color when stdout is not a terminal - a check winston has no equivalent of.
-        const colorize = LoggerConfigUtility.resolveColorize();
+        const colorize = LoggerConfig.resolveColorize();
 
         return pino.transport({
           target: 'pino-pretty',

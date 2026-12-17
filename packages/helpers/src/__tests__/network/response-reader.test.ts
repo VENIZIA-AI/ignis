@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
@@ -40,7 +40,7 @@ describe('HttpResponseReader.readText', () => {
   });
 
   test('a body over the cap fails, as BodyLimit does', async () => {
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: HttpResponseReader.readText({ response: new Response('x'.repeat(50)), maxBytes: 10 }),
     });
 
@@ -61,10 +61,10 @@ describe('an empty body with a schema is still a FetchSchemaError, capped or not
     const fetcher = new NativeFetcher({ name: 'n' });
 
     try {
-      const uncapped = await RejectionUtility.rejectionOf({
+      const uncapped = await Rejection.of({
         task: fetcher.get({ url, schema: z.object({}) }),
       });
-      const capped = await RejectionUtility.rejectionOf({
+      const capped = await Rejection.of({
         task: fetcher.get({ url, schema: z.object({}), maxBytes: 1000 }),
       });
 
@@ -117,8 +117,8 @@ describe('one refusal for a body over the cap', () => {
       },
     });
     const streamed = new Response(BodyLimit.capStream({ source, maxBytes: 10 }));
-    const streamError = await RejectionUtility.rejectionOf({ task: streamed.text() });
-    const readError = await RejectionUtility.rejectionOf({
+    const streamError = await Rejection.of({ task: streamed.text() });
+    const readError = await Rejection.of({
       task: BodyLimit.readBytes({ response: new Response('x'.repeat(50)), maxBytes: 10 }),
     });
 

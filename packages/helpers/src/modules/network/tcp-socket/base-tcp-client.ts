@@ -1,5 +1,5 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
-import { RedactUtility } from '@/common/redact';
+import { Value } from '@venizia/ignis-inversion';
+import { Redact } from '@/common/redact';
 import { BaseHelper } from '@/modules/base';
 import { type TValueOrPromise } from '@/common';
 import {
@@ -102,7 +102,7 @@ export class BaseNetworkTcpClient<
 
   /** Redacts before logging - a TLS client's options ARE its private key (`key`/`cert`/`passphrase`). */
   protected getLoggableOptions(): unknown {
-    return RedactUtility.redactSecrets({ value: this.options });
+    return Redact.secrets({ value: this.options });
   }
 
   handleConnected() {
@@ -187,7 +187,7 @@ export class BaseNetworkTcpClient<
       return;
     }
 
-    if (ObjectUtility.isEmpty({ value: this.options })) {
+    if (Value.isEmpty({ value: this.options })) {
       this.logger
         .for(this.connect.name)
         .info('[%s] Cannot init TCP Client with null options', this.identifier);

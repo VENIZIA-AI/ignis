@@ -1,7 +1,7 @@
 import type { OpenAPIHono } from '@hono/zod-openapi';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
   BaseAppErrorMiddleware,
@@ -123,7 +123,7 @@ describe('SQLite - a column that takes a string natively', () => {
   });
 
   test('refuses a bad value with a 400 that names the column', async () => {
-    await RejectionUtility.expectRejection({ task: find({ at: 'someday' }), message: /'at'/ });
+    await Rejection.expect({ task: find({ at: 'someday' }), message: /'at'/ });
   });
 });
 

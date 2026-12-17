@@ -342,16 +342,16 @@ export declare class AuditFields extends ConstClass {
 
 Source: `packages/kernel/src/models/common/constants.ts`
 
-## `DataRangeUtility`
+## `DataRange`
 
 *class*
 
 The `Content-Range` of a page: building the range from a result, and writing it as a header value.
 
 ```ts
-export declare class DataRangeUtility {
+export declare class DataRange {
     /** Content-Range envelope with an inclusive `end` - an empty page collapses `end` onto `start`. */
-    static buildDataRange(opts: {
+    static build(opts: {
         skip?: number;
         offset?: number;
         dataLength: number;

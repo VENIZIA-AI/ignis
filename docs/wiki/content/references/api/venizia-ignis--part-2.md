@@ -226,14 +226,14 @@ export declare class ExecutionRunner extends BaseHelper implements IExecutionRun
 
 Source: `packages/core-server/src/execution/runner.ts`
 
-## `GrpcHeaderUtility`
+## `GrpcHeader`
 
 *class*
 
 The headers of a native gRPC call: from the node request to Hono, and from Hono into the answer.
 
 ```ts
-export declare class GrpcHeaderUtility {
+export declare class GrpcHeader {
     /** The headers of a node request, without the `:` pseudo headers of HTTP/2. */
     static fromNode(opts: {
         headers: IncomingHttpHeaders;
@@ -253,7 +253,7 @@ export declare class GrpcHeaderUtility {
 }
 ```
 
-Source: `packages/core-server/src/controllers/grpc/native/header.utility.ts`
+Source: `packages/core-server/src/controllers/grpc/native/header.ts`
 
 ## `GrpcListenerHelper`
 
@@ -447,14 +447,14 @@ interface IAdapterOptions<RouteEnv extends Env, RouteSchema extends Schema, Base
 
 Source: `packages/core-server/src/controllers/grpc/adapter.ts`
 
-## `GrpcStatusUtility`
+## `GrpcStatus`
 
 *class*
 
 The gRPC codes of the HTTP statuses a native call can be refused with.
 
 ```ts
-export declare class GrpcStatusUtility {
+export declare class GrpcStatus {
     /**
      * The gRPC code of an HTTP answer a call got before it reached ConnectRPC: the table of the gRPC specification, which
      * a client of the HTTP port applies too.
@@ -465,7 +465,7 @@ export declare class GrpcStatusUtility {
 }
 ```
 
-Source: `packages/core-server/src/controllers/grpc/native/status.utility.ts`
+Source: `packages/core-server/src/controllers/grpc/native/status.ts`
 
 ## `GrpcTimeoutGuard`
 

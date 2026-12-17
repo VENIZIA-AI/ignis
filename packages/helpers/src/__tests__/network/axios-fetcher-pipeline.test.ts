@@ -1,7 +1,7 @@
 /** The shared pipeline with axios as the client: the same status check, schema, defaults, hooks and retries. */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
 import {
   AxiosFetcher,
@@ -72,7 +72,7 @@ describe('AxiosFetcher - the pipeline', () => {
 
   test('any other status throws a UrlFetchError<AxiosResponse>; acceptStatus is the opt-out', async () => {
     const fetcher = new AxiosFetcher({ name: 'a' });
-    const error = await RejectionUtility.rejectionOf({ task: fetcher.get({ url: `${base}/404` }) });
+    const error = await Rejection.of({ task: fetcher.get({ url: `${base}/404` }) });
 
     expect(UrlFetchError.is(error)).toBe(true);
     expect((error as UrlFetchError<unknown>).status).toBe(404);
@@ -94,7 +94,7 @@ describe('AxiosFetcher - the pipeline', () => {
     expect(parsed.data.name).toBe('Ada');
     expect(parsed.response.status).toBe(200);
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/wrong`, schema: User }),
     });
 
@@ -116,7 +116,7 @@ describe('AxiosFetcher - the pipeline', () => {
       defaults: { headers: { 'x-app': 'one', 'x-gone': 'here' }, timeout: 50 },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/slow` }),
     });
     expect((error as DOMException).name).toBe('TimeoutError');
@@ -164,7 +164,7 @@ describe('AxiosFetcher - the pipeline', () => {
     ]);
     expect(hits[hits.length - 1].headers.get('x-attempt')).toBe('3');
 
-    await RejectionUtility.rejectionOf({ task: fetcher.get({ url: `${base}/404` }) });
+    await Rejection.of({ task: fetcher.get({ url: `${base}/404` }) });
     expect(
       events.filter((event) => {
         return event === 'error';
@@ -174,7 +174,7 @@ describe('AxiosFetcher - the pipeline', () => {
 
   test('maxRedirects: 0 hands back the 3xx as a UrlFetchError, a positive one walks by hand', async () => {
     const fetcher = new AxiosFetcher({ name: 'a' });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/redirect`, maxRedirects: 0 }),
     });
 
@@ -187,7 +187,7 @@ describe('AxiosFetcher - the pipeline', () => {
 
   test('a guarded call without the engine says what to pass', async () => {
     const fetcher = new AxiosFetcher({ name: 'a' });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/user`, guard: {} }),
     });
 
@@ -205,7 +205,7 @@ describe('AxiosFetcher - the pipeline', () => {
       },
     };
     const fetcher = new AxiosFetcher({ name: 'a', guardEngine: engine });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/user`, guard: {}, httpAgent: {} }),
     });
 
@@ -224,7 +224,7 @@ describe('AxiosNetworkRequest', () => {
     await fetcher.get({ url: request.getRequestUrl({ paths: ['user'] }) });
     expect(hits[hits.length - 1].headers.get('content-type')).toContain('application/json');
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: request.getRequestUrl({ paths: ['404'] }) }),
     });
     expect(UrlFetchError.is(error)).toBe(true);
@@ -283,7 +283,7 @@ describe('AxiosNetworkRequest and AxiosFetcher - data is not an option anywhere'
 
   test('a timeout rejects with a TimeoutError, not an AxiosError', async () => {
     const fetcher = new AxiosFetcher({ name: 'timeout', defaultConfigs: {} });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({ url: `${base}/slow`, timeout: 50 }),
     });
 

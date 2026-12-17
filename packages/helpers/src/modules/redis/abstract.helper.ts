@@ -1,5 +1,5 @@
 import { Parser } from '@/modules/parser';
-import { ObjectUtility } from '@venizia/ignis-inversion';
+import { Value } from '@venizia/ignis-inversion';
 import { Execution } from '@/modules/execution';
 import { getError } from '@/modules/error';
 import { LoggerFactory } from '@/modules/logger';
@@ -643,7 +643,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     const { topics, payload, useCompress = false } = opts;
 
     const validTopics = topics?.filter((topic) => {
-      return !ObjectUtility.isEmpty({ value: topic });
+      return !Value.isEmpty({ value: topic });
     });
 
     if (!validTopics?.length) {
@@ -676,7 +676,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     const logger = this.logger.for(this.subscribe.name);
     const { topic } = opts;
 
-    if (!topic || ObjectUtility.isEmpty({ value: topic })) {
+    if (!topic || Value.isEmpty({ value: topic })) {
       logger.error('No topic to subscribe!');
 
       return;
@@ -701,7 +701,7 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
     const logger = this.logger.for(this.unsubscribe.name);
     const { topic } = opts;
 
-    if (!topic || ObjectUtility.isEmpty({ value: topic })) {
+    if (!topic || Value.isEmpty({ value: topic })) {
       logger.error('No topic to unsubscribe!');
 
       return;

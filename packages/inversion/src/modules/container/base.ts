@@ -1,5 +1,5 @@
 import { type TBindingKey, type TClass, type TInjectTarget, type TNullable } from '@/common/types';
-import { ResolverUtility } from '@/common/utilities';
+import { Resolver } from '@/common/resolver';
 import { Binding } from '../binding/binding';
 import { getError } from '../error';
 import { metadataRegistry } from '../registry/registry';
@@ -83,7 +83,7 @@ export abstract class BaseContainer extends AbstractContainer {
       });
     }
 
-    const target = ResolverUtility.resolveInjectTarget({ target: declared });
+    const target = Resolver.resolveInjectTarget({ target: declared });
 
     if (target === undefined) {
       throw getError({

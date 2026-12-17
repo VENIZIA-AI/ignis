@@ -54,7 +54,7 @@ export interface INamespaceMapping {
   /**
    * The old function already takes ONE options object and the method takes the same one, so a call
    * keeps its arguments and only the callee changes: `isEmpty({ value })` becomes
-   * `ObjectUtility.isEmpty({ value })`. `params` is empty and `restKey` unset for such an entry.
+   * `Value.isEmpty({ value })`. `params` is empty and `restKey` unset for such an entry.
    */
   keepsOptions?: boolean;
   /** What a report tells a person to write instead of `Class.method`. Printed only: it changes no match and no rewrite. */

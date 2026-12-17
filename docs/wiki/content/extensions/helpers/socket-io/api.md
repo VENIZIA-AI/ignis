@@ -67,7 +67,7 @@ SocketIOServerHelper (extends BaseHelper)
   |     |-- registerRoomHandlers({ socket, clientId })  # 'join' / 'leave'
   |     |-- interval = setInterval(ping, pingInterval)
   |     |-- send 'authenticated' to socket.id
-  |     +-- HookUtility.invoke(clientConnectedFn)
+  |     +-- QueueHook.invoke(clientConnectedFn)
   |
   |-- send({ destination?, payload, doLog?, callback? })
   |     +-- emitter.compress(true).to(destination)?.emit(topic, data)

@@ -13,15 +13,15 @@ import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
   StaticAssetFeatures,
-  StaticAssetRouteUtility,
+  StaticAssetRoute,
 } from './context';
 import { StaticAssetDefinition } from './definition';
-import { StaticAssetLabelsUtility, UploadLabelsSchema } from './labels';
+import { StaticAssetLabels, UploadLabelsSchema } from './labels';
 import { MetaLinkOutcomeSchema } from './upload';
 
 class StaticAssetDirectUploadGuard {
   static require(opts: { env: IStaticAssetRouteEnv }) {
-    return StaticAssetRouteUtility.requireFeature({
+    return StaticAssetRoute.requireFeature({
       value: opts.env.directUpload,
       feature: StaticAssetFeatures.DIRECT_UPLOAD,
     });
@@ -146,7 +146,7 @@ const uploadCommit: IStaticAssetRoute = {
       handler: async (ctx) => {
         const owner = await StaticAssetDirectUploadGuard.guard({ ctx, direct });
         const { commitToken, ...fields } = ctx.req.valid<{ commitToken: string }>('json');
-        const labels = StaticAssetLabelsUtility.parse({ fields });
+        const labels = StaticAssetLabels.parse({ fields });
         const result = await direct.commitService.commit({
           token: commitToken,
           owner,
@@ -165,7 +165,7 @@ const uploadValidate: IStaticAssetRoute = {
   feature: StaticAssetFeatures.VALIDATION,
   build: (env) => {
     const direct = StaticAssetDirectUploadGuard.require({ env });
-    const validation = StaticAssetRouteUtility.requireFeature({
+    const validation = StaticAssetRoute.requireFeature({
       value: direct.validation,
       feature: StaticAssetFeatures.VALIDATION,
     });

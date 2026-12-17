@@ -23,12 +23,12 @@ export interface ISearchLooseResponse<RouteEnv extends Env = Env, Inject extends
 }
 
 /** Runs the `response` transform of a search controller. */
-export class SearchResponseUtility {
+export class SearchResponse {
   /**
    * The trust boundary of `response`: the typed option erases the document type here. It holds a Zod schema to parse
    * with and a function to call, which `apply` checks again on what the function returns.
    */
-  static isResponse<RouteEnv extends Env = Env, Inject extends TInjectMap = {}>(
+  static is<RouteEnv extends Env = Env, Inject extends TInjectMap = {}>(
     value: unknown,
   ): value is ISearchLooseResponse<RouteEnv, Inject> {
     if (typeof value !== 'object' || value === null) {

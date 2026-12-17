@@ -1,3 +1,3 @@
-export * from './rejection.utility';
+export * from './rejection';
 export * from './repo-tmp';
-export * from './spawn.utility';
+export * from './spawn';

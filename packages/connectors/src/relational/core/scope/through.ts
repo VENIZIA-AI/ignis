@@ -1,4 +1,4 @@
-import { HTTP, ResolverUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Resolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { MetadataRegistry, RelationTypes } from '@venizia/ignis-kernel';
 import type { IModelRegistryEntry } from '@venizia/ignis-kernel';
@@ -84,7 +84,7 @@ export class ScopeThroughLink {
 
   /** The relations a registry entry resolves to, by name. The registry holds them as `unknown[]`: the kernel knows no ORM. */
   static relationsOf(opts: { entry: IModelRegistryEntry }): Record<string, TRelationConfig> {
-    const configs = ResolverUtility.resolveValue({ value: opts.entry.relationsResolver ?? [] });
+    const configs = Resolver.resolveValue({ value: opts.entry.relationsResolver ?? [] });
 
     return Object.fromEntries(
       configs.filter(ScopeThroughLink.isRelation).map((config) => {

@@ -1,4 +1,4 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import type { IUniqueKey } from '@/relational/core/models';
 import type { IRelationalQueryExecutor } from '@/relational/core/query/common';
 import type { TTableObject } from '@/relational/core/models';
@@ -164,7 +164,7 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
   }) => {
     const before = await opts.ctx.rawRows();
 
-    const error = await RejectionUtility.rejectionOf({ task: opts.task() });
+    const error = await Rejection.of({ task: opts.task() });
 
     expect(statusOf(error)).toBe(400);
 
@@ -331,7 +331,7 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
           return ctx.open.restoreBy({ where: {} });
         },
       ]) {
-        const error = await RejectionUtility.rejectionOf({ task: task() });
+        const error = await Rejection.of({ task: task() });
 
         expect(messageOf(error)).toContain('Empty where condition');
       }
@@ -445,7 +445,7 @@ export const defineSoftDeleteDataCases = <TTransaction extends ITransaction>(
     }) => {
       const before = await opts.ctx.rawRows();
 
-      const error = await RejectionUtility.rejectionOf({ task: opts.task() });
+      const error = await Rejection.of({ task: opts.task() });
 
       expect(codeOf(error)).toBe(RepositoryErrorCodes.SCOPE_WRITE_DENIED);
       expect(statusOf(error)).toBe(403);

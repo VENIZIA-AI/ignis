@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { Spawn } from '@venizia/dev-configs/testing';
 
 /** Bun.build() can't run in-process here (plugin registration dies on unrelated node_modules reads once other suites are loaded); the probe runs in a child process, matching how a real binary compiles. */
 interface IProbeResult {
@@ -21,7 +21,7 @@ interface IProbeResult {
 const runProbe = (opts: { fixture: string; args: string[] }): IProbeResult => {
   const script = `src/__tests__/kafka/fixtures/${opts.fixture}.ts`;
 
-  const executed = SpawnUtility.spawnSyncBounded({
+  const executed = Spawn.syncBounded({
     cmd: ['bun', script, ...opts.args],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',

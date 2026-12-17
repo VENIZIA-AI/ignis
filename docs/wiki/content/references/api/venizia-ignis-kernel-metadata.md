@@ -678,14 +678,14 @@ export declare const injectable: <ApplicationType = unknown>(opts: IArtifactMeta
 
 Source: `packages/kernel/src/decorators/injectable.ts`
 
-## `InjectableUtility`
+## `InjectableConfig`
 
 *class*
 
 Helpers of the stereotype decorators; the decorators themselves stay functions.
 
 ```ts
-export declare class InjectableUtility {
+export declare class InjectableConfig {
     /** The registration defaults a stereotype forwards to `@injectable`, copied field by field so an absent option stays absent. */
     static pickRegistrationOptions<ApplicationType = unknown>(opts: {
         metadata: IArtifactRegistrationOptions<ApplicationType>;

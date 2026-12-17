@@ -6,7 +6,7 @@ import { LibSqlDriver } from '@/relational/sqlite/drivers/libsql';
 import type { PGlite } from '@electric-sql/pglite';
 import type { Client } from '@libsql/client';
 import { createClient } from '@libsql/client';
-import { LogFormatUtility } from '@venizia/ignis-helpers';
+import { LogFormat } from '@venizia/ignis-helpers';
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import util from 'node:util';
 import {
@@ -234,7 +234,7 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
     test('positive control: the same renderers DO show the sentinels when the datasource itself is logged', () => {
       const rendered = [
         util.inspect(dataSource(), { depth: 4 }),
-        LogFormatUtility.formatMessage({
+        LogFormat.message({
           message: 'x %s',
           args: [{ options: { leaked: dataSource() } }],
         }),
@@ -288,11 +288,11 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
       await withTransaction({
         run: ({ transaction }) => {
           const rendered = [
-            LogFormatUtility.formatMessage({
+            LogFormat.message({
               message: 'Executing with opts: %j',
               args: [buildLoggedPayload({ transaction })],
             }),
-            LogFormatUtility.formatMessage({ message: '%j', args: [{ transaction }] }),
+            LogFormat.message({ message: '%j', args: [{ transaction }] }),
           ].join('\n');
 
           expect(findSentinels({ rendered })).toEqual([]);
@@ -305,11 +305,11 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
       await withTransaction({
         run: ({ transaction }) => {
           const rendered = [
-            LogFormatUtility.formatMessage({
+            LogFormat.message({
               message: 'Executing with opts: %s',
               args: [buildLoggedPayload({ transaction })],
             }),
-            LogFormatUtility.formatMessage({ message: '%s', args: [{ transaction }] }),
+            LogFormat.message({ message: '%s', args: [{ transaction }] }),
           ].join('\n');
 
           expect(findSentinels({ rendered })).toEqual([]);
@@ -325,7 +325,7 @@ for (const { engine, begin, dataSource, allowedKeys } of ENGINES) {
           const rendered = [
             stringifyCycleSafe({ value: copy }),
             util.inspect(copy, { depth: null }),
-            LogFormatUtility.formatMessage({ message: '%j %s', args: [copy, copy] }),
+            LogFormat.message({ message: '%j %s', args: [copy, copy] }),
           ].join('\n');
 
           expect(

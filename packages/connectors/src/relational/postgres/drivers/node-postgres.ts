@@ -1,6 +1,6 @@
 import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import { getError } from '@venizia/ignis-helpers/core';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import { RelationalDialects } from '@/relational/core/drivers';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import type { Pool } from 'pg';
@@ -20,7 +20,7 @@ export class NodePostgresDriver<
 
     // A bare `pg.Client` also exposes connect(), so only the pool accounting tells the two apart -
     // and a Client cannot hand out a dedicated connection per transaction.
-    const isPool = DuckTypingUtility.hasMembers({
+    const isPool = DuckTyping.hasMembers({
       value: client,
       members: { connect: 'function', totalCount: 'number' },
     });

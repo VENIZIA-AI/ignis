@@ -10,7 +10,7 @@ generated:
 
 > Generated from source - do not edit; run `make okf-gen`. Layout: [monorepo layout](/overview/monorepo-layout.md).
 
-**1307 source files across 9 packages.**
+**1306 source files across 9 packages.**
 
 ## boot  (29 source files)
 
@@ -84,24 +84,24 @@ generated:
 | `utilities/` | 8 |
 | `registries/` | 3 |
 
-## inversion  (36 source files)
+## inversion  (37 source files)
 
 | Subsystem | Files |
 |---|---|
 | `modules/` | 30 |
-| `common/` | 5 |
+| `common/` | 6 |
 
-## kernel  (224 source files)
+## kernel  (222 source files)
 
 | Subsystem | Files |
 |---|---|
 | `auth/` | 56 |
-| `controllers/` | 28 |
+| `controllers/` | 27 |
 | `helpers/` | 22 |
-| `decorators/` | 17 |
 | `middlewares/` | 17 |
 | `repositories/` | 17 |
 | `applications/` | 16 |
+| `decorators/` | 16 |
 | `common/` | 8 |
 | `models/` | 8 |
 | `datasources/` | 6 |

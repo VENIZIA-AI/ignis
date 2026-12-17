@@ -1,4 +1,4 @@
 export * from './constants';
 export * from './schemas';
 export * from './types';
-export * from './utilities';
+export * from './entity-id';

@@ -6,7 +6,7 @@ import { Hono } from 'hono';
 import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { Logger } from '@venizia/ignis-helpers/winston';
-import { DataRangeUtility } from '@venizia/ignis-kernel/repository';
+import { DataRange } from '@venizia/ignis-kernel/repository';
 import { HttpDataSource, HttpRepository } from '@venizia/ignis-connectors/http';
 import type { TRouteContext } from '@/controllers';
 import { BaseRestController } from '@/controllers';
@@ -43,7 +43,7 @@ class ExtrasController extends BaseRestController {
           context,
           format: 'array',
           payload: { count: data.length, data },
-          range: DataRangeUtility.buildDataRange({
+          range: DataRange.build({
             skip: 0,
             dataLength: data.length,
             total: ROWS.length,

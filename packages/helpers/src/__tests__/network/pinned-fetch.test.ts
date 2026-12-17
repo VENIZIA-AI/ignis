@@ -4,7 +4,7 @@
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 
 const lookupMock = mock(async (_hostname: string, _options?: unknown): Promise<unknown[]> => {
   return [];
@@ -796,7 +796,7 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
     const calls = stubFetch([503, 200]);
 
     const fetcher = new NativeFetcher({ name: 'rebind', guardEngine: UrlGuard });
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: fetcher.get({
         url: 'https://hook.example.test/in',
         guard: policy,
@@ -818,7 +818,7 @@ describe('the guard inside the pipeline: retries, defaults and hooks', () => {
       defaults: { guard: policy },
     });
 
-    const refused = await RejectionUtility.rejectionOf({
+    const refused = await Rejection.of({
       task: fetcher.get({ url: 'https://hook.example.test/in', guard: undefined }),
     });
     expect(UrlPolicy.isRefusedError({ error: refused })).toBe(true);

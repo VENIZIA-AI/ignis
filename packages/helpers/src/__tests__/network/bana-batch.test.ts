@@ -1,7 +1,7 @@
 /** The fixes of the BANA migration batch: body cap code, refused axios fields at run time, filenames, header layers, FormData. */
 
 import { afterAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
 import { BodyLimit } from '@/modules/network/http-request/fetcher/common/body-limit';
 import { HttpBodies, HttpHeaders } from '@/modules/network/http-request/fetcher/common/utilities';
@@ -66,10 +66,10 @@ describe('a body over the cap has a code of its own', () => {
     const axios = new AxiosFetcher({ name: 'a', defaultConfigs: {} });
     const native = new NativeFetcher({ name: 'n' });
 
-    const fromAxios = await RejectionUtility.rejectionOf({
+    const fromAxios = await Rejection.of({
       task: axios.get({ url: `${origin}/big`, maxBytes: 100 }),
     });
-    const fromNative = await RejectionUtility.rejectionOf({
+    const fromNative = await Rejection.of({
       task: native.get({ url: `${origin}/big`, maxBytes: 100 }),
     });
 
@@ -99,11 +99,11 @@ describe('an axios field the pipeline drops is refused at run time too', () => {
               },
       };
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: fetcher.post({ url: `${origin}/echo`, ...extra }),
         message: `'${field}' is not an option of a call`,
       });
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: fetcher.post({ url: `${origin}/echo`, ...extra }),
         message: instead.includes("'") ? (instead.split("'")[1] ?? instead) : instead,
       });
@@ -120,11 +120,11 @@ describe('a native call with data is refused, as an axios one is', () => {
       networkOptions: { baseUrl: origin },
     }).getNetworkService();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: fetcher.post({ url: `${origin}/echo`, ...extra }),
       message: "'data' is not an option of a call | pass the body as 'body'",
     });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: request.post({ url: '/echo', ...extra }),
       message: "'data' is not an option of a call | pass the body as 'body'",
     });

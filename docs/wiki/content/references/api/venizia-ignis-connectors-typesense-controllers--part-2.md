@@ -471,34 +471,79 @@ export declare class SearchControllerFactory extends BaseHelper {
 
 Source: `packages/connectors/src/search/core/controllers/factory.ts`
 
-## `SearchControllerOptionsUtility`
+## `SearchEngineParams`
 
 *class*
 
-Reads every option of `SearchControllerFactory.build` in one place, applies its defaults and makes every cross-check. Throws `[scope] what | why`, so a bad definition never boots.
+What a search request's `engineParams` may carry. `engineParams` hands the engine its own wire parameters, and some of
+them choose the rows (`filter_by`), the fields (`include_fields`, `query_by`, `facet_by`, `highlight_fields`) or both
+(a preset). Over the wire it is refused on every search controller, scoped or not, unless the controller names the
+parameters a caller may send (`query.allow.tuning`). A parameter that selects rows or fields, or reorders them, can
+never be named. Server code passes `engineParams` on the repository call as before.
 
 ```ts
-export declare class SearchControllerOptionsUtility {
-    private static fail;
-    /** What the model says about its fields: names and types, the hidden ones, and `defaultQueryBy`. */
-    static readCatalog(opts: {
+export declare class SearchEngineParams {
+    /** Two spellings of one parameter (`numTypos`, `num_typos`, `NumTypos`) are one name. */
+    static isSameName(opts: {
+        left: string;
+        right: string;
+    }): boolean;
+    /** A parameter that selects rows, fields or order, in either spelling: no allowlist and no server tuning can hold it. */
+    static isNeverAllowed(opts: {
+        name: string;
+    }): boolean;
+    /**
+     * Parameters no allowlist can hold, in the form `normalize` gives: they choose rows, fields or order, in either engine.
+     * `preset` and `override_tags` / `pinned_hits` / `hidden_hits` change which rows come back, and `vector_query` /
+     * `vector` / `hybrid` search by similarity, which reveals a field's content as surely as a filter does.
+     */
+    static readonly NEVER_ALLOWED: ReadonlySet<string>;
+    /** The allowlist of a controller, validated: strings only, none that selects rows or fields. Throws at definition time, so a bad list never boots. */
+    static resolveAllowlist(opts: {
         scope: string;
-        entityClass: TClass<AbstractEntity>;
-    }): ISearchFieldCatalog;
-    /** The `request.headers` schema of a route that is on, when it names one: it must be a Zod object schema. */
-    private static readHeaders;
-    /** `inject` names classes only: a key, an instance or an optional dependency is not declared here. */
-    private static assertInject;
-    /** `authenticate` is required: a route is open only by an explicit `{ skip: true }`. */
-    private static resolveAuthenticate;
-    /** One `query.fixed` or `query.default`: a function is kept for the request, a value is checked now. */
-    private static resolveSource;
-    static resolve<RouteEnv extends Env = Env, TExtra extends object = {}, Inject extends TInjectMap = {}>(opts: {
-        scope: string;
-        options: ISearchOptionsInput;
-        entityClass: TClass<AbstractEntity>;
-    }): ISearchResolvedOptions<RouteEnv, TExtra, Inject>;
+        allow?: unknown;
+    }): ReadonlySet<string>;
+    /** Refuses (400) an `engineParams` that carries a name the controller does not allow. With no allowlist, any `engineParams` is refused. */
+    static assertAllowed(opts: {
+        engineParams?: unknown;
+        allowed: ReadonlySet<string>;
+    }): void;
+    /** The check for a single-collection search body. `raw` mode has no `engineParams`: it is the controller's own choice to serve it. */
+    static assertSearchInput(opts: {
+        input: TSearchInput;
+        allowed: ReadonlySet<string>;
+    }): void;
+    /** The check for every entry of a multi-search body. */
+    static assertMultiSearchInput(opts: {
+        input: TMultiSearchInput;
+        allowed: ReadonlySet<string>;
+    }): void;
 }
 ```
 
-Source: `packages/connectors/src/search/core/controllers/options.ts`
+Source: `packages/connectors/src/search/core/controllers/engine-params.ts`
+
+## `SearchModeAllowlist`
+
+*class*
+
+The modes `POST /search` accepts besides `raw`, from `modes.allow`.
+
+```ts
+export declare class SearchModeAllowlist {
+    /** Left out, every friendly mode is served. */
+    static readonly DEFAULTS: ReadonlyArray<TSearchFriendlyMode>;
+    /** `allow` as the body schema takes it; an empty list, a duplicate or a name that is not a friendly mode throws. */
+    static resolve(opts: {
+        scope: string;
+        allow: unknown;
+    }): ReadonlyArray<TSearchFriendlyMode>;
+    /** Refuses (400) a body whose mode is not allowed: the check the body schema makes, repeated for a caller that skips the validator. `raw` is `SearchRawAccess`'s. */
+    static assertInput(opts: {
+        input: TSearchInput;
+        allowed: ReadonlyArray<TSearchFriendlyMode>;
+    }): void;
+}
+```
+
+Source: `packages/connectors/src/search/core/controllers/modes.ts`

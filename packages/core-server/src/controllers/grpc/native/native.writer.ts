@@ -2,8 +2,8 @@ import { GRPC, HTTP } from '@venizia/ignis-helpers/common';
 import { Parser } from '@venizia/ignis-helpers/core';
 import type { Http2ServerResponse } from 'node:http2';
 import type { IGrpcNativeAnswer } from './common/types';
-import { GrpcHeaderUtility } from './header.utility';
-import { GrpcStatusUtility } from './status.utility';
+import { GrpcHeader } from './header';
+import { GrpcStatus } from './status';
 
 /** The longest `grpc-message` of a refusal, in characters: a larger header loses the whole answer. */
 const MAX_MESSAGE_CHARACTERS = 1_024;
@@ -21,7 +21,7 @@ export class GrpcNativeWriter {
     );
     const universalResponse = await handler(universalRequest);
     const header = universalResponse.header ?? new Headers();
-    GrpcHeaderUtility.merge({ from: headers, into: header });
+    GrpcHeader.merge({ from: headers, into: header });
 
     await node.universalResponseToNodeResponse({ ...universalResponse, header }, call.response);
   }
@@ -46,10 +46,10 @@ export class GrpcNativeWriter {
 
     stream.respond(
       {
-        ...GrpcHeaderUtility.toRefusal({ headers }),
+        ...GrpcHeader.toRefusal({ headers }),
         ':status': HTTP.ResultCodes.RS_2.Ok,
         [HTTP.Headers.CONTENT_TYPE]: 'application/grpc',
-        [GRPC.Headers.GRPC_STATUS]: String(GrpcStatusUtility.fromHttp({ status })),
+        [GRPC.Headers.GRPC_STATUS]: String(GrpcStatus.fromHttp({ status })),
         [GRPC.Headers.GRPC_MESSAGE]: GrpcNativeWriter.encodeMessage({ message }),
       },
       { endStream: true },

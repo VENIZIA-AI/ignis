@@ -9,35 +9,6 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 3 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
-## `IRedisSentinelHelperProps`
-
-*interface*
-
-Connection settings for Redis behind Sentinel. Top-level `username` and `password` are the data nodes' (master and replica) credentials; everything Sentinel-specific is in `sentinel`. Precedence (low -> high): the helper defaults, `redisOptions`, then the first-class fields; an auth field left unset falls back to `redisOptions`.
-
-```ts
-export interface IRedisSentinelHelperProps extends IRedisCredentials {
-    name: string;
-    /** The monitored group, which side to read, the Sentinel processes' own credentials and their addresses. `username` and `password` here are the Sentinel processes' (ioredis `sentinelUsername`, `sentinelPassword`), never the data nodes'. */
-    sentinel: IRedisCredentials & {
-        /** The group name in sentinel.conf (`sentinel monitor <masterName> ...`). Maps to ioredis `name`. */
-        masterName: string;
-        /** Connect to the master or to a replica. @default RedisSentinelRoles.MASTER */
-        role?: TRedisSentinelRole;
-        nodes: IRedisNode[];
-    };
-    /** @default 0 */
-    database?: number;
-    /** @default true */
-    autoConnect?: boolean;
-    /** Reconnect attempts: `0` never reconnects, `-1` never gives up; any other value is refused. @default RedisDefaults.MAX_RETRY (5) */
-    maxRetry?: number;
-    redisOptions?: Partial<RedisOptions>;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/types.ts`
-
 ## `IRedisSet`
 
 *interface*
@@ -918,18 +889,18 @@ export declare const LEADING_OR_TRAILING_HYPHENS_PATTERN: RegExp;
 
 Source: `packages/helpers/src/modules/slug/common/constants.ts`
 
-## `LogFormatUtility`
+## `LogFormat`
 
 *class*
 
 Renders a log message and its arguments to one string, redacting secret keys and inspecting objects to a bounded depth (`APP_ENV_LOGGER_INSPECT_DEPTH`, default 5).
 
 ```ts
-export declare class LogFormatUtility {
+export declare class LogFormat {
     private static resolveDepth;
     private static buildInspectOptions;
     /** Formats like `util.format`, but `%s` inspects to configured depth instead of Node's hard-coded `depth: 0` (no inspect option overrides that), and `%j` is projected into a JSON-safe shape first. Per-placeholder only - handing `%j` the widened STRING would emit a JSON-quoted inspect dump instead of an object. */
-    static formatMessage(opts: {
+    static message(opts: {
         message: string;
         args: Array<unknown>;
         inspectOptions?: util.InspectOptions;
@@ -939,14 +910,14 @@ export declare class LogFormatUtility {
 
 Source: `packages/helpers/src/modules/logger/formatting/deep-splat.ts`
 
-## `LoggerConfigUtility`
+## `LoggerConfig`
 
 *class*
 
 Resolves logger settings (level, color) from configured values and the environment.
 
 ```ts
-export declare class LoggerConfigUtility {
+export declare class LoggerConfig {
     /** The logger's own level, below which a line never reaches ANY transport. Defaults to `debug` - level gating belongs to the wrapper and each transport, and a stricter default here would silently drop lines the wrapper already let through. */
     static resolveLevel(opts: {
         configured?: string;
@@ -1355,6 +1326,31 @@ Kept out of the `./common` barrel because `hono/jsx` types reach DOM-dependent J
 type PropsWithChildren<P = unknown> = P & { children?: Child | undefined; }
 ```
 
+## `QueueHook`
+
+*class*
+
+Runs user-supplied hooks so a throw or rejection is logged and never breaks the caller.
+
+```ts
+export declare class QueueHook {
+    /** Fire-and-forget a hook from inside an event listener. Takes a thunk because `Execution.fireAndForget` takes a VALUE - a synchronous throw would escape the guard and, inside an emitter callback, take the process down. Rejections still route to the logger. */
+    static invoke(opts: {
+        logger: ILogger;
+        scope: string;
+        execution: () => TValueOrPromise<unknown>;
+    }): void;
+    /** Await a user-supplied hook, absorbing sync throws and rejections without breaking the caller's state machine. */
+    static execute(opts: {
+        logger: ILogger;
+        scope: string;
+        execution: () => TValueOrPromise<unknown>;
+    }): Promise<void>;
+}
+```
+
+Source: `packages/helpers/src/modules/queue/common/hook.ts`
+
 ## `QueueStatuses`
 
 *class*
@@ -1457,3 +1453,18 @@ export declare class RedisHelperFactory {
 ```
 
 Source: `packages/helpers/src/modules/redis/factory/factory.ts`
+
+## `RedisSentinelDefaults`
+
+*class*
+
+Defaults of the Sentinel helper.
+
+```ts
+export declare class RedisSentinelDefaults {
+    /** The port of a Sentinel process when none is given. */
+    static readonly PORT = 26379;
+}
+```
+
+Source: `packages/helpers/src/modules/redis/sentinel/constants.ts`

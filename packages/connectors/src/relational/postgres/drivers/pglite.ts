@@ -2,7 +2,7 @@ import type { TAnyDataSourceSchema } from '@venizia/ignis-kernel';
 import type { PGlite } from '@electric-sql/pglite';
 import type { ILogger, IPoolControlOptions } from '@venizia/ignis-helpers/core';
 import { BaseHelper, BasePoolHelper, getError, Parser } from '@venizia/ignis-helpers/core';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import { RelationalDialects } from '@/relational/core/drivers';
 import { drizzle } from 'drizzle-orm/pglite';
 import type { TRelationalConnection, TRelationalConnector, TRelationalDriver } from './driver';
@@ -62,7 +62,7 @@ export class PGliteDriver<
 
     // PGlite is not a connection pool: it has no connect()/totalCount, which is what a `pg.Pool`
     // leads with. Probing its own verbs names the mistake here instead of at the first query.
-    const isPGlite = DuckTypingUtility.hasMembers({
+    const isPGlite = DuckTyping.hasMembers({
       value: client,
       members: { query: 'function', exec: 'function', close: 'function' },
     });

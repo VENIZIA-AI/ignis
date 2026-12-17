@@ -20,7 +20,7 @@ const WILDCARD_PATTERN = /^([a-z][a-z0-9+.-]*):\/\/(\*\.)?([a-z0-9.-]+)(?::(\d{1
 const HOST_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const PORT_NUMBER = /^[1-9]\d{0,4}$/;
 
-export class CorsUtility {
+export class Cors {
   /**
    * True when `value` is a wildcard origin pattern and not a plain origin: it contains a `*` and is not
    * the bare `'*'`, which keeps its own meaning ("any origin").
@@ -55,7 +55,7 @@ export class CorsUtility {
       (port !== undefined && port !== ANY_PORT && (Number(port) < 1 || Number(port) > 65535))
     ) {
       throw getError({
-        message: `[registerCors] configs.middlewares.cors.origin has an invalid wildcard '${pattern}' | only a subdomain wildcard in lower case ('https://*.example.com', 'https://*.example.com:8443') or an any-port wildcard ('http://localhost:*', 'https://*.example.com:*') is allowed, with at least two labels after a '*.'`,
+        message: `[Cors.register] configs.middlewares.cors.origin has an invalid wildcard '${pattern}' | only a subdomain wildcard in lower case ('https://*.example.com', 'https://*.example.com:8443') or an any-port wildcard ('http://localhost:*', 'https://*.example.com:*') is allowed, with at least two labels after a '*.'`,
       });
     }
 
@@ -125,7 +125,7 @@ export class CorsUtility {
   /**
    * Turns an origin that holds a wildcard pattern into the function form Hono takes: it returns the
    * request origin when an entry matches (a plain entry by equality, a pattern by
-   * {@link CorsUtility.matchOriginPattern}) and `null` otherwise. An origin with no wildcard pattern is
+   * {@link Cors.matchOriginPattern}) and `null` otherwise. An origin with no wildcard pattern is
    * returned as it is, so the string, list and function forms behave as before.
    */
   static resolveOrigin(opts: { origin: TOrigin }): TOrigin {
@@ -139,7 +139,7 @@ export class CorsUtility {
 
     if (
       !entries.some((value) => {
-        return CorsUtility.isOriginPattern({ value });
+        return Cors.isOriginPattern({ value });
       })
     ) {
       return origin;
@@ -149,8 +149,8 @@ export class CorsUtility {
     const patterns: IOriginPattern[] = [];
 
     for (const value of entries) {
-      if (CorsUtility.isOriginPattern({ value })) {
-        patterns.push(CorsUtility.parseOriginPattern({ pattern: value }));
+      if (Cors.isOriginPattern({ value })) {
+        patterns.push(Cors.parseOriginPattern({ pattern: value }));
       } else {
         exact.add(value);
       }
@@ -160,7 +160,7 @@ export class CorsUtility {
       if (
         exact.has(requestOrigin) ||
         patterns.some((pattern) => {
-          return CorsUtility.matchOriginPattern({ pattern, origin: requestOrigin });
+          return Cors.matchOriginPattern({ pattern, origin: requestOrigin });
         })
       ) {
         return requestOrigin;
@@ -177,10 +177,10 @@ export class CorsUtility {
    * with the headers a browser needs to read it.
    *
    * `origin` may hold a subdomain wildcard such as `https://*.example.com` (see
-   * {@link CorsUtility.matchOriginPattern}); an invalid pattern, or the bare `'*'` together with
+   * {@link Cors.matchOriginPattern}); an invalid pattern, or the bare `'*'` together with
    * `credentials: true`, throws here and not on the first request.
    */
-  static registerCors<E extends Env, S extends Schema, BasePath extends string>(opts: {
+  static register<E extends Env, S extends Schema, BasePath extends string>(opts: {
     server: Hono<E, S, BasePath>;
     options?: ICORSOptions;
   }): void {
@@ -199,7 +199,7 @@ export class CorsUtility {
     if (!hasOrigin) {
       throw getError({
         message:
-          '[registerCors] configs.middlewares.cors.origin is required | a string, a list of strings or a function',
+          '[Cors.register] configs.middlewares.cors.origin is required | a string, a list of strings or a function',
       });
     }
 
@@ -208,7 +208,7 @@ export class CorsUtility {
     if (credentials && origins.includes('*')) {
       throw getError({
         message:
-          "[registerCors] configs.middlewares.cors.credentials cannot be combined with origin '*' | a browser refuses a wildcard origin on a credentialed request | list the origins instead",
+          "[Cors.register] configs.middlewares.cors.credentials cannot be combined with origin '*' | a browser refuses a wildcard origin on a credentialed request | list the origins instead",
       });
     }
 
@@ -217,7 +217,7 @@ export class CorsUtility {
     server.use(
       path ?? '*',
       cors({
-        origin: CorsUtility.resolveOrigin({ origin }),
+        origin: Cors.resolveOrigin({ origin }),
         ...(allowMethods !== undefined && { allowMethods }),
         ...(allowHeaders !== undefined && { allowHeaders }),
         ...(maxAge !== undefined && { maxAge }),

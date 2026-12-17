@@ -1,8 +1,8 @@
-import { ObjectUtility } from '@venizia/ignis-inversion';
+import { Value } from '@venizia/ignis-inversion';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { type TValueOrPromise } from '@/common/types';
 import { BaseHelper } from '@/modules/base';
-import { HookUtility } from '../../common';
+import { QueueHook } from '../../common';
 import {
   type IQueueCallback,
   QueueStatuses,
@@ -102,7 +102,7 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
   protected notifyStateChange(opts: { scope: string; from: TQueueStatus }): Promise<void> {
     const { scope, from } = opts;
 
-    return HookUtility.execute({
+    return QueueHook.execute({
       logger: this.logger,
       scope,
       execution: () => {
@@ -115,7 +115,7 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
   protected notifyStateChangeAsync(opts: { scope: string; from: TQueueStatus }): void {
     const { scope, from } = opts;
 
-    HookUtility.invoke({
+    QueueHook.invoke({
       logger: this.logger,
       scope,
       execution: () => {
@@ -167,7 +167,7 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     this.processingEvents.add(this.getElementAt(0));
 
     // A failing handler must never leave the queue PROCESSING forever: the element would stay LOCKED at the head, nextMessage() would refuse every dispatch and storage would grow without bound. The handler owns its retry policy - here the element is logged, dropped, and the queue moves on.
-    await HookUtility.execute({
+    await QueueHook.execute({
       logger: this.logger,
       scope: this.handleMessage.name,
       execution: () => {
@@ -258,7 +258,7 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
     this.elementContexts.set(queueElement, this.captureContext({ run }));
     this.storage.push(queueElement);
     this.totalEvent++;
-    await HookUtility.execute({
+    await QueueHook.execute({
       logger: this.logger,
       scope: this.enqueue.name,
       execution: () => {
@@ -276,8 +276,8 @@ export class SequentialQueueHelper<TElementPayload> extends BaseHelper {
   dequeue() {
     const value = this.storage.shift();
 
-    if (value && !ObjectUtility.isEmpty({ value: value })) {
-      HookUtility.invoke({
+    if (value && !Value.isEmpty({ value: value })) {
+      QueueHook.invoke({
         logger: this.logger,
         scope: this.dequeue.name,
         execution: () => {

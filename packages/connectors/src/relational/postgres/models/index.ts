@@ -17,7 +17,7 @@ export { RelationsFactory } from '@/relational/core/models/relation-factory';
 
 // The neutral constraint is `Table`-branded, so it is wider than the `PgTable`-branded one here
 // and every postgres caller still satisfies it.
-export { RelationalEntityUtility } from '@/relational/core/models/entity-utility';
+export { RelationalEntity } from '@/relational/core/models/relational-entity';
 export { ModelFactory } from '@/relational/core/models/factory';
 export type { TDefinedEntityClass } from '@/relational/core/models/factory';
 export { many, one, RelationDeclarations } from '@/relational/core/models/relations';

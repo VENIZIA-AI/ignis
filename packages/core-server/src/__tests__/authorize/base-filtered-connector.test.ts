@@ -1,4 +1,4 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, test, expect } from 'bun:test';
 import { BaseFilteredAdapter } from '@/components/auth/authorize/adapters/base-filtered';
 import type { ICasbinPolicySource } from '@/components/auth/authorize/adapters/common';
@@ -56,7 +56,7 @@ describe('BaseFilteredAdapter - connector resolution', () => {
     const dataSource: ICasbinPolicySource = {};
     const adapter = new TestFilteredAdapter({ dataSource });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: adapter.exposeConnector(),
       message: /BaseFilteredAdapter/,
     });

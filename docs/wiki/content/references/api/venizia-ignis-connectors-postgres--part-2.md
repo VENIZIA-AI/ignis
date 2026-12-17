@@ -40,7 +40,7 @@ export declare class UpdateBuilder extends RelationalUpdateBuilder {
     /**
      * The path and the value are RAW, not bound: `jsonb_set` takes a `text[]` and a `jsonb`, and a
      * bound parameter arrives as untyped text. Safe only because the base has already run every path
-     * component through `JsonPathUtility.validateJsonPathComponents`, whose pattern admits no quote.
+     * component through `JsonPath.validateComponents`, whose pattern admits no quote.
      */
     protected composeJsonSet(opts: {
         target: SQL;

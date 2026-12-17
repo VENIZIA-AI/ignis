@@ -1,6 +1,6 @@
 import { EchoUtility, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
 import type { IDuration } from '@venizia/ignis-helpers/common';
-import { DurationMultipliers, ResolverUtility } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, Resolver } from '@venizia/ignis-helpers/common';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, UuidHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
@@ -87,7 +87,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
     owner: string;
   }): Promise<TStaticAssetUploadPolicy[]> {
     const { helper, bucket, directUpload } = this.options;
-    const bucketName = await ResolverUtility.resolveValueAsync({ value: bucket });
+    const bucketName = await Resolver.resolveValueAsync({ value: bucket });
 
     const policies: TStaticAssetUploadPolicy[] = [];
 

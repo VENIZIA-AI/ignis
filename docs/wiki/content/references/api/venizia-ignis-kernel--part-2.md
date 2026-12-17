@@ -748,23 +748,6 @@ export declare class Container extends DIContainer {
 
 Source: `packages/kernel/src/helpers/inversion/container.ts`
 
-## `ContextUtility`
-
-*class*
-
-Casts of the Hono context that the types cannot prove.
-
-```ts
-export declare class ContextUtility {
-    /** Casts middleware context to TContext (safe -- structurally identical to Context). */
-    static asTypedContext<E extends Env>(opts: {
-        context: unknown;
-    }): TContext<E, string>;
-}
-```
-
-Source: `packages/kernel/src/controllers/context/context.ts`
-
 ## `CoreBindings`
 
 *class*

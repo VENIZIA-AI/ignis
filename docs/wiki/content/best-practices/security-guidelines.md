@@ -29,19 +29,19 @@ Never hard-coding a secret is not enough on its own. An options object holding o
 
 | Function | Use For | Behavior |
 |----------|---------|----------|
-| `RedactUtility.redactSecrets({ value })` | Any object/array being logged | Recursively replaces every value whose key matches a secret-looking name with `'[REDACTED]'` |
-| `RedactUtility.redactUrlCredentials({ url })` | A connection/broker URL string | Strips the password out of the URL's authority section |
+| `Redact.secrets({ value })` | Any object/array being logged | Recursively replaces every value whose key matches a secret-looking name with `'[REDACTED]'` |
+| `Redact.urlCredentials({ url })` | A connection/broker URL string | Strips the password out of the URL's authority section |
 
 `mqtts://user:hunter2@broker:8883` becomes `mqtts://user:[REDACTED]@broker:8883`. A value that doesn't parse as a URL, or one with no password, is returned unchanged.
 
 ```typescript
-import { RedactUtility } from '@venizia/ignis-helpers';
+import { Redact } from '@venizia/ignis-helpers';
 
-this.logger.info('[connect] Options: %s', RedactUtility.redactSecrets({ value: connectionOptions }));
-this.logger.info('[connect] Broker: %s', RedactUtility.redactUrlCredentials({ url: brokerUrl }));
+this.logger.info('[connect] Options: %s', Redact.secrets({ value: connectionOptions }));
+this.logger.info('[connect] Broker: %s', Redact.urlCredentials({ url: brokerUrl }));
 ```
 
-`RedactUtility.redactSecrets` matches on the **key name**, case-insensitively, at any depth:
+`Redact.secrets` matches on the **key name**, case-insensitively, at any depth:
 
 - Options-object spellings: `password`, `passphrase`, `secret`, `token`, `apiKey`, `privateKey`, `credential`, `credentials`, `authorization`, `connectionString`, ...
 - Any `*_token` / `*Token` key: `access_token`, `refresh_token`, `vaultToken`, ...
@@ -59,7 +59,7 @@ These are the primitives the framework itself uses. MQTT broker URLs (`MQTTClien
 > [!WARNING]
 > `APP_ENV_LOGGER_DO_REDACT=false` turns both functions into the identity function. It is a local-debugging kill-switch and must never be set in production. The check is fail-closed - only the literal string `false` disables redaction - and is read per call, so it can be flipped at runtime.
 
-To keep the key masking on whatever the switch says, pass `force: true`: `RedactUtility.redactSecrets({ value, force: true })`, and the same option on `redactUrlCredentials` and `toJsonSafe`. The logger never passes it, so the switch keeps working for log lines.
+To keep the key masking on whatever the switch says, pass `force: true`: `Redact.secrets({ value, force: true })`, and the same option on `Redact.urlCredentials` and `toJsonSafe`. The logger never passes it, so the switch keeps working for log lines.
 
 `force` masks by key name only, so a card number under `number` or an email under `email` is not masked. Its output is also the log-shaped copy, not a faithful document: strings over `APP_ENV_LOGGER_MAX_STRING_LENGTH` (2048 by default) are cut, a second reference to the same object reads `[Circular]`, and binary and `Map` values are summarized. Use it for a copy that is logged or inspected, not as the payload you write to a file or send to a third party.
 
@@ -548,7 +548,7 @@ The message of a 4xx `getError` is returned in every environment - so never put 
 - Admin actions
 
 > [!NOTE]
-> When logging a request or connection config that might carry credentials, wrap it in `RedactUtility.redactSecrets()` (or `RedactUtility.redactUrlCredentials()` for a URL) rather than logging it raw. See [Redaction at Log Time](#redaction-at-log-time) above. The framework's MQTT logging does this; its outbound HTTP logging writes no header value.
+> When logging a request or connection config that might carry credentials, wrap it in `Redact.secrets()` (or `Redact.urlCredentials()` for a URL) rather than logging it raw. See [Redaction at Log Time](#redaction-at-log-time) above. The framework's MQTT logging does this; its outbound HTTP logging writes no header value.
 
 ## Security Checklist
 

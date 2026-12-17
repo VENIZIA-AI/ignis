@@ -376,6 +376,23 @@ export type TVirtualColumnType = TConstValue<typeof VirtualColumnTypes>;
 
 Source: `packages/kernel/src/models/common/constants.ts`
 
+## `TypedContext`
+
+*class*
+
+Casts of the Hono context that the types cannot prove.
+
+```ts
+export declare class TypedContext {
+    /** Casts middleware context to TContext (safe -- structurally identical to Context). */
+    static as<E extends Env>(opts: {
+        context: unknown;
+    }): TContext<E, string>;
+}
+```
+
+Source: `packages/kernel/src/controllers/context/context.ts`
+
 ## `unary`
 
 *const*

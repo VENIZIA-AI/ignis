@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import type { IDatabaseTransaction } from '@/relational/postgres/datasources/common';
 import { SupabaseRls } from '@/relational/postgres/supabase';
 import type { SQL } from 'drizzle-orm';
@@ -14,7 +14,7 @@ const compile = (statement: SQL) => {
 
 /** The members the fake transaction carries, stated as a guard so it can be handed over as one. */
 const isTransaction = (value: unknown): value is IDatabaseTransaction => {
-  return DuckTypingUtility.hasMembers({
+  return DuckTyping.hasMembers({
     value,
     members: { isolationLevel: 'string', commit: 'function', rollback: 'function' },
   });

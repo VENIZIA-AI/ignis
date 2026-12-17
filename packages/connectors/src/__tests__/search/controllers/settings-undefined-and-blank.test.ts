@@ -4,7 +4,7 @@ import '@venizia/ignis-kernel';
 import { describe, expect, test } from 'bun:test';
 import { model, repository } from '@venizia/ignis-kernel';
 import { SearchControllerFactory } from '@/search/core/controllers/factory';
-import { SearchSettingsUtility } from '@/search/core/controllers/settings';
+import { SearchConfig } from '@/search/core/controllers/settings';
 import { BaseSearchEntity, field, SearchCollectionFactory } from '@/search/core/models';
 import { DefaultSearchRepository } from '@/search/typesense/repositories';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector';
@@ -26,7 +26,7 @@ const catalog = { fields: new Map(), hidden: new Set<string>(), defaultQueryBy: 
 
 const check = (opts: { settings: object; isFixed?: boolean; allowed?: string[] }) => {
   return () => {
-    return SearchSettingsUtility.assert({
+    return SearchConfig.assert({
       settings: opts.settings,
       scope: 'settings',
       catalog,
@@ -69,7 +69,7 @@ describe('an undefined tuning value in the settings is not given', () => {
   test.each(['numTypos', 'num_typos'])(
     'a request value of undefined for %s keeps the server default',
     (name) => {
-      const merged = SearchSettingsUtility.merge({
+      const merged = SearchConfig.merge({
         input: { mode: 'keyword', query: 'x', engineParams: { [name]: undefined } },
         fixed: {},
         defaults: { tuning: { numTypos: 1 } },

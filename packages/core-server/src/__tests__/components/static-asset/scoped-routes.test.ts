@@ -45,7 +45,7 @@ class ScopedAssetApplication extends BaseApplication {
   setupMiddlewares() {}
 }
 
-/** The component reads `repository` through `ResolverUtility.resolveValueAsync`, so a resolver is the form a test hands it. */
+/** The component reads `repository` through `Resolver.resolveValueAsync`, so a resolver is the form a test hands it. */
 const toRepositoryResolver = (opts: {
   repository: FakeMetaLinkRepository;
 }): TMetaLinkConfig['repository'] => {

@@ -1,5 +1,5 @@
 import { type PGlite } from '@electric-sql/pglite';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { datasource, model } from '@venizia/ignis-kernel';
 import { afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { integer, pgTable, serial, text } from 'drizzle-orm/pg-core';
@@ -383,7 +383,7 @@ describe('a failed open', () => {
     const { dataSource, repository } = build();
     Probe.failAfterClient = 1;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.find({ filter: {} }),
       message: /migration refused/,
     });
@@ -401,7 +401,7 @@ describe('a failed open', () => {
     const { dataSource, repository } = build();
     Probe.failAfterClient = 1;
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.find({ filter: {} }),
       message: /migration refused/,
     });
@@ -456,7 +456,7 @@ describe('stopping', () => {
 
     await dataSource.close();
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: repository.find({ filter: {} }),
       message: /The datasource is closed/,
     });

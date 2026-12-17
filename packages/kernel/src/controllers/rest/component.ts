@@ -6,7 +6,7 @@ import { Binding, BindingValueTypes, MetadataRegistry } from '@/helpers/inversio
 import { BaseComponent } from '@/components/base';
 import type { Env, Schema } from 'hono';
 import { getError } from '@venizia/ignis-helpers/core';
-import { HTTP, ObjectUtility } from '@venizia/ignis-helpers/common';
+import { HTTP, Value } from '@venizia/ignis-helpers/common';
 import type { IRestComponentConfig } from './component-types';
 import { RestBindingKeys } from './component-types';
 
@@ -60,7 +60,7 @@ export class RestComponent<
           return;
         }
 
-        if (!metadata?.path || ObjectUtility.isEmpty({ value: metadata.path })) {
+        if (!metadata?.path || Value.isEmpty({ value: metadata.path })) {
           throw getError({
             statusCode: HTTP.ResultCodes.RS_5.InternalServerError,
             message: `[registerControllers] key: '${binding.key}' | Invalid controller metadata, 'path' is required for controller metadata`,

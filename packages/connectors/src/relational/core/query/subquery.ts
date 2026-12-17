@@ -11,12 +11,12 @@ const isSqlWrapper = (value: unknown): value is SQLWrapper => {
   );
 };
 
-export class SubqueryUtility {
+export class Subquery {
   /**
    * `<column> IN (<subquery>)` or `NOT IN`, for `inSql`/`ninSql`. Only a Drizzle SQL object passes:
    * a request body is JSON and cannot carry one, so a string here is refused rather than run.
    */
-  static buildSubqueryCondition(opts: {
+  static build(opts: {
     column: SQLWrapper;
     value: unknown;
     operator: string;

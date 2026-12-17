@@ -5,12 +5,12 @@ import type {
   TRepositoryMetadata,
 } from '@/helpers/inversion';
 import { ArtifactTypes } from '@/helpers/inversion';
-import { ClassResolver, ResolverUtility } from '@venizia/ignis-helpers/common';
+import { ClassResolver, Resolver } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSource } from '../../../datasources';
 import type { AbstractEntity } from '../../../models';
 import { RepositoryTypes } from '../../../repositories/common/constants';
-import { injectable, InjectableUtility } from '../../injectable';
+import { injectable, InjectableConfig } from '../../injectable';
 import { registerDataSourceInjection } from './injection';
 import { validateRepositoryMetadata } from './validate';
 
@@ -51,7 +51,7 @@ const resolveRepositoryMetadata = <
     };
   }
 
-  const resolvedModel = ResolverUtility.resolveValue({ value: metadata.model });
+  const resolvedModel = Resolver.resolveValue({ value: metadata.model });
 
   registry.repositories.bind({
     repository: target,
@@ -112,7 +112,7 @@ export const applyRepositoryMetadata = <
 
   injectable({
     type: ArtifactTypes.REPOSITORY,
-    ...InjectableUtility.pickRegistrationOptions({ metadata: registration }),
+    ...InjectableConfig.pickRegistrationOptions({ metadata: registration }),
   })(target);
 
   const resolved = resolveRepositoryMetadata({ metadata, target, registry });

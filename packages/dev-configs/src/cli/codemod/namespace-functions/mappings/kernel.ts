@@ -100,8 +100,8 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'asTypedContext',
-    className: 'ContextUtility',
-    method: 'asTypedContext',
+    className: 'TypedContext',
+    method: 'as',
     params: [{ key: 'context' }],
   },
   {
@@ -115,7 +115,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: ROOT,
     oldName: 'toContentRange',
-    className: 'DataRangeUtility',
+    className: 'DataRange',
     method: 'toContentRange',
     params: [],
     keepsOptions: true,
@@ -123,16 +123,16 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: WITH_REPOSITORY,
     oldName: 'buildDataRange',
-    className: 'DataRangeUtility',
-    method: 'buildDataRange',
+    className: 'DataRange',
+    method: 'build',
     params: [],
     keepsOptions: true,
   },
   {
     modules: ROOT,
     oldName: 'toEntityId',
-    className: 'ModelUtility',
-    method: 'toEntityId',
+    className: 'EntityId',
+    method: 'from',
     params: [],
     keepsOptions: true,
   },
@@ -155,7 +155,7 @@ export const KERNEL_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: WITH_METADATA,
     oldName: 'pickRegistrationOptions',
-    className: 'InjectableUtility',
+    className: 'InjectableConfig',
     method: 'pickRegistrationOptions',
     params: [],
     keepsOptions: true,

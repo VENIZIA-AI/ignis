@@ -5,7 +5,7 @@ import { getError } from '@venizia/ignis-helpers/core';
 import { pgTable, serial, varchar } from 'drizzle-orm/pg-core';
 
 import { datasource, model, repository } from '@venizia/ignis-kernel';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 import { BaseSearchDataSource } from '@/search/core/datasources';
 import { type ISearchConnector } from '@/search/core';
 import { type ISearchDataSourceOptions } from '@/search/core/datasources';
@@ -21,11 +21,11 @@ import { MetadataRegistry } from '@venizia/ignis-kernel';
 
 /** A fake that carries only the members a test reaches, stated as a guard so it can be handed over as the connector. */
 const hasMultiSearch = (value: unknown): value is ISearchConnector => {
-  return DuckTypingUtility.hasMembers({ value, members: { multiSearch: 'function' } });
+  return DuckTyping.hasMembers({ value, members: { multiSearch: 'function' } });
 };
 
 const isNamedConnector = (value: unknown): value is ISearchConnector => {
-  return DuckTypingUtility.hasMembers({ value, members: { name: 'string' } });
+  return DuckTyping.hasMembers({ value, members: { name: 'string' } });
 };
 
 const buildNamedConnector = (name: string): ISearchConnector => {
@@ -406,7 +406,7 @@ describe('BaseSearchDataSource - multiSearch injects @model hidden fields into e
       ],
     });
 
-    // SearchQueryParamsUtility.toSearchQueryParams comma-joins excludeFields; the injected 'secret' unions with caller 'other'.
+    // SearchQuery.from comma-joins excludeFields; the injected 'secret' unions with caller 'other'.
     const known = dataSource.capturedSearches[0];
     expect(String(known['excludeFields']).split(',').sort()).toEqual(['other', 'secret']);
 

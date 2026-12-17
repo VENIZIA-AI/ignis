@@ -13,7 +13,7 @@ import {
   LOGGER_FORMAT,
   LOGGER_PREFIX,
 } from './common/constants';
-import { LoggerConfigUtility } from '../common';
+import { LoggerConfig } from '../common';
 import { WinstonFormatFactory } from './formats';
 
 /**
@@ -41,8 +41,8 @@ export class WinstonLoggerFactory {
       },
       formatter,
       format = LOGGER_FORMAT,
-      level = LoggerConfigUtility.resolveLevel({ configured: process.env.APP_ENV_LOGGER_LEVEL }),
-      colorize = LoggerConfigUtility.resolveColorize() ?? true,
+      level = LoggerConfig.resolveLevel({ configured: process.env.APP_ENV_LOGGER_LEVEL }),
+      colorize = LoggerConfig.resolveColorize() ?? true,
       transports: { info: infoTransportOptions, error: errorTransportOptions },
     } = opts;
 

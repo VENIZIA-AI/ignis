@@ -12,7 +12,7 @@ import type {
   TRow,
   TWhere,
 } from '@venizia/ignis-kernel';
-import { DataRangeUtility, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
+import { DataRange, DEFAULT_LIMIT } from '@venizia/ignis-kernel/repository';
 import type { IdType } from '@venizia/ignis-kernel';
 import { getError, Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchResult } from '@/search/core';
@@ -141,7 +141,7 @@ export class ReadableSearchRepository<
 
     return {
       data,
-      range: DataRangeUtility.buildDataRange({
+      range: DataRange.build({
         skip: effectiveFilter.skip,
         offset: effectiveFilter.offset,
         dataLength: data.length,

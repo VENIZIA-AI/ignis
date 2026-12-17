@@ -195,7 +195,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'isNotFoundError',
-    className: 'StorageUtility',
+    className: 'StorageResult',
     method: 'isNotFoundError',
     params: [],
     keepsOptions: true,
@@ -203,7 +203,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'toExpirySeconds',
-    className: 'StorageUtility',
+    className: 'StorageResult',
     method: 'toExpirySeconds',
     params: [],
     keepsOptions: true,
@@ -258,14 +258,14 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT, COMMON],
     oldName: 'redactSecrets',
-    className: 'RedactUtility',
-    method: 'redactSecrets',
+    className: 'Redact',
+    method: 'secrets',
     params: [{ key: 'value' }, { key: 'seen', optional: true }, { key: 'depth', optional: true }],
   },
   {
     modules: [ROOT, COMMON],
     oldName: 'toJsonSafe',
-    className: 'RedactUtility',
+    className: 'Redact',
     method: 'toJsonSafe',
     params: [],
     keepsOptions: true,
@@ -273,8 +273,8 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT, COMMON],
     oldName: 'redactUrlCredentials',
-    className: 'RedactUtility',
-    method: 'redactUrlCredentials',
+    className: 'Redact',
+    method: 'urlCredentials',
     params: [{ key: 'url' }],
   },
   {
@@ -334,7 +334,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'invokeHook',
-    className: 'HookUtility',
+    className: 'QueueHook',
     method: 'invoke',
     params: [],
     keepsOptions: true,
@@ -342,7 +342,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'awaitHook',
-    className: 'HookUtility',
+    className: 'QueueHook',
     method: 'execute',
     params: [],
     keepsOptions: true,
@@ -352,7 +352,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'resolveLoggerLevel',
-    className: 'LoggerConfigUtility',
+    className: 'LoggerConfig',
     method: 'resolveLevel',
     params: [],
     keepsOptions: true,
@@ -360,7 +360,7 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'resolveLoggerColorize',
-    className: 'LoggerConfigUtility',
+    className: 'LoggerConfig',
     method: 'resolveColorize',
     params: [],
     keepsOptions: true,
@@ -368,8 +368,8 @@ export const HELPERS_MAPPINGS: ReadonlyArray<INamespaceMapping> = [
   {
     modules: [ROOT],
     oldName: 'formatLogMessage',
-    className: 'LogFormatUtility',
-    method: 'formatMessage',
+    className: 'LogFormat',
+    method: 'message',
     params: [],
     keepsOptions: true,
   },

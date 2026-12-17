@@ -1,7 +1,7 @@
 import type { IDataSource } from '@venizia/ignis-kernel';
 import type { ISearchConnector } from '@/search/core/connector';
 import type { ISearchCollectionDefinition, TSearchSchema } from '@/search/core/models';
-import { SearchQueryParamsUtility } from '@/search/core/repositories/common';
+import { SearchQuery } from '@/search/core/repositories/common';
 import type { ISearchDataSourceOptions } from '@/search/core/datasources/common';
 import type { TMultiSearchEntry } from '@/search/core/repositories/common';
 import { MetadataRegistry } from '@venizia/ignis-kernel/metadata';
@@ -119,7 +119,7 @@ export abstract class BaseSearchDataSource<
       return {
         collection: entry.collection,
         ...dialect.toWireParams({
-          query: SearchQueryParamsUtility.toSearchQueryParams({
+          query: SearchQuery.from({
             input: this.applyHiddenExclusion({ entry, hiddenByCollection }),
           }),
         }),
@@ -127,7 +127,7 @@ export abstract class BaseSearchDataSource<
     });
     const wireCommonParams = commonParams
       ? dialect.toWireParams({
-          query: SearchQueryParamsUtility.toSearchQueryParams({ input: commonParams }),
+          query: SearchQuery.from({ input: commonParams }),
         })
       : undefined;
 

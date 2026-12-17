@@ -4,7 +4,7 @@ import { TableColumnCache } from '@/relational/core/models/column-cache';
 import { RelationalUpdateBuilder } from '@/relational/core/query/update';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
-import { SqliteJsonPathUtility } from './json-path';
+import { SqliteJsonPath } from './json-path';
 
 /**
  * Composes nested JSON path updates as chained `json_set` calls - SQLite's `jsonb_set`. The neutral
@@ -29,7 +29,7 @@ export class SqliteUpdateBuilder extends RelationalUpdateBuilder {
     const columns = TableColumnCache.get(schema);
 
     for (const columnName in transformed.jsonExpressions) {
-      SqliteJsonPathUtility.assertNotBlobJsonColumn({
+      SqliteJsonPath.assertNotBlobJsonColumn({
         column: columns[columnName],
         tableName,
         scope: `[${SqliteUpdateBuilder.name}][transform]`,
@@ -51,7 +51,7 @@ export class SqliteUpdateBuilder extends RelationalUpdateBuilder {
 
     // Chained rather than merged: an all-digit component yields both
     // readings, and only the one matching the stored shape applies.
-    return SqliteJsonPathUtility.toSqliteJsonPaths({ path }).reduce((composed, literal) => {
+    return SqliteJsonPath.toPaths({ path }).reduce((composed, literal) => {
       return sql`json_set(${composed}, ${literal}, json(${serialized}))`;
     }, target);
   }

@@ -1,5 +1,5 @@
 import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 
 describe('HttpResponseReader.readFile', () => {
@@ -34,7 +34,7 @@ describe('HttpResponseReader.readFile', () => {
       headers: { 'content-type': 'application/json' },
     });
 
-    const failure = await RejectionUtility.rejectionOf({
+    const failure = await Rejection.of({
       task: HttpResponseReader.readFile({ response }),
     });
 

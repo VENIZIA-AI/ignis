@@ -241,7 +241,7 @@ return context.json(
 );
 ```
 
-`range` is the repository's `TDataRange` (`{ start, end, total }`, `end` inclusive); `DataRangeUtility.buildDataRange({ skip, offset, dataLength, total })` builds one when the rows come from somewhere else. The CRUD verbs `findById`, `findOne`, `create`, `updateById` and `deleteById` answer with `format: ResponseFormats.OBJECT` and no range.
+`range` is the repository's `TDataRange` (`{ start, end, total }`, `end` inclusive); `DataRange.build({ skip, offset, dataLength, total })` builds one when the rows come from somewhere else. The CRUD verbs `findById`, `findOne`, `create`, `updateById` and `deleteById` answer with `format: ResponseFormats.OBJECT` and no range.
 
 #### Extras beside the rows
 
@@ -274,9 +274,9 @@ With `extra`, `respond` returns a promise: await it. A write route offers extras
 
 ### `setListHeaders(opts: { context, count } & ({ range } | { offset, total }))`
 
-The list headers without the body, for a response whose body is not a `{ count, data }` envelope. `POST /search` uses it and keeps its `{ found, isFoundExact, hits }` body. Pass the repository's `range`, or `offset` + `total` when the engine reports those; the range is derived with `DataRangeUtility.buildDataRange` (inclusive `end`, empty page collapses onto `start`).
+The list headers without the body, for a response whose body is not a `{ count, data }` envelope. `POST /search` uses it and keeps its `{ found, isFoundExact, hits }` body. Pass the repository's `range`, or `offset` + `total` when the engine reports those; the range is derived with `DataRange.build` (inclusive `end`, empty page collapses onto `start`).
 
-### `DataRangeUtility.toContentRange(opts: { range, count })`
+### `DataRange.toContentRange(opts: { range, count })`
 
 The one `Content-Range` formatter, exported from `@venizia/ignis-kernel`: `records <start>-<end>/<total>`, or `records */<total>` when `count` is 0. Use it only where the header is written without `respond` or `setListHeaders`.
 
@@ -455,13 +455,13 @@ interface IController<RouteEnv, RouteSchema, BasePath, ConfigurableOptions>
 }
 ```
 
-### `ContextUtility.asTypedContext`
+### `TypedContext.as`
 
 Utility that types a middleware context as `TContext`. The cast is internal to the framework, because `TContext` is structurally identical to Hono's `Context`; your code never writes one.
 
 ```typescript
-class ContextUtility {
-  static asTypedContext<E extends Env>(opts: { context: unknown }): TContext<E, string>;
+class TypedContext {
+  static as<E extends Env>(opts: { context: unknown }): TContext<E, string>;
 }
 ```
 

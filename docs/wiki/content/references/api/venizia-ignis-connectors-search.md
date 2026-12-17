@@ -51,7 +51,7 @@ description: "Every export of @venizia/ignis-connectors/search, from the built d
 - `SearchFilterOutcomes` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `SearchInputSchema` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `SearchModes` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
-- `SearchQueryParamsUtility` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
+- `SearchQuery` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `TCompiledWhere` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `TFieldFlags` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)
 - `TMultiSearchEntry` from [`@venizia/ignis-connectors/typesense`](/references/api/venizia-ignis-connectors-typesense)

@@ -1,6 +1,6 @@
 import type { z } from '@hono/zod-openapi';
 import {
-  StorageUtility,
+  StorageResult,
   type IBucketRef,
   type IObjectLocation,
   type IObjectRef,
@@ -8,7 +8,7 @@ import {
   type IUploadResult,
 } from '@venizia/ignis-helpers';
 import {
-  ResolverUtility,
+  Resolver,
   type TValueOrAsyncResolver,
   type TValueOrPromise,
 } from '@venizia/ignis-helpers/common';
@@ -115,7 +115,7 @@ export class StaticAssetUploadCommitService<
       token: opts.token,
       secretKey: this.options.directUpload.secretKey,
     });
-    const bucketName = await ResolverUtility.resolveValueAsync({ value: this.options.bucket });
+    const bucketName = await Resolver.resolveValueAsync({ value: this.options.bucket });
 
     // One error for every refusal: a caller learns only that the token is no good for them. A token
     // another entry signed with the same secret must not land here, in its bucket or outside its scope.
@@ -363,7 +363,7 @@ export class StaticAssetUploadCommitService<
     try {
       await this.options.helper.getStat({ bucket, object });
     } catch (error) {
-      if (StorageUtility.isNotFoundError({ error })) {
+      if (StorageResult.isNotFoundError({ error })) {
         return;
       }
 
@@ -396,8 +396,8 @@ export class StaticAssetUploadCommitService<
       // With a pin the object was there when it was validated: a miss now is a change as much as other content is.
       if (
         pin &&
-        (StorageUtility.isPreconditionFailedError({ error }) ||
-          StorageUtility.isNotFoundError({ error }))
+        (StorageResult.isPreconditionFailedError({ error }) ||
+          StorageResult.isNotFoundError({ error }))
       ) {
         throw getError({ error: StaticAssetErrors.UPLOAD_CHANGED, cause: error });
       }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { LogFormatUtility } from '@/modules/logger';
+import { LogFormat } from '@/modules/logger';
 import { HashiCorpVaultHelper } from '@/modules/secrets/hashicorp/hashicorp.helper';
 import { VaultAuthMethods } from '@/modules/secrets/common';
 import type { IClock, ITimerAdapter, TTimerHandle } from '@/modules/secrets/common';
@@ -7,7 +7,7 @@ import { getError } from '@/modules/error';
 
 /** Routes captured log calls through the REAL formatter, so the test proves the raw error object (with its enumerable `config.headers['X-Vault-Token']`) is redacted by the logger's deep-inspect path before reaching a sink. */
 const formatLogArgs = ([message, ...args]: unknown[]) => {
-  return LogFormatUtility.formatMessage({ message: String(message), args });
+  return LogFormat.message({ message: String(message), args });
 };
 
 const makeCapturingLogger = () => {

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import winston from 'winston';
-import { LoggerConfigUtility } from '@/modules/logger';
+import { LoggerConfig } from '@/modules/logger';
 import { WinstonLoggerFactory } from '@/modules/logger/winston';
 
 const MESSAGE = Symbol.for('message');
@@ -137,16 +137,16 @@ describe('defineCustomLogger - level control', () => {
 
 describe('resolveLoggerLevel', () => {
   test('absent value falls back to debug', () => {
-    expect(LoggerConfigUtility.resolveLevel({ configured: undefined })).toBe('debug');
-    expect(LoggerConfigUtility.resolveLevel({ configured: '' })).toBe('debug');
+    expect(LoggerConfig.resolveLevel({ configured: undefined })).toBe('debug');
+    expect(LoggerConfig.resolveLevel({ configured: '' })).toBe('debug');
   });
 
   test('a valid level is honored', () => {
-    expect(LoggerConfigUtility.resolveLevel({ configured: 'warn' })).toBe('warn');
+    expect(LoggerConfig.resolveLevel({ configured: 'warn' })).toBe('warn');
   });
 
   test('an invalid level falls back to debug instead of silently breaking the logger', () => {
-    expect(LoggerConfigUtility.resolveLevel({ configured: 'not-a-level' })).toBe('debug');
+    expect(LoggerConfig.resolveLevel({ configured: 'not-a-level' })).toBe('debug');
   });
 });
 

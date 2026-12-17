@@ -21,7 +21,7 @@ Exhaustive reference for `Container`, `Binding`, `MetadataRegistry`, the `@injec
 - [`packages/inversion/src/modules/registry/registry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/registry.ts) - `MetadataRegistry`, `metadataRegistry`
 - [`packages/inversion/src/modules/registry/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/registry/common/types.ts) - `IInjectMetadata`, `IPropertyMetadata`, `IBindingKeyRecord`
 - [`packages/inversion/src/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) - `TNullable`, `TValueOrPromise`, `TClass`, `TConstValue`
-- [`packages/inversion/src/common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts) - `ResolverUtility`, `ObjectUtility`
+- [`packages/inversion/src/common/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/resolver.ts), [`value.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/value.ts) - `Resolver`, `Value`
 - [`packages/inversion/src/modules/error/app-error.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/app-error.ts) - `ApplicationError`, `getError`
 - [`packages/inversion/src/modules/error/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/modules/error/common/types.ts) - `TError`, `TErrorDefinition`, `TErrorNormalized`, `IErrorKeyRegistry`
 - [`packages/inversion/src/common/logger.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/logger.ts) - `Logger`
@@ -82,7 +82,7 @@ import type {
 <!-- docs-code: on -->
 
 > [!NOTE]
-> The framework package `@venizia/ignis` re-exports these DI symbols from `@venizia/ignis-inversion`, types included: `Binding`, `BindingKeys`, `BindingScopes`, `BindingValueTypes`, `IProvider`, `ResolverUtility`, `TBindingScope`, `TBindingValueType`, `IBindingTag`. It also adds higher-level helpers of its own (`app.controller()`, `app.service()`, etc.).
+> The framework package `@venizia/ignis` re-exports these DI symbols from `@venizia/ignis-inversion`, types included: `Binding`, `BindingKeys`, `BindingScopes`, `BindingValueTypes`, `IProvider`, `Resolver`, `TBindingScope`, `TBindingValueType`, `IBindingTag`. It also adds higher-level helpers of its own (`app.controller()`, `app.service()`, etc.).
 
 ## Class Hierarchy
 
@@ -507,7 +507,7 @@ Logger.debug('Resolved binding: %s', key);          // console.log('[DEBUG] ...'
 
 ### Type guards and shared types
 
-`Source ->` [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) and [`common/utilities.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/utilities.ts) (`ResolverUtility.isClass`)
+`Source ->` [`common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/types.ts) and [`common/resolver.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/inversion/src/common/resolver.ts) (`Resolver.isClass`)
 
 ```typescript
 type TNullable<T> = T | undefined | null;
@@ -526,10 +526,10 @@ interface IBindingTag {
   [name: string]: unknown;
 }
 
-ResolverUtility.isClass<T>(target: unknown): target is TClass<T>;
+Resolver.isClass<T>(target: unknown): target is TClass<T>;
 ```
 
-`ResolverUtility.isClass` tests `typeof target === 'function' && target.prototype !== undefined` plus a regex match on the function's stringified source (`/^class[\s{]/`). It relies on the class being emitted as an ES2015+ `class`, not transpiled down to an ES5 constructor function.
+`Resolver.isClass` tests `typeof target === 'function' && target.prototype !== undefined` plus a regex match on the function's stringified source (`/^class[\s{]/`). It relies on the class being emitted as an ES2015+ `class`, not transpiled down to an ES5 constructor function.
 
 ```typescript
 interface IProvider<T> {

@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, test } from 'bun:test';
-import { ModelUtility } from '@/models/common';
+import { EntityId } from '@/models/common';
 import type { TEntityId } from '@/models/common';
 
 describe('TEntityId', () => {
@@ -19,20 +19,20 @@ describe('TEntityId', () => {
     expect(rejected as string).toBe('M1');
   });
 
-  test('ModelUtility.toEntityId is the way in, and the value survives unchanged', () => {
-    const id = ModelUtility.toEntityId({ value: 'M1' });
+  test('EntityId.from is the way in, and the value survives unchanged', () => {
+    const id = EntityId.from({ value: 'M1' });
 
     expect(id as string).toBe('M1');
   });
 
   test('an empty string is refused - it collapses a where clause to no condition', () => {
     expect(() => {
-      return ModelUtility.toEntityId({ value: '' });
+      return EntityId.from({ value: '' });
     }).toThrow();
   });
 
   test('a branded id still behaves as a string everywhere a string is expected', () => {
-    const id = ModelUtility.toEntityId({ value: 'M1' });
+    const id = EntityId.from({ value: 'M1' });
     const asString: string = id;
 
     expect(asString.toUpperCase()).toBe('M1');
@@ -41,7 +41,7 @@ describe('TEntityId', () => {
 
   /** The bug class this catches: both fields are strings at runtime, and only the brand separates them. */
   test('a name cannot be passed where an id is expected', () => {
-    const record = { id: ModelUtility.toEntityId({ value: 'M1' }), name: 'Cua hang A' };
+    const record = { id: EntityId.from({ value: 'M1' }), name: 'Cua hang A' };
 
     const findById = (opts: { id: TEntityId }) => {
       return opts.id;

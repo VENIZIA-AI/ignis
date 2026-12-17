@@ -1,6 +1,6 @@
 import { describe, test, expect } from 'bun:test';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { makeHelper } from './fake-client';
 
 const schema = { name: 'products', fields: [{ name: 'title', type: 'string' as const }] };
@@ -63,7 +63,7 @@ describe('TypesenseConnector collections', () => {
 
   test('collectionExists surfaces an infrastructure failure instead of reporting absence', async () => {
     const { helper } = makeHelper({ throwOn: { 'collections.exists': new Error('network') } });
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: helper.collectionExists({ name: 'products' }),
       message: /temporarily unavailable/i,
     });

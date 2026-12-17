@@ -1,4 +1,4 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
@@ -437,15 +437,15 @@ describe('scopeFilter write guard', () => {
       await seed();
       const repository = build(RejectItem);
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.deleteBy({ where: {} }),
         message: /Empty where condition/,
       });
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.updateBy({ where: {}, data: { name: 'x' } }),
         message: /Empty where condition/,
       });
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.updateBy({ where: { and: [] }, data: { name: 'x' } }),
         message: /Empty where condition/,
       });
@@ -458,11 +458,11 @@ describe('scopeFilter write guard', () => {
       await seed();
       const repository = buildSoft(SoftItem);
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.deleteBy({ where: {} }),
         message: /Empty where condition/,
       });
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.restoreBy({ where: {} }),
         message: /Empty where condition/,
       });
@@ -475,11 +475,11 @@ describe('scopeFilter write guard', () => {
       await seed();
       const repository = build(RejectItem);
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.deleteBy({ where: omitted }),
         message: /Empty where condition/,
       });
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.updateBy({ where: omitted, data: { name: 'x' } }),
         message: /Empty where condition/,
       });
@@ -492,11 +492,11 @@ describe('scopeFilter write guard', () => {
       await seed();
       const repository = build(FilterOnlyItem);
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.deleteBy({ where: {} }),
         message: /Empty where condition/,
       });
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.updateBy({ where: omitted, data: { name: 'x' } }),
         message: /Empty where condition/,
       });
@@ -553,7 +553,7 @@ describe('scopeFilter write guard', () => {
       await seed();
       const repository = build(PlainItem);
 
-      await RejectionUtility.expectRejection({
+      await Rejection.expect({
         task: repository.deleteBy({ where: {} }),
         message: /Empty where condition/,
       });

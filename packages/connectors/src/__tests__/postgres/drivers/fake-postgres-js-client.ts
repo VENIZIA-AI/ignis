@@ -1,5 +1,5 @@
 import type { Sql } from 'postgres';
-import { DuckTypingUtility } from '@/common/internal';
+import { DuckTyping } from '@/common/internal';
 
 export interface IReleaseCall {
   destroyed: boolean;
@@ -74,7 +74,7 @@ export class FakeSql {
 
 /** The verbs `PostgresJsDriver` checks, stated as a guard so a fake can be handed over as a `Sql`. */
 const isSql = (value: unknown): value is Sql => {
-  return DuckTypingUtility.hasMembers({
+  return DuckTyping.hasMembers({
     value,
     members: { reserve: 'function', unsafe: 'function' },
   });

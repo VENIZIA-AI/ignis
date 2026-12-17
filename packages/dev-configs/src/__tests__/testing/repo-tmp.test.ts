@@ -2,7 +2,7 @@ import { afterAll, describe, expect, test, setDefaultTimeout } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RepoTmp, REPO_TMP_DIRECTORY } from '../../testing/repo-tmp';
-import { SpawnUtility } from '../../testing/spawn.utility';
+import { Spawn } from '../../testing/spawn';
 
 // Each test starts a real process, which can take more than the 5 s default on a loaded machine.
 setDefaultTimeout(30_000);
@@ -33,7 +33,7 @@ describe('RepoTmp.findRoot', () => {
 
 describe('RepoTmp.apply (in a child process: it replaces Bun.spawn)', () => {
   const run = (opts: { env?: Record<string, string> } = {}) => {
-    const result = SpawnUtility.spawnSyncBounded({
+    const result = Spawn.syncBounded({
       cmd: ['bun', join(__dirname, 'fixtures/repo-tmp.script.ts'), root],
       env: { ...process.env, TMPDIR: '/somewhere/else', ...opts.env },
     });

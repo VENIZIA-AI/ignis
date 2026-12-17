@@ -2,7 +2,7 @@
 
 import { BunS3Helper } from '@/modules/storage/bun-s3';
 import { DurationUnits } from '@/common';
-import { StoragePresignDefaults, StorageUtility } from '@/modules/storage/common';
+import { StoragePresignDefaults, StorageResult } from '@/modules/storage/common';
 import { afterEach, describe, expect, test } from 'bun:test';
 
 const originalFetch = globalThis.fetch;
@@ -47,7 +47,7 @@ describe('BunS3Helper.presignPut / presignGet - real S3Client, unreachable endpo
 
     expect(new URL(url).searchParams.get('X-Amz-Expires')).toBe(
       String(
-        StorageUtility.toExpirySeconds({
+        StorageResult.toExpirySeconds({
           expiresIn: StoragePresignDefaults.PUT_EXPIRES_IN,
           operation: 'test',
         }),
@@ -83,7 +83,7 @@ describe('BunS3Helper.presignPut / presignGet - real S3Client, unreachable endpo
 
     expect(new URL(url).searchParams.get('X-Amz-Expires')).toBe(
       String(
-        StorageUtility.toExpirySeconds({
+        StorageResult.toExpirySeconds({
           expiresIn: StoragePresignDefaults.GET_EXPIRES_IN,
           operation: 'test',
         }),

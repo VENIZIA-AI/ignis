@@ -1,6 +1,6 @@
 import './kernel-stub';
 import { ArtifactScanCache } from '@/bun';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { Spawn } from '@venizia/dev-configs/testing';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { cpSync, existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -27,7 +27,7 @@ const runNode = () => {
     throw new Error('[vite-under-node] `node` is not on the PATH | this test needs a real Node');
   }
 
-  const result = SpawnUtility.spawnSyncBounded({
+  const result = Spawn.syncBounded({
     cmd: [node, script],
     cwd: workspace,
     stdout: 'pipe',

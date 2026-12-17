@@ -1,7 +1,7 @@
 import { HttpDataSource } from '@/http/datasource';
 import { HttpRepository } from '@/http/repository';
 import { FetchSchemaError } from '@venizia/ignis-helpers/core';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { z } from 'zod';
 
@@ -122,7 +122,7 @@ describe('HttpRepository.execute', () => {
   test('a call with a query is refused by the schema like any other', async () => {
     stubFetch({ body: { id: 7 } });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: repository().signUpFor({ locale: 'vi' }),
     });
 
@@ -171,7 +171,7 @@ describe('HttpRepository.execute', () => {
   test('an answer the schema refuses is a FetchSchemaError (502) naming paths and rules, never the value', async () => {
     stubFetch({ body: { id: 7, email: 'secret@x.com' } });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: repository().signUp({ email: 'a@b.com' }),
     });
 
@@ -192,7 +192,7 @@ describe('HttpRepository.execute', () => {
       },
     });
 
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: repository().signUp({ email: 'a@b.com' }),
     });
 

@@ -4,7 +4,7 @@ import {
   AuthorizationDecisions,
   AuthorizationEnforcerRegistry,
   AuthorizationErrors,
-  ContextUtility,
+  TypedContext,
   extractUserRoles,
   ReadPermissionRegistry,
   RequestContextRegistry,
@@ -110,7 +110,7 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
 
     const name = registry.getDefaultEnforcerName();
     const enforcer = await registry.resolveEnforcer({ name });
-    const typed = ContextUtility.asTypedContext({ context });
+    const typed = TypedContext.as({ context });
     const rules = await this.rulesOf({ context, user, name, enforcer, state });
     // eslint-disable-next-line @venizia/prefer-promise-all -- a failing rules step must not run the domain resolver (it may hit the database); the route middleware resolves them in this order too
     const domain = await this.domainOf({ context, subject, state });
@@ -158,7 +158,7 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
       (async () => {
         const rules = await enforcer.buildRules({
           user: { ...user, principalType },
-          context: ContextUtility.asTypedContext({ context }),
+          context: TypedContext.as({ context }),
         });
         byEnforcer.set(name, rules);
         context.set(Authorization.RULES, byEnforcer);
@@ -185,7 +185,7 @@ export class AuthorizeReadChecker implements IReadPermissionChecker {
 
     state.domain ??= RequestDomainResolver.resolveRequestDomain({
       spec: { action: AuthorizeReadChecker.ACTION, resource: subject },
-      context: ContextUtility.asTypedContext({ context }),
+      context: TypedContext.as({ context }),
       options,
     });
 

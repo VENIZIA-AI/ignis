@@ -4,7 +4,7 @@ import { BindingNamespaces } from '@/common/bindings';
 import type { TRepositoryMetadata } from '@/helpers/inversion';
 import { BindingKeys, MetadataKeys } from '@/helpers/inversion';
 import type { MetadataRegistry } from '@/helpers/inversion';
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { Resolver } from '@venizia/ignis-helpers/common';
 import type { IInjectMetadata } from '@venizia/ignis-inversion';
 import { getError } from '@venizia/ignis-helpers/core';
 import { DataSourceRoot } from '../../../datasources';
@@ -36,7 +36,7 @@ export const registerDataSourceInjection = (opts: {
     // `@inject({ target })` carries no key; read the one recorded on the class. The function form
     // resolves through the same helper the container uses, so both paths read one class.
     const injectedTarget = injectAtIndex0.target
-      ? ResolverUtility.resolveInjectTarget({ target: injectAtIndex0.target })
+      ? Resolver.resolveInjectTarget({ target: injectAtIndex0.target })
       : undefined;
     const injectKey =
       injectAtIndex0.key ??

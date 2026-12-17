@@ -7,7 +7,7 @@ import { SearchFilterOutcomes } from './types';
 
 /** Dialect-shared pure helpers, shared once rather than byte-copied per dialect; not barrel-exported, not part of the connector's public surface. */
 
-export class SearchDialectUtility {
+export class SearchDialect {
   /**
    * A `{ gte: 1 }`-style operator map: non-null, non-array, non-Date, at least one key, and EVERY
    * key a known operator. The every-key test mirrors the relational reference
@@ -35,7 +35,7 @@ export class SearchDialectUtility {
   }
 
   /** skip/offset -> 1-based page number. Requires a page size, and the skip must land on a page boundary. */
-  static toSearchPage(opts: { skip: number; limit?: number }): number {
+  static toPage(opts: { skip: number; limit?: number }): number {
     const { skip, limit } = opts;
 
     if (limit === undefined) {
@@ -76,7 +76,7 @@ export class SearchDialectUtility {
 
   /** `fields` -> comma-joined include list. */
   static toFieldsCsv(opts: { fields: TFields }): string {
-    return SearchDialectUtility.toFieldNames(opts).join(',');
+    return SearchDialect.toFieldNames(opts).join(',');
   }
 
   /**
@@ -148,9 +148,7 @@ export class SearchDialectUtility {
     joiner: string;
   }): TCompiledWhere {
     const { clauses, isDisjunction, joiner } = opts;
-    const combine = isDisjunction
-      ? SearchDialectUtility.orCompiled
-      : SearchDialectUtility.andCompiled;
+    const combine = isDisjunction ? SearchDialect.orCompiled : SearchDialect.andCompiled;
     const identity: TCompiledWhere = isDisjunction
       ? { outcome: SearchFilterOutcomes.MATCH_NONE }
       : { outcome: SearchFilterOutcomes.MATCH_ALL };
@@ -210,7 +208,7 @@ export class SearchDialectUtility {
       return;
     }
 
-    throw SearchDialectUtility.fieldNotFoundError({ field, engine, method });
+    throw SearchDialect.fieldNotFoundError({ field, engine, method });
   }
 
   /** The error for a field the collection declares no such field of. One builder, so every refusal of an unknown field reads alike. */

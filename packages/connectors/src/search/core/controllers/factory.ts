@@ -20,7 +20,7 @@ import { z } from '@hono/zod-openapi';
 import { HTTP } from '@venizia/ignis-helpers/common';
 import type { TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { ResolverUtility } from '@venizia/ignis-inversion';
+import { Resolver } from '@venizia/ignis-inversion';
 import type { Env, Schema } from 'hono';
 import {
   MultiSearchInputSchema,
@@ -31,7 +31,7 @@ import type { ReadableSearchRepository } from '../repositories/core/readable';
 import { AbstractSearchController } from './abstract';
 import { SearchModeAllowlist } from './modes';
 import type { TSearchFriendlyMode } from './modes';
-import { SearchControllerOptionsUtility } from './options';
+import { SearchControllerConfig } from './options';
 import type { TSearchScopeResolver } from './scope';
 import type {
   ISearchQueryOptions,
@@ -335,8 +335,8 @@ export class SearchControllerFactory extends BaseHelper {
       });
     }
 
-    const entityClass: TClass<AbstractEntity> = ResolverUtility.isClass(model) ? model : model();
-    const resolved = SearchControllerOptionsUtility.resolve<RouteEnv, TSearchExtra<Shape>, Inject>({
+    const entityClass: TClass<AbstractEntity> = Resolver.isClass(model) ? model : model();
+    const resolved = SearchControllerConfig.resolve<RouteEnv, TSearchExtra<Shape>, Inject>({
       scope: factoryScope,
       entityClass,
       options: {

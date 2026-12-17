@@ -10,7 +10,7 @@ export class DuckMemberTypes {
 /** The `typeof` result a duck-typed member must have. */
 export type TDuckMemberType = TConstValue<typeof DuckMemberTypes>;
 
-export class DuckTypingUtility {
+export class DuckTyping {
   /** The method `name` of `value`, bound to it, when it is a function; otherwise `undefined`. */
   static getMethod(opts: {
     value: unknown;

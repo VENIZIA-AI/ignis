@@ -1,3 +1,24 @@
+utilities-renamed-3:
+  symbols: [ObjectUtility, Value, ResolverUtility, Resolver, DataRangeUtility, DataRange, DataRangeUtility.buildDataRange, DataRange.build, ContextUtility, TypedContext, ContextUtility.asTypedContext, TypedContext.as, ModelUtility, EntityId, ModelUtility.toEntityId, EntityId.from, InjectableUtility, InjectableConfig, RedactUtility, Redact, RedactUtility.redactSecrets, Redact.secrets, RedactUtility.redactUrlCredentials, Redact.urlCredentials, CredentialUtility, CredentialHash, CredentialUtility.hash, CredentialHash.create, HookUtility, QueueHook, LoggerConfigUtility, LoggerConfig, LogFormatUtility, LogFormat, LogFormatUtility.formatMessage, LogFormat.message, StorageUtility, StorageResult, JsonPathUtility, JsonPath, JsonPathUtility.isJsonPath, JsonPath.is, JsonPathUtility.parseJsonPath, JsonPath.parse, JsonPathUtility.validateJsonPathComponents, JsonPath.validateComponents, RelationalEntityUtility, RelationalEntity, ScopeFilterUtility, ScopeFilter, ScopeFilterUtility.assertScopeFilterSupported, ScopeFilter.assertSupported, SearchQueryParamsUtility, SearchQuery, SearchQueryParamsUtility.toSearchQueryParams, SearchQuery.from, SearchSettingsUtility, SearchConfig, SearchControllerOptionsUtility, SearchControllerConfig, SearchResponseUtility, SearchResponse, SearchResponseUtility.isResponse, SearchResponse.is, GrpcStatusUtility, GrpcStatus, GrpcHeaderUtility, GrpcHeader, RejectionUtility, Rejection, RejectionUtility.rejectionOf, Rejection.of, RejectionUtility.expectRejection, Rejection.expect, SpawnUtility, Spawn, SpawnUtility.spawnSyncBounded, Spawn.syncBounded]
+  upgrade:
+    before: |-
+      import { RedactUtility, CredentialUtility } from '@venizia/ignis-helpers';
+
+      const safe = RedactUtility.redactSecrets({ value });
+      const hash = await CredentialUtility.hash({ password });
+    after: |-
+      import { Redact, CredentialHash } from '@venizia/ignis-helpers';
+
+      const safe = Redact.secrets({ value });
+      const hash = await CredentialHash.create({ password });
+    steps:
+      - "Run the codemod from the project root: bun node_modules/.bin/devz codemod class-renames --write --all. It renames each class listed above at the import and every use, and its renamed members with it (RedactUtility.redactSecrets to Redact.secrets, CredentialUtility.hash to CredentialHash.create, ModelUtility.toEntityId to EntityId.from, and so on). It reads an import from the package that owns the class: @venizia/ignis-inversion, @venizia/ignis-kernel, @venizia/ignis-helpers, @venizia/ignis-connectors, @venizia/ignis or @venizia/dev-configs/testing."
+      - "A destructured read such as const { hash } = CredentialUtility is renamed at the class only: write const { create } = CredentialHash by hand."
+      - "A test or log filter that matches an error message starting with [registerCors], [assertScopeFilterSupported] or [CredentialUtility.hash] now reads [Cors.register], [ScopeFilter.assertSupported] or [CredentialHash.create]."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0, then run bun node_modules/.bin/devz codemod class-renames --write --all --reverse (it gives the Utility names and the old member names back)."
+  data: Nothing stored changes.
 retry-class-renamed:
   symbols: [RetryUtility, Retry, RetryUtility.executeWithRetry, RetryUtility.executeWithRetryUntil, RetryUtility.computeBackoffDelayMs, RetryUtility.isRetryTimeoutError, RetryUtility.runWithTimeout]
   upgrade:

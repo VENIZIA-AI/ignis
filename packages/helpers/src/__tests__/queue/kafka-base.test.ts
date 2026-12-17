@@ -1,5 +1,5 @@
 import { getError, ApplicationError } from '@/modules/error';
-import { HookUtility } from '@/modules/queue/common';
+import { QueueHook } from '@/modules/queue/common';
 import { KafkaClientEvents, KafkaHealthStatuses } from '@/modules/queue/kafka/common/constants';
 import { BaseKafkaHelper } from '@/modules/queue/kafka/base';
 import type { TKafkaBrokerEventCallback } from '@/modules/queue/kafka/common/types';
@@ -304,7 +304,7 @@ class ExtendingKafkaHelper extends BaseKafkaHelper<Base<BaseOptions>> {
       (payload: { broker: { host: string; port: number } }) => {
         const brokerKey = `${payload.broker.host}:${payload.broker.port}`;
         this.connectedBrokers.add(brokerKey);
-        HookUtility.invoke({
+        QueueHook.invoke({
           logger: this.logger,
           scope: 'configureBrokerConnect',
           execution: () => {

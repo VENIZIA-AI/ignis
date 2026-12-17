@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { inspect } from 'node:util';
 import { ApplicationError, getError } from '@/modules/error';
-import { ErrorPrettier, LogFormatUtility } from '@/modules/logger';
+import { ErrorPrettier, LogFormat } from '@/modules/logger';
 
 /** A drizzle-shaped failure: a huge SQL `message` plus `query`/`params`/`stack` that each repeat it, wrapping a raw pg error as `cause` - the shape that floods the log. */
 const buildDrizzleError = () => {
@@ -231,7 +231,7 @@ describe('ErrorPrettier.summarize', () => {
     const error = buildDrizzleError();
 
     const raw = inspect(error, { depth: 5, breakLength: Infinity });
-    const summarized = LogFormatUtility.formatMessage({ message: 'Error: %s', args: [error] });
+    const summarized = LogFormat.message({ message: 'Error: %s', args: [error] });
 
     expect(summarized.length).toBeLessThan(raw.length);
     // The one useful reason still reaches the log.

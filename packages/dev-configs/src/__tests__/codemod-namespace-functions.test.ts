@@ -21,7 +21,7 @@ import { HELPERS_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/he
 import { INVERSION_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/inversion';
 import { KERNEL_MAPPINGS } from '../cli/codemod/namespace-functions/mappings/kernel';
 import { REPO_TMP_DIRECTORY, RepoTmp } from '../testing/repo-tmp';
-import { SpawnUtility } from '../testing/spawn.utility';
+import { Spawn } from '../testing/spawn';
 import { CliOutput } from '../common/cli-output';
 
 /**
@@ -581,7 +581,7 @@ describe('NamespaceMappings - the table', () => {
     const KEEPS: INamespaceMapping = {
       modules: ['@venizia/ignis-inversion', '@venizia/ignis-helpers'],
       oldName: 'isEmpty',
-      className: 'ObjectUtility',
+      className: 'Value',
       method: 'isEmpty',
       params: [],
       keepsOptions: true,
@@ -608,9 +608,9 @@ describe('NamespaceMappings - the table', () => {
 
     expect(result.output).toBe(
       lines(
-        "import { ObjectUtility } from '@venizia/ignis-helpers';",
-        'export const a = ObjectUtility.isEmpty({ value: x });',
-        'export const b = ObjectUtility.isEmpty({ value: y }) || ObjectUtility.isEmpty(...args);',
+        "import { Value } from '@venizia/ignis-helpers';",
+        'export const a = Value.isEmpty({ value: x });',
+        'export const b = Value.isEmpty({ value: y }) || Value.isEmpty(...args);',
       ),
     );
     expect(result.reports).toEqual([]);
@@ -797,7 +797,7 @@ describe('devz codemod namespace-functions - the CLI end to end', () => {
   });
 
   const devz = (args: string[]) => {
-    const result = SpawnUtility.spawnSyncBounded({ cmd: ['bun', CLI, ...args], cwd: root });
+    const result = Spawn.syncBounded({ cmd: ['bun', CLI, ...args], cwd: root });
 
     return {
       exitCode: result.exitCode,

@@ -51,7 +51,7 @@ export class MemberMoveTable {
     { className: 'RetryUtility', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'Retry', modules: MODULES, members: ['runWithTimeout'] },
     {
-      className: 'ModelUtility',
+      className: 'EntityId',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],
       members: ['snakeToCamel'],
     },

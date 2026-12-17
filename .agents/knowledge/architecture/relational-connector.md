@@ -348,7 +348,7 @@ overrides only `operators`, `jsonNeedsNumericCast`, `buildJsonWhereCondition` an
 **one** abstract member, `composeJsonSet({ target, path, value })`. It owns the plain-versus-JSON
 split, the column-not-found throws, `toUpdateData`, and the two path validators - and that last part
 is why it is a base rather than a copied skeleton: an engine composing through `sql.raw` is
-injectable the moment it forgets `JsonPathUtility.validateJsonPathComponents`.
+injectable the moment it forgets `JsonPath.validateComponents`.
 
 Each call receives the expression built so far, so two paths on one column nest rather than discard
 each other. For a one-level path `UpdateBuilder` returns `jsonb_set(target, '{"a"}', '"v"'::jsonb, true)`.

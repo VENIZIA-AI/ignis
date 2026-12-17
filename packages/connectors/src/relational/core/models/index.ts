@@ -2,7 +2,7 @@ export * from './base';
 export * from './column-cache';
 export * from './common';
 export * from './enrichers';
-export * from './entity-utility';
+export * from './relational-entity';
 export * from './factory';
 export * from './relation-factory';
 export * from './relations';

@@ -1,5 +1,5 @@
 import { Parser } from '@/modules/parser';
-import { RedactUtility } from '@/common/redact';
+import { Redact } from '@/common/redact';
 import { MessageCode } from '@/modules/error';
 import util from 'node:util';
 import { LoggerFormats, type TLoggerFormat } from '../common';
@@ -259,7 +259,7 @@ export class ErrorPrettier {
     // Nothing recognizable: inspect it (redacted) so an unmodelled shape still reaches the log.
     if (Object.keys(summary).length === 0) {
       return {
-        message: util.inspect(RedactUtility.redactSecrets({ value }), this.INSPECT_OPTIONS),
+        message: util.inspect(Redact.secrets({ value }), this.INSPECT_OPTIONS),
       };
     }
 
@@ -325,7 +325,7 @@ export class ErrorPrettier {
     return fromEnv !== undefined && LoggerFormats.isValid(fromEnv) ? fromEnv : LoggerFormats.TEXT;
   }
 
-  /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `redactSecrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
+  /** `JSON.stringify` throws on a cycle, and `format` runs inside the error handler - a throw there turns a handled failure into an unhandled one. `Redact.secrets` breaks cycles on its own, but it is switched off by `APP_ENV_LOGGER_DO_REDACT=false`, so structural safety cannot lean on it. A repeated reference reads as `[Circular]` too: the first occurrence still carries the data. */
   private static safeStringify(payload: Record<string, unknown>): string {
     const seen = new WeakSet<object>();
 
@@ -359,7 +359,7 @@ export class ErrorPrettier {
     }
 
     if (summary.args !== undefined) {
-      payload.args = RedactUtility.redactSecrets({ value: summary.args });
+      payload.args = Redact.secrets({ value: summary.args });
     }
 
     // An ApplicationError has no own `code` and a driver error has no `normalized`, so one field never hides the other.
@@ -386,7 +386,7 @@ export class ErrorPrettier {
     const context = extra ?? summary.extra;
 
     if (context !== undefined && Object.keys(context).length > 0) {
-      payload.extra = RedactUtility.redactSecrets({ value: context });
+      payload.extra = Redact.secrets({ value: context });
     }
 
     if (summary.cause !== undefined) {
@@ -424,9 +424,7 @@ export class ErrorPrettier {
 
     // Straight after the message: the reader is looking at `%{field}` and needs the value now, not below the stack.
     if (summary.args !== undefined) {
-      lines.push(
-        `args: ${util.inspect(RedactUtility.redactSecrets({ value: summary.args }), inspectOptions)}`,
-      );
+      lines.push(`args: ${util.inspect(Redact.secrets({ value: summary.args }), inspectOptions)}`);
     }
 
     this.pushAggregatedErrors({ node: summary, lines });
@@ -465,9 +463,7 @@ export class ErrorPrettier {
     const context = extra ?? summary.extra;
 
     if (context !== undefined && Object.keys(context).length > 0) {
-      lines.push(
-        `extra: ${util.inspect(RedactUtility.redactSecrets({ value: context }), inspectOptions)}`,
-      );
+      lines.push(`extra: ${util.inspect(Redact.secrets({ value: context }), inspectOptions)}`);
     }
 
     if (summary.stack !== undefined) {

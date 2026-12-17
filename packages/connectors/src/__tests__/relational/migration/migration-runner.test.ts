@@ -1,4 +1,4 @@
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { describe, expect, test } from 'bun:test';
 import { RelationalMigrationRunner } from '@/relational/core/migrations';
 import type { IMigration } from '@/relational/core/migrations';
@@ -90,7 +90,7 @@ describe('RelationalMigrationRunner', () => {
 
     const runner = new RelationalMigrationRunner({ driver });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: MIGRATIONS }),
       message: /rolled back and nothing was saved/,
     });
@@ -300,7 +300,7 @@ describe("RelationalMigrationRunner's ledger", () => {
 
     const runner = new RelationalMigrationRunner({ driver, ledger: { schema: 'audit' } });
 
-    await RejectionUtility.expectRejection({
+    await Rejection.expect({
       task: runner.run({ migrations: MIGRATIONS }),
       message: /boom/,
     });

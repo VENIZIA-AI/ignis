@@ -24,7 +24,7 @@ import {
   UserStatuses,
   UserTypes,
 } from '@venizia/ignis';
-import { getError, HTTP, CredentialUtility } from '@venizia/ignis-helpers';
+import { getError, HTTP, CredentialHash } from '@venizia/ignis-helpers';
 import { and, eq } from 'drizzle-orm';
 import { type Env } from 'hono';
 
@@ -70,7 +70,7 @@ export class AuthenticationService
       });
     }
 
-    const password = await CredentialUtility.hash({ password: opts.credential });
+    const password = await CredentialHash.create({ password: opts.credential });
     await this.userRepository.create({
       data: {
         username: opts.username,
@@ -101,7 +101,7 @@ export class AuthenticationService
     let isValid = false;
 
     if (user?.password) {
-      const isCredentialMatched = await CredentialUtility.verify({
+      const isCredentialMatched = await CredentialHash.verify({
         password: opts.credential.value,
         hash: user.password,
       });
@@ -166,7 +166,7 @@ export class AuthenticationService
       throw getError({ statusCode: HTTP.ResultCodes.RS_4.NotFound, message: 'User not found' });
     }
 
-    const isOldCredentialValid = await CredentialUtility.verify({
+    const isOldCredentialValid = await CredentialHash.verify({
       password: opts.oldCredential,
       hash: user.password,
     });
@@ -178,7 +178,7 @@ export class AuthenticationService
       });
     }
 
-    const password = await CredentialUtility.hash({ password: opts.newCredential });
+    const password = await CredentialHash.create({ password: opts.newCredential });
     await this.userRepository.updateById({ id: opts.userId, data: { password } });
 
     return { message: 'Password changed successfully' };

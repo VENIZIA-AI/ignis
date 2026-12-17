@@ -125,7 +125,7 @@ export const provide = (opts: { key: TBindingKey; scope?: TBindingScope }): Meth
 };
 
 /** Helpers of the stereotype decorators; the decorators themselves stay functions. */
-export class InjectableUtility {
+export class InjectableConfig {
   /** The registration defaults a stereotype forwards to `@injectable`, copied field by field so an absent option stays absent. */
   static pickRegistrationOptions<ApplicationType = unknown>(opts: {
     metadata: IArtifactRegistrationOptions<ApplicationType>;

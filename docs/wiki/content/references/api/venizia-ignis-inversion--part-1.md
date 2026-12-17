@@ -984,47 +984,14 @@ export declare class MetadataRegistry extends BaseHelper {
 
 Source: `packages/inversion/src/modules/registry/registry.ts`
 
-## `ObjectUtility`
-
-*class*
-
-Object helpers. Hand-written rather than `lodash/isEmpty` and `lodash/omit`: this package is bundled
-for browsers, where importing lodash for two functions costs 24 KB.
-
-```ts
-export declare class ObjectUtility {
-    /**
-     * True for a value carrying nothing: `null`/`undefined`, an empty string, array, `Map`, `Set`, or an
-     * object with no own enumerable keys. A number, boolean or function is empty too - it holds no
-     * entries.
-     *
-     * NOT a plain `!value`: `!{}` is `false` while an empty object IS empty, so the two disagree on
-     * exactly the case a swap would silently flip.
-     */
-    static isEmpty(opts: {
-        value: unknown;
-    }): boolean;
-    /**
-     * A shallow copy without `keys`. Matches lodash on the shapes we pass it - a flat key list, never a
-     * nested path.
-     */
-    static omit<T extends object, K extends PropertyKey>(opts: {
-        source: T;
-        keys: readonly K[];
-    }): Omit<T, Extract<K, keyof T>>;
-}
-```
-
-Source: `packages/inversion/src/common/utilities.ts`
-
-## `ResolverUtility`
+## `Resolver`
 
 *class*
 
 Readers for the value-or-resolver vocabulary the container branches on.
 
 ```ts
-export declare class ResolverUtility {
+export declare class Resolver {
     /** Tells a CONSTRUCTOR from a RESOLVER via source text - `prototype !== undefined` is true of every non-arrow function. Sound only on ES2020+ output (classes emit as `class`); ES5 bundling breaks it. A type guard, so it keeps its positional `target`. */
     static isClass<T>(target: unknown): target is TClass<T>;
     /** A resolver is anything callable that is not a class - a class is a value here, never a factory. */
@@ -1045,7 +1012,7 @@ export declare class ResolverUtility {
 }
 ```
 
-Source: `packages/inversion/src/common/utilities.ts`
+Source: `packages/inversion/src/common/resolver.ts`
 
 ## `TAbstractClass`
 
@@ -1483,6 +1450,77 @@ A function that returns `T` when called.
 
 ```ts
 export type TResolver<T> = (...args: never[]) => T;
+```
+
+Source: `packages/inversion/src/common/types.ts`
+
+## `TResponsedError`
+
+*type*
+
+Wire payload as a CLIENT receives it - the input to {@link ApplicationError.fromError}. Every field is optional on purpose: a client parses what a gateway, a proxy or an older server actually sent.
+
+```ts
+export type TResponsedError = {
+    message?: string;
+    statusCode?: number;
+    normalized?: Partial<TErrorNormalized>;
+    extra?: Record<string, unknown>;
+    requestId?: string;
+    details?: Record<string, unknown>;
+};
+```
+
+Source: `packages/inversion/src/modules/error/common/types.ts`
+
+## `TTypeArgumentRequired`
+
+*type*
+
+The default type argument of `BindingKeys.build`: left unwritten, the call does not compile.
+
+```ts
+export type TTypeArgumentRequired = {
+    readonly [typeArgumentRequired]: never;
+};
+
+declare const typeArgumentRequired: unique symbol;
+```
+
+Source: `packages/inversion/src/common/types.ts`
+
+## `TValueOf`
+
+*type*
+
+Union of the property value types of `T`.
+
+```ts
+export type TValueOf<T> = T[keyof T];
+```
+
+Source: `packages/inversion/src/common/types.ts`
+
+## `TValueOrAsyncResolver`
+
+*type*
+
+A `T` itself, or a function that returns it or a `Promise` of it.
+
+```ts
+export type TValueOrAsyncResolver<T> = T | TAsyncResolver<T>;
+```
+
+Source: `packages/inversion/src/common/types.ts`
+
+## `TValueOrPromise`
+
+*type*
+
+A `T` or a `Promise` of it, for APIs that accept sync and async results.
+
+```ts
+export type TValueOrPromise<T> = T | Promise<T>;
 ```
 
 Source: `packages/inversion/src/common/types.ts`

@@ -1,4 +1,4 @@
-import { ContextUtility } from '@/controllers/context';
+import { TypedContext } from '@/controllers/context';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import type { IProvider } from '@venizia/ignis-inversion';
 import { defineMiddleware } from 'hono/handler';
@@ -95,7 +95,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
           user,
           action: spec.action,
           resource: spec.resource,
-          context: ContextUtility.asTypedContext({ context }),
+          context: TypedContext.as({ context }),
         });
 
         if (decision === AuthorizationDecisions.DENY) {
@@ -148,7 +148,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
       if (spec.domain || options?.domainResolver) {
         const resolvedDomain = await RequestDomainResolver.resolveRequestDomain({
           spec,
-          context: ContextUtility.asTypedContext({ context }),
+          context: TypedContext.as({ context }),
           options,
         });
         domainScope = resolvedDomain;
@@ -179,7 +179,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
 
         const result = await enforcer.buildRules({
           user,
-          context: ContextUtility.asTypedContext({ context }),
+          context: TypedContext.as({ context }),
         });
         rules = result;
         rulesByEnforcer.set(resolvedName, rules);
@@ -194,7 +194,7 @@ export class AuthorizationProvider extends BaseHelper implements IProvider<TAuth
           conditions: spec.conditions,
           domain: domainScope,
         },
-        context: ContextUtility.asTypedContext({ context }),
+        context: TypedContext.as({ context }),
       });
 
       if (decision === AuthorizationDecisions.ABSTAIN) {

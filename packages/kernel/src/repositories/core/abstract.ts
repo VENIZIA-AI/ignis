@@ -4,7 +4,7 @@ import type { IModelMetadata } from '@/helpers/inversion';
 import { MetadataRegistry } from '@/helpers/inversion';
 import type { TClass, TNullable } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
-import { ResolverUtility } from '@venizia/ignis-helpers/common';
+import { Resolver } from '@venizia/ignis-helpers/common';
 import { RetryBackoffStrategies, Retry, RetryJitterModes } from '@venizia/ignis-helpers/core';
 import type {
   IExtraOptions,
@@ -301,7 +301,7 @@ export abstract class AbstractRepository<
       });
     }
 
-    const ModelClass = ResolverUtility.resolveValue({ value: binding.model });
+    const ModelClass = Resolver.resolveValue({ value: binding.model });
 
     return new ModelClass();
   }

@@ -1,5 +1,4 @@
 import { model } from '@/decorators';
-import { ModelMetadataUtility } from '@/decorators/model-metadata';
 import { AbstractEntity, ModelTypes } from '@/models';
 import { MetadataRegistry } from '@/helpers/inversion';
 import type { IModelMetadata } from '@/helpers/inversion';
@@ -27,8 +26,9 @@ const declare = (metadata?: IModelMetadata) => {
   return Probe;
 };
 
-const normalize = (metadata: IModelMetadata) => {
-  return ModelMetadataUtility.normalizeModelMetadata({ model: 'Probe', metadata });
+/** What the registry holds for a model declared with `metadata`: the decorator normalises it. */
+const normalize = (metadata: IModelMetadata): IModelMetadata => {
+  return registry.models.metadata({ target: declare(metadata) }) ?? {};
 };
 
 describe('ModelTypes', () => {
@@ -71,12 +71,13 @@ describe('@model - type', () => {
   });
 });
 
-describe('normalizeModelMetadata - migration', () => {
-  test('neither set: the metadata comes back untouched', () => {
-    const metadata: IModelMetadata = { type: ModelTypes.ENTITY };
+describe('@model - normalised migration', () => {
+  test('neither set: the metadata carries no migration', () => {
+    const entry = normalize({ type: ModelTypes.ENTITY });
 
-    expect(normalize(metadata)).toBe(metadata);
-    expect('skipMigrate' in normalize(metadata)).toBe(false);
+    expect(entry.type).toBe(ModelTypes.ENTITY);
+    expect(entry.migration).toBeUndefined();
+    expect('skipMigrate' in entry).toBe(false);
   });
 
   test('migration alone: use defaults to true and no other field is added', () => {
@@ -124,7 +125,7 @@ describe('normalizeModelMetadata - migration', () => {
       settings: { properties: { hidden: ['a'] } },
     });
 
-    expect(result.name).toBe('Item');
+    expect(result.name).toMatch(/^probe_/);
     expect(result.settings).toEqual({ properties: { hidden: ['a'] } });
   });
 });

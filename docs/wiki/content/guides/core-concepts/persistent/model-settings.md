@@ -782,7 +782,7 @@ A refused write is an `ApplicationError` with HTTP status `403` and the code `co
 
 The tail of the "cannot be verified" message names the column and the operator, for example `column 'merchantId': the operator 'gt' cannot be checked on a write`.
 
-At boot, `ScopeFilterUtility.assertScopeFilterSupported` runs as the last boot step of a `BaseApplication` and refuses four kinds of model:
+At boot, `ScopeFilter.assertSupported` runs as the last boot step of a `BaseApplication` and refuses four kinds of model:
 
 - **Search-backed.** An `access` on a model whose repository never reads it.
 - **No execution runner.** An `access` on a host that has none: no request can be read, so every query would match zero rows. A `BaseApplication` installs it.

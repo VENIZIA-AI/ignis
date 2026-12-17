@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { PACKAGE_ROOT } from '../package/package-root';
-import { SpawnUtility } from '@venizia/dev-configs/testing';
+import { Spawn } from '@venizia/dev-configs/testing';
 
 /**
  * Two bundler behaviors this package must survive, both proved with the `bun build` CLI in a
@@ -28,7 +28,7 @@ const runBundled = async (opts: {
   await writeFile(entryPath, opts.entrySource);
 
   // cwd is the package: the barrel's `@/` imports resolve through this package's tsconfig.
-  const build = SpawnUtility.spawnSyncBounded({
+  const build = Spawn.syncBounded({
     cmd: ['bun', 'build', '--target=bun', entryPath, '--outfile', outfile],
     cwd: PACKAGE_ROOT,
     stdout: 'pipe',
@@ -44,7 +44,7 @@ const runBundled = async (opts: {
       return key !== 'NODE_ENV';
     }),
   );
-  const run = SpawnUtility.spawnSyncBounded({
+  const run = Spawn.syncBounded({
     cmd: ['bun', outfile],
     cwd: probeDirectory,
     env: { ...inherited, ...opts.env },

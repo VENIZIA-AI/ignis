@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { RetryBackoffStrategies, Retry, RetryJitterModes } from '@/modules/retry';
 
 const FIXED = {
@@ -69,7 +69,7 @@ describe('Retry.run - getDelayMs is a floor for the next wait', () => {
   test('a floor that does not fit the total budget ends the retries and rethrows the error', async () => {
     let calls = 0;
 
-    const failure = await RejectionUtility.rejectionOf({
+    const failure = await Rejection.of({
       task: Retry.run({
         operation: 'budget',
         maxAttempts: 5,

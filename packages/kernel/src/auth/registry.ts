@@ -1,4 +1,4 @@
-import { ObjectUtility } from '@venizia/ignis-helpers/common';
+import { Value } from '@venizia/ignis-helpers/common';
 import { BindingKeys, BindingScopes, type TBindingKey } from '@venizia/ignis-inversion';
 import type { Container } from '@/helpers/inversion/container';
 import type { TClass } from '@venizia/ignis-helpers/common';
@@ -22,7 +22,7 @@ export abstract class AbstractAuthRegistry<TItem> extends BaseHelper {
   protected abstract getBindingPrefix(): string;
 
   getKey(opts: { name: string }): TBindingKey {
-    if (!opts?.name || ObjectUtility.isEmpty({ value: opts.name })) {
+    if (!opts?.name || Value.isEmpty({ value: opts.name })) {
       throw getError({ message: `[getKey] Invalid name | name: ${opts.name}` });
     }
 

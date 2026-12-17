@@ -1129,7 +1129,7 @@ Source: `packages/helpers/src/modules/slug/common/constants.ts`
 
 *class*
 
-Password-hash schemes `CredentialUtility` accepts. `isValid` narrows a string to `TCredentialAlgorithm`.
+Password-hash schemes `CredentialHash` accepts. `isValid` narrows a string to `TCredentialAlgorithm`.
 
 ```ts
 export declare class CredentialAlgorithms extends ConstClass {
@@ -1141,37 +1141,37 @@ export declare class CredentialAlgorithms extends ConstClass {
 
 Source: `packages/helpers/src/modules/crypto/common/constants.ts`
 
-## `CredentialUtility`
+## `CredentialHash`
 
 *class*
 
-Storing and checking a credential (a password) over `Bun.password`. `hash` writes an argon2id hash (Bun's
+Storing and checking a credential (a password) over `Bun.password`. `create` writes an argon2id hash (Bun's
 default parameters), or bcrypt when `algorithm: 'bcrypt'` asks for it (`$2b$`, 60 characters, the stored
 format of the `bcrypt` package). `verify` reads every existing bcrypt and argon2 hash, whichever
-algorithm `hash` wrote, so a stored password is never rehashed or migrated. Needs Bun: it throws on
+algorithm `create` wrote, so a stored password is never rehashed or migrated. Needs Bun: it throws on
 another runtime.
 
 Passwords longer than 72 bytes are where Bun and the `bcrypt` package differ, and it only matters for
 bcrypt. The package keeps only the first 72 bytes; Bun keeps all of them, by hashing a longer password
 before bcrypt sees it. Two things follow, and they are the whole truth about "the same format":
 
-- A hash `hash` writes for a password longer than 72 bytes is read by Bun only. The `bcrypt` package
+- A hash `create` writes for a password longer than 72 bytes is read by Bun only. The `bcrypt` package
   cannot verify it, so rolling back to that package, or another service reading the same column, locks
   those users out. Up to 72 bytes the two read each other's hashes.
 - A hash the `bcrypt` package wrote for a longer password fails a plain `Bun.password.verify` with the full
   password. `verify` therefore retries a bcrypt hash with the first 72 bytes when the password is longer.
-  That retry is for the legacy hashes. A hash `hash` wrote never needs it, because Bun reads its own hash on
+  That retry is for the legacy hashes. A hash `create` wrote never needs it, because Bun reads its own hash on
   the first attempt. The retry has one price: a hash of a password of exactly 72 bytes also accepts that
   password followed by anything, the way bcrypt itself always has.
 
 ```ts
-export declare class CredentialUtility {
+export declare class CredentialHash {
     /**
      * A hash of `password`: argon2id (Bun's default parameters), or bcrypt with `algorithm: 'bcrypt'`.
      * For bcrypt, `cost` (4 to 31) is the work factor, `2 ** cost` rounds. `cost` with argon2id
      * is refused rather than ignored: a caller who tuned a cost is told the default changed.
      */
-    static hash(opts: {
+    static create(opts: {
         password: string;
         /**
          * The hashing scheme.
@@ -1198,7 +1198,7 @@ export declare class CredentialUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/crypto/algorithms/credential.utility.ts`
+Source: `packages/helpers/src/modules/crypto/algorithms/credential-hash.ts`
 
 ## `D_STROKE_REPLACEMENTS`
 
@@ -1233,7 +1233,7 @@ Source: `packages/helpers/src/modules/crypto/common/constants.ts`
 
 *const*
 
-Scheme `CredentialUtility.hash` uses when `algorithm` is omitted.
+Scheme `CredentialHash.create` uses when `algorithm` is omitted.
 
 ```ts
 export declare const DEFAULT_CREDENTIAL_ALGORITHM: TCredentialAlgorithm;

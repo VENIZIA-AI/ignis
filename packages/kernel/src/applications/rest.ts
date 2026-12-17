@@ -14,7 +14,7 @@ import { notFoundHandler, notFoundLogger } from '../middlewares/not-found/not-fo
 import { AbstractApplication } from './abstract';
 import { BodyLimits } from './body-limit';
 import { RouterFactories } from './router-factory';
-import { CorsUtility } from './cors';
+import { Cors } from './cors';
 import type { IBootSequenceStep } from './boot-sequence';
 import { BootSteps } from './boot-sequence';
 import type { IApplicationConfigs, IBodyLimitOptions } from './common';
@@ -123,7 +123,7 @@ export abstract class RestApplication<
 
     // First of all, so every response the framework produces on its own - a bodyLimit 413, a body the
     // request spy cannot parse, the error envelope - leaves with the headers a browser needs to read it.
-    CorsUtility.registerCors({ server, options: this.configs.middlewares?.cors });
+    Cors.register({ server, options: this.configs.middlewares?.cors });
 
     server.use(
       requestId({

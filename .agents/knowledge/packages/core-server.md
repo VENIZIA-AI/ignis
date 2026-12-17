@@ -235,7 +235,7 @@ the scope depth plus one for that uuid folder, so `maxFolderDepth` keeps meaning
 before the read (`StaticAssetServe.applyValidators({ ctx, stat })`, public); they set no `Cache-Control`.
 The upload labels - `principalType`, `principalId`, `variant`, `sequence` - travel in the BODY (form fields on
 `POST /objects`, beside the commit token on `upload-commit`) and are parsed by ONE schema
-(`StaticAssetLabelsUtility.parse`, type `TStaticAssetUploadLabels`; `folderPath` is not a label). A label in the
+(`StaticAssetLabels.parse`, type `TStaticAssetUploadLabels`; `folderPath` is not a label). A label in the
 URL is ignored, not refused. A bad one is the standard validation error (422) on both paths. `metaLink` is `{ use: true, repository, createMetaLink? }` (no `model`); the hook
 receives `labels`.
 Auth is entry-level: `auth: { authenticate?, authorize?, publicRead? }` applies to EVERY built-in route, a
@@ -246,7 +246,7 @@ never a second copy. `publicRead: { use: true }` opens `getObjectByName` and `do
 Direct upload pins what it validates. The commit token is a small state machine: `upload-policy` issues an
 `ISSUED` token (`StaticAssetTokenStages`, no pin). `StaticAssetUploadCommitService.validate` takes either stage
 (a `VALIDATED` one re-validates and re-pins), `getStat`s the pending object, pins it (`StaticAssetPinnedFile.pinOf`:
-the version id when `StorageUtility.realVersionId` finds a real one, else the ETag; no ETag is an error), runs
+the version id when `StorageResult.realVersionId` finds a real one, else the ETag; no ETag is an error), runs
 `validation.handler({ file, owner })` ONCE and, when valid, answers `{ isValid, issues, commitToken }` - a
 `VALIDATED` token carrying the pin, the incoming `expiresAt` and owner. Invalid answers no token. With no
 `validation` it still pins and answers a `VALIDATED` token. `commit` never runs the handler: with `validation` on, a

@@ -6,22 +6,18 @@ import { getError } from '@venizia/ignis-helpers/core';
 export const JSON_PATH_PATTERN = /^[a-zA-Z_][a-zA-Z0-9_-]*$|^\d+$/;
 
 /** Parses and validates JSON-path keys such as `meta.tags[0]` used in update data and filters. */
-export class JsonPathUtility {
+export class JsonPath {
   // The one reader of a key, shared with the request guard: see `FilterKeys`.
-  static isJsonPath(opts: { key: string }): boolean {
+  static is(opts: { key: string }): boolean {
     return FilterKeys.isJsonPath(opts);
   }
 
-  static parseJsonPath(opts: { key: string }): { columnName: string; path: string[] } {
+  static parse(opts: { key: string }): { columnName: string; path: string[] } {
     return FilterKeys.parseJsonPath(opts);
   }
 
   /** @throws Error if any path component is invalid. */
-  static validateJsonPathComponents(opts: {
-    path: string[];
-    tableName: string;
-    methodName: string;
-  }): void {
+  static validateComponents(opts: { path: string[]; tableName: string; methodName: string }): void {
     const { path, tableName, methodName } = opts;
 
     for (const part of path) {

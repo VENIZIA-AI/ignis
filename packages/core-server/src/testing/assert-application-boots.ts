@@ -2,7 +2,7 @@ import type { BaseApplication } from '@/applications';
 import { ServerBootSteps, type TServerBootStep } from '@/applications';
 import type { IConfigurable, TClass } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
-import { BindingVerifier, ResolverUtility, type TBindingSkip } from '@venizia/ignis-inversion';
+import { BindingVerifier, Resolver, type TBindingSkip } from '@venizia/ignis-inversion';
 import {
   type AbstractRestController,
   AuthorizationEnforcerRegistry,
@@ -177,7 +177,7 @@ const assertNoDuplicateRoutes = (opts: { application: BaseApplication }): void =
     }
 
     // A bound controller is a class; this narrows it for the `prototype` read below.
-    if (!ResolverUtility.isClass(target)) {
+    if (!Resolver.isClass(target)) {
       continue;
     }
 

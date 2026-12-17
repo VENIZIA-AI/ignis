@@ -9,21 +9,6 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
-## `RedisSentinelDefaults`
-
-*class*
-
-Defaults of the Sentinel helper.
-
-```ts
-export declare class RedisSentinelDefaults {
-    /** The port of a Sentinel process when none is given. */
-    static readonly PORT = 26379;
-}
-```
-
-Source: `packages/helpers/src/modules/redis/sentinel/constants.ts`
-
 ## `RedisSentinelHelper`
 
 *class*
@@ -475,29 +460,14 @@ export declare class StoragePresignLimits {
 
 Source: `packages/helpers/src/modules/storage/common/constants.ts`
 
-## `StorageTypes`
-
-*class*
-
-The backend a storage helper writes to. A helper declares its own, so a caller never tells one apart with `instanceof`.
-
-```ts
-export declare class StorageTypes {
-    static readonly DISK = "disk";
-    static readonly BUN_S3 = "bun-s3";
-}
-```
-
-Source: `packages/helpers/src/modules/storage/common/constants.ts`
-
-## `StorageUtility`
+## `StorageResult`
 
 *class*
 
 Backend-neutral checks shared by storage helpers: recognising a "not found" error and turning an `IDuration` into presign seconds.
 
 ```ts
-export declare class StorageUtility {
+export declare class StorageResult {
     /** "Not there", across SDKs. Both minio and Bun report `S3Error` in `name`, so `code` and status decide. */
     static isNotFoundError(opts: {
         error: unknown;
@@ -519,7 +489,22 @@ export declare class StorageUtility {
 }
 ```
 
-Source: `packages/helpers/src/modules/storage/common/utility.ts`
+Source: `packages/helpers/src/modules/storage/common/storage-result.ts`
+
+## `StorageTypes`
+
+*class*
+
+The backend a storage helper writes to. A helper declares its own, so a caller never tells one apart with `instanceof`.
+
+```ts
+export declare class StorageTypes {
+    static readonly DISK = "disk";
+    static readonly BUN_S3 = "bun-s3";
+}
+```
+
+Source: `packages/helpers/src/modules/storage/common/constants.ts`
 
 ## `SystemEnvsHelper`
 

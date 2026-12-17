@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from 'bun:test';
-import { RejectionUtility } from '@venizia/dev-configs/testing';
+import { Rejection } from '@venizia/dev-configs/testing';
 import { TypesenseConnector } from '@/search/typesense/connector';
 import { TypesenseImportActions } from '@/search/typesense/common';
 import { makeHelper } from './fake-client';
@@ -93,7 +93,7 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
     '%s that is not a positive integer is refused before anything is sent',
     async (name, options) => {
       const { helper, fake } = makeHelper();
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: helper.importDocuments({
           collection: 'products',
           documents: [{ id: '1' }],
@@ -120,7 +120,7 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
     async (_name, remoteEmbedding) => {
       const { helper } = makeHelper();
       const untyped: Record<string, unknown> = { remoteEmbedding };
-      const error = await RejectionUtility.rejectionOf({
+      const error = await Rejection.of({
         task: helper.importDocuments({
           collection: 'products',
           documents: [{ id: '1' }],
@@ -135,7 +135,7 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
   test('a flag that is not a boolean is refused (an untyped caller)', async () => {
     const { helper } = makeHelper();
     const untyped: Record<string, unknown> = { returnId: 'yes' };
-    const error = await RejectionUtility.rejectionOf({
+    const error = await Rejection.of({
       task: helper.importDocuments({
         collection: 'products',
         documents: [{ id: '1' }],
