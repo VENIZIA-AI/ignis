@@ -8,17 +8,15 @@ export class EmojiFaviconMiddleware {
   static create(opts: { icon: string }): MiddlewareHandler {
     const { icon } = opts;
 
-    const mw = defineMiddleware((context, next) => {
+    const mw = defineMiddleware(async (context, next) => {
       if (context.req.path !== '/favicon.ico') {
         return next();
       }
 
       context.res.headers.set(HTTP.Headers.CONTENT_TYPE, HTTP.HeaderValues.IMAGE_SVG);
 
-      return Promise.resolve(
-        context.body(
-          `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" x="-0.1em" font-size="90">${icon}</text></svg>`,
-        ),
+      return context.body(
+        `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" x="-0.1em" font-size="90">${icon}</text></svg>`,
       );
     });
 

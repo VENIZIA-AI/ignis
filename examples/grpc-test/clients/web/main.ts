@@ -54,10 +54,8 @@ onClick('#watch', async () => {
   }
 });
 
-onClick('#stop', () => {
-  following?.abort();
-
-  return Promise.resolve();
+onClick('#stop', async () => {
+  return following?.abort();
 });
 
 // Unary.

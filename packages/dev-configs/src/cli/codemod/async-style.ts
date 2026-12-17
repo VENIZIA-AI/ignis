@@ -24,9 +24,6 @@ fixes: what to log is your decision.
 
   --write    write the changed files (without it, nothing is written)
   --check    dry run that exits 1 when anything would change or is left unfixed (for CI)
-  --tail     also apply @venizia/prefer-promise-tail: \`const r = await f(); return g(r)\` becomes \`return f().then(...)\` and
-             \`async\` goes. Only when the await is the first statement, the operand is a call and the body has no \`throw\` of its own. It lists every site it
-             rewrites (the line is in the file after the other fixes): read them, because a call that throws before it returns a promise now throws instead of rejecting (wrap such a call in new Promise((resolve) => { resolve(work()); }) first). The operand must be a promise: a call that returns a plain value has no \`.then\`, and the type check (bun check) catches it
   --all      with --write and no path: rewrite every source file under the working directory (--write needs a path or --all)
   --help     print this text and exit
 
@@ -44,7 +41,6 @@ class AsyncStyleFlags {
   static readonly WRITE = '--write';
   static readonly CHECK = '--check';
   static readonly ALL = '--all';
-  static readonly TAIL = '--tail';
   static readonly HELP = '--help';
   static readonly HELP_SHORT = '-h';
 
@@ -52,7 +48,6 @@ class AsyncStyleFlags {
     this.WRITE,
     this.CHECK,
     this.ALL,
-    this.TAIL,
     this.HELP,
     this.HELP_SHORT,
   ]);
@@ -86,16 +81,12 @@ export class AsyncStyle {
     return Promise.all([
       import('typescript-eslint'),
       import('../../linters/house/async-rules.js'),
-      import('../../linters/house/no-useless-async.rule.js'),
       import('../../linters/house/prefer-promise-all.rule.js'),
-      import('../../linters/house/prefer-promise-tail.rule.js'),
     ]).then(
       ([
         { default: tseslint },
         { asyncRuleConfigs },
-        { NoUselessAsyncRule: noUselessAsync },
         { PreferPromiseAllRule: preferPromiseAll },
-        { PreferPromiseTailRule: preferPromiseTail },
       ]) => {
         return [
           {
@@ -106,44 +97,10 @@ export class AsyncStyle {
             linterOptions: { reportUnusedDisableDirectives: 'off' },
           },
           ...asyncRuleConfigs,
-          // These two report and never fix, so the codemod has nothing to do with them. `prefer-promise-tail` rewrites
-          // a function and drops its `async`: `createTailConfig` runs it, after these fixers, when `--tail` asks for it.
+          // This one reports and never fixes, so the codemod has nothing to do with it.
           {
             files: ['**/*.{ts,tsx,mts,cts}'],
-            rules: {
-              [noUselessAsync.NAME]: 'off',
-              [preferPromiseAll.NAME]: 'off',
-              [preferPromiseTail.NAME]: 'off',
-            },
-          },
-        ];
-      },
-    );
-  }
-
-  /**
-   * The config of the `--tail` stage: the TypeScript parser and `prefer-promise-tail` alone, with its fix on. It runs
-   * on the text the other fixers left, so a function that one of them made a tail (`return f(await g())`) is found,
-   * and the sites it lists are the ones this stage rewrites.
-   */
-  static createTailConfig(): Promise<Linter.Config[]> {
-    return Promise.all([
-      import('typescript-eslint'),
-      import('../../linters/house/plugin.js'),
-      import('../../linters/house/prefer-promise-tail.rule.js'),
-    ]).then(
-      ([
-        { default: tseslint },
-        { houseEslintPlugin },
-        { PreferPromiseTailRule: preferPromiseTail },
-      ]) => {
-        return [
-          {
-            files: ['**/*.{ts,tsx,mts,cts}'],
-            languageOptions: { parser: tseslint.parser },
-            linterOptions: { reportUnusedDisableDirectives: 'off' },
-            plugins: { '@venizia': houseEslintPlugin },
-            rules: { [preferPromiseTail.NAME]: preferPromiseTail.build({ isFixing: true }) },
+            rules: { [preferPromiseAll.NAME]: 'off' },
           },
         ];
       },
@@ -361,10 +318,8 @@ export class AsyncStyleCommand {
       return 1;
     }
 
-    const isTail = flags.includes(AsyncStyleFlags.TAIL);
-    const [config, tailConfig, checks] = await Promise.all([
+    const [config, checks] = await Promise.all([
       AsyncStyle.createConfig(),
-      isTail ? AsyncStyle.createTailConfig() : undefined,
       AsyncStyle.createChecks(),
     ]);
     const targets = (paths.length > 0 ? paths : ['.']).map((path) => {
@@ -393,35 +348,7 @@ export class AsyncStyleCommand {
         }
 
         const shown = relative(root, file).split('\\').join('/');
-        const first = AsyncStyle.fix({ linter, config, checks, source, filename: shown });
-        const second = tailConfig
-          ? AsyncStyle.fix({
-              linter,
-              config: tailConfig,
-              checks,
-              source: first.output,
-              filename: shown,
-            })
-          : undefined;
-        const sites = tailConfig
-          ? linter.verify(first.output, tailConfig, { filename: shown }).filter((message) => {
-              return message.fix !== undefined;
-            })
-          : [];
-        const result: IAsyncStyleResult = second
-          ? {
-              output: second.output,
-              changed: second.output !== source,
-              fixes: first.fixes + second.fixes,
-              reports: [...first.reports, ...second.reports],
-            }
-          : first;
-
-        for (const site of sites) {
-          CliOutput.log(
-            `${isWrite ? 'rewrite' : 'would rewrite'}  ${shown}:${site.line}  prefer-promise-tail`,
-          );
-        }
+        const result = AsyncStyle.fix({ linter, config, checks, source, filename: shown });
 
         for (const report of result.reports) {
           reportCount += 1;

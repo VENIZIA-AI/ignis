@@ -292,10 +292,8 @@ export class GrpcRequestAdapter<
 
     for (const middleware of middlewares) {
       let isPassed = false;
-      const answer = await middleware(context, () => {
+      const answer = await middleware(context, async () => {
         isPassed = true;
-
-        return Promise.resolve();
       });
 
       if (answer instanceof Response) {
@@ -384,11 +382,11 @@ export class GrpcRequestAdapter<
   }
 
   /** The request ConnectRPC reads. A body an earlier middleware consumed is in Hono's cache: the request is rebuilt with it. */
-  private readRequest(opts: { context: Context<RouteEnv> }) {
+  private async readRequest(opts: { context: Context<RouteEnv> }) {
     const { raw } = opts.context.req;
 
     if (!raw.bodyUsed) {
-      return Promise.resolve(raw);
+      return raw;
     }
 
     return cloneRawRequest(opts.context.req);

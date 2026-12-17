@@ -162,42 +162,6 @@ export declare class PreferPromiseAllRule {
 
 Source: `packages/dev-configs/src/linters/house/prefer-promise-all.rule.ts`
 
-## `PreferPromiseTailRule`
-
-*class*
-
-`@venizia/prefer-promise-tail`. A function whose only `await` is its last step returns the promise:
-`const user = await load(); return format(user);` is
-`return load().then((user) => { return format(user); })`. Not reported: two or more awaits, an await inside
-`try` or a loop, a `throw` statement in the function's own body (`async` turns it into a rejection), a `using` declaration anywhere in the body (the rewrite would dispose it before the promise settles), and any shape other than the await
-being the statement right before the final `return`.
-
-It reports, and fixes nothing by default: `houseConfigs`, `devz lint --fix` and fix-on-save never touch a file.
-The rewrite has a gap a lint rule cannot close. If the awaited call throws synchronously (a bad argument it
-validates before it returns a promise), the original function rejects and the rewrite throws, past any `.catch`
-of the caller; and a value that is not a promise (typed `any`) has no `.then`. A call that can throw is wrapped first in `new Promise((resolve) => { resolve(work()); })`, which runs on every engine (`Promise.try` only where the runtime has it; see `no-useless-async`). `devz codemod async-style --tail`
-turns the fix on (option `isFixing`) and lists every site it rewrites, so the diff gets read. It rewrites only
-when the await is the first statement, its operand is a call, no comment sits inside and the body does not read
-`arguments`, and it drops `async`. A `return result` collapses to `return load()` only where the return type is
-written down: otherwise the inferred type would change.
-
-```ts
-export declare class PreferPromiseTailRule {
-    static readonly NAME = "@venizia/prefer-promise-tail";
-    static readonly RULE: Rule.RuleModule;
-    /** The one declarator of `const x = await ...` (also `let` and `var`, never `using`), or `undefined`. */
-    private static awaitedDeclarator;
-    private static rewrite;
-    /** At error, report only; `isFixing` turns the fix on (the codemod does). */
-    static build(opts?: {
-        severity?: TRuleSeverity;
-        isFixing?: boolean;
-    }): Linter.RuleEntry;
-}
-```
-
-Source: `packages/dev-configs/src/linters/house/prefer-promise-tail.rule.ts`
-
 ## `PreferTNullableRule`
 
 *class*

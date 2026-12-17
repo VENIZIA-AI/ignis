@@ -161,7 +161,7 @@ export class HttpResponseReader {
    * `toApplicationError` for a fetcher's refused answer: it reads the body the `UrlFetchError` kept (the first 64 KiB),
    * and an error that carries none is described by its status alone.
    */
-  static fromFetchError(opts: {
+  static async fromFetchError(opts: {
     error: UrlFetchError<Response>;
     context?: string;
     rootKey?: string;
@@ -180,11 +180,11 @@ export class HttpResponseReader {
   }
 
   /** The body as text: `''` for a 204, an empty body or no body; with `maxBytes` the read stops and fails at the cap. */
-  static readText(opts: { response: Response; maxBytes?: number }): Promise<string> {
+  static async readText(opts: { response: Response; maxBytes?: number }): Promise<string> {
     const { response, maxBytes } = opts;
 
     if (response.status === HTTP.ResultCodes.RS_2.NoContent || response.body === null) {
-      return Promise.resolve('');
+      return '';
     }
 
     return maxBytes === undefined ? response.text() : BodyLimit.readText({ response, maxBytes });

@@ -99,7 +99,6 @@ export declare class AstNodeTypes {
     static readonly TEMPLATE_LITERAL = "TemplateLiteral";
     static readonly THIS_EXPRESSION = "ThisExpression";
     static readonly TRY_STATEMENT = "TryStatement";
-    static readonly THROW_STATEMENT = "ThrowStatement";
     static readonly TYPE_ALIAS_DECLARATION = "TSTypeAliasDeclaration";
     static readonly TYPE_ASSERTION = "TSTypeAssertion";
     static readonly TYPE_PARAMETER_INSTANTIATION = "TSTypeParameterInstantiation";
@@ -956,43 +955,6 @@ export declare class NoUnbracedCaseRule {
 ```
 
 Source: `packages/dev-configs/src/linters/house/no-unbraced-case.rule.ts`
-
-## `NoUselessAsyncRule`
-
-*class*
-
-`@venizia/no-useless-async`. An async function that never awaits drops `async`: it returns the promise it
-already has, or `Promise.resolve(value)`. `async` on a function with no `await` only changes a throw into a
-rejection, and that is rarely what the author meant. It reports and never fixes: dropping `async` is only
-safe when the function already returns a promise and cannot throw before it. `for await` and `await using`
-count as awaits. A function with a `throw` statement in its own body is left alone (a nested function's throw is
-not): `async` is what turns that throw into a rejection. A throw that comes from a callee or an argument is not
-seen. Wrap that work in `new Promise((resolve) => { resolve(work()); })`, which runs on every engine.
-`Promise.try(() => work())` is allowed where the runtime is known to have it (Bun or server-only code, or
-a browser baseline of Chrome 128, Safari 18.2 or Firefox 134 and later). `Promise.resolve(work())` is not
-the same: `work()` runs before the promise exists, so a sync throw escapes it; use it only when `work()`
-cannot throw synchronously.
-
-`allowOverridingPromise` (default `true`, the owner's decision of 17 December 2026) leaves a class member alone
-when it overrides or implements a member that returns a promise: it keeps the rejection semantics of the
-signature it fills in. With type information (a parser that has a program) that is checked against the base
-types. Without it the class heading stands in: a public instance member of a class that extends or implements
-something is left alone, which is a false negative for a member that fills in nothing. A static or private member
-is always reported. Every other async function with no `await` drops `async`; `false` makes the members report
-too. Test files are exempt (see `asyncRuleConfigs`): a stub mirrors the signature of what it replaces.
-
-```ts
-export declare class NoUselessAsyncRule {
-    static readonly NAME = "@venizia/no-useless-async";
-    static readonly RULE: Rule.RuleModule;
-    static build(opts?: {
-        severity?: TRuleSeverity;
-        allowOverridingPromise?: boolean;
-    }): Linter.RuleEntry;
-}
-```
-
-Source: `packages/dev-configs/src/linters/house/no-useless-async.rule.ts`
 
 ## `paddingConfigs`
 

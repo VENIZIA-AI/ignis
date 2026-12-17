@@ -24,50 +24,49 @@ export class PerformanceUtility {
     return round({ value: performance.now() / 1000, digits: SECONDS_DECIMAL });
   }
 
-  static executeWithMeasure<R>(opts: {
+  static async executeWithMeasure<R>(opts: {
     logger?: ILogger;
     level?: string;
     description?: string;
     args?: unknown;
     scope: string;
     task: () => R | Promise<R>;
-  }) {
-    return new Promise<R>((resolve, reject) => {
-      const t = performance.now();
-      const {
-        logger = console,
-        level = 'debug',
-        scope,
-        description = 'Executing',
-        args,
-        task,
-      } = opts;
+  }): Promise<R> {
+    const t = performance.now();
+    const {
+      logger = console,
+      level = 'debug',
+      scope,
+      description = 'Executing',
+      args,
+      task,
+    } = opts;
 
-      // `level` names a method on whichever logger was passed, so it is looked up, not indexed; the call keeps `this` bound to that logger.
-      const method: TLogMethod = Reflect.get(logger, level);
+    // `level` names a method on whichever logger was passed, so it is looked up, not indexed; the call keeps `this` bound to that logger.
+    const method: TLogMethod = Reflect.get(logger, level);
 
-      const log = (message: string, ...params: unknown[]) => {
-        return method.call(logger, message, ...params);
-      };
+    const log = (message: string, ...params: unknown[]) => {
+      return method.call(logger, message, ...params);
+    };
+
+    if (args) {
+      log('[%s] START | %s... | Args: %j', scope, description, args);
+    } else {
+      log('[%s] START | %s ...', scope, description);
+    }
+
+    try {
+      const result = await task();
+
+      return result;
+    } finally {
+      const took = performance.now() - t;
 
       if (args) {
-        log('[%s] START | %s... | Args: %j', scope, description, args);
+        log('[%s] DONE | %s | Args: %j | Took: %s (ms)', scope, description, args, took);
       } else {
-        log('[%s] START | %s ...', scope, description);
+        log('[%s] DONE | %s | Took: %s (ms)', scope, description, took);
       }
-
-      Promise.resolve(task())
-        .then(resolve)
-        .catch(reject)
-        .finally(() => {
-          const took = performance.now() - t;
-
-          if (args) {
-            log('[%s] DONE | %s | Args: %j | Took: %s (ms)', scope, description, args, took);
-          } else {
-            log('[%s] DONE | %s | Took: %s (ms)', scope, description, took);
-          }
-        });
-    });
+    }
   }
 }

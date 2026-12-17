@@ -32,13 +32,13 @@ export class RepositoryDouble {
       runInTransaction: prototype.runInTransaction,
       rollbackOwnedTransaction: prototype['rollbackOwnedTransaction'],
       resolveEndedByExecute: prototype['resolveEndedByExecute'],
-      beginTransaction: () => {
+      beginTransaction: async () => {
         // By shape, not `instanceof`: two installed copies of this package each have their own class.
         if ('recordBegin' in transaction && typeof transaction.recordBegin === 'function') {
           transaction.recordBegin();
         }
 
-        return Promise.resolve(transaction);
+        return transaction;
       },
       logger: logger ?? LoggerFactory.getLogger(['RepositoryDouble']),
     });

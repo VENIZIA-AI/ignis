@@ -17,32 +17,30 @@ export class TreeBuilder extends BaseHelper {
    * repository. De-duplicates by `getKey` rather than tracking depth - see
    * {@link IBuildOptions.getKey} for why a repeated key skips silently instead of throwing.
    */
-  static build<T>(opts: IBuildOptions<T>): Promise<ITreeNode<T>> {
-    return new Promise<ITreeNode<T>>((resolve) => {
-      const { rootValue, getChildren, getKey } = opts;
-      const seen = new Set<unknown>([getKey(rootValue)]);
+  static async build<T>(opts: IBuildOptions<T>): Promise<ITreeNode<T>> {
+    const { rootValue, getChildren, getKey } = opts;
+    const seen = new Set<unknown>([getKey(rootValue)]);
 
-      const buildNode = async (value: T): Promise<ITreeNode<T>> => {
-        const childValues = await getChildren(value);
-        const children: ITreeNode<T>[] = [];
+    const buildNode = async (value: T): Promise<ITreeNode<T>> => {
+      const childValues = await getChildren(value);
+      const children: ITreeNode<T>[] = [];
 
-        for (const childValue of childValues) {
-          const key = getKey(childValue);
+      for (const childValue of childValues) {
+        const key = getKey(childValue);
 
-          if (seen.has(key)) {
-            continue;
-          }
-
-          seen.add(key);
-          const result = await buildNode(childValue);
-          children.push(result);
+        if (seen.has(key)) {
+          continue;
         }
 
-        return { value, children };
-      };
+        seen.add(key);
+        const result = await buildNode(childValue);
+        children.push(result);
+      }
 
-      resolve(buildNode(rootValue));
-    });
+      return { value, children };
+    };
+
+    return buildNode(rootValue);
   }
 
   static leaves<T>(opts: { root: ITreeNode<T>; includePath: true }): INodeWithPath<T>[];

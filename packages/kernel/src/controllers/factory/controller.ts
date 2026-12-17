@@ -149,7 +149,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.COUNT) {
           this.defineRoute({
             configs: routeDefinitions.COUNT,
-            handler: (context) => {
+            handler: async (context) => {
               return this.count({ context });
             },
           });
@@ -158,7 +158,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.FIND) {
           this.defineRoute({
             configs: routeDefinitions.FIND,
-            handler: (context) => {
+            handler: async (context) => {
               return this.find({ context });
             },
           });
@@ -167,7 +167,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.FIND_ONE) {
           this.defineRoute({
             configs: routeDefinitions.FIND_ONE,
-            handler: (context) => {
+            handler: async (context) => {
               return this.findOne({ context });
             },
           });
@@ -176,7 +176,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.FIND_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.FIND_BY_ID,
-            handler: (context) => {
+            handler: async (context) => {
               return this.findById({ context });
             },
           });
@@ -185,7 +185,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.CREATE) {
           this.defineRoute({
             configs: routeDefinitions.CREATE,
-            handler: (context) => {
+            handler: async (context) => {
               return this.create({ context });
             },
           });
@@ -194,7 +194,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.UPDATE_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.UPDATE_BY_ID,
-            handler: (context) => {
+            handler: async (context) => {
               return this.updateById({ context });
             },
           });
@@ -203,7 +203,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.UPDATE_BY) {
           this.defineRoute({
             configs: routeDefinitions.UPDATE_BY,
-            handler: (context) => {
+            handler: async (context) => {
               return this.updateBy({ context });
             },
           });
@@ -212,7 +212,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.DELETE_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.DELETE_BY_ID,
-            handler: (context) => {
+            handler: async (context) => {
               return this.deleteById({ context });
             },
           });
@@ -221,7 +221,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.DELETE_BY) {
           this.defineRoute({
             configs: routeDefinitions.DELETE_BY,
-            handler: (context) => {
+            handler: async (context) => {
               return this.deleteBy({ context });
             },
           });
@@ -230,7 +230,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.RESTORE_BY) {
           this.defineRoute({
             configs: routeDefinitions.RESTORE_BY,
-            handler: (context) => {
+            handler: async (context) => {
               return this.restoreBy({ context });
             },
           });
@@ -239,7 +239,7 @@ export class CrudControllerFactory extends BaseHelper {
         if (routeDefinitions.RESTORE_BY_ID) {
           this.defineRoute({
             configs: routeDefinitions.RESTORE_BY_ID,
-            handler: (context) => {
+            handler: async (context) => {
               return this.restoreById({ context });
             },
           });

@@ -409,7 +409,7 @@ export class SearchControllerFactory extends BaseHelper {
         if (resolved.isSearchOn) {
           this.defineRoute({
             configs: routeDefinitions.SEARCH,
-            handler: (context) => {
+            handler: async (context) => {
               return this.search({ context });
             },
           });
@@ -418,7 +418,7 @@ export class SearchControllerFactory extends BaseHelper {
         if (resolved.isMultiSearchOn) {
           this.defineRoute({
             configs: routeDefinitions.MULTI_SEARCH,
-            handler: (context) => {
+            handler: async (context) => {
               return this.multiSearch({ context });
             },
           });

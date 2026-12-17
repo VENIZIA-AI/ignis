@@ -1178,7 +1178,7 @@ export class TypesenseConnector extends BaseSearchConnector {
    * would mean deciding on URL length, which is only knowable after building the query; there is
    * no decision point here, so there is nothing to decide wrongly.
    */
-  private executeMultiSearch(opts: {
+  private async executeMultiSearch(opts: {
     method: string;
     entries: Array<{ collection: string } & Partial<TSearchParams>>;
     union?: boolean;
