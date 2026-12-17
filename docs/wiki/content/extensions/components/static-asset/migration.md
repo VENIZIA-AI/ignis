@@ -78,7 +78,7 @@ The folder, labels and `maxKeys` changes also change codes. See the [error refer
 
 ### Unchanged, on purpose
 
-`StaticAssetIngestUtility.fromUrl`, `rawObjectPath`, `extend.before` and `extend.after`, and the `recreateMetaLink` route stay. `commit`, `verify` and `validate` keep their parameters, and `owner` is now required: see [Resolvers replace `resolveOwner`](#resolvers-replace-resolveowner). `validate` now also answers a `commitToken`: see [The validation handler](#the-validation-handler).
+`StaticAssetIngest.fromUrl`, `rawObjectPath`, `extend.before` and `extend.after`, and the `recreateMetaLink` route stay. `commit`, `verify` and `validate` keep their parameters, and `owner` is now required: see [Resolvers replace `resolveOwner`](#resolvers-replace-resolveowner). `validate` now also answers a `commitToken`: see [The validation handler](#the-validation-handler).
 
 ### New and not breaking
 
@@ -187,7 +187,7 @@ What changed besides names:
 - `directUpload.authorize` is left out because `auth` already authenticates every route.
 - `resolveObjectName: ({ defaultKey }) => defaultKey` did nothing, so `objectKey` is left out.
 - `storage` is gone: the helper is an S3 helper, so MetaLink rows record `bun-s3`.
-- `parseMultipartBody` is gone: the body is held in memory, so `maxBytes` is the guard.
+- `Multipart.read` is gone: the body is held in memory, so `maxBytes` is the guard.
 - `keyPrefix` gained a trailing slash. Both spellings work, because the component normalizes it.
 
 ## Direct upload entries
@@ -344,4 +344,4 @@ The names of the component's exports changed in an earlier release - `StaticAsse
 **Files:**
 
 - [`packages/core-server/src/components/static-asset/common/types.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/common/types.ts) - `TStaticAssetEntry`
-- [`packages/core-server/src/components/static-asset/utilities/entry.utility.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/utilities/entry.utility.ts) - the start-up rules
+- [`packages/core-server/src/components/static-asset/component/entry.ts`](https://github.com/VENIZIA-AI/ignis/blob/main/packages/core-server/src/components/static-asset/component/entry.ts) - the start-up rules

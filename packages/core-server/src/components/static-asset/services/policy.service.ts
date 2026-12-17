@@ -1,13 +1,13 @@
-import { EchoUtility, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
+import { Echo, type IPostPolicy, type IStorageHelper } from '@venizia/ignis-helpers';
 import type { IDuration } from '@venizia/ignis-helpers/common';
 import { DurationMultipliers, ResolverUtility } from '@venizia/ignis-helpers/common';
 import type { TValueOrAsyncResolver } from '@venizia/ignis-helpers/common';
 import { getError, UuidHelper } from '@venizia/ignis-helpers/core';
 import { BaseService } from '@venizia/ignis-kernel';
 import { StaticAssetDefaults, StaticAssetErrors, StaticAssetTokenStages } from '../common';
-import { StaticAssetCommitTokenUtility } from '../utilities';
+import { StaticAssetCommitToken } from '../commit/commit-token';
 import type { TStaticAssetDirectUploadOptions, TStaticAssetUploadPolicyRequest } from '../common';
-import { StaticAssetKeyScopeUtility } from '../utilities/key-scope.utility';
+import { StaticAssetKeyScope } from '../objects/key-scope';
 
 /** What the client posts to the storage, plus the key it lands under and the token that commits it. */
 export type TStaticAssetUploadPolicy = IPostPolicy & { objectName: string; commitToken: string };
@@ -47,7 +47,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
       scope: opts.scope,
       commit: opts.directUpload.expires?.commit,
     });
-    this.policyKeyPrefix = StaticAssetKeyScopeUtility.resolveDirectUploadPrefixes({
+    this.policyKeyPrefix = StaticAssetKeyScope.resolveDirectUploadPrefixes({
       keyPrefix: opts.keyPrefix,
       pendingPrefix: opts.directUpload.pendingPrefix,
       helper: opts.helper,
@@ -102,7 +102,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
       if (!helper.isValidSegment({ segment: file.fileName })) {
         throw getError({
           error: StaticAssetErrors.OBJECT_NAME_INVALID,
-          message: `File name is not one valid key segment | fileName: ${EchoUtility.toSafeEcho({ value: file.fileName })}`,
+          message: `File name is not one valid key segment | fileName: ${Echo.safe({ value: file.fileName })}`,
         });
       }
 
@@ -131,7 +131,7 @@ export class StaticAssetUploadPolicyService extends BaseService {
       policies.push({
         ...policy,
         objectName,
-        commitToken: StaticAssetCommitTokenUtility.build({
+        commitToken: StaticAssetCommitToken.build({
           payload: {
             bucket: { name: bucketName },
             object: { key: objectName },

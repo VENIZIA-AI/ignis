@@ -1,7 +1,7 @@
 import { HTTP } from '@/common';
 import { BaseHelper } from '@/modules/base';
 import { getError } from '@/modules/error';
-import { RedisUtility, type TRedisClient } from '@/modules/redis';
+import { RedisConnection, type TRedisClient } from '@/modules/redis';
 import {
   type IRedisSocketMessage,
   type IWebSocketEmitterOptions,
@@ -41,13 +41,13 @@ export class WebSocketEmitter extends BaseHelper {
       logger.error('Redis pub error | error: %s', error);
     });
 
-    RedisUtility.ensureConnecting({
+    RedisConnection.ensureConnecting({
       clients: [this.redisPub],
       logger: this.logger,
       scope: this.configure.name,
     });
 
-    await RedisUtility.waitForReady({ client: this.redisPub });
+    await RedisConnection.waitForReady({ client: this.redisPub });
     logger.info('WebSocket Emitter READY');
   }
 

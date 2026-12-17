@@ -1,4 +1,4 @@
-import { ModuleUtility } from '@/utilities/module.utility';
+import { Modular } from '@/modules/modular';
 import { afterEach, describe, expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -20,11 +20,11 @@ const buildProjectRoot = (): string => {
   return root;
 };
 
-describe('ModuleUtility - project root', () => {
+describe('Modular - project root', () => {
   const roots: string[] = [];
 
   afterEach(() => {
-    ModuleUtility.setProjectRoot({ projectRoot: process.cwd() });
+    Modular.setRoot({ projectRoot: process.cwd() });
     const rootsList = roots.splice(0);
 
     for (const root of rootsList) {
@@ -33,7 +33,7 @@ describe('ModuleUtility - project root', () => {
   });
 
   test('defaults to the process cwd', () => {
-    expect(ModuleUtility.getProjectRoot()).toBe(process.cwd());
+    expect(Modular.root()).toBe(process.cwd());
   });
 
   test('a peer under the configured root is found; the same peer is unreachable from the cwd (positive control)', () => {
@@ -41,27 +41,27 @@ describe('ModuleUtility - project root', () => {
     roots.push(root);
 
     expect(() => {
-      return ModuleUtility.loadSync({ module: 'probe-peer' });
+      return Modular.loadSync({ module: 'probe-peer' });
     }).toThrow('probe-peer');
     expect(() => {
-      return ModuleUtility.assertInstalled({ modules: ['probe-peer'] });
+      return Modular.assertInstalled({ modules: ['probe-peer'] });
     }).toThrow('probe-peer');
 
-    ModuleUtility.setProjectRoot({ projectRoot: root });
+    Modular.setRoot({ projectRoot: root });
 
-    expect(ModuleUtility.getProjectRoot()).toBe(root);
-    expect(ModuleUtility.loadSync<{ fromProjectRoot: boolean }>({ module: 'probe-peer' })).toEqual({
+    expect(Modular.root()).toBe(root);
+    expect(Modular.loadSync<{ fromProjectRoot: boolean }>({ module: 'probe-peer' })).toEqual({
       fromProjectRoot: true,
     });
     expect(() => {
-      return ModuleUtility.assertInstalled({ modules: ['probe-peer'] });
+      return Modular.assertInstalled({ modules: ['probe-peer'] });
     }).not.toThrow();
   });
 
   test('the root lives in a globalThis slot, so a second module copy reads the same value', () => {
     const root = buildProjectRoot();
     roots.push(root);
-    ModuleUtility.setProjectRoot({ projectRoot: root });
+    Modular.setRoot({ projectRoot: root });
 
     expect(Reflect.get(globalThis, Symbol.for('ignis:project-root'))).toBe(root);
   });

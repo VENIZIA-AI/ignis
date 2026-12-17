@@ -1,7 +1,6 @@
-import { EchoUtility } from '@/common/internal';
 import type { TTableSchemaWithId, TTableColumns } from '@/relational/core/models/common';
 import { HTTP } from '@venizia/ignis-helpers/common';
-import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
+import { BaseHelper, Echo, getError } from '@venizia/ignis-helpers/core';
 import type { SQL } from 'drizzle-orm';
 import { sql } from 'drizzle-orm';
 import type { ITransformedUpdateData } from './common/update';
@@ -51,7 +50,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
       if (!JsonPathUtility.isJsonPath({ key })) {
         if (!Object.hasOwn(columns, key)) {
           throw getError({
-            message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: key })}'`,
+            message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${Echo.text({ value: key })}'`,
           });
         }
 
@@ -109,7 +108,7 @@ export abstract class RelationalUpdateBuilder extends BaseHelper {
 
     if (!column) {
       throw getError({
-        message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${EchoUtility.toSafeEcho({ value: parsed.columnName })}'`,
+        message: `[${this.scope}][transform] Table: ${tableName} | Column NOT FOUND | key: '${Echo.text({ value: parsed.columnName })}'`,
       });
     }
 

@@ -366,8 +366,8 @@ describe('@venizia/prefer-framework-api, the reuse rows', () => {
     {
       name: 'AbortSignal.any',
       hit: 'const signal = AbortSignal.any([a, b]);',
-      pass: 'const signal = AbortSignals.any({ signals: [a, b] });',
-      message: 'Use `AbortSignals.any({ signals })`',
+      pass: 'const signal = Cancellation.any({ signals: [a, b] });',
+      message: 'Use `Cancellation.any({ signals })`',
     },
     {
       name: 'a status property',

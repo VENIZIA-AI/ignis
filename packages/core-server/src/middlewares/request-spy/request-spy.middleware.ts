@@ -1,11 +1,35 @@
-import { NetworkUtility } from '@/utilities/network.utility';
-import { Environment } from '@venizia/ignis-helpers';
+import { getConnInfo } from '@hono/bun';
+import { Environment, ErrorPrettier, LoggerFactory } from '@venizia/ignis-helpers';
 import { BaseHelper, EnvironmentNames, getError } from '@venizia/ignis-helpers/core';
 import { HTTP, REDACTED } from '@venizia/ignis-helpers/common';
 import type { IProvider } from '@venizia/ignis-inversion';
+import type { Context } from 'hono';
 import { defineMiddleware } from 'hono/handler';
 import type { MiddlewareHandler } from 'hono/types';
 import { BodyLimits, REQUEST_ID_KEY, RequestErrors, type TContext } from '@venizia/ignis-kernel';
+
+const incomingIpLogger = LoggerFactory.getLogger(['getIncomingIp']);
+/** Latches the warning: an absent conninfo peer fails identically for every later request. */
+let hasReportedIpUnavailable = false;
+
+/** Reads the incoming IP from Bun's connection info (`hono/bun`). */
+const getIncomingIp = (context: Context): string | null => {
+  try {
+    return getConnInfo(context)?.remote?.address ?? null;
+  } catch (error) {
+    if (hasReportedIpUnavailable) {
+      return null;
+    }
+
+    hasReportedIpUnavailable = true;
+    incomingIpLogger.warn(
+      '[getIncomingIp] Connection info unavailable - reporting null for every request | %s',
+      ErrorPrettier.format({ error }),
+    );
+
+    return null;
+  }
+};
 
 /** What the debug log shows for the body of a route that reads it itself. */
 const STREAMED_BODY_LABEL = '<read by the route>';
@@ -101,7 +125,7 @@ export class RequestSpyMiddleware extends BaseHelper implements IProvider<Middle
       const { req } = context;
 
       const requestId = context.get(RequestSpyMiddleware.REQUEST_ID_KEY);
-      const incomingIp = NetworkUtility.getIncomingIp(context);
+      const incomingIp = getIncomingIp(context);
       const forwardedIp =
         req.header(HTTP.Headers.X_REAL_IP) ?? req.header(HTTP.Headers.X_FORWARDED_FOR) ?? null;
 

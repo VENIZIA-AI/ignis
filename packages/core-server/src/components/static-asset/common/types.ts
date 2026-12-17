@@ -28,7 +28,7 @@ import type {
 import type { BunS3Helper } from '@venizia/ignis-helpers/bun-s3';
 import type { TMetaLink, TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
 import type { StaticAssetRouteKeys, TStaticAssetTokenStage } from './constants';
-import type { StaticAssetPinnedFile } from '../utilities/pinned-file';
+import type { StaticAssetPinnedFile } from '../commit/pinned-file';
 
 /** The toggle type, shared with the controllers: defined in the kernel. */
 export type { TToggle };

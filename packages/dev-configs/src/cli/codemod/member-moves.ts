@@ -17,10 +17,13 @@ export interface IMemberMove {
   members: ReadonlyArray<string>;
 }
 
-/** The entries of the helpers package that export `Parser` and `PerformanceUtility` as values. */
+/** The entries of the helpers package that export `Parser` and `PerformanceUtility` (before `class-renames` runs) as values. */
 const VALUE_MODULES = ['@venizia/ignis-helpers', '@venizia/ignis-helpers/core'];
 /** `@venizia/ignis` re-exports the helpers as types only. */
 const MODULES = [...VALUE_MODULES, '@venizia/ignis'];
+
+/** Core-server's mail component, whole package or its sub-path. */
+const MAIL_MODULES = ['@venizia/ignis', '@venizia/ignis/mail'];
 
 export class MemberMoveTable {
   static readonly VALUE_MODULES: ReadonlyArray<string> = VALUE_MODULES;
@@ -50,6 +53,21 @@ export class MemberMoveTable {
     { className: 'RetryHelper', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'RetryUtility', modules: MODULES, members: ['runWithTimeout'] },
     { className: 'Retry', modules: MODULES, members: ['runWithTimeout'] },
+    // `MailMessage` holds what these three classes had; their members have new names, so every use is listed.
+    { className: 'MailAddressUtility', modules: MAIL_MODULES, members: ['splitList'] },
+    { className: 'MailHeaderUtility', modules: MAIL_MODULES, members: ['assert', 'assertValue'] },
+    { className: 'MailBodyUtility', modules: MAIL_MODULES, members: ['assertIsText'] },
+    // Removed with no replacement. Both names are listed, so the list works before or after `class-renames` ran.
+    {
+      className: 'PerformanceUtility',
+      modules: VALUE_MODULES,
+      members: ['getCheckpoint', 'getExecuted'],
+    },
+    { className: 'Timing', modules: VALUE_MODULES, members: ['getCheckpoint', 'getExecuted'] },
+    { className: 'ModuleUtility', modules: VALUE_MODULES, members: ['preload'] },
+    { className: 'Modular', modules: VALUE_MODULES, members: ['preload'] },
+    { className: 'RequestUtility', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
+    { className: 'Multipart', modules: VALUE_MODULES, members: ['encodeRfc5987'] },
     {
       className: 'ModelUtility',
       modules: ['@venizia/ignis-kernel', '@venizia/ignis'],

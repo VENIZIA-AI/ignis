@@ -249,7 +249,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
   },
   'core-server/components/mail/helpers/executors/internal-queue-executor.helper.ts | setTimeout()':
     { count: 2, reason: 'feeds the sequential queue, which hands off' },
-  'core-server/components/mail/utilities/attachment.ts | for await': {
+  'core-server/components/mail/message/attachment.ts | for await': {
     count: 1,
     reason: 'reads a stream the caller awaits',
   },
@@ -273,7 +273,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'internal event of the transport',
   },
-  'helpers/modules/network/utilities/url-safety/guard.ts | addEventListener(abort)': {
+  'helpers/modules/network/url/safety/guard.ts | addEventListener(abort)': {
     count: 1,
     reason: 'abort of a lookup the caller awaits',
   },
@@ -374,19 +374,19 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 1,
     reason: 'acknowledgement: logs only; an application frames its own message listener',
   },
-  'helpers/modules/redis/utility/utility.ts | once(error)': {
+  'helpers/modules/redis/connection/connection.ts | once(error)': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/redis/utility/utility.ts | once(ready)': {
+  'helpers/modules/redis/connection/connection.ts | once(ready)': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/redis/utility/utility.ts | setTimeout()': {
+  'helpers/modules/redis/connection/connection.ts | setTimeout()': {
     count: 1,
     reason: 'a ready wait the caller awaits',
   },
-  'helpers/modules/secrets/abstract.helper.ts | setTimeout()': {
+  'helpers/modules/secret/abstract.helper.ts | setTimeout()': {
     count: 1,
     reason: 'the injected timer; the handler it gets is a framed listener',
   },
@@ -406,7 +406,7 @@ const UNFRAMED: Readonly<Record<string, { count: number; reason: string }>> = {
     count: 2,
     reason: 'Redis errors: log only',
   },
-  'helpers/utilities/abort-signals.ts | addEventListener(abort)': {
+  'helpers/modules/execution/cancellation.ts | addEventListener(abort)': {
     count: 1,
     reason: 'forwards the abort of any input, a timer included, as the built-in does',
   },

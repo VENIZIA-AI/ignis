@@ -387,13 +387,12 @@ generated:
 
 ### `@venizia/ignis-helpers` (491)
 
-- `AbortSignals` class
 - `AbstractCryptoAlgorithm` class
 - `AbstractLogger` class
 - `AbstractNetworkFetchableHelper` class
 - `AbstractPoolHelper` class
 - `AbstractRedisHelper` class
-- `AbstractSecretsHelper` class
+- `AbstractSecretHelper` class
 - `AbstractTemporalHelper` class
 - `AbstractWorkerBusHelper` class
 - `AbstractWorkerHelper` class
@@ -422,6 +421,7 @@ generated:
 - `BuildInfoRegistry` class
 - `BullMQDefaults` class
 - `BullQueueRoles` class
+- `Cancellation` class
 - `Child` type
 - `ClassResolver` class
 - `COMBINING_MARKS_PATTERN` const
@@ -458,7 +458,7 @@ generated:
 - `DurationUnits` class
 - `ECDH` class
 - `ECDHAlgorithmType` type
-- `EchoUtility` class
+- `Echo` class
 - `Environment` class
 - `EnvironmentNames` class
 - `ErrorLogLevels` class
@@ -472,7 +472,6 @@ generated:
 - `FetchSchemaError` class
 - `FieldMappingDataTypes` class
 - `FileExtensions` class
-- `FormBodyUtility` class
 - `fromError` const
 - `getError` const
 - `GRPC` class
@@ -511,7 +510,7 @@ generated:
 - `IDayjsFactory` interface
 - `IDayjsInstance` interface
 - `IDiskHelperOptions` interface
-- `IDotenvSecretsRegistration` interface
+- `IDotenvSecretRegistration` interface
 - `IDuration` interface
 - `IECDHEncryptedPayload` interface
 - `IECDHExtraOptions` interface
@@ -534,7 +533,7 @@ generated:
 - `IFieldMapping` interface
 - `IFileStat` interface
 - `IGetSecretOptions` interface
-- `IHashiCorpSecretsRegistration` interface
+- `IHashiCorpSecretRegistration` interface
 - `IHeightWhereOptions` interface
 - `IHfLogFlusherOptions` interface
 - `IHfQueueNode` interface
@@ -597,18 +596,18 @@ generated:
 - `IRequestOptions` interface
 - `IRetryBackoffOptions` interface
 - `IRetryContext` interface
+- `ISecretHelper` interface
+- `ISecretHelperOptions` interface
 - `ISecretHydrateEntry` interface
 - `ISecretLease` interface
 - `ISecretLeaseEntry` interface
 - `ISecretRotatable` interface
 - `ISecretRotationEvent` interface
-- `ISecretsHelper` interface
-- `ISecretsHelperOptions` interface
 - `ISnowflakeParsedId` interface
 - `IStorageHelper` interface
 - `IStorageHelperOptions` interface
 - `IStorageReadCondition` interface
-- `ISystemEnvsSecretsRegistration` interface
+- `ISystemEnvSecretRegistration` interface
 - `ITcpSocketClient` interface
 - `ITcpSocketServerOptions` interface
 - `ITemporalAdapter` interface
@@ -660,7 +659,8 @@ generated:
 - `MIN_UID_ALPHABET_SIZE` const
 - `MINIMUM_KDF_SALT_BYTES` const
 - `MINIMUM_RSA_MODULUS_BITS` const
-- `ModuleUtility` class
+- `Modular` class
+- `Multipart` class
 - `MultipartStorages` class
 - `NativeFetcher` class
 - `NativeFetchNetworkRequest` class
@@ -675,27 +675,26 @@ generated:
 - `ObjectUtility` class
 - `OpaqueUidHelper` class
 - `Parser` namespace
-- `PerformanceUtility` class
 - `PropsWithChildren` type
+- `QueryString` class
 - `QueryStringNestedModes` class
 - `QueryStringNullishModes` class
 - `QueryStringSeparators` class
-- `QueryStringUtility` class
 - `QueueStatuses` class
 - `REDACTED` const
 - `RedactUtility` class
 - `REDIS_HELPER_BRAND` const
 - `RedisClusterHelper` class
 - `RedisConcurrency` class
+- `RedisConnection` class
 - `RedisDefaults` class
 - `RedisHelperFactory` class
 - `RedisSentinelDefaults` class
 - `RedisSentinelHelper` class
 - `RedisSentinelRoles` class
 - `RedisSingleHelper` class
-- `RedisUtility` class
 - `RequestIdGenerator` class
-- `RequestUtility` class
+- `RequestReader` class
 - `ResolverUtility` class
 - `Retry` class
 - `RetryBackoffStrategies` class
@@ -707,8 +706,8 @@ generated:
 - `S3Defaults` class
 - `S3Headers` class
 - `S3Signing` class
+- `SecretHelperFactory` class
 - `SecretProviders` class
-- `SecretsHelperFactory` class
 - `SequentialQueueHelper` class
 - `SlugHelper` class
 - `SnowflakeConfig` class
@@ -720,7 +719,7 @@ generated:
 - `StoragePresignLimits` class
 - `StorageTypes` class
 - `StorageUtility` class
-- `SystemEnvsHelper` class
+- `SystemEnvHelper` class
 - `TAbstractClass` type
 - `TAbstractMixinConstructor` type
 - `TAbstractMixinTarget` type
@@ -774,6 +773,7 @@ generated:
 - `THttpMethod` type
 - `THttpProtocol` type
 - `THttpResultCode` type
+- `Timing` class
 - `TInjectionGetter` type
 - `TJsonPrimitive` type
 - `TJsonValue` type
@@ -813,8 +813,8 @@ generated:
 - `TRuntimeModule` type
 - `TS3Audience` type
 - `TSecretProvider` type
+- `TSecretRegistration` type
 - `TSecretRotationHandler` type
-- `TSecretsRegistration` type
 - `TStorageType` type
 - `TStringConstValue` type
 - `TTask` type
@@ -946,7 +946,6 @@ generated:
 
 ### `@venizia/ignis-helpers/core` (209)
 
-- `AbortSignals` class
 - `AbstractCryptoAlgorithm` class
 - `AbstractNetworkFetchableHelper` class
 - `AbstractPoolHelper` class
@@ -959,6 +958,7 @@ generated:
 - `BasePoolHelper` class
 - `BodyLimit` class
 - `BuildInfoRegistry` class
+- `Cancellation` class
 - `ConsoleLogger` class
 - `CoreErrorCodes` class
 - `DayjsTemporalAdapter` class
@@ -972,7 +972,7 @@ generated:
 - `DEFAULT_UID_MAX_ATTEMPTS` const
 - `ECDH` class
 - `ECDHAlgorithmType` type
-- `EchoUtility` class
+- `Echo` class
 - `EnvironmentNames` class
 - `ErrorLogLevels` class
 - `ErrorScopes` class
@@ -981,7 +981,6 @@ generated:
 - `ExecutionModes` class
 - `FetchRequestContext` class
 - `FetchSchemaError` class
-- `FormBodyUtility` class
 - `fromError` const
 - `getError` const
 - `HfQueueHelper` class
@@ -1070,14 +1069,14 @@ generated:
 - `NumericUidHelper` class
 - `OpaqueUidHelper` class
 - `Parser` namespace
-- `PerformanceUtility` class
 - `ProjectRootRegistry` class
+- `QueryString` class
 - `QueryStringNestedModes` class
 - `QueryStringNullishModes` class
 - `QueryStringSeparators` class
-- `QueryStringUtility` class
 - `RequestBodyErrors` const
 - `RequestIdGenerator` class
+- `RequestReader` class
 - `Retry` class
 - `RetryBackoffStrategies` class
 - `RetryJitterModes` class
@@ -1111,6 +1110,7 @@ generated:
 - `TFetcherResponse` type
 - `TFetcherWorker` type
 - `THttpHeaders` type
+- `Timing` class
 - `TLogLevel` type
 - `TNativeFetchSender` type
 - `TNativeRequestInit` type
@@ -2735,7 +2735,6 @@ generated:
 
 ### `@venizia/ignis` (1165)
 
-- `AbortSignals` class
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
 - `AbstractBearerTokenService` class
@@ -2752,7 +2751,7 @@ generated:
 - `AbstractRedisHelper` class
 - `AbstractRepository` class
 - `AbstractRestController` class
-- `AbstractSecretsHelper` class
+- `AbstractSecretHelper` class
 - `AbstractTemporalHelper` class
 - `AbstractWorkerBusHelper` class
 - `AbstractWorkerHelper` class
@@ -2853,6 +2852,7 @@ generated:
 - `BullMQDefaults` class
 - `BullQueueRoles` class
 - `BunRuntimeGuard` class
+- `Cancellation` class
 - `CASBIN_RBAC_DOMAIN_SCOPED_MODEL` const
 - `CasbinAuthorizationEnforcer` class
 - `CasbinDomainMatchingFunctions` class
@@ -2925,13 +2925,13 @@ generated:
 - `DiskHelper` class
 - `DocumentUITypes` class
 - `DomainHierarchyRoleManager` class
-- `DrizzleResultUtility` class
+- `DrizzleResult` class
 - `DurationAliases` class
 - `DurationMultipliers` class
 - `DurationUnits` class
 - `ECDH` class
 - `ECDHAlgorithmType` type
-- `EchoUtility` class
+- `Echo` class
 - `EmojiFaviconMiddleware` class
 - `Environment` class
 - `EnvironmentKeys` class
@@ -2958,7 +2958,6 @@ generated:
 - `FilterQuerySchema` const
 - `FilterSchema` const
 - `findResponseHeaders` const
-- `FormBodyUtility` class
 - `fromError` const
 - `get` const
 - `getDroppedRouteDecorators` const
@@ -3079,7 +3078,7 @@ generated:
 - `IDeletableRepository` interface
 - `IDiskHelperOptions` interface
 - `IDomainEvent` interface
-- `IDotenvSecretsRegistration` interface
+- `IDotenvSecretRegistration` interface
 - `IdSchemaTypes` class
 - `IdType` type
 - `IDuration` interface
@@ -3123,7 +3122,7 @@ generated:
 - `IGrpcNativeAnswer` interface
 - `IGrpcNativeCall` interface
 - `IGrpcNativeOptions` interface
-- `IHashiCorpSecretsRegistration` interface
+- `IHashiCorpSecretRegistration` interface
 - `IHealthCheckOptions` interface
 - `IHeightWhereOptions` interface
 - `IHfLogFlusherOptions` interface
@@ -3249,13 +3248,13 @@ generated:
 - `IScopedCasbinEntities` interface
 - `IScopedCasbinTable` interface
 - `ISearchableDataSourceCapabilities` interface
+- `ISecretHelper` interface
+- `ISecretHelperOptions` interface
 - `ISecretHydrateEntry` interface
 - `ISecretLease` interface
 - `ISecretLeaseEntry` interface
 - `ISecretRotatable` interface
 - `ISecretRotationEvent` interface
-- `ISecretsHelper` interface
-- `ISecretsHelperOptions` interface
 - `IServerApplication` interface
 - `IServerApplicationConfigs` interface
 - `IServerConfigMixin` interface
@@ -3275,7 +3274,7 @@ generated:
 - `IStorageHelper` interface
 - `IStorageHelperOptions` interface
 - `IStorageReadCondition` interface
-- `ISystemEnvsSecretsRegistration` interface
+- `ISystemEnvSecretRegistration` interface
 - `ITcpSocketClient` interface
 - `ITcpSocketServerOptions` interface
 - `ITemporalAdapter` interface
@@ -3363,7 +3362,8 @@ generated:
 - `ModelRegistry` class
 - `ModelTypes` class
 - `ModelUtility` class
-- `ModuleUtility` class
+- `Modular` class
+- `Multipart` class
 - `MultipartStorages` class
 - `NativeFetcher` class
 - `NativeFetchNetworkRequest` class
@@ -3387,7 +3387,6 @@ generated:
 - `OrderBySchema` const
 - `Parser` namespace
 - `patch` const
-- `PerformanceUtility` class
 - `PersistableCrudController` class
 - `PersistableRepository` class
 - `PGliteCRUDRepository` type
@@ -3411,10 +3410,10 @@ generated:
 - `provide` const
 - `put` const
 - `QueryOperators` class
+- `QueryString` class
 - `QueryStringNestedModes` class
 - `QueryStringNullishModes` class
 - `QueryStringSeparators` class
-- `QueryStringUtility` class
 - `QueueStatuses` class
 - `ReadableCrudController` class
 - `ReadableRepository` class
@@ -3426,13 +3425,13 @@ generated:
 - `REDIS_HELPER_BRAND` const
 - `RedisClusterHelper` class
 - `RedisConcurrency` class
+- `RedisConnection` class
 - `RedisDefaults` class
 - `RedisHelperFactory` class
 - `RedisSentinelDefaults` class
 - `RedisSentinelHelper` class
 - `RedisSentinelRoles` class
 - `RedisSingleHelper` class
-- `RedisUtility` class
 - `RelationalEntityUtility` class
 - `RelationBuilderRegistry` class
 - `RelationDeclarations` class
@@ -3452,8 +3451,8 @@ generated:
 - `RequestFilterParts` class
 - `RequestFrameMiddleware` class
 - `RequestIdGenerator` class
+- `RequestReader` class
 - `RequestTrackerComponent` class
-- `RequestUtility` class
 - `ResolverUtility` class
 - `ResourceRoleManager` class
 - `ResponseExtras` class
@@ -3487,8 +3486,8 @@ generated:
 - `ScopeWriteGuards` class
 - `SearchErrorCodes` class
 - `SecFetchSiteValues` const
+- `SecretHelperFactory` class
 - `SecretProviders` class
-- `SecretsHelperFactory` class
 - `SequentialQueueHelper` class
 - `ServerApplication` class
 - `ServerBootSteps` class
@@ -3525,7 +3524,7 @@ generated:
 - `StorageUtility` class
 - `StringIdType` type
 - `SwaggerUIProvider` class
-- `SystemEnvsHelper` class
+- `SystemEnvHelper` class
 - `TableColumnCache` class
 - `TAbstractClass` type
 - `TAbstractMixinConstructor` type
@@ -3672,6 +3671,7 @@ generated:
 - `TIdEnricherOptions` type
 - `TIdEnricherResult` type
 - `TIdSchemaType` type
+- `Timing` class
 - `TInclusion` type
 - `TInferSchema` type
 - `TInjected` type
@@ -3801,8 +3801,8 @@ generated:
 - `TSearchErrorCode` type
 - `TSecFetchSite` type
 - `TSecretProvider` type
+- `TSecretRegistration` type
 - `TSecretRotationHandler` type
-- `TSecretsRegistration` type
 - `TSelectedRow` type
 - `TServerBootStep` type
 - `TServiceCallerEntry` type
@@ -3907,7 +3907,7 @@ generated:
 - `SocketIOBindingKeys` class
 - `SocketIOComponent` class
 
-### `@venizia/ignis/mail` (76)
+### `@venizia/ignis/mail` (75)
 
 - `AmazonSesTransportHelper` class
 - `BullMQExecutorModes` class
@@ -3945,17 +3945,17 @@ generated:
 - `IVerificationDataGenerator` interface
 - `IVerificationGenerationOptions` interface
 - `IVerificationTokenGenerator` interface
-- `MailAddressUtility` class
 - `MailBackoffTypes` class
 - `MailComponent` class
 - `MailDefaults` class
 - `MailErrorCodes` class
 - `MailErrors` const
 - `MailExecutorErrors` class
+- `MailGuard` class
 - `MailgunTransportHelper` class
-- `MailHeaderUtility` class
 - `MailKeys` class
-- `MailMimeUtility` class
+- `MailMessage` class
+- `MailMime` class
 - `MailProviders` class
 - `MailQueueExecutorProvider` class
 - `MailQueueExecutorTypes` class
@@ -3965,7 +3965,6 @@ generated:
 - `MailTemplateMissingModes` class
 - `MailTemplateRenderer` class
 - `MailTransportProvider` class
-- `MailTypeUtility` class
 - `NodemailerTransportHelper` class
 - `NumericCodeGenerator` class
 - `RandomTokenGenerator` class
@@ -4013,16 +4012,16 @@ generated:
 - `IStaticAssetValidationResult` interface
 - `MetaLinkRecreateActions` class
 - `StaticAssetBindingKeys` class
-- `StaticAssetCommitTokenUtility` class
+- `StaticAssetCommitToken` class
 - `StaticAssetComponent` class
 - `StaticAssetContentTypes` class
 - `StaticAssetControllerFactory` class
 - `StaticAssetDefaults` class
 - `StaticAssetErrors` const
 - `StaticAssetHeaders` class
-- `StaticAssetIngestUtility` class
+- `StaticAssetIngest` class
 - `StaticAssetMetaLinkCodes` class
-- `StaticAssetObjectLinkUtility` class
+- `StaticAssetObjectLink` class
 - `StaticAssetPinnedFile` class
 - `StaticAssetRouteKeys` class
 - `StaticAssetServe` class

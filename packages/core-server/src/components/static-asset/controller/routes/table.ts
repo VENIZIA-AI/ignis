@@ -1,5 +1,5 @@
 import type { BaseRestController } from '@/controllers';
-import { StaticAssetRouteOptionsUtility } from '../../utilities/route-options.utility';
+import { StaticAssetRouteOptions } from './options';
 import {
   type IStaticAssetRoute,
   type IStaticAssetRouteEnv,
@@ -49,7 +49,7 @@ export class StaticAssetRouteTable {
         continue;
       }
 
-      const { isEnabled, override } = StaticAssetRouteOptionsUtility.readRoute({
+      const { isEnabled, override } = StaticAssetRouteOptions.readRoute({
         key: route.key,
         route: env.routes[route.key],
         auth: env.auth,

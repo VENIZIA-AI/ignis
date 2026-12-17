@@ -736,30 +736,6 @@ export interface IVerificationTokenGenerator {
 
 Source: `packages/core-server/src/components/mail/common/types/verification.ts`
 
-## `MailAddressUtility`
-
-*class*
-
-Helpers for mailbox address strings.
-
-```ts
-export declare class MailAddressUtility {
-    /**
-     * Splits one or more RFC 5322 mailbox strings into individual addresses. A caller-supplied `to`
-     * is frequently a single comma-separated string (`"a@x.com, b@y.com"`), not an array - treating
-     * it as one opaque address turns it into a single malformed recipient. Splitting only at
-     * top-level commas (outside a quoted display name) keeps `"Doe, Jane" <jane@x.com>` intact while
-     * still separating `"Doe, Jane" <jane@x.com>, bob@y.com` into its two mailboxes.
-     */
-    static splitList(opts: {
-        value: string | string[];
-    }): string[];
-    private static pushTrimmed;
-}
-```
-
-Source: `packages/core-server/src/components/mail/utilities/address.utility.ts`
-
 ## `MailBackoffTypes`
 
 *class*
@@ -937,6 +913,25 @@ export declare class MailExecutorErrors {
 
 Source: `packages/core-server/src/components/mail/common/constants.ts`
 
+## `MailGuard`
+
+*class*
+
+Type guards for the mail component. Each takes its value as a positional parameter, not an options
+object (V-C-02): a type predicate narrows its own parameter, so `{ value }` could not narrow the
+caller's variable.
+
+```ts
+export declare class MailGuard {
+    /** Whether `value` is a transport: `send` and `verify` are functions, and `close` is a function or absent. */
+    static isTransport(value: unknown): value is IMailTransport;
+    /** Whether `options` has a string `provider` and a truthy `config`; the shape of `config` is not checked. */
+    static isValidOptions(options: unknown): options is TMailOptions;
+}
+```
+
+Source: `packages/core-server/src/components/mail/common/guard.ts`
+
 ## `MailgunTransportHelper`
 
 *class*
@@ -964,28 +959,6 @@ export declare class MailgunTransportHelper extends BaseHelper implements IMailT
 
 Source: `packages/core-server/src/components/mail/helpers/transporters/mailgun-transporter.helper.ts`
 
-## `MailHeaderUtility`
-
-*class*
-
-The one place a message is checked for header injection, before any transport sees it. A transport called directly skips it.
-
-```ts
-export declare class MailHeaderUtility {
-    /** `value` is `unknown`: the message types end in `[key: string]: unknown`, so nothing stops a controller forwarding a request body from putting an array where a string is declared. */
-    static assertValue(opts: {
-        field: string;
-        value: unknown;
-    }): void;
-    /** Every address field, the subject and the custom headers, names included. */
-    static assert(opts: {
-        message: IMailMessage;
-    }): void;
-}
-```
-
-Source: `packages/core-server/src/components/mail/utilities/header.utility.ts`
-
 ## `MailKeys`
 
 *class*
@@ -1010,14 +983,51 @@ export declare class MailKeys {
 
 Source: `packages/core-server/src/components/mail/common/keys.ts`
 
-## `MailMimeUtility`
+## `MailMessage`
+
+*class*
+
+Checks and splits the parts of a mail message. The header checks are the one place a message is checked for header injection, before any transport sees it; a transport called directly skips them.
+
+```ts
+export declare class MailMessage {
+    /** `value` is `unknown`: the message types end in `[key: string]: unknown`, so nothing stops a controller forwarding a request body from putting an array where a string is declared. */
+    static assertHeaderValue(opts: {
+        field: string;
+        value: unknown;
+    }): void;
+    /** Every address field, the subject and the custom headers, names included. */
+    static assertHeaders(opts: {
+        message: IMailMessage;
+    }): void;
+    /**
+     * Splits one or more RFC 5322 mailbox strings into individual addresses. A caller-supplied `to`
+     * is frequently a single comma-separated string (`"a@x.com, b@y.com"`), not an array - treating
+     * it as one opaque address turns it into a single malformed recipient. Splitting only at
+     * top-level commas (outside a quoted display name) keeps `"Doe, Jane" <jane@x.com>` intact while
+     * still separating `"Doe, Jane" <jane@x.com>, bob@y.com` into its two mailboxes.
+     */
+    static splitAddresses(opts: {
+        value: string | string[];
+    }): string[];
+    private static pushTrimmed;
+    /** nodemailer reads a `text`/`html` given as `{ path }` or `{ href }`, so only a string may pass; `null` counts as absent. */
+    static assertText(opts: {
+        message: IMailMessage;
+    }): void;
+}
+```
+
+Source: `packages/core-server/src/components/mail/message/message.ts`
+
+## `MailMime`
 
 *class*
 
 Builds the MIME pieces the Amazon SES transport sends: the raw message and RFC 5322 address headers.
 
 ```ts
-export declare class MailMimeUtility {
+export declare class MailMime {
     /** Escapes `\` and `"` so a value can sit inside a quoted string: a display name, a MIME parameter. */
     static escapeQuotedString(opts: {
         value: string;
@@ -1046,7 +1056,7 @@ export declare class MailMimeUtility {
 }
 ```
 
-Source: `packages/core-server/src/components/mail/utilities/mime.utility.ts`
+Source: `packages/core-server/src/components/mail/message/mime.ts`
 
 ## `MailProviders`
 
@@ -1208,7 +1218,7 @@ export declare class MailTemplateRenderer {
 }
 ```
 
-Source: `packages/core-server/src/components/mail/utilities/template-renderer.ts`
+Source: `packages/core-server/src/components/mail/template/renderer.ts`
 
 ## `MailTransportProvider`
 
@@ -1232,25 +1242,6 @@ export declare class MailTransportProvider extends BaseProvider<TGetMailTranspor
 ```
 
 Source: `packages/core-server/src/components/mail/providers/mail-transporter.provider.ts`
-
-## `MailTypeUtility`
-
-*class*
-
-Type guards for the mail component. Each takes its value as a positional parameter, not an options
-object (V-C-02): a type predicate narrows its own parameter, so `{ value }` could not narrow the
-caller's variable.
-
-```ts
-export declare class MailTypeUtility {
-    /** Whether `value` is a transport: `send` and `verify` are functions, and `close` is a function or absent. */
-    static isTransport(value: unknown): value is IMailTransport;
-    /** Whether `options` has a string `provider` and a truthy `config`; the shape of `config` is not checked. */
-    static isValidOptions(options: unknown): options is TMailOptions;
-}
-```
-
-Source: `packages/core-server/src/components/mail/utilities/type.utility.ts`
 
 ## `NodemailerTransportHelper`
 

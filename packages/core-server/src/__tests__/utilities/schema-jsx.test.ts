@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { AnyObjectSchema, OpenApiResponses, OpenApiSchemas } from '@/utilities';
+import { AnyObjectSchema, OpenApiResponses, OpenApiSchemas } from '@venizia/ignis-kernel';
 import { HTTP } from '@venizia/ignis-helpers/common';
 
 describe('OpenApiSchemas.requiredString', () => {

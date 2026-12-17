@@ -1,11 +1,11 @@
 import { BaseApplication } from '@/applications/base';
 import {
-  AbstractSecretsHelper,
+  AbstractSecretHelper,
   SecretProviders,
-  SystemEnvsHelper,
+  SystemEnvHelper,
   LogFormatUtility,
   LoggerFactory,
-  type TSecretsRegistration,
+  type TSecretRegistration,
 } from '@venizia/ignis-helpers';
 import { Logger } from '@venizia/ignis-helpers/winston';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
@@ -32,7 +32,7 @@ class SystemEnvsBackedApp extends BaseApplication {
   override preConfigure() {}
   override postConfigure() {}
   override setupMiddlewares() {}
-  override registerSecrets(): TSecretsRegistration {
+  override registerSecrets(): TSecretRegistration {
     return { provider: SecretProviders.SYSTEM_ENVS };
   }
 }
@@ -65,7 +65,7 @@ describe('hydrateSecrets does not leak raw error objects to the logger', () => {
   test('dev-fallback catch logs only the error message, never the raw error object', async () => {
     process.env.NODE_ENV = 'development';
     const warnSpy = spyOn(Logger.prototype, 'warn');
-    const configureSpy = spyOn(AbstractSecretsHelper.prototype, 'configure').mockImplementation(
+    const configureSpy = spyOn(AbstractSecretHelper.prototype, 'configure').mockImplementation(
       async () => {
         throw new FakeSensitiveTransportError();
       },
@@ -88,12 +88,12 @@ describe('hydrateSecrets does not leak raw error objects to the logger', () => {
   test('partial-provider-shutdown catch logs only the error message, never the raw error object', async () => {
     process.env.NODE_ENV = 'development';
     const errorSpy = spyOn(Logger.prototype, 'error');
-    const configureSpy = spyOn(AbstractSecretsHelper.prototype, 'configure').mockImplementation(
+    const configureSpy = spyOn(AbstractSecretHelper.prototype, 'configure').mockImplementation(
       async () => {
         throw new FakeSensitiveTransportError();
       },
     );
-    const shutdownSpy = spyOn(SystemEnvsHelper.prototype, 'shutdown').mockImplementation(
+    const shutdownSpy = spyOn(SystemEnvHelper.prototype, 'shutdown').mockImplementation(
       async () => {
         throw new FakeSensitiveTransportError();
       },

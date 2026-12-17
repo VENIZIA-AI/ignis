@@ -147,7 +147,7 @@ const [cursor, matched] = z.tuple([z.string(), z.array(z.string())]).parse(reply
 
 ### Run in a compiled binary
 
-A `bun build --compile` binary ships without `node_modules`, so the helper cannot load `ioredis` by name. The constructor then throws `[ModuleUtility.loadSync] ioredis is required`. Import `ioredis` statically and pass it as `module`:
+A `bun build --compile` binary ships without `node_modules`, so the helper cannot load `ioredis` by name. The constructor then throws `[Modular.loadSync] ioredis is required`. Import `ioredis` statically and pass it as `module`:
 
 ```typescript
 import * as ioredis from 'ioredis';
@@ -162,7 +162,7 @@ const redis = new RedisSingleHelper({
 });
 ```
 
-The static import is what puts `ioredis` inside the binary; `module` is how the helper finds it. The cluster and Sentinel helpers, and every `RedisHelperFactory` method, take the same option. To cover every helper at once, register it at the entrypoint instead: `ModuleUtility.register({ modules: { ioredis } })`.
+The static import is what puts `ioredis` inside the binary; `module` is how the helper finds it. The cluster and Sentinel helpers, and every `RedisHelperFactory` method, take the same option. To cover every helper at once, register it at the entrypoint instead: `Modular.register({ modules: { ioredis } })`.
 
 ## See also
 

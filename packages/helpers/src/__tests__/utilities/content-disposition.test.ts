@@ -2,10 +2,10 @@
 
 import { describe, expect, test } from 'bun:test';
 import { HttpResponseReader } from '@/modules/network/http-request/fetcher/common/response-reader';
-import { RequestUtility } from '@/utilities/request.utility';
+import { Multipart } from '@/modules/request/multipart';
 
 const toHeaderValue = (opts: { filename: string }): string => {
-  return RequestUtility.buildContentDispositionHeader({
+  return Multipart.contentDisposition({
     filename: opts.filename,
     type: 'attachment',
   });

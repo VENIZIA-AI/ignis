@@ -658,7 +658,7 @@ describe('AmazonSesTransportHelper - verify and close', () => {
 });
 
 // These build the REAL helpers, not the Testable subclasses: neither peer is installed here, so
-// reaching the ModuleUtility fallback would throw. Getting a transport back IS the proof that the
+// reaching the Modular fallback would throw. Getting a transport back IS the proof that the
 // handed-over module was used - the same path a compiled binary takes.
 describe('Transports - module handed over through the options', () => {
   test('nodemailer: the given module builds the transporter, no filesystem lookup', () => {

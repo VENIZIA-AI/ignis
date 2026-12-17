@@ -1,11 +1,11 @@
 import { HTTP } from '@/common/constants/http';
 import { getError } from '@/modules/error';
-import type { IUrlSafetyPolicy } from '@/modules/network/utilities/url-safety/common/types';
+import type { IUrlSafetyPolicy } from '@/modules/network/url/safety/common/types';
 import {
   type IQueryStringOptions,
   QueryStringSeparators,
-  QueryStringUtility,
-} from '../../utilities/query-string';
+  QueryString,
+} from '../../url/query-string';
 
 import { BaseNetworkRequest } from '../base-network-request';
 import {
@@ -162,7 +162,7 @@ export class NativeFetcher extends AbstractNetworkFetchableHelper<
 
     // `?` only when the url carries no query string of its own - a second `?` is not a separator, so the server would read the previous parameter's value as `1?extra=2`.
     const serializedParams = params
-      ? QueryStringUtility.toQueryString({ params, ...this.queryString })
+      ? QueryString.toQueryString({ params, ...this.queryString })
       : '';
 
     return serializedParams

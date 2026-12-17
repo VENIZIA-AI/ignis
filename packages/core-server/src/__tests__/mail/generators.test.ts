@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
-import { MailMimeUtility } from '@/components/mail/utilities';
+import { MailMime } from '@/components/mail/message/mime';
 import { NumericCodeGenerator } from '@/components/mail/services/generators/numeric-code';
 import { RandomTokenGenerator } from '@/components/mail/services/generators/random-token';
 
@@ -190,7 +190,7 @@ describe('RandomTokenGenerator', () => {
 
 describe('the MIME message ids', () => {
   const buildRaw = async () => {
-    const raw = await MailMimeUtility.buildRawMessage({
+    const raw = await MailMime.buildRawMessage({
       message: {
         from: 'a@example.com',
         to: 'b@example.com',

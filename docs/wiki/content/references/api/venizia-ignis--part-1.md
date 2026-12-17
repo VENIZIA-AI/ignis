@@ -604,17 +604,17 @@ await app.start();
 
 ```ts
 export declare abstract class BaseApplication extends ServerApplication implements IRestApplication {
-    protected secretsProvider?: ISecretsHelper;
-    protected secretsRegistration?: TSecretsRegistration;
+    protected secretsProvider?: ISecretHelper;
+    protected secretsRegistration?: TSecretRegistration;
     protected normalizePath(...segments: string[]): string;
     /** Adds the gRPC branch the kernel cannot own: `GrpcComponent` needs `AbstractGrpcController`, core-only code that reaches `node:module`. */
     registerControllers(): Promise<void>;
-    registerSecrets(): TValueOrPromise<TSecretsRegistration>;
+    registerSecrets(): TValueOrPromise<TSecretRegistration>;
     hydrateSecrets(): Promise<void>;
     /** Applies each hydrate entry in declaration order; paths that resolve empty while declaring an expectation are collected in `emptyHydrations` rather than failing here. */
     protected hydrateSecretEntries(opts: {
-        provider: ISecretsHelper;
-        registration: TSecretsRegistration;
+        provider: ISecretHelper;
+        registration: TSecretRegistration;
         emptyHydrations: string[];
         logger: ILogger;
     }): Promise<void>;

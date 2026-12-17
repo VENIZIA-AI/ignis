@@ -42,8 +42,8 @@ SocketIOServerHelper (extends BaseHelper)
   |           +-- redisEmitter = duplicateClient()
   |
   |-- configure()  [async]
-  |     |-- RedisUtility.ensureConnecting({ clients: [redisPub, redisSub, redisEmitter], scope })
-  |     |-- await Promise.all(RedisUtility.waitForReady x3)   # 30s timeout per client
+  |     |-- RedisConnection.ensureConnecting({ clients: [redisPub, redisSub, redisEmitter], scope })
+  |     |-- await Promise.all(RedisConnection.waitForReady x3)   # 30s timeout per client
   |     |-- initIOServer()                     # new IOServer(server, serverOptions) | new IOServer() + io.bind(engine)
   |     |-- io.adapter(createAdapter(redisPub, redisSub))
   |     |-- emitter = new Emitter(redisEmitter)
@@ -123,7 +123,7 @@ Validates the `engine` field. Duplicates the provided `redisConnection` into thr
 
 1. Registers `error` listeners on all three duplicated Redis clients (logged, not thrown)
 2. Kicks off `connect()` on any client still in `'wait'` status
-3. `await Promise.all([RedisUtility.waitForReady({ client: redisPub }), RedisUtility.waitForReady({ client: redisSub }), RedisUtility.waitForReady({ client: redisEmitter })])`
+3. `await Promise.all([RedisConnection.waitForReady({ client: redisPub }), RedisConnection.waitForReady({ client: redisSub }), RedisConnection.waitForReady({ client: redisEmitter })])`
 4. Creates the `IOServer` - `new IOServer()` followed by `io.bind(engine)`
 5. Attaches the Redis adapter via `@socket.io/redis-adapter`
 6. Creates the Redis emitter via `@socket.io/redis-emitter`
@@ -132,7 +132,7 @@ Validates the `engine` field. Duplicates the provided `redisConnection` into thr
 Must be called before `on()`, `send()`, or any server operation.
 
 > [!NOTE]
-> `RedisUtility.waitForReady` rejects after **30 seconds** if a client never reaches `ready` (or immediately on that client's `error` event). A broken Redis connection fails `configure()` instead of hanging boot indefinitely.
+> `RedisConnection.waitForReady` rejects after **30 seconds** if a client never reaches `ready` (or immediately on that client's `error` event). A broken Redis connection fails `configure()` instead of hanging boot indefinitely.
 
 #### `getIOServer(): IOServer`
 
@@ -268,7 +268,7 @@ Stores the callbacks and calls `configure()` internally. The client starts conne
 
 Creates the `socket.io-client` connection (`io(host, options)`) and registers the internal lifecycle handlers below. Called automatically by the constructor. A second call is a no-op if a client instance already exists.
 
-`socket.io-client` is loaded here, through `ModuleUtility.loadSync`, not when the subpath is imported. A server that only uses `SocketIOServerHelper` never needs the client package installed. A `bun build --compile` binary has no `node_modules` for that lookup: pass the module as the `module` option.
+`socket.io-client` is loaded here, through `Modular.loadSync`, not when the subpath is imported. A server that only uses `SocketIOServerHelper` never needs the client package installed. A `bun build --compile` binary has no `node_modules` for that lookup: pass the module as the `module` option.
 
 #### Browser entry: `@venizia/ignis-helpers/socket-io/client`
 

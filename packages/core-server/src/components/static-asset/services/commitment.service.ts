@@ -20,7 +20,7 @@ import {
   StaticAssetMetaLinkCodes,
   StaticAssetTokenStages,
 } from '../common';
-import { StaticAssetCommitTokenUtility } from '../utilities';
+import { StaticAssetCommitToken } from '../commit/commit-token';
 import type {
   IStaticAssetValidation,
   IStaticAssetCommitTokenPayload,
@@ -33,9 +33,9 @@ import type {
   TStaticAssetTokenMetadata,
   TStaticAssetUploadLabels,
 } from '../common';
-import { StaticAssetKeyScopeUtility } from '../utilities/key-scope.utility';
-import { StaticAssetMetaLinkUtility } from '../utilities/meta-link.utility';
-import { StaticAssetPinnedFile } from '../utilities/pinned-file';
+import { StaticAssetKeyScope } from '../objects/key-scope';
+import { StaticAssetMetaLink } from '../objects/meta-link';
+import { StaticAssetPinnedFile } from '../commit/pinned-file';
 import type { TMetaLinkCompatibleSchema, TMetaLinkSchema } from '../models';
 
 /** What a commit answers. `metaLink` is absent when the entry keeps no MetaLink table. */
@@ -95,7 +95,7 @@ export class StaticAssetUploadCommitService<
 
     this.options = opts;
 
-    const prefixes = StaticAssetKeyScopeUtility.resolveDirectUploadPrefixes({
+    const prefixes = StaticAssetKeyScope.resolveDirectUploadPrefixes({
       keyPrefix: opts.keyPrefix,
       pendingPrefix: opts.directUpload.pendingPrefix,
       helper: opts.helper,
@@ -111,7 +111,7 @@ export class StaticAssetUploadCommitService<
     token: string;
     owner: string;
   }): Promise<IStaticAssetCommitTokenPayload> {
-    const payload = StaticAssetCommitTokenUtility.read({
+    const payload = StaticAssetCommitToken.read({
       token: opts.token,
       secretKey: this.options.directUpload.secretKey,
     });
@@ -172,7 +172,7 @@ export class StaticAssetUploadCommitService<
 
     return {
       ...result,
-      commitToken: StaticAssetCommitTokenUtility.build({
+      commitToken: StaticAssetCommitToken.build({
         payload: { ...payload, stage: StaticAssetTokenStages.VALIDATED, pin },
         secretKey: directUpload.secretKey,
       }),
@@ -262,11 +262,11 @@ export class StaticAssetUploadCommitService<
           ...stat,
           metadata: { ...stat.metadata, [StaticAssetDefaults.META_LINK_METADATA_KEY]: metadata },
         };
-        const data = await StaticAssetMetaLinkUtility.createRow({
+        const data = await StaticAssetMetaLink.createRow({
           metaLink,
           helper,
           storage,
-          uploadResult: StaticAssetMetaLinkUtility.buildStoredUploadResult({
+          uploadResult: StaticAssetMetaLink.buildStoredUploadResult({
             helper,
             bucket: bucketRef,
             object,
@@ -316,7 +316,7 @@ export class StaticAssetUploadCommitService<
       return { key: defaultKey };
     }
 
-    if (!StaticAssetKeyScopeUtility.isInScope({ key: resolved.key, keyPrefix: this.keyPrefix })) {
+    if (!StaticAssetKeyScope.isInScope({ key: resolved.key, keyPrefix: this.keyPrefix })) {
       throw getError({
         error: StaticAssetErrors.OBJECT_KEY_OUT_OF_SCOPE,
         message: `[${scope}] destination is outside the key prefix of this entry | keyPrefix: ${this.keyPrefix}`,

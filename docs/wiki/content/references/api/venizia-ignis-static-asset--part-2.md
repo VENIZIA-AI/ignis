@@ -320,14 +320,14 @@ export declare class StaticAssetHeaders {
 
 Source: `packages/core-server/src/components/static-asset/common/constants.ts`
 
-## `StaticAssetIngestUtility`
+## `StaticAssetIngest`
 
 *class*
 
 Storing an object that came from somewhere else.
 
 ```ts
-export declare class StaticAssetIngestUtility {
+export declare class StaticAssetIngest {
     /**
      * Fetches an untrusted url and stores what comes back, without the bytes passing through this
      * process: the guarded body is capped and handed to `writeStream` as a stream.
@@ -343,7 +343,7 @@ export declare class StaticAssetIngestUtility {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/ingest.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/ingest.ts`
 
 ## `StaticAssetMetaLinkCodes`
 
@@ -360,14 +360,14 @@ export declare class StaticAssetMetaLinkCodes {
 
 Source: `packages/core-server/src/components/static-asset/common/constants.ts`
 
-## `StaticAssetObjectLinkUtility`
+## `StaticAssetObjectLink`
 
 *class*
 
 Builds the URL of an object in the shape its controller serves.
 
 ```ts
-export declare class StaticAssetObjectLinkUtility {
+export declare class StaticAssetObjectLink {
     /** The mount path may be declared with or without a leading slash; a link must carry exactly one. */
     static normalizeBasePath(opts: {
         basePath: string;
@@ -382,7 +382,7 @@ export declare class StaticAssetObjectLinkUtility {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/object-link.utility.ts`
+Source: `packages/core-server/src/components/static-asset/objects/object-link.ts`
 
 ## `StaticAssetPinnedFile`
 
@@ -426,7 +426,7 @@ export declare class StaticAssetPinnedFile {
 }
 ```
 
-Source: `packages/core-server/src/components/static-asset/utilities/pinned-file.ts`
+Source: `packages/core-server/src/components/static-asset/commit/pinned-file.ts`
 
 ## `StaticAssetRouteKeys`
 
