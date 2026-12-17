@@ -44,7 +44,8 @@ const calls = {
 };
 
 beforeEach(() => {
-  for (const key of Object.keys(calls)) {
+  const callKeys = Object.keys(calls);
+  for (const key of callKeys) {
     calls[key as keyof typeof calls] = 0;
   }
 });

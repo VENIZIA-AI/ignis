@@ -170,10 +170,12 @@ const expectReads = async (opts: {
 
   const paged: unknown[] = [];
 
-  for await (const page of repository.findEvery({
+  const everyPage = repository.findEvery({
     filter: { ...(where && { where }), fields: ['id'] },
     pageSize: 2,
-  })) {
+  });
+
+  for await (const page of everyPage) {
     paged.push(
       ...idsOf(page).map((id) => {
         return { id };
@@ -228,7 +230,9 @@ export const defineFieldsSubqueryCases = (context: () => ISubqueryContext) => {
 
   describe('a subquery condition with fields: default filter', () => {
     test('inSql and or', async () => {
-      for (const { form, repository } of context().defaulted) {
+      const { defaulted } = context();
+
+      for (const { form, repository } of defaulted) {
         await expectReads({ repository, expected: EXPECTED[form].level1 });
       }
     });
@@ -271,13 +275,17 @@ export const defineFieldsSubqueryCases = (context: () => ISubqueryContext) => {
     }
 
     test('a subquery that refers to the outer row', async () => {
-      for (const { repository, correlated } of context().open) {
+      const { open } = context();
+
+      for (const { repository, correlated } of open) {
         await expectReads({ repository, where: correlated, expected: [1, 3] });
       }
     });
 
     test('a subquery over the same table under another name', async () => {
-      for (const { repository, sameTable } of context().open) {
+      const { open } = context();
+
+      for (const { repository, sameTable } of open) {
         await expectReads({ repository, where: sameTable, expected: [2, 3] });
       }
     });

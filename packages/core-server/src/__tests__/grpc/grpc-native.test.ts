@@ -739,7 +739,8 @@ describe('native gRPC port - refusals and limits', () => {
     expect(result.ms).toBeLessThan(IDLE_SECONDS * 1_000 - 200);
   });
 
-  for (const [name, body] of Object.entries(LONG_REFUSALS)) {
+  const refusalEntries = Object.entries(LONG_REFUSALS);
+  for (const [name, body] of refusalEntries) {
     test(`a long refusal body (${name}) is cut between whole characters`, async () => {
       const result = await raw({ headers: grpcHeaders({ 'x-block': name }) });
       const message = decodeURIComponent(result.message ?? '');
@@ -1521,7 +1522,7 @@ describe('native gRPC port - lifecycle', () => {
     }
   }, 10_000);
 
-  for (const native of [
+  const invalidNativeOptions = [
     { port: -1 },
     { port: 0, limits: { concurrentStreams: 0 } },
     { port: 0, shutdownTimeout: 0 },
@@ -1529,7 +1530,8 @@ describe('native gRPC port - lifecycle', () => {
     { port: 0, limits: { concurrentStreams: 2 ** 32 } },
     JSON.parse('{ "port": 0, "host": 123 }'),
     { port: 0, tls: { use: true as const, key: '', cert: '' } },
-  ]) {
+  ];
+  for (const native of invalidNativeOptions) {
     test(`${JSON.stringify(native)} stops the boot`, async () => {
       const bad = new NativeApplication(native);
       bad.init();

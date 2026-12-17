@@ -30,7 +30,8 @@ export class MailTemplateRenderer {
     let current = root;
     let cursor = 0;
 
-    for (const match of template.matchAll(TAG)) {
+    const matches = template.matchAll(TAG);
+    for (const match of matches) {
       const [source, rawKey, sigil, key] = match;
 
       current.push({ type: 'text', text: template.slice(cursor, match.index) });
@@ -203,17 +204,23 @@ export class MailTemplateRenderer {
                 onEmpty,
               })
             : '';
-        } else if (!isEmpty) {
-          // A list repeats per item, anything else truthy renders once; `{{.}}` is the item, and its keys come before the outer ones.
-          for (const item of Array.isArray(value) ? value : [value]) {
-            out += MailTemplateRenderer.renderNodes({
-              nodes: node.children,
-              scopes: [...scopes, item],
-              isHtml,
-              missing,
-              onEmpty,
-            });
-          }
+          continue;
+        }
+
+        if (isEmpty) {
+          continue;
+        }
+
+        // A list repeats per item, anything else truthy renders once; `{{.}}` is the item, and its keys come before the outer ones.
+        const items = Array.isArray(value) ? value : [value];
+        for (const item of items) {
+          out += MailTemplateRenderer.renderNodes({
+            nodes: node.children,
+            scopes: [...scopes, item],
+            isHtml,
+            missing,
+            onEmpty,
+          });
         }
 
         continue;

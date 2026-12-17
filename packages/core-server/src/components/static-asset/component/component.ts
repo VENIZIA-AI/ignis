@@ -40,7 +40,8 @@ export class StaticAssetComponent<
         key: StaticAssetBindingKeys.STATIC_ASSET_OPTIONS,
       });
 
-    for (const [key, entry] of Object.entries(componentOptions)) {
+    const componentEntries = Object.entries(componentOptions);
+    for (const [key, entry] of componentEntries) {
       const resolved = StaticAssetEntryUtility.resolve({ key, entry });
       const services = this.bindDirectUploadServices({ key, resolved });
 

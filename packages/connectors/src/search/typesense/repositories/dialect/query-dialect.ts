@@ -417,8 +417,10 @@ export class TypesenseQueryDialect extends BaseHelper implements ISearchQueryDia
       return wire;
     }
 
+    const engineEntries = Object.entries(engineParams);
+
     // engineParams keys are wire names, passed verbatim; the camelCase tuning names are also accepted and mapped, so a caller can type them with ITypesenseTuning.
-    for (const [key, value] of Object.entries(engineParams)) {
+    for (const [key, value] of engineEntries) {
       // `{ sortBy: condition ? sort : undefined }` is "not given", as an undefined field of the query is skipped above.
       if (value === undefined) {
         continue;
