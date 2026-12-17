@@ -52,6 +52,7 @@ export class NoUselessAsyncRule {
 
         const isOverride =
           allow &&
+          !AsyncFunctionSupport.isStaticOrPrivate({ node }) &&
           (AsyncFunctionSupport.overridesPromise({ node, sourceCode: context.sourceCode }) ??
             AsyncFunctionSupport.isInheritingMember({ node }));
 

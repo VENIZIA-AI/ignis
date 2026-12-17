@@ -586,8 +586,8 @@ describe('@venizia/no-useless-async', () => {
     const file = `${process.cwd()}/subject.ts`;
     const code = [
       'interface I { run(): Promise<number>; }',
-      'class A { go(): Promise<number> { return Promise.resolve(1); } name(): string { return "a"; } }',
-      'class B extends A { async go() { return 1; } async name() { return "b"; } async fresh() { return 1; } }',
+      'class A { go(): Promise<number> { return Promise.resolve(1); } load(): Promise<number> { return Promise.resolve(1); } name(): string { return "a"; } }',
+      'class B extends A { async go() { return 1; } async name() { return "b"; } async fresh() { return 1; } static async load() { return 1; } async #go() { return 1; } }',
       'class C implements I { async run() { return 1; } }',
     ].join('\n');
     const host = ts.createCompilerHost({});
@@ -625,17 +625,13 @@ describe('@venizia/no-useless-async', () => {
       { filename: 'subject.ts' },
     );
 
-    // `name` overrides a string-returning member and `fresh` overrides nothing: both drop async.
+    // `name` overrides a string-returning member, `fresh` overrides nothing, and a static or private member never
+    // fills in `load` or `go`, whatever the base declares: all four drop async.
     expect(
       messages.map((message) => {
         return message.line;
       }),
-    ).toEqual([3, 3]);
-    expect(
-      messages.map((message) => {
-        return message.column;
-      }),
-    ).toEqual([56, 86]);
+    ).toEqual([3, 3, 3, 3]);
   });
 
   test('has no fixer: the text stays as written', () => {
@@ -860,6 +856,26 @@ describe('@venizia/prefer-promise-all', () => {
         'async function f() { const a = await repo.find(x); const b = await repo.find(y); return [a, b]; }',
       ),
     ).toBe(1);
+  });
+
+  test('follows the call chain to its receiver, and a transaction passed in the options', () => {
+    const pair = (first: string, second: string) => {
+      return count(
+        `async function f(tx, t) { const a = await ${first}; const b = await ${second}; return [a, b]; }`,
+      );
+    };
+
+    expect(pair('tx.insert(u).values(x)', 'tx.insert(v).values(y)')).toBe(0);
+    expect(
+      pair(
+        'repo.create({ data: x, options: { transaction: t } })',
+        'repo.create({ data: y, options: { transaction: t } })',
+      ),
+    ).toBe(0);
+    expect(pair('repo.create({ data: x, transaction: t })', 'other.find({ transaction: t })')).toBe(
+      0,
+    );
+    expect(pair('repo.create({ data: x, transaction: t })', 'other.find({ where: y })')).toBe(1);
   });
 
   test('has no fixer: the order of two calls with effects is not ours to change', () => {

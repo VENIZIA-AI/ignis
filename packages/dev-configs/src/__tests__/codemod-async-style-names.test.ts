@@ -240,7 +240,7 @@ describe('async-style: --tail', () => {
   });
 
   test('rewrites the tail when asked, and the result is clean', async () => {
-    const tailConfig = await AsyncStyle.createConfig({ isTail: true });
+    const tailConfig = await AsyncStyle.createTailConfig();
     const result = AsyncStyle.fix({
       linter,
       config: tailConfig,

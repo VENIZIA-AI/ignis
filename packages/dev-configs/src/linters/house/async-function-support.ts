@@ -127,26 +127,32 @@ export class AsyncFunctionSupport {
     });
   }
 
+  /** A static or private member (`#x` too): it can never fill in a base or interface member. */
+  static isStaticOrPrivate(opts: { node: Rule.Node }): boolean {
+    const member = AwaitSupport.parentOf({ node: opts.node });
+
+    return (
+      AstNode.readField({ node: member, key: 'static' }) === true ||
+      AstNode.readField({ node: member, key: 'accessibility' }) === 'private' ||
+      AstNode.getType({ node: AstNode.readField({ node: member, key: 'key' }) }) ===
+        AstNodeTypes.PRIVATE_IDENTIFIER
+    );
+  }
+
   /**
    * Whether `node` can fill in a member of a base class or an interface, judged from the class heading alone: it is a
-   * public instance member of a class that extends another class or implements an interface. A static or private
-   * member never can. This is the fallback of `overridesPromise`, which reads the types.
+   * member of a class that extends another class or implements an interface. The fallback of `overridesPromise`,
+   * which reads the types; the caller has already set aside a static or private member.
    */
   static isInheritingMember(opts: { node: Rule.Node }): boolean {
     const member = AwaitSupport.parentOf({ node: opts.node });
     const klass = AwaitSupport.parentOf({ node: AwaitSupport.parentOf({ node: member }) });
     const superClass = AstNode.readField({ node: klass, key: 'superClass' });
     const implemented = AstNode.readField({ node: klass, key: 'implements' });
-    const isPrivate =
-      AstNode.readField({ node: member, key: 'static' }) === true ||
-      AstNode.readField({ node: member, key: 'accessibility' }) === 'private' ||
-      AstNode.getType({ node: AstNode.readField({ node: member, key: 'key' }) }) ===
-        AstNodeTypes.PRIVATE_IDENTIFIER;
 
     return (
-      !isPrivate &&
-      ((superClass !== null && superClass !== undefined) ||
-        (Array.isArray(implemented) && implemented.length > 0))
+      (superClass !== null && superClass !== undefined) ||
+      (Array.isArray(implemented) && implemented.length > 0)
     );
   }
 

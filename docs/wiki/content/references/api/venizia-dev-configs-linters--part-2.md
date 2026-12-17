@@ -140,9 +140,15 @@ such as `tx`, `trx`, `transaction`, `conn` or `connection`, also as `this.tx`): 
 export declare class PreferPromiseAllRule {
     static readonly NAME = "@venizia/prefer-promise-all";
     static readonly RULE: Rule.RuleModule;
-    /** The receiver of the awaited call: `tx` in `tx.insert(x)`, `trx` in `this.trx.run(x)`. */
-    private static receiverOf;
-    /** Two declarations whose calls go through the same transaction or connection. */
+    /**
+     * What the awaited call chain of a declaration goes through: the name it starts on (`tx` in
+     * `tx.insert(u).values(x)`, `trx` in `this.trx.run(x)`, the member read off `this`) and whether any call of the
+     * chain is handed a `transaction` property in an options object.
+     */
+    private static chainOf;
+    /** Whether an object literal among `nodes` has a `transaction` (or `tx`, `trx`) key, also in a nested object. */
+    private static hasTransactionProperty;
+    /** Two declarations whose calls go through the same transaction or connection, or both hand one in. */
     private static isShared;
     /** `const x = await ...` with one declarator, not a `using` one. */
     private static isAwaitedDeclaration;

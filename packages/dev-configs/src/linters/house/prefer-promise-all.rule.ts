@@ -57,32 +57,93 @@ export class PreferPromiseAllRule {
     },
   };
 
-  /** The receiver of the awaited call: `tx` in `tx.insert(x)`, `trx` in `this.trx.run(x)`. */
-  private static receiverOf(opts: { declaration: Rule.Node }): string | undefined {
+  /**
+   * What the awaited call chain of a declaration goes through: the name it starts on (`tx` in
+   * `tx.insert(u).values(x)`, `trx` in `this.trx.run(x)`, the member read off `this`) and whether any call of the
+   * chain is handed a `transaction` property in an options object.
+   */
+  private static chainOf(opts: { declaration: Rule.Node }): {
+    root?: string;
+    isTransactional: boolean;
+  } {
     const declarators = AstNode.readField({ node: opts.declaration, key: 'declarations' });
     const awaited = AstNode.readField({
       node: Array.isArray(declarators) ? declarators[0] : undefined,
       key: 'init',
     });
-    const call = AstNode.readField({ node: awaited, key: 'argument' });
-    const callee = AstNode.readField({ node: call, key: 'callee' });
-    const receiver = AstNode.readField({ node: callee, key: 'object' });
-    const holder =
-      AstNode.getType({ node: receiver }) === AstNodeTypes.MEMBER_EXPRESSION
-        ? AstNode.readField({ node: receiver, key: 'property' })
-        : receiver;
-    const name = AstNode.readField({ node: holder, key: 'name' });
+    let current: unknown = AstNode.readField({ node: awaited, key: 'argument' });
+    let holder: unknown;
+    let root: unknown;
+    let isTransactional = false;
 
-    return typeof name === 'string' ? name : undefined;
+    while (current && root === undefined) {
+      const type = AstNode.getType({ node: current });
+
+      if (type === AstNodeTypes.CALL_EXPRESSION) {
+        isTransactional =
+          isTransactional ||
+          PreferPromiseAllRule.hasTransactionProperty({
+            nodes: AstNode.readField({ node: current, key: 'arguments' }),
+          });
+      }
+
+      holder =
+        type === AstNodeTypes.MEMBER_EXPRESSION
+          ? AstNode.readField({ node: current, key: 'property' })
+          : holder;
+      root =
+        type === AstNodeTypes.IDENTIFIER
+          ? AstNode.readField({ node: current, key: 'name' })
+          : undefined;
+      root =
+        type === AstNodeTypes.THIS_EXPRESSION
+          ? AstNode.readField({ node: holder, key: 'name' })
+          : root;
+      current = AstNode.readField({
+        node: current,
+        key: type === AstNodeTypes.MEMBER_EXPRESSION ? 'object' : 'callee',
+      });
+    }
+
+    return { root: typeof root === 'string' ? root : undefined, isTransactional };
   }
 
-  /** Two declarations whose calls go through the same transaction or connection. */
-  private static isShared(opts: { first: Rule.Node; second: Rule.Node }): boolean {
-    const names = [opts.first, opts.second].map((declaration) => {
-      return PreferPromiseAllRule.receiverOf({ declaration });
-    });
+  /** Whether an object literal among `nodes` has a `transaction` (or `tx`, `trx`) key, also in a nested object. */
+  private static hasTransactionProperty(opts: { nodes: unknown }): boolean {
+    const nodes = Array.isArray(opts.nodes) ? opts.nodes : [];
 
-    return names[0] !== undefined && names[0] === names[1] && SHARED_RECEIVER.test(names[0]);
+    return nodes.some((node: unknown) => {
+      const properties = AstNode.readField({ node, key: 'properties' });
+
+      return (
+        AstNode.getType({ node }) === AstNodeTypes.OBJECT_EXPRESSION &&
+        Array.isArray(properties) &&
+        properties.some((property: unknown) => {
+          const key = AstNode.readField({
+            node: AstNode.readField({ node: property, key: 'key' }),
+            key: 'name',
+          });
+
+          return (
+            (typeof key === 'string' && SHARED_RECEIVER.test(key)) ||
+            PreferPromiseAllRule.hasTransactionProperty({
+              nodes: [AstNode.readField({ node: property, key: 'value' })],
+            })
+          );
+        })
+      );
+    });
+  }
+
+  /** Two declarations whose calls go through the same transaction or connection, or both hand one in. */
+  private static isShared(opts: { first: Rule.Node; second: Rule.Node }): boolean {
+    const first = PreferPromiseAllRule.chainOf({ declaration: opts.first });
+    const second = PreferPromiseAllRule.chainOf({ declaration: opts.second });
+
+    return (
+      (first.isTransactional && second.isTransactional) ||
+      (first.root !== undefined && first.root === second.root && SHARED_RECEIVER.test(first.root))
+    );
   }
 
   /** `const x = await ...` with one declarator, not a `using` one. */
