@@ -133,15 +133,13 @@ ESLint `no-empty` is different: it reports only an empty block, lets a block wit
 
 The fix of the chain rule keeps behaviour, so `.catch(() => null)` becomes `catch { x = null; }`, and this rule then reports it. That is on purpose: you decide what to log.
 
-## Promise style
+## Async by default
 
-Plain Promise style is the default. Use `async` and `await` only when the function has two or more dependent steps, a `try`, `catch` or `finally` around an `await`, or a loop that must run in order. Three rules back this:
+`async` and `await` are the default for code that waits. An `async` function turns a throw into a rejection, so the caller's `.catch` or `try` sees every failure the same way, including a throw before the first `await`. Write the function `async` and do not rewrite it into a `.then` chain to save the keyword.
 
-- `@venizia/no-useless-async`: an async function with no `await` drops `async`. It reports and never fixes, because dropping `async` is only safe when the function already returns a promise and cannot throw before it. A class member that overrides or implements a member returning a promise is left alone (the option `allowOverridingPromise`, default `true`): it keeps the rejection semantics of the signature it fills in. With type information the base types are checked; without it, a public instance member of a class that extends or implements something passes, which can miss a member that fills in nothing. A static or private member is always reported. A function with a `throw` statement in its own body is left alone, because `async` turns that throw into a rejection; for a throw that comes from a callee or an argument, drop `async` and wrap the work in `new Promise((resolve) => { resolve(work()); })`, which runs on every engine (a sync throw in the executor becomes a rejection, and a returned promise is adopted). `Promise.try(() => work())` is allowed where the runtime is known to have it: Bun or server-only code, or a browser baseline of Chrome 128, Safari 18.2 or Firefox 134 and later. `Promise.resolve(work())` is not the same, because `work()` runs before the promise exists and a sync throw escapes it; use it only when `work()` cannot throw synchronously. Test files are exempt, since a stub mirrors the signature of what it replaces.
-- `@venizia/prefer-promise-tail`: a function whose only `await` is its last step, `const user = await load(); return format(user);`, returns `load().then((user) => { return format(user); })`. It reports and fixes nothing in `houseConfigs`, `devz lint --fix` or fix-on-save, because the rewrite has a gap: if the awaited call throws before it returns a promise (it validates a bad argument), the original function rejects and the rewrite throws, past the caller's `.catch`; and a value that is not a promise has no `.then`. A function with a `throw` statement in its own body is not reported, because `async` turns that throw into a rejection. Only `devz codemod async-style --tail` rewrites, and it lists every site.
-- `@venizia/prefer-promise-all`: two awaited declarations in a row that do not use each other start together with `Promise.all`. It reports and never fixes, and it is off in test files, where setup steps keep their order.
-
-For a timeout use `Execution.withTimeout`, and to run many calls with a cap use `Execution.withLimit`, not a hand-written race or limiter.
+- **Independent work starts together.** `@venizia/prefer-promise-all`: two awaited declarations in a row that do not use each other use `Promise.all`. It reports and never fixes, and it is off in test files, where setup steps keep their order.
+- **No `async` in a hook callback.** See [Hooks](#hooks); `@venizia/no-async-hook-callback` checks it.
+- **Use the Execution helpers.** For a timeout use `Execution.withTimeout`, to run many calls with a cap use `Execution.withLimit`, and for a delay use `Execution.sleep`, not a hand-written race, limiter or `setTimeout` promise (`@venizia/prefer-framework-api` reports the race and `@venizia/prefer-execution-sleep` the sleep; a hand-written limiter is caught in review).
 
 ## Hooks
 
@@ -175,7 +173,7 @@ import { houseConfigs } from '@venizia/dev-configs/linters';
 export default houseConfigs;
 ```
 
-A project that adds its own entries spreads the array: `[...houseConfigs, { ... }]`. A React project uses `reactHouseConfigs` the same way: it carries the eight async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
+A project that adds its own entries spreads the array: `[...houseConfigs, { ... }]`. A React project uses `reactHouseConfigs` the same way: it carries the six async rules and the two hook rules (`@venizia/no-async-hook-callback`, `@venizia/effect-cleanup-consistency`).
 
 To fix an existing codebase, run the codemod. It applies the safe fixes of `no-inline-await`, `no-return-await`, `no-await-new-chain` and `no-await-promise-chain`, and lists the rest with file, line and rule, including every silent catch, which it never fixes:
 
@@ -183,7 +181,5 @@ To fix an existing codebase, run the codemod. It applies the safe fixes of `no-i
 bun run devz codemod async-style packages/my-package          # dry run
 bun run devz codemod async-style packages/my-package --write  # commit your work first; --write needs a path, or --all for the whole tree
 ```
-
-Add `--tail` to also apply `@venizia/prefer-promise-tail`. It is off by default because it rewrites the function and drops its `async`, with the gap above: it rewrites only a function whose first statement is the await of a call, collapses `return result` to `return load()` only when the return type is written down, and lists every rewritten site so you read each one before you commit. The operand must be a promise: a call that may return a plain value (`Response | Promise<Response>`) has no `.then`, and the type check catches it.
 
 The ESLint setup these rules extend is in [Tooling](./tooling).

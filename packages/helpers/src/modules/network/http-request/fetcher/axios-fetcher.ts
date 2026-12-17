@@ -321,15 +321,15 @@ export class AxiosFetcher extends AbstractNetworkFetchableHelper<
           }),
         ),
         // axios has read the body already: nothing is left to free.
-        discard: () => {
-          return Promise.resolve(undefined);
+        discard: async () => {
+          return undefined;
         },
         // axios has read the body already: the answer is as it came.
-        keepBody: () => {
-          return Promise.resolve(response);
+        keepBody: async () => {
+          return response;
         },
-        readJson: () => {
-          return Promise.resolve(response.data);
+        readJson: async () => {
+          return response.data;
         },
         // `maxContentLength` stopped an oversized body while it was read; the answer is as it came.
         capped: () => {

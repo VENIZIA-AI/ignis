@@ -463,30 +463,6 @@ describe('devz codemod async-style', () => {
     expect(read('src/a.ts')).toBe(RETURN_AWAIT);
   });
 
-  test('--tail lists the site it rewrites, also when another fixer made it a tail first', async () => {
-    write('src/a.ts', 'export const load = async () => {\n  return h(await g());\n};\n');
-    commit();
-
-    const result = await code(['--tail', '--all']);
-
-    expect(result).toBe(0);
-    expect(logs.join('\n')).toContain('would rewrite  src/a.ts:');
-    expect(
-      logs.filter((line) => {
-        return line.includes('would rewrite');
-      }).length,
-    ).toBe(1);
-  });
-
-  test('without --tail nothing is listed as rewritten', async () => {
-    write('src/a.ts', 'export const load = async () => {\n  return h(await g());\n};\n');
-    commit();
-
-    await code(['--all']);
-
-    expect(logs.join('\n')).not.toContain('rewrite  src/a.ts');
-  });
-
   test('devz codemod dispatches to it, and --help lists it', async () => {
     write('src/a.ts', RETURN_AWAIT);
 

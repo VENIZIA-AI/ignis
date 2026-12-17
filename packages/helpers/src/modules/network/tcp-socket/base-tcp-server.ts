@@ -271,10 +271,10 @@ export class BaseNetworkTcpServer<
             Execution.fireAndForget({
               logger: this.logger,
               scope: 'onClientConnect',
-              // `new Promise` turns a SYNCHRONOUS throw from the handler into a rejection; calling it bare would throw out of this listener as an uncaught exception.
-              execution: new Promise<void>((resolve) => {
-                resolve(this.extraEvents[extraEvent]({ id, socket, args }));
-              }),
+              // The async wrapper turns a SYNCHRONOUS throw from the handler into a rejection; calling it bare would throw out of this listener as an uncaught exception.
+              execution: (async () => {
+                return this.extraEvents[extraEvent]({ id, socket, args });
+              })(),
             });
           },
         }),

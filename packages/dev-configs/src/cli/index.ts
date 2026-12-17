@@ -24,46 +24,34 @@ Commands:
 
 Run \`devz clean --help\` or \`devz codemod --help\` for a command's options.`;
 
-const main = (opts: { argv: string[] }): Promise<number> => {
-  return new Promise<number>((resolve) => {
-    const [command, ...args] = opts.argv;
+const main = async (opts: { argv: string[] }): Promise<number> => {
+  const [command, ...args] = opts.argv;
 
-    if (command === undefined || command === '--help' || command === '-h') {
-      CliOutput.log(USAGE);
+  if (command === undefined || command === '--help' || command === '-h') {
+    CliOutput.log(USAGE);
 
-      resolve(0);
+    return 0;
+  }
 
-      return;
-    }
+  if (command === 'lint') {
+    return LintCommand.run({ root: process.cwd(), args });
+  }
 
-    if (command === 'lint') {
-      resolve(LintCommand.run({ root: process.cwd(), args }));
+  if (command === 'check') {
+    return CheckCommand.run({ root: process.cwd(), args });
+  }
 
-      return;
-    }
+  if (command === 'clean') {
+    return CleanCommand.run({ root: process.cwd(), args });
+  }
 
-    if (command === 'check') {
-      resolve(CheckCommand.run({ root: process.cwd(), args }));
+  if (command === 'codemod') {
+    return CodemodCommand.run({ root: process.cwd(), args });
+  }
 
-      return;
-    }
+  CliOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
 
-    if (command === 'clean') {
-      resolve(CleanCommand.run({ root: process.cwd(), args }));
-
-      return;
-    }
-
-    if (command === 'codemod') {
-      resolve(CodemodCommand.run({ root: process.cwd(), args }));
-
-      return;
-    }
-
-    CliOutput.error(`devz: unknown command "${command ?? ''}"\n${USAGE}`);
-
-    resolve(1);
-  });
+  return 1;
 };
 
 main({ argv: process.argv.slice(2) }).then(

@@ -7,7 +7,7 @@ description: "Every export of @venizia/dev-configs/linters, from the built decla
 
 > Generated from the built declarations by `vulcan atlas api gen` - do not edit.
 
-49 exports, 49 with TSDoc. 30 more are re-exported from other entries (listed at the end).
+47 exports, 47 with TSDoc. 30 more are re-exported from other entries (listed at the end).
 
 The declarations are on 2 pages; each export below links to its own.
 
@@ -139,10 +139,6 @@ The declarations are on 2 pages; each export below links to its own.
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nounbracedcaserule)
 
-## `NoUselessAsyncRule`
-
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#nouselessasyncrule)
-
 ## `paddingConfigs`
 
 *const* - [Declaration](/references/api/venizia-dev-configs-linters--part-1#paddingconfigs)
@@ -162,10 +158,6 @@ The declarations are on 2 pages; each export below links to its own.
 ## `PreferPromiseAllRule`
 
 *class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferpromiseallrule)
-
-## `PreferPromiseTailRule`
-
-*class* - [Declaration](/references/api/venizia-dev-configs-linters--part-2#preferpromisetailrule)
 
 ## `PreferTNullableRule`
 
