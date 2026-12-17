@@ -42,14 +42,16 @@ export class NotesTour {
     // 4. Server stream: one request, many answers, then trailers.
     let listed = 0;
 
-    for await (const answer of client.watchNotes(
+    const noteStream = client.watchNotes(
       {},
       {
         onTrailer: (trailers) => {
           return log(`trailer x-notes-sent: ${trailers.get('x-notes-sent')}`);
         },
       },
-    )) {
+    );
+
+    for await (const answer of noteStream) {
       listed += answer.note ? 1 : 0;
     }
 
@@ -60,7 +62,9 @@ export class NotesTour {
     await NotesTour.expectCode({
       code: Code.Canceled,
       call: async () => {
-        for await (const _ of client.watchNotes({ follow: true }, { signal: cancel.signal })) {
+        const followedStream = client.watchNotes({ follow: true }, { signal: cancel.signal });
+
+        for await (const _ of followedStream) {
           cancel.abort();
         }
       },
@@ -70,7 +74,9 @@ export class NotesTour {
     await NotesTour.expectCode({
       code: Code.DeadlineExceeded,
       call: async () => {
-        for await (const _ of client.watchNotes({ follow: true }, { timeoutMs: 500 })) {
+        const followedStream = client.watchNotes({ follow: true }, { timeoutMs: 500 });
+
+        for await (const _ of followedStream) {
           // Reads until the deadline.
         }
       },
@@ -88,7 +94,9 @@ export class NotesTour {
 
     // 7. Bidirectional stream.
     if (opts.isBidi) {
-      for await (const answer of client.syncNotes(NotesTour.changes(), { timeoutMs: 5_000 })) {
+      const answers = client.syncNotes(NotesTour.changes(), { timeoutMs: 5_000 });
+
+      for await (const answer of answers) {
         log(`sync ${answer.clientRef}: ${answer.result.case}`);
       }
     }

@@ -39,7 +39,9 @@ onClick('#watch', async () => {
   following = watching;
 
   try {
-    for await (const note of client.watchNotes({ follow: true, signal: watching.signal })) {
+    const notes = client.watchNotes({ follow: true, signal: watching.signal });
+
+    for await (const note of notes) {
       log(`note ${note.id}: ${note.title}`);
     }
   } catch (error) {

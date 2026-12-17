@@ -1,11 +1,6 @@
 import { houseConfigs } from '@venizia/dev-configs/linters';
 import { builtinModules } from 'node:module';
 
-// Off until the fix PRs land: the three rules are on for every other project.
-const UNTIL_FIXED = {
-  rules: { 'max-depth': 'off', '@venizia/no-call-in-loop-head': 'off' },
-};
-
 /**
  * `tsconfig.app.json` leaves `node` out of `types`, and that is NOT a browser-purity guarantee -
  * `process.env` still type-checks under `src`, because node's globals arrive through
@@ -90,4 +85,4 @@ const browserPurity = {
 };
 
 // oxlint (.configs/oxlint.config.mts) runs the shared preset; ESLint keeps the naming rule, the house rules and this block.
-export default [...houseConfigs, browserPurity, UNTIL_FIXED];
+export default [...houseConfigs, browserPurity];
