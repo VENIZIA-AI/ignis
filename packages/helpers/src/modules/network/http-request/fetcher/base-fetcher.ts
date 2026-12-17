@@ -369,24 +369,25 @@ export abstract class AbstractNetworkFetchableHelper<
   }
 
   /** The body of a refused status or a mismatch is gone; the typed error carries what is left of the answer. */
-  private async refuseStatus<R>(opts: {
+  private refuseStatus<R>(opts: {
     exchange: IFetchExchange<R>;
     url: string;
   }): Promise<UrlFetchError<R>> {
     const { exchange, url } = opts;
-    const response = await exchange.keepBody({ maxBytes: UrlFetchError.MAX_BODY_BYTES });
 
-    return new UrlFetchError<R>({
-      message: `[fetch] Request failed | status: ${exchange.status} | url: ${url}`,
-      status: exchange.status,
-      url,
-      headers: exchange.headers,
-      response,
+    return exchange.keepBody({ maxBytes: UrlFetchError.MAX_BODY_BYTES }).then((response) => {
+      return new UrlFetchError<R>({
+        message: `[fetch] Request failed | status: ${exchange.status} | url: ${url}`,
+        status: exchange.status,
+        url,
+        headers: exchange.headers,
+        response,
+      });
     });
   }
 
   /** The guard's verdict on one hop: the url to send and the addresses to pin; with no guard, the target as it is. */
-  private async vetTarget(opts: {
+  private vetTarget(opts: {
     route: IFetchGuardRoute | undefined;
     target: URL;
     signal: AbortSignal | undefined;
@@ -394,12 +395,10 @@ export abstract class AbstractNetworkFetchableHelper<
     const { route, target, signal } = opts;
 
     if (!route) {
-      return { url: target, addresses: [] };
+      return Promise.resolve({ url: target, addresses: [] });
     }
 
-    const vetted = await route.vet({ url: target.toString(), signal });
-
-    return vetted;
+    return route.vet({ url: target.toString(), signal });
   }
 
   /** One attempt: hook, guard, exchange (redirects walked by hand when asked), status, cap, schema. */
