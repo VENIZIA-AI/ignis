@@ -140,7 +140,9 @@ export abstract class BaseRelationalDataSource<
       );
 
     // A model reached only through an include is not checked by the repository of another model.
-    for (const modelClass of registry.datasources.modelClasses({ dataSource })) {
+    const modelClasses = registry.datasources.modelClasses({ dataSource });
+
+    for (const modelClass of modelClasses) {
       const entry = registry.models.get({ name: registry.models.keyOf({ modelClass }) });
 
       if (is(entry?.schema, Table)) {

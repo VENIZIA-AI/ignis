@@ -261,7 +261,9 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
         options: { shouldQueryRange: true },
       });
 
-      for await (const page of plain.findEvery({ filter: { fields: ['name'] }, pageSize: 1 })) {
+      const everyPage = plain.findEvery({ filter: { fields: ['name'] }, pageSize: 1 });
+
+      for await (const page of everyPage) {
         pages.push(page);
       }
 
@@ -416,13 +418,15 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
       const { overrideColumns, setColumns, statementsOf, row } = context();
       const everyColumn = Object.keys(row);
 
-      for (const names of [
+      const selections = [
         everyColumn.filter((name) => {
           return name !== 'secret';
         }),
         everyColumn,
         [],
-      ]) {
+      ];
+
+      for (const names of selections) {
         setColumns(
           names.length > 0
             ? Object.fromEntries(
@@ -463,7 +467,9 @@ export const defineFieldsReadCases = (context: () => IFieldsReadContext) => {
         return {};
       };
 
-      for (const value of [{ total: sql`1`.as('total') }, asFunction, 'ab']) {
+      const extrasValues = [{ total: sql`1`.as('total') }, asFunction, 'ab'];
+
+      for (const value of extrasValues) {
         setExtras(value);
 
         for (const task of [
