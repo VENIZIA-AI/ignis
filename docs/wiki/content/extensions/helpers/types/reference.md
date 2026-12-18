@@ -902,7 +902,7 @@ DurationMultipliers.toMilliseconds(null); // null
 ```
 
 > [!WARNING]
-> A month is 30 days and a year is 365, nominal. These size a window - a grace period, a cache TTL, a near-expiry horizon. Never use them to compute a calendar date. Adding one `month` to 31 January lands on 2 March in a leap year and 3 March otherwise. Use a date library for calendar arithmetic.
+> A month is 30 days and a year is 365, nominal. These size a window - a grace period, a cache TTL, a near-expiry horizon. Never use them to compute a calendar date. Adding one `month` to 31 January lands on 1 March in a leap year and 2 March otherwise. Use a date library for calendar arithmetic.
 
 ## Redaction
 

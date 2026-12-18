@@ -197,7 +197,7 @@ Source: `packages/helpers/src/common/constants/app.ts`
 Converts an {@link IDuration} to whole milliseconds.
 
 A month is 30 days and a year 365, nominal. These size a WINDOW (a grace period, a cache TTL, a near-expiry horizon) and
-must never compute a calendar date: adding `MONTH` to 31 January lands on 2 March in a leap year and 3 March otherwise.
+must never compute a calendar date: adding `MONTH` to 31 January lands on 1 March in a leap year and 2 March otherwise.
 Use a date library for calendar arithmetic.
 
 ```ts

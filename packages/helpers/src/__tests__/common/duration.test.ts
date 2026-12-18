@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { DurationMultipliers, DurationUnits } from '#src/common/constants/duration';
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 
 describe('DurationUnits - the unit vocabulary', () => {
   test('every declared unit is in SCHEME_SET, so isValid cannot drift from the constants', () => {
@@ -76,6 +76,33 @@ describe('DurationMultipliers - the multipliers a consumer reads directly', () =
     expect(DurationMultipliers.toMilliseconds({ unit: DurationUnits.YEAR, value: 1 })).toBe(
       DurationMultipliers.YEAR,
     );
+  });
+
+  test('the unit strings are the 0.5.0 ones', () => {
+    expect([DurationUnits.WEEK, DurationUnits.MONTH, DurationUnits.YEAR]).toEqual([
+      'week',
+      'month',
+      'year',
+    ]);
+  });
+
+  test('a restored unit keeps the guards of requireMilliseconds and requireSeconds', () => {
+    const name = 'x';
+
+    const require = (duration: IDuration) => {
+      return () => {
+        return DurationMultipliers.requireMilliseconds({ duration, name });
+      };
+    };
+
+    expect(require({ unit: 'year', value: 1 })()).toBe(31_536_000_000);
+    expect(require({ unit: 'year', value: 1e-12 })()).toBe(1);
+    expect(require({ unit: 'year', value: 300_000 })).toThrow('x must be');
+    expect(require({ unit: 'month', value: -1e-10 })).toThrow('x must be');
+    expect(require({ unit: 'week', value: -1 })).toThrow('x must be');
+    expect(
+      DurationMultipliers.requireSeconds({ duration: { unit: 'year', value: 1e-12 }, name }),
+    ).toBe(1);
   });
 
   test('requireMilliseconds and requireSeconds accept the restored units', () => {
