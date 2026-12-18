@@ -170,7 +170,8 @@ Single-borrower pool skeleton: subclasses override {@link create} (required) and
 ```ts
 export declare abstract class AbstractPoolHelper<T> extends BaseHelper implements IPool<T> {
     protected readonly size: number;
-    protected readonly acquireTimeoutMs?: number;
+    /** `acquireTimeout` in milliseconds, converted once. */
+    private readonly acquireTimeoutMs?;
     protected readonly maxWaitingClients?: number;
     private readonly idle;
     private readonly borrowed;
@@ -716,16 +717,18 @@ export declare class Execution {
         ms: number;
     }): Promise<void>;
     /**
-     * Runs `call` and resolves with its result, or rejects with an `ApplicationError` when `timeoutMs` passes first
+     * Runs `call` and resolves with its result, or rejects with an `ApplicationError` when `timeout` passes first
      * (`message` is the error text; the default names the limit). The timer is cleared on every path - the call wins,
      * the timeout wins, the call throws - so none is left behind. The call's own rejection passes through unchanged.
      * The losing call keeps running: a promise cannot be cancelled. The timeout error carries status 504 (Gateway
-     * Timeout). `timeoutMs` must be a positive number no larger than `2_147_483_647` (the most a timer takes: a larger
+     * Timeout). `timeout` must be a positive duration of at most `2_147_483_647` milliseconds (the most a timer takes: a larger
      * one fires at once), else this rejects without running `call`.
      */
     static withTimeout<T>(opts: {
         call: () => TValueOrPromise<T>;
-        timeoutMs: number;
+        timeout: IDuration;
+        /** Renamed `timeout`: the old key is refused at compile time only. */
+        timeoutMs?: never;
         message?: string;
     }): Promise<T>;
     /** Execute async tasks with bounded concurrency. */
@@ -1086,8 +1089,6 @@ What a retried call retries, and for how long a server asks it to wait.
 
 ```ts
 export declare class HTTPRetry {
-    /** The longest wait a call takes between two attempts unless `backoff.maxDelayMs` says otherwise; the retry helper's own default. */
-    static readonly DEFAULT_MAX_DELAY_MS = 30000;
     /**
      * The default decision: a network error, a timeout, a 5xx and a 429 are worth another attempt. Any other 4xx, a 3xx, a
      * url the guard refused (refused forever), a schema mismatch and a caller's own abort are not.
@@ -1096,11 +1097,11 @@ export declare class HTTPRetry {
         error: unknown;
         signal?: AbortSignal;
     }): boolean;
-    /** The wait a 429 or 503 asks for in `Retry-After`, in milliseconds: seconds, or an HTTP date. `undefined` when there is none. */
-    static readRetryAfterMs(opts: {
+    /** The wait a 429 or 503 asks for in `Retry-After`: seconds, or an HTTP date. `undefined` when there is none. */
+    static readRetryAfter(opts: {
         error: unknown;
         now?: number;
-    }): number | undefined;
+    }): IDuration | undefined;
 }
 ```
 

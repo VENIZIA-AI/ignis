@@ -1,3 +1,4 @@
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
 import { RetryJitterModes } from '#src/modules/retry/common/constants';
@@ -23,7 +24,7 @@ interface ICacheEntry {
 
 interface IRawFetchResult {
   value: Record<string, string>;
-  lease?: { leaseId: string; ttlSeconds: number; renewable: boolean };
+  lease?: { leaseId: string; ttl: IDuration; renewable: boolean };
 }
 
 const DEFAULT_CLOCK: IClock = {
@@ -43,7 +44,7 @@ const DEFAULT_TIMERS: ITimerAdapter = {
   },
 };
 
-const DEFAULT_CACHE_TTL_SECONDS = 300;
+const DEFAULT_CACHE_TTL: IDuration = { value: 5, unit: DurationUnits.MINUTE };
 const DEFAULT_RENEW_BEFORE_RATIO = 0.66;
 
 // setTimeout coerces any delay above this to 1ms, triggering an immediate renewal storm.
@@ -53,11 +54,12 @@ const MIN_RENEW_DELAY_MS = 1_000;
 // Bounded exponential backoff for the renewal retry loop when Vault is unreachable.
 const BACKOFF_BASE_MS = 1_000;
 
-/** Base for secrets providers: caches bundles for `cacheTTLSeconds`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1]. */
+/** Base for secrets providers: caches bundles for `cacheTTL`, tracks leases and renews them at `renewBeforeRatio` of their TTL, and notifies rotation handlers. Subclasses implement `fetchRaw`, `renewRaw` and `revokeRaw`. The constructor throws when `renewBeforeRatio` is outside (0, 1]. */
 export abstract class AbstractSecretHelper extends BaseHelper implements ISecretHelper {
   protected readonly clock: IClock;
   protected readonly timers: ITimerAdapter;
-  protected readonly cacheTTLSeconds: number;
+  /** Milliseconds. */
+  private readonly cacheTTL: number;
   protected readonly renewBeforeRatio: number;
 
   private readonly cache = new Map<string, ICacheEntry>();
@@ -73,7 +75,10 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
     super({ scope: opts.scope, identifier: opts.identifier });
     this.clock = opts.clock ?? DEFAULT_CLOCK;
     this.timers = opts.timers ?? DEFAULT_TIMERS;
-    this.cacheTTLSeconds = opts.cacheTTLSeconds ?? DEFAULT_CACHE_TTL_SECONDS;
+    this.cacheTTL = DurationMultipliers.requireMilliseconds({
+      duration: opts.cacheTTL ?? DEFAULT_CACHE_TTL,
+      name: 'cacheTTL',
+    });
 
     const ratio = opts.renewBeforeRatio ?? DEFAULT_RENEW_BEFORE_RATIO;
 
@@ -89,8 +94,8 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
   protected abstract fetchRaw(opts: { path: string }): Promise<IRawFetchResult>;
   protected abstract renewRaw(opts: {
     leaseId: string;
-    ttlSeconds: number;
-  }): Promise<{ ttlSeconds: number } | null>;
+    ttl: IDuration;
+  }): Promise<{ ttl: IDuration } | null>;
   protected abstract revokeRaw(opts: { leaseId: string }): Promise<void>;
 
   // Concrete providers override to authenticate; default is a no-op.
@@ -206,7 +211,7 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
   private writeCache(opts: { path: string; value: Record<string, string> }): void {
     this.cache.set(opts.path, {
       value: opts.value,
-      expiresAt: this.clock.now() + this.cacheTTLSeconds * 1000,
+      expiresAt: this.clock.now() + this.cacheTTL,
     });
   }
 
@@ -257,7 +262,8 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
 
     this.backoffAttempts.delete(opts.key);
     const delayMs = this.clampDelayMs({
-      delayMs: opts.lease.ttlSeconds * this.renewBeforeRatio * 1000,
+      delayMs:
+        (DurationMultipliers.toMilliseconds(opts.lease.ttl) ?? Number.NaN) * this.renewBeforeRatio,
     });
     this.armTimer({ key: opts.key, delayMs });
   }
@@ -273,8 +279,8 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
     const delayMs = Retry.delayOf({
       attempt,
       backoff: {
-        initialDelayMs: BACKOFF_BASE_MS,
-        maxDelayMs: TIMEOUT_MAX_MS,
+        initialDelay: { value: BACKOFF_BASE_MS, unit: DurationUnits.MILLISECOND },
+        maxDelay: { value: TIMEOUT_MAX_MS, unit: DurationUnits.MILLISECOND },
         jitter: RetryJitterModes.NONE,
       },
     });
@@ -304,7 +310,7 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
 
       const renewed = await this.renewRaw({
         leaseId: lease.leaseId,
-        ttlSeconds: lease.ttlSeconds,
+        ttl: lease.ttl,
       });
 
       if (this.closed) {
@@ -317,7 +323,7 @@ export abstract class AbstractSecretHelper extends BaseHelper implements ISecret
         return;
       }
 
-      const next: ISecretLease = { ...lease, ttlSeconds: renewed.ttlSeconds };
+      const next: ISecretLease = { ...lease, ttl: renewed.ttl };
       this.leases.set(opts.key, next);
       this.scheduleRenewal({ key: opts.key, lease: next });
     } catch (error) {

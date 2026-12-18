@@ -273,6 +273,9 @@ export declare class GRPCListenerHelper extends BaseHelper {
     private stopping?;
     /** Called when the last session closed, while stopping. */
     private onDrained?;
+    /** `listener.idleTimeout` and `options.shutdownTimeout` in milliseconds, read once by `assertOptions`. */
+    private idleTimeoutMs;
+    private shutdownTimeoutMs;
     constructor(listener: IGRPCListenerOptions);
     /** The address the listener is bound to; `undefined` until `start()`. */
     getAddress(): {
@@ -440,8 +443,8 @@ interface IAdapterOptions<RouteEnv extends Env, RouteSchema extends Schema, Base
     native?: IGRPCNativeAdapterOptions;
     /** Aborted when `stop()` runs out of time on the application port: every handler's `rpc.signal` follows it. */
     shutdownTimeoutSignal?: AbortSignal;
-    /** The server's `idleTimeout` in seconds, given back to a connection when a call ends. */
-    idleTimeout?: number;
+    /** The server's `idleTimeout`, given back to a connection when a call ends. */
+    idleTimeout?: IDuration;
 }
 ```
 
@@ -475,8 +478,8 @@ The idle timeout of the server for one call: `Bun.serve` closes a request that s
 
 ```ts
 export declare class GRPCTimeoutGuard {
-    /** `Bun.serve`'s own default `idleTimeout`, in seconds. */
-    static readonly DEFAULT_IDLE_TIMEOUT_SECONDS = 10;
+    /** `Bun.serve`'s own default `idleTimeout`. */
+    static readonly DEFAULT_IDLE_TIMEOUT: IDuration;
     /**
      * Lifts the idle timeout of this request, so a call may stay quiet for as long as its handler needs: the stream's on
      * the native gRPC port, the request's on the HTTP server. A request with no server behind it (`router.request` in a
@@ -491,7 +494,9 @@ export declare class GRPCTimeoutGuard {
      */
     static restore<RouteEnv extends Env>(opts: {
         context: Context<RouteEnv>;
-        seconds: number;
+        timeout: IDuration;
+        /** Renamed `timeout`: the old key is refused at compile time only. */
+        seconds?: never;
     }): void;
     private static set;
 }
@@ -973,7 +978,9 @@ export interface IGRPCListenerOptions {
     /** The `fetch` the HTTP server runs, so global middleware sees every call. */
     fetch: (request: Request, env: object) => TValueOrPromise<Response>;
     /** The idle timeout of a stream, the one of the HTTP server; `0` is none. */
-    idleTimeoutMs: number;
+    idleTimeout: IDuration;
+    /** Renamed `idleTimeout`: the old key is refused at compile time only. */
+    idleTimeoutMs?: never;
     /** Aborted when `stop()` runs out of time: every handler's `rpc.signal` follows it. */
     shutdown: AbortController;
 }
@@ -1198,33 +1205,8 @@ export interface IServerApplication<AppEnv extends Env = Env, AppSchema extends 
     getServerHost(): string;
     getServerPort(): number;
     getServerAddress(): string;
-    start(): Promise<void> | void;
-    stop(): Promise<void> | void;
-}
-```
-
-Source: `packages/core-server/src/applications/common/types.ts`
-
-## `IServerApplicationConfigs`
-
-*interface*
-
-What a host with a real socket configures on top of the kernel's shape. `host` and `port` are
-meaningless to a browser Worker, which is why they are not on the kernel's own interface - see
-{@link IServerApplication}.
-
-```ts
-export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
-    host?: string;
-    port?: number;
-    /**
-     * Bound as `CoreBindings.APPLICATION_PROJECT_ROOT` at construction and handed to `Modular`. Must be the directory holding `node_modules` at run time - never `__dirname` inside a compiled binary.
-     *
-     * @default process.cwd()
-     */
-    projectRoot?: string;
-    /** Bun-only socket options passed straight to `Bun.serve`. Unset keys keep Bun's own defaults. */
-    server?: IServerRuntimeConfigs;
+    start(): TValueOrPromise<void>;
+    stop(): TValueOrPromise<void>;
 }
 ```
 

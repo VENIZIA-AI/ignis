@@ -2,7 +2,7 @@ import type {
   IApplication,
   IApplicationConfigs as IKernelApplicationConfigs,
 } from '@venizia/ignis-kernel';
-import type { ISize } from '@venizia/ignis-helpers/common';
+import type { IDuration, ISize, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { Env, Schema } from 'hono';
 
 /**
@@ -25,18 +25,18 @@ export interface IServerApplicationConfigs extends IKernelApplicationConfigs {
 
 /** The settings of the listening server an application has a reason to change without re-implementing `startBunModule`. */
 export interface IServerRuntimeConfigs {
-  /** Seconds a connection may sit idle before Bun closes it; Bun caps it at 255. */
-  idleTimeout?: number;
+  /** How long a connection may sit idle before Bun closes it. Bun reads whole seconds and caps it at 255. */
+  idleTimeout?: IDuration;
   /** Largest request body. */
   maxRequestBodySize?: ISize;
   /**
-   * How long the requests in flight get once `stop()` starts, in milliseconds: REST, streams, gRPC on this port and
+   * How long the requests in flight get once `stop()` starts: REST, streams, gRPC on this port and
    * WebSockets. A second later their connections are closed. Set it below the grace period of your deployment. A
-   * positive whole number, at most 2147482647.
+   * positive duration of at most 2147482647 milliseconds.
    *
-   * @default 15_000
+   * @default { value: 15, unit: DurationUnits.SECOND }
    */
-  shutdownTimeout?: number;
+  shutdownTimeout?: IDuration;
 }
 
 /**
@@ -54,11 +54,14 @@ export interface IShutdownSignalsOptions {
   signals?: NodeJS.Signals[];
 
   /**
-   * How long a shutdown may take before the process is force-exited with code 1, in milliseconds.
+   * How long a shutdown may take before the process is force-exited with code 1.
    *
-   * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1_000 and dataSourceCloseTimeoutMs (26_000 unless you set them)
+   * @default the longer of server.shutdownTimeout and native.shutdownTimeout, plus 1 second and dataSourceCloseTimeout (26 seconds unless you set them)
    */
-  timeoutMs?: number;
+  timeout?: IDuration;
+
+  /** Renamed `timeout`: the old key is refused at compile time only. */
+  timeoutMs?: never;
 
   /**
    * What ends the process. A seam for tests and for hosts that exit differently.
@@ -78,6 +81,6 @@ export interface IServerApplication<
   getServerPort(): number;
   getServerAddress(): string;
 
-  start(): Promise<void> | void;
-  stop(): Promise<void> | void;
+  start(): TValueOrPromise<void>;
+  stop(): TValueOrPromise<void>;
 }

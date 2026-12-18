@@ -42,7 +42,7 @@ export declare class HashiCorpVaultHelper extends AbstractSecretHelper {
         value: Record<string, string>;
         lease: {
             leaseId: string;
-            ttlSeconds: number;
+            ttl: IDuration;
             renewable: boolean;
         };
     } | {
@@ -51,9 +51,9 @@ export declare class HashiCorpVaultHelper extends AbstractSecretHelper {
     }>;
     protected renewRaw(opts: {
         leaseId: string;
-        ttlSeconds: number;
+        ttl: IDuration;
     }): Promise<{
-        ttlSeconds: number;
+        ttl: IDuration;
     } | null>;
     protected revokeRaw(opts: {
         leaseId: string;
@@ -74,8 +74,10 @@ export interface IHashiCorpVaultHelperOptions {
     endpoint: string;
     auth: TVaultAuth;
     identifier?: string;
-    cacheTTLSeconds?: number;
-    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
     cacheTtlSeconds?: never;
     renewBeforeRatio?: number;
     clock?: IClock;

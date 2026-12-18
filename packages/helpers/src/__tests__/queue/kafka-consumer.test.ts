@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 import { KafkaConsumerHelper } from '#src/modules/queue/kafka/consumer/index';
 import type { IKafkaConsumerOptions } from '#src/modules/queue/kafka/common/types/index';
 import { EventEmitter } from 'node:events';
@@ -216,7 +217,7 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
   test('closeOldClient() rejects when the old client never closes', async () => {
     const helper = buildHelper({
       client: new FakeConsumerClient(),
-      hooks: { shutdownTimeout: 20 },
+      hooks: { shutdownTimeout: { value: 20, unit: DurationUnits.MILLISECOND } },
     });
     const hanging = new FakeConsumerClient();
 
@@ -458,7 +459,11 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
     const client = new FakeConsumerClient();
     const helper = buildHelper({ client, hooks: { onMessage: () => {} } });
 
-    await helper.start({ topics: ['orders'], reconnectDelayMs: 5, maxReconnectAttempts: 3 });
+    await helper.start({
+      topics: ['orders'],
+      reconnectDelay: { value: 5, unit: DurationUnits.MILLISECOND },
+      maxReconnectAttempts: 3,
+    });
     client.emit('client:broker:connect', { broker: { host: 'a', port: 9092 } });
 
     const firstStream = client.streams[0];
@@ -478,7 +483,11 @@ describe('KafkaConsumerHelper — lifecycle, hooks, shutdown', () => {
       hooks: { onMessage: () => {}, onReconnectError: () => {} },
     });
 
-    await helper.start({ topics: ['orders'], reconnectDelayMs: 10, maxReconnectAttempts: 5 });
+    await helper.start({
+      topics: ['orders'],
+      reconnectDelay: { value: 10, unit: DurationUnits.MILLISECOND },
+      maxReconnectAttempts: 5,
+    });
 
     client.isConsumeFailing = true;
     client.streams[0].destroy(); // kill the stream → loop enters the reconnect backoff

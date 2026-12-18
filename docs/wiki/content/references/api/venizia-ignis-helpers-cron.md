@@ -53,7 +53,7 @@ Options for `CronHelper`.
 ```ts
 export interface ICronHelperOptions {
     cronTime: string;
-    onTick: () => void | Promise<void>;
+    onTick: () => TValueOrPromise<void>;
     onCompleted?: CronOnCompleteCommand | null;
     /**
      * Starts the job on construction.

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { exportPKCS8, exportSPKI, generateKeyPair } from 'jose';
 import { ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
@@ -137,7 +138,15 @@ describe('signer.createRequestHook', () => {
       const fetcher = new NativeFetcher({
         name: 'retrying',
         hooks: { onRequest: signer.createRequestHook({ audience: CALLEE }) },
-        defaults: { retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } } },
+        defaults: {
+          retry: {
+            maxAttempts: 2,
+            backoff: {
+              initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+              maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+            },
+          },
+        },
       });
       const response = await fetcher.get({ url: `${calleeURL}/v1/api/retried` });
 

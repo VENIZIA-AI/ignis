@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { FakeMeilisearchClient } from './fake-client.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 const buildConnector = (opts?: {
   client?: FakeMeilisearchClient;
@@ -9,7 +10,7 @@ const buildConnector = (opts?: {
   const connector = new MeilisearchConnector({
     name: 'meili-lifecycle',
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
 

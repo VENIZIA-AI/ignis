@@ -66,7 +66,7 @@ full contract.
 `process.cwd()`; an override of the method still wins. The value has real readers since 0.2.0-21:
 `getProjectRoot()` calls `Modular.setRoot()`, so optional-peer lookups and the gRPC
 adapter's `@connectrpc/connect` resolution happen under `<projectRoot>/node_modules`.
-`configs.server` (`idleTimeout` in seconds, `maxRequestBodySize` an `ISize`) is spread into
+`configs.server` (`idleTimeout` an `IDuration`, read as whole seconds, `maxRequestBodySize` an `ISize`) is spread into
 `Bun.serve` by `startBunModule`; unset keys keep Bun's defaults. Override `getServerRuntimeOptions()` for anything beyond those two
 keys instead of re-implementing `startBunModule`.
 

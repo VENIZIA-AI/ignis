@@ -1,3 +1,6 @@
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+
 /**
  * Wire-level constants of the service assertion. Fixed rather than configurable: both ends of a
  * call must agree on them, and a knob here would let two services disagree silently.
@@ -13,19 +16,20 @@ export class ServiceAssertion {
 
   static readonly DEFAULT_REST_PATH = '/svc-certs';
   /** How long a minted assertion stays valid. */
-  static readonly DEFAULT_SIGN_LIFETIME_SECONDS = 60;
+  static readonly DEFAULT_SIGN_LIFETIME: IDuration = { value: 60, unit: DurationUnits.SECOND };
 
   /** The oldest assertion a callee accepts, measured from `iat`. Its own decision, not the caller's. */
-  static readonly DEFAULT_ACCEPT_MAX_AGE_SECONDS = 60;
-  static readonly DEFAULT_CLOCK_TOLERANCE_SECONDS = 5;
+  static readonly DEFAULT_ACCEPT_MAX_AGE: IDuration = { value: 60, unit: DurationUnits.SECOND };
+  static readonly DEFAULT_CLOCK_TOLERANCE: IDuration = { value: 5, unit: DurationUnits.SECOND };
 
   /** Resolves the accepted age for one caller: its own override, then the service default. */
-  static resolveAcceptMaxAge(opts: { callerOverride?: number; serviceDefault?: number }): number {
-    return (
-      opts.callerOverride ?? opts.serviceDefault ?? ServiceAssertion.DEFAULT_ACCEPT_MAX_AGE_SECONDS
-    );
+  static resolveAcceptMaxAge(opts: {
+    callerOverride?: IDuration;
+    serviceDefault?: IDuration;
+  }): IDuration {
+    return opts.callerOverride ?? opts.serviceDefault ?? ServiceAssertion.DEFAULT_ACCEPT_MAX_AGE;
   }
 
-  static readonly DEFAULT_JWKS_CACHE_MAX_AGE_MS = 10 * 60 * 1000;
-  static readonly DEFAULT_JWKS_COOLDOWN_MS = 30 * 1000;
+  static readonly DEFAULT_JWKS_CACHE_MAX_AGE: IDuration = { value: 10, unit: DurationUnits.MINUTE };
+  static readonly DEFAULT_JWKS_COOLDOWN: IDuration = { value: 30, unit: DurationUnits.SECOND };
 }

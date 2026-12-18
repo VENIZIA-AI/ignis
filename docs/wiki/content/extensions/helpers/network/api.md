@@ -205,7 +205,7 @@ Every field is per call, and wins over the fetcher's `defaults`.
 | `params` | `Record<string, unknown>` | Written into the url query |
 | `headers` | `Headers \| Record<string, string \| null \| undefined>` | Merged per header with the defaults; the call wins; `null` or `undefined` removes a default |
 | `body` | per fetcher | The request body |
-| `timeout` | `number` | Milliseconds, **per attempt** |
+| `timeout` | `IDuration` | **Per attempt**, e.g. `{ value: 5, unit: 'second' }` |
 | `signal` | `AbortSignal` | The caller's own abort. It rejects with the caller's reason, apart from a timeout (`TimeoutError`) |
 | `schema` | `z.ZodType` | Parse the JSON body; a mismatch is a [`FetchSchemaError`](#fetchschemaerror) |
 | `acceptStatus` | `number[] \| (status: number) => boolean` | The one opt-out of "a status outside 2xx throws": a list adds to 2xx, a function decides alone. See [Status check](#status-check) |
@@ -311,11 +311,11 @@ An empty list is 2xx only. An accepted status is an answer, so it is never retri
 
 #### Retry
 
-`retry` is `IHTTPRetryOptions`: `maxAttempts` (default 3), `maxTotalMs` (the budget across every attempt and wait), `backoff`, `shouldRetry`, `onRetry`. It runs on `Retry.run`.
+`retry` is `IHTTPRetryOptions`: `maxAttempts` (default 3), `maxTotal` (an `IDuration`: the budget across every attempt and wait), `backoff`, `shouldRetry`, `onRetry`. It runs on `Retry.run`.
 
 - Retried by default: a network error, a timeout, a 5xx and a 429.
 - Never retried by default: any other 4xx, a 3xx, a guard refusal, a schema mismatch, a caller abort.
-- A `Retry-After` header (seconds or an HTTP date) on a 429 or 503 is the least wait before the next attempt. A wait above `backoff.maxDelayMs` (30 seconds by default) or above `maxTotalMs` ends the retries: the last error is thrown. A negative or garbled value is ignored.
+- A `Retry-After` header (seconds or an HTTP date) on a 429 or 503 is the least wait before the next attempt. A wait above `backoff.maxDelay` (30 seconds by default) or above `maxTotal` ends the retries: the last error is thrown. A negative or garbled value is ignored.
 - A POST is retried only because the caller passed `retry`. Keep the call idempotent (an idempotency key).
 - A body that can be sent only once (a stream) cannot be retried when `maxAttempts` is above 1: the call fails before anything is sent. A string, bytes, a `Blob`, `URLSearchParams`, a standard `FormData`, an array and a plain object can.
 - `shouldRetry` replaces the default decision; it may return a promise (`async`).
@@ -327,7 +327,7 @@ Exactly three functions, none returns a value.
 | Hook | Runs | Gets |
 |---|---|---|
 | `onRequest` | Before every send, each retry attempt included | `{ method, url, headers, attempt }` |
-| `onResponse` | Once per attempt, before the status check and the schema | `{ request, status, headers, durationMs }` |
+| `onResponse` | Once per attempt, before the status check and the schema | `{ request, status, headers, duration }` (`duration` is an `IDuration` in milliseconds) |
 | `onError` | Once, with the final error, which is then rethrown | `{ request, error, attempt }` |
 
 `headers` of `onRequest` is mutable; its `url` is read-only, so a hook cannot send the call to a host the guard did not vet. `onError` sees a timeout, a network failure, a refused status, a schema mismatch and a guard refusal. A hook that throws fails the call. For signed service calls see [the signed service calls hook](/extensions/components/authentication/usage).
@@ -407,7 +407,7 @@ interface IAxiosNetworkRequestOptions {
   networkOptions: Omit<AxiosRequestConfig, 'baseURL' | 'headers' | 'timeout'> & {
     baseURL?: string;
     headers?: Record<string, string>;
-    timeout?: number;
+    timeout?: IDuration;
   };
   defaults?: IFetcherDefaults;
   hooks?: IFetcherHooks;
@@ -419,7 +419,7 @@ interface IAxiosNetworkRequestOptions {
 |---------|---------|
 | `headers['content-type']` | `'application/json; charset=utf-8'` |
 | `withCredentials` | `true` |
-| `timeout` | `60000` (1 minute), per attempt |
+| `timeout` | `{ value: 1, unit: 'minute' }`, per attempt |
 
 `validateStatus` is gone: a status outside 2xx throws a `URLFetchError`; use `acceptStatus` per call. `networkOptions.baseURL` maps to Axios's `baseURL`.
 
@@ -557,7 +557,7 @@ Abstract TCP server with client tracking, authentication flow, and event delegat
 constructor(opts: ITCPSocketServerOptions<SocketServerOptions, SocketServerType, SocketClientType>)
 ```
 
-**Throws:** `ApplicationError` when `authenticateOptions.required` is `true` and `duration` is missing, `0`, or negative. Message: `'TCP Server | Invalid authenticate duration | Required duration for authenticateOptions'`.
+**Throws:** `ApplicationError` when `authenticateOptions.required` is `true` and `duration` is missing or `0`; a negative or unknown-unit `duration` throws too, naming `authenticateOptions.duration`. Message: `'TCP Server | Invalid authenticate duration | Required duration for authenticateOptions'`.
 
 The constructor calls `configure()`, which creates the server via `createServerFn` and starts listening.
 
@@ -567,7 +567,7 @@ The constructor calls `configure()`, which creates the server via `createServerF
 |----------|------|-------------|
 | `serverOptions` | `Partial<SocketServerOptions>` | Server creation options |
 | `listenOptions` | `Partial<ListenOptions>` | Listen configuration |
-| `authenticateOptions` | `{ required: boolean; duration?: number }` | Auth settings |
+| `authenticateOptions` | `{ required: boolean; duration?: IDuration }` | Auth settings |
 | `clients` | `Record<string, ITCPSocketClient<SocketClientType>>` | Connected client registry |
 | `server` | `SocketServerType` | The underlying server instance |
 | `extraEvents` | `Record<string, (opts) => TValueOrPromise<void>>` | Additional per-client socket events to register |
@@ -1042,7 +1042,7 @@ interface ITCPSocketServerOptions<
 
   serverOptions: Partial<SocketServerOptions>;
   listenOptions: Partial<ListenOptions>;
-  authenticateOptions: { required: boolean; duration?: number };
+  authenticateOptions: { required: boolean; duration?: IDuration };
 
   extraEvents?: Record<
     string,
@@ -1161,7 +1161,7 @@ Passed as `guard` on a fetcher call or in the fetcher's `defaults`. Every field 
 
 `proxy`: the address check still runs, but the connection is NOT pinned, because the proxy resolves the name. The environment proxy is never used.
 
-`timeout` takes an `IDuration`, not a number of milliseconds. `URLSafetyDefaults` holds the raw values: `ALLOWED_SCHEMES`, `ALLOW_PRIVATE_ADDRESS`, `MAX_REDIRECTS`, `TIMEOUT_MILLISECONDS`, `MAX_SIZE`. `URLSchemes` holds `HTTP` (`'http:'`) and `HTTPS` (`'https:'`), with the trailing colon that `URL.protocol` returns.
+`timeout` takes an `IDuration`, not a number of milliseconds. `URLSafetyDefaults` holds the raw values: `ALLOWED_SCHEMES`, `ALLOW_PRIVATE_ADDRESS`, `MAX_REDIRECTS`, `TIMEOUT` (an `IDuration`, 10 seconds), `MAX_SIZE`. `URLSchemes` holds `HTTP` (`'http:'`) and `HTTPS` (`'https:'`), with the trailing colon that `URL.protocol` returns.
 
 ### URLPolicy
 
@@ -1222,7 +1222,7 @@ const response = await fetcher.post({
   headers: { 'x-signature': signature },
   guard: { maxRedirects: 0 },
   maxSize: { value: 2, unit: SizeUnits.MEGABYTE },
-  timeout: 5000,
+  timeout: { value: 5, unit: DurationUnits.SECOND },
   retry: { maxAttempts: 3 },
 });
 ```
@@ -1231,7 +1231,7 @@ Per attempt the guard resolves the host, checks every answer, and the request co
 
 Redirects are walked by hand, so every hop is checked and pinned again. A 301 or 302 on a POST, and a 303, become a GET without the body. A 307 or 308 repeats the request; with a body it is refused when it leaves the origin, so a signed payload is never replayed to a host a redirect chose. When a hop changes origin, every caller header is dropped except `accept`, `accept-language` and `user-agent`. Running out of hops is the "Too many redirects" refusal. A request that may already have reached the server (a reset after the body went out) is not repeated on the next vetted address unless it is a GET or HEAD, so a webhook is not delivered twice; a refused connection does move on.
 
-`timeout` is per attempt; `retry.maxTotalMs` is the total budget. A guard in `defaults` can be replaced by a call's own policy, never removed. A call with `guard` and no `guardEngine` fails with an error that says what to pass, and sends nothing.
+`timeout` is per attempt; `retry.maxTotal` is the total budget. A guard in `defaults` can be replaced by a call's own policy, never removed. A call with `guard` and no `guardEngine` fails with an error that says what to pass, and sends nothing.
 
 Both fetchers can guard. The Axios fetcher connects through a per-exchange agent whose `lookup` answers only the vetted addresses; an option outside the allowlist is refused with a guard, and so is `guard.proxy` (use `NativeFetcher`). A guarded call always caps the body it reads: `maxSize` defaults to the policy's 10 MB.
 

@@ -291,3 +291,142 @@ size-options:
     steps:
       - "Pin the packages to 0.5.0 and give each option its old name and a number of bytes by hand: there is no codemod for it. Do not run class-renames --reverse for this item."
   data: Nothing stored changes.
+duration-options:
+  symbols: [IDuration, DurationUnits, DurationMultipliers.requireMilliseconds, DurationMultipliers.requireSeconds, initialDelayMs, initialDelay, maxDelayMs, maxDelay, maxTotalMs, maxTotal, perAttemptTimeoutMs, perAttemptTimeout, scheduleMs, schedule, getDelayMs, getDelay, readRetryAfterMs, readRetryAfter, acquireTimeoutMs, acquireTimeout, cacheTTLSeconds, cacheTTL, reconnectDelayMs, reconnectDelay, baseDelayMs, baseDelay, dataSourceCloseTimeoutMs, dataSourceCloseTimeout, signLifetimeSeconds, signLifetime, acceptMaxAgeSeconds, acceptMaxAge, clockToleranceSeconds, clockTolerance, poolAcquireTimeoutMs, poolAcquireTimeout, expiresInMinutes, expiresIn, codeExpiryMinutes, codeExpiry, tokenExpiryHours, tokenExpiry, taskTimeoutMs, taskTimeout, taskIntervalMs, taskInterval, connectionTimeoutSeconds, connectionTimeout, searchTimeMs, searchTime, timeoutMs, timeout, RetryDefaults, KafkaDefaults, BullMQDefaults, URLSafetyDefaults.TIMEOUT, MailDefaults.BACKOFF_DELAY, ServerShutdown.DEFAULT_TIMEOUT]
+  upgrade:
+    before: |-
+      // retry and the fetchers
+      await Retry.run({
+        operation: 'sync',
+        execution,
+        maxTotalMs: 30_000,
+        perAttemptTimeoutMs: 5_000,
+        backoff: { initialDelayMs: 100, maxDelayMs: 5_000 },
+      });
+      new NativeFetcher({ defaults: { timeout: 5_000, retry: { maxTotalMs: 20_000 } } });
+      await Execution.withTimeout({ call, timeoutMs: 2_000 });
+
+      // pool, Redis, Kafka, secrets
+      new PGliteDriver({ acquireTimeoutMs: 10_000 });
+      await redis.set({ key, value, options: { expiresIn: 60_000 } });
+      consumer.start({ topics, reconnectDelayMs: 5_000 });
+      { sessionTimeout: 15_000, heartbeatInterval: 3_000 }
+      { cacheTTLSeconds: 300 }
+
+      // WebSocket, Socket.IO, BullMQ helpers
+      { heartbeatInterval: 20_000, heartbeatTimeout: 60_000, authTimeout: 5_000 }
+      { lockDuration: 90_000 }
+
+      // application configs
+      server: { idleTimeout: 60, shutdownTimeout: 15_000 },
+      middlewares: { cors: { maxAge: 600 } },
+      dataSourceCloseTimeoutMs: 10_000,
+      installShutdownSignals({ timeoutMs: 15_000 });
+
+      // datasource, event bus, repository read retry
+      @datasource({ open: { on: 'first-use', timeoutMs: 40_000 } })
+      bus.register({ retry: { baseDelayMs: 100 } });
+      repository.find({ filter, options: { retry: { maxTotalMs: 2_000 } } });
+
+      // authentication and authorization
+      { cacheTTLMs: 43_200_000, cooldownMs: 30_000 } // JWKS verifier
+      { signLifetimeSeconds: 60, acceptMaxAgeSeconds: 60, clockToleranceSeconds: 5 }
+      { poolAcquireTimeoutMs: 5_000 } // Casbin enforcer
+
+      // gRPC component options (native), mail queue options and verification options
+      native: { shutdownTimeout: 10_000 }
+      { delay: 1_000, backoff: { type, delay: 1_000 } } // IMailQueueOptions
+      { codeExpiryMinutes: 10, tokenExpiryHours: 24 } // IVerificationGenerationOptions
+
+      // connectors and worker transports
+      { taskTimeoutMs: 300_000, taskIntervalMs: 50 } // Meilisearch
+      { connectionTimeoutSeconds: 5, cacheTTL: 60 } // Typesense
+      new WorkerBFFTransport({ worker, timeoutMs: 5_000 });
+    after: |-
+      import { DurationUnits } from '@venizia/ignis-helpers/common';
+
+      // retry and the fetchers
+      await Retry.run({
+        operation: 'sync',
+        execution,
+        maxTotal: { value: 30, unit: DurationUnits.SECOND },
+        perAttemptTimeout: { value: 5, unit: DurationUnits.SECOND },
+        backoff: {
+          initialDelay: { value: 100, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 5, unit: DurationUnits.SECOND },
+        },
+      });
+      new NativeFetcher({
+        defaults: {
+          timeout: { value: 5, unit: DurationUnits.SECOND },
+          retry: { maxTotal: { value: 20, unit: DurationUnits.SECOND } },
+        },
+      });
+      await Execution.withTimeout({ call, timeout: { value: 2, unit: DurationUnits.SECOND } });
+
+      // pool, Redis, Kafka, secrets
+      new PGliteDriver({ acquireTimeout: { value: 10, unit: DurationUnits.SECOND } });
+      await redis.set({ key, value, options: { expiresIn: { value: 1, unit: DurationUnits.MINUTE } } });
+      consumer.start({ topics, reconnectDelay: { value: 5, unit: DurationUnits.SECOND } });
+      { sessionTimeout: { value: 15, unit: DurationUnits.SECOND }, heartbeatInterval: { value: 3, unit: DurationUnits.SECOND } }
+      { cacheTTL: { value: 5, unit: DurationUnits.MINUTE } }
+
+      // WebSocket, Socket.IO, BullMQ helpers
+      {
+        heartbeatInterval: { value: 20, unit: DurationUnits.SECOND },
+        heartbeatTimeout: { value: 60, unit: DurationUnits.SECOND },
+        authTimeout: { value: 5, unit: DurationUnits.SECOND },
+      }
+      { lockDuration: { value: 90, unit: DurationUnits.SECOND } }
+
+      // application configs
+      server: {
+        idleTimeout: { value: 60, unit: DurationUnits.SECOND },
+        shutdownTimeout: { value: 15, unit: DurationUnits.SECOND },
+      },
+      middlewares: { cors: { maxAge: { value: 10, unit: DurationUnits.MINUTE } } },
+      dataSourceCloseTimeout: { value: 10, unit: DurationUnits.SECOND },
+      installShutdownSignals({ timeout: { value: 15, unit: DurationUnits.SECOND } });
+
+      // datasource, event bus, repository read retry
+      @datasource({ open: { on: 'first-use', timeout: { value: 40, unit: DurationUnits.SECOND } } })
+      bus.register({ retry: { baseDelay: { value: 100, unit: DurationUnits.MILLISECOND } } });
+      repository.find({ filter, options: { retry: { maxTotal: { value: 2, unit: DurationUnits.SECOND } } } });
+
+      // authentication and authorization
+      { cacheTTL: { value: 12, unit: DurationUnits.HOUR }, cooldown: { value: 30, unit: DurationUnits.SECOND } }
+      {
+        signLifetime: { value: 60, unit: DurationUnits.SECOND },
+        acceptMaxAge: { value: 60, unit: DurationUnits.SECOND },
+        clockTolerance: { value: 5, unit: DurationUnits.SECOND },
+      }
+      { poolAcquireTimeout: { value: 5, unit: DurationUnits.SECOND } }
+
+      // gRPC component options (native), mail queue options and verification options
+      native: { shutdownTimeout: { value: 10, unit: DurationUnits.SECOND } }
+      {
+        delay: { value: 1, unit: DurationUnits.SECOND },
+        backoff: { type, delay: { value: 1, unit: DurationUnits.SECOND } },
+      } // IMailQueueOptions
+      {
+        codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
+        tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
+      } // IVerificationGenerationOptions
+
+      // connectors and worker transports
+      { taskTimeout: { value: 5, unit: DurationUnits.MINUTE }, taskInterval: { value: 50, unit: DurationUnits.MILLISECOND } }
+      { connectionTimeout: { value: 5, unit: DurationUnits.SECOND }, cacheTTL: { value: 1, unit: DurationUnits.MINUTE } }
+      new WorkerBFFTransport({ worker, timeout: { value: 5, unit: DurationUnits.SECOND } });
+    steps:
+      - "The options of these families changed too: Kafka retryDelay, sessionTimeout, heartbeatInterval, rebalanceTimeout, metadataMaxAge, maxWaitTime, shutdownTimeout, autocommit (boolean or an IDuration) and startLagMonitoring interval; Socket.IO authenticateTimeout and pingInterval; Typesense remoteEmbedding timeout; TCP server authenticateOptions duration."
+      - "Search the project for the old keys: rg -n '(Ms|Seconds|Minutes|Hours)\\??:' src, then the names in the changelog item (timeoutMs, initialDelayMs, maxDelayMs, maxTotalMs, perAttemptTimeoutMs, scheduleMs, getDelayMs, acquireTimeoutMs, cacheTTLSeconds, reconnectDelayMs, signLifetimeSeconds, acceptMaxAgeSeconds, clockToleranceSeconds, expiresInMinutes, codeExpiryMinutes, tokenExpiryHours, searchTimeMs). There is no codemod: change each option by hand. The old keys stay in the option types as never in 0.5.1, so the compiler lists the ones you missed."
+      - "Rename the option (drop the unit from its name) and write the value as { value, unit: DurationUnits.X }: 5_000 milliseconds is { value: 5, unit: DurationUnits.SECOND }. An option that kept its name (idleTimeout, heartbeatInterval, delay, maxAge, expiresIn, lockDuration, cacheTTL of Typesense, the Kafka session and rebalance timeouts) changes type from number to IDuration; the compiler marks each one."
+      - "A default you read as a number is now a duration without the unit in its name: HTTPRetry.DEFAULT_MAX_DELAY_MS is gone (RetryDefaults.INITIAL_DELAY and MAX_DELAY), ServerShutdown.DEFAULT_TIMEOUT_MS, MailDefaults.BACKOFF_DELAY_MS, URLSafetyDefaults.TIMEOUT_MILLISECONDS, BullMQDefaults.LOCK_DURATION_MS, KafkaDefaults.RECONNECT_DELAY and the like, DEFAULT_SHUTDOWN_TIMEOUT_MS of the gRPC listener, GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS, DataSourceOpenDefaults.TIMEOUT_MS, DataSourceCloseDefaults.TIMEOUT_MS, EventDispatchRetry.BASE_DELAY_MS, ServiceAssertion.DEFAULT_*_SECONDS and DEFAULT_JWKS_*_MS, and DEFAULT_ACQUIRE_TIMEOUT_MS of the PGlite and LibSQL drivers. Read one with DurationMultipliers.requireMilliseconds({ duration, name }) or toMilliseconds."
+      - "A custom class that implements or overrides a changed member takes the new shape: Retry getDelay returns an IDuration, HTTPRetry.readRetryAfter returns an IDuration, ISecretLease.ttl is an IDuration, IMailProcessorResult.expiresIn is an IDuration, the createClient callback of the Typesense connector receives { connectionTimeout }, and GRPCTimeoutGuard.restore takes { timeout }."
+      - "A negative maxTotal, perAttemptTimeout, expiresIn or acquireTimeout, a negative initialDelay, maxDelay or schedule entry, a negative dataSourceCloseTimeout, a negative TCP authenticateOptions duration and a non-numeric mail backoff delay used to mean no limit or no delay and now throw an error that names the option. A fractional millisecond is rounded. Where a library reads whole seconds (Bun idleTimeout, the signer and verifier lifetimes, Typesense cacheTTL) a positive duration is rounded to the nearest second and never to 0, which those libraries read as never."
+      - "The members that held the converted number are private now: AbstractSecretHelper cacheTTLSeconds (now cacheTTL), AbstractPoolHelper acquireTimeoutMs and BullMQHelper lockDuration. A subclass that read one reads its own option instead. The acronyms-uppercase-values item renames cacheTtlSeconds to cacheTTLSeconds and cacheTtlMs to cacheTTLMs: in 0.5.1 those are cacheTTL (an IDuration)."
+      - "A test that matches an error message about one of the old option names now reads the new name."
+  downgrade:
+    steps:
+      - "Pin the packages to 0.5.0 and give each option its old name and a number by hand: there is no codemod for it. Do not run class-renames --reverse for this item."
+  data: Nothing stored changes.

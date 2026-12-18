@@ -1,4 +1,4 @@
-import { type TConstValue } from '../types/index.ts';
+import { type IUnit, type TConstValue } from '../types/index.ts';
 import { ConstClass } from '#src/common/const-class';
 import { getError } from '@venizia/ignis-inversion';
 
@@ -15,10 +15,7 @@ export class SizeUnits extends ConstClass {
 export type TSizeUnit = TConstValue<typeof SizeUnits>;
 
 /** A size: a `value` counted in `unit`. The value may be fractional. */
-export interface ISize {
-  unit: TSizeUnit;
-  value: number;
-}
+export interface ISize extends IUnit<TSizeUnit> {}
 
 /** Converts an {@link ISize} to whole bytes. A unit is a power of 1024. */
 export class SizeMultipliers {

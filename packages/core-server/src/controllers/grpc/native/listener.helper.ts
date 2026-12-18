@@ -1,4 +1,10 @@
-import { HTTP, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  DurationMultipliers,
+  DurationUnits,
+  HTTP,
+  type IDuration,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import {
   ExecutionFrames,
   BaseHelper,
@@ -16,7 +22,7 @@ import type {
 import type { Socket } from 'node:net';
 import { GRPCNativeCallStore } from './call.store.ts';
 import type { IGRPCNativeOptions } from './common/types.ts';
-import { DEFAULT_SHUTDOWN_TIMEOUT_MS } from './constants.ts';
+import { DEFAULT_SHUTDOWN_TIMEOUT } from './constants.ts';
 import { GRPCHeader } from './header.ts';
 import { GRPCNativeWriter } from './native.writer.ts';
 
@@ -44,7 +50,9 @@ export interface IGRPCListenerOptions {
   /** The `fetch` the HTTP server runs, so global middleware sees every call. */
   fetch: (request: Request, env: object) => TValueOrPromise<Response>;
   /** The idle timeout of a stream, the one of the HTTP server; `0` is none. */
-  idleTimeoutMs: number;
+  idleTimeout: IDuration;
+  /** Renamed `idleTimeout`: the old key is refused at compile time only. */
+  idleTimeoutMs?: never;
   /** Aborted when `stop()` runs out of time: every handler's `rpc.signal` follows it. */
   shutdown: AbortController;
 }
@@ -62,6 +70,9 @@ export class GRPCListenerHelper extends BaseHelper {
   private stopping?: Promise<void>;
   /** Called when the last session closed, while stopping. */
   private onDrained?: () => void;
+  /** `listener.idleTimeout` and `options.shutdownTimeout` in milliseconds, read once by `assertOptions`. */
+  private idleTimeoutMs = 0;
+  private shutdownTimeoutMs = 0;
 
   constructor(private readonly listener: IGRPCListenerOptions) {
     super({ scope: GRPCListenerHelper.name });
@@ -173,7 +184,7 @@ export class GRPCListenerHelper extends BaseHelper {
       session.close();
     }
 
-    const timeout = this.listener.options.shutdownTimeout ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
+    const timeout = this.shutdownTimeoutMs;
     await this.settle({ task: drained, ms: timeout });
 
     if (this.sessions.size > 0) {
@@ -208,7 +219,7 @@ export class GRPCListenerHelper extends BaseHelper {
         call: () => {
           return opts.task;
         },
-        timeoutMs: opts.ms,
+        timeout: { value: opts.ms, unit: DurationUnits.MILLISECOND },
       });
     } catch (error) {
       this.logger.for(this.settle.name).debug('Not finished in time | %s', error);
@@ -218,7 +229,7 @@ export class GRPCListenerHelper extends BaseHelper {
   private onRequest(opts: { request: Http2ServerRequest; response: Http2ServerResponse }) {
     const { request, response } = opts;
     const { stream } = request;
-    const { idleTimeoutMs } = this.listener;
+    const { idleTimeoutMs } = this;
 
     // The idle timeout of the HTTP server, until a call passes its middlewares (GRPCTimeoutGuard).
     if (idleTimeoutMs > 0) {
@@ -297,13 +308,20 @@ export class GRPCListenerHelper extends BaseHelper {
       );
     }
 
-    const timeout = shutdownTimeout ?? DEFAULT_SHUTDOWN_TIMEOUT_MS;
+    const timeout = shutdownTimeout ?? DEFAULT_SHUTDOWN_TIMEOUT;
+    const timeoutMs = DurationMultipliers.toMilliseconds(timeout);
 
-    if (!Number.isFinite(timeout) || timeout <= 0 || timeout > MAX_TIMEOUT_MS) {
-      refuse(
-        `native.shutdownTimeout must be a positive number of milliseconds, at most ${MAX_TIMEOUT_MS} | value: ${String(timeout)}`,
-      );
+    if (timeoutMs === null || timeoutMs <= 0 || timeoutMs > MAX_TIMEOUT_MS) {
+      throw getError({
+        message: `[GRPCListenerHelper] native.shutdownTimeout must be a positive duration of at most ${MAX_TIMEOUT_MS} milliseconds | value: ${JSON.stringify(timeout)}`,
+      });
     }
+
+    this.shutdownTimeoutMs = timeoutMs;
+    this.idleTimeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: this.listener.idleTimeout,
+      name: 'server.idleTimeout',
+    });
 
     const host: unknown = this.listener.options.host;
 

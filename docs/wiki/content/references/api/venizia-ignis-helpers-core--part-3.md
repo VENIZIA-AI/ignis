@@ -504,7 +504,7 @@ export declare class Retry {
     }): number;
     /** True when `error` is a per-attempt timeout raised by `run`. */
     static isTimeout(error: unknown): boolean;
-    /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotalMs`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
+    /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotal`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
     static run<T>(opts: {
         signal?: AbortSignal;
         logger?: ILogger;
@@ -512,9 +512,13 @@ export declare class Retry {
         /** @default 3 */
         maxAttempts?: number;
         /** Total budget across attempts AND sleeps. Unlimited when omitted. */
-        maxTotalMs?: number;
+        maxTotal?: IDuration;
+        /** Renamed `maxTotal`: the old key is refused at compile time only. */
+        maxTotalMs?: never;
         /** Per-attempt race. No per-attempt timeout when omitted. */
-        perAttemptTimeoutMs?: number;
+        perAttemptTimeout?: IDuration;
+        /** Renamed `perAttemptTimeout`: the old key is refused at compile time only. */
+        perAttemptTimeoutMs?: never;
         backoff?: IRetryBackoffOptions;
         execution: (context: {
             attempt: number;
@@ -522,11 +526,13 @@ export declare class Retry {
         }) => TValueOrPromise<T>;
         /** Return `false` to stop retrying and rethrow `context.error` immediately. */
         shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
-        /** The least wait before the next attempt, in milliseconds (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
-        getDelayMs?: (context: IRetryContext) => number | undefined;
+        /** The least wait before the next attempt (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
+        getDelay?: (context: IRetryContext) => IDuration | undefined;
+        /** Renamed `getDelay`: the old key is refused at compile time only. */
+        getDelayMs?: never;
         /** Observability hook, awaited before the backoff sleep. */
         onRetry?: (context: IRetryContext & {
-            nextDelayMs: number;
+            nextDelay: IDuration;
         }) => TValueOrPromise<void>;
     }): Promise<T>;
     /** Retries `execution` while `until(result)` returns false - for read-after-write staleness behind a replicated pool. Never worse than a single un-retried call: on exhaustion the LAST result is returned rather than an error, and a thrown error propagates immediately instead of being retried. Only wrap idempotent operations. */
@@ -537,7 +543,9 @@ export declare class Retry {
         /** @default 3 */
         maxAttempts?: number;
         /** Bounds when a NEW attempt may start; it never interrupts an attempt already in flight, so the first execution always runs to completion - a budget of 0 just means "no retries". */
-        maxTotalMs?: number;
+        maxTotal?: IDuration;
+        /** Renamed `maxTotal`: the old key is refused at compile time only. */
+        maxTotalMs?: never;
         backoff?: IRetryBackoffOptions;
         execution: (context: {
             attempt: number;
@@ -562,7 +570,7 @@ export declare class RetryBackoffStrategies extends ConstClass {
     static readonly FIXED = "fixed";
     static readonly LINEAR = "linear";
     static readonly EXPONENTIAL = "exponential";
-    /** An explicit per-attempt cap schedule, e.g. [250, 1000, 4000]; the last entry repeats. */
+    /** An explicit per-attempt cap schedule, e.g. [{ value: 250, unit: 'millisecond' }, { value: 1, unit: 'second' }]; the last entry repeats. */
     static readonly SCHEDULE = "schedule";
 }
 ```
@@ -785,7 +793,7 @@ export declare class Timing {
         description?: string;
         args?: unknown;
         scope: string;
-        task: () => R | Promise<R>;
+        task: () => TValueOrPromise<R>;
     }): Promise<R>;
 }
 ```

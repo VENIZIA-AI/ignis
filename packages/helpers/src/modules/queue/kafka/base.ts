@@ -1,3 +1,4 @@
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import { BaseHelper } from '#src/modules/base';
 import { Execution } from '#src/modules/execution/index';
@@ -17,10 +18,10 @@ export interface IKafkaBaseOptions<TClient extends Base<BaseOptions>> {
   identifier: string;
   client: TClient;
   /**
-   * Milliseconds the helper waits for in-flight work on shutdown.
+   * Time the helper waits for in-flight work on shutdown.
    * @default KafkaDefaults.SHUTDOWN_TIMEOUT
    */
-  shutdownTimeout?: number;
+  shutdownTimeout?: IDuration;
   onBrokerConnect?: TKafkaBrokerEventCallback;
   onBrokerDisconnect?: TKafkaBrokerEventCallback;
 }
@@ -35,6 +36,8 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
   private static readonly MAX_SHUTDOWN_TIMEOUT_MS = 2_147_483_647;
 
   protected client: TClient;
+  /** Milliseconds. */
+  // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- read by the consumer and producer subclasses; the base-unit number, converted at the edge
   protected readonly shutdownTimeout: number;
 
   protected healthStatus: TKafkaHealthStatus = KafkaHealthStatuses.UNKNOWN;
@@ -48,7 +51,10 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
   constructor(opts: IKafkaBaseOptions<TClient>) {
     super({ scope: opts.scope, identifier: opts.identifier });
     this.client = opts.client;
-    this.shutdownTimeout = opts.shutdownTimeout ?? KafkaDefaults.SHUTDOWN_TIMEOUT;
+    this.shutdownTimeout = DurationMultipliers.requireMilliseconds({
+      duration: opts.shutdownTimeout ?? KafkaDefaults.SHUTDOWN_TIMEOUT,
+      name: `${opts.scope}.shutdownTimeout`,
+    });
     const largest = BaseKafkaHelper.MAX_SHUTDOWN_TIMEOUT_MS;
 
     const isTakenByATimer =
@@ -77,7 +83,10 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
       connectTimeout: opts.connectTimeout,
       requestTimeout: opts.requestTimeout,
       retries: opts.retries ?? KafkaDefaults.RETRIES,
-      retryDelay: opts.retryDelay ?? KafkaDefaults.RETRY_DELAY,
+      retryDelay: DurationMultipliers.requireMilliseconds({
+        duration: opts.retryDelay ?? KafkaDefaults.RETRY_DELAY,
+        name: 'retryDelay',
+      }),
     };
   }
 
@@ -198,7 +207,7 @@ export abstract class BaseKafkaHelper<TClient extends Base<BaseOptions>> extends
       call: () => {
         return this.closeClient();
       },
-      timeoutMs: this.shutdownTimeout,
+      timeout: { value: this.shutdownTimeout, unit: DurationUnits.MILLISECOND },
       message: '[gracefulCloseClient] Shutdown timed out',
     });
   }

@@ -3,12 +3,15 @@ import { Rejection } from '@venizia/dev-configs/testing';
 import { TypesenseConnector } from '#src/search/typesense/connector/index';
 import { TypesenseImportActions } from '#src/search/typesense/common/index';
 import { makeHelper } from './fake-client.ts';
+import { DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 
 const importParamsOf = (fake: { calls: Array<{ op: string; args: unknown[] }> }) => {
   return fake.calls.find((call) => {
     return call.op === 'documents.import';
   })?.args[2];
 };
+
+const NEGATIVE_TIMEOUT: IDuration = { value: -1, unit: DurationUnits.MILLISECOND };
 
 describe('importDocuments: remote embedding, returnId and returnDoc', () => {
   test('camelCase options reach the client as the snake_case parameters Typesense documents', async () => {
@@ -17,7 +20,11 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
     await helper.importDocuments({
       collection: 'products',
       documents: [{ id: '1' }],
-      remoteEmbedding: { batchSize: 10, timeoutMs: 20_000, numTries: 3 },
+      remoteEmbedding: {
+        batchSize: 10,
+        timeout: { value: 20_000, unit: DurationUnits.MILLISECOND },
+        numTries: 3,
+      },
       returnId: true,
       returnDoc: false,
     });
@@ -86,7 +93,7 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
   test.each([
     ['remoteEmbedding.batchSize', { remoteEmbedding: { batchSize: 0 } }],
     ['remoteEmbedding.batchSize', { remoteEmbedding: { batchSize: -1 } }],
-    ['remoteEmbedding.timeoutMs', { remoteEmbedding: { timeoutMs: 1.5 } }],
+    ['remoteEmbedding.timeout', { remoteEmbedding: { timeout: NEGATIVE_TIMEOUT } }],
     ['remoteEmbedding.numTries', { remoteEmbedding: { numTries: Number.NaN } }],
     ['remoteEmbedding.numTries', { remoteEmbedding: { numTries: Number.POSITIVE_INFINITY } }],
   ])(
@@ -101,7 +108,7 @@ describe('importDocuments: remote embedding, returnId and returnDoc', () => {
         }),
       });
 
-      expect((error as Error).message).toContain(`Invalid ${name}`);
+      expect((error as Error).message).toContain(name);
       expect(
         fake.calls.filter((call) => {
           return call.op === 'documents.import';
@@ -193,7 +200,11 @@ describe('what Typesense receives, and the extra fields of each row', () => {
       collection: 'products',
       documents: [{ id: '1' }, { id: '2' }],
       dirtyValues: 'coerce_or_drop',
-      remoteEmbedding: { batchSize: 8, timeoutMs: 30_000, numTries: 4 },
+      remoteEmbedding: {
+        batchSize: 8,
+        timeout: { value: 30_000, unit: DurationUnits.MILLISECOND },
+        numTries: 4,
+      },
       returnId: true,
       returnDoc: true,
     });

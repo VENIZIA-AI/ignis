@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { type ITCPSocketServerOptions, NetworkTCPServer } from '#src/modules/network/index';
@@ -263,7 +264,10 @@ describe('NetworkTCPServer - authentication flow', () => {
   test('a new client starts unauthorized and doAuthenticate promotes it', async () => {
     const connected = createDeferred<{ id: string }>();
     const { server, port } = await startServer({
-      authenticateOptions: { required: true, duration: 30_000 },
+      authenticateOptions: {
+        required: true,
+        duration: { value: 30_000, unit: DurationUnits.MILLISECOND },
+      },
       onClientConnected: (options) => {
         connected.resolve({ id: options.id });
       },
@@ -286,7 +290,10 @@ describe('NetworkTCPServer - authentication flow', () => {
 
   test('an unauthenticated client is warned and kicked once the duration elapses', async () => {
     const { port } = await startServer({
-      authenticateOptions: { required: true, duration: 50 },
+      authenticateOptions: {
+        required: true,
+        duration: { value: 50, unit: DurationUnits.MILLISECOND },
+      },
     });
 
     const socket = await connectClient({ port });
@@ -310,7 +317,10 @@ describe('NetworkTCPServer - authentication flow', () => {
     const duration = 50;
     const connected = createDeferred<{ id: string }>();
     const { server, port } = await startServer({
-      authenticateOptions: { required: true, duration },
+      authenticateOptions: {
+        required: true,
+        duration: { value: duration, unit: DurationUnits.MILLISECOND },
+      },
       onClientConnected: (options) => {
         connected.resolve({ id: options.id });
       },
@@ -360,7 +370,10 @@ describe('NetworkTCPServer - authentication flow', () => {
     try {
       const closed = createDeferred<void>();
       const { port } = await startServer({
-        authenticateOptions: { required: true, duration },
+        authenticateOptions: {
+          required: true,
+          duration: { value: duration, unit: DurationUnits.MILLISECOND },
+        },
         onClientClose: () => {
           closed.resolve();
         },
@@ -382,7 +395,10 @@ describe('NetworkTCPServer - authentication flow', () => {
   test('authenticating a client clears its pending kick timer', async () => {
     const connected = createDeferred<{ id: string }>();
     const { server, port } = await startServer({
-      authenticateOptions: { required: true, duration: 30_000 },
+      authenticateOptions: {
+        required: true,
+        duration: { value: 30_000, unit: DurationUnits.MILLISECOND },
+      },
       onClientConnected: (options) => {
         connected.resolve({ id: options.id });
       },

@@ -11,6 +11,7 @@ export interface IFetchGuardHop {
 /** A guarded call: vets the first url and every redirect target, one hop at a time. */
 export interface IFetchGuardRoute {
   /** The policy's `timeout` in milliseconds, when it names one: the guard owns the duration units, so a browser bundle does not carry them. */
+  // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number the fetcher reads, converted at the edge; the guard owns the duration units
   readonly timeoutMs?: number;
   vet(opts: { url: string; signal?: AbortSignal }): Promise<IFetchGuardHop>;
 }

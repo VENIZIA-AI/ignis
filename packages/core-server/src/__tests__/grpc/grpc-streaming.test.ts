@@ -2,7 +2,12 @@ import 'reflect-metadata';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { connect as connectTCP } from 'node:net';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { HTTP, SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  HTTP,
+  SizeUnits,
+  type TValueOrPromise,
+  DurationUnits,
+} from '@venizia/ignis-helpers/common';
 import { getError, Execution } from '@venizia/ignis-helpers/core';
 import {
   AuthenticationStrategyRegistry,
@@ -174,7 +179,7 @@ const application = new StreamApplication({
     path: { base: '/api', isStrict: false },
     transports: [ControllerTransports.REST, ControllerTransports.GRPC],
     server: {
-      idleTimeout: IDLE_SECONDS,
+      idleTimeout: { value: IDLE_SECONDS, unit: DurationUnits.SECOND },
       maxRequestBodySize: { value: MAX_BODY, unit: SizeUnits.BYTE },
     },
   },

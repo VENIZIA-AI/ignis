@@ -1,3 +1,4 @@
+import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { THTTPHeaders, TNativeFetchSender } from '@venizia/ignis-helpers/core';
 
 /** A credential the HTTP datasource attaches to a request: `Authorization: <type> <value>`, and `provider`, when set, as the `x-auth-provider` header. */
@@ -71,7 +72,7 @@ export interface IHTTPDataSourceSettings {
   onUnauthorized?: (
     context: IHTTPRequestContext,
     info: IHTTPUnauthorizedInfo,
-  ) => Promise<boolean> | boolean;
+  ) => TValueOrPromise<boolean>;
 
   /** What sends a request: the platform `fetch` when unset. Name one to route through a test double, a proxy or an instrumented client. */
   fetch?: THTTPFetch;

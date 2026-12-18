@@ -55,11 +55,12 @@ static run: <T>(opts: {
   operation: string;
   execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
   maxAttempts?: number; // default 3
-  maxTotalMs?: number; // total budget across attempts and sleeps
-  perAttemptTimeoutMs?: number; // race each attempt against a timeout
+  maxTotal?: IDuration; // total budget across attempts and sleeps
+  perAttemptTimeout?: IDuration; // race each attempt against a timeout
   backoff?: IRetryBackoffOptions;
   shouldRetry?: (context: IRetryContext) => boolean;
-  onRetry?: (context: IRetryContext & { nextDelayMs: number }) => TValueOrPromise<void>;
+  getDelay?: (context: IRetryContext) => IDuration | undefined; // the least wait before the next attempt (a Retry-After)
+  onRetry?: (context: IRetryContext & { nextDelay: IDuration }) => TValueOrPromise<void>;
   signal?: AbortSignal;
   logger?: ILogger;
 }) => Promise<T>;
@@ -79,7 +80,7 @@ static until: <T>(opts: {
   execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
   until: (result: T) => boolean; // return true to stop: "the result is good"
   maxAttempts?: number; // default 3
-  maxTotalMs?: number; // stop starting NEW attempts after this much time
+  maxTotal?: IDuration; // stop starting NEW attempts after this much time
   backoff?: IRetryBackoffOptions;
   signal?: AbortSignal;
   logger?: ILogger;
@@ -90,7 +91,7 @@ The rules:
 
 - A thrown error is never retried. It rethrows immediately. Only a successful call with a "not yet" result retries.
 - Out of attempts or budget? The LAST result is returned as-is. No error.
-- `maxTotalMs` never cuts a running read short. It only stops NEW attempts from starting. Zero or negative just means "no retries" - one call still runs.
+- `maxTotal` never cuts a running read short. It only stops NEW attempts from starting. Zero just means "no retries" - one call still runs; a negative or non-numeric value throws.
 - `maxAttempts` below `1` throws before anything runs.
 - An aborted `signal` rejects the call - a cancelled caller does not want a stale result.
 
@@ -103,20 +104,20 @@ Both helpers wait between attempts using `IRetryBackoffOptions`:
 ```typescript
 interface IRetryBackoffOptions {
   strategy?: 'fixed' | 'linear' | 'exponential' | 'schedule'; // default exponential
-  initialDelayMs?: number; // default 250
+  initialDelay?: IDuration; // default { value: 250, unit: 'millisecond' }
   multiplier?: number; // exponential growth factor, default 2
-  maxDelayMs?: number; // cap before jitter, default 30000
-  scheduleMs?: readonly number[]; // required for 'schedule'
+  maxDelay?: IDuration; // cap before jitter, default { value: 30, unit: 'second' }
+  schedule?: readonly IDuration[]; // required for 'schedule'
   jitter?: 'none' | 'full' | 'equal'; // default full
 }
 ```
 
 | Strategy | Delay for attempt N |
 |---|---|
-| `fixed` | `initialDelayMs` |
-| `linear` | `initialDelayMs * N` |
-| `exponential` | `initialDelayMs * multiplier ** (N - 1)` |
-| `schedule` | `scheduleMs[N - 1]`, last entry repeats |
+| `fixed` | `initialDelay` |
+| `linear` | `initialDelay * N` |
+| `exponential` | `initialDelay * multiplier ** (N - 1)` |
+| `schedule` | `schedule[N - 1]`, last entry repeats |
 
 | Jitter | Effect |
 |---|---|
@@ -133,8 +134,8 @@ Prefer named constants? `RetryBackoffStrategies.EXPONENTIAL`, `RetryJitterModes.
 
 | Export | What it does |
 |---|---|
-| `Retry.isTimeout(error)` | `true` when the error is the per-attempt timeout of `Retry.run` (`perAttemptTimeoutMs`), not an error of your own call. |
-| `Retry.delayOf({ attempt, backoff })` | The delay both helpers use, exposed for your own loops. It is never `NaN`: input that is not a number answers `0`. |
+| `Retry.isTimeout(error)` | `true` when the error is the per-attempt timeout of `Retry.run` (`perAttemptTimeout`), not an error of your own call. |
+| `Retry.delayOf({ attempt, backoff })` | The delay in milliseconds that both helpers use, exposed for your own loops. It is never `NaN`: a `multiplier` that is not a number answers `0`. A refused duration (negative, not a number, unknown unit) throws, naming the option. |
 
 ## See also
 

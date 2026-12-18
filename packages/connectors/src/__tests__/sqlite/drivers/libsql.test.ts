@@ -4,6 +4,7 @@ import { createClient } from '@libsql/client';
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { sql } from 'drizzle-orm';
 import { Rejection } from '@venizia/dev-configs/testing';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 
 const sleep = (ms: number) => {
   return new Promise<void>((resolve) => {
@@ -187,7 +188,10 @@ describe('LibSQLDriver - acquire timeout', () => {
     client = createClient({ url: ':memory:' });
 
     // Short enough to assert without the suite waiting; the shipped default is 30s.
-    driver = new LibSQLDriver({ client, acquireTimeoutMs: 150 });
+    driver = new LibSQLDriver({
+      client,
+      acquireTimeout: { value: 150, unit: DurationUnits.MILLISECOND },
+    });
 
     await client.execute('CREATE TABLE timeout_probe (id integer primary key)');
   });
@@ -197,7 +201,7 @@ describe('LibSQLDriver - acquire timeout', () => {
   });
 
   test('defaults to a bounded wait rather than waiting forever', () => {
-    expect(LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT_MS).toBe(30_000);
+    expect(DurationMultipliers.toMilliseconds(LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT)).toBe(30_000);
   });
 
   test('a transaction held past the timeout makes the next acquire() REJECT, not hang', async () => {

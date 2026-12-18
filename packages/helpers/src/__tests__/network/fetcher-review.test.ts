@@ -4,6 +4,9 @@
  */
 
 import { SizeUnits } from '#src/common/constants/size';
+import { RetryDefaults } from '#src/modules/retry/common/constants';
+import type { IRetryBackoffOptions } from '#src/modules/retry/common/types';
+import { DurationMultipliers, DurationUnits } from '#src/common/constants/duration';
 import { afterAll, describe, expect, test } from 'bun:test';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { z } from 'zod';
@@ -18,7 +21,10 @@ import { URLFetchError } from '#src/modules/network/url/safety/common/errors';
 import { HTTP } from '#src/common/constants/http';
 import { URLPolicy } from '#src/modules/network/url/safety/policy';
 
-const FAST = { initialDelayMs: 1, maxDelayMs: 2 };
+const FAST: IRetryBackoffOptions = {
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+  maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+};
 const hits: Array<{ path: string; method: string; body: string }> = [];
 let limitCalls = 0;
 
@@ -336,8 +342,11 @@ describe('Retry-After', () => {
       response: new Response(null),
     });
 
-    expect(HTTPRetry.DEFAULT_MAX_DELAY_MS).toBe(30_000);
-    expect(HTTPRetry.readRetryAfterMs({ error })).toBe(100_000_000);
+    expect(DurationMultipliers.toMilliseconds(RetryDefaults.MAX_DELAY)).toBe(30_000);
+    expect(HTTPRetry.readRetryAfter({ error })).toEqual({
+      value: 100_000,
+      unit: DurationUnits.SECOND,
+    });
   });
 
   test('an HTTP date is read, and a negative, a fractional or a garbled value is ignored', () => {
@@ -353,12 +362,15 @@ describe('Retry-After', () => {
 
     const now = Date.parse('2026-11-19T10:00:00Z');
 
-    expect(HTTPRetry.readRetryAfterMs({ error: make('Thu, 19 Nov 2026 10:00:05 GMT'), now })).toBe(
-      5000,
+    expect(HTTPRetry.readRetryAfter({ error: make('Thu, 19 Nov 2026 10:00:05 GMT'), now })).toEqual(
+      {
+        value: 5000,
+        unit: DurationUnits.MILLISECOND,
+      },
     );
-    expect(HTTPRetry.readRetryAfterMs({ error: make('-5'), now })).toBeUndefined();
-    expect(HTTPRetry.readRetryAfterMs({ error: make('1.5'), now })).toBeUndefined();
-    expect(HTTPRetry.readRetryAfterMs({ error: make('soon'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfter({ error: make('-5'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfter({ error: make('1.5'), now })).toBeUndefined();
+    expect(HTTPRetry.readRetryAfter({ error: make('soon'), now })).toBeUndefined();
   });
 });
 

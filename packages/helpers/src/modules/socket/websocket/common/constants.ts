@@ -1,5 +1,6 @@
 import { type TConstValue } from '#src/common/types/index';
 import { ConstClass } from '#src/common/const-class';
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { SizeUnits, type ISize } from '#src/common/constants/size';
 
 /** Event names of the WebSocket protocol. `isValid` narrows a string to one of them. */
@@ -48,7 +49,7 @@ export class WebSocketChannels {
   }
 }
 
-/** Default WebSocket server settings. Timeouts of `AUTH_TIMEOUT`, `HEARTBEAT_INTERVAL` and `HEARTBEAT_TIMEOUT` are milliseconds, `IDLE_TIMEOUT` is seconds, and payload and backpressure limits are `ISize`. */
+/** Default WebSocket server settings. Timeouts and intervals are `IDuration`, and payload and backpressure limits are `ISize`. */
 export class WebSocketDefaults {
   static readonly PATH = '/ws';
 
@@ -57,13 +58,13 @@ export class WebSocketDefaults {
   static readonly BROADCAST_TOPIC = 'ws:internal:broadcast';
 
   static readonly MAX_PAYLOAD_SIZE: ISize = { value: 128, unit: SizeUnits.KILOBYTE };
-  static readonly IDLE_TIMEOUT = 60; // seconds
+  static readonly IDLE_TIMEOUT: IDuration = { value: 60, unit: DurationUnits.SECOND };
   static readonly BACKPRESSURE_LIMIT: ISize = { value: 1, unit: SizeUnits.MEGABYTE }; // Bun default
   static readonly SEND_PINGS = true;
   static readonly PUBLISH_TO_SELF = false;
-  static readonly AUTH_TIMEOUT = 5_000; // 5 seconds to authenticate or get disconnected
-  static readonly HEARTBEAT_INTERVAL = 30_000; // 30s between heartbeats
-  static readonly HEARTBEAT_TIMEOUT = 90_000; // 3x interval — disconnect after 3 missed heartbeats
+  static readonly AUTH_TIMEOUT: IDuration = { value: 5, unit: DurationUnits.SECOND }; // time to authenticate or get disconnected
+  static readonly HEARTBEAT_INTERVAL: IDuration = { value: 30, unit: DurationUnits.SECOND };
+  static readonly HEARTBEAT_TIMEOUT: IDuration = { value: 90, unit: DurationUnits.SECOND }; // 3x interval — disconnect after 3 missed heartbeats
   static readonly ENCRYPTED_BATCH_LIMIT = 10; // Max concurrent encryption operations
 }
 

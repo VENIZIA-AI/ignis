@@ -5,6 +5,7 @@
  */
 
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
 
 const realDNSModule = await import('node:dns/promises');
@@ -172,7 +173,13 @@ describe('AxiosFetcher with a guard connects to the vetted address', () => {
     const response = await fetcher.get({
       url: `http://flaky.invalid:${flaky.port}/x`,
       guard: policy,
-      retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+      retry: {
+        maxAttempts: 2,
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+        },
+      },
     });
 
     expect(response.data).toBe('yes');

@@ -1,3 +1,4 @@
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { Parser } from '@venizia/ignis-helpers/core';
 import type { ISearchFacetCount, ISearchFacetStats, ISearchResult } from '#src/search/core/index';
 import type { ISynonym } from '#src/search/core/models/index';
@@ -142,7 +143,7 @@ export class TypesenseMapper {
     }
 
     if (typeof raw['search_time_ms'] === 'number') {
-      result.searchTimeMs = raw['search_time_ms'];
+      result.searchTime = { value: raw['search_time_ms'], unit: DurationUnits.MILLISECOND };
     }
 
     if (Array.isArray(raw['facet_counts'])) {

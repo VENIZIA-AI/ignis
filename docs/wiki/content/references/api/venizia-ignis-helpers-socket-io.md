@@ -55,7 +55,7 @@ Source: `packages/helpers/src/modules/socket/socket-io/common/types/client.ts`
 
 *interface*
 
-Options shared by every Socket.IO server runtime. `authenticateTimeout` and `pingInterval` are milliseconds.
+Options shared by every Socket.IO server runtime. `authenticateTimeout` and `pingInterval` are `IDuration`.
 
 ```ts
 export interface ISocketIOServerBaseOptions {
@@ -64,10 +64,10 @@ export interface ISocketIOServerBaseOptions {
     redisConnection: IRedisHelper;
     /** @default [SocketIOConstants.ROOM_DEFAULT, SocketIOConstants.ROOM_NOTIFICATION] */
     defaultRooms?: string[];
-    /** @default 10_000 */
-    authenticateTimeout?: number;
-    /** @default 30_000 */
-    pingInterval?: number;
+    /** @default { value: 10, unit: DurationUnits.SECOND } */
+    authenticateTimeout?: IDuration;
+    /** @default { value: 30, unit: DurationUnits.SECOND } */
+    pingInterval?: IDuration;
     authenticateFn: TSocketIOAuthenticateFn;
     validateRoomFn?: TSocketIOValidateRoomFn;
     clientConnectedFn?: TSocketIOClientConnectedFn;
@@ -129,7 +129,9 @@ export declare class SocketIOServerHelper extends BaseHelper {
     private authenticateFn;
     private validateRoomFn?;
     private onClientConnected?;
+    /** Milliseconds. */
     private authenticateTimeout;
+    /** Milliseconds. */
     private pingInterval;
     private defaultRooms;
     constructor(opts: TSocketIOServerOptions);

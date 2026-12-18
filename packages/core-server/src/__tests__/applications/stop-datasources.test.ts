@@ -4,7 +4,7 @@ import { BaseApplication } from '#src/applications/index';
 import { PGlite } from '@electric-sql/pglite';
 import { BasePostgresDataSource } from '@venizia/ignis-connectors/postgres';
 import { PGliteDriver } from '@venizia/ignis-connectors/postgres/pglite';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import {
   AbstractDataSource,
@@ -166,7 +166,10 @@ describe('stop() closes the datasources the application configured', () => {
   test('a close() that never settles does not hold stop(), and the next datasource still closes', async () => {
     const application = new HangingFirstApplication({
       scope: HangingFirstApplication.name,
-      config: { ...CONFIGS, dataSourceCloseTimeoutMs: 50 },
+      config: {
+        ...CONFIGS,
+        dataSourceCloseTimeout: { value: 50, unit: DurationUnits.MILLISECOND },
+      },
     });
     application.init();
     await application.start();

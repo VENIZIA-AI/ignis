@@ -82,6 +82,7 @@ export class StaticAssetRouteOptions {
   }
 
   /** The whole body one upload request may carry: `maxFiles` files of `maxBytes` each, plus their multipart framing. */
+  // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number of bytes the resolved limit carries, converted at the edge
   static ceiling(opts: { maxBytes: number; maxFiles: number }): ISize {
     const { maxBytes, maxFiles } = opts;
 

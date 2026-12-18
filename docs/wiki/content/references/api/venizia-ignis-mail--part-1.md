@@ -79,12 +79,12 @@ export declare class BullMQMailExecutorHelper extends BaseHelper implements IMai
     setProcessor(processor: (email: string) => Promise<IMailProcessorResult>, opts?: {
         numberOfWorkers?: number;
         concurrencyPerWorker?: number;
-        lockDuration?: number;
+        lockDuration?: IDuration;
     }): Promise<void>;
     addWorker(opts: {
         workerIdentifier: string;
         concurrency?: number;
-        lockDuration?: number;
+        lockDuration?: IDuration;
     }): void;
     removeWorker(index: number): Promise<boolean>;
     /** Closes every worker without stopping at the first failure, always empties the list, and returns failures instead of throwing so teardown can continue. */
@@ -402,7 +402,9 @@ Result a queue processor returns for one verification mail; returning `success: 
 export interface IMailProcessorResult {
     success: boolean;
     message: string;
-    expiresInMinutes: number;
+    expiresIn: IDuration;
+    /** Renamed `expiresIn`: the old key is refused at compile time only. */
+    expiresInMinutes?: never;
     nextResendAt?: string;
 }
 ```
@@ -430,16 +432,16 @@ Source: `packages/core-server/src/components/mail/common/types/queue.ts`
 
 *interface*
 
-Per-job options for a queued verification mail. `delay` and `backoff.delay` are milliseconds; `attempts` is the total number of tries, first included.
+Per-job options for a queued verification mail. `attempts` is the total number of tries, first included.
 
 ```ts
 export interface IMailQueueOptions {
     priority?: number;
-    delay?: number;
+    delay?: IDuration;
     attempts?: number;
     backoff?: {
         type: TMailBackoffType;
-        delay: number;
+        delay: IDuration;
     };
 }
 ```
@@ -710,15 +712,19 @@ Source: `packages/core-server/src/components/mail/common/types/verification.ts`
 
 *interface*
 
-Sizes and lifetimes for generated verification data: code digits, token bytes, code lifetime in minutes, token lifetime in hours.
+Sizes and lifetimes for generated verification data: code digits, token bytes, code lifetime, token lifetime.
 
 ```ts
 export interface IVerificationGenerationOptions {
     codeLength: number;
     /** Random bytes of the verification token; an integer of at least 16 (128 bits), or generation throws. */
     tokenBytes: number;
-    codeExpiryMinutes: number;
-    tokenExpiryHours: number;
+    codeExpiry: IDuration;
+    /** Renamed `codeExpiry`: the old key is refused at compile time only. */
+    codeExpiryMinutes?: never;
+    tokenExpiry: IDuration;
+    /** Renamed `tokenExpiry`: the old key is refused at compile time only. */
+    tokenExpiryHours?: never;
 }
 ```
 
@@ -765,7 +771,7 @@ export declare class MailComponent extends BaseComponent<TMailOptions> {
     constructor(application: BaseApplication);
     /** `application.component(MailComponent, { options })` lands here; the call site outranks a key bound earlier. */
     configure(opts?: TMailOptions): Promise<void>;
-    binding(): void | Promise<void>;
+    binding(): TValueOrPromise<void>;
     initGenerators(): void;
     initProviders(): void;
     initServices(): void;
@@ -793,7 +799,8 @@ export declare class MailDefaults {
     static readonly SUBJECT = "No Subject";
     /** Tries per queued mail, the first included, unless the job options say otherwise. */
     static readonly ATTEMPTS = 3;
-    static readonly BACKOFF_DELAY_MS = 1000;
+    /** The delay between two tries of a queued mail, unless the job options say otherwise. */
+    static readonly BACKOFF_DELAY: IDuration;
     /** How long a failed BullMQ mail job stays in Redis (it holds a recipient address), and the most that stay. */
     static readonly FAILED_JOB_RETENTION: {
         age: number;
@@ -1350,49 +1357,3 @@ export type TAmazonSESModule<TConfig = TAmazonSESConfig, TClient extends IAmazon
 ```
 
 Source: `packages/core-server/src/components/mail/common/types/options.ts`
-
-## `TemplateEngineService`
-
-*class*
-
-In-memory template store and renderer. Templates registered here are lost on restart.
-
-```ts
-export declare class TemplateEngineService extends BaseService implements IMailTemplateEngine {
-    private templates;
-    constructor();
-    registerTemplate(opts: {
-        name: string;
-        content: string;
-        options?: Partial<ITemplate>;
-    }): void;
-    render(opts: {
-        templateData?: string;
-        templateName?: string;
-        data: Record<string, unknown>;
-        requireValidate?: boolean;
-        missing?: TMailTemplateMissing;
-        format?: TMailTemplateFormat;
-    }): string;
-    getTemplate(name: string): ITemplate | undefined;
-    listTemplates(): ITemplate[];
-    hasTemplate(name: string): boolean;
-    removeTemplate(name: string): boolean;
-    clearTemplates(): void;
-    validateTemplateData(opts: {
-        template: string;
-        data: Record<string, unknown>;
-    }): {
-        isValid: boolean;
-        missingKeys: string[];
-        allKeys: string[];
-    };
-    renderSimpleTemplate(template: string, data: Record<string, unknown>, opts?: {
-        requireValidate?: boolean;
-        missing?: TMailTemplateMissing;
-        format?: TMailTemplateFormat;
-    }): string;
-}
-```
-
-Source: `packages/core-server/src/components/mail/services/template.service.ts`

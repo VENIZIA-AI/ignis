@@ -8,6 +8,7 @@ import { MeilisearchQueryDialect } from '#src/search/meilisearch/repositories/di
 import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
 import { FakeSearchDataSource } from './fake-search-connector.ts';
 import { PersistableSearchRepository } from '#src/search/typesense/repositories/index';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /**
  * A highlight is built from the document's own fields, so it loses the hidden fields the document loses, on every engine. On
@@ -36,7 +37,7 @@ const buildMeilisearch = async () => {
   const connector = new MeilisearchConnector({
     name: 'highlight-meili',
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
   await connector.collection.ensure({

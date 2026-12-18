@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 
 import { BaseApplication } from '#src/applications/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution, ExecutionModes, getError } from '@venizia/ignis-helpers/core';
 import { CoreBindings, inject, type IApplicationInfo } from '@venizia/ignis-kernel';
 import { timed } from '../helpers/timed.ts';
@@ -27,7 +27,10 @@ class DrainApplication extends BaseApplication {
         host: '127.0.0.1',
         port: 0,
         path: { base: '/', isStrict: false },
-        server: { idleTimeout: 60, shutdownTimeout: 5_000 },
+        server: {
+          idleTimeout: { value: 60, unit: DurationUnits.SECOND },
+          shutdownTimeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+        },
       },
     });
   }

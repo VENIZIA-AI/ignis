@@ -1,5 +1,6 @@
 import { MetadataRegistry } from '#src/helpers/inversion/index';
 import type { TClass } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import type { IDataSource, TAnyDataSourceSchema, TDataSourceOpenMode } from './common/index.ts';
 import { DataSourceOpenDefaults, DataSourceOpenModes } from './common/index.ts';
@@ -20,13 +21,16 @@ export abstract class AbstractDataSource<
     return metadata?.open?.on ?? DataSourceOpenModes.START;
   }
 
-  /** The `open.timeoutMs` of `@datasource` (ms; `0` waits for ever), 60 s when unset. */
+  /** The `open.timeout` of `@datasource` in ms (`0` waits for ever), 60 s when unset. */
   override getOpenTimeoutMs(): number {
     const metadata = MetadataRegistry.getInstance().datasources.metadata({
       target: this.constructor,
     });
 
-    return metadata?.open?.timeoutMs ?? DataSourceOpenDefaults.TIMEOUT_MS;
+    return DurationMultipliers.requireMilliseconds({
+      duration: metadata?.open?.timeout ?? DataSourceOpenDefaults.TIMEOUT,
+      name: 'open.timeout',
+    });
   }
 
   /** Model classes bound to this datasource via `@repository` metadata - paradigm-free (no schema/relation resolution). */

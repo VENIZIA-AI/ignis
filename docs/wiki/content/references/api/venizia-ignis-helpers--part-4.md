@@ -9,6 +9,35 @@ description: "Every export of @venizia/ignis-helpers, from the built declaration
 
 Part 4 of 4 of [`@venizia/ignis-helpers`](/references/api/venizia-ignis-helpers).
 
+## `QueueStatuses`
+
+*class*
+
+Lifecycle states of a sequential queue; the numeric prefix orders them.
+
+```ts
+export declare class QueueStatuses {
+    static readonly WAITING = "000_WAITING";
+    static readonly PROCESSING = "100_PROCESSING";
+    static readonly LOCKED = "200_LOCKED";
+    static readonly SETTLED = "300_SETTLED";
+}
+```
+
+Source: `packages/helpers/src/modules/queue/internal/sequential/common/types.ts`
+
+## `REDIS_HELPER_BRAND`
+
+*const*
+
+Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.isRedisHelper` tests for it.
+
+```ts
+export declare const REDIS_HELPER_BRAND: unique symbol;
+```
+
+Source: `packages/helpers/src/modules/redis/abstract.helper.ts`
+
 ## `RedisClusterHelper`
 
 *class*
@@ -49,10 +78,12 @@ Static helpers for working with ioredis clients.
 
 ```ts
 export declare class RedisConnection {
-    /** Resolves once the client reaches `ready`; rejects on the first client error or when `timeoutMs` elapses. */
+    /** Resolves once the client reaches `ready`; rejects on the first client error or when `timeout` elapses. */
     static waitForReady(opts: {
         client: TRedisClient;
-        timeoutMs?: number;
+        timeout?: IDuration;
+        /** Renamed `timeout`: the old key is refused at compile time only. */
+        timeoutMs?: never;
     }): Promise<void>;
     /** Kicks off connection for clients still parked in `wait` - duplicated clients inherit `lazyConnect` from their parent and never dial on their own. */
     static ensureConnecting(opts: {
@@ -81,9 +112,15 @@ export declare class RedisDefaults {
     /** The wait before reconnect attempt N, computed by `Retry.delayOf`. */
     static readonly RECONNECT_BACKOFF: {
         strategy: "exponential";
-        initialDelayMs: number;
+        initialDelay: {
+            value: number;
+            unit: "second";
+        };
         multiplier: number;
-        maxDelayMs: number;
+        maxDelay: {
+            value: number;
+            unit: "second";
+        };
         jitter: "equal";
     };
 }
@@ -164,6 +201,21 @@ export declare class RedisSingleHelper extends AbstractRedisHelper<Redis> {
 ```
 
 Source: `packages/helpers/src/modules/redis/single/single.helper.ts`
+
+## `RetryDefaults`
+
+*class*
+
+The backoff delays used when `backoff` leaves one unset.
+
+```ts
+export declare class RetryDefaults {
+    static readonly INITIAL_DELAY: IDuration;
+    static readonly MAX_DELAY: IDuration;
+}
+```
+
+Source: `packages/helpers/src/modules/retry/common/constants.ts`
 
 ## `RSA`
 
@@ -1214,7 +1266,7 @@ Source: `packages/helpers/src/modules/socket/websocket/common/constants.ts`
 
 *class*
 
-Default WebSocket server settings. Timeouts of `AUTH_TIMEOUT`, `HEARTBEAT_INTERVAL` and `HEARTBEAT_TIMEOUT` are milliseconds, `IDLE_TIMEOUT` is seconds, and payload and backpressure limits are `ISize`.
+Default WebSocket server settings. Timeouts and intervals are `IDuration`, and payload and backpressure limits are `ISize`.
 
 ```ts
 export declare class WebSocketDefaults {
@@ -1223,13 +1275,13 @@ export declare class WebSocketDefaults {
     static readonly NOTIFICATION_ROOM = "ws-notification";
     static readonly BROADCAST_TOPIC = "ws:internal:broadcast";
     static readonly MAX_PAYLOAD_SIZE: ISize;
-    static readonly IDLE_TIMEOUT = 60;
+    static readonly IDLE_TIMEOUT: IDuration;
     static readonly BACKPRESSURE_LIMIT: ISize;
     static readonly SEND_PINGS = true;
     static readonly PUBLISH_TO_SELF = false;
-    static readonly AUTH_TIMEOUT = 5000;
-    static readonly HEARTBEAT_INTERVAL = 30000;
-    static readonly HEARTBEAT_TIMEOUT = 90000;
+    static readonly AUTH_TIMEOUT: IDuration;
+    static readonly HEARTBEAT_INTERVAL: IDuration;
+    static readonly HEARTBEAT_TIMEOUT: IDuration;
     static readonly ENCRYPTED_BATCH_LIMIT = 10;
 }
 ```
@@ -1341,8 +1393,11 @@ export declare class WebSocketServerHelper<AuthDataType extends Record<string, u
     private messageHandler?;
     private defaultRooms;
     private serverOptions;
+    /** Milliseconds. */
     private authTimeout;
+    /** Milliseconds. */
     private heartbeatInterval;
+    /** Milliseconds. */
     private heartbeatTimeout;
     private heartbeatTimer;
     private requireEncryption;

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { connect, createServer, type Socket } from 'node:net';
 import { NetworkTCPServer } from '#src/modules/network/index';
 
@@ -156,7 +157,10 @@ describe('NetworkTCPServer.shutdown', () => {
         serverOptions: {},
         listenOptions: { port: 0, host: '127.0.0.1' },
         // A client that never authenticates holds a 30s kick timer; shutdown must clear it.
-        authenticateOptions: { required: true, duration: 30_000 },
+        authenticateOptions: {
+          required: true,
+          duration: { value: 30_000, unit: DurationUnits.MILLISECOND },
+        },
         onServerReady: () => {
           resolve(instance);
         },

@@ -1,5 +1,5 @@
 import type { ISynonym } from '#src/search/core/models/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError, ApplicationError } from '@venizia/ignis-helpers/core';
 import { SearchConnectorInternal } from '../internal/index.ts';
 
@@ -55,7 +55,10 @@ export interface ISearchResult<
   found: number;
   isFoundExact: boolean;
   outOf?: number;
-  searchTimeMs?: number;
+  /** How long the engine took to run the search. */
+  searchTime?: IDuration;
+  /** Renamed to `searchTime`; refused only at compile time. */
+  searchTimeMs?: never;
   hits?: Array<{
     document: DocumentType;
     highlight?: HighlightType;

@@ -94,13 +94,13 @@ See [Full reference](/extensions/helpers/redis/reference) for the cluster (`node
 
 ### Cache a value with a TTL
 
-`options.expiresIn` on `set` is in **milliseconds**. `ttl()` reports remaining time in **seconds**. Mixing the two up is the most common bug with this helper.
+`options.expiresIn` on `set` is an `IDuration` (`{ value, unit }`), so the unit is written where the number is. `ttl()` reports remaining time in **seconds**, as a plain number.
 
 ```typescript
 await redis.set({
   key: 'session:42',
   value: { userId: 42 },
-  options: { expiresIn: 60_000 }, // 60 seconds
+  options: { expiresIn: { value: 60, unit: DurationUnits.SECOND } },
 });
 
 const remaining = await redis.ttl({ key: 'session:42' }); // seconds; -1 = no expiry, -2 = missing

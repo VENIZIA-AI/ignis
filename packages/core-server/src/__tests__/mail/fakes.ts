@@ -5,7 +5,7 @@ import type {
   IMailProcessorResult,
 } from '#src/components/mail/common/index';
 import { BaseApplication } from '#src/applications/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import type { IApplicationConfigs, IApplicationInfo } from '@venizia/ignis-kernel';
 
@@ -69,7 +69,7 @@ export class FakeLogger {
 export const successProcessorResult: IMailProcessorResult = {
   success: true,
   message: 'sent',
-  expiresInMinutes: 5,
+  expiresIn: { value: 5, unit: DurationUnits.MINUTE },
 };
 
 /** Resolves once the processor has been invoked `expected` times (no sleep-and-hope). */

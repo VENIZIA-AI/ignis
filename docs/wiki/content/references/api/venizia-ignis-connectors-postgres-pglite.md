@@ -37,7 +37,7 @@ export declare class PGliteDriver<Schema extends TAnyDataSourceSchema = TAnyData
      * in the process hangs forever and silently. 30s outlasts any honest transaction on an in-process
      * database with no network in it, and turns a leak into a named error instead of a dead process.
      */
-    static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30000;
+    static readonly DEFAULT_ACQUIRE_TIMEOUT: IDuration;
     /**
      * PGlite's Emscripten runtime plants this status on the HOST process during ordinary operation -
      * measured on `@electric-sql/pglite` 0.5.5, `process.exitCode` is `undefined` before the first

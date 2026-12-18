@@ -97,7 +97,7 @@ export declare abstract class ArtifactApplication extends Container {
     registerDataSources(): Promise<void>;
     /**
      * Closes every datasource the boot configured, so a stopped application holds no pool, socket or
-     * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeoutMs`, is logged
+     * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeout`, is logged
      * and never stops the rest. A datasource configured by hand is closed by whoever configured it.
      */
     protected closeDataSources(): Promise<void>;
@@ -181,12 +181,14 @@ export interface IArtifactApplicationConfigs {
         allowHotReload?: boolean;
     };
     /**
-     * How long `stop()` waits, in ms, for one datasource's `close()` before it logs and moves on; `0`
+     * How long `stop()` waits for one datasource's `close()` before it logs and moves on; a `value` of `0`
      * waits without limit.
      *
-     * @default 10_000
+     * @default { value: 10, unit: DurationUnits.SECOND }
      */
-    dataSourceCloseTimeoutMs?: number;
+    dataSourceCloseTimeout?: IDuration;
+    /** Renamed `dataSourceCloseTimeout`: the old key is refused at compile time only. */
+    dataSourceCloseTimeoutMs?: never;
 }
 ```
 

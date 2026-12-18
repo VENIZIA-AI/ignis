@@ -1,3 +1,4 @@
+import type { IDuration } from '#src/common/constants/duration';
 import type { TRedisClient } from './types.ts';
 
 /** Client access and connection lifecycle of a Redis helper. `connect` and `disconnect` resolve `false` when the client status makes the call a no-op. */
@@ -22,12 +23,12 @@ export interface IRedisKey {
   decrBy(opts: { key: string; value: number }): Promise<number>;
 }
 
-/** String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is in milliseconds. */
+/** String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is how long the key lives; unset or zero never expires it. */
 export interface IRedisKeyValue {
   set<T>(opts: {
     key: string;
     value: T;
-    options?: { log?: boolean; expiresIn?: number };
+    options?: { log?: boolean; expiresIn?: IDuration };
   }): Promise<void>;
   get<T>(opts: { key: string; transform: (input: string) => T }): Promise<T | null>;
   get(opts: { key: string; transform?: undefined }): Promise<string | null>;

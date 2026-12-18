@@ -194,12 +194,14 @@ export interface ISecretHelperOptions {
     scope: string;
     identifier?: string;
     /**
-     * TTL in seconds of the get/getBundle cache.
+     * TTL of the get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTTLSeconds?: number;
-    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
     cacheTtlSeconds?: never;
     /**
      * Renew a lease at ttl * ratio; must be within (0, 1].
@@ -241,7 +243,7 @@ A dynamic, lease-bearing secret (e.g. Vault `database/creds/...`).
 export interface ISecretLease {
     value: Record<string, string>;
     leaseId: string;
-    ttlSeconds: number;
+    ttl: IDuration;
     renewable: boolean;
 }
 ```
@@ -427,12 +429,14 @@ interface IBaseSecretRegistration {
      */
     renewBeforeRatio?: number;
     /**
-     * TTL (seconds) for the static get/getBundle cache.
+     * TTL for the static get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTTLSeconds?: number;
-    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
     cacheTtlSeconds?: never;
 }
 ```
@@ -466,7 +470,7 @@ Source: `packages/helpers/src/modules/network/tcp-socket/base-tcp-server.ts`
 
 *interface*
 
-Options of `BaseNetworkTCPServer`. With `authenticateOptions.required`, `duration` (milliseconds, greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS.
+Options of `BaseNetworkTCPServer`. With `authenticateOptions.required`, `duration` (greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS.
 
 ```ts
 export interface ITCPSocketServerOptions<SocketServerOptions extends ServerOpts = ServerOpts, SocketServerType extends SocketServer = SocketServer, SocketClientType extends SocketClient = SocketClient> {
@@ -476,7 +480,7 @@ export interface ITCPSocketServerOptions<SocketServerOptions extends ServerOpts 
     listenOptions: Partial<ListenOptions>;
     authenticateOptions: {
         required: boolean;
-        duration?: number;
+        duration?: IDuration;
     };
     extraEvents?: Record<string, (opts: {
         id: string;
@@ -745,7 +749,7 @@ Source: `packages/helpers/src/modules/socket/websocket/common/types/hooks.ts`
 
 *interface*
 
-The options of `WebSocketServerHelper` that do not concern authentication. Timeouts and intervals are milliseconds.
+The options of `WebSocketServerHelper` that do not concern authentication. Timeouts and intervals are `IDuration`.
 
 ```ts
 export interface IWebSocketServerBaseOptions<MetadataType extends Record<string, unknown> = Record<string, unknown>> {
@@ -760,21 +764,21 @@ export interface IWebSocketServerBaseOptions<MetadataType extends Record<string,
     /**
      * Time a client has to authenticate before it is disconnected.
      *
-     * @default 5_000
+     * @default WebSocketDefaults.AUTH_TIMEOUT
      */
-    authTimeout?: number;
+    authTimeout?: IDuration;
     /**
      * Time between heartbeats.
      *
-     * @default 30_000
+     * @default WebSocketDefaults.HEARTBEAT_INTERVAL
      */
-    heartbeatInterval?: number;
+    heartbeatInterval?: IDuration;
     /**
      * Time without a heartbeat before the client is disconnected (3 missed heartbeats at the default interval).
      *
-     * @default 90_000
+     * @default WebSocketDefaults.HEARTBEAT_TIMEOUT
      */
-    heartbeatTimeout?: number;
+    heartbeatTimeout?: IDuration;
     /**
      * Maximum concurrent encryption operations.
      *
@@ -1418,32 +1422,3 @@ export declare class QueueHook {
 ```
 
 Source: `packages/helpers/src/modules/queue/common/hook.ts`
-
-## `QueueStatuses`
-
-*class*
-
-Lifecycle states of a sequential queue; the numeric prefix orders them.
-
-```ts
-export declare class QueueStatuses {
-    static readonly WAITING = "000_WAITING";
-    static readonly PROCESSING = "100_PROCESSING";
-    static readonly LOCKED = "200_LOCKED";
-    static readonly SETTLED = "300_SETTLED";
-}
-```
-
-Source: `packages/helpers/src/modules/queue/internal/sequential/common/types.ts`
-
-## `REDIS_HELPER_BRAND`
-
-*const*
-
-Registry symbol that marks an instance as a Redis helper; `AbstractRedisHelper.isRedisHelper` tests for it.
-
-```ts
-export declare const REDIS_HELPER_BRAND: unique symbol;
-```
-
-Source: `packages/helpers/src/modules/redis/abstract.helper.ts`

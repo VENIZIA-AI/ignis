@@ -1,3 +1,4 @@
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import type { TValueOrPromise } from '#src/common/index';
 import { BaseHelper } from '#src/modules/base';
 import { getError } from '#src/modules/error/index';
@@ -47,10 +48,10 @@ export interface IBullMQOptions<
    */
   numberOfWorker?: number;
   /**
-   * How long a worker holds a job's lock, in milliseconds.
-   * @default BullMQDefaults.LOCK_DURATION_MS
+   * How long a worker holds a job's lock.
+   * @default BullMQDefaults.LOCK_DURATION
    */
-  lockDuration?: number;
+  lockDuration?: IDuration;
 
   /**
    * The prefix of every Redis key of the queue, on the Queue AND the Worker so they cannot disagree. Opt-in: unset is BullMQ's own
@@ -86,7 +87,7 @@ export interface IBullMQOptions<
 
 /**
  * Wraps a BullMQ `Queue` or `Worker` (per `role`) on one Redis connection.
- * Worker concurrency is `numberOfWorker`; `lockDuration` is in milliseconds.
+ * Worker concurrency is `numberOfWorker`; `lockDuration` is an `IDuration`.
  */
 export class BullMQHelper<
   TQueueElement = unknown,
@@ -101,7 +102,8 @@ export class BullMQHelper<
   worker: Worker<TQueueElement, TQueueResult>;
 
   protected numberOfWorker: number;
-  protected lockDuration: number;
+  /** Milliseconds. */
+  private lockDuration: number;
 
   protected queueOptions?: Omit<QueueOptions, 'connection'>;
   protected workerOptions?: Omit<WorkerOptions, 'connection' | 'concurrency' | 'lockDuration'>;
@@ -136,7 +138,6 @@ export class BullMQHelper<
       redisConnection,
       role,
       numberOfWorker = BullMQDefaults.NUMBER_OF_WORKER,
-      lockDuration = BullMQDefaults.LOCK_DURATION_MS,
       prefix,
       metadata,
       queueOptions,
@@ -154,7 +155,10 @@ export class BullMQHelper<
     this.redisConnection = redisConnection;
 
     this.numberOfWorker = numberOfWorker;
-    this.lockDuration = lockDuration;
+    this.lockDuration = DurationMultipliers.requireMilliseconds({
+      duration: options.lockDuration ?? BullMQDefaults.LOCK_DURATION,
+      name: 'lockDuration',
+    });
 
     this.prefix = BullMQHelper.resolvePrefix({
       identifier: this.identifier,

@@ -77,7 +77,7 @@ new ArticleSearchDataSource({
   config: {
     host: AppEnvs.get('APP_ENV_MEILISEARCH_HOST'),
     apiKey: AppEnvs.get('APP_ENV_MEILISEARCH_API_KEY'),
-    taskTimeoutMs: 5 * 60_000,
+    taskTimeout: { value: 5, unit: DurationUnits.MINUTE },
   },
 });
 ```
@@ -95,7 +95,7 @@ await repository.create({ data: article });
 // The document is retrievable here. No sleep, no retry loop.
 ```
 
-The cost is real and worth knowing: each write polls until its task completes. The client SDK's own `waitForTask` defaults to a 5-second timeout, which is far too short for a bulk import. IGNIS never relies on it - configure `taskTimeoutMs` instead. A task that fails raises the standard sanitized dependency error; one that never terminates raises a `core.search_engine.task_timeout`.
+The cost is real and worth knowing: each write polls until its task completes. The client SDK's own `waitForTask` defaults to a 5-second timeout, which is far too short for a bulk import. IGNIS never relies on it - configure `taskTimeout` (a `{ value, unit }` duration, 5 minutes by default; `taskInterval` is the first poll interval, 50 ms by default) instead. A task that fails raises the standard sanitized dependency error; one that never terminates raises a `core.search_engine.task_timeout`.
 
 If you want fire-and-forget writes, reach the raw client:
 

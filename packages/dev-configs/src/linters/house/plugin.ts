@@ -16,11 +16,13 @@ import { NoShadowFrameworkTypeRule } from './no-shadow-framework-type.rule';
 import { NoSilentCatchRule } from './no-silent-catch.rule';
 import { NoTypedRequestJSONRule } from './no-typed-request-json.rule';
 import { NoUnbracedCaseRule } from './no-unbraced-case.rule';
+import { NoUnitSuffixedQuantityRule } from './no-unit-suffixed-quantity.rule';
 import { PreferFrameworkAPIRule } from './prefer-framework-api.rule';
 import { PreferHTTPMethodRule } from './prefer-http-method.rule';
 import { PreferPromiseAllRule } from './prefer-promise-all.rule';
 import { PreferExecutionSleepRule } from './prefer-execution-sleep.rule';
 import { PreferTNullableRule } from './prefer-tnullable.rule';
+import { PreferSharedValueTypesRule } from './prefer-shared-value-types.rule';
 import { RestrictExecutionCallSitesRule } from './restrict-execution-call-sites.rule';
 import { StaticExecutionReasonRule } from './static-execution-reason.rule';
 import { TypedRouteContextRule } from './typed-route-context.rule';
@@ -46,11 +48,13 @@ export const houseEslintPlugin: ESLint.Plugin = {
     'no-silent-catch': NoSilentCatchRule.RULE,
     'no-typed-request-json': NoTypedRequestJSONRule.RULE,
     'no-unbraced-case': NoUnbracedCaseRule.RULE,
+    'no-unit-suffixed-quantity': NoUnitSuffixedQuantityRule.RULE,
     'prefer-framework-api': PreferFrameworkAPIRule.RULE,
     'prefer-http-method': PreferHTTPMethodRule.RULE,
     'prefer-promise-all': PreferPromiseAllRule.RULE,
     'prefer-execution-sleep': PreferExecutionSleepRule.RULE,
     'prefer-tnullable': PreferTNullableRule.RULE,
+    'prefer-shared-value-types': PreferSharedValueTypesRule.RULE,
     'restrict-execution-call-sites': RestrictExecutionCallSitesRule.RULE,
     'static-execution-reason': StaticExecutionReasonRule.RULE,
     'typed-route-context': TypedRouteContextRule.RULE,

@@ -2,7 +2,7 @@ import { inject } from '#src/metadata/index';
 import { AuthenticateBindingKeys, BaseService, ServiceAssertion } from '@venizia/ignis-kernel';
 import type { IServiceAuthOptions } from '@venizia/ignis-kernel';
 import { getError, RequestIdGenerator, type IFetcherHooks } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, HTTP } from '@venizia/ignis-helpers/common';
 import type { CryptoKey, JWK } from 'jose';
 import { readFile } from 'node:fs/promises';
 import { JWKSKeyDrivers, JWKSKeyFormats } from '@venizia/ignis-kernel';
@@ -75,8 +75,10 @@ export class ServiceAssertionSignerService extends BaseService {
 
     const { SignJWT } = await JoseLoader.load();
     const now = Math.floor(Date.now() / 1000);
-    const lifetime =
-      this.options.signLifetimeSeconds ?? ServiceAssertion.DEFAULT_SIGN_LIFETIME_SECONDS;
+    const lifetime = DurationMultipliers.requireSeconds({
+      duration: this.options.signLifetime ?? ServiceAssertion.DEFAULT_SIGN_LIFETIME,
+      name: 'signLifetime',
+    });
 
     const assertion = new SignJWT({ htm: method.toUpperCase(), htu: path })
       .setProtectedHeader({

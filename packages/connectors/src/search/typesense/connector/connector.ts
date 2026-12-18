@@ -11,7 +11,8 @@ import type {
 import { BaseSearchConnector } from '#src/search/core/index';
 import { SearchConnectorInternal } from '#src/search/core/internal/index';
 import type { ISynonym } from '#src/search/core/models/index';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import { getError, ApplicationError, Parser } from '@venizia/ignis-helpers/core';
 import { Client } from 'typesense';
 import {
@@ -48,12 +49,12 @@ import { TypesenseDirtyValues, TypesenseImportActions } from '../common/index.ts
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
 export type { ITypesenseClientLike } from '../common/index.ts';
 
+const DEFAULT_CONNECTION_TIMEOUT: IDuration = { value: 5, unit: DurationUnits.SECOND };
+
 /** Typesense engine connector - built/injected by TypesenseDataSource, which exposes the raw client via getClient(). */
 export class TypesenseConnector extends BaseSearchConnector {
   private readonly client: ITypesenseClientLike;
-  private readonly createClient: (opts: {
-    connectionTimeoutSeconds: number;
-  }) => ITypesenseClientLike;
+  private readonly createClient: (opts: { connectionTimeout: IDuration }) => ITypesenseClientLike;
 
   /** An injected client is not built from `nodes` and `apiKey`, so a client for a call cannot be built from them either. */
   private readonly canBuildCallClient: boolean;
@@ -64,14 +65,19 @@ export class TypesenseConnector extends BaseSearchConnector {
       identifier: opts.identifier ?? opts.name,
     });
 
-    const build = (clientOpts: { connectionTimeoutSeconds: number }) => {
+    const build = (clientOpts: { connectionTimeout: IDuration }) => {
       return new Client({
         apiKey: opts.apiKey,
         // NodeConfiguration.protocol is required upstream though ITypesenseNode.protocol is optional; default 'http', cloud users pass 'https'.
         nodes: opts.nodes.map((node) => {
           return { ...node, protocol: node.protocol ?? 'http' };
         }),
-        connectionTimeoutSeconds: clientOpts.connectionTimeoutSeconds,
+        // typesense-js reads seconds; a fraction is kept, so a sub-second per-call timeout is not rounded away.
+        connectionTimeoutSeconds:
+          DurationMultipliers.requireMilliseconds({
+            duration: clientOpts.connectionTimeout,
+            name: 'TypesenseConnector connectionTimeout',
+          }) / DurationMultipliers.SECOND,
         numRetries: opts.numRetries,
       });
     };
@@ -81,7 +87,10 @@ export class TypesenseConnector extends BaseSearchConnector {
 
     try {
       this.client =
-        opts.client ?? build({ connectionTimeoutSeconds: opts.connectionTimeoutSeconds ?? 5 });
+        opts.client ??
+        build({
+          connectionTimeout: opts.connectionTimeout ?? DEFAULT_CONNECTION_TIMEOUT,
+        });
 
       opts.onInitialized?.({ name: opts.name });
     } catch (error) {
@@ -103,31 +112,36 @@ export class TypesenseConnector extends BaseSearchConnector {
   }
 
   /**
-   * The client one call runs on. Without `timeoutMs` it is the connector's own; with it, a client whose
-   * `connectionTimeoutSeconds` is that many milliseconds, because `typesense-js` has no timeout per call. What it bounds
+   * The client one call runs on. Without `timeout` it is the connector's own; with it, a client whose
+   * `connectionTimeout` is that duration, because `typesense-js` has no timeout per call. What it bounds
    * is the wait for the response (an import answers after the batch is processed) and then the longest silence on the
    * socket, not the whole transfer: a download that keeps arriving never trips it.
    */
   private clientFor(opts: ITypesenseCallOptions & { method: string }): ITypesenseClientLike {
-    const { timeoutMs, method } = opts;
+    const { timeout, method } = opts;
 
-    if (timeoutMs === undefined) {
+    if (timeout === undefined) {
       return this.client;
     }
 
-    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0) {
+    const timeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: timeout,
+      name: `[${method}] timeout`,
+    });
+
+    if (timeoutMs === 0) {
       throw getError({
-        message: `[${method}] Invalid timeoutMs | Expected a positive integer of milliseconds | Got: ${String(timeoutMs)}`,
+        message: `[${method}] Invalid timeout | Expected a positive duration | Got: ${JSON.stringify(timeout)}`,
       });
     }
 
     if (!this.canBuildCallClient) {
       throw getError({
-        message: `[${method}] timeoutMs needs createClient | This connector was given its own client, so it cannot build the client of a call from nodes and apiKey: pass createClient in the connector options`,
+        message: `[${method}] timeout needs createClient | This connector was given its own client, so it cannot build the client of a call from nodes and apiKey: pass createClient in the connector options`,
       });
     }
 
-    return this.createClient({ connectionTimeoutSeconds: timeoutMs / 1000 });
+    return this.createClient({ connectionTimeout: timeout });
   }
 
   protected isNotFoundError(opts: { error: unknown }): boolean {
@@ -799,13 +813,21 @@ export class TypesenseConnector extends BaseSearchConnector {
       (remote === null || typeof remote !== 'object' || Array.isArray(remote))
     ) {
       throw getError({
-        message: `[${method}] Invalid remoteEmbedding | value: ${JSON.stringify(remote)} | it must be an object such as { batchSize, timeoutMs, numTries }`,
+        message: `[${method}] Invalid remoteEmbedding | value: ${JSON.stringify(remote)} | it must be an object such as { batchSize, timeout, numTries }`,
       });
     }
 
+    // The wire name is Typesense's: it reads this one in milliseconds.
+    const remoteTimeoutMs =
+      remote?.timeout === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({
+            duration: remote.timeout,
+            name: `[${method}] remoteEmbedding.timeout`,
+          });
     const numbers: Array<[string, string, number | undefined]> = [
       ['remoteEmbedding.batchSize', 'remote_embedding_batch_size', opts.remoteEmbedding?.batchSize],
-      ['remoteEmbedding.timeoutMs', 'remote_embedding_timeout_ms', opts.remoteEmbedding?.timeoutMs],
+      ['remoteEmbedding.timeout', 'remote_embedding_timeout_ms', remoteTimeoutMs],
       ['remoteEmbedding.numTries', 'remote_embedding_num_tries', opts.remoteEmbedding?.numTries],
     ];
     const flags: Array<[string, string, boolean | undefined]> = [
@@ -1125,7 +1147,7 @@ export class TypesenseConnector extends BaseSearchConnector {
    * as it arrives, where `exportDocuments` builds the whole export as one string (at most 2^31 - 1 characters on Bun, about 2 GiB of ASCII text).
    *
    * ```typescript
-   * for await (const line of connector.streamDocuments({ collection: 'products', timeoutMs: 600_000 })) {
+   * for await (const line of connector.streamDocuments({ collection: 'products', timeout: { value: 10, unit: DurationUnits.MINUTE } })) {
    *   writer.write(`${line}\n`);
    * }
    * ```

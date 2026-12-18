@@ -1,3 +1,4 @@
+import type { IDuration } from '#src/common/constants/duration';
 import type { IDotenvVaultHelperOptions } from '../../dotenv/dotenv.helper.ts';
 import type { IHashiCorpVaultHelperOptions } from '../../hashicorp/hashicorp.helper.ts';
 import type { SecretProviders } from '../constants.ts';
@@ -28,19 +29,21 @@ interface IBaseSecretRegistration {
    */
   renewBeforeRatio?: number;
   /**
-   * TTL (seconds) for the static get/getBundle cache.
+   * TTL for the static get/getBundle cache.
    *
-   * @default 300
+   * @default { value: 5, unit: DurationUnits.MINUTE }
    */
-  cacheTTLSeconds?: number;
-  /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+  cacheTTL?: IDuration;
+  /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+  cacheTTLSeconds?: never;
+  /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
   cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
 type TRegistrationConfig<Options> = Omit<
   Options,
-  'identifier' | 'cacheTTLSeconds' | 'renewBeforeRatio'
+  'identifier' | 'cacheTTL' | 'cacheTTLSeconds' | 'cacheTtlSeconds' | 'renewBeforeRatio'
 >;
 
 /** Registers the process environment as the provider; it takes no `config`. */

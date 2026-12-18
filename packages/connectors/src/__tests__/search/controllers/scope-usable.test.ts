@@ -17,6 +17,7 @@ import { MeilisearchDataSource } from '#src/search/meilisearch/index';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
 import { FakeSearchDataSource } from '../repositories/fake-search-connector.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /** A search controller's `scope` is applied only when it is a usable `where`; any other value refuses the request. */
 @model({ type: 'entity', name: 'scope_usable_documents' })
@@ -68,7 +69,7 @@ const buildMeilisearch = async () => {
   const connector = new MeilisearchConnector({
     name: `scope-usable-meilisearch-${sequence}`,
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client,
   });
   await connector.collection.ensure({

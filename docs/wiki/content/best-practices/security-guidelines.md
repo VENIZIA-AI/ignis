@@ -292,7 +292,7 @@ config: { middlewares: { cors: { enable: true, origin: '*' } } }
 
 **Production (Restrictive):**
 ```typescript
-import { HTTP } from '@venizia/ignis-helpers';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers';
 
 config: {
   middlewares: {
@@ -304,7 +304,7 @@ config: {
       allowHeaders: [HTTP.Headers.CONTENT_TYPE, HTTP.Headers.AUTHORIZATION, 'X-Request-ID'],
       exposeHeaders: ['X-Request-ID'],
       credentials: true,
-      maxAge: 86400, // Cache preflight for 24 hours
+      maxAge: { value: 24, unit: DurationUnits.HOUR }, // Cache preflight for 24 hours
     },
   },
 }

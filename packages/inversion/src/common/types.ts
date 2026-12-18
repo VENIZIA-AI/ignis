@@ -17,7 +17,7 @@ export type TAbstractClass<T> = abstract new (...args: never[]) => T;
 /** A function that returns `T` when called. */
 export type TResolver<T> = (...args: never[]) => T;
 /** A function that returns `T` or a `Promise` of `T`. */
-export type TAsyncResolver<T> = (...args: never[]) => T | Promise<T>;
+export type TAsyncResolver<T> = (...args: never[]) => TValueOrPromise<T>;
 /** A `T` itself, or a function that returns it. */
 export type TValueOrResolver<T> = T | TResolver<T>;
 /** A `T` itself, or a function that returns it or a `Promise` of it. */

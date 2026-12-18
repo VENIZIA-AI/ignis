@@ -7,6 +7,7 @@ import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { FakeMeilisearchClient } from '../../meilisearch/connector/fake-client.ts';
 import { ReadableSearchRepository } from '#src/search/core/repositories/index';
 import { FakeSearchDataSource } from './fake-search-connector.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /**
  * Typesense keeps no null: a field written as null comes back without its key. A field declared
@@ -189,7 +190,7 @@ describe('on Meilisearch a nullable field also reads as null when it was never s
     const connector = new MeilisearchConnector({
       name: 'nullable-meili',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client: new FakeMeilisearchClient(),
     });
     await connector.collection.ensure({

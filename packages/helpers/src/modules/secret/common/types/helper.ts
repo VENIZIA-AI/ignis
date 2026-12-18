@@ -1,3 +1,4 @@
+import type { IDuration } from '#src/common/constants/duration';
 import type { IConfigurable } from '#src/common/types/index';
 import type { ISecretLease, ISecretRotatable, TSecretRotationHandler } from './lease.ts';
 import type { IClock, ITimerAdapter } from './timer.ts';
@@ -35,12 +36,14 @@ export interface ISecretHelperOptions {
   scope: string;
   identifier?: string;
   /**
-   * TTL in seconds of the get/getBundle cache.
+   * TTL of the get/getBundle cache.
    *
-   * @default 300
+   * @default { value: 5, unit: DurationUnits.MINUTE }
    */
-  cacheTTLSeconds?: number;
-  /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+  cacheTTL?: IDuration;
+  /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+  cacheTTLSeconds?: never;
+  /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
   cacheTtlSeconds?: never;
   /**
    * Renew a lease at ttl * ratio; must be within (0, 1].

@@ -1,4 +1,9 @@
 import type { ISearchResult } from '#src/search/core/index';
+import { DurationMultipliers, type IDuration } from '@venizia/ignis-helpers/common';
+
+const toMilliseconds = (duration: IDuration): number => {
+  return DurationMultipliers.requireMilliseconds({ duration, name: 'searchTime' });
+};
 
 /** `--max-per-page`: Typesense refuses a page larger than this, so a bigger caller limit is served as consecutive windows of one multi_search call rather than as several calls. */
 export const MAX_HITS_PER_PAGE = 250;
@@ -70,16 +75,14 @@ export class TypesenseSearchWindow {
 
     // MAX, not sum: this field is read as latency, and the windows travel in ONE round trip. Summing
     // would make a windowed query graph at several times its actual wall-clock.
-    const timings = results
-      .map((result) => {
-        return result.searchTimeMs;
-      })
-      .filter((value): value is number => {
-        return typeof value === 'number';
-      });
+    const timings = results.flatMap((result) => {
+      return result.searchTime ? [result.searchTime] : [];
+    });
 
     if (timings.length > 0) {
-      merged.searchTimeMs = Math.max(...timings);
+      merged.searchTime = timings.reduce((slowest, timing) => {
+        return toMilliseconds(timing) > toMilliseconds(slowest) ? timing : slowest;
+      });
     }
 
     if (first.facetCounts) {

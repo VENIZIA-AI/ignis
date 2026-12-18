@@ -1,5 +1,5 @@
 import type { TContext } from '#src/controllers/common/types/index';
-import type { TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TNullable, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { TTrustedOrigin } from '@venizia/ignis-helpers/core';
 import type { Env } from 'hono';
 import type { JWTPayload } from 'jose';
@@ -27,7 +27,9 @@ export type TServiceCallerEntry =
   | {
       jwksURL: string;
       /** Widens the accepted age for THIS caller only. Falls back to the service-wide setting. */
-      acceptMaxAgeSeconds?: number;
+      acceptMaxAge?: IDuration;
+      /** Renamed `acceptMaxAge`: the old key is refused at compile time only. */
+      acceptMaxAgeSeconds?: never;
     };
 
 /** Service-to-service authentication: an Ed25519 assertion per request, verified against the caller's JWKS. */
@@ -67,23 +69,27 @@ export interface IServiceAuthOptions<E extends Env = Env> {
   /**
    * How long the assertions this service MINTS stay valid. Only meaningful where `keys` is set.
    *
-   * @default 60
+   * @default { value: 60, unit: DurationUnits.SECOND }
    */
-  signLifetimeSeconds?: number;
+  signLifetime?: IDuration;
+  /** Renamed `signLifetime`: the old key is refused at compile time only. */
+  signLifetimeSeconds?: never;
 
   /**
    * The oldest assertion this service ACCEPTS, measured from `iat`.
    *
-   * Deliberately separate from `signLifetimeSeconds`, and deliberately not requestable by the
+   * Deliberately separate from `signLifetime`, and deliberately not requestable by the
    * caller. The caller already controls `exp` - it signs the token - so this is the only bound that
    * survives a compromised caller. A per-caller override belongs in {@link callers}, never in the
    * assertion.
    *
-   * Composes with `clockToleranceSeconds`: the real acceptance window is the sum of the two.
+   * Composes with `clockTolerance`: the real acceptance window is the sum of the two.
    *
-   * @default 60
+   * @default { value: 60, unit: DurationUnits.SECOND }
    */
-  acceptMaxAgeSeconds?: number;
+  acceptMaxAge?: IDuration;
+  /** Renamed `acceptMaxAge`: the old key is refused at compile time only. */
+  acceptMaxAgeSeconds?: never;
 
   /**
    * Clock skew allowance. A SECURITY knob, not an operational one.
@@ -94,16 +100,22 @@ export interface IServiceAuthOptions<E extends Env = Env> {
    * window too. Measured at the defaults: 65s accepted on our clock, 70s of wall-clock life for a
    * capture minted by a caller running the full tolerance fast.
    *
-   * @default 5
+   * @default { value: 5, unit: DurationUnits.SECOND }
    */
-  clockToleranceSeconds?: number;
+  clockTolerance?: IDuration;
+  /** Renamed `clockTolerance`: the old key is refused at compile time only. */
+  clockToleranceSeconds?: never;
 
   jwks?: {
-    /** @default 600_000 */
-    cacheMaxAgeMs?: number;
+    /** @default { value: 10, unit: DurationUnits.MINUTE } */
+    cacheMaxAge?: IDuration;
+    /** Renamed `cacheMaxAge`: the old key is refused at compile time only. */
+    cacheMaxAgeMs?: never;
 
-    /** @default 30_000 */
-    cooldownMs?: number;
+    /** @default { value: 30, unit: DurationUnits.SECOND } */
+    cooldown?: IDuration;
+    /** Renamed `cooldown`: the old key is refused at compile time only. */
+    cooldownMs?: never;
 
     /** Exact origins (`http://identity-service`, `http://10.0.0.5:8080`) that may serve a caller's key set over `http:`. Unset means `https:` or loopback only. */
     trusted?: TTrustedOrigin[];

@@ -1,5 +1,6 @@
 import { Parser } from '#src/modules/parser/index';
 import { HTTP } from '#src/common/index';
+import { DurationMultipliers } from '#src/common/constants/duration';
 import { SizeMultipliers } from '#src/common/constants/size';
 import { type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
@@ -74,8 +75,11 @@ export class WebSocketServerHelper<
 
   private defaultRooms: string[];
   private serverOptions: IBunWebSocketConfig;
+  /** Milliseconds. */
   private authTimeout: number;
+  /** Milliseconds. */
   private heartbeatInterval: number;
+  /** Milliseconds. */
   private heartbeatTimeout: number;
   private heartbeatTimer: ReturnType<typeof setInterval> | null = null;
   private requireEncryption: boolean;
@@ -169,9 +173,18 @@ export class WebSocketServerHelper<
       maxPayloadSize: WebSocketDefaults.MAX_PAYLOAD_SIZE,
       ...opts.serverOptions,
     };
-    this.authTimeout = opts.authTimeout ?? WebSocketDefaults.AUTH_TIMEOUT;
-    this.heartbeatInterval = opts.heartbeatInterval ?? WebSocketDefaults.HEARTBEAT_INTERVAL;
-    this.heartbeatTimeout = opts.heartbeatTimeout ?? WebSocketDefaults.HEARTBEAT_TIMEOUT;
+    this.authTimeout = DurationMultipliers.requireMilliseconds({
+      duration: opts.authTimeout ?? WebSocketDefaults.AUTH_TIMEOUT,
+      name: 'authTimeout',
+    });
+    this.heartbeatInterval = DurationMultipliers.requireMilliseconds({
+      duration: opts.heartbeatInterval ?? WebSocketDefaults.HEARTBEAT_INTERVAL,
+      name: 'heartbeatInterval',
+    });
+    this.heartbeatTimeout = DurationMultipliers.requireMilliseconds({
+      duration: opts.heartbeatTimeout ?? WebSocketDefaults.HEARTBEAT_TIMEOUT,
+      name: 'heartbeatTimeout',
+    });
     this.requireEncryption = opts.requireEncryption ?? false;
 
     this.delivery = new WebSocketDeliveryHelper<MetadataType>({
@@ -502,7 +515,10 @@ export class WebSocketServerHelper<
         size: config.maxPayloadSize ?? WebSocketDefaults.MAX_PAYLOAD_SIZE,
         name: 'serverOptions.maxPayloadSize',
       }),
-      idleTimeout: config.idleTimeout,
+      idleTimeout: DurationMultipliers.requireSeconds({
+        duration: config.idleTimeout ?? WebSocketDefaults.IDLE_TIMEOUT,
+        name: 'serverOptions.idleTimeout',
+      }),
       backpressureLimit: config.backpressureLimit
         ? SizeMultipliers.requireBytes({
             size: config.backpressureLimit,

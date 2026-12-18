@@ -176,7 +176,7 @@ export class FrameworkAPIPatterns {
           "CallExpression[callee.object.name='Promise'][callee.property.name='race']:has(CallExpression[callee.name='setTimeout'])",
       },
       message:
-        "Use `Execution.withTimeout({ call, timeoutMs })`, which clears its timer on every path, not `Promise.race` against a `setTimeout`: `import { Execution } from '@venizia/ignis-helpers/core';`",
+        "Use `Execution.withTimeout({ call, timeout })`, which clears its timer on every path, not `Promise.race` against a `setTimeout`: `import { Execution } from '@venizia/ignis-helpers/core';`",
       dependsOn: '@venizia/ignis',
       owner: '@venizia/ignis-helpers',
     },

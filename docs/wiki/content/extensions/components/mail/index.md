@@ -151,7 +151,7 @@ const executor = this.application.get<IMailQueueExecutor>({
 
 executor.setProcessor(async email => {
   await this.mailService.send({ to: email, subject: 'Verify', html: '...' });
-  return { success: true, message: 'Sent', expiresInMinutes: 10 };
+  return { success: true, message: 'Sent', expiresIn: { value: 10, unit: DurationUnits.MINUTE } };
 });
 
 await executor.enqueueVerificationEmail('user@example.com');
@@ -165,8 +165,8 @@ await executor.enqueueVerificationEmail('user@example.com');
 const data = this.verificationGenerator.generateVerificationData({
   codeLength: 6,
   tokenBytes: 32,
-  codeExpiryMinutes: 10,
-  tokenExpiryHours: 24,
+  codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
+  tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
 });
 ```
 

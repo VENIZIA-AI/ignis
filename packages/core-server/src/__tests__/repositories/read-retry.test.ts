@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { getError } from '@venizia/ignis-helpers/core';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
 
 import type { TCount, TFilter } from '@venizia/ignis-kernel';
@@ -7,7 +8,7 @@ import { ReadableRelationalRepository } from '@venizia/ignis-connectors/relation
 
 const FAST_RETRY_BACKOFF = {
   strategy: RetryBackoffStrategies.FIXED,
-  initialDelayMs: 1,
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
   jitter: RetryJitterModes.NONE,
 } as const;
 
@@ -204,10 +205,10 @@ describe('AbstractRepository read-retry engine', () => {
       options: {
         retry: {
           maxAttempts: 100,
-          maxTotalMs: 60,
+          maxTotal: { value: 60, unit: DurationUnits.MILLISECOND },
           backoff: {
             strategy: RetryBackoffStrategies.FIXED,
-            initialDelayMs: 15,
+            initialDelay: { value: 15, unit: DurationUnits.MILLISECOND },
             jitter: RetryJitterModes.NONE,
           },
         },
@@ -225,7 +226,13 @@ describe('AbstractRepository read-retry engine', () => {
 
     const result = await repository['findUntil']({
       filter: {},
-      options: { retry: { maxAttempts: 5, maxTotalMs: 0, backoff: FAST_RETRY_BACKOFF } },
+      options: {
+        retry: {
+          maxAttempts: 5,
+          maxTotal: { value: 0, unit: DurationUnits.MILLISECOND },
+          backoff: FAST_RETRY_BACKOFF,
+        },
+      },
     });
 
     expect(result).toEqual([]);
@@ -277,7 +284,7 @@ describe('AbstractRepository read-retry engine', () => {
             signal: controller.signal,
             backoff: {
               strategy: RetryBackoffStrategies.FIXED,
-              initialDelayMs: 10,
+              initialDelay: { value: 10, unit: DurationUnits.MILLISECOND },
               jitter: RetryJitterModes.NONE,
             },
           },

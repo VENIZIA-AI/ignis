@@ -52,15 +52,19 @@ export interface IMeilisearchConnectorOptions {
     apiKey?: string;
     /** Ceiling for awaiting a write task. The SDK's own `waitForTask` defaults to 5000 ms, far too short for a bulk import, so this connector never relies on that default.
      *
-     * @default 300_000
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    taskTimeoutMs?: number;
+    taskTimeout?: IDuration;
+    /** Renamed `taskTimeout`: the old key is refused at compile time only. */
+    taskTimeoutMs?: never;
     /**
      * Starting poll interval while awaiting a task; it doubles up to a 1 s ceiling.
      *
-     * @default 50
+     * @default { value: 50, unit: DurationUnits.MILLISECOND }
      */
-    taskIntervalMs?: number;
+    taskInterval?: IDuration;
+    /** Renamed `taskInterval`: the old key is refused at compile time only. */
+    taskIntervalMs?: never;
     scope?: string;
     identifier?: string;
     onInitialized?: (opts: {
@@ -85,8 +89,12 @@ Datasource `config` for Meilisearch; the fields are forwarded to `IMeilisearchCo
 export interface IMeilisearchDataSourceSettings {
     host: string;
     apiKey?: string;
-    taskTimeoutMs?: number;
-    taskIntervalMs?: number;
+    taskTimeout?: IDuration;
+    /** Renamed `taskTimeout`: the old key is refused at compile time only. */
+    taskTimeoutMs?: never;
+    taskInterval?: IDuration;
+    /** Renamed `taskInterval`: the old key is refused at compile time only. */
+    taskIntervalMs?: never;
 }
 ```
 

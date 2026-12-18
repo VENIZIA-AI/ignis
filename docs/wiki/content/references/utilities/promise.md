@@ -97,7 +97,7 @@ A script or a test with no application calls `ExecutionRunner.install()` first. 
 | Method | What it does |
 |--------|--------------|
 | `Execution.sleep` | Resolves after `ms` milliseconds |
-| `Execution.withTimeout` | Runs `call` and rejects with a `504` error when `timeoutMs` passes first; the call keeps running |
+| `Execution.withTimeout` | Runs `call` and rejects with a `504` error when `timeout` passes first; the call keeps running |
 | `Execution.withLimit` | Runs `tasks` with at most `limit` running concurrently |
 | `Execution.fireAndForget` | Fire-and-forget: routes a rejection to the logger |
 | `Parser.toError` | Normalizes a `catch`-block value into an `Error` |
@@ -110,7 +110,7 @@ Execution.sleep({ ms }: { ms: number }): Promise<void>;
 
 Execution.withTimeout<T>(opts: {
   call: () => TValueOrPromise<T>;
-  timeoutMs: number;
+  timeout: IDuration; // a positive duration of at most 2_147_483_647 ms
   message?: string;
 }): Promise<T>;
 

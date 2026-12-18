@@ -63,8 +63,8 @@ Bind a partial options object to `SERVER_OPTIONS` before registering the compone
 this.bind({ key: WebSocketBindingKeys.SERVER_OPTIONS }).toValue({
   path: '/realtime',
   defaultRooms: ['general', 'announcements'],
-  heartbeatInterval: 20_000,
-  heartbeatTimeout: 60_000,
+  heartbeatInterval: { value: 20, unit: DurationUnits.SECOND },
+  heartbeatTimeout: { value: 60, unit: DurationUnits.SECOND },
 });
 ```
 

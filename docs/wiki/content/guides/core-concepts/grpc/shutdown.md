@@ -14,15 +14,15 @@ application.installShutdownSignals();
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `server.shutdownTimeout` | `15_000` ms | time requests on the application port get to finish: REST, streams, Connect and gRPC-Web, WebSockets |
-| `native.shutdownTimeout` | `10_000` ms | time RPCs on the native gRPC port get to finish |
-| `installShutdownSignals` `timeoutMs` | see below (`26_000`) | after it, the process exits with code 1 |
+| `server.shutdownTimeout` | `{ value: 15, unit: DurationUnits.SECOND }` | time requests on the application port get to finish: REST, streams, Connect and gRPC-Web, WebSockets |
+| `native.shutdownTimeout` | `{ value: 10, unit: DurationUnits.SECOND }` | time RPCs on the native gRPC port get to finish |
+| `installShutdownSignals` `timeout` | see below (26 seconds) | after it, the process exits with code 1 |
 
 Set `server.shutdownTimeout` so that the forced exit comes before the grace period of your deployment ends:
 
 ```typescript
 // configs of the application: a request may take 60 s to finish; give the deployment more than 71 s
-server: { shutdownTimeout: 60_000 },
+server: { shutdownTimeout: { value: 60, unit: DurationUnits.SECOND } },
 ```
 
 ## Shutdown of the native gRPC port
@@ -84,7 +84,7 @@ In the stream handler, answer `unavailable` when your service closes, so clients
 throw new ConnectError('The server is shutting down', Code.Unavailable);
 ```
 
-Left unset, the signal `timeoutMs` is the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, plus 1 s, plus `dataSourceCloseTimeoutMs` (10 s by default): 26 s unless you set them. It counts the close of one datasource and none of your own post-stop hooks: set `timeoutMs` higher when those need more. The default is read when the signal arrives, so you may install before the application has booted; a `timeoutMs` that is not above the cut is warned about then.
+Left unset, the signal `timeout` is the longer of `server.shutdownTimeout` and `native.shutdownTimeout`, plus 1 s, plus `dataSourceCloseTimeout` (10 s by default): 26 s unless you set them. It counts the close of one datasource and none of your own post-stop hooks: set `timeout` higher when those need more. The default is read when the signal arrives, so you may install before the application has booted; a `timeout` that is not above the cut is warned about then.
 
 Give the container [a grace period](/guides/core-concepts/application/#the-grace-period-of-a-container) longer than the forced exit.
 

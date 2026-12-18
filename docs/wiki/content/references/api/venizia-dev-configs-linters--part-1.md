@@ -59,6 +59,7 @@ export declare class AstNodeTypes {
     static readonly RETURN_STATEMENT = "ReturnStatement";
     static readonly CATCH_CLAUSE = "CatchClause";
     static readonly SWITCH_CASE = "SwitchCase";
+    static readonly ARRAY_TYPE = "TSArrayType";
     static readonly BLOCK_STATEMENT = "BlockStatement";
     static readonly ARRAY_EXPRESSION = "ArrayExpression";
     static readonly AS_EXPRESSION = "TSAsExpression";
@@ -72,6 +73,7 @@ export declare class AstNodeTypes {
     static readonly EXPORT_DEFAULT_DECLARATION = "ExportDefaultDeclaration";
     static readonly EXPORT_SPECIFIER = "ExportSpecifier";
     static readonly EXPRESSION_STATEMENT = "ExpressionStatement";
+    static readonly FUNCTION_TYPE = "TSFunctionType";
     static readonly IDENTIFIER = "Identifier";
     static readonly INTERFACE_HERITAGE = "TSInterfaceHeritage";
     static readonly JSX_ATTRIBUTE = "JSXAttribute";
@@ -86,11 +88,13 @@ export declare class AstNodeTypes {
     static readonly METHOD_DEFINITION = "MethodDefinition";
     static readonly NON_NULL_EXPRESSION = "TSNonNullExpression";
     static readonly NULL_KEYWORD = "TSNullKeyword";
+    static readonly NUMBER_KEYWORD = "TSNumberKeyword";
     static readonly OBJECT_EXPRESSION = "ObjectExpression";
     static readonly PRIVATE_IDENTIFIER = "PrivateIdentifier";
     static readonly PROGRAM = "Program";
     static readonly PROPERTY = "Property";
     static readonly PROPERTY_DEFINITION = "PropertyDefinition";
+    static readonly PROPERTY_SIGNATURE = "TSPropertySignature";
     static readonly SATISFIES_EXPRESSION = "TSSatisfiesExpression";
     static readonly SEQUENCE_EXPRESSION = "SequenceExpression";
     static readonly SPREAD_ELEMENT = "SpreadElement";
@@ -955,6 +959,31 @@ export declare class NoUnbracedCaseRule {
 ```
 
 Source: `packages/dev-configs/src/linters/house/no-unbraced-case.rule.ts`
+
+## `NoUnitSuffixedQuantityRule`
+
+*class*
+
+`@venizia/no-unit-suffixed-quantity` (V-C09-005). A duration or a size in an exported option or public member is
+`{ value, unit }` (`IDuration`, `ISize`) and its name has no unit: `timeout`, not `timeoutMs`, and not a bare number
+named `timeout` either. It reports a `number` (or `number[]`) property of an exported interface, type alias or class
+(a `protected` one too) whose name ends in `Ms`, `Seconds`, `Minutes`, `Hours`, `Days`, `Bytes` and the like, or is a
+time word (`timeout`, `delay`, `interval`, `ttl`, `maxAge`, `expiresIn`, `duration`...). Not reported: a `private` member, a
+declaration that is not exported, a type inside a function body, and a name that is a point in time or a count (the
+default `allowed` pattern: `offset*`, `atEpoch*`, `expireAt`, `*EpochSec`, `tokenBytes`). `allowed` replaces that pattern.
+
+```ts
+export declare class NoUnitSuffixedQuantityRule {
+    static readonly NAME = "@venizia/no-unit-suffixed-quantity";
+    static readonly RULE: Rule.RuleModule;
+    static build(opts?: {
+        severity?: TRuleSeverity;
+        allowed?: string;
+    }): Linter.RuleEntry;
+}
+```
+
+Source: `packages/dev-configs/src/linters/house/no-unit-suffixed-quantity.rule.ts`
 
 ## `paddingConfigs`
 

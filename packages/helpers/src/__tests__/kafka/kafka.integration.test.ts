@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 /** LIVE Kafka integration tests, gated on APP_ENV_KAFKA_BROKERS (+ SASL vars) so they auto-skip when unconfigured; a per-test timeout makes a hung path fail loudly instead of stalling the runner. */
 
 import {
@@ -315,8 +316,8 @@ const makeConsumer = (
     identifier: `it-consumer-${topicSeq}`,
     groupId: `ignis-it-grp-${RUN}-${topicSeq}`,
     deserializers: { key: stringDeserializer, value: stringDeserializer },
-    sessionTimeout: 10_000,
-    heartbeatInterval: 3_000,
+    sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+    heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
     onMessage,
     ...extra,
   });
@@ -489,8 +490,8 @@ describe('KafkaConsumerHelper (live)', () => {
         identifier: 'it-commit-1',
         groupId,
         deserializers: { key: stringDeserializer, value: stringDeserializer },
-        sessionTimeout: 10_000,
-        heartbeatInterval: 3_000,
+        sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+        heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
         autocommit: false,
         onMessage: async ({ message }) => {
           await message.commit();
@@ -516,8 +517,8 @@ describe('KafkaConsumerHelper (live)', () => {
         identifier: 'it-commit-2',
         groupId,
         deserializers: { key: stringDeserializer, value: stringDeserializer },
-        sessionTimeout: 10_000,
-        heartbeatInterval: 3_000,
+        sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+        heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
         autocommit: false,
         onMessage: async () => {
           didRedeliver = true;
@@ -610,7 +611,10 @@ describe('KafkaConsumerHelper (live)', () => {
           'start',
         );
         expect(() => {
-          return consumer.startLagMonitoring({ topics: [topic], interval: 2_000 });
+          return consumer.startLagMonitoring({
+            topics: [topic],
+            interval: { value: 2, unit: DurationUnits.SECOND },
+          });
         }).not.toThrow();
         expect(() => {
           return consumer.startLagMonitoring({ topics: [topic] });
@@ -642,8 +646,8 @@ describe('KafkaConsumerHelper (live)', () => {
         identifier: 'it-leak',
         groupId: `ignis-it-leak-${RUN}`,
         deserializers: { key: stringDeserializer, value: stringDeserializer },
-        sessionTimeout: 10_000,
-        heartbeatInterval: 3_000,
+        sessionTimeout: { value: 10, unit: DurationUnits.SECOND },
+        heartbeatInterval: { value: 3, unit: DurationUnits.SECOND },
         onStreamError: () => {
           /* absorb */
         },

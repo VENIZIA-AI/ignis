@@ -1,6 +1,6 @@
 import { HTTPReadShapes, type THTTPReadShape } from './common/constants.ts';
 import { DataSourceRoot } from '@venizia/ignis-kernel/repository';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import { DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import {
   getError,
   HTTPHeader,
@@ -242,7 +242,10 @@ export class HTTPDataSource extends DataSourceRoot<IHTTPDataSourceSettings> {
         retry: onUnauthorized
           ? {
               maxAttempts: 2,
-              backoff: { initialDelayMs: 0, maxDelayMs: 0 },
+              backoff: {
+                initialDelay: { value: 0, unit: DurationUnits.MILLISECOND },
+                maxDelay: { value: 0, unit: DurationUnits.MILLISECOND },
+              },
               shouldRetry: async ({ error, attempt }) => {
                 if (
                   !URLFetchError.is(error) ||

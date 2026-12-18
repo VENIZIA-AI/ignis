@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 /** Kafka Helpers Test Suite */
 
 import { SizeUnits } from '#src/common/constants/size';
@@ -75,7 +76,7 @@ describe('KafkaAcks', () => {
 describe('KafkaDefaults', () => {
   test('TC-006: should expose shared defaults', () => {
     expect(KafkaDefaults.RETRIES).toBe(3);
-    expect(KafkaDefaults.RETRY_DELAY).toBe(1_000);
+    expect(KafkaDefaults.RETRY_DELAY).toEqual({ value: 1, unit: DurationUnits.SECOND });
   });
 
   test('TC-007: should expose producer defaults', () => {
@@ -85,11 +86,11 @@ describe('KafkaDefaults', () => {
 
   test('TC-008: should expose consumer defaults', () => {
     expect(KafkaDefaults.AUTOCOMMIT).toBe(false);
-    expect(KafkaDefaults.SESSION_TIMEOUT).toBe(60_000);
-    expect(KafkaDefaults.HEARTBEAT_INTERVAL).toBe(10_000);
+    expect(KafkaDefaults.SESSION_TIMEOUT).toEqual({ value: 60, unit: DurationUnits.SECOND });
+    expect(KafkaDefaults.HEARTBEAT_INTERVAL).toEqual({ value: 10, unit: DurationUnits.SECOND });
     expect(KafkaDefaults.HIGH_WATER_MARK).toBe(1024);
     expect(KafkaDefaults.MIN_SIZE).toEqual({ value: 1, unit: SizeUnits.BYTE });
-    expect(KafkaDefaults.METADATA_MAX_AGE).toBe(300_000);
+    expect(KafkaDefaults.METADATA_MAX_AGE).toEqual({ value: 5, unit: DurationUnits.MINUTE });
     expect(KafkaDefaults.GROUP_PROTOCOL).toBe('classic');
   });
 });
@@ -156,7 +157,7 @@ describe('KafkaProducerHelper', () => {
         autocreateTopics: true,
         transactionalId: 'tx-1',
         retries: 5,
-        retryDelay: 2_000,
+        retryDelay: { value: 2, unit: DurationUnits.SECOND },
         identifier: 'custom',
       });
 
@@ -274,30 +275,30 @@ describe('KafkaConsumerHelper', () => {
         clientId: CLIENT_ID,
         groupId: 'test-group',
         autocommit: false,
-        sessionTimeout: 15_000,
-        heartbeatInterval: 5_000,
-        rebalanceTimeout: 20_000,
+        sessionTimeout: { value: 15, unit: DurationUnits.SECOND },
+        heartbeatInterval: { value: 5, unit: DurationUnits.SECOND },
+        rebalanceTimeout: { value: 20, unit: DurationUnits.SECOND },
         highWaterMark: 512,
         minSize: { value: 1, unit: SizeUnits.BYTE },
         maxSize: { value: 1_048_576, unit: SizeUnits.BYTE },
-        maxWaitTime: 5_000,
-        metadataMaxAge: 60_000,
+        maxWaitTime: { value: 5, unit: DurationUnits.SECOND },
+        metadataMaxAge: { value: 1, unit: DurationUnits.MINUTE },
         groupProtocol: 'classic',
         groupInstanceId: 'instance-1',
         retries: 5,
-        retryDelay: 2_000,
+        retryDelay: { value: 2, unit: DurationUnits.SECOND },
         identifier: 'custom',
       });
 
       expect(helper).toBeInstanceOf(KafkaConsumerHelper);
     });
 
-    test('TC-047: should accept autocommit as number (interval ms)', () => {
+    test('TC-047: should accept autocommit as a duration (the commit interval)', () => {
       const helper = KafkaConsumerHelper.newInstance({
         bootstrapBrokers: BROKERS,
         clientId: CLIENT_ID,
         groupId: 'test-group',
-        autocommit: 5_000,
+        autocommit: { value: 5, unit: DurationUnits.SECOND },
       });
 
       expect(helper).toBeInstanceOf(KafkaConsumerHelper);
@@ -463,7 +464,7 @@ describe('KafkaAdminHelper', () => {
         bootstrapBrokers: BROKERS,
         clientId: CLIENT_ID,
         retries: 10,
-        retryDelay: 500,
+        retryDelay: { value: 500, unit: DurationUnits.MILLISECOND },
       });
 
       expect(helper).toBeInstanceOf(KafkaAdminHelper);

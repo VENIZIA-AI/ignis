@@ -8,7 +8,7 @@ import {
   type TRedisClient,
   WebSocketServerHelper,
 } from '@venizia/ignis-helpers';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { SocketIOServerHelper } from '@venizia/ignis-helpers/socket-io';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
@@ -97,7 +97,9 @@ class SocketApplication extends BaseApplication {
         host: '127.0.0.1',
         port: 0,
         path: { base: '/', isStrict: true },
-        server: { shutdownTimeout: SHUTDOWN_TIMEOUT_MS },
+        server: {
+          shutdownTimeout: { value: SHUTDOWN_TIMEOUT_MS, unit: DurationUnits.MILLISECOND },
+        },
       },
     });
   }

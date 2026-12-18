@@ -12,7 +12,7 @@ generated:
 
 ## dev-configs
 
-### `@venizia/dev-configs` (78)
+### `@venizia/dev-configs` (80)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -59,6 +59,7 @@ generated:
 - `NoSilentCatchRule` class
 - `NoTypedRequestJSONRule` class
 - `NoUnbracedCaseRule` class
+- `NoUnitSuffixedQuantityRule` class
 - `NoUnusedVarsRule` class
 - `oxlintConfigs` const
 - `paddingConfigs` const
@@ -68,6 +69,7 @@ generated:
 - `PreferHTTPMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
+- `PreferSharedValueTypesRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const
@@ -97,7 +99,7 @@ generated:
 
 - `BunCompiler` class
 
-### `@venizia/dev-configs/linters` (77)
+### `@venizia/dev-configs/linters` (79)
 
 - `AstNode` class
 - `AstNodeTypes` class
@@ -143,6 +145,7 @@ generated:
 - `NoSilentCatchRule` class
 - `NoTypedRequestJSONRule` class
 - `NoUnbracedCaseRule` class
+- `NoUnitSuffixedQuantityRule` class
 - `NoUnusedVarsRule` class
 - `oxlintConfigs` const
 - `paddingConfigs` const
@@ -152,6 +155,7 @@ generated:
 - `PreferHTTPMethodRule` class
 - `PreferNullishCoalescingRule` class
 - `PreferPromiseAllRule` class
+- `PreferSharedValueTypesRule` class
 - `PreferTNullableRule` class
 - `PromiseChainSupport` class
 - `reactHouseConfigs` const
@@ -385,7 +389,7 @@ generated:
 
 ## helpers
 
-### `@venizia/ignis-helpers` (495)
+### `@venizia/ignis-helpers` (497)
 
 - `AbstractCryptoAlgorithm` class
 - `AbstractLogger` class
@@ -621,6 +625,7 @@ generated:
 - `ITokenUIDOptions` interface
 - `ITreeNode` interface
 - `IUIDSegment` interface
+- `IUnit` interface
 - `IUploadFile` interface
 - `IUploadOptions` interface
 - `IUploadResult` interface
@@ -698,6 +703,7 @@ generated:
 - `Resolver` class
 - `Retry` class
 - `RetryBackoffStrategies` class
+- `RetryDefaults` class
 - `RetryJitterModes` class
 - `RSA` class
 - `RSAAlgorithmType` type
@@ -883,7 +889,7 @@ generated:
 - `WebSocketServerHelper` class
 - `WorkerPoolHelper` class
 
-### `@venizia/ignis-helpers/common` (66)
+### `@venizia/ignis-helpers/common` (67)
 
 - `ClassResolver` class
 - `ConstClass` class
@@ -904,6 +910,7 @@ generated:
 - `IDuration` interface
 - `IFieldMapping` interface
 - `ISize` interface
+- `IUnit` interface
 - `MIMETypes` class
 - `Redact` class
 - `REDACTED` const
@@ -2741,7 +2748,7 @@ generated:
 
 ## core-server
 
-### `@venizia/ignis` (1169)
+### `@venizia/ignis` (1171)
 
 - `AbstractApplication` class
 - `AbstractAuthRegistry` class
@@ -3301,6 +3308,7 @@ generated:
 - `IUIConfig` interface
 - `IUIDSegment` interface
 - `IUIProvider` interface
+- `IUnit` interface
 - `IUpdatableRepository` interface
 - `IUploadFile` interface
 - `IUploadOptions` interface
@@ -3471,6 +3479,7 @@ generated:
 - `RESTPaths` class
 - `Retry` class
 - `RetryBackoffStrategies` class
+- `RetryDefaults` class
 - `RetryJitterModes` class
 - `RoleStatuses` class
 - `RouteConfigResolver` class

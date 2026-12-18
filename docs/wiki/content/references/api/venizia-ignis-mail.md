@@ -261,7 +261,7 @@ The declarations are on 2 pages; each export below links to its own.
 
 ## `TemplateEngineService`
 
-*class* - [Declaration](/references/api/venizia-ignis-mail--part-1#templateengineservice)
+*class* - [Declaration](/references/api/venizia-ignis-mail--part-2#templateengineservice)
 
 ## `TGetMailQueueExecutorFn`
 

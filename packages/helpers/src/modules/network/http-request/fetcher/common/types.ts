@@ -1,4 +1,5 @@
 import type { TValueOrPromise } from '#src/common/index';
+import type { IDuration } from '#src/common/constants/duration';
 import type { ISize } from '#src/common/constants/size';
 import type { IRetryBackoffOptions, IRetryContext } from '#src/modules/retry/common/types';
 import type { IURLSafetyPolicy } from '#src/modules/network/url/safety/common/types';
@@ -34,18 +35,20 @@ export interface IFetchParsed<D, RS> {
 export interface IHTTPRetryOptions {
   /** @default 3 */
   maxAttempts?: number;
-  /** The budget across every attempt and wait, in milliseconds; a `Retry-After` that does not fit ends the retries. */
-  maxTotalMs?: number;
+  /** The budget across every attempt and wait; a `Retry-After` that does not fit ends the retries. */
+  maxTotal?: IDuration;
+  /** Renamed `maxTotal`: the old key is refused at compile time only. */
+  maxTotalMs?: never;
   backoff?: IRetryBackoffOptions;
   /** Replaces the default decision (network error, timeout, 5xx and 429 retry; any other 4xx, a 3xx, a guard refusal, a schema mismatch and a caller abort do not). */
   shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
-  onRetry?: (context: IRetryContext & { nextDelayMs: number }) => TValueOrPromise<void>;
+  onRetry?: (context: IRetryContext & { nextDelay: IDuration }) => TValueOrPromise<void>;
 }
 
 /** What a fetcher applies to every call unless the call says otherwise. */
 export interface IFetcherDefaults {
-  /** Per attempt, in milliseconds. */
-  timeout?: number;
+  /** Per attempt. */
+  timeout?: IDuration;
   headers?: THTTPHeaders;
   retry?: IHTTPRetryOptions;
   maxSize?: ISize;
@@ -74,7 +77,7 @@ export interface IFetcherHooks {
     request: IFetchRequestContext;
     status: number;
     headers: Headers;
-    durationMs: number;
+    duration: IDuration;
   }) => TValueOrPromise<void>;
   /** The call failed (a timeout, the network, a refused status, a schema mismatch, a guard refusal); once, with the final error, which is then rethrown. */
   onError?: (context: {

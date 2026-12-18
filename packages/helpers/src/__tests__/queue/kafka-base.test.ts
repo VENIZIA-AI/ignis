@@ -1,3 +1,4 @@
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { getError, ApplicationError } from '#src/modules/error/index';
 import { QueueHook } from '#src/modules/queue/common/index';
 import { KafkaClientEvents, KafkaHealthStatuses } from '#src/modules/queue/kafka/common/constants';
@@ -50,7 +51,7 @@ const toBaseClient = (client: FakeKafkaClient): Base<BaseOptions> => {
 class TestKafkaHelper extends BaseKafkaHelper<Base<BaseOptions>> {
   constructor(opts: {
     client: FakeKafkaClient;
-    shutdownTimeout?: number;
+    shutdownTimeout?: IDuration;
     onBrokerConnect?: TKafkaBrokerEventCallback;
     onBrokerDisconnect?: TKafkaBrokerEventCallback;
   }) {
@@ -208,18 +209,18 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
   });
 
   /** What an untyped caller, such as a value read from the environment, can pass; typed `any` by `Reflect.get`. */
-  const untyped = (value: unknown): number => {
+  const untyped = (value: unknown): IDuration => {
     const holder: object = { value };
 
     return Reflect.get(holder, 'value');
   };
 
-  const invalidTimeouts = [
-    0,
-    -1,
-    Number.NaN,
-    Number.POSITIVE_INFINITY,
-    2_147_483_648,
+  const invalidTimeouts: IDuration[] = [
+    { value: 0, unit: DurationUnits.MILLISECOND },
+    { value: -1, unit: DurationUnits.MILLISECOND },
+    { value: Number.NaN, unit: DurationUnits.MILLISECOND },
+    { value: Number.POSITIVE_INFINITY, unit: DurationUnits.MILLISECOND },
+    { value: 2_147_483_648, unit: DurationUnits.MILLISECOND },
     untyped('50'),
     untyped(true),
   ];
@@ -235,7 +236,10 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
   test('BUG: gracefulCloseClient() must clear its timeout when close() wins the race', async () => {
     const shutdownTimeout = 987_654; // unique delay so only THIS helper timer is tracked
     const client = new FakeKafkaClient();
-    const helper = new TestKafkaHelper({ client, shutdownTimeout });
+    const helper = new TestKafkaHelper({
+      client,
+      shutdownTimeout: { value: shutdownTimeout, unit: DurationUnits.MILLISECOND },
+    });
 
     const originalSetTimeout = globalThis.setTimeout;
     const originalClearTimeout = globalThis.clearTimeout;
@@ -271,7 +275,10 @@ describe('BaseKafkaHelper — broker events, health tracking, close paths', () =
   test('gracefulCloseClient() rejects with an ApplicationError when the client close hangs', async () => {
     const client = new FakeKafkaClient();
     client.isCloseHanging = true;
-    const helper = new TestKafkaHelper({ client, shutdownTimeout: 20 });
+    const helper = new TestKafkaHelper({
+      client,
+      shutdownTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
+    });
 
     const error = await captureRejection({ promise: helper.closeGracefully() });
 

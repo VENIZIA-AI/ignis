@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { NativeFetchNetworkRequest } from '#src/modules/network/index';
 
 /** The ARDOR path end to end against a real server: no `fetch` stub, so what is asserted is what a server receives. */
@@ -77,9 +78,10 @@ describe('NativeFetchNetworkRequest against a local server', () => {
     let outcome = 'answered';
 
     try {
-      await request
-        .getNetworkService()
-        .get({ url: request.getRequestURL({ paths: ['slow'] }), timeout: 30 });
+      await request.getNetworkService().get({
+        url: request.getRequestURL({ paths: ['slow'] }),
+        timeout: { value: 30, unit: DurationUnits.MILLISECOND },
+      });
     } catch (error) {
       expect(error).toBeDefined();
       outcome = 'aborted';
@@ -93,7 +95,7 @@ describe('NativeFetchNetworkRequest against a local server', () => {
     const controller = new AbortController();
     const pending = request.getNetworkService().get({
       url: request.getRequestURL({ paths: ['slow'] }),
-      timeout: 5_000,
+      timeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
       signal: controller.signal,
     });
 

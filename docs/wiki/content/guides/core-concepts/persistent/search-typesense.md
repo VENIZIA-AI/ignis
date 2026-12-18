@@ -370,7 +370,7 @@ await repository.search({
 
 All non-`raw` modes accept the same optional camelCase tuning fields, mapped to Typesense's snake_case at the dialect boundary. That covers faceting (`facetBy`, `facetQuery`, `maxFacetValues`), highlighting (`highlightFields`, `highlightFullFields`, `highlightStartTag`/`highlightEndTag`, `snippetThreshold`), grouping (`groupBy`, `groupLimit`, `groupMissingValues`), and `queryByWeights`. These are the ENGINE-NEUTRAL fields - every search engine supports them.
 
-Typesense-specific tuning goes through `engineParams`, because the neutral input schema carries no knob that only one engine understands. Thirteen of those knobs have a camelCase name, typed by `ITypesenseTuning`: `numTypos`, `dropTokensThreshold`, `typoTokensThreshold`, `infix`, `prioritizeExactMatch`, `prioritizeTokenPosition`, `prioritizeNumMatchingFields`, `textMatchType`, `rerankHybridMatches`, `useCache`, `cacheTTL`, `maxCandidates` and `sortBy` (see [Sorts `filter.order` cannot name](#sorts-filter-order-cannot-name)). A list sets `numTypos` or `infix` per `queryBy` field. The numeric ones must be non-negative integers (`maxCandidates` a positive one), under either spelling; anything else throws before a request, and so does giving one param twice (`numTypos` and `num_typos`). `useCache` and `cacheTTL` are sent as multi-search query parameters, where Typesense reads them. Every other knob (`prefix`, `exhaustive_search`, `pinned_hits`, `hidden_hits`, `preset`, ...) keeps its wire name, and wire names are passed verbatim:
+Typesense-specific tuning goes through `engineParams`, because the neutral input schema carries no knob that only one engine understands. Thirteen of those knobs have a camelCase name, typed by `ITypesenseTuning`: `numTypos`, `dropTokensThreshold`, `typoTokensThreshold`, `infix`, `prioritizeExactMatch`, `prioritizeTokenPosition`, `prioritizeNumMatchingFields`, `textMatchType`, `rerankHybridMatches`, `useCache`, `cacheTTL`, `maxCandidates` and `sortBy` (see [Sorts `filter.order` cannot name](#sorts-filter-order-cannot-name)). A list sets `numTypos` or `infix` per `queryBy` field. The numeric ones (`cacheTTL` aside) must be non-negative integers (`maxCandidates` a positive one), under either spelling; anything else throws before a request, and so does giving one param twice (`numTypos` and `num_typos`). `cacheTTL` is a `{ value, unit }` duration (sent as whole seconds; the wire name `cache_ttl` stays Typesense's own seconds). `useCache` and `cacheTTL` are sent as multi-search query parameters, where Typesense reads them. Every other knob (`prefix`, `exhaustive_search`, `pinned_hits`, `hidden_hits`, `preset`, ...) keeps its wire name, and wire names are passed verbatim:
 
 ```typescript
 import type { ITypesenseTuning } from '@venizia/ignis-connectors/typesense';
@@ -527,7 +527,7 @@ interface ISearchResult<TDocument extends object = object> {
   found: number;
   isFoundExact: boolean;
   outOf?: number;
-  searchTimeMs?: number;
+  searchTime?: IDuration; // { value, unit: 'ms' }, how long the engine took
   hits?: Array<{
     document: TDocument;
     highlight?: unknown;
@@ -908,7 +908,7 @@ const file = Bun.file('products.ndjson').writer();
 for await (const line of connector.streamDocuments({
   collection: 'products',
   excludeFields: ['embedding'],
-  timeoutMs: 30 * 60 * 1000,
+  timeout: { value: 30, unit: DurationUnits.MINUTE },
 })) {
   file.write(`${line}\n`);
 }
@@ -920,9 +920,9 @@ A failure before the first line throws as `exportDocuments` does; one in the mid
 
 **`excludeFields` next to `includeFields`.** Both `exportDocuments` and `streamDocuments` take `filterBy`, `includeFields` and `excludeFields`. A copy job drops its vector fields with `excludeFields: ['embedding']`. `search()` already takes `excludeFields` (and the model's `properties.hidden` are added to it).
 
-**A timeout for one call.** The client has one timeout (`connectionTimeoutSeconds`, 5 s by default). `timeoutMs` (a positive integer of milliseconds) overrides it for one call of `exportDocuments`, `streamDocuments`, `importDocuments`, `getCollection`, `createCollection` and `patchCollectionSchema`. It is how long to wait for the engine's answer (an import answers once the batch is processed; a schema change once it is applied) and then the longest silence on the connection: it is not a deadline for the whole transfer, so a download that keeps arriving never trips it. `typesense-js` has no timeout per call, so the connector runs that call on a second client with the timeout set; when you give the connector your own `client`, also pass `createClient` in its options, or a call with `timeoutMs` is refused. A client you wrote yourself also needs `documents().exportStream`.
+**A timeout for one call.** The client has one timeout (`connectionTimeout`, a `{ value, unit }` duration, 5 seconds by default). `timeout` (a positive duration) overrides it for one call of `exportDocuments`, `streamDocuments`, `importDocuments`, `getCollection`, `createCollection` and `patchCollectionSchema`. It is how long to wait for the engine's answer (an import answers once the batch is processed; a schema change once it is applied) and then the longest silence on the connection: it is not a deadline for the whole transfer, so a download that keeps arriving never trips it. `typesense-js` has no timeout per call, so the connector runs that call on a second client with the timeout set; when you give the connector your own `client`, also pass `createClient` in its options, or a call with `timeout` is refused. A client you wrote yourself also needs `documents().exportStream`.
 
-**A stream whose reader pauses.** A stream you stop reading is a connection that falls silent, and the engine's socket is closed after `timeoutMs` of it. If you import each batch while you read, the import must finish within the stream's `timeoutMs`; otherwise spool the stream to a file first and import from the file. A copy of a collection is `getCollection`, `createCollection`, `streamDocuments` to a file, then `importDocuments` from it.
+**A stream whose reader pauses.** A stream you stop reading is a connection that falls silent, and the engine's socket is closed after `timeout` of it. If you import each batch while you read, the import must finish within the stream's `timeout`; otherwise spool the stream to a file first and import from the file. A copy of a collection is `getCollection`, `createCollection`, `streamDocuments` to a file, then `importDocuments` from it.
 
 **Fail on a partial import.** `importDocuments` returns rejected rows in `count.fail` and `responses` and does not throw. Pass `throwOnFail: true` to get a `422` after the last batch instead, with the counts in `extra.details` and every per-row response on the error's `responses` (they hold the rejected documents, so they are not in `extra`, which goes on the wire).
 
@@ -932,13 +932,13 @@ A failure before the first line throws as `exportDocuments` does; one in the mid
 await connector.importDocuments({
   collection: 'articles',
   documents,
-  remoteEmbedding: { batchSize: 20, timeoutMs: 60_000, numTries: 3 }, // remote_embedding_batch_size, _timeout_ms, _num_tries
+  remoteEmbedding: { batchSize: 20, timeout: { value: 1, unit: DurationUnits.MINUTE }, numTries: 3 }, // remote_embedding_batch_size, _timeout_ms, _num_tries
   returnId: true, // each row of `responses` carries the document `id`
 });
 ```
 
-- Each number must be a positive integer; a field you leave out is the engine's own default, and a bad one is a `400` before anything is sent.
-- `remoteEmbedding.timeoutMs` is how long Typesense waits for the provider. It is not this client's request timeout (`timeoutMs` of the call).
+- Each number must be a positive integer, and `timeout` a positive duration (sent to Typesense in milliseconds); a field you leave out is the engine's own default, and a bad one is a `400` before anything is sent.
+- `remoteEmbedding.timeout` is how long Typesense waits for the provider. It is not this client's request timeout (`timeout` of the call).
 - `returnId` and `returnDoc` add the `id` and the stored `document` to each row of `responses`. `returnDoc` keeps every imported document in memory until the import ends: use it for a small import.
 - `action`, `batchSize`, `dirtyValues` and `throwOnFail` stay the connector's own options: they are the same for every batch and cannot be passed twice.
 - These options are Typesense's: `importDocuments` is the Typesense connector's method. Meilisearch has no equivalent, and the neutral `documents.import` takes `batchSize` only.

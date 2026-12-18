@@ -70,7 +70,7 @@ Source: `packages/helpers/src/modules/network/http-request/fetcher/axios-fetcher
 
 *class*
 
-`BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 60000 ms `timeout`; a status outside 2xx throws a `URLFetchError`.
+`BaseNetworkRequest` over an `AxiosFetcher`. Defaults: JSON content type and a 1 minute `timeout`; a status outside 2xx throws a `URLFetchError`.
 
 ```ts
 export declare class AxiosNetworkRequest extends BaseNetworkRequest<'axios'> {
@@ -93,8 +93,8 @@ export interface IAxiosNetworkRequestOptions {
         /** Renamed to `baseURL` in 0.5.1. */
         baseUrl?: never;
         headers?: Record<string, string>;
-        /** Per attempt, in milliseconds. @default 60000 */
-        timeout?: number;
+        /** Per attempt. @default { value: 1, unit: DurationUnits.MINUTE } */
+        timeout?: IDuration;
     };
     defaults?: IFetcherDefaults;
     hooks?: IFetcherHooks;

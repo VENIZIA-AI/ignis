@@ -3,6 +3,7 @@ import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { describe, expect, spyOn, test } from 'bun:test';
 import { FakeMeilisearchClient } from './fake-client.ts';
 import { captureRejection } from './test-helpers.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 describe('MeilisearchConnector.deleteByFilter - a finished task with no count', () => {
   test('says what is missing, though the polled task carries no taskUid', async () => {
@@ -10,7 +11,7 @@ describe('MeilisearchConnector.deleteByFilter - a finished task with no count', 
     const connector = new MeilisearchConnector({
       name: 'task-id',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client,
     });
     await connector.collection.ensure({ schema: { uid: 'docs', primaryKey: 'id', settings: {} } });

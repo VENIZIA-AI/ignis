@@ -18,7 +18,8 @@ import {
   CoreErrorCodes,
   Execution,
 } from '@venizia/ignis-helpers/core';
-import { HTTP } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits, HTTP } from '@venizia/ignis-helpers/common';
 import { Meilisearch } from 'meilisearch';
 import type { IMeilisearchIndexPlan } from '../compiler/index.ts';
 import { MeilisearchInternal } from '../internal/index.ts';
@@ -36,8 +37,8 @@ import {
 // Re-exported for back-compat: callers and test fakes historically imported the client-shape type from this module rather than from `./common`, its new home.
 export type { IMeilisearchClientLike } from '../common/index.ts';
 
-const DEFAULT_TASK_TIMEOUT_MS = 5 * 60_000;
-const DEFAULT_TASK_INTERVAL_MS = 50;
+const DEFAULT_TASK_TIMEOUT: IDuration = { value: 5, unit: DurationUnits.MINUTE };
+const DEFAULT_TASK_INTERVAL: IDuration = { value: 50, unit: DurationUnits.MILLISECOND };
 /** Ceiling for the exponential poll backoff - one poll per second once a task runs long. */
 const MAX_TASK_INTERVAL_MS = 1000;
 
@@ -55,8 +56,14 @@ export class MeilisearchConnector extends BaseSearchConnector {
       identifier: opts.identifier ?? opts.name,
     });
 
-    this.taskTimeoutMs = opts.taskTimeoutMs ?? DEFAULT_TASK_TIMEOUT_MS;
-    this.taskIntervalMs = opts.taskIntervalMs ?? DEFAULT_TASK_INTERVAL_MS;
+    this.taskTimeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: opts.taskTimeout ?? DEFAULT_TASK_TIMEOUT,
+      name: 'MeilisearchConnector taskTimeout',
+    });
+    this.taskIntervalMs = DurationMultipliers.requireMilliseconds({
+      duration: opts.taskInterval ?? DEFAULT_TASK_INTERVAL,
+      name: 'MeilisearchConnector taskInterval',
+    });
 
     try {
       if (opts.client) {

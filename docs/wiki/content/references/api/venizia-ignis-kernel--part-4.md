@@ -287,7 +287,7 @@ that takes larger bodies puts `BodyLimits.route({ maxSize })` in its `middleware
 ```ts
 export interface IBodyLimitOptions extends IBaseMiddlewareOptions {
     maxSize: ISize;
-    onError?: (c: Context) => Response | Promise<Response>;
+    onError?: (c: Context) => TValueOrPromise<Response>;
 }
 ```
 
@@ -319,7 +319,7 @@ export interface ICasbinEnforcerCachedRedis {
     driver: typeof CasbinEnforcerCachedDrivers.REDIS;
     options: {
         connection: IRedisHelper;
-        expiresIn: number;
+        expiresIn: IDuration;
         keyFn: (opts: {
             user: IAuthorizationUser;
         }) => TValueOrPromise<string>;
@@ -378,11 +378,13 @@ export interface ICasbinEnforcerOptions<E extends Env = Env, TAction = string, T
      */
     poolSize?: number;
     /**
-     * Max ms to wait for a free pooled enforcer before failing closed.
+     * Max wait for a free pooled enforcer before failing closed.
      *
-     * @default 5000
+     * @default { value: 5, unit: DurationUnits.SECOND }
      */
-    poolAcquireTimeoutMs?: number;
+    poolAcquireTimeout?: IDuration;
+    /** Renamed `poolAcquireTimeout`: the old key is refused at compile time only. */
+    poolAcquireTimeoutMs?: never;
 }
 ```
 
@@ -548,9 +550,10 @@ Options of the CORS middleware the framework installs first. `origin` is require
 ```ts
 export interface ICORSOptions extends IBaseMiddlewareOptions {
     origin: TOrigin;
-    allowMethods?: string[] | ((origin: string, c: Context) => Promise<string[]> | string[]);
+    allowMethods?: string[] | ((origin: string, c: Context) => TValueOrPromise<string[]>);
     allowHeaders?: string[];
-    maxAge?: number;
+    /** How long a browser may cache the preflight answer (sent as whole seconds). */
+    maxAge?: IDuration;
     credentials?: boolean;
     exposeHeaders?: string[];
 }
@@ -702,13 +705,15 @@ export interface IDataSourceOpenOptions {
      */
     on?: TDataSourceOpenMode;
     /**
-     * `first-use` only: how long the open may take (ms) before every waiting call is rejected with a named error and the
+     * `first-use` only: how long the open may take before every waiting call is rejected with a named error and the
      * attempt is abandoned. An abandoned `configure()` that finishes later is closed and never published, and the next call
-     * waits until it has settled before trying again. `0` waits for ever.
+     * waits until it has settled before trying again. A `value` of `0` waits for ever.
      *
-     * @default 60000
+     * @default { value: 60, unit: DurationUnits.SECOND }
      */
-    timeoutMs?: number;
+    timeout?: IDuration;
+    /** Renamed `timeout`: the old key is refused at compile time only. */
+    timeoutMs?: never;
 }
 ```
 
@@ -871,11 +876,13 @@ export interface IEventHandlerRetryOptions {
      */
     maxAttempts?: number;
     /**
-     * First backoff delay in ms; exponential growth is computed from it.
+     * First backoff delay; exponential growth is computed from it.
      *
-     * @default 100
+     * @default { value: 100, unit: DurationUnits.MILLISECOND }
      */
-    baseDelayMs?: number;
+    baseDelay?: IDuration;
+    /** Renamed `baseDelay`: the old key is refused at compile time only. */
+    baseDelayMs?: never;
 }
 ```
 
@@ -981,19 +988,22 @@ export interface IJWKSVerifierOptions {
         trusted?: TTrustedOrigin[];
     };
     /**
-     * How long the fetched key set stays cached, in ms (12 hours).
+     * How long the fetched key set stays cached.
      *
-     * @default 43_200_000
+     * @default { value: 12, unit: DurationUnits.HOUR }
      */
-    cacheTTLMs?: number;
-    /** Renamed to `cacheTTLMs` in 0.5.1. */
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old keys are refused at compile time only. */
+    cacheTTLMs?: never;
     cacheTtlMs?: never;
     /**
-     * Minimum wait between refetches of the key set, in ms (30 seconds).
+     * Minimum wait between refetches of the key set.
      *
-     * @default 30_000
+     * @default { value: 30, unit: DurationUnits.SECOND }
      */
-    cooldownMs?: number;
+    cooldown?: IDuration;
+    /** Renamed `cooldown`: the old key is refused at compile time only. */
+    cooldownMs?: never;
     /**
      * The AES algorithm of payload encryption, used when `applicationSecret` is set.
      *

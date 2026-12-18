@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { TypedContext } from '@venizia/ignis-kernel';
 import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
 import { CASBIN_RBAC_DOMAIN_SCOPED_MODEL } from '#src/components/auth/authorize/enforcers/models/rbac-domain.model';
@@ -139,7 +140,10 @@ function poolEnforcer(adapter: FilteredAdapter, poolSize: number, poolAcquireTim
     adapter,
     isScoped: true,
     poolSize,
-    poolAcquireTimeoutMs,
+    poolAcquireTimeout:
+      poolAcquireTimeoutMs === undefined
+        ? undefined
+        : { value: poolAcquireTimeoutMs, unit: DurationUnits.MILLISECOND },
   });
 }
 
@@ -166,7 +170,7 @@ function redisCached(opts: {
         },
         // This fixture only exercises get/set/del out of IRedisHelper's dozens of methods.
       } as any,
-      expiresIn: 60_000,
+      expiresIn: { value: 60_000, unit: DurationUnits.MILLISECOND },
       keyFn:
         opts.keyFn ??
         (({ user }) => {
@@ -376,7 +380,7 @@ describe('enforcer-pool-stress — pool exhaustion', () => {
     e.destroy();
   });
 
-  test('tiny poolAcquireTimeoutMs under contention → acquire rejects (fail-closed, never allow)', async () => {
+  test('tiny poolAcquireTimeout under contention → acquire rejects (fail-closed, never allow)', async () => {
     // With the single slot held busy by a long-running evaluate, queued acquisitions must time out and REJECT - never hang, never resolve to allow.
     const e = poolEnforcer(new CountingPerUserAdapter(0), 1, 20);
     await e.configure();

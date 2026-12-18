@@ -207,7 +207,7 @@ A transaction that never commits holds the one slot forever. Without a bound, ev
 
 | Option | Type | Default | Meaning |
 | :--- | :--- | :--- | :--- |
-| `acquireTimeoutMs` | `number` | `LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT_MS` (30000) | Max ms to wait for the connection before rejecting |
+| `acquireTimeout` | `IDuration` | `LibSQLDriver.DEFAULT_ACQUIRE_TIMEOUT` (`{ value: 30, unit: DurationUnits.SECOND }`) | Max time to wait for the connection before rejecting |
 | `maxWaitingClients` | `number` | unlimited | Max queued waiters; over the limit, `acquire()` rejects immediately |
 | `scope` | `string` | `'LibSQLDriver'` | Logger scope |
 | `client` | `Client` | required | The libsql client the driver borrows |
@@ -217,7 +217,7 @@ The timeout bounds the **wait for the connection**, never the transaction itself
 ```
 [LibSQLDriver][acquire] Could not borrow the single libsql connection
 | [acquire] Acquire timed out after 30000ms.
-| An unreleased transaction still holds it - commit/rollback it, or raise `acquireTimeoutMs`
+| An unreleased transaction still holds it - commit/rollback it, or raise `acquireTimeout`
 ```
 
 To change any of these, construct the driver yourself with `useDriver()`. That assigns the driver and builds the connector in one step, and bypasses `@datasource({ driver })`:
@@ -227,7 +227,7 @@ override configure(): void {
   const client = createClient(this.settings);
 
   this.useDriver({
-    driver: new LibSQLDriver({ client, acquireTimeoutMs: 120_000 }),
+    driver: new LibSQLDriver({ client, acquireTimeout: { value: 2, unit: DurationUnits.MINUTE } }),
     schema: this.getSchema(),
   });
 }

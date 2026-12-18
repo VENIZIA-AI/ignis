@@ -2,7 +2,12 @@ import type { TValueOrPromise } from '#src/common/index';
 import { getError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { Execution } from '#src/modules/execution/index';
-import { RetryBackoffStrategies, RetryJitterModes } from '#src/modules/retry/common/constants';
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
+import {
+  RetryBackoffStrategies,
+  RetryDefaults,
+  RetryJitterModes,
+} from '#src/modules/retry/common/constants';
 import type { IRetryBackoffOptions, IRetryContext } from '#src/modules/retry/common/types';
 
 type TRetryAttemptOutcome<T> =
@@ -101,12 +106,21 @@ const delayOf = (opts: { attempt: number; backoff?: IRetryBackoffOptions }): num
   const { attempt } = opts;
   const {
     strategy = RetryBackoffStrategies.EXPONENTIAL,
-    initialDelayMs = 250,
+    initialDelay = RetryDefaults.INITIAL_DELAY,
     multiplier = 2,
-    maxDelayMs = 30_000,
-    scheduleMs,
+    maxDelay = RetryDefaults.MAX_DELAY,
+    schedule,
     jitter = RetryJitterModes.FULL,
   } = opts.backoff ?? {};
+
+  const initialDelayMs = DurationMultipliers.requireMilliseconds({
+    duration: initialDelay,
+    name: 'backoff.initialDelay',
+  });
+  const maxDelayMs = DurationMultipliers.requireMilliseconds({
+    duration: maxDelay,
+    name: 'backoff.maxDelay',
+  });
 
   let delayMs: number;
 
@@ -124,13 +138,18 @@ const delayOf = (opts: { attempt: number; backoff?: IRetryBackoffOptions }): num
       break;
     }
     case RetryBackoffStrategies.SCHEDULE: {
-      if (!scheduleMs?.length) {
+      if (!schedule?.length) {
         throw getError({
-          message: '[Retry.delayOf] strategy SCHEDULE requires a non-empty backoff.scheduleMs',
+          message: '[Retry.delayOf] strategy SCHEDULE requires a non-empty backoff.schedule',
         });
       }
 
-      delayMs = scheduleMs[Math.min(attempt - 1, scheduleMs.length - 1)];
+      const index = Math.min(attempt - 1, schedule.length - 1);
+
+      delayMs = DurationMultipliers.requireMilliseconds({
+        duration: schedule[index],
+        name: `backoff.schedule[${index}]`,
+      });
       break;
     }
     default: {
@@ -142,7 +161,7 @@ const delayOf = (opts: { attempt: number; backoff?: IRetryBackoffOptions }): num
 
   delayMs = Math.min(delayMs, maxDelayMs);
 
-  // `NaN` (a delay that is not a number, or 0 times a power past the number range) is no delay.
+  // `NaN` (0 times a power past the number range) is no delay.
   if (Number.isNaN(delayMs) || delayMs <= 0) {
     return 0;
   }
@@ -180,8 +199,8 @@ const runAttempt = async <T>(opts: {
   backoff?: IRetryBackoffOptions;
   execution: (context: { attempt: number; signal?: AbortSignal }) => TValueOrPromise<T>;
   shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
-  getDelayMs?: (context: IRetryContext) => number | undefined;
-  onRetry?: (context: IRetryContext & { nextDelayMs: number }) => TValueOrPromise<void>;
+  getDelay?: (context: IRetryContext) => IDuration | undefined;
+  onRetry?: (context: IRetryContext & { nextDelay: IDuration }) => TValueOrPromise<void>;
 }): Promise<TRetryAttemptOutcome<T>> => {
   const {
     attempt,
@@ -195,7 +214,7 @@ const runAttempt = async <T>(opts: {
     backoff,
     execution,
     shouldRetry,
-    getDelayMs,
+    getDelay,
     onRetry,
   } = opts;
 
@@ -210,9 +229,12 @@ const runAttempt = async <T>(opts: {
 
     return { isResolved: true, value };
   } catch (error) {
-    const elapsedMs = Date.now() - startedAt;
+    const elapsed: IDuration = {
+      value: Date.now() - startedAt,
+      unit: DurationUnits.MILLISECOND,
+    };
 
-    const verdict = shouldRetry ? shouldRetry({ attempt, error, elapsedMs }) : true;
+    const verdict = shouldRetry ? shouldRetry({ attempt, error, elapsed }) : true;
     const isRetryAllowed = await verdict;
 
     if (!isRetryAllowed) {
@@ -223,10 +245,13 @@ const runAttempt = async <T>(opts: {
       return { isResolved: false, error, isRetryAllowed: false };
     }
 
-    // `getDelayMs` is a FLOOR (a server's Retry-After): the backoff never shortens it, and the deadline check below sees the longer wait.
+    // `getDelay` is a FLOOR (a server's Retry-After): the backoff never shortens it, and the deadline check below sees the longer wait.
+    const asked = getDelay?.({ attempt, error, elapsed });
     const nextDelayMs = Math.max(
       delayOf({ attempt, backoff }),
-      getDelayMs?.({ attempt, error, elapsedMs }) ?? 0,
+      asked === undefined
+        ? 0
+        : DurationMultipliers.requireMilliseconds({ duration: asked, name: 'getDelay()' }),
     );
 
     if (deadline && Date.now() + nextDelayMs >= deadline) {
@@ -244,7 +269,12 @@ const runAttempt = async <T>(opts: {
         error,
       );
 
-    await onRetry?.({ attempt, error, elapsedMs, nextDelayMs });
+    await onRetry?.({
+      attempt,
+      error,
+      elapsed,
+      nextDelay: { value: nextDelayMs, unit: DurationUnits.MILLISECOND },
+    });
 
     if (nextDelayMs > 0) {
       await sleepWithSignal({ ms: nextDelayMs, operation, signal });
@@ -269,7 +299,7 @@ export class Retry {
     return typeof error === 'object' && error !== null && TIMEOUT_MARKER in error;
   }
 
-  /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotalMs`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
+  /** Retries `execution` with backoff, bounded by `maxAttempts`/`maxTotal`. JS cannot cancel a running promise - `signal` only stops between attempts/sleeps, so a timed-out execution keeps running unless it honors the signal itself. */
   static async run<T>(opts: {
     signal?: AbortSignal;
     logger?: ILogger;
@@ -279,10 +309,16 @@ export class Retry {
     maxAttempts?: number;
 
     /** Total budget across attempts AND sleeps. Unlimited when omitted. */
-    maxTotalMs?: number;
+    maxTotal?: IDuration;
+
+    /** Renamed `maxTotal`: the old key is refused at compile time only. */
+    maxTotalMs?: never;
 
     /** Per-attempt race. No per-attempt timeout when omitted. */
-    perAttemptTimeoutMs?: number;
+    perAttemptTimeout?: IDuration;
+
+    /** Renamed `perAttemptTimeout`: the old key is refused at compile time only. */
+    perAttemptTimeoutMs?: never;
 
     backoff?: IRetryBackoffOptions;
 
@@ -291,21 +327,24 @@ export class Retry {
     /** Return `false` to stop retrying and rethrow `context.error` immediately. */
     shouldRetry?: (context: IRetryContext) => TValueOrPromise<boolean>;
 
-    /** The least wait before the next attempt, in milliseconds (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
-    getDelayMs?: (context: IRetryContext) => number | undefined;
+    /** The least wait before the next attempt (a server's `Retry-After`); the backoff delay applies when it is longer. `undefined` leaves the backoff alone. */
+    getDelay?: (context: IRetryContext) => IDuration | undefined;
+
+    /** Renamed `getDelay`: the old key is refused at compile time only. */
+    getDelayMs?: never;
 
     /** Observability hook, awaited before the backoff sleep. */
-    onRetry?: (context: IRetryContext & { nextDelayMs: number }) => TValueOrPromise<void>;
+    onRetry?: (context: IRetryContext & { nextDelay: IDuration }) => TValueOrPromise<void>;
   }): Promise<T> {
     const {
       operation,
       execution,
       maxAttempts = 3,
-      maxTotalMs,
-      perAttemptTimeoutMs,
+      maxTotal,
+      perAttemptTimeout,
       backoff,
       shouldRetry,
-      getDelayMs,
+      getDelay,
       onRetry,
       signal,
       logger,
@@ -316,6 +355,18 @@ export class Retry {
         message: `[Retry.run][${operation}] maxAttempts must be >= 1 | Got: ${maxAttempts}`,
       });
     }
+
+    const maxTotalMs =
+      maxTotal === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({ duration: maxTotal, name: 'maxTotal' });
+    const perAttemptTimeoutMs =
+      perAttemptTimeout === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({
+            duration: perAttemptTimeout,
+            name: 'perAttemptTimeout',
+          });
 
     const startedAt = Date.now();
     // `!== undefined`, never truthiness: a budget of 0 - or a negative one, which is what `deadline - Date.now()` yields under load - means NO time left, not unlimited time.
@@ -349,7 +400,7 @@ export class Retry {
         backoff,
         execution,
         shouldRetry,
-        getDelayMs,
+        getDelay,
         onRetry,
       });
 
@@ -366,10 +417,10 @@ export class Retry {
 
     const elapsedMs = Date.now() - startedAt;
 
-    // The budget can run out BEFORE the first attempt (an expired `maxTotalMs`), leaving no error to rethrow; `throw undefined` would detonate inside the caller's own handler on `error.message`.
+    // The budget can run out BEFORE the first attempt (an expired `maxTotal`), leaving no error to rethrow; `throw undefined` would detonate inside the caller's own handler on `error.message`.
     if (lastError === undefined) {
       throw getError({
-        message: `[Retry.run][${operation}] Time budget exhausted before any attempt ran | maxTotalMs: ${maxTotalMs}`,
+        message: `[Retry.run][${operation}] Time budget exhausted before any attempt ran | maxTotal: ${JSON.stringify(maxTotal)}`,
       });
     }
 
@@ -390,7 +441,10 @@ export class Retry {
     maxAttempts?: number;
 
     /** Bounds when a NEW attempt may start; it never interrupts an attempt already in flight, so the first execution always runs to completion - a budget of 0 just means "no retries". */
-    maxTotalMs?: number;
+    maxTotal?: IDuration;
+
+    /** Renamed `maxTotal`: the old key is refused at compile time only. */
+    maxTotalMs?: never;
 
     backoff?: IRetryBackoffOptions;
 
@@ -404,11 +458,16 @@ export class Retry {
       logger,
       operation,
       maxAttempts = 3,
-      maxTotalMs,
+      maxTotal,
       backoff,
       execution,
       until,
     } = opts;
+
+    const maxTotalMs =
+      maxTotal === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({ duration: maxTotal, name: 'maxTotal' });
 
     // Not `< 1`: that lets `NaN` through, and the loop below ends on the attempt count.
     if (!(maxAttempts >= 1)) {

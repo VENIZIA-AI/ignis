@@ -111,7 +111,7 @@ Typesense and Meilisearch connectors add no repository classes - they contribute
 ## Opt-in read retry (read-after-write)
 
 A read right after a write can hit a lagging replica. `find`/`findOne`/`findById` accept an opt-in
-`retry: IReadRetryOptions<TResult>` (`maxAttempts?`, `maxTotalMs?`, `signal?`, `backoff?`,
+`retry: IReadRetryOptions<TResult>` (`maxAttempts?`, `maxTotal?` (an `IDuration`), `signal?`, `backoff?`,
 `until?`) that re-reads until the predicate passes.
 
 Type design (`packages/kernel/src/repositories/common/types/`):
@@ -130,7 +130,7 @@ Runtime (`AbstractRepository.executeReadWithRetry`, the shared orchestration poi
 - Otherwise -> helpers' `Retry.until` (see [helpers](/packages/helpers.md)) with a
   read-tuned default backoff (EXPONENTIAL, 50ms initial, 500ms cap, EQUAL jitter) and a per-verb
   default `until`: `findOne`/`findById` retry while `null`/`undefined`, `find` while empty.
-- `maxTotalMs` only gates NEW attempts - an in-flight read is never interrupted; non-positive means
+- `maxTotal` only gates NEW attempts - an in-flight read is never interrupted; non-positive means
   "no retries", one read still runs. An aborted `signal` REJECTS the call. `maxAttempts` below `1`
   throws before any read.
 

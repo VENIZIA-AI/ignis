@@ -1,4 +1,4 @@
-import { Value } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits, Value } from '@venizia/ignis-helpers/common';
 import type { Container } from '#src/helpers/inversion/container';
 import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
 import {
@@ -60,7 +60,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
         attempt,
         backoff: {
           strategy: RetryBackoffStrategies.EXPONENTIAL,
-          initialDelayMs: baseDelayMs,
+          initialDelay: { value: baseDelayMs, unit: DurationUnits.MILLISECOND },
           jitter: RetryJitterModes.NONE,
         },
       });
@@ -86,7 +86,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
 
     if (!Number.isInteger(baseDelayMs) || baseDelayMs < 1) {
       throw getError({
-        message: `[EventBus][register] retry.baseDelayMs must be a positive integer | name: ${name} | Got: ${baseDelayMs}`,
+        message: `[EventBus][register] retry.baseDelay must be a positive whole number of milliseconds | name: ${name} | Got: ${baseDelayMs}ms`,
       });
     }
 
@@ -100,7 +100,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
 
     if (totalWindowMs > EventDispatchRetry.MAX_TOTAL_WINDOW_MS) {
       throw getError({
-        message: `[EventBus][register] retry window exceeds the ceiling | name: ${name} | Got: ${totalWindowMs}ms | Ceiling: ${EventDispatchRetry.MAX_TOTAL_WINDOW_MS}ms | Lower retry.maxAttempts or retry.baseDelayMs`,
+        message: `[EventBus][register] retry window exceeds the ceiling | name: ${name} | Got: ${totalWindowMs}ms | Ceiling: ${EventDispatchRetry.MAX_TOTAL_WINDOW_MS}ms | Lower retry.maxAttempts or retry.baseDelay`,
       });
     }
   }
@@ -199,7 +199,10 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
     }
 
     const maxAttempts = retry?.maxAttempts ?? EventDispatchRetry.MAX_ATTEMPTS;
-    const baseDelayMs = retry?.baseDelayMs ?? EventDispatchRetry.BASE_DELAY_MS;
+    const baseDelayMs = DurationMultipliers.requireMilliseconds({
+      duration: retry?.baseDelay ?? EventDispatchRetry.BASE_DELAY,
+      name: 'retry.baseDelay',
+    });
     EventBus.assertValidRetry({ name, maxAttempts, baseDelayMs });
 
     const { invokeHandler, description } = EventBus.buildHandlerInvoker({
@@ -305,7 +308,7 @@ export class EventBus<TPayloadMap extends object> extends BaseHelper {
         maxAttempts,
         backoff: {
           strategy: RetryBackoffStrategies.EXPONENTIAL,
-          initialDelayMs: baseDelayMs,
+          initialDelay: { value: baseDelayMs, unit: DurationUnits.MILLISECOND },
           jitter: RetryJitterModes.FULL,
         },
         execution: async ({ attempt }) => {

@@ -1,3 +1,4 @@
+import { DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { SASLMechanisms } from '@platformatic/kafka';
 import { describe, expect, test } from 'bun:test';
 import { BaseKafkaHelper } from '#src/modules/queue/kafka/base';
@@ -10,11 +11,12 @@ describe('BaseKafkaHelper.buildConnectionOptions', () => {
     expect(BaseKafkaHelper['buildConnectionOptions'](required)).toMatchObject({
       ...required,
       retries: KafkaDefaults.RETRIES,
-      retryDelay: KafkaDefaults.RETRY_DELAY,
+      retryDelay: 1_000,
     });
   });
 
   test('keeps the connection options given, and no other key', () => {
+    const retryDelay: IDuration = { value: 0, unit: DurationUnits.MILLISECOND };
     const connection = {
       ...required,
       sasl: { mechanism: SASLMechanisms.PLAIN, username: 'user', password: 'password' },
@@ -23,11 +25,11 @@ describe('BaseKafkaHelper.buildConnectionOptions', () => {
       connectTimeout: 1,
       requestTimeout: 2,
       retries: 0,
-      retryDelay: 0,
+      retryDelay,
     };
 
     expect(
       BaseKafkaHelper['buildConnectionOptions'](Object.assign({ identifier: 'x' }, connection)),
-    ).toStrictEqual(connection);
+    ).toStrictEqual({ ...connection, retryDelay: 0 });
   });
 });

@@ -1,16 +1,16 @@
 import type { TMailBackoffType } from '../constants.ts';
-import type { TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TConstValue, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { IRedisHelper } from '@venizia/ignis-helpers';
 import type { BullMQExecutorModes, MailQueueExecutorTypes } from '../constants.ts';
 
-/** Per-job options for a queued verification mail. `delay` and `backoff.delay` are milliseconds; `attempts` is the total number of tries, first included. */
+/** Per-job options for a queued verification mail. `attempts` is the total number of tries, first included. */
 export interface IMailQueueOptions {
   priority?: number;
-  delay?: number;
+  delay?: IDuration;
   attempts?: number;
   backoff?: {
     type: TMailBackoffType;
-    delay: number;
+    delay: IDuration;
   };
 }
 
@@ -18,7 +18,9 @@ export interface IMailQueueOptions {
 export interface IMailProcessorResult {
   success: boolean;
   message: string;
-  expiresInMinutes: number;
+  expiresIn: IDuration;
+  /** Renamed `expiresIn`: the old key is refused at compile time only. */
+  expiresInMinutes?: never;
   nextResendAt?: string;
 }
 

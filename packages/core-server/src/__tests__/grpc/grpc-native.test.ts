@@ -6,7 +6,13 @@ import { Code, ConnectError, createClient } from '@connectrpc/connect';
 import type { HandlerContext } from '@connectrpc/connect';
 import { createConnectTransport, createGrpcTransport } from '@connectrpc/connect-node';
 import { fileDesc, serviceDesc } from '@bufbuild/protobuf/codegenv2';
-import { HTTP, type TClass, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  DurationUnits,
+  HTTP,
+  type IDuration,
+  type TClass,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { getError, Execution, ExecutionModes } from '@venizia/ignis-helpers/core';
 import {
   AuthenticationStrategyRegistry,
@@ -291,7 +297,7 @@ class NativeApplication extends BaseApplication {
     private native: IGRPCNativeOptions | undefined,
     private greeter: TClass<BaseGRPCController> = GreeterController,
     idleTimeout = IDLE_SECONDS,
-    shutdownTimeout?: number,
+    shutdownTimeout?: IDuration,
   ) {
     super({
       scope: 'NativeApplication',
@@ -301,7 +307,7 @@ class NativeApplication extends BaseApplication {
         path: { base: '/api', isStrict: false },
         transports: [ControllerTransports.REST, ControllerTransports.GRPC],
         server: {
-          idleTimeout,
+          idleTimeout: { value: idleTimeout, unit: DurationUnits.SECOND },
           ...(shutdownTimeout === undefined ? {} : { shutdownTimeout }),
         },
         error: { rootKey: 'error' },
@@ -365,7 +371,7 @@ const start = async (
   native: IGRPCNativeOptions | undefined,
   greeter?: TClass<BaseGRPCController>,
   idleTimeout?: number,
-  serverTimeout = native?.shutdownTimeout,
+  serverTimeout: IDuration | undefined = native?.shutdownTimeout,
 ) => {
   const application = new NativeApplication(native, greeter, idleTimeout, serverTimeout);
   application.init();
@@ -948,7 +954,11 @@ describe('native gRPC port - lifecycle', () => {
 
   test('stop() does not wait for a TCP connection that never finished the TLS handshake', async () => {
     const folder = mkdtempSync(path.join(tmpdir(), 'ignis-grpc-handshake-'));
-    const secure = await start({ port: 0, tls: certificate(folder), shutdownTimeout: 5_000 });
+    const secure = await start({
+      port: 0,
+      tls: certificate(folder),
+      shutdownTimeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
     const [host, port] = addressOf(secure).split(':');
     const socket = connectTCP({ host, port: Number(port) });
     const closed = new Promise<boolean>((resolve) => {
@@ -979,7 +989,10 @@ describe('native gRPC port - lifecycle', () => {
   });
 
   test('a second stop() waits for the same shutdown', async () => {
-    const twice = await start({ port: 0, shutdownTimeout: 400 });
+    const twice = await start({
+      port: 0,
+      shutdownTimeout: { value: 400, unit: DurationUnits.MILLISECOND },
+    });
     const method: unknown = Reflect.get(client({ url: `http://${addressOf(twice)}` }), 'sayHello');
 
     if (typeof method !== 'function') {
@@ -1011,7 +1024,10 @@ describe('native gRPC port - lifecycle', () => {
   });
 
   test('stop() aborts a call still running after shutdownTimeout', async () => {
-    const short = await start({ port: 0, shutdownTimeout: 300 });
+    const short = await start({
+      port: 0,
+      shutdownTimeout: { value: 300, unit: DurationUnits.MILLISECOND },
+    });
     const method: unknown = Reflect.get(client({ url: `http://${addressOf(short)}` }), 'sayHello');
 
     if (typeof method !== 'function') {
@@ -1047,7 +1063,10 @@ describe('native gRPC port - lifecycle', () => {
   };
 
   test('stop() with no call running does not wait on the application port', async () => {
-    const idle = await start({ port: 0, shutdownTimeout: 5_000 });
+    const idle = await start({
+      port: 0,
+      shutdownTimeout: { value: 5_000, unit: DurationUnits.MILLISECOND },
+    });
     await httpMethod({ application: idle, name: 'sayHello' })(
       { name: 'a' },
       { headers: SIGNED_IN },
@@ -1060,7 +1079,10 @@ describe('native gRPC port - lifecycle', () => {
   });
 
   test('stop() lets a call of the application port that ends in time answer', async () => {
-    const patient = await start({ port: 0, shutdownTimeout: 3_000 });
+    const patient = await start({
+      port: 0,
+      shutdownTimeout: { value: 3_000, unit: DurationUnits.MILLISECOND },
+    });
     seen.aborted = 0;
     const pending: Promise<unknown> = httpMethod({ application: patient, name: 'sayHello' })(
       { name: 'sleep:300' },
@@ -1078,7 +1100,10 @@ describe('native gRPC port - lifecycle', () => {
   });
 
   test('stop() aborts a call of the application port still running after shutdownTimeout', async () => {
-    const short = await start({ port: 0, shutdownTimeout: 300 });
+    const short = await start({
+      port: 0,
+      shutdownTimeout: { value: 300, unit: DurationUnits.MILLISECOND },
+    });
     seen.aborted = 0;
     const pending: Promise<unknown> = httpMethod({ application: short, name: 'sayHello' })(
       { name: 'sleep:4000' },
@@ -1099,7 +1124,10 @@ describe('native gRPC port - lifecycle', () => {
   }, 10_000);
 
   test('an abort listener of a handler does not inherit the frame stop() was called in', async () => {
-    const both = await start({ port: 0, shutdownTimeout: 300 });
+    const both = await start({
+      port: 0,
+      shutdownTimeout: { value: 300, unit: DurationUnits.MILLISECOND },
+    });
     seen.abortFrames = [];
     const method: unknown = Reflect.get(client({ url: `http://${addressOf(both)}` }), 'sayHello');
 
@@ -1131,7 +1159,11 @@ describe('native gRPC port - lifecycle', () => {
   }, 10_000);
 
   test('a handler of either port reads the shutdown signal and ends before any abort', async () => {
-    const running = await start({ port: 0, shutdownTimeout: 3_000 }, DrainController, 60);
+    const running = await start(
+      { port: 0, shutdownTimeout: { value: 3_000, unit: DurationUnits.MILLISECOND } },
+      DrainController,
+      60,
+    );
     const native: unknown = Reflect.get(
       client({ url: `http://${addressOf(running)}` }),
       'sayHello',
@@ -1170,7 +1202,10 @@ describe('native gRPC port - lifecycle', () => {
       }
     }
 
-    const slow = new SlowHookApplication(undefined, GreeterController, 60, 800);
+    const slow = new SlowHookApplication(undefined, GreeterController, 60, {
+      value: 800,
+      unit: DurationUnits.MILLISECOND,
+    });
     slow.init();
     await slow.start();
     const failure = failureOf(
@@ -1188,7 +1223,10 @@ describe('native gRPC port - lifecycle', () => {
   }, 10_000);
 
   test('both ports wait for their calls at the same time, not one after the other', async () => {
-    const both = await start({ port: 0, shutdownTimeout: 1_000 });
+    const both = await start({
+      port: 0,
+      shutdownTimeout: { value: 1_000, unit: DurationUnits.MILLISECOND },
+    });
     seen.aborted = 0;
     const method: unknown = Reflect.get(client({ url: `http://${addressOf(both)}` }), 'sayHello');
 
@@ -1255,7 +1293,10 @@ describe('native gRPC port - lifecycle', () => {
     name: string;
     input: (done: AbortSignal) => unknown;
   }) => {
-    const running = await start({ port: 0, shutdownTimeout: 400 });
+    const running = await start({
+      port: 0,
+      shutdownTimeout: { value: 400, unit: DurationUnits.MILLISECOND },
+    });
     const done = new AbortController();
     const method: unknown =
       opts.port === 'native'
@@ -1348,7 +1389,7 @@ describe('native gRPC port - lifecycle', () => {
   /** Starts a request nothing ends, stops the application and answers how long that took and whether the client saw it fail. */
   const stopStuck = async (opts: {
     native: IGRPCNativeOptions | undefined;
-    serverTimeout?: number;
+    serverTimeout?: IDuration;
     greeter?: TClass<BaseGRPCController>;
     request: (application: NativeApplication) => Promise<unknown>;
   }) => {
@@ -1429,7 +1470,7 @@ describe('native gRPC port - lifecycle', () => {
     test(`stop() cuts ${row.name} a second after shutdownTimeout`, async () => {
       const { took, status } = await stopStuck({
         ...row,
-        native: { port: 0, shutdownTimeout: 400 },
+        native: { port: 0, shutdownTimeout: { value: 400, unit: DurationUnits.MILLISECOND } },
       });
 
       expect(took).toBeGreaterThanOrEqual(1_300);
@@ -1440,7 +1481,7 @@ describe('native gRPC port - lifecycle', () => {
 
   test('the limit counts from the start of stop(), not from the end of the native port wait', async () => {
     const { took } = await stopStuck({
-      native: { port: 0, shutdownTimeout: 400 },
+      native: { port: 0, shutdownTimeout: { value: 400, unit: DurationUnits.MILLISECOND } },
       request: (running) => {
         const url = `http://${addressOf(running)}`;
         const method: unknown = Reflect.get(client({ url }), 'sayHello');
@@ -1462,8 +1503,8 @@ describe('native gRPC port - lifecycle', () => {
 
   test('native.shutdownTimeout does not bound the application port', async () => {
     const { took } = await stopStuck({
-      native: { port: 0, shutdownTimeout: 200 },
-      serverTimeout: 1_500,
+      native: { port: 0, shutdownTimeout: { value: 200, unit: DurationUnits.MILLISECOND } },
+      serverTimeout: { value: 1_500, unit: DurationUnits.MILLISECOND },
       request: (running) => {
         return fetchPath({ application: running, path: '/stuck' });
       },
@@ -1494,7 +1535,11 @@ describe('native gRPC port - lifecycle', () => {
   }, 10_000);
 
   test('a REST request that ends in time answers, and the limit leaves no timer behind', async () => {
-    const running = await start({ port: 0, shutdownTimeout: 5_000 }, undefined, 60);
+    const running = await start(
+      { port: 0, shutdownTimeout: { value: 5_000, unit: DurationUnits.MILLISECOND } },
+      undefined,
+      60,
+    );
     const pending = fetchPath({ application: running, path: '/slow' });
     await Execution.sleep({ ms: 100 });
     const armed = spyOn(globalThis, 'setTimeout');
@@ -1526,8 +1571,8 @@ describe('native gRPC port - lifecycle', () => {
   const invalidNativeOptions = [
     { port: -1 },
     { port: 0, limits: { concurrentStreams: 0 } },
-    { port: 0, shutdownTimeout: 0 },
-    { port: 0, shutdownTimeout: 2 ** 31 },
+    { port: 0, shutdownTimeout: { value: 0, unit: DurationUnits.MILLISECOND } },
+    { port: 0, shutdownTimeout: { value: 2 ** 31, unit: DurationUnits.MILLISECOND } },
     { port: 0, limits: { concurrentStreams: 2 ** 32 } },
     JSON.parse('{ "port": 0, "host": 123 }'),
     { port: 0, tls: { use: true as const, key: '', cert: '' } },
@@ -1567,7 +1612,7 @@ describe('native gRPC port - lifecycle', () => {
           fetch: () => {
             return new Response();
           },
-          idleTimeoutMs: 0,
+          idleTimeout: { value: 0, unit: DurationUnits.MILLISECOND },
           shutdown: new AbortController(),
         });
       }).toThrow('option: [GRPCListenerHelper] native.tls |');

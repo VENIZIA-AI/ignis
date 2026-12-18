@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
+import type { ISearchResult } from '#src/search/core/index';
 import { makeHelper } from './fake-client.ts';
 import { Rejection } from '@venizia/dev-configs/testing';
 
@@ -182,7 +184,7 @@ describe('search() - merge semantics', () => {
     expect(result.isFoundExact).toBe(true);
   });
 
-  test('searchTimeMs is the SLOWEST window, not the sum - the field is read as latency', async () => {
+  test('searchTime is the SLOWEST window, not the sum - the field is read as latency', async () => {
     const { helper } = makeHelper({
       multiSearchResult: {
         results: [
@@ -197,7 +199,14 @@ describe('search() - merge semantics', () => {
       params: { q: '*', ['per_page']: 500 },
     });
 
-    expect(result.searchTimeMs).toBe(30);
+    expect(result.searchTime).toEqual({ value: 30, unit: DurationUnits.MILLISECOND });
+    const old: ISearchResult = {
+      found: 0,
+      isFoundExact: true,
+      // @ts-expect-error searchTimeMs was renamed to searchTime
+      searchTimeMs: 3,
+    };
+    expect(old.searchTime).toBeUndefined();
   });
 
   test('facetCounts come from the first window only - facets cover the whole result set', async () => {

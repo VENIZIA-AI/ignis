@@ -6,7 +6,7 @@ import type { AbstractGRPCController } from '#src/controllers/grpc/index';
 import { BindingNamespaces } from '@venizia/ignis-kernel';
 import { Binding, BindingValueTypes, MetadataRegistry } from '@venizia/ignis-kernel';
 import { ExecutionFrames, getError, Toggle } from '@venizia/ignis-helpers/core';
-import { HTTP, Value } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, HTTP, Value } from '@venizia/ignis-helpers/common';
 import type { IGRPCComponentConfig, IGRPCNativeOptions } from './common/types.ts';
 import { GRPCListenerHelper } from '#src/controllers/grpc/native/listener.helper';
 import { ServerShutdown } from '#src/applications/common/shutdown';
@@ -128,9 +128,12 @@ export class GRPCComponent extends BaseComponent {
 
     this.registerApplicationPortShutdown({
       shutdown: httpShutdown,
-      timeoutMs:
-        this.application.getProjectConfigs().server?.shutdownTimeout ??
-        ServerShutdown.DEFAULT_TIMEOUT_MS,
+      timeoutMs: DurationMultipliers.requireMilliseconds({
+        duration:
+          this.application.getProjectConfigs().server?.shutdownTimeout ??
+          ServerShutdown.DEFAULT_TIMEOUT,
+        name: 'server.shutdownTimeout',
+      }),
     });
 
     if (native) {
@@ -199,7 +202,7 @@ export class GRPCComponent extends BaseComponent {
       options: native,
       routes,
       shutdown,
-      idleTimeoutMs: (idleTimeout ?? GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS) * 1_000,
+      idleTimeout: idleTimeout ?? GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT,
       fetch: (request, env) => {
         return this.application.getServer().fetch(request, env);
       },

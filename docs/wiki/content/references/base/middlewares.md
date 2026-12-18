@@ -115,7 +115,7 @@ class MyApplication extends BaseApplication {
 `RESTApplication.registerDefaultMiddlewares()` reads `configs.middlewares.cors` and, when it is set and `enable !== false`, installs Hono's `cors()` as the FIRST middleware, before the request id and the body limit. With no `cors` config nothing is installed.
 
 ```typescript
-import { HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
+import { DurationUnits, HTTP, SizeUnits } from '@venizia/ignis-helpers/common';
 
 const application = new MyApplication({
   scope: 'MyApp',
@@ -129,7 +129,7 @@ const application = new MyApplication({
         allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
         exposeHeaders: [HTTP.Headers.REQUEST_TRACING_ID],
         credentials: true,
-        maxAge: 86_400,
+        maxAge: { value: 1, unit: DurationUnits.DAY },
       },
     },
   },

@@ -348,7 +348,7 @@ Casbin-specific options, provided per-enforcer via `AuthorizationEnforcerRegistr
 | `adapter` | `Adapter` | - | Casbin adapter instance (e.g. `ScopedCasbinAdapter`) |
 | `isScoped` | `boolean` | `false` | Enables the scoped model: 4-token `(sub, dom, obj, act)` requests |
 | `poolSize` | `number` | `16` | Pooled enforcers (each request enforces on its own borrowed instance) |
-| `poolAcquireTimeoutMs` | `number` | `5000` | Max ms to wait for a free pooled enforcer before failing closed |
+| `poolAcquireTimeout` | `IDuration` | `{ value: 5, unit: DurationUnits.SECOND }` | Max wait for a free pooled enforcer before failing closed |
 | `normalizePayloadFn` | `(opts) => { subject, resource, action, domain? }` | - | Custom (non-scoped) payload normalizer, run before evaluation |
 | `domainMatching` | `{ roleDefinition: string; fn: TCasbinDomainMatchingFunction }` | - | Opt-in domain matching function for the flat model |
 
@@ -361,7 +361,7 @@ interface ICasbinEnforcerOptions<E extends Env = Env, TAction = string, TResourc
   adapter?: TAdapter;
   isScoped?: boolean;
   poolSize?: number;
-  poolAcquireTimeoutMs?: number;
+  poolAcquireTimeout?: IDuration;
   normalizePayloadFn?(opts: { user: IAuthUser; action: TAction; resource: TResource; context: TContext<E, string> }): {
     subject: string; resource: string; action: string; domain?: string;
   };
@@ -371,7 +371,7 @@ interface ICasbinEnforcerOptions<E extends Env = Env, TAction = string, TResourc
 
 > [!NOTE]
 > `cached` is required, and its `use` must be a boolean: `configure` throws otherwise.
-> `cached.options.expiresIn` must be `>= 10_000` ms (`MIN_EXPIRES_IN`). Caching is **Redis-only** - the in-memory driver was removed.
+> `cached.options.expiresIn` must be at least 10 seconds (`MIN_EXPIRES_IN_MS`). Caching is **Redis-only** - the in-memory driver was removed.
 
 ### Domain hierarchy edges (`g3`)
 
@@ -391,7 +391,7 @@ interface ICasbinEnforcerCachedRedis {
   driver: 'redis';
   options: {
     connection: IRedisHelper;
-    expiresIn: number;
+    expiresIn: IDuration;
     keyFn: (opts: { user: IAuthorizationUser }) => TValueOrPromise<string>;
   };
 }
@@ -798,7 +798,7 @@ class CasbinAuthorizationEnforcer<E extends Env = Env, TAction extends string = 
   implements IAuthorizationEnforcer<E, TAction, TResource, ICasbinRules>
 {
   name = 'CasbinAuthorizationEnforcer';
-  private readonly MIN_EXPIRES_IN = 10_000;
+  private readonly MIN_EXPIRES_IN_MS = 10_000;
   private pool: TNullable<BasePoolHelper<CasbinEnforcerType>>;
   private helper: TNullable<typeof CasbinHelper>;          // casbin.Helper (loadPolicyLine)
   private readonly pendingLineFetches = new Map<string, Promise<string[]>>(); // single-flight
@@ -818,7 +818,7 @@ class CasbinAuthorizationEnforcer<E extends Env = Env, TAction extends string = 
   protected async registerMatchers(opts: { enforcer; casbin }): Promise<void>;
   protected assertMatcherCompilesSync(opts: { enforcer }): void;
   protected resolveModel(opts): Model;
-  protected validateExpiresIn(opts: { expiresIn: number }): void;
+  protected validateExpiresIn(opts: { expiresIn: IDuration }): void;
   protected async fetchLinesWithRedisCache(opts: { user; cached }): Promise<string[]>;
   protected async extractUserLines(opts: { user }): Promise<string[]>;   // throwaway enforcer + adapter
   protected async extractLinesFrom(enforcer): Promise<string[]>;
@@ -834,8 +834,8 @@ Called once by the registry on first use:
 1. Dynamically imports `casbin` - throws if not installed.
 2. Validates `options.model` is present.
 3. Memoizes the payload normalizer (`options.normalizePayloadFn ?? defaultScopedPayloadFn()`; the latter is `undefined` unless `isScoped`).
-4. If `cached.use`, validates `expiresIn >= MIN_EXPIRES_IN` (10,000 ms).
-5. Builds a `BasePoolHelper<Enforcer>` (`size = poolSize ?? 16`, `acquireTimeoutMs = poolAcquireTimeoutMs ?? 5000`). Each pooled enforcer is created **without an adapter** (no DB load at warmup), then `registerMatchers()` and `assertMatcherCompilesSync()` run on it.
+4. If `cached.use`, validates `expiresIn` is at least `MIN_EXPIRES_IN_MS` (10,000 ms) once converted.
+5. Builds a `BasePoolHelper<Enforcer>` (`size = poolSize ?? 16`, `acquireTimeout = poolAcquireTimeout ?? 5 seconds`). Each pooled enforcer is created **without an adapter** (no DB load at warmup), then `registerMatchers()` and `assertMatcherCompilesSync()` run on it.
 6. `await pool.warmup()` - pre-creates the enforcers.
 
 **`registerMatchers()`** - when `isScoped`, registers three things:

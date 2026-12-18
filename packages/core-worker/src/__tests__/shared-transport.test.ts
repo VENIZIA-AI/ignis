@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { BFFEnvelope } from '#src/envelope/encode';
 import type { IBFFRequestEnvelope } from '#src/envelope/common/index';
 import { BFFRoles, SharedBFFTransport } from '#src/transport/shared/index';
@@ -189,7 +190,7 @@ describe('SharedBFFTransport', () => {
   }): SharedBFFTransport => {
     const transport = new SharedBFFTransport({
       channelName: opts.channelName,
-      timeoutMs: opts.timeoutMs ?? 2_000,
+      timeout: { value: opts.timeoutMs ?? 2_000, unit: DurationUnits.MILLISECOND },
       createWorker: () => {
         return new AnsweringWorker({ handler: opts.handler ?? echoHandler }) as unknown as Worker;
       },
@@ -260,7 +261,7 @@ describe('SharedBFFTransport', () => {
 
     const transport = new SharedBFFTransport({
       channelName: nextChannelName(),
-      timeoutMs: 2_000,
+      timeout: { value: 2, unit: DurationUnits.SECOND },
       createWorker: () => {
         throw new Error('blocked by Content-Security-Policy');
       },

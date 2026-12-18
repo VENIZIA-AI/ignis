@@ -1,4 +1,5 @@
 import { RedisConnection, type TRedisClient } from '#src/modules/redis/index';
+import { DurationUnits } from '#src/common/constants/duration';
 import { describe, expect, test } from 'bun:test';
 import { EventEmitter } from 'node:events';
 
@@ -32,7 +33,10 @@ describe('waitForRedisReady', () => {
     let caught: unknown;
 
     try {
-      await RedisConnection.waitForReady({ client: asRedisClient(client), timeoutMs: 50 });
+      await RedisConnection.waitForReady({
+        client: asRedisClient(client),
+        timeout: { value: 0.05, unit: DurationUnits.SECOND },
+      });
     } catch (error) {
       caught = error;
     }
@@ -46,7 +50,7 @@ describe('waitForRedisReady', () => {
 
     const execution = RedisConnection.waitForReady({
       client: asRedisClient(client),
-      timeoutMs: 1_000,
+      timeout: { value: 1_000, unit: DurationUnits.MILLISECOND },
     });
     client.status = 'ready';
     client.emit('ready');

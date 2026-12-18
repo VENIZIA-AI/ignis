@@ -11,6 +11,8 @@ import { SearchFilterOutcomes, SearchModes } from '#src/search/core/repositories
 import { SearchDialect } from '#src/search/core/repositories/common/dialect';
 import type { ITypesenseSearchQuery } from '#src/search/typesense/repositories/common/index';
 import { Sorts, QueryOperators, type TFilter, type TWhere } from '@venizia/ignis-filter';
+import type { IDuration } from '@venizia/ignis-helpers/common';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
 import { BaseHelper, getError, Parser } from '@venizia/ignis-helpers/core';
 
 /** Maximum number of `order` entries Typesense `sort_by` can express. */
@@ -182,6 +184,12 @@ class TuningWireKeys {
     }),
   );
 
+  private static isDuration(value: unknown): value is IDuration {
+    return (
+      Parser.isRecord(value) && typeof value.value === 'number' && typeof value.unit === 'string'
+    );
+  }
+
   /** The camelCase field a key names, whether it is spelled camelCase or as the wire name; undefined for any other key. */
   static fieldOf(key: string): string | undefined {
     if (Object.hasOwn(TuningWireKeys.WIRE_BY_FIELD, key)) {
@@ -210,6 +218,23 @@ class TuningWireKeys {
 
     const field = TuningWireKeys.fieldOf(key) ?? key;
     const wireKey = TuningWireKeys.WIRE_BY_FIELD[field] ?? field;
+
+    // `cacheTTL` is a duration. The wire spelling `cache_ttl` is Typesense's own whole seconds, passed verbatim.
+    if (key === 'cacheTTL') {
+      if (!TuningWireKeys.isDuration(value)) {
+        throw getError({
+          message: `[TypesenseQueryDialect][toWireParams] Invalid '${key}' | Expected { value, unit } | Got: ${JSON.stringify(value)}`,
+        });
+      }
+
+      return [
+        wireKey,
+        DurationMultipliers.requireSeconds({
+          duration: value,
+          name: `[TypesenseQueryDialect][toWireParams] '${key}'`,
+        }),
+      ];
+    }
 
     if (TuningWireKeys.INTEGER_FIELDS.has(field)) {
       const values = Array.isArray(value) && field === 'numTypos' ? value : [value];

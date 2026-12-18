@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 /** Kafka Consumer Integration Test */
 
 import { deserializersFrom, jsonDeserializer, stringDeserializer } from '@platformatic/kafka';
@@ -28,8 +29,8 @@ async function main() {
     sasl: SASL,
     connectTimeout: 60_000,
     requestTimeout: 60_000,
-    sessionTimeout: 90_000,
-    heartbeatInterval: 10_000,
+    sessionTimeout: { value: 90, unit: DurationUnits.SECOND },
+    heartbeatInterval: { value: 10, unit: DurationUnits.SECOND },
     autocommit: true,
     onMessage: async ({ message }) => {
       console.log(

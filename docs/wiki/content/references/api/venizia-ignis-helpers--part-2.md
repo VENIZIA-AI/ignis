@@ -503,7 +503,8 @@ export interface IBunWebSocketConfig {
     maxPayloadSize?: ISize;
     /** Renamed `maxPayloadSize`: the old key is refused instead of dropping the setting. */
     maxPayloadLength?: never;
-    idleTimeout?: number;
+    /** Time without traffic before Bun closes the socket. */
+    idleTimeout?: IDuration;
     backpressureLimit?: ISize;
     closeOnBackpressureLimit?: boolean;
     sendPings?: boolean;
@@ -520,7 +521,9 @@ Source: `packages/helpers/src/modules/socket/websocket/common/types/server.ts`
 Return type for getBunWebSocketHandler - handlers + config spread for server.reload()
 
 ```ts
-export interface IBunWebSocketHandler extends Omit<IBunWebSocketConfig, 'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit'> {
+export interface IBunWebSocketHandler extends Omit<IBunWebSocketConfig, 'maxPayloadSize' | 'maxPayloadLength' | 'backpressureLimit' | 'idleTimeout'> {
+    /** Seconds, as Bun takes it. */
+    idleTimeout?: number;
     /** Bytes, as Bun takes it. */
     maxPayloadLength?: number;
     /** Bytes, as Bun takes it. */
@@ -645,17 +648,19 @@ interface IBaseSecretRegistration {
      */
     renewBeforeRatio?: number;
     /**
-     * TTL (seconds) for the static get/getBundle cache.
+     * TTL for the static get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTTLSeconds?: number;
-    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
     cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
-type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTLSeconds' | 'renewBeforeRatio'>;
+type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTL' | 'cacheTTLSeconds' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
 ```
 
 Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
@@ -749,17 +754,19 @@ interface IBaseSecretRegistration {
      */
     renewBeforeRatio?: number;
     /**
-     * TTL (seconds) for the static get/getBundle cache.
+     * TTL for the static get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTTLSeconds?: number;
-    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
     cacheTtlSeconds?: never;
 }
 
 /** The helper options a registration's `config` fills; the registration owns the identifier, the cache TTL and the renewal ratio. */
-type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTLSeconds' | 'renewBeforeRatio'>;
+type TRegistrationConfig<Options> = Omit<Options, 'identifier' | 'cacheTTL' | 'cacheTTLSeconds' | 'cacheTtlSeconds' | 'renewBeforeRatio'>;
 ```
 
 Source: `packages/helpers/src/modules/secret/common/types/registration.ts`
@@ -1303,7 +1310,7 @@ Source: `packages/helpers/src/modules/redis/common/interfaces.ts`
 
 *interface*
 
-String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is in milliseconds.
+String value commands, including JSON-serialised object reads and batch get and set. `set` `expiresIn` is how long the key lives; unset or zero never expires it.
 
 ```ts
 export interface IRedisKeyValue {
@@ -1312,7 +1319,7 @@ export interface IRedisKeyValue {
         value: T;
         options?: {
             log?: boolean;
-            expiresIn?: number;
+            expiresIn?: IDuration;
         };
     }): Promise<void>;
     get<T>(opts: {

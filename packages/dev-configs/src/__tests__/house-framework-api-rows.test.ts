@@ -331,13 +331,13 @@ describe('@venizia/prefer-framework-api, the reuse rows', () => {
       name: 'a Promise.race against a timer',
       hit: 'await Promise.race([work(), new Promise((_, reject) => setTimeout(reject, 5))]);',
       pass: 'await Promise.race([work(), aborted.promise]);',
-      message: 'Use `Execution.withTimeout({ call, timeoutMs })`',
+      message: 'Use `Execution.withTimeout({ call, timeout })`',
     },
     {
       name: 'a Promise.race against a timer built with a block body',
       hit: 'await Promise.race([work(), new Promise((_, reject) => { setTimeout(reject, 5); })]);',
       pass: 'await Promise.race([work(), aborted.promise]);',
-      message: 'Use `Execution.withTimeout({ call, timeoutMs })`',
+      message: 'Use `Execution.withTimeout({ call, timeout })`',
     },
     {
       name: 'parseInt without a radix',

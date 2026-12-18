@@ -360,14 +360,14 @@ Retry backoff:
 | `backoff` config | Delay |
 |---|---|
 | `{ type: 'exponential', delay }` | `delay * 2^(attempt - 1)` |
-| `{ type: 'fixed', delay }` | the raw `delay` |
-| Not set | `1000ms` |
+| `{ type: 'fixed', delay }` | the `delay` |
+| Not set | 1 second |
 
 The `delay` option and a retry wait at most `2147483647ms` (about 24.8 days), the longest delay a timer holds.
 
 ### BullMQ executor
 
-Redis-backed, distributed, backed by `BullMQHelper`. Job persistence, worker concurrency, prioritization, and delayed execution come from BullMQ itself. `removeOnComplete: true`, and `removeOnFail` keeps a failed job for `MailDefaults.FAILED_JOB_RETENTION` (7 days, at most 1000 jobs). Default enqueue options: `attempts: 3`, `backoff: { type: 'exponential', delay: 1000 }`.
+Redis-backed, distributed, backed by `BullMQHelper`. Job persistence, worker concurrency, prioritization, and delayed execution come from BullMQ itself. `removeOnComplete: true`, and `removeOnFail` keeps a failed job for `MailDefaults.FAILED_JOB_RETENTION` (7 days, at most 1000 jobs). Default enqueue options: `attempts: 3`, `backoff: { type: 'exponential', delay: { value: 1, unit: DurationUnits.SECOND } }`.
 
 **Mode gates what the executor can do:**
 
@@ -411,7 +411,7 @@ const executor = this.application.get<BullMQMailExecutorHelper>({
   key: MailKeys.MAIL_QUEUE_EXECUTOR_INSTANCE,
 });
 
-executor.addWorker({ workerIdentifier: 'mail-queue-worker-extra', concurrency: 10, lockDuration: 60000 });
+executor.addWorker({ workerIdentifier: 'mail-queue-worker-extra', concurrency: 10, lockDuration: { value: 60, unit: DurationUnits.SECOND } });
 
 executor.getWorkerCount(); // e.g. 2
 executor.getMode();        // e.g. 'both'
@@ -426,12 +426,12 @@ await executor.clearWorkers();  // close and remove every worker
 await executor.setProcessor(
   async (email: string) => {
     // your processing logic
-    return { success: true, message: 'Sent', expiresInMinutes: 10 };
+    return { success: true, message: 'Sent', expiresIn: { value: 10, unit: DurationUnits.MINUTE } };
   },
   {
     numberOfWorkers: 3,       // default: 1
     concurrencyPerWorker: 10, // default: 5
-    lockDuration: 60000,      // job lock duration in ms, default: 30000
+    lockDuration: { value: 60, unit: DurationUnits.SECOND }, // job lock duration, default: 30 seconds
   },
 );
 ```
@@ -456,7 +456,7 @@ await executor.setProcessor(
 
 - A short numeric code (manual entry: SMS, email)
 - A long base64url token (URL-based verification links)
-- Separate expiries: the code expires after `codeExpiryMinutes`, the token after `tokenExpiryHours`
+- Separate expiries: the code expires after `codeExpiry`, the token after `tokenExpiry`
 - ISO 8601 generation timestamps, `codeAttempts: 0`, `lastCodeSentAt` set to now
 
 **End-to-end verification flow:**
@@ -479,8 +479,8 @@ export class AuthService extends BaseService {
     const verificationData = this.verificationGenerator.generateVerificationData({
       codeLength: 6,
       tokenBytes: 32,
-      codeExpiryMinutes: 10,
-      tokenExpiryHours: 24,
+      codeExpiry: { value: 10, unit: DurationUnits.MINUTE },
+      tokenExpiry: { value: 24, unit: DurationUnits.HOUR },
     });
 
     // Persist verificationData to your own user/verification table here.

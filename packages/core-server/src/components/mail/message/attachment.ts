@@ -171,7 +171,9 @@ export class MailAttachment {
   static async readContent(opts: {
     attachment: IMailAttachment;
     attachmentRoot?: string;
+    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number of bytes, converted from maxAttachmentSize at the edge
     maxBytes?: number;
+    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- a running total of bytes already read, not an option
     usedBytes?: number;
   }): Promise<Buffer> {
     const { attachment, attachmentRoot, maxBytes, usedBytes = 0 } = opts;
@@ -221,6 +223,7 @@ export class MailAttachment {
   static async resolve(opts: {
     attachments: IMailAttachment[];
     attachmentRoot?: string;
+    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number of bytes, converted from maxAttachmentSize at the edge
     maxBytes?: number;
   }): Promise<IMailAttachment[]> {
     const { attachments, attachmentRoot, maxBytes } = opts;

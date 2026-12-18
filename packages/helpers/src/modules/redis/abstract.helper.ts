@@ -1,3 +1,4 @@
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import { Parser } from '#src/modules/parser/index';
 import { Value } from '@venizia/ignis-inversion';
 import { Execution } from '#src/modules/execution/index';
@@ -263,14 +264,22 @@ export class AbstractRedisHelper<ClientType extends TRedisClient = TRedisClient>
   async set<T>(opts: {
     key: string;
     value: T;
-    options?: { log?: boolean; expiresIn?: number };
+    options?: { log?: boolean; expiresIn?: IDuration };
   }): Promise<void> {
     const { key, value, options } = opts;
 
     const serialized = JSON.stringify(value);
 
-    if (typeof options?.expiresIn === 'number' && options.expiresIn > 0) {
-      await this.client.set(key, serialized, 'PX', options.expiresIn);
+    const expiresInMs =
+      options?.expiresIn === undefined
+        ? 0
+        : DurationMultipliers.requireMilliseconds({
+            duration: options.expiresIn,
+            name: 'options.expiresIn',
+          });
+
+    if (expiresInMs > 0) {
+      await this.client.set(key, serialized, 'PX', expiresInMs);
     } else {
       await this.client.set(key, serialized);
     }

@@ -287,7 +287,9 @@ One entry in the caller allowlist: the JWKS url, or that url plus settings for t
 export type TServiceCallerEntry = string | {
     jwksURL: string;
     /** Widens the accepted age for THIS caller only. Falls back to the service-wide setting. */
-    acceptMaxAgeSeconds?: number;
+    acceptMaxAge?: IDuration;
+    /** Renamed `acceptMaxAge`: the old key is refused at compile time only. */
+    acceptMaxAgeSeconds?: never;
 };
 ```
 

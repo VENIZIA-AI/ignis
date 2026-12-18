@@ -14,6 +14,8 @@ import {
   Toggle,
 } from '@venizia/ignis-helpers/core';
 import {
+  DurationMultipliers,
+  DurationUnits,
   HTTP,
   RuntimeModules,
   SizeMultipliers,
@@ -25,11 +27,10 @@ import path from 'node:path';
 import type {
   IServerApplication,
   IServerApplicationConfigs,
-  IServerRuntimeConfigs,
   IShutdownSignalsOptions,
 } from './common/index.ts';
 import { ExecutionRunner } from '../execution/index.ts';
-import { DEFAULT_SHUTDOWN_TIMEOUT_MS as DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS } from '#src/controllers/grpc/native/constants';
+import { DEFAULT_SHUTDOWN_TIMEOUT as DEFAULT_NATIVE_SHUTDOWN_TIMEOUT } from '#src/controllers/grpc/native/constants';
 import { GRPCBindingKeys } from '#src/components/controller/grpc/common/types';
 import { ServerShutdown } from './common/shutdown.ts';
 
@@ -175,29 +176,42 @@ export abstract class ServerApplication<
   }
 
   private assertShutdownTimeout() {
-    const timeoutMs = this.configs.server?.shutdownTimeout;
+    const shutdownTimeout = this.configs.server?.shutdownTimeout;
     const largest = ServerShutdown.MAX_TIMER_MS - ServerShutdown.GRACE_MS;
 
-    if (timeoutMs === undefined) {
+    if (shutdownTimeout === undefined) {
       return;
     }
 
-    if (!Number.isInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > largest) {
+    const timeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: shutdownTimeout,
+      name: 'server.shutdownTimeout',
+    });
+
+    if (timeoutMs <= 0 || timeoutMs > largest) {
       throw getError({
-        message: `[ServerApplication] server.shutdownTimeout must be a positive whole number of milliseconds, at most ${largest} | value: ${String(timeoutMs)}`,
+        message: `[ServerApplication] server.shutdownTimeout must be a positive duration of at most ${largest} milliseconds | value: ${JSON.stringify(shutdownTimeout)}`,
       });
     }
   }
 
   private readShutdownTimeout(): number {
-    return this.configs.server?.shutdownTimeout ?? ServerShutdown.DEFAULT_TIMEOUT_MS;
+    return DurationMultipliers.requireMilliseconds({
+      duration: this.configs.server?.shutdownTimeout ?? ServerShutdown.DEFAULT_TIMEOUT,
+      name: 'server.shutdownTimeout',
+    });
   }
 
   /** The longest either port waits for its requests before it cuts them: the server's, or the native gRPC port's. */
   private readCutAfterMs(): number {
     const options = this.get({ key: GRPCBindingKeys.GRPC_COMPONENT_OPTIONS, isOptional: true });
     const native = Toggle.pick(options?.native);
-    const nativeMs = native ? (native.shutdownTimeout ?? DEFAULT_NATIVE_SHUTDOWN_TIMEOUT_MS) : 0;
+    const nativeMs = native
+      ? DurationMultipliers.requireMilliseconds({
+          duration: native.shutdownTimeout ?? DEFAULT_NATIVE_SHUTDOWN_TIMEOUT,
+          name: 'native.shutdownTimeout',
+        })
+      : 0;
 
     return Math.max(this.readShutdownTimeout(), nativeMs) + ServerShutdown.GRACE_MS;
   }
@@ -257,13 +271,19 @@ export abstract class ServerApplication<
   }
 
   /** `configs.server` with unset keys dropped, so a missing option keeps Bun's default instead of passing `undefined`. */
-  protected getServerRuntimeOptions(): Pick<IServerRuntimeConfigs, 'idleTimeout'> & {
-    maxRequestBodySize?: number;
-  } {
+  // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the base-unit number Bun reads (seconds), converted at the edge
+  protected getServerRuntimeOptions(): { idleTimeout?: number; maxRequestBodySize?: number } {
     const { idleTimeout, maxRequestBodySize } = this.configs.server ?? {};
 
     return {
-      ...(idleTimeout === undefined ? {} : { idleTimeout }),
+      ...(idleTimeout === undefined
+        ? {}
+        : {
+            idleTimeout: DurationMultipliers.requireSeconds({
+              duration: idleTimeout,
+              name: 'configs.server.idleTimeout',
+            }),
+          }),
       ...(maxRequestBodySize === undefined
         ? {}
         : {
@@ -489,7 +509,7 @@ export abstract class ServerApplication<
    * Opt-in: nothing is installed until you call it, usually right after `start()`.
    *
    * - Calls `stop()` once. A second signal while it runs is ignored.
-   * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeoutMs`. A `start()` still
+   * - Exits 0 when `stop()` finishes, 1 when it throws or does not finish within `timeout`. A `start()` still
    *   running is waited for first, so it closes what it opened.
    * - Idempotent: calling it again returns the same uninstall function and adds no listener.
    * - Returns an uninstall function that removes the listeners and the pending timeout.
@@ -505,11 +525,17 @@ export abstract class ServerApplication<
         return process.exit(code);
       },
     } = opts;
-    const asked = opts.timeoutMs;
+    const asked =
+      opts.timeout === undefined
+        ? undefined
+        : DurationMultipliers.requireMilliseconds({
+            duration: opts.timeout,
+            name: 'installShutdownSignals timeout',
+          });
 
-    if (asked !== undefined && (!Number.isFinite(asked) || asked <= 0)) {
+    if (asked !== undefined && asked <= 0) {
       throw getError({
-        message: `[installShutdownSignals] timeoutMs must be a positive number of milliseconds | value: ${String(asked)}`,
+        message: `[installShutdownSignals] timeout must be a positive duration | value: ${JSON.stringify(opts.timeout)}`,
       });
     }
 
@@ -537,7 +563,7 @@ export abstract class ServerApplication<
 
       if (timeoutMs <= cutAfterMs) {
         log.warn(
-          'timeoutMs %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
+          'timeout %s ms is not above the %s ms at which stop() cuts the connections still open | the process can exit before they close',
           timeoutMs,
           cutAfterMs,
         );
@@ -628,14 +654,25 @@ export abstract class ServerApplication<
   }
 
   /**
-   * When a signal forces the exit without a `timeoutMs`: after the connections are cut, with the time one datasource
+   * When a signal forces the exit without a `timeout`: after the connections are cut, with the time one datasource
    * gets to close. Post-stop hooks are not counted.
    */
   private readForcedExitMs(): number {
     // `0` waits for a datasource without limit, which no default can count.
-    const { dataSourceCloseTimeoutMs = 0 } = this.configs;
+    const { dataSourceCloseTimeout } = this.configs;
+    const configuredMs = dataSourceCloseTimeout
+      ? DurationMultipliers.requireMilliseconds({
+          duration: dataSourceCloseTimeout,
+          name: 'configs.dataSourceCloseTimeout',
+        })
+      : 0;
     const closeMs =
-      dataSourceCloseTimeoutMs > 0 ? dataSourceCloseTimeoutMs : DataSourceCloseDefaults.TIMEOUT_MS;
+      configuredMs > 0
+        ? configuredMs
+        : DurationMultipliers.requireMilliseconds({
+            duration: DataSourceCloseDefaults.TIMEOUT,
+            name: 'DataSourceCloseDefaults.TIMEOUT',
+          });
 
     return Math.min(this.readCutAfterMs() + closeMs, ServerShutdown.MAX_TIMER_MS);
   }
@@ -670,7 +707,7 @@ export abstract class ServerApplication<
         call: () => {
           return closing.done;
         },
-        timeoutMs: Math.max(left, 1),
+        timeout: { value: Math.max(left, 1), unit: DurationUnits.MILLISECOND },
       });
     } catch (error) {
       if (

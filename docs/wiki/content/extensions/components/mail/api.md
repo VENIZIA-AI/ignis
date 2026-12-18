@@ -453,7 +453,7 @@ interface IBullMQMailExecutorOpts {
 | `MailDefaults.MAX_ATTACHMENT_SIZE` | `{ value: 25, unit: SizeUnits.MEGABYTE }` | Default `maxAttachmentSize` |
 | `MailDefaults.SUBJECT` | `'No Subject'` | The subject of a template mail that has none |
 | `MailDefaults.ATTEMPTS` | `3` | Tries per queued mail, the first included |
-| `MailDefaults.BACKOFF_DELAY_MS` | `1000` | Default retry delay of both queue executors |
+| `MailDefaults.BACKOFF_DELAY` | `{ value: 1, unit: DurationUnits.SECOND }` | Default retry delay of both queue executors |
 | `MailDefaults.FAILED_JOB_RETENTION` | `{ age: 604800, count: 1000 }` | How long (seconds) and how many failed BullMQ mail jobs stay in Redis |
 | `MailTemplateFormats.HTML` / `TEXT` | `'html'` / `'text'` | Whether <code v-pre>{{key}}</code> is HTML-escaped (`HTML`, the default) or inserted as it is (`TEXT`) |
 | `MailQueueJobNames.SEND_VERIFICATION_EMAIL` | `'send-verification-email'` | The BullMQ job name |
@@ -789,13 +789,13 @@ interface IMailQueueExecutor {
 **`InternalQueueMailExecutorHelper`** extends `BaseHelper` (constructor takes `IInternalQueueMailExecutorOpts`). It wraps `SequentialQueueHelper<IQueueJobPayload>` from `@venizia/ignis-helpers`, with `autoDispatch: true`.
 
 - Job IDs: `job_<counter>_<timestamp>`.
-- `options.delay > 0` schedules the enqueue itself via `setTimeout`, tracked in an internal `delayedJobs: Map<string, ReturnType<typeof setTimeout>>`.
+- `options.delay` (an `IDuration`) of more than zero schedules the enqueue itself via `setTimeout`, tracked in an internal `delayedJobs: Map<string, ReturnType<typeof setTimeout>>`.
 - Retry: on a thrown error, or `{ success: false }` from the processor, it retries up to `options.attempts ?? 3` times using `calculateBackoff()`:
 
   | `backoff` config | Delay |
   |---|---|
-  | Not set | `1000ms` fixed |
-  | `type: 'fixed'` | the raw `delay` |
+  | Not set | 1 second fixed |
+  | `type: 'fixed'` | the `delay` |
   | `type: 'exponential'` | `delay * 2 ** (attempt - 1)` |
 
   Neither `options.delay` nor a retry delay passes `2147483647ms` (about 24.8 days), the longest a timer holds.
@@ -811,7 +811,7 @@ interface IMailQueueExecutor {
 | `'worker-only'` | No | Yes | No (throws) | Yes |
 | `'both'` | Yes | Yes | Yes - processor required | Yes |
 
-`setProcessor(processor, opts?)` is `async`. It clears all existing workers, then creates `opts?.numberOfWorkers ?? 1` workers, each with `concurrencyPerWorker ?? 5` and `lockDuration ?? 30000`ms. In `queue-only` mode it stores the processor and returns without creating any worker.
+`setProcessor(processor, opts?)` is `async`. It clears all existing workers, then creates `opts?.numberOfWorkers ?? 1` workers, each with `concurrencyPerWorker ?? 5` and `lockDuration ?? { value: 30, unit: DurationUnits.SECOND }`. In `queue-only` mode it stores the processor and returns without creating any worker.
 
 `enqueueVerificationEmail()` throws in three cases:
 
@@ -821,13 +821,13 @@ interface IMailQueueExecutor {
 | Queue was never created (should not happen in a queue-enabled mode) | `Queue helper not initialized...` |
 | No processor set, and `mode !== 'queue-only'` | `PROCESSOR_NOT_SET` |
 
-Its enqueue options: `attempts: options?.attempts ?? 3`, `backoff: { type: options?.backoff?.type ?? 'exponential', delay: options?.backoff?.delay ?? 1000 }`, `removeOnComplete: true`, `removeOnFail: MailDefaults.FAILED_JOB_RETENTION` (`{ age: 7 * 24 * 60 * 60, count: 1000 }`: a failed job holds the recipient's address, so it is kept seven days and at most 1000). The job name is `MailQueueJobNames.SEND_VERIFICATION_EMAIL`. Enqueueing logs the job id at `debug`, never the address.
+Its enqueue options: `attempts: options?.attempts ?? 3`, `backoff: { type: options?.backoff?.type ?? 'exponential', delay: options?.backoff?.delay ?? 1 second }`, with `delay` and `backoff.delay` handed to BullMQ in milliseconds, `removeOnComplete: true`, `removeOnFail: MailDefaults.FAILED_JOB_RETENTION` (`{ age: 7 * 24 * 60 * 60, count: 1000 }`: a failed job holds the recipient's address, so it is kept seven days and at most 1000). The job name is `MailQueueJobNames.SEND_VERIFICATION_EMAIL`. Enqueueing logs the job id at `debug`, never the address.
 
 **Dynamic workers** - manage the worker pool without a restart:
 
 | Method | Behavior |
 |---|---|
-| `addWorker(opts)` | Requires a processor set first. Takes a unique identifier, default concurrency `5`, default lock duration `30000`ms |
+| `addWorker(opts)` | Requires a processor set first. Takes a unique identifier, default concurrency `5`, default lock duration 30 seconds (an `IDuration`) |
 | `removeWorker(index)` | Closes the worker, then splices it out. Returns `false` if `index` is out of range |
 | `clearWorkers()` | Closes and empties every worker. Called internally by `setProcessor()` |
 | `getWorkerCount()` | Returns the current worker count |
@@ -858,9 +858,9 @@ interface IMailSendResult {
 
 interface IMailQueueOptions {
   priority?: number;
-  delay?: number;
+  delay?: IDuration;
   attempts?: number;
-  backoff?: { type: 'fixed' | 'exponential'; delay: number };
+  backoff?: { type: 'fixed' | 'exponential'; delay: IDuration };
 }
 
 interface IMailQueueResult {
@@ -873,7 +873,7 @@ interface IMailQueueResult {
 interface IMailProcessorResult {
   success: boolean;
   message: string;
-  expiresInMinutes: number;
+  expiresIn: IDuration;
   nextResendAt?: string;
 }
 
@@ -891,8 +891,8 @@ interface IVerificationData {
 interface IVerificationGenerationOptions {
   codeLength: number;       // all four fields required, no defaults
   tokenBytes: number;
-  codeExpiryMinutes: number;
-  tokenExpiryHours: number;
+  codeExpiry: IDuration;
+  tokenExpiry: IDuration;
 }
 
 interface IQueueJobPayload {

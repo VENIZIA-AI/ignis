@@ -3,7 +3,7 @@ import 'reflect-metadata';
 import { ServerApplication } from '#src/applications/index';
 import type { IServerApplicationConfigs } from '#src/applications/index';
 import type { IApplicationInfo } from '@venizia/ignis-kernel';
-import { SizeUnits, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import { SizeUnits, type TValueOrPromise, DurationUnits } from '@venizia/ignis-helpers/common';
 import { describe, expect, test } from 'bun:test';
 
 class RuntimeOptionsApplication extends ServerApplication {
@@ -41,7 +41,10 @@ describe('ServerApplication - configs.server (Bun.serve options)', () => {
 
   test('both keys set: both reach Bun.serve unchanged', () => {
     const application = buildApplication({
-      server: { idleTimeout: 60, maxRequestBodySize: { value: 50, unit: SizeUnits.MEGABYTE } },
+      server: {
+        idleTimeout: { value: 60, unit: DurationUnits.SECOND },
+        maxRequestBodySize: { value: 50, unit: SizeUnits.MEGABYTE },
+      },
     });
 
     expect(application.readRuntimeOptions()).toEqual({
@@ -76,14 +79,19 @@ describe('ServerApplication - configs.server (Bun.serve options)', () => {
   });
 
   test('one key set: the other is omitted rather than passed as undefined', () => {
-    const options = buildApplication({ server: { idleTimeout: 60 } }).readRuntimeOptions();
+    const options = buildApplication({
+      server: { idleTimeout: { value: 60, unit: DurationUnits.SECOND } },
+    }).readRuntimeOptions();
 
     expect(options).toEqual({ idleTimeout: 60 });
     expect(Object.keys(options)).toEqual(['idleTimeout']);
   });
 
   test('a real Bun server starts with the option applied', async () => {
-    const application = buildApplication({ port: 0, server: { idleTimeout: 60 } });
+    const application = buildApplication({
+      port: 0,
+      server: { idleTimeout: { value: 60, unit: DurationUnits.SECOND } },
+    });
     application.init();
 
     await application.start();

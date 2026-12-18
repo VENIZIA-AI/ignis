@@ -1,5 +1,6 @@
-import { type TConstValue } from '../types/index.ts';
+import { type IUnit, type TConstValue } from '../types/index.ts';
 import { ConstClass } from '#src/common/const-class';
+import { getError } from '@venizia/ignis-inversion';
 
 /** The time units a duration can be expressed in, smallest first. */
 export class DurationUnits extends ConstClass {
@@ -100,10 +101,7 @@ const ALIAS_LOOKUP: Map<string, TDurationUnit> = new Map(
 );
 
 /** A parsed duration: a `value` counted in `unit`. The value may be negative or fractional. */
-export interface IDuration {
-  unit: TDurationUnit;
-  value: number;
-}
+export interface IDuration extends IUnit<TDurationUnit> {}
 
 /** `30d`, `1500 ms`, `-2 Hours`. One number, optional space, one unit. */
 const DURATION_PATTERN = /^([+-]?\d+(?:\.\d+)?)\s*([a-z]+)$/i;
@@ -203,6 +201,39 @@ export class DurationMultipliers {
     }
 
     return { unit, value };
+  }
+
+  /**
+   * The milliseconds of a duration an option must carry: a throw instead of `null`, because a timeout that quietly
+   * turns into "none" is worse than a refused start. `name` is the option's path, for the message.
+   * `statusCode` is for a duration read while serving a request: the caller did not choose it, so it is the server's 500.
+   */
+  static requireMilliseconds(opts: {
+    duration: IDuration;
+    name: string;
+    statusCode?: number;
+  }): number {
+    const { duration, name, statusCode } = opts;
+    const milliseconds = this.toMilliseconds(duration);
+
+    if (milliseconds === null || milliseconds < 0 || !Number.isSafeInteger(milliseconds)) {
+      throw getError({
+        statusCode,
+        message: `[DurationMultipliers.requireMilliseconds] ${name} must be { value: a non-negative number, unit: one of ${DurationUnits.values().join(', ')} } | value: ${JSON.stringify(duration)}`,
+      });
+    }
+
+    return milliseconds;
+  }
+
+  /**
+   * Whole seconds, for an option a library reads in seconds: rounded to the nearest second, and a positive duration
+   * never becomes 0 (a library often reads 0 as "never"), so 200 ms is 1 second. Same refusal as {@link requireMilliseconds}.
+   */
+  static requireSeconds(opts: { duration: IDuration; name: string; statusCode?: number }): number {
+    const milliseconds = this.requireMilliseconds(opts);
+
+    return milliseconds === 0 ? 0 : Math.max(1, Math.round(milliseconds / this.SECOND));
   }
 
   /** `'30d'` straight to milliseconds - the shape a TTL or a grace period is usually configured in. */

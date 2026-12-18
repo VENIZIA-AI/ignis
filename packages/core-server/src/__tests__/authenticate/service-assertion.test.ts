@@ -1,3 +1,4 @@
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import {
   afterAll,
   afterEach,
@@ -137,6 +138,17 @@ describe('a callee accepts what was minted for it', () => {
     });
 
     expect(issuer).toBe(CALLER);
+  });
+
+  test('signLifetime is a duration: the assertion expires that long after it was issued', async () => {
+    const minting = new ServiceAssertionSignerService({
+      ...signer['options'],
+      signLifetime: { value: 2, unit: DurationUnits.MINUTE },
+    });
+    const token = await minting.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
+    const payload = JSON.parse(atob(token.split('.')[1]!)) as { iat: number; exp: number };
+
+    expect(payload.exp - payload.iat).toBe(120);
   });
 
   test('the assertion carries the svc+jwt typ', async () => {
@@ -281,7 +293,7 @@ describe('a callee refuses everything else', () => {
 
 describe('the callee decides the window, per caller', () => {
   /**
-   * The caller already controls `exp` - it signs the token. `acceptMaxAgeSeconds` is the callee's
+   * The caller already controls `exp` - it signs the token. `acceptMaxAge` is the callee's
    * veto over that, so it can never be something the caller requests.
    */
   test('a per-caller override widens the window for that caller alone', async () => {
@@ -309,7 +321,11 @@ describe('the callee decides the window, per caller', () => {
 
     // Same token, this caller granted more slack by the CALLEE's config.
     const generous = buildVerifier(
-      calleeOptions({ callers: { [CALLER]: { jwksURL, acceptMaxAgeSeconds: 600 } } }),
+      calleeOptions({
+        callers: {
+          [CALLER]: { jwksURL, acceptMaxAge: { value: 600, unit: DurationUnits.SECOND } },
+        },
+      }),
     );
 
     const result2 = await generous.verify({ token, method: 'GET', path: '/v1/api/x' });
@@ -318,10 +334,12 @@ describe('the callee decides the window, per caller', () => {
     });
   });
 
-  test('a service-wide acceptMaxAgeSeconds applies where no caller overrides it', async () => {
+  test('a service-wide acceptMaxAge applies where no caller overrides it', async () => {
     const token = await signer.sign({ method: 'GET', path: '/v1/api/x', audience: CALLEE });
 
-    const verifier = buildVerifier(calleeOptions({ acceptMaxAgeSeconds: 600 }));
+    const verifier = buildVerifier(
+      calleeOptions({ acceptMaxAge: { value: 600, unit: DurationUnits.SECOND } }),
+    );
     const result = await verifier.verify({ token, method: 'GET', path: '/v1/api/x' });
     expect(result).toMatchObject({
       issuer: CALLER,
@@ -334,7 +352,11 @@ describe('the callee decides the window, per caller', () => {
 
     return expect(
       buildVerifier(
-        calleeOptions({ callers: { someoneElse: { jwksURL, acceptMaxAgeSeconds: 600 } } }),
+        calleeOptions({
+          callers: {
+            someoneElse: { jwksURL, acceptMaxAge: { value: 600, unit: DurationUnits.SECOND } },
+          },
+        }),
       ).verify({ token, method: 'GET', path: '/v1/api/x' }),
     ).rejects.toThrow(/not allowed/);
   });
@@ -344,7 +366,7 @@ describe('the callee decides the window, per caller', () => {
  * The acceptance window, measured rather than reasoned - it was written down wrong twice before
  * anyone ran it.
  *
- * `clockToleranceSeconds` exists for the FUTURE case: two machines never agree to the second, and
+ * `clockTolerance` exists for the FUTURE case: two machines never agree to the second, and
  * without tolerance a caller whose clock is one second ahead is refused outright. Widening the
  * window for old tokens is the side effect, not the purpose.
  */
@@ -370,7 +392,12 @@ describe('the clock tolerance window', () => {
   };
 
   const verifier = () => {
-    return buildVerifier(calleeOptions({ acceptMaxAgeSeconds: 60, clockToleranceSeconds: 5 }));
+    return buildVerifier(
+      calleeOptions({
+        acceptMaxAge: { value: 60, unit: DurationUnits.SECOND },
+        clockTolerance: { value: 5, unit: DurationUnits.SECOND },
+      }),
+    );
   };
 
   /** A caller whose clock runs ahead. Without tolerance this fails at ONE second of skew. */
@@ -425,7 +452,7 @@ describe('the clock tolerance window', () => {
  *
  * A callee that accepts an `iat` up to `clockTolerance` in its own future accepts a token minted
  * before its clock would otherwise allow, and then keeps accepting it for the rest of the window.
- * So `clockToleranceSeconds` widens the usable life of a captured assertion second for second - it
+ * So `clockTolerance` widens the usable life of a captured assertion second for second - it
  * is a security knob, not an operational one.
  */
 describe('the replay window is wider than the acceptance window', () => {
@@ -452,7 +479,10 @@ describe('the replay window is wider than the acceptance window', () => {
   const accepts = async (token: string) => {
     try {
       await buildVerifier(
-        calleeOptions({ acceptMaxAgeSeconds: 60, clockToleranceSeconds: 5 }),
+        calleeOptions({
+          acceptMaxAge: { value: 60, unit: DurationUnits.SECOND },
+          clockTolerance: { value: 5, unit: DurationUnits.SECOND },
+        }),
       ).verify({ token, method: 'GET', path: '/v1/api/x' });
 
       return true;

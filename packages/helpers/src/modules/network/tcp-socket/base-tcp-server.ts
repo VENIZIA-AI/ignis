@@ -1,6 +1,7 @@
 import type { TConstValue } from '#src/common/types/index';
 import { type TValueOrPromise } from '#src/common/types/index';
 import { BaseHelper } from '#src/modules/base';
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import { UUIDHelper } from '#src/modules/uid/uuid/index';
 import { Execution, ExecutionFrames } from '#src/modules/execution/index';
@@ -35,7 +36,7 @@ export interface ITCPSocketClient<SocketClientType> {
   };
 }
 
-/** Options of `BaseNetworkTCPServer`. With `authenticateOptions.required`, `duration` (milliseconds, greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS. */
+/** Options of `BaseNetworkTCPServer`. With `authenticateOptions.required`, `duration` (greater than 0) is how long a client has to authenticate before its socket is ended; the constructor throws without it. `createServerFn` builds the server, so one class serves plain and TLS. */
 export interface ITCPSocketServerOptions<
   SocketServerOptions extends ServerOpts = ServerOpts,
   SocketServerType extends SocketServer = SocketServer,
@@ -46,7 +47,7 @@ export interface ITCPSocketServerOptions<
 
   serverOptions: Partial<SocketServerOptions>;
   listenOptions: Partial<ListenOptions>;
-  authenticateOptions: { required: boolean; duration?: number };
+  authenticateOptions: { required: boolean; duration?: IDuration };
 
   extraEvents?: Record<
     string,
@@ -74,7 +75,9 @@ export class BaseNetworkTCPServer<
 > extends BaseHelper {
   protected serverOptions: Partial<SocketServerOptions> = {};
   protected listenOptions: Partial<ListenOptions> = {};
-  protected authenticateOptions: { required: boolean; duration?: number };
+  protected authenticateOptions: { required: boolean; duration?: IDuration };
+  /** `authenticateOptions.duration` in milliseconds, converted once; `undefined` without one. */
+  private authenticateDurationMs?: number;
 
   protected clients: Record<string, ITCPSocketClient<SocketClientType>>;
   protected server: SocketServerType;
@@ -116,10 +119,16 @@ export class BaseNetworkTCPServer<
     this.listenOptions = opts.listenOptions;
     this.authenticateOptions = opts.authenticateOptions;
 
-    if (
-      this.authenticateOptions.required &&
-      (!this.authenticateOptions.duration || this.authenticateOptions.duration < 0)
-    ) {
+    const { required, duration } = this.authenticateOptions;
+
+    if (duration) {
+      this.authenticateDurationMs = DurationMultipliers.requireMilliseconds({
+        duration,
+        name: 'authenticateOptions.duration',
+      });
+    }
+
+    if (required && !this.authenticateDurationMs) {
       throw getError({
         message:
           'TCP Server | Invalid authenticate duration | Required duration for authenticateOptions',
@@ -300,7 +309,7 @@ export class BaseNetworkTCPServer<
         'New TCP SocketClient | Client: %s | authenticateOptions: %s %s',
         `${id} - ${socket.remoteAddress} - ${socket.remotePort} - ${socket.remoteFamily}`,
         this.authenticateOptions.required,
-        this.authenticateOptions.duration,
+        this.authenticateDurationMs,
       );
 
     this.invokeHook({
@@ -312,8 +321,8 @@ export class BaseNetworkTCPServer<
 
     if (
       this.authenticateOptions.required &&
-      this.authenticateOptions.duration &&
-      this.authenticateOptions.duration > 0
+      this.authenticateDurationMs &&
+      this.authenticateDurationMs > 0
     ) {
       const authenticateTimeout = setTimeout(
         ExecutionFrames.listener({
@@ -334,7 +343,7 @@ export class BaseNetworkTCPServer<
             client.socket.end();
           },
         }),
-        this.authenticateOptions.duration,
+        this.authenticateDurationMs,
       );
 
       const client = this.getClient({ id });

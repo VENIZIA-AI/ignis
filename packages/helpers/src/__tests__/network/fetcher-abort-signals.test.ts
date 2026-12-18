@@ -1,6 +1,7 @@
 /** The attempt signal of a fetch call that has both a caller signal and a timeout, over a real server on loopback. */
 
 import { afterAll, afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { Rejection } from '@venizia/dev-configs/testing';
 import { getError } from '#src/modules/error/index';
 import { NativeFetcher } from '#src/modules/network/http-request/fetcher/native-fetcher';
@@ -103,7 +104,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   test('answers when nothing aborts', async () => {
     const response = await fetcher.get({
       url: `${base}/ok`,
-      timeout: 1000,
+      timeout: { value: 1000, unit: DurationUnits.MILLISECOND },
       signal: newController().signal,
     });
 
@@ -119,7 +120,11 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
     }, 20);
 
     const error = await Rejection.of({
-      task: fetcher.get({ url: `${base}/slow`, timeout: 2000, signal: controller.signal }),
+      task: fetcher.get({
+        url: `${base}/slow`,
+        timeout: { value: 2000, unit: DurationUnits.MILLISECOND },
+        signal: controller.signal,
+      }),
     });
 
     expect(error).toBe(reason);
@@ -138,7 +143,11 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
     });
 
     const error = await Rejection.of({
-      task: recording.get({ url: `${base}/ok`, timeout: 2000, signal: AbortSignal.abort(reason) }),
+      task: recording.get({
+        url: `${base}/ok`,
+        timeout: { value: 2000, unit: DurationUnits.MILLISECOND },
+        signal: AbortSignal.abort(reason),
+      }),
     });
 
     expect(error).toBe(reason);
@@ -149,7 +158,11 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
 
   test('times out with a TimeoutError', async () => {
     const error = await Rejection.of({
-      task: fetcher.get({ url: `${base}/slow`, timeout: 30, signal: newController().signal }),
+      task: fetcher.get({
+        url: `${base}/slow`,
+        timeout: { value: 30, unit: DurationUnits.MILLISECOND },
+        signal: newController().signal,
+      }),
     });
 
     expect(error).toMatchObject({ name: 'TimeoutError' });
@@ -159,7 +172,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
     const controller = newController();
     const response = await fetcher.get({
       url: `${base}/stream`,
-      timeout: 4000,
+      timeout: { value: 4000, unit: DurationUnits.MILLISECOND },
       signal: controller.signal,
     });
     const reason = new Error('stop reading');
@@ -175,7 +188,7 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
   test('the timeout still cancels the body after the headers', async () => {
     const response = await fetcher.get({
       url: `${base}/stream`,
-      timeout: 1500,
+      timeout: { value: 1500, unit: DurationUnits.MILLISECOND },
       signal: newController().signal,
     });
 
@@ -197,9 +210,15 @@ describe.each(PATHS)('a fetch with a caller signal and a timeout (%s)', (path) =
 
     const response = await recording.get({
       url: `${base}/flaky`,
-      timeout: 1000,
+      timeout: { value: 1000, unit: DurationUnits.MILLISECOND },
       signal: newController().signal,
-      retry: { maxAttempts: 2, backoff: { initialDelayMs: 1, maxDelayMs: 2 } },
+      retry: {
+        maxAttempts: 2,
+        backoff: {
+          initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
+          maxDelay: { value: 2, unit: DurationUnits.MILLISECOND },
+        },
+      },
     });
 
     expect(response.status).toBe(200);

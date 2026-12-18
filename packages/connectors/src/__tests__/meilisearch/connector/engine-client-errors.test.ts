@@ -3,6 +3,7 @@ import { MeilisearchApiError } from 'meilisearch';
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { FakeMeilisearchClient } from './fake-client.ts';
 import { captureRejection } from './test-helpers.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 /** A client whose `getIndex` answers with the real SDK error for `status`, as a live engine does. */
 class FailingGetIndexClient extends FakeMeilisearchClient {
@@ -28,7 +29,7 @@ const createDocumentFailing = (opts: { failure: unknown }) => {
   const connector = new MeilisearchConnector({
     name: 'meili-4xx',
     host: 'http://localhost:7700',
-    taskIntervalMs: 1,
+    taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
     client: new FailingGetIndexClient(opts.failure),
   });
 

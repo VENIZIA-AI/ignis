@@ -1,5 +1,5 @@
 import { EnvKeys } from '#src/common/env-keys';
-import type { TToggle } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TToggle } from '@venizia/ignis-helpers/common';
 import type { IGRPCNativeOptions } from '@venizia/ignis/grpc';
 import { AppEnvs, getError, Parser } from '@venizia/ignis-helpers';
 import { existsSync, readFileSync } from 'node:fs';
@@ -13,10 +13,13 @@ export class GRPCNativeSetting {
       port: GRPCNativeSetting.readNumber({ key: EnvKeys.APP_ENV_GRPC_PORT, fallback: 50_051 }),
       host: AppEnvs.get(EnvKeys.APP_ENV_GRPC_HOST, { defaultValue: '127.0.0.1' }),
       tls: GRPCNativeSetting.readTLS(),
-      shutdownTimeout: GRPCNativeSetting.readNumber({
-        key: EnvKeys.APP_ENV_GRPC_SHUTDOWN_TIMEOUT_MS,
-        fallback: 5_000,
-      }),
+      shutdownTimeout: {
+        value: GRPCNativeSetting.readNumber({
+          key: EnvKeys.APP_ENV_GRPC_SHUTDOWN_TIMEOUT_MS,
+          fallback: 5_000,
+        }),
+        unit: DurationUnits.MILLISECOND,
+      },
       limits: {
         concurrentStreams: GRPCNativeSetting.readNumber({
           key: EnvKeys.APP_ENV_GRPC_MAX_STREAMS,

@@ -39,7 +39,7 @@ export declare class LibSQLDriver<Schema extends TAnyDataSourceSchema = TAnyData
      * in the process hangs forever and silently. 30s outlasts any honest SQLite write transaction -
      * one writer at a time is the engine's own limit - and turns a leak into a named error.
      */
-    static readonly DEFAULT_ACQUIRE_TIMEOUT_MS = 30000;
+    static readonly DEFAULT_ACQUIRE_TIMEOUT: IDuration;
     constructor(opts: TLibSQLDriverOptions);
     createConnector(opts: {
         schema: Schema;

@@ -312,6 +312,7 @@ export class S3Signature {
     /** The ONE key the form may be posted under. */
     key: string;
     maxSize: ISize;
+    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the seconds S3 reads, converted at the edge
     expiresInSeconds: number;
     accessKey: string;
     secretKey: string;
@@ -400,6 +401,7 @@ export class S3Signature {
     secretKey: string;
     region: string;
     sessionToken?: string;
+    // eslint-disable-next-line @venizia/no-unit-suffixed-quantity -- the seconds S3 reads, converted at the edge
     expiresInSeconds: number;
     /** Headers to SIGN. The client must send each one unchanged, or S3 answers 403. A key whose value is `undefined` is left out. */
     headers?: Record<string, string | undefined>;

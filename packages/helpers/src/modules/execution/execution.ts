@@ -1,4 +1,5 @@
 import { type TValueOrPromise } from '#src/common/index';
+import { DurationMultipliers, type IDuration } from '#src/common/constants/duration';
 import { getError } from '#src/modules/error/index';
 import type { ILogger } from '#src/modules/logger/index';
 import { LoggerFactory } from '#src/modules/logger/factory/index';
@@ -59,23 +60,26 @@ export class Execution {
   }
 
   /**
-   * Runs `call` and resolves with its result, or rejects with an `ApplicationError` when `timeoutMs` passes first
+   * Runs `call` and resolves with its result, or rejects with an `ApplicationError` when `timeout` passes first
    * (`message` is the error text; the default names the limit). The timer is cleared on every path - the call wins,
    * the timeout wins, the call throws - so none is left behind. The call's own rejection passes through unchanged.
    * The losing call keeps running: a promise cannot be cancelled. The timeout error carries status 504 (Gateway
-   * Timeout). `timeoutMs` must be a positive number no larger than `2_147_483_647` (the most a timer takes: a larger
+   * Timeout). `timeout` must be a positive duration of at most `2_147_483_647` milliseconds (the most a timer takes: a larger
    * one fires at once), else this rejects without running `call`.
    */
   static async withTimeout<T>(opts: {
     call: () => TValueOrPromise<T>;
-    timeoutMs: number;
+    timeout: IDuration;
+    /** Renamed `timeout`: the old key is refused at compile time only. */
+    timeoutMs?: never;
     message?: string;
   }): Promise<T> {
-    const { call, timeoutMs, message } = opts;
+    const { call, timeout: duration, message } = opts;
+    const timeoutMs = DurationMultipliers.requireMilliseconds({ duration, name: 'timeout' });
 
-    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0 || timeoutMs > Execution.MAX_TIMER_MS) {
+    if (timeoutMs <= 0 || timeoutMs > Execution.MAX_TIMER_MS) {
       throw getError({
-        message: `[withTimeout] timeoutMs must be positive and at most ${Execution.MAX_TIMER_MS} | received: ${timeoutMs}`,
+        message: `[withTimeout] timeout must be positive and at most ${Execution.MAX_TIMER_MS} ms | received: ${JSON.stringify(duration)}`,
       });
     }
 

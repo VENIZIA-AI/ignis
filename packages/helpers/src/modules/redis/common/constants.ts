@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 import {
   RetryBackoffStrategies,
   RetryJitterModes,
@@ -15,9 +16,9 @@ export class RedisDefaults {
   /** The wait before reconnect attempt N, computed by `Retry.delayOf`. */
   static readonly RECONNECT_BACKOFF = {
     strategy: RetryBackoffStrategies.EXPONENTIAL,
-    initialDelayMs: 1000,
+    initialDelay: { value: 1, unit: DurationUnits.SECOND },
     multiplier: 2,
-    maxDelayMs: 30_000,
+    maxDelay: { value: 30, unit: DurationUnits.SECOND },
     jitter: RetryJitterModes.EQUAL,
   } satisfies IRetryBackoffOptions;
 }

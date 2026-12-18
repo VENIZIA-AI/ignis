@@ -19,7 +19,7 @@ Engine-neutral datasource root - NO SQL members. Every connector family extends 
 export declare abstract class AbstractDataSource<Settings extends object = {}, Schema extends TAnyDataSourceSchema = TAnyDataSourceSchema, ConfigurableOptions extends object = {}> extends DataSourceRoot<Settings, Schema, ConfigurableOptions> {
     /** The `open.on` of `@datasource`, `start` when unset. */
     getOpenMode(): TDataSourceOpenMode;
-    /** The `open.timeoutMs` of `@datasource` (ms; `0` waits for ever), 60 s when unset. */
+    /** The `open.timeout` of `@datasource` in ms (`0` waits for ever), 60 s when unset. */
     getOpenTimeoutMs(): number;
     /** Model classes bound to this datasource via `@repository` metadata - paradigm-free (no schema/relation resolution). */
     protected getBoundModelClasses(): Array<TClass<unknown>>;
@@ -404,7 +404,7 @@ export declare abstract class DataSourceRoot<Settings extends object = {}, Schem
     /** How the datasource opens: `start` here. {@link AbstractDataSource} reads the `open.on` of `@datasource`. */
     getOpenMode(): TDataSourceOpenMode;
     isOpenDeferred(): boolean;
-    /** How long an open may take (ms; `0` waits for ever): 60 s here. {@link AbstractDataSource} reads the `open.timeoutMs` of `@datasource`. */
+    /** How long an open may take, in ms (`0` waits for ever): 60 s here. {@link AbstractDataSource} reads the `open.timeout` of `@datasource`. */
     getOpenTimeoutMs(): number;
     /**
      * Whether the datasource is open. One that opens on first use: after the first use has finished, until `close()`. One that

@@ -1,6 +1,8 @@
 import { EventBus, EventDispatchRetry, EventHandlerTypes } from '#src/events/index';
 import type { IDomainEvent, IEventHandler, TEventHandlerReference } from '#src/events/index';
 import { Container } from '#src/helpers/inversion/container';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import { getError } from '@venizia/ignis-helpers/core';
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { RecordingLogger } from '../support/recording-logger.ts';
@@ -310,15 +312,45 @@ describe('EventBus - type safety', () => {
   });
 });
 
+const ms = (value: number): IDuration => {
+  return { value, unit: DurationUnits.MILLISECOND };
+};
+
 describe('EventBus - per-registration retry override', () => {
-  test('retry: { maxAttempts: 5, baseDelayMs: 300 } really makes 5 attempts', async () => {
+  test('the default first delay is still 100 ms, and baseDelay converts through its unit', () => {
+    const { bus } = buildBus();
+
+    expect(DurationMultipliers.toMilliseconds(EventDispatchRetry.BASE_DELAY)).toBe(100);
+    expect(() => {
+      return bus.register({
+        name: 'testEvent',
+        handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
+        retry: { maxAttempts: 6, baseDelay: { value: 2, unit: DurationUnits.SECOND } },
+      });
+    }).toThrow(/retry window exceeds the ceiling/);
+  });
+
+  test('the old baseDelayMs key is refused by the types', () => {
+    const { bus } = buildBus();
+
+    expect(() => {
+      return bus.register({
+        name: 'testEvent',
+        handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
+        // @ts-expect-error baseDelayMs was renamed baseDelay
+        retry: { baseDelayMs: 50 },
+      });
+    }).not.toThrow();
+  });
+
+  test('retry: { maxAttempts: 5, baseDelay: ms(300) } really makes 5 attempts', async () => {
     const { bus, container } = buildBus();
     const handler = new RecordingHandler({ identifier: 'A', failuresBeforeSuccess: 4 });
     container.bind({ key: HANDLER_KEY }).toValue(handler);
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-      retry: { maxAttempts: 5, baseDelayMs: 300 },
+      retry: { maxAttempts: 5, baseDelay: ms(300) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });
@@ -349,7 +381,7 @@ describe('EventBus - per-registration retry override', () => {
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.BINDING_KEY, key: customKey },
-      retry: { maxAttempts: 5, baseDelayMs: 50 },
+      retry: { maxAttempts: 5, baseDelay: ms(50) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });
@@ -388,7 +420,7 @@ describe('EventBus - retry is bounded: register() rejects loudly rather than cla
       return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { maxAttempts: 6, baseDelayMs: 2000 },
+        retry: { maxAttempts: 6, baseDelay: ms(2000) },
       });
     }).toThrow(
       new RegExp(
@@ -425,32 +457,33 @@ describe('EventBus - retry is bounded: register() rejects loudly rather than cla
     }).toThrow(/retry\.maxAttempts must be a positive integer/);
   });
 
-  test('zero, negative, and non-integer baseDelayMs all throw at register()', () => {
+  test('a zero, negative, or unknown-unit baseDelay throws at register()', () => {
     const { bus } = buildBus();
 
     expect(() => {
       return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { baseDelayMs: 0 },
+        retry: { baseDelay: ms(0) },
       });
-    }).toThrow(/retry\.baseDelayMs must be a positive integer/);
+    }).toThrow(/retry\.baseDelay must be a positive whole number of milliseconds/);
 
     expect(() => {
       return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { baseDelayMs: -10 },
+        retry: { baseDelay: ms(-10) },
       });
-    }).toThrow(/retry\.baseDelayMs must be a positive integer/);
+    }).toThrow(/retry\.baseDelay must be \{ value/);
 
     expect(() => {
       return bus.register({
         name: 'testEvent',
         handler: { type: EventHandlerTypes.BINDING_KEY, key: HANDLER_KEY },
-        retry: { baseDelayMs: 2.5 },
+        // @ts-expect-error a unit outside DurationUnits
+        retry: { baseDelay: { value: 1, unit: 'fortnight' } },
       });
-    }).toThrow(/retry\.baseDelayMs must be a positive integer/);
+    }).toThrow(/retry\.baseDelay must be \{ value/);
   });
 });
 
@@ -559,7 +592,7 @@ describe('EventBus - handler shapes: binding key vs function', () => {
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.BINDING_KEY, key: rebindKey },
-      retry: { maxAttempts: 2, baseDelayMs: 20 },
+      retry: { maxAttempts: 2, baseDelay: ms(20) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });
@@ -587,7 +620,7 @@ describe('EventBus - handler shapes: binding key vs function', () => {
     bus.register({
       name: 'testEvent',
       handler: { type: EventHandlerTypes.FUNCTION, fn: inlineHandler },
-      retry: { maxAttempts: 2, baseDelayMs: 20 },
+      retry: { maxAttempts: 2, baseDelay: ms(20) },
     });
 
     bus.publish({ name: 'testEvent', payload: { value: 1 } });

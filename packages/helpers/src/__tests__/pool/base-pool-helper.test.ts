@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import { BasePoolHelper } from '#src/modules/pool/index';
 
 // A trivial resource factory: incrementing ids.
@@ -144,7 +145,7 @@ describe('BasePoolHelper — waiting, timeout, load-shed', () => {
       create: () => {
         return 1;
       },
-      acquireTimeoutMs: 20,
+      acquireTimeout: { value: 20, unit: DurationUnits.MILLISECOND },
     });
     await pool.acquire(); // exhaust
     let error: unknown;

@@ -9,7 +9,7 @@ export class BasePoolHelper<T> extends AbstractPoolHelper<T> {
   constructor(options: IPoolOptions<T>) {
     super({
       size: options.size,
-      acquireTimeoutMs: options.acquireTimeoutMs,
+      acquireTimeout: options.acquireTimeout,
       maxWaitingClients: options.maxWaitingClients,
       scope: options.scope ?? BasePoolHelper.name,
     });

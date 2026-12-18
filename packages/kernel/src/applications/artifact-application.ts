@@ -14,7 +14,13 @@ import type { IBaseRepository } from '#src/repositories/common/types/base-reposi
 import type { IService } from '#src/services/common/types';
 import type { Binding, TBindingKey, TBindingScope } from '@venizia/ignis-inversion';
 import { BindingScopes } from '@venizia/ignis-inversion';
-import type { IConfigurable, TClass, TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type {
+  IConfigurable,
+  IDuration,
+  TClass,
+  TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
+import { DurationMultipliers, DurationUnits } from '@venizia/ignis-helpers/common';
 import { Execution, Timing, getError } from '@venizia/ignis-helpers/core';
 import { ArtifactIndexHelper } from './artifact-index.ts';
 import type { TArtifactIndexInput } from './common/types/artifacts.ts';
@@ -117,12 +123,15 @@ export interface IArtifactApplicationConfigs {
   };
 
   /**
-   * How long `stop()` waits, in ms, for one datasource's `close()` before it logs and moves on; `0`
+   * How long `stop()` waits for one datasource's `close()` before it logs and moves on; a `value` of `0`
    * waits without limit.
    *
-   * @default 10_000
+   * @default { value: 10, unit: DurationUnits.SECOND }
    */
-  dataSourceCloseTimeoutMs?: number;
+  dataSourceCloseTimeout?: IDuration;
+
+  /** Renamed `dataSourceCloseTimeout`: the old key is refused at compile time only. */
+  dataSourceCloseTimeoutMs?: never;
 }
 
 /**
@@ -547,12 +556,15 @@ export abstract class ArtifactApplication extends Container {
 
   /**
    * Closes every datasource the boot configured, so a stopped application holds no pool, socket or
-   * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeoutMs`, is logged
+   * WASM instance. A failure, or a `close()` still pending after `dataSourceCloseTimeout`, is logged
    * and never stops the rest. A datasource configured by hand is closed by whoever configured it.
    */
   protected async closeDataSources(): Promise<void> {
     const keys = this.registeredBindings[BindingNamespaces.DATASOURCE] ?? new Set<TBindingKey>();
-    const timeoutMs = this.configs.dataSourceCloseTimeoutMs ?? DataSourceCloseDefaults.TIMEOUT_MS;
+    const timeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: this.configs.dataSourceCloseTimeout ?? DataSourceCloseDefaults.TIMEOUT,
+      name: 'configs.dataSourceCloseTimeout',
+    });
     const logger = this.logger.for(this.closeDataSources.name);
 
     for (const key of keys) {
@@ -568,13 +580,13 @@ export abstract class ArtifactApplication extends Container {
 
         const closing = dataSource.close();
 
-        // No limit when `timeoutMs` is not a positive finite number up to the longest timer: `Execution.withTimeout` refuses the rest, and `closing` must still be awaited.
-        await (Number.isFinite(timeoutMs) && timeoutMs > 0 && timeoutMs <= MAX_TIMER_MS
+        // No limit when `timeoutMs` is 0 or beyond the longest timer: `Execution.withTimeout` refuses those, and `closing` must still be awaited.
+        await (timeoutMs > 0 && timeoutMs <= MAX_TIMER_MS
           ? Execution.withTimeout({
               call: () => {
                 return closing;
               },
-              timeoutMs,
+              timeout: { value: timeoutMs, unit: DurationUnits.MILLISECOND },
               message: timeoutMessage,
             })
           : closing);

@@ -225,7 +225,7 @@ A hook a test passes to see an end statement; it may be async. It reads `state` 
 (COMMITTED or ROLLED_BACK). A throw from it fails the end, and its error is thrown in place of `commitError`/`rollbackError`.
 
 ```ts
-export type TTransactionDoubleHook = () => void | Promise<void>;
+export type TTransactionDoubleHook = () => TValueOrPromise<void>;
 ```
 
 Source: `packages/connectors/src/testing/transaction-double.ts`

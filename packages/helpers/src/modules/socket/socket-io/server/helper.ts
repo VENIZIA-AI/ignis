@@ -1,4 +1,5 @@
 import { Value } from '@venizia/ignis-inversion';
+import { DurationMultipliers, DurationUnits, type IDuration } from '#src/common/constants/duration';
 import { HTTP } from '#src/common/index';
 import { RuntimeModules, type TRuntimeModule } from '#src/common/constants/index';
 import { type TValueOrPromise } from '#src/common/types/index';
@@ -22,8 +23,8 @@ import {
 } from '../common/index.ts';
 import { SocketRoomPayload } from '../../room-payload.ts';
 
-const CLIENT_AUTHENTICATE_TIMEOUT = 10_000;
-const CLIENT_PING_INTERVAL = 30_000;
+const CLIENT_AUTHENTICATE_TIMEOUT: IDuration = { value: 10, unit: DurationUnits.SECOND };
+const CLIENT_PING_INTERVAL: IDuration = { value: 30, unit: DurationUnits.SECOND };
 
 /** Socket.IO server over a Redis adapter. Clients must authenticate through `authenticateFn` within `authenticateTimeout` and are pinged every `pingInterval`. */
 export class SocketIOServerHelper extends BaseHelper {
@@ -49,7 +50,9 @@ export class SocketIOServerHelper extends BaseHelper {
   private validateRoomFn?: TSocketIOValidateRoomFn;
   private onClientConnected?: TSocketIOClientConnectedFn;
 
+  /** Milliseconds. */
   private authenticateTimeout: number;
+  /** Milliseconds. */
   private pingInterval: number;
   private defaultRooms: string[];
 
@@ -64,8 +67,14 @@ export class SocketIOServerHelper extends BaseHelper {
     this.validateRoomFn = opts.validateRoomFn;
     this.onClientConnected = opts.clientConnectedFn;
 
-    this.authenticateTimeout = opts.authenticateTimeout ?? CLIENT_AUTHENTICATE_TIMEOUT;
-    this.pingInterval = opts.pingInterval ?? CLIENT_PING_INTERVAL;
+    this.authenticateTimeout = DurationMultipliers.requireMilliseconds({
+      duration: opts.authenticateTimeout ?? CLIENT_AUTHENTICATE_TIMEOUT,
+      name: 'authenticateTimeout',
+    });
+    this.pingInterval = DurationMultipliers.requireMilliseconds({
+      duration: opts.pingInterval ?? CLIENT_PING_INTERVAL,
+      name: 'pingInterval',
+    });
     this.defaultRooms = opts.defaultRooms ?? [
       SocketIOConstants.ROOM_DEFAULT,
       SocketIOConstants.ROOM_NOTIFICATION,

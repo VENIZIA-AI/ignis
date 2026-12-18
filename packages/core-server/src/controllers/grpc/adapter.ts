@@ -1,7 +1,13 @@
 import type { ConnectRouter, ContextKey, HandlerContext, Interceptor } from '@connectrpc/connect';
 import type { UniversalHandler } from '@connectrpc/connect/protocol';
 import { BaseHelper, Execution, getError, Parser } from '@venizia/ignis-helpers/core';
-import { GRPC, HTTP, SizeMultipliers, type TValueOrPromise } from '@venizia/ignis-helpers/common';
+import {
+  GRPC,
+  HTTP,
+  type IDuration,
+  SizeMultipliers,
+  type TValueOrPromise,
+} from '@venizia/ignis-helpers/common';
 import { Modular } from '@venizia/ignis-helpers';
 import type { Context, Env, Schema } from 'hono';
 import { Hono } from 'hono';
@@ -62,8 +68,8 @@ interface IAdapterOptions<
   native?: IGRPCNativeAdapterOptions;
   /** Aborted when `stop()` runs out of time on the application port: every handler's `rpc.signal` follows it. */
   shutdownTimeoutSignal?: AbortSignal;
-  /** The server's `idleTimeout` in seconds, given back to a connection when a call ends. */
-  idleTimeout?: number;
+  /** The server's `idleTimeout`, given back to a connection when a call ends. */
+  idleTimeout?: IDuration;
 }
 
 /**
@@ -264,7 +270,7 @@ export class GRPCRequestAdapter<
 
     GRPCTimeoutGuard.restore({
       context: this.readContext({ rpc: opts.rpc }),
-      seconds: this.options.idleTimeout ?? GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT_SECONDS,
+      timeout: this.options.idleTimeout ?? GRPCTimeoutGuard.DEFAULT_IDLE_TIMEOUT,
     });
   }
 

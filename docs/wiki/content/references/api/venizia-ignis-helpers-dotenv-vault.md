@@ -48,12 +48,14 @@ export interface IDotenvVaultHelperOptions {
     dotenvKey?: string;
     identifier?: string;
     /**
-     * TTL in seconds of the get/getBundle cache.
+     * TTL of the get/getBundle cache.
      *
-     * @default 300
+     * @default { value: 5, unit: DurationUnits.MINUTE }
      */
-    cacheTTLSeconds?: number;
-    /** Renamed to `cacheTTLSeconds` in 0.5.1. */
+    cacheTTL?: IDuration;
+    /** Renamed `cacheTTL`: the old key is refused at compile time only. */
+    cacheTTLSeconds?: never;
+    /** Renamed `cacheTTL` (was `cacheTtlSeconds`): refused at compile time only. */
     cacheTtlSeconds?: never;
     clock?: IClock;
     timers?: ITimerAdapter;

@@ -47,7 +47,7 @@ log files, both created on first boot by the `server:dev` script. `app_data/` is
 ## Notable / non-obvious
 
 - **One connection.** PGlite has a single session, so transactions serialise. `PGliteDriver`
-  enforces this with a one-slot pool bounded by `acquireTimeoutMs` (30 seconds by default).
+  enforces this with a one-slot pool bounded by `acquireTimeout` (30 seconds by default).
 - **A write outside a transaction can be swallowed by one.** With a single session, a repository
   write issued while another transaction is open runs inside that transaction and dies with its
   rollback. Under concurrency, route writes through a transaction.

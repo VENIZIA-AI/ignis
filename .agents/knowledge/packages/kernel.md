@@ -397,8 +397,8 @@ at-least-once, so `IEventHandler.handle` must be idempotent.
   decorrelates a shared-resource pile-up hardest (many handlers retrying the same lock wake up
   spread across a window instead of at the same instant on every round).
 - **Retry timing is per `register()` call, not per event.** `register({ name, handler, retry? })`
-  accepts `retry: { maxAttempts, baseDelayMs }`; omitting it reproduces the fixed defaults
-  (`EventDispatchRetry.MAX_ATTEMPTS = 3`, `BASE_DELAY_MS = 100`) unchanged.
+  accepts `retry: { maxAttempts, baseDelay }` (`baseDelay` is an `IDuration`); omitting it reproduces the fixed defaults
+  (`EventDispatchRetry.MAX_ATTEMPTS = 3`, `BASE_DELAY` = 100 ms) unchanged.
 - **Both numbers are bounded, and register() throws rather than clamps.** `maxAttempts` is capped at
   `EventDispatchRetry.MAX_ATTEMPTS_CEILING` (10); the total backoff window (computed without jitter,
   since jitter only shrinks it) is capped at `MAX_TOTAL_WINDOW_MS` (30,000ms) - nothing awaits a

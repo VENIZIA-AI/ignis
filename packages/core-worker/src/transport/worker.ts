@@ -2,9 +2,10 @@ import { BaseHelper, getError } from '@venizia/ignis-helpers/core';
 import { RequestIdGenerator, Parser } from '@venizia/ignis-helpers/core';
 import { BFFEnvelope } from '#src/envelope/encode';
 import { BFFEnvelopeGuard } from '#src/envelope/guard';
+import { DurationMultipliers } from '@venizia/ignis-helpers/common';
+import type { IDuration } from '@venizia/ignis-helpers/common';
 import type { IBFFTransport } from './common/types.ts';
-
-const DEFAULT_TIMEOUT_MS = 30_000;
+import { DEFAULT_TIMEOUT } from './shared/common/constants.ts';
 
 /** How long a still-serving worker gets to answer after it reports an error - see `handleWorkerError`. */
 const WORKER_ERROR_GRACE_MS = 250;
@@ -41,11 +42,19 @@ export class WorkerBFFTransport extends BaseHelper implements IBFFTransport {
   /** Outstanding `handleWorkerError` grace timers, cleared by `close()` so none outlives the transport. */
   private readonly graceTimers = new Set<ReturnType<typeof setTimeout>>();
 
-  constructor(opts: { worker: Worker; timeoutMs?: number }) {
+  constructor(opts: {
+    worker: Worker;
+    timeout?: IDuration;
+    /** Renamed `timeout` (a duration object); refused only at compile time. */
+    timeoutMs?: never;
+  }) {
     super({ scope: WorkerBFFTransport.name });
 
     this.worker = opts.worker;
-    this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.timeoutMs = DurationMultipliers.requireMilliseconds({
+      duration: opts.timeout ?? DEFAULT_TIMEOUT,
+      name: 'WorkerBFFTransport.timeout',
+    });
 
     this.worker.addEventListener('message', this.handleMessage);
     this.worker.addEventListener('error', this.handleWorkerError);

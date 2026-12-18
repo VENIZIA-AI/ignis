@@ -1,3 +1,4 @@
+import { DurationUnits } from '#src/common/constants/duration';
 /** Kafka Consumer lifecycle & reconnect regression tests (no broker required) */
 
 import { Execution } from '#src/modules/execution/index';
@@ -367,10 +368,16 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
 
     Reflect.set(helper.getConsumer(), 'stopLagMonitoring', () => {});
 
-    helper.startLagMonitoring({ topics: ['t'], interval: 5000 });
+    helper.startLagMonitoring({
+      topics: ['t'],
+      interval: { value: 5, unit: DurationUnits.SECOND },
+    });
     expect(oldStartCalls).toBe(1);
     expect(helper['lagMonitoringActive']).toBe(true);
-    expect(helper['lagMonitoringOptions']).toEqual({ topics: ['t'], interval: 5000 });
+    expect(helper['lagMonitoringOptions']).toEqual({
+      topics: ['t'],
+      interval: { value: 5, unit: DurationUnits.SECOND },
+    });
 
     // Intercept the factory to spy on the NEW client's startLagMonitoring; restored at the end so other tests aren't affected.
     const origFactory = KafkaConsumerHelper['buildConsumerClient'];
@@ -404,7 +411,10 @@ describe('KafkaConsumerHelper - client rebuild on attemptReconnect', () => {
     // The new client must have received the startLagMonitoring call, and helper state must still show monitoring active with the same options as before the swap.
     expect(newStartCalls).toBe(1);
     expect(helper['lagMonitoringActive']).toBe(true);
-    expect(helper['lagMonitoringOptions']).toEqual({ topics: ['t'], interval: 5000 });
+    expect(helper['lagMonitoringOptions']).toEqual({
+      topics: ['t'],
+      interval: { value: 5, unit: DurationUnits.SECOND },
+    });
   });
 
   test('TC-152: rebuildClient fires only once across multiple failed retries while brokers stay down', async () => {

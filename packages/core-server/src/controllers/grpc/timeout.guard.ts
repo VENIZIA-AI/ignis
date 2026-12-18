@@ -1,10 +1,11 @@
+import { DurationMultipliers, DurationUnits, type IDuration } from '@venizia/ignis-helpers/common';
 import type { Context, Env } from 'hono';
 import { GRPCNativeCallStore } from './native/call.store.ts';
 
 /** The idle timeout of the server for one call: `Bun.serve` closes a request that stays quiet for `idleTimeout`. */
 export class GRPCTimeoutGuard {
-  /** `Bun.serve`'s own default `idleTimeout`, in seconds. */
-  static readonly DEFAULT_IDLE_TIMEOUT_SECONDS = 10;
+  /** `Bun.serve`'s own default `idleTimeout`. */
+  static readonly DEFAULT_IDLE_TIMEOUT: IDuration = { value: 10, unit: DurationUnits.SECOND };
 
   /**
    * Lifts the idle timeout of this request, so a call may stay quiet for as long as its handler needs: the stream's on
@@ -27,8 +28,19 @@ export class GRPCTimeoutGuard {
    * Gives the connection its idle timeout back. The value stays on the socket, which a keep-alive client uses again, and
    * Bun applies it only when set before the response ends.
    */
-  static restore<RouteEnv extends Env>(opts: { context: Context<RouteEnv>; seconds: number }) {
-    GRPCTimeoutGuard.set(opts);
+  static restore<RouteEnv extends Env>(opts: {
+    context: Context<RouteEnv>;
+    timeout: IDuration;
+    /** Renamed `timeout`: the old key is refused at compile time only. */
+    seconds?: never;
+  }) {
+    GRPCTimeoutGuard.set({
+      context: opts.context,
+      seconds: DurationMultipliers.requireSeconds({
+        duration: opts.timeout,
+        name: 'server.idleTimeout',
+      }),
+    });
   }
 
   private static set<RouteEnv extends Env>(opts: { context: Context<RouteEnv>; seconds: number }) {

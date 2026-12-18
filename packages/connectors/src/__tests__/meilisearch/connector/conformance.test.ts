@@ -1,6 +1,7 @@
 import { MeilisearchConnector } from '#src/search/meilisearch/connector/index';
 import { runConnectorConformance } from '../../search/conformance/connector-conformance.ts';
 import { FakeMeilisearchClient } from './fake-client.ts';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 
 runConnectorConformance({
   engine: 'meilisearch',
@@ -10,7 +11,7 @@ runConnectorConformance({
     const connector = new MeilisearchConnector({
       name: 'conformance',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client,
     });
 
@@ -25,7 +26,7 @@ runConnectorConformance({
     const connector = new MeilisearchConnector({
       name: 'conformance-unhealthy',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client,
     });
 
@@ -36,7 +37,7 @@ runConnectorConformance({
     const connector = new MeilisearchConnector({
       name: 'conformance-existence-check-failure',
       host: 'http://localhost:7700',
-      taskIntervalMs: 1,
+      taskInterval: { value: 1, unit: DurationUnits.MILLISECOND },
       client,
     });
 

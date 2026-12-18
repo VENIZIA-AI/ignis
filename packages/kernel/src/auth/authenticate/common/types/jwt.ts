@@ -1,5 +1,5 @@
 import type { IdType } from '#src/models/common/index';
-import type { TValueOrPromise } from '@venizia/ignis-helpers/common';
+import type { IDuration, TValueOrPromise } from '@venizia/ignis-helpers/common';
 import type { AESAlgorithmType, TTrustedOrigin } from '@venizia/ignis-helpers/core';
 import type { JWTPayload } from 'jose';
 import type {
@@ -164,20 +164,23 @@ export interface IJWKSVerifierOptions {
   jwks?: { trusted?: TTrustedOrigin[] };
 
   /**
-   * How long the fetched key set stays cached, in ms (12 hours).
+   * How long the fetched key set stays cached.
    *
-   * @default 43_200_000
+   * @default { value: 12, unit: DurationUnits.HOUR }
    */
-  cacheTTLMs?: number;
-  /** Renamed to `cacheTTLMs` in 0.5.1. */
+  cacheTTL?: IDuration;
+  /** Renamed `cacheTTL`: the old keys are refused at compile time only. */
+  cacheTTLMs?: never;
   cacheTtlMs?: never;
 
   /**
-   * Minimum wait between refetches of the key set, in ms (30 seconds).
+   * Minimum wait between refetches of the key set.
    *
-   * @default 30_000
+   * @default { value: 30, unit: DurationUnits.SECOND }
    */
-  cooldownMs?: number;
+  cooldown?: IDuration;
+  /** Renamed `cooldown`: the old key is refused at compile time only. */
+  cooldownMs?: never;
 
   /**
    * The AES algorithm of payload encryption, used when `applicationSecret` is set.

@@ -1,4 +1,5 @@
 import { describe, expect, spyOn, test } from 'bun:test';
+import { DurationUnits } from '@venizia/ignis-helpers/common';
 import { TypedContext } from '@venizia/ignis-kernel';
 import { AuthorizationPermissionBuilder } from '#src/components/auth/authorize/index';
 import { CasbinAuthorizationEnforcer } from '#src/components/auth/authorize/enforcers/casbin.enforcer';
@@ -323,7 +324,7 @@ describe('scoped + redis cache — cached payload completeness', () => {
             },
             // This fixture only exercises get/set/del out of IRedisHelper's dozens of methods.
           } as any,
-          expiresIn: 60_000,
+          expiresIn: { value: 60_000, unit: DurationUnits.MILLISECOND },
           keyFn: ({ user }) => {
             return `casbin:User:${user.userId}`;
           },

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import { DurationUnits } from '#src/common/constants/duration';
 import type { ISecretHelperOptions } from '#src/modules/secret/common/types/helper';
 import type { BaseNetworkRequest } from '#src/modules/network/http-request/base-network-request';
 import type {
@@ -53,9 +54,11 @@ describe('the keys renamed in 0.5.1 are refused under their old name', () => {
   test('cacheTtlSeconds on the options of a secret helper', () => {
     const built = { scope: 's', cacheTtlSeconds: 30 };
 
-    // @ts-expect-error cacheTtlSeconds is now cacheTTLSeconds
+    // @ts-expect-error cacheTtlSeconds is now cacheTTL
     const refused: ISecretHelperOptions = built;
-    const accepted: Pick<ISecretHelperOptions, 'cacheTTLSeconds'> = { cacheTTLSeconds: 30 };
+    const accepted: Pick<ISecretHelperOptions, 'cacheTTL'> = {
+      cacheTTL: { value: 30, unit: DurationUnits.SECOND },
+    };
 
     expect([refused, accepted]).toHaveLength(2);
   });

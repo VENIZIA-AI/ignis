@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { pgTable, serial, timestamp, varchar } from 'drizzle-orm/pg-core';
-import type { TNullable } from '@venizia/ignis-helpers/common';
+import { DurationUnits, type TNullable } from '@venizia/ignis-helpers/common';
 import { ApplicationError } from '@venizia/ignis-helpers/core';
 import { RetryBackoffStrategies, RetryJitterModes } from '@venizia/ignis-helpers';
 import { model } from '@venizia/ignis-kernel';
@@ -21,7 +21,7 @@ import { SoftDeletableRelationalRepository } from '#src/relational/core/reposito
 
 const FAST_RETRY_BACKOFF = {
   strategy: RetryBackoffStrategies.FIXED,
-  initialDelayMs: 1,
+  initialDelay: { value: 1, unit: DurationUnits.MILLISECOND },
   jitter: RetryJitterModes.NONE,
 } as const;
 

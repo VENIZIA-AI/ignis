@@ -403,8 +403,10 @@ Read-after-write retry for read verbs behind a replicated pool. The read re-exec
 export interface IReadRetryOptions<TResult> {
     /** @default 3 */
     maxAttempts?: number;
-    /** Total budget in ms across attempts AND sleeps. Unlimited when omitted. */
-    maxTotalMs?: number;
+    /** Total budget across attempts AND sleeps. Unlimited when omitted. */
+    maxTotal?: IDuration;
+    /** Renamed `maxTotal`: the old key is refused at compile time only. */
+    maxTotalMs?: never;
     /**
      * Aborts between attempts and during backoff sleeps - pass the request signal so a cancelled
      * request stops retrying.
@@ -413,7 +415,7 @@ export interface IReadRetryOptions<TResult> {
     /**
      * Backoff between attempts, tuned for replica lag.
      *
-     * @default { strategy: RetryBackoffStrategies.EXPONENTIAL, initialDelayMs: 50, maxDelayMs: 500, jitter: RetryJitterModes.EQUAL }
+     * @default { strategy: RetryBackoffStrategies.EXPONENTIAL, initialDelay: { value: 50, unit: DurationUnits.MILLISECOND }, maxDelay: { value: 500, unit: DurationUnits.MILLISECOND }, jitter: RetryJitterModes.EQUAL }
      */
     backoff?: IRetryBackoffOptions;
     /**
@@ -733,22 +735,26 @@ export interface IServiceAuthOptions<E extends Env = Env> {
     /**
      * How long the assertions this service MINTS stay valid. Only meaningful where `keys` is set.
      *
-     * @default 60
+     * @default { value: 60, unit: DurationUnits.SECOND }
      */
-    signLifetimeSeconds?: number;
+    signLifetime?: IDuration;
+    /** Renamed `signLifetime`: the old key is refused at compile time only. */
+    signLifetimeSeconds?: never;
     /**
      * The oldest assertion this service ACCEPTS, measured from `iat`.
      *
-     * Deliberately separate from `signLifetimeSeconds`, and deliberately not requestable by the
+     * Deliberately separate from `signLifetime`, and deliberately not requestable by the
      * caller. The caller already controls `exp` - it signs the token - so this is the only bound that
      * survives a compromised caller. A per-caller override belongs in {@link callers}, never in the
      * assertion.
      *
-     * Composes with `clockToleranceSeconds`: the real acceptance window is the sum of the two.
+     * Composes with `clockTolerance`: the real acceptance window is the sum of the two.
      *
-     * @default 60
+     * @default { value: 60, unit: DurationUnits.SECOND }
      */
-    acceptMaxAgeSeconds?: number;
+    acceptMaxAge?: IDuration;
+    /** Renamed `acceptMaxAge`: the old key is refused at compile time only. */
+    acceptMaxAgeSeconds?: never;
     /**
      * Clock skew allowance. A SECURITY knob, not an operational one.
      *
@@ -758,14 +764,20 @@ export interface IServiceAuthOptions<E extends Env = Env> {
      * window too. Measured at the defaults: 65s accepted on our clock, 70s of wall-clock life for a
      * capture minted by a caller running the full tolerance fast.
      *
-     * @default 5
+     * @default { value: 5, unit: DurationUnits.SECOND }
      */
-    clockToleranceSeconds?: number;
+    clockTolerance?: IDuration;
+    /** Renamed `clockTolerance`: the old key is refused at compile time only. */
+    clockToleranceSeconds?: never;
     jwks?: {
-        /** @default 600_000 */
-        cacheMaxAgeMs?: number;
-        /** @default 30_000 */
-        cooldownMs?: number;
+        /** @default { value: 10, unit: DurationUnits.MINUTE } */
+        cacheMaxAge?: IDuration;
+        /** Renamed `cacheMaxAge`: the old key is refused at compile time only. */
+        cacheMaxAgeMs?: never;
+        /** @default { value: 30, unit: DurationUnits.SECOND } */
+        cooldown?: IDuration;
+        /** Renamed `cooldown`: the old key is refused at compile time only. */
+        cooldownMs?: never;
         /** Exact origins (`http://identity-service`, `http://10.0.0.5:8080`) that may serve a caller's key set over `http:`. Unset means `https:` or loopback only. */
         trusted?: TTrustedOrigin[];
     };
